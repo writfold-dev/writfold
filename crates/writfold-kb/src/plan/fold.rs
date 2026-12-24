@@ -83,7 +83,7 @@ pub struct Step {
     pub premises: Vec<String>,
     /// Each premise its done event recorded, judged against the present;
     /// filled by [`super::Loaded::open`], empty elsewhere.
-    pub premised: Vec<super::premise::Judged>,
+    pub premised: Vec<super::premise::JudgedPremise>,
 }
 
 impl Step {

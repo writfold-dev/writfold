@@ -16,7 +16,7 @@ use super::def::Definition;
 use crate::defs::{Check, Field};
 use crate::emit::Row;
 use crate::error::{KbError, Result};
-use crate::plan::premise::{self as step, Judged, Now, Recorded};
+use crate::plan::premise::{self as step, JudgedPremise, Now, Recorded};
 use crate::session::Session;
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::pin::Pin;
@@ -132,7 +132,7 @@ impl Present {
 #[derive(Clone, Debug, Default)]
 pub struct Premised {
     pub same_set: bool,
-    pub judged: Vec<Judged>,
+    pub judged: Vec<JudgedPremise>,
     /// The receipt's change base, judged beside its premises (#507).
     pub base: super::base::Judged,
 }
@@ -172,7 +172,7 @@ pub fn judge(
                 Now::Missing | Now::Ambiguous(_) | Now::Unreadable => (false, &[][..]),
             };
             let pin = writfold_core::gate::premise::pin(recorded.blob.as_bytes(), resolved, blob);
-            Judged {
+            JudgedPremise {
                 recorded,
                 now,
                 pin,
@@ -255,7 +255,7 @@ pub fn moved_note(moved: &[String]) -> Option<String> {
 
 /// `premise D-1 [moved], premise C-2 [unresolved: missing]`: the premises
 /// of a receipt that do not hold.
-pub fn unheld(judged: &[Judged]) -> Vec<String> {
+pub fn unheld(judged: &[JudgedPremise]) -> Vec<String> {
     (judged.iter())
         .filter(|j| j.pin != Pin::Held)
         .map(|j| format!("premise {} [{}]", j.recorded.record, step::word(j)))
@@ -276,6 +276,6 @@ pub fn why(premised: &Premised) -> Option<String> {
 }
 
 /// One `premise:` line per declared premise of the deciding receipt.
-pub fn lines(row: &mut Row, judged: &[Judged]) {
+pub fn lines(row: &mut Row, judged: &[JudgedPremise]) {
     step::more(row, judged);
 }

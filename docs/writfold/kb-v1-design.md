@@ -358,8 +358,8 @@ CREATE INDEX edges_dst ON edges(dst, rel);
 -- Full text (rows keyed by path; rebuilt per file)
 CREATE VIRTUAL TABLE fts USING fts5(id, title, summary, body, path UNINDEXED,
                                     tokenize = 'unicode61 remove_diacritics 2');
-CREATE VIRTUAL TABLE tri USING fts5(id, title, body, path UNINDEXED,
-                                    tokenize = 'trigram case_sensitive 0', detail = none);
+CREATE VIRTUAL TABLE tri USING fts5(grams, tokenize = 'ascii', detail = none, content = '');
+CREATE TABLE names(row INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, id TEXT NOT NULL, title TEXT);
 
 -- Observations of other repositories: outside the equality claim
 CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEXT NOT NULL,
@@ -387,7 +387,7 @@ No derived table holds a timestamp or an auto-assigned row ID, so equal inputs g
 1. **Nothing changed.** If the stored head equals HEAD and both dirty sets are empty, use the index as is. No file is read.
 2. **Head moved.** `git diff-tree` between the stored and current head gives the changed paths. If the stored head is unknown to the repository, rebuild.
 3. **Dirty paths.** Add the union of the stored and current dirty sets. Hash those files and drop the ones whose digest matches `files.sha256`.
-4. **Phase A.** For each remaining path, delete its Phase A rows and its `fts`/`tri` rows, re-derive them from the file bytes, and insert.
+4. **Phase A.** For each remaining path, delete its Phase A rows and its `fts`/`tri` rows, re-derive them from the file bytes, and insert. The rows of `refs` are written where they differ: a row keeps its rowid while its relation, token and citation number stay the same, its line and place are updated where they moved, and the index on the token is touched only for rows that come or go ([#1247](https://github.com/writfold-dev/writfold/issues/1247)).
 5. **Phase B.** If anything changed, delete all `edges` and recompute them by resolving `refs.token` against `records.id` and `aliases`, plus `commit_refs` in M4.
 6. **Commit.** Steps 4 and 5 run in one `BEGIN IMMEDIATE` transaction that also updates `meta`.
 
@@ -401,7 +401,8 @@ Targets: rebuild under 2 s at five thousand records; refresh of fifty changed fi
 ### 4.4 Showing the index equals a rebuild
 
 - **By construction.** Deterministic derivation, sorted insertion, no clocks, and Phase B recomputed in full.
-- **`writfold kb index verify`.** Rebuilds from the same snapshot into a temporary database and compares a canonical digest: SHA-256 over every derived table selected in primary-key order, plus the FTS5 `integrity-check` command on both full-text tables. A mismatch prints the first differing key, replaces the index with the rebuild, and exits 1.
+- **`writfold kb index verify`.** Rebuilds from the same snapshot into a temporary database and compares a canonical digest: SHA-256 over every derived table selected in primary-key order, plus the two full-text indexes: `integrity-check` of a copy of `fts`, and for `tri` an `integrity-check` of the copy and a comparison of each document's entries with the rebuild's, and substring probes (12.1) ([#1209](https://github.com/writfold-dev/writfold/issues/1209)). A mismatch prints the first differing key, replaces the index with the rebuild, and exits 1.
+- **`writfold kb index check`.** Derives every file with the code a rebuild uses, into a scratch database whose `fts` is a plain table and which has no `tri`, and compares the 12 tables with a copy of the live index, then checks that copy's `fts`. It does not compare the entries of `tri`, repairs nothing and says both ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
 - **Property test** (section 8.3). Random edit sequences applied incrementally must give the same canonical digest as a rebuild after every step.
 - **Shadow check.** With `WRITFOLD_KB_VERIFY=1`, every refresh runs the comparison. CI and the kill tests set it.
 
@@ -409,8 +410,8 @@ Targets: rebuild under 2 s at five thousand records; refresh of fifty changed fi
 
 **v1, built in M2**
 - `fts` gives BM25 ranking with column weights (ID and title above summary above body).
-- `tri` gives substring matching for queries of three or more characters, and typo tolerance: the query's trigrams are OR-ed, the top 200 candidates are fetched, and they are re-ranked in Rust by trigram overlap and by edit distance on ID and title. (Until v0.6.0-dev.4; since then every file's ID and title is compared by edit distance, with no candidate cap: 46.3.)
-- `detail = none` keeps the trigram table small. Substring search by LIKE and three-character MATCH are expected to keep working under it; M2 confirms this before relying on it.
+- `tri` records which trigrams each file holds: three bytes of the UTF-8 text of its ID, title or body, ASCII letters in lower case, never across two fields. It keeps no text. A substring of three or more characters asks it for the files that hold every trigram of the text and tests each on its stored ID, title and body; `names` holds the ID, title and path of each file, so that no body is read to reach one ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). Typo tolerance compares every file's ID and title by edit distance (46.3).
+- A file's row is removed from `tri` by giving FTS5 its words again, worked out from the stored text, so the function that makes them is part of the format. `contentless_delete` is not used: under it the bundled SQLite leaves a removed row in the totals record.
 
 **Later slot, not built**
 - Semantic similarity as the `embeddings` table above: one row per record chunk, tagged with a pinned model ID and model digest and the digest of the embedded text. It is rebuildable from Git plus the model and is never a source of truth.
@@ -672,7 +673,7 @@ M1 landed as the crate `crates/writfold-kb`, the reads in `crates/writfold-runti
 
 ### 11.3 Index
 
-- One file per KB root at `<git dir>/writfold/kb-index-<12 hex of the root's path in the work tree>.sqlite`, built in a temporary file in the same directory and renamed into place. It uses the rollback journal, not WAL, because the file is replaced by rename.
+- One index per KB root and per schema and extractor, under `<git dir>/writfold/` ([RFC](../rfcs/2026-12-24-index-file-per-rebuild.md), [#1226](https://github.com/writfold-dev/writfold/issues/1226)). Each rebuild is a file of its own, `kb-index-<12 hex of the root's path in the work tree>-<8 hex of the schema and extractor>.<generation>.sqlite`, built in a temporary file in the same directory and given a name no file has had. The one-line pointer `kb-index-<root>-<build>.current` names the current file and is the only thing replaced by rename; the previous file is unlinked at once, under its own write lock. No database file is renamed over, so a rollback journal's path belongs to one file for ever, and a process that still holds a replaced file reads it whole and is refused a write to it. One process at a time builds (`kb-index-<root>.build.lock`, a kernel lock); the others wait up to 100 s (`WRITFOLD_KB_BUILD_WAIT_MS`; the longest build seen in the field took 79 s), use the index as soon as the pointer names it, and past the bound fail with `KbError::Building`, which names the holder. A hook (`run_hook`, `Workspace::hook`) builds no index and repairs none: it waits 500 ms for a builder (`lock::watch`, which takes no lock) and then says who builds, or that there is no index, or that the one there is has to be built again (`KbError::NoIndex`); an index that is there it reads as any command does. The guard's hooks and `guard check --from-event` are hooks in this sense, `guard check` from flags is a command; a rule whose facts were not read for this reason takes its action, and the one call that is not judged then is the shell command that is exactly `writfold kb brief` (`guard/unbuilt.rs`). Once the pointer is renamed there is no way back, so when the directory cannot be synced after it the previous file is kept for a later sweep and the command goes on. A sweep (`index/sweep.rs`, only under the build lock) takes `.kb-tmp-*` at once, an index file of this build that the pointer does not name under that file's own write lock, the journal of an index file that is gone, and after seven days without a write what this version cannot ask the kernel about: index files of another build or of versions before the pointer, those versions' temporaries, and `.kb-scratch-*` (`Place::scratch`: the files of a process that holds no build lock). It uses the rollback journal, not WAL.
 - The pin is SHA-256 over HEAD and the sorted `(path, content digest)` of every dirty or untracked file that is a KB input. A dirty file the layout ignores does not rebuild the index. A matching pin, schema and extractor version opens the index as is (`index=fresh`); anything else rebuilds it in full (`index=rebuilt`). Incremental refresh is M2.
 - Cached citation verdicts (`cite_checks`) survive a rebuild for every citation whose token text is unchanged.
 - Store backlinks (v0.6.0-dev.10, [stores-next spec](../rfcs/2026-11-18-attached-stores-next.md) S3) are cached in `store_material` and `store_material_at`, created on first use with `CREATE TABLE IF NOT EXISTS` and keyed by the store commit read. They are outside the equality claim and the index pin, `SCHEMA` and `EXTRACTOR` are unchanged, and a rebuilt index starts without them. Whether a claim lists a directory is `store::claim` (proved).
@@ -716,7 +717,7 @@ M2 adds incremental refresh, `index verify`, citation and mention edges, `find`/
 ### 12.1 Index and refresh
 
 - **Schema 2, extractor `/2`** (an M1 index rebuilds once). Phase A is now strictly per file: each file's record goes to `claims` and its aliases to `claim_aliases`. Phase B recomputes `records` (first claimant of an ID in path order wins), `aliases`, `dups` (later claimants), project synthesis and `edges`. So Phase B covers more than edges, unlike 4.3. This removes the two cross-file cases M1 had in Phase A: duplicate IDs and projects without `STATUS.md`. A duplicate is counted in `unreadable=` and listed by `index status` as `duplicate id <id>`. When the first claimant goes, the duplicate becomes the record.
-- **`files.heading`** stores a Markdown file's first heading (a README's title for its project). **`text_rows(path, row)`** maps a file to its full-text row ID, so a refresh deletes FTS rows by row ID. Deleting by the unindexed `path` scanned the table and doubled refresh time. Like `meta` and `cite_checks`, `text_rows` is outside the equality claim. `edges` and `aliases` are `WITHOUT ROWID`.
+- **`files.heading`** stores a Markdown file's first heading (a README's title for its project). **`names(row, path, id, title)`** maps a file to its full-text row ID, so a refresh deletes FTS rows by row ID. Deleting by the unindexed `path` scanned the table and doubled refresh time. Its row numbers, like `meta` and `cite_checks`, are outside the equality claim. `edges` and `aliases` are `WITHOUT ROWID`.
 - **Refresh (4.3).**
   - It takes the changed paths: `diff-tree` paths between the stored and current HEAD, plus the stored and current dirty sets. The stored dirty set is `meta.dirty_set`.
   - When anything changed, it runs one `ls-files` spawn so that input membership is decided exactly as a rebuild decides it (newly ignored, deleted or renamed files).
@@ -724,8 +725,8 @@ M2 adds incremental refresh, `index verify`, citation and mention edges, `find`/
   - A missing or unknown stored head rebuilds.
   - Cached verdicts of a re-derived file survive only for ordinals whose token text is unchanged, as in a rebuild.
 - The trailer prints `index=fresh|refreshed:<n>|rebuilt|behind:<n>`. `refreshed:0` means only HEAD or the dirty set moved and no KB input changed.
-- **Concurrency.** The index keeps the rollback journal from M1 (a full rebuild still replaces the file by rename), not WAL. A refresher that cannot get the write lock within 500 ms (busy timeout) answers from the stored index. Its trailer then shows `index=behind:<n>`, the stored pin and `coverage=partial`.
-- **`index verify`** rebuilds the current snapshot into a temporary file beside the index. It then compares 12 derived tables, selected in primary-key order, row by row, and runs FTS5 `integrity-check` on both full-text tables of both databases. It prints one row per table (`[equal]`/`[differs]`, rows, SHA-256 prefix) and the first differing key. On a difference the rebuild replaces the index and the exit code is 1. `WRITFOLD_KB_VERIFY=1` runs this comparison after every refresh. A difference is then an error, and the index is replaced.
+- **Concurrency.** The index keeps the rollback journal from M1, not WAL. A rebuild is put in place under the write lock of the file it replaces ([#1221](https://github.com/writfold-dev/writfold/issues/1221)), and is refused if a writer keeps that lock for 30 s. A refresh whose file was replaced after it was opened is refused by SQLite and goes on with the index the pointer names; a `stale` whose file was replaced does not save its verdicts and says so. Whether a file has an owner is asked of the kernel (the build lock, a file's write lock), never of a process id. A refresher that cannot get the write lock within 500 ms (busy timeout) answers from the stored index. Its trailer then shows `index=behind:<n>`, the stored pin and `coverage=partial`.
+- **`index verify`** rebuilds the current snapshot into a temporary file beside the index. It then compares 12 derived tables, selected in primary-key order, row by row. It runs FTS5 `integrity-check` on a copy of the live `fts`, and of the live `tri`, which keeps no text, so the check walks the index's structure and tokenizes nothing; the entries of `tri` are compared with the rebuild's as one digest per document, a sum of SHA-256 of its terms, with `tri_docsize` and the totals record. The live index is first copied, page by page, into a scratch database beside it that is unlinked once open; its read lock lasts for that copy alone, and verify takes no write lock until it repairs ([#1209](https://github.com/writfold-dev/writfold/issues/1209)). A rebuild computes the trigrams with the same function, so one check does not rest on it (`substring-probes`): texts taken from the stored bodies at places fixed by the index's pin, with ASCII letters also in upper case, are searched plainly in every stored ID, title and body and asked of `tri`; a file the plain search finds and `tri` does not name is a difference. It prints one row per table (`[equal]`/`[differs]`, rows, SHA-256 prefix) and the first differing key. On a difference the rebuild replaces the index and the exit code is 1. `WRITFOLD_KB_VERIFY=1` runs this comparison after every refresh. A difference is then an error, and the index is replaced.
 
 ### 12.2 Edges
 
@@ -746,7 +747,7 @@ M2 adds incremental refresh, `index verify`, citation and mention edges, `find`/
 ### 12.3 Search (`find`, `match`)
 
 - **Trigram table.** Under `detail = none` FTS5 refuses phrase queries, which was confirmed, so a multi-trigram `MATCH` is unavailable.
-  - Substring search uses `LIKE` on `id`, `title` and `body`; the trigram index answers it for three or more characters. Each hit is then re-checked as a literal case-insensitive substring, because `%` and `_` in the text widen the pattern.
+  - Substring search asks `tri` for the files that hold every trigram of the text and tests each on its stored ID, title and body (since v0.6.0-dev.90.4; until then `LIKE` on a second copy of the text).
   - Typo candidates OR the query's single trigrams (top 200 by `bm25`). They are kept when the ID or title (whole, a word, or a run of as many words as the query has) is within one edit (two for queries over eight characters, transpositions counting once). Queries of four characters or more only.
 - **Tiers.** `find` merges the tiers in order, each record once, each labelled in a `match:` line with the first matching line as its position:
   1. `signature` (only `match` or `--signatures`), from substring and `re:` patterns. Patterns are compiled with the workspace's `regex`, case-insensitive with a 1 MiB size limit; an invalid pattern matches nothing.
@@ -863,6 +864,12 @@ The prototype is read for behaviour only. Its rules decided these shapes:
 Writing the model found a race in M2's refresh. The pin is observed first (one `status` spawn and the digests of dirty files), and the files are read again later for Phase A. A write landing in between left the index storing pin P over bytes of a later snapshot, and a reader at P reported `index=fresh`. A later refresh repaired it.
 
 Refresh and rebuild now observe the snapshot again before they store anything. If it moved, nothing is stored (the refresh transaction is rolled back, the rebuilt file deleted) and the invocation observes afresh, up to three times, then refuses ("the KB kept changing"). The cost is one more `status` spawn on a refresh or rebuild that changed something, never on a fresh read. A user who reverts a file to its earlier bytes between the two observations (ABA) is not detected; Writfold's own writes only add bytes.
+
+From v0.6.0-dev.90.4 ([#1238](https://github.com/writfold-dev/writfold/issues/1238)) a build that finds the snapshot moved is not deleted. On a KB that agents edit, a build of a minute rarely ended on the snapshot it began at. The build is in a file that no other process reads, and it is refreshed there to the new observation exactly as a stored index is: the paths that differ between the two observations are derived again, and the refresh stores only if the snapshot still holds once it has read them. The build is put in place at that last observation. A file the refresh derived again was read between that observation and the one before it; a file it did not touch was read during the build, between two observations that agree on that file. The decision to store is still `publish::derived`, asked by the refresh. If the snapshot moved during each of five refreshes the command is refused, after one build. A refresh of the index in place that finds the snapshot moved in each of three tries stores nothing and answers from the index as it is, with `index=behind:<n>`.
+
+The ABA above is closed from the same version ([#1278](https://github.com/writfold-dev/writfold/issues/1278)) for a file that is written back, which is how an edit is undone and how Git changes branches. Before a build or a refresh reads files it takes each file's metadata (size, modification time, change time, inode), and after the observation that follows it takes them again. A file whose metadata differs was written meanwhile: a build derives it again in the refresh that brings it up to date, a refresh stores nothing and starts over, and the builds that `kb index verify` and `kb index check` compare with say the KB moved, so nothing is repaired and no difference is reported. Writing a file back sets its change time, which a user cannot set. Still not told apart: two writes and the read between them that fall into one tick of a file system's timestamps and leave the size as it was. The cost is two `stat` calls for each file read.
+
+What is not done is to put a build in place at the pin it began at and let a later refresh catch up. A file that was edited while the build read it and put back before that refresh would be in the index with bytes its pin does not have, and no refresh would look at it again. That would need a build that reads every file checked against the pin (committed files from Git's objects, dirty ones against their digest), and a model that says so.
 
 ### 13.6 Kernels
 
@@ -1871,19 +1878,23 @@ writfold kb check [<project>|<path>]
 `check` runs, each as its own invocation at the default budget:
 
 1. `stale [<project>|<path>]` (the scope given, else the whole KB);
-2. `index verify`;
+2. `index check` (12.1; `index verify` before v0.6.0-dev.90.2), and on a row of its own `trigram-index [skipped]`, which says when the trigram entries were last compared and names `index verify`; it is not counted in `checks=`;
 3. `gate status --run <current>` when the current-run pointer is set (the subject repository is the working directory, as for `gate status`), else a `skipped` row;
 4. `plan status --run <current>` when the current run holds a plan (added by the run graph, 21.5); otherwise no row.
 
-It prints one row per area, `check <area> [clean|attention|refused|error|skipped] <that verb's own trailer, or its error>`, with a `next:` line naming the command that shows the detail whenever the area is not clean, then its own trailer (`checks=<ran> not_clean=<n>`). The exit code is the worst of the parts, in the order 0, 2, 3, 1 (an error is worst). Nothing is written beyond what `index verify` already writes. From `tests/golden/check.txt`:
+It prints one row per area, `check <area> [clean|attention|refused|error|skipped] <that verb's own trailer, or its error>`, with a `next:` line naming the command that shows the detail whenever the area is not clean, then its own trailer (`checks=<ran> not_clean=<n>`). The exit code is the worst of the parts, in the order 0, 2, 3, 1 (an error is worst). Nothing is written but the scratch files of `index check`. From `tests/golden/check.txt`:
 
 ```text
 check stale [attention] # coverage=complete records=28/28 shown=8 omitted=0 checked=9 stale=8 unverifiable=0 kb=d5db758bda80 index=rebuilt cursor=none q=4b50c68a7933 !attention
   next: writfold kb stale
-check index [clean] # coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=a5a6a505dff3
+check index [clean] # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=5c170da7a1f6
+check trigram-index [skipped] its entries are compared, and substring probes run, by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
+  next: writfold kb index verify
 check gates [skipped] no current run
   next: writfold kb gate status
-# coverage=complete records=28/28 shown=3 omitted=0 checks=2 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
+check definitions [clean] # coverage=complete files=0 clean=0 invalid=0 errors=0 warnings=0
+check use [clean] # coverage=complete records=28/28 shown=2 omitted=0 definitions=2 unreferenced=0 no_record=2 record_unknown=0 sources=whole kb=d5db758bda80 index=fresh cursor=none q=774feb5936cd
+# coverage=complete records=28/28 shown=6 omitted=0 checks=4 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
 ```
 
 Delivery candidates are not part of `check`: `deliver status` already reports them per run.

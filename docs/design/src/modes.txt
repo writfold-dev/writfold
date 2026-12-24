@@ -1,0 +1,882 @@
+# How much the agent asks
+
+A proposal of 24 December 2026, not built: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
+
+**The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: <<m1>>, <<m2>>, <<m3>>, <<m4>>. The first three are one key apart; <<m4>> needs a start flag.
+
+**The reasons**
+
+- **The mode stands first on the status line and says what it asks**, where there is room. Today it is one word in the middle of the line.
+- **A fill only where less is asked than by default.** Grey for <<m3>>, the warning colour for <<m4^>>. Its words stand on the yellow, dark, because yellow words are weak on a light terminal. Without colour a fill becomes brackets.
+- **`/mode` names who decided**: the mode, you, your file or the project's file. So a call that still asks is explained where you can change it.
+- **Boxes keep their shape.** The new ones have the same rows, the same three answers and the same start on No.
+- **The outside box says how to avoid itself.** It can never be answered for the session, so the way out is a work folder or a tool of Writfold.
+
+**On a narrow status line** the words of the mode give way before the weekly share left: at 80 columns <<m1>> and <<m3>> show their name, and `network on` if it is. The words are then in `/mode` and in the row a switch leaves. `<<m4^>> · no sandbox · nothing is asked` is never shortened; there the context goes first. The whole order is in [language.md](language.md#widths).
+
+**Rules accepted with this page** (24 December 2026, planned as the screens are): the order in [language.md](language.md#widths), and the yellow fill for <<m4^>> alone in [palette.md](palette.md#one-fill-for-the-open-mode).
+
+**Accepted for a later slice**: a question that waits while the work goes on, and the record of what ran unasked with its undo. Their frames say "not in the behaviour design yet" until that slice is written.
+
+**Names.** The names of the modes stand once, in `MODES` of [`render.py`](render.py). The sources hold a mark for each, so a rename is one change and the columns follow. A longer name that no longer fits a status line stops the renderer, which names the row.
+
+## status120 | The status line in the four modes | planned | The order in which the line gives way is in the reasons above. | 120 | light
+The mode stands first and says what it asks, as long as there is room; on a narrow line its name is enough. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m1>>}{dim: · asks before every change}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+x {warn:──}{open: <<m4^>> }{warn:────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+p ❯ █
+x {warn:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ <<m3>>, after you allowed the network for this session
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ a project with a ceiling
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## status80 | The status line in the four modes | planned | The order in which the line gives way is in the reasons above. | 80 | light
+The mode stands first and says what it asks, as long as there is room; on a narrow line its name is enough. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {warn:──}{open: <<m4^>> }{warn:────────────────────────────────────────────────────────────────────────}
+p ❯ █
+x {warn:────────────────────────────────────────────────────────────────────────────────}
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ <<m3>>, after you allowed the network for this session
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ a project with a ceiling
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## status60 | The modes at sixty columns | planned | The order in which the line gives way is that of language.md. | 60
+The words of the mode go before the share left; its name and `network on` stay. <<m4^>> keeps its words and gives up the context and the model instead.
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {b:<<m2>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{dim:weekly 38% left}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## ascii60 | The modes without colour, in ASCII | planned | Brackets stand where the fill was, as on the tabs of the box. | 60
+The name carries the mode. <<m4^>> is also in capitals, keeps its words and stands in the frame of the prompt.
+x +- ~/src/harbor - fix/timeout-default - 2 changed
+x |  <<m1>> - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind
+
+x +- ~/src/harbor - fix/timeout-default - 2 changed
+x |  <<m2>> - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind
+
+x +- ~/src/harbor - fix/timeout-default - 2 changed
+x | [<<m3>>] - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind
+
+x --[<<m4^>>]----------------------------------------------------
+x > _
+x ------------------------------------------------------------
+x +- ~/src/harbor - fix/timeout-default - 2 changed
+x | [<<m4^>> - no sandbox - nothing is asked] - weekly 38% left
+x +- > idle - esc esc rewind
+
+## switch120 | Shift+Tab | planned | One row for a switch, however often you press. | 120
+The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
+~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> is not in the cycle
+x {ho:◆} mode: {b:<<m1>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m1>>}{dim: · asks before every change}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+x {ho:◆} mode: {b:<<m2>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+x {ho:◆} mode: {b:<<m3>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## switch80 | Shift+Tab | planned | One row for a switch, however often you press. | 80
+The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
+~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> is not in the cycle
+x {ho:◆} mode: {b:<<m1>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {ho:◆} mode: {b:<<m2>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+x {ho:◆} mode: {b:<<m3>>}. Waiting requests still wait.
+=
+p ❯ Restore the 5 ms default█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## mode120 | /mode | planned | A full screen, as `/usage` is. | 120 | light
+The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+x   Mode{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:<<m1,10>>}{dim:asks before every change}
+x   {b:<<m2,10>>}{dim:asks beyond the work tree}
+x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
+x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:start with --open}  
+
+x   {b:In <<m3>>}             {dim:now}                                                             {dim:set by}
+x   change              {ok:✓} runs                                                          {dim:the mode}
+x   commit              {ok:✓} runs, on this machine                                         {dim:the mode}
+x   network             {ok:✓} runs, any host                                                {dim:you, at 14:02}
+x   folders             {warn:!} asks once; one with a sign-in, every time                     {dim:the mode}
+x   work folders        {ok:✓} 2 added run; a new one asks once                              {dim:the mode}
+x   push                {warn:!} asks once a branch; main or force, every time                 {dim:the mode}
+x   publish             {err:✗} never                                                         {dim:the project's file}
+x   outside             {warn:!} asks every time; never `rm`                                   {dim:every mode; `rm`: your file}
+
+x {dim:mode · ↑↓ move · enter use it · esc or q back}
+
+## mode80 | /mode | planned | A full screen, as `/usage` is. | 80 | light
+The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+x   Mode{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:<<m1,10>>}{dim:asks before every change}
+x   {b:<<m2,10>>}{dim:asks beyond the work tree}
+x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
+x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:start with --open}  
+
+x   {b:In <<m3>>}       {dim:now}                                          {dim:set by}
+x   change        {ok:✓} runs                                       {dim:the mode}
+x   commit        {ok:✓} runs, on this machine                      {dim:the mode}
+x   network       {ok:✓} runs, any host                             {dim:you, at 14:02}
+x   folders       {warn:!} asks once; one with a sign-in, every time  {dim:the mode}
+x   work folders  {ok:✓} 2 added run; a new one asks once           {dim:the mode}
+x   push          {warn:!} asks once a branch; main, force: always    {dim:the mode}
+x   publish       {err:✗} never                                      {dim:the project's file}
+x   outside       {warn:!} asks every time; never `rm`                {dim:every mode}
+
+x {dim:mode · ↑↓ move · enter use it · esc or q back}
+
+## ceiling120 | A ceiling refuses a switch | planned | The project can lower the mode, never raise it. | 120
+The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+x   Mode{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:<<m1,10>>}{dim:asks before every change}
+x   {b:<<m2,10>>}{dim:asks beyond the work tree}{>}{ok:● now}  
+x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{warn:! not in this project}  
+x   {dim:<<m4,10>>}{dim:no sandbox · nothing is asked}{>}{dim:not in this project}  
+
+x   {warn:This project allows at most <<m2>>.}
+x   {dim:set by  }.writfold/harness.toml
+x   {dim:stays   }<<m2>>; nothing was changed
+
+x {dim:mode · ↑↓ move · esc or q back}
+
+~ the same from Shift+Tab, at the prompt
+x {warn:!} this project allows at most {b:<<m2>>}{dim: · .writfold/harness.toml}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## ceiling80 | A ceiling refuses a switch | planned | The project can lower the mode, never raise it. | 80
+The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+x   Mode{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:<<m1,10>>}{dim:asks before every change}
+x   {b:<<m2,10>>}{dim:asks beyond the work tree}{>}{ok:● now}  
+x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{warn:! not in this project}  
+x   {dim:<<m4,10>>}{dim:no sandbox · nothing is asked}{>}{dim:not in this project}  
+
+x   {warn:This project allows at most <<m2>>.}
+x   {dim:set by  }.writfold/harness.toml
+x   {dim:stays   }<<m2>>; nothing was changed
+
+x {dim:mode · ↑↓ move · esc or q back}
+
+~ the same from Shift+Tab, at the prompt
+x {warn:!} this project allows at most {b:<<m2>>}{dim: · .writfold/harness.toml}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## workfolder120 | Work in this folder | planned | One answer instead of a question for each command. | 120 | light
+The path is exact, with its link followed. A yes makes the folder part of the work, so later calls there are not asked. It opens on No. Your home folder, the root and a folder that holds a sign-in are never offered.
+x {f:╭─ }{here:  ! main · work folder  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to work in another folder}
+x {f:│}
+x {f:│}  {dim:folder     }{b:~/src/harbor-docs}
+x {f:│}  {dim:leads to   }/data/repos/harbor-docs  {dim:a link, followed}
+x {f:│}  {dim:gives      }commands may write there, as in the work tree
+x {f:│}  {dim:           }what they change is listed, and rewind undoes it
+x {f:│}  {dim:not        }its .git stays read-only; no other folder is opened
+x {f:│}  {dim:why        }"the guide lives in that repository"  {dim:the agent's words}
+x {f:│}  {dim:until      }{dim:the session ends, or you drop it in /work}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:work in this folder}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not add it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not add it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## workfolder80 | Work in this folder | planned | One answer instead of a question for each command. | 80 | light
+The path is exact, with its link followed. A yes makes the folder part of the work, so later calls there are not asked. It opens on No. Your home folder, the root and a folder that holds a sign-in are never offered.
+x {f:╭─ }{here:  ! main · work folder  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to work in another folder}
+x {f:│}
+x {f:│}  {dim:folder     }{b:~/src/harbor-docs}
+x {f:│}  {dim:leads to   }/data/repos/harbor-docs  {dim:a link, followed}
+x {f:│}  {dim:gives      }commands may write there, as in the work tree
+x {f:│}  {dim:           }what they change is listed, and rewind undoes it
+x {f:│}  {dim:not        }its .git stays read-only; no other folder is opened
+x {f:│}  {dim:why        }"the guide lives in that repository"  {dim:the agent's words}
+x {f:│}  {dim:until      }{dim:the session ends, or you drop it in /work}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:work in this folder}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not add it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not add it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## worktree120 | A new worktree | planned | Writfold makes it, so no command has to leave the sandbox for it. | 120
+One box for the branch, the worktree and the work folder.
+x {f:╭─ }{here:  ! main · worktree  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants a new branch in a folder of its own}
+x {f:│}
+x {f:│}  {dim:in       }~/src/harbor
+x {f:│}  {dim:branch   }{b:fix/retry-budget}  {dim:new}
+x {f:│}  {dim:from     }main at 4f2a91c
+x {f:│}  {dim:folder   }{b:~/src/harbor-retry}  {dim:new}
+x {f:│}  {dim:gives    }the new folder becomes a work folder, with the same yes
+x {f:│}  {dim:not      }nothing is pushed; the files of ~/src/harbor stay as they are
+x {f:│}  {dim:why      }"two fixes at once, each on its own branch"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:make both, and work there}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }make neither
+x {f:│}    {dim:3}  {b:Other   }{dim:make neither, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## worktree80 | A new worktree | planned | Writfold makes it, so no command has to leave the sandbox for it. | 80
+One box for the branch, the worktree and the work folder.
+x {f:╭─ }{here:  ! main · worktree  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants a new branch in a folder of its own}
+x {f:│}
+x {f:│}  {dim:in       }~/src/harbor
+x {f:│}  {dim:branch   }{b:fix/retry-budget}  {dim:new}
+x {f:│}  {dim:from     }main at 4f2a91c
+x {f:│}  {dim:folder   }{b:~/src/harbor-retry}  {dim:new}
+x {f:│}  {dim:gives    }the new folder becomes a work folder, with the same yes
+x {f:│}  {dim:not      }nothing is pushed; the files of ~/src/harbor stay as they are
+x {f:│}  {dim:why      }"two fixes at once, each on its own branch"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:make both, and work there}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }make neither
+x {f:│}    {dim:3}  {b:Other   }{dim:make neither, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## work120 | /work | planned | A full screen, as `/usage` is. | 120
+The work tree is number 1 and cannot be dropped. `d` then `y` drops a folder: its files stay as they are, and the next call there is asked again.
+x   Work{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x      {dim:folder}                            {dim:branch}                        {dim:state}             {dim:added}
+x   1  ~/src/harbor                      fix/timeout-default           2 changed         {dim:work tree}
+x {focus}{ac:❯} 2  ~/src/harbor-docs                 main                          1 changed         {dim:14:06}
+x   3  ~/src/harbor-retry                fix/retry-budget              clean             {dim:14:11}
+
+x   {dim:Commands may write here. Each .git stays read-only; rewind covers them all.}
+
+x {dim:work · ↑↓ move · a add · d then y drop · esc or q back}
+
+~ after `a`
+x   {dim:add}  ~/src/harbor-fix{ac:█}
+x        {dim:~/src/harbor-fixtures}
+
+x {dim:typing · tab complete · enter add · esc back}
+
+~ a folder that cannot be added
+x   {dim:add}  ~/.config
+x        {err:✗ it holds sign-ins, so it cannot be a work folder}
+
+## work80 | /work | planned | A full screen, as `/usage` is. | 80
+The work tree is number 1 and cannot be dropped. `d` then `y` drops a folder: its files stay as they are, and the next call there is asked again.
+x   Work{>}{dim:this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x      {dim:folder}                  {dim:branch}                {dim:state}       {dim:added}
+x   1  ~/src/harbor            fix/timeout-default   2 changed   {dim:work tree}
+x {focus}{ac:❯} 2  ~/src/harbor-docs       main                  1 changed   {dim:14:06}
+x   3  ~/src/harbor-retry      fix/retry-budget      clean       {dim:14:11}
+
+x   {dim:Commands may write here. Each .git stays read-only; rewind covers them all.}
+
+x {dim:work · ↑↓ move · a add · d then y drop · esc or q back}
+
+~ after `a`
+x   {dim:add}  ~/src/harbor-fix{ac:█}
+x        {dim:~/src/harbor-fixtures}
+
+x {dim:typing · tab complete · enter add · esc back}
+
+~ a folder that cannot be added
+x   {dim:add}  ~/.config
+x        {err:✗ it holds sign-ins, so it cannot be a work folder}
+
+## outside120 | Outside, and what would make it unnecessary | planned | The box of today with one row more: `instead`. | 120 | light
+The row says what would make this question unnecessary: a work folder, a tool of Writfold, or both. Where Writfold knows nothing better, the row is left out.
+x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run a command outside the sandbox}
+x {f:│}
+x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs commit -am "Say 5 ms in the guide"}
+x {f:│}
+x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
+x {f:│}  {dim:why      }"the sandbox cannot write to that repository"  {dim:the agent's words}
+x {f:│}  {dim:without  }it runs in the sandbox, and the commit fails
+x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the commit tool}
+x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## outside80 | Outside, and what would make it unnecessary | planned | The box of today with one row more: `instead`. | 80 | light
+The row says what would make this question unnecessary: a work folder, a tool of Writfold, or both. Where Writfold knows nothing better, the row is left out.
+x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run a command outside the sandbox}
+x {f:│}
+x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs commit -am "Say 5 ms in the guide"}
+x {f:│}
+x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
+x {f:│}  {dim:why      }"the sandbox cannot write to that repository"  {dim:the agent's words}
+x {f:│}  {dim:without  }it runs in the sandbox, and the commit fails
+x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the commit tool}
+x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## push120 | A push | planned | The wider tick is drawn as in the approval box. | 120
+One answer can cover this branch, to this remote, never forced. For main, a protected branch or a forced push the last two rows are not there: those are asked every time.
+x {f:╭─ }{here:  ! main · push  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to push a branch}
+x {f:│}
+x {f:│}  {dim:$} {b:git push -u origin fix/timeout-default}
+x {f:│}
+x {f:│}  {dim:sends    }2 commits to origin, github.com/harbor-example/harbor
+x {f:│}  {dim:branch   }fix/timeout-default  {dim:made in this session}
+x {f:│}  {dim:force    }no
+x {f:│}  {dim:why      }"the change is ready for review"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:push, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not push
+x {f:│}    {dim:3}  {b:Other   }{dim:do not push, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This branch  }{dim:to origin, never forced}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## push80 | A push | planned | The wider tick is drawn as in the approval box. | 80
+One answer can cover this branch, to this remote, never forced. For main, a protected branch or a forced push the last two rows are not there: those are asked every time.
+x {f:╭─ }{here:  ! main · push  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to push a branch}
+x {f:│}
+x {f:│}  {dim:$} {b:git push -u origin fix/timeout-default}
+x {f:│}
+x {f:│}  {dim:sends    }2 commits to origin, github.com/harbor-example/harbor
+x {f:│}  {dim:branch   }fix/timeout-default  {dim:made in this session}
+x {f:│}  {dim:force    }no
+x {f:│}  {dim:why      }"the change is ready for review"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:push, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not push
+x {f:│}    {dim:3}  {b:Other   }{dim:do not push, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This branch  }{dim:to origin, never forced}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## network120 | The network for this session | planned | The first form. In <<m3>> the network is off until you answer this once. | 120 | light
+The box says what a yes lets a contained command do, in plain words. The status line then says `network on`, and keeps saying it.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Allow the network for this session?}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo fetch --locked}
+x {f:│}
+x {f:│}  {dim:gives      }{warn:every contained command may send and receive, any host}
+x {f:│}  {dim:can send   }the work tree, the work folders and the folders shown
+x {f:│}  {dim:can reach  }services on this machine and on its network
+x {f:│}  {dim:hidden     }your home folder and your sign-ins, as before
+x {f:│}  {dim:why        }"toml 0.9.8 is not in the cache"  {dim:the agent's words}
+x {f:│}  {dim:until      }{dim:the session ends; asked once}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:switch the network on for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }keep it off; this call does not run
+x {f:│}    {dim:3}  {b:Other   }{dim:keep it off, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+~ after Yes
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}
+
+## network80 | The network for this session | planned | The first form. In <<m3>> the network is off until you answer this once. | 80 | light
+The box says what a yes lets a contained command do, in plain words. The status line then says `network on`, and keeps saying it.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Allow the network for this session?}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo fetch --locked}
+x {f:│}
+x {f:│}  {dim:gives      }{warn:every contained command may send and receive, any host}
+x {f:│}  {dim:can send   }the work tree, the work folders and the folders shown
+x {f:│}  {dim:can reach  }services on this machine and on its network
+x {f:│}  {dim:hidden     }your home folder and your sign-ins, as before
+x {f:│}  {dim:why        }"toml 0.9.8 is not in the cache"  {dim:the agent's words}
+x {f:│}  {dim:until      }{dim:the session ends; asked once}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:switch the network on for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }keep it off; this call does not run
+x {f:│}    {dim:3}  {b:Other   }{dim:keep it off, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+~ after Yes
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}
+
+## host120 | A host by name | planned | The later form, once the network can be opened by host. | 120
+The question names the host, and the tick covers that host only, not its neighbours.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants api.example.org}
+x {f:│}
+x {f:│}  {dim:$} {b:curl -sS https://api.example.org/v1/limits}
+x {f:│}
+x {f:│}  {dim:host     }{b:api.example.org}  {dim:new in this session}
+x {f:│}  {dim:sends    }what the command can see: the work tree and the work folders
+x {f:│}  {dim:why      }"compare our default with the service"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This host  }{dim:any contained command may use api.example.org}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## host80 | A host by name | planned | The later form, once the network can be opened by host. | 80
+The question names the host, and the tick covers that host only, not its neighbours.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants api.example.org}
+x {f:│}
+x {f:│}  {dim:$} {b:curl -sS https://api.example.org/v1/limits}
+x {f:│}
+x {f:│}  {dim:host     }{b:api.example.org}  {dim:new in this session}
+x {f:│}  {dim:sends    }what the command can see: the work tree and the work folders
+x {f:│}  {dim:why      }"compare our default with the service"  {dim:the agent's words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This host  }{dim:any contained command may use api.example.org}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## together120 | Several requests, one yes for a kind | planned | The Review tab of today, with a row for each kind that has a session answer. | 120 | light
+Hosts, folders and work folders can be allowed together, each still listed with its command. Enter only marks them; Submit sends. The row appears when two or more of one kind wait. Drawn with hosts by name, the later form of the network.
+x {f:╭─ }{yes:  ✓ main · network  } {wait:  ! tester · network  } {wait:  ! docs · network  } {wait:  ! docs · outside  } {here:  Review  }{>}{dim:1 of 4 answered}
+x {f:│}
+x {f:│}  {b:Four requests wait. Nothing has been sent.}
+x {f:│}
+x {f:│}    {dim:1}  {ok:✓ Yes    }{b:main    }the host api.example.org
+x {f:│}                        {dim:$} curl -sS https://api.example.org/v1/limits
+x {f:│}    {dim:2}  {dim:! waits  }{am:tester  }the host fixtures.example.org
+x {f:│}                        {dim:$} curl -sSO https://fixtures.example.org/slow.json
+x {f:│}    {dim:3}  {dim:! waits  }{am:docs    }the host docs.example.org
+x {f:│}                        {dim:$} curl -sSI https://docs.example.org/config
+x {f:│}    {dim:4}  {dim:! waits  }{am:docs    }outside the sandbox
+x {f:│}                        {dim:$} gh pr view 41
+x {f:│}
+x {f:│}  {warn:Yes to all of a kind}{dim: · until the session ends}
+x {focus}{f:│}  {ac:❯} {dim:5}  {b:Yes to all 3 hosts  }the 3 hosts above, and no other
+x {f:│}       {dim:outside and publishing are never here: request 4 is answered by itself}
+x {f:│}
+x {f:│}    {dim:6}  {b:Submit              }{dim:send 1 answer; the others keep waiting}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter marks 3 as Yes, sends nothing · 6 submit · esc back, nothing sent}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · 4 requests}{dim: · ctrl+o the whole request}
+
+## together80 | Several requests, one yes for a kind | planned | The Review tab of today, with a row for each kind that has a session answer. | 80 | light
+Hosts, folders and work folders can be allowed together, each still listed with its command. Enter only marks them; Submit sends. The row appears when two or more of one kind wait. Drawn with hosts by name, the later form of the network.
+x {f:╭─ }{yes:  ✓ main  } {wait:  ! tester  } {wait:  +2  } {here:  Review  }{>}{dim:1 of 4 answered}
+x {f:│}
+x {f:│}  {b:Four requests wait. Nothing has been sent.}
+x {f:│}
+x {f:│}    {dim:1}  {ok:✓ Yes    }{b:main    }the host api.example.org
+x {f:│}                        {dim:$} curl -sS https://api.example.org/v1/limits
+x {f:│}    {dim:2}  {dim:! waits  }{am:tester  }the host fixtures.example.org
+x {f:│}                        {dim:$} curl -sSO https://fixtures.example.org/slow.json
+x {f:│}    {dim:3}  {dim:! waits  }{am:docs    }the host docs.example.org
+x {f:│}                        {dim:$} curl -sSI https://docs.example.org/config
+x {f:│}    {dim:4}  {dim:! waits  }{am:docs    }outside the sandbox
+x {f:│}                        {dim:$} gh pr view 41
+x {f:│}
+x {f:│}  {warn:Yes to all of a kind}{dim: · until the session ends}
+x {focus}{f:│}  {ac:❯} {dim:5}  {b:Yes to all 3 hosts  }the 3 hosts above, and no other
+x {f:│}       {dim:outside and publishing are never here: request 4 is answered by itself}
+x {f:│}
+x {f:│}    {dim:6}  {b:Submit              }{dim:send 1 answer; the others keep waiting}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter marks 3 as Yes · 6 submit · esc back, nothing sent}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting for you}{dim: · 4 requests}{dim: · ctrl+o the whole request}
+
+## open120 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 120 | light
+One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+d $ writfold --open
+
+x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
+
+x   {dim:not contained  }commands run as you: your files, the network, your sign-ins
+x   {dim:no way back    }rewind cannot undo a change outside the work tree, or what was sent
+x   {dim:still refused  }what a rule denies, and what a harness file turns off
+x   {dim:until          }you leave; a resume starts in <<m2>>
+
+x {warn:──}{open: <<m4^>> }{warn:────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+p ❯ █
+x {warn:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## open80 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 80 | light
+One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+d $ writfold --open
+
+x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
+
+x   {dim:not contained  }commands run as you: your files, the network, your sign-ins
+x   {dim:no way back    }rewind cannot undo changes elsewhere, or what was sent
+x   {dim:still refused  }what a rule denies, and what a harness file turns off
+x   {dim:until          }you leave; a resume starts in <<m2>>
+
+x {warn:──}{open: <<m4^>> }{warn:────────────────────────────────────────────────────────────────────────}
+p ❯ █
+x {warn:────────────────────────────────────────────────────────────────────────────────}
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## resume120 | An <<m4>> session, resumed | planned | A resume without the flag never keeps the mode. | 120
+One row says what changed and how to get it back.
+d $ writfold --resume s-20261224-a41c
+
+x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
+x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## resume80 | An <<m4>> session, resumed | planned | A resume without the flag never keeps the mode. | 80
+One row says what changed and how to get it back.
+d $ writfold --resume s-20261224-a41c
+
+x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
+x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## waiting120 | A question waits, the work goes on | planned | Not in the behaviour design yet: it needs an engine that goes on past a waiting call. | 120
+A request does not take the prompt while other work is left. It stands as a tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual.
+c ❯ Restore the 5 ms default, push it and update the guide.
+w ● Run(git push -u origin fix/timeout-default) · push
+x   {f:⎿} {am:waits for your answer · the agent goes on}
+p ● The push can wait. I update the guide meanwhile.
+c ● Edit(docs/config.md)
+g   ⎿ edited · L14 · #9
+w ● Run(cargo test -p harbor)
+d   ⎿ running 12 tests
+
+x {am:✢ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
+x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you · }tab{dim: answers}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}{f: · }{dim:1 agent}
+x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
+x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:docs        }{am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
+
+## waiting80 | A question waits, the work goes on | planned | Not in the behaviour design yet: it needs an engine that goes on past a waiting call. | 80
+A request does not take the prompt while other work is left. It stands as a tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual.
+c ❯ Restore the 5 ms default, push it and update the guide.
+w ● Run(git push -u origin fix/timeout-default) · push
+x   {f:⎿} {am:waits for your answer · the agent goes on}
+p ● The push can wait. I update the guide meanwhile.
+c ● Edit(docs/config.md)
+g   ⎿ edited · L14 · #9
+w ● Run(cargo test -p harbor)
+d   ⎿ running 12 tests
+
+x {am:✢ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
+x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you · }tab{dim: answers}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
+x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:docs        }{am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
+
+## ran120 | What ran unasked: one row | planned | Not in the behaviour design yet. | 120
+One row when a turn ends, and only if something ran that <<m1>> would have asked about. While the agent works nothing is printed.
+c ❯ Restore the 5 ms default, commit it and update the guide.
+p ● Done. The default is 5 ms again and the guide says so.
+x {ho:◆} {b:8 ran unasked}{dim: · 4 changes · 3 network · 1 commit · }/mode{dim: lists them}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## ran80 | What ran unasked: one row | planned | Not in the behaviour design yet. | 80
+One row when a turn ends, and only if something ran that <<m1>> would have asked about. While the agent works nothing is printed.
+c ❯ Restore the 5 ms default, commit it and update the guide.
+p ● Done. The default is 5 ms again and the guide says so.
+x {ho:◆} {b:8 ran unasked}{dim: · 4 changes · 3 network · 1 commit · }/mode{dim: lists them}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## ranlist120 | What ran unasked: the list | planned | Not in the behaviour design yet. It would be a second tab of `/mode`. | 120
+What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
+x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 8}{>}{dim:since 14:01}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                                                   {dim:result}      {dim:undo}
+x   14:02   {b:main      }change     src/config.rs · L92                                    {dim:+1 −1       }{ok:by rewind}
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9                                  {dim:+2 −1       }{ok:by rewind}
+x   14:03   {b:main      }network    cargo fetch --locked                                   {dim:exit 0      }{f:–}
+x   14:05   {am:tester    }network    curl -sSO https://fixtures.example.org/slow.json       {dim:exit 0      }{f:–}
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default                               {dim:2 files     }{ok:new commit}
+x   14:09   {am:docs      }change     docs/config.md · L14                                   {dim:+1 −1       }{ok:by rewind}
+x   14:09   {am:docs      }change     docs/changelog.md · L3                                 {dim:+2          }{ok:by rewind}
+x   14:10   {am:docs      }network    npm view harbor-docs version                           {dim:exit 0      }{f:–}
+
+x   {b:Restore the 5 ms default}
+x   {dim:changed  }src/config.rs, tests/slow.rs
+x   {dim:reached  }this repository only; nothing left this machine
+x   {dim:undo     }a new commit that takes it back; history is not rewritten
+
+x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
+
+x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}
+
+## ranlist80 | What ran unasked: the list | planned | Not in the behaviour design yet. It would be a second tab of `/mode`. | 80
+What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
+x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 8}{>}{dim:since 14:01}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                      {dim:undo}
+x   14:02   {b:main      }change     src/config.rs · L92       {ok:by rewind}
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9     {ok:by rewind}
+x   14:03   {b:main      }network    cargo fetch --locked      {f:–}
+x   14:05   {am:tester    }network    curl -sSO https://fixtu…  {f:–}
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default  {ok:new commit}
+x   14:09   {am:docs      }change     docs/config.md · L14      {ok:by rewind}
+x   14:09   {am:docs      }change     docs/changelog.md · L3    {ok:by rewind}
+x   14:10   {am:docs      }network    npm view harbor-docs ve…  {f:–}
+
+x   {b:Restore the 5 ms default}
+x   {dim:changed  }src/config.rs, tests/slow.rs
+x   {dim:reached  }this repository only; nothing left this machine
+x   {dim:undo     }a new commit that takes it back; history is not rewritten
+
+x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
+
+x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}

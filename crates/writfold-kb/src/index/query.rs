@@ -172,8 +172,8 @@ pub fn match_expression(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" OR "))
 }
 
-/// Up to `limit` full-text hits (ID, title, path), best first, optionally
-/// only records of the given kinds.
+/// Up to `limit` full-text hits (ID, title, path), best first, ties by ID
+/// and path, optionally only records of the given kinds.
 pub fn nearest(
     conn: &Connection,
     text: &str,
@@ -183,26 +183,12 @@ pub fn nearest(
     let Some(expression) = match_expression(text) else {
         return Ok(Vec::new());
     };
-    let filter = if kinds.is_empty() {
-        String::new()
-    } else {
-        let quoted: Vec<String> = kinds.iter().map(|k| format!("'{k}'")).collect();
-        format!(
-            " AND id IN (SELECT id FROM records WHERE kind IN ({}))",
-            quoted.join(",")
-        )
-    };
-    let sql = format!(
-        "SELECT id, title, path FROM fts WHERE fts MATCH ?1{filter} \
-         ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id LIMIT ?2"
-    );
-    let mut statement = conn.prepare(&sql)?;
-    let found = statement
-        .query_map((&expression, &limit), |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(found)
+    let _snapshot = super::search::snapshot(conn)?;
+    let found = super::search::best(conn, &expression, kinds, limit)?;
+    Ok(found
+        .into_iter()
+        .map(|(_, hit)| (hit.id, hit.title, hit.path))
+        .collect())
 }
 
 /// One resolved edge with its provenance.

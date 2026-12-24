@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="432" viewBox="0 0 540 432" role="img" aria-label="The modes without colour, in ASCII: The name carries the mode. OPEN is also in capitals, keeps its words and stands in the frame of the prompt.">
+<title>The modes without colour, in ASCII: The name carries the mode. OPEN is also in capitals, keeps its words and stands in the frame of the prompt.</title>
+<rect width="540" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  confirm - gpt-6.3-astra - weekly 38% left - ctx 18%</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- &gt; idle - shift+tab mode - esc esc rewind</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  auto - gpt-6.3-astra - weekly 38% left - ctx 18%</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- &gt; idle - shift+tab mode - esc esc rewind</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">| [flow] - gpt-6.3-astra - weekly 38% left - ctx 18%</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- &gt; idle - shift+tab mode - esc esc rewind</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">--[OPEN]----------------------------------------------------</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">| [OPEN - no sandbox - nothing is asked] - weekly 38% left</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- &gt; idle - esc esc rewind</tspan></text>
+</g>
+</svg>

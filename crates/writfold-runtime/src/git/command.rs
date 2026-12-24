@@ -1,6 +1,15 @@
 use super::{GitError, GitExecutable};
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static BUILT: AtomicU64 = AtomicU64::new(0);
+
+/// How many Git commands this process has built, for a test that holds a
+/// verb to its number of processes.
+pub fn commands_built() -> u64 {
+    BUILT.load(Ordering::Relaxed)
+}
 
 /// Shared closed-command environment. Never inherits credentials or Git config.
 pub(super) fn command(
@@ -8,6 +17,7 @@ pub(super) fn command(
     directory: &Path,
 ) -> Result<Command, GitError> {
     let mut command = Command::new(executable.path()?);
+    BUILT.fetch_add(1, Ordering::Relaxed);
     command.env_clear().current_dir(directory);
     for (key, value) in [
         ("PATH", ""),

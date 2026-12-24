@@ -7,6 +7,7 @@
     reason = "shared by several test binaries; each one uses only part of it"
 )]
 pub mod foreign;
+pub mod index;
 pub mod vocab;
 pub mod vocab_mistakes;
 
@@ -199,6 +200,14 @@ pub fn world(overlays: &[&str]) -> TestResult<World> {
     })
 }
 
+/// A fresh world with its index built, for a test of a hook: a hook builds
+/// no index (#1226), and a guard rule without one cannot read its facts.
+pub fn ready() -> TestResult<World> {
+    let w = world(&[])?;
+    indexed(&w)?;
+    Ok(w)
+}
+
 /// Build the index before a test calls the `session-start` hook (#1101):
 /// the hook waits only so long for the brief, and a first build can pass
 /// that on a busy disk. The limit itself is tested through the binary
@@ -209,6 +218,18 @@ pub fn indexed(w: &World) -> TestResult {
 }
 
 impl World {
+    /// The index file the KB's pointer names now (#1226): each rebuild has
+    /// a file of its own, so a test that rebuilds asks again.
+    pub fn index(&self) -> TestResult<PathBuf> {
+        let dir = self.kb.join(".git/writfold");
+        let pointer = std::fs::read_dir(&dir)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|e| e == "current"))
+            .ok_or_else(|| format!("no index pointer in {}", dir.display()))?;
+        Ok(dir.join(std::fs::read_to_string(pointer)?.trim_end()))
+    }
+
     pub fn request(&self, verb: Verb) -> Request {
         Request {
             verb,
@@ -229,6 +250,12 @@ impl World {
         let text = output
             .text
             .replace(&self.base.display().to_string(), "<WORLD>");
+        // Each rebuild of the index is a file of its own (#1226).
+        let generation =
+            regex::Regex::new(r"(kb-index-[0-9a-f]{12}-[0-9a-f]{8})\.[0-9a-f]+-\d+-\d+\.sqlite")?;
+        let text = generation
+            .replace_all(&text, "${1}.<GEN>.sqlite")
+            .into_owned();
         Ok((text, output.exit))
     }
 }

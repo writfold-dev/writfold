@@ -1,16 +1,18 @@
 //! `writfold kb check [<project>|<path>]`: one command over the checks that
 //! already exist. It runs `stale` (citations, for the scope given),
-//! `index verify`, `gate status` for the current run when there is one,
+//! `index check`, `gate status` for the current run when there is one,
 //! the plan's status when a plan exists ([`plan`]), `lint` over the
 //! definition files, and the guard rule files when any apply
 //! ([`guards`]), and prints one
 //! `check` row per area carrying that verb's own trailer. The exit code is
 //! the worst of theirs (1 error, then 3 refused, then 2, then 0). Nothing
-//! is written beyond what `index verify` already writes (the rebuilt
-//! comparison index).
+//! is written but the scratch files of `index check`. The entries of the
+//! trigram index are compared by `index verify` only, and a `trigram-index`
+//! row says so (#1209).
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;
+use crate::look::SharedLook;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, Verb, runs};
@@ -29,12 +31,13 @@ pub struct Part {
 
 /// Run every part, then answer at the KB's snapshot.
 pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64) -> Result<Output> {
-    let parts = parts(ws, request, scope);
+    let mut parts = parts(ws, request, scope);
     let tool = match &ws.repo {
         Some(_) => Some(GitTool::locate()?),
         None => None,
     };
     let session = Session::open(ws, tool.as_ref(), false, now)?;
+    parts.insert(2, trigram(&session)?);
     let worst = parts
         .iter()
         .filter_map(|p| p.outcome.as_ref().map(|(_, code)| *code))
@@ -64,7 +67,19 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     Ok(output)
 }
 
-/// `stale`, `index verify`, the current run's `gate status`, the plan.
+/// What `index check` leaves out, on a row of its own: never counted as a
+/// check that ran, and never under a clean one.
+fn trigram(session: &Session<'_>) -> Result<Part> {
+    Ok(Part {
+        area: "trigram-index",
+        command: "writfold kb index verify".into(),
+        outcome: None,
+        skipped: Some(crate::verbs::index::unchecked_trigram(&session.conn)?),
+        flags: Vec::new(),
+    })
+}
+
+/// `stale`, `index check`, the current run's `gate status`, the plan.
 fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     let stale = Verb::Stale {
         scope: scope.map(str::to_owned),
@@ -72,18 +87,18 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         cached: false,
     };
     let mut parts = vec![
-        sub(request, "stale", stale_command(scope), stale),
+        sub((request, &ws.look), "stale", stale_command(scope), stale),
         sub(
-            request,
+            (request, &ws.look),
             "index",
-            "writfold kb index verify".into(),
-            Verb::IndexVerify,
+            "writfold kb index check".into(),
+            Verb::IndexCheck,
         ),
     ];
     let current = runs::current_in(ws);
     parts.push(match current {
         Some(run) => sub(
-            request,
+            (request, &ws.look),
             "gates",
             format!("writfold kb gate status --run {run}"),
             Verb::Gate(GateVerb::Status {
@@ -106,16 +121,21 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         deny_warnings: false,
         records: false,
     };
-    parts.push(sub(request, "definitions", "writfold kb lint".into(), lint));
+    parts.push(sub(
+        (request, &ws.look),
+        "definitions",
+        "writfold kb lint".into(),
+        lint,
+    ));
     // The vocabulary (#276), only where one is declared: a KB without
     // one reads as before.
     if crate::vocab::load(&ws.root).is_some() {
         let verb = Verb::Vocab { check: true };
         let command = "writfold kb vocab check".into();
-        parts.push(sub(request, "vocabulary", command, verb));
+        parts.push(sub((request, &ws.look), "vocabulary", command, verb));
     }
     parts.push(sub(
-        request,
+        (request, &ws.look),
         "use",
         "writfold kb policy --use".into(),
         Verb::PolicyUse,
@@ -128,7 +148,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     if crate::catalog::configured(&ws.root) {
         let verb = Verb::Catalog(crate::catalog::CatalogVerb::Check { name: None });
         parts.push(sub(
-            request,
+            (request, &ws.look),
             "catalogs",
             "writfold kb catalog check".into(),
             verb,
@@ -244,7 +264,7 @@ pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
         repo: None,
     });
     let mut part = sub(
-        request,
+        (request, &ws.look),
         "plan",
         format!("writfold kb plan status --run {run}"),
         verb,
@@ -285,7 +305,12 @@ fn stale_command(scope: Option<&str>) -> String {
 }
 
 /// Run one verb as its own invocation (plain text, default budget).
-pub fn sub(request: &Request, area: &'static str, command: String, verb: Verb) -> Part {
+pub(crate) fn sub(
+    (request, look): (&Request, &SharedLook),
+    area: &'static str,
+    command: String,
+    verb: Verb,
+) -> Part {
     let inner = Request {
         verb,
         cursor: None,
@@ -293,7 +318,7 @@ pub fn sub(request: &Request, area: &'static str, command: String, verb: Verb) -
         budget: crate::DEFAULT_BUDGET,
         ..request.clone()
     };
-    let outcome = match crate::run(&inner) {
+    let outcome = match crate::run_seeing(&inner, look) {
         Ok(output) => {
             let trailer = output.text.lines().last().unwrap_or_default().to_owned();
             (trailer, output.exit)
