@@ -24,9 +24,12 @@ use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
+mod program;
 pub mod usage;
 pub(crate) use opened::journaled;
 use opened::shown;
+pub(crate) use program::attach;
+use program::{narrow, wants_write};
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -49,35 +52,6 @@ pub(crate) fn code(how: Option<Ended>) -> u8 {
         Some(Ended::Unsettled) => 3,
         Some(Ended::Held | Ended::Declined) => 4,
         Some(Ended::Interrupted) | None => 1,
-    }
-}
-
-/// Attach the session to `run` (`writfold kb resume RUN --here`).
-pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
-    let line = format!("resume {run} --here");
-    let call = writfold_harness::tool::Call {
-        net: false,
-        shows: Vec::new(),
-        id: writfold_harness::id::CallId(0),
-        agent: AgentId::MAIN,
-        tool: "kb".into(),
-        kind: writfold_harness::tool::Kind::Kb,
-        subject: line,
-        args: String::new(),
-    };
-    let done = writfold_harness::tool::Tool::run(kb, &call, &mut |_| {});
-    // Core answers an unknown or closed run as a read with an exit trailer
-    // (`# exit=2`), which is not an attachment: the session must not go on
-    // against whatever run happens to be current.
-    let refused = (done.text.lines())
-        .filter_map(|line| line.strip_prefix("# exit="))
-        .any(|rest| !rest.starts_with('0'));
-    match done.status {
-        writfold_harness::tool::Status::Ok if !refused => Ok(()),
-        _ => Err(format!(
-            "the session cannot start: run {run} cannot be resumed: {}; next: writfold kb runs",
-            done.text.trim_end()
-        )),
     }
 }
 
@@ -154,6 +128,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         approvals: Default::default(),
         stops: stops.clone(),
         reads_only: false,
+        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -200,7 +175,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             trees: trees.clone(),
             kb: at.kb.clone(),
-            held: tools::SESSION_GRANTS,
+            given: Default::default(),
             seen: policy.seen.clone(),
             retained,
             stops,
@@ -342,7 +317,6 @@ fn one_prompt(
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
     let mut set = tool_set(at, &policy);
-    narrow(&mut set, sitting);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
     let (mut engine, first, mut file) = journaled(
@@ -352,6 +326,8 @@ fn one_prompt(
         (&mut *model, out, sitting),
     )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
+    // After the host's own attach, and before any call of the model's.
+    narrow(&mut set, &mut policy, sitting);
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, sitting)?; // no operator to ask (#546)
@@ -417,21 +393,6 @@ fn one_prompt(
     file.stand(policy.stands()).map_err(io::Error::other)?;
     let code = absent::wanted_write(out, unasked, code(ended))?;
     Ok((code, policy))
-}
-
-/// Whether a call was refused because the sitting was started read-only.
-fn wants_write(view: &View) -> bool {
-    matches!(view, View::Refused { reason, .. } if reason == writfold_harness::engine::READ_ONLY)
-}
-
-/// A program's sitting writes nothing in the KB, and without `--write` no
-/// command of it is given the work tree to write (#1074). The engine refuses
-/// these calls first; this holds where a call's words hid what it asked.
-fn narrow(set: &mut tools::CoreTools, sitting: Sitting) {
-    set.kb.reads_only = sitting.program_write().is_some();
-    if sitting.program_write() == Some(false) {
-        set.run.held.write = false;
-    }
 }
 
 /// How many report drafts wait for the operator, when any does (#889).

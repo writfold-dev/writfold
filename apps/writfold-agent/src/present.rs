@@ -69,6 +69,8 @@ pub struct Present {
     /// transcript is laid out for it, so it does not follow at 60 frames.
     paged_at: Option<u64>,
     page_key: bool,
+    /// A change the pager did not paint, being too soon after its last.
+    stale: bool,
     measure: Measure,
     /// The time now, for what ends at a stated time (#885).
     now: fn() -> u64,
@@ -169,6 +171,7 @@ impl Present {
             pager: None,
             paged_at: None,
             page_key: false,
+            stale: false,
             measure,
             now: crate::auth::now,
             draw: Draw::Full,

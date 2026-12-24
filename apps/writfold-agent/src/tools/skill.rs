@@ -13,6 +13,30 @@ pub struct Skill {
 }
 
 impl Skill {
+    /// The session's skills, with a `kb` of their own for a plan's splice:
+    /// it runs no gate, so it is given no rights.
+    pub fn of(
+        root: &std::path::Path,
+        cwd: &std::path::Path,
+        session: &str,
+        trees: &crate::trees::Trees,
+    ) -> Self {
+        Self {
+            skills: Skills::open(root, cwd),
+            kb: Kb {
+                reads_only: false,
+                given: Default::default(),
+                kb: root.to_path_buf(),
+                cwd: cwd.to_path_buf(),
+                session: session.to_owned(),
+                trees: trees.clone(),
+                roots: Default::default(),
+                approvals: Default::default(),
+                stops: Default::default(),
+            },
+        }
+    }
+
     /// The skill's text as the model is given it, and whether its plan,
     /// when it names one, was spliced.
     pub fn outcome(&self, loaded: &Loaded, call: &Call) -> Outcome {

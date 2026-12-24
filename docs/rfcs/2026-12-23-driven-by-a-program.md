@@ -247,7 +247,7 @@ Each is exit 2 with one line and a `next:`.
 |---|---|
 | The session named has had an operator | `session ID was opened at a terminal; a sitting with no operator continues only its own sessions; next: start a new one` |
 | `--resume` with no ID and no session of this tree born with no operator | a new session starts, and says so (as today) |
-| Started from inside a session's command (`WRITFOLD_SESSION` is set) | `not started from inside session ID's command` |
+| Started from inside a command of a sitting here (`WRITFOLD_AGENT_COMMAND` is set; not `WRITFOLD_SESSION`, which Claude Code's plugin also exports to its own commands) | `not started from inside session ID's command` |
 | `--write` while another session of this work tree is open | `another session is open in this work tree; next: run it in a worktree of its own` |
 | A plan sign-in, and the operator's file does not allow it | `this sign-in is your ChatGPT plan, and your harness file does not let a sitting with no operator use it; next: [absent] plan = true in ~/.config/writfold/harness.toml, or OPENAI_API_KEY` |
 
