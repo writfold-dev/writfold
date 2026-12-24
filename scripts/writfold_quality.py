@@ -391,6 +391,9 @@ class Producer:
         # The same for the calculus's core mutants, kept outside proofs/ so
         # that a new one changes no kernel mutant's inputs (#361).
         self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
+        # Every kernel mutant is declared to tauten as proofs/mutants.py
+        # defines it (#365): none missing, extra or changed.
+        self.simple("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"])
         # Which core mutants a ship run calibrates: those whose entry or
         # calculus import cone changed since the record (#390).
         self.simple("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"])
