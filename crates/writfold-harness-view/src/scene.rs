@@ -178,6 +178,8 @@ pub struct Scene {
     pub tree: writfold_harness::event::Tree,
     /// The mode in force and where Shift+Tab goes; the status line names it.
     pub mode: Option<writfold_harness::event::ModeShown>,
+    /// The mode Shift+Tab last asked for, and the presses not yet answered.
+    switching: std::cell::Cell<Option<(writfold_harness::event::Mode, u32)>>,
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
