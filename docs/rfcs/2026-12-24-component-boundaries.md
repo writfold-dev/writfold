@@ -197,8 +197,12 @@ Three rules hold for every row.
   Kani run prints its bound, and a run with no failing negative is no pass.
 
 `unsafe` is forbidden in the workspace, so Kani has no unsafe code to
-check. Core has no threads, so loom stays where it is, on the agent's
-queue. Verus stays dropped (#482).
+check. Core has few threads: the deadline worker of the guard and of the
+hook (`guard/after.rs`, `hook/site.rs`: a thread and a channel with a
+timeout), a scoped fan-out in `stale`, and five locked or atomic statics.
+The deadline worker gets a loom test with step 7 (an answer that arrives
+after the deadline is never used); the others are short and stay tested.
+Verus stays dropped (#482).
 
 ## Enforced from the first day
 
