@@ -78,6 +78,9 @@ pub struct Facts<'a> {
     /// The change base handed to the command and recorded (#507); `None`
     /// when the gate declares none, so the receipt keeps its bytes.
     pub base: Option<&'a super::base::Pinned>,
+    /// What the run is about (`--about`, #1215); `None` when the gate
+    /// declares nothing, so the receipt keeps its bytes.
+    pub about: Option<&'a super::about::Values>,
 }
 
 /// The argv a receipt records: the definition's, or for a run-record gate
@@ -162,6 +165,9 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let Some(base) = f.base {
         value["base"] = json!({"given": base.given, "commit": base.commit});
     }
+    if let Some(about) = f.about {
+        value["about"] = super::about::to_json(about);
+    }
     let mut value = crate::plan::premise::with(value, f.premises);
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -215,6 +221,8 @@ pub struct Receipt {
     /// The KB record this receipt is about, as its id and the digest of
     /// its bytes then (#295); `None` for a repository subject.
     pub record: Option<super::record::About>,
+    /// What it is about (#1215); `None` when it recorded nothing.
+    pub about: Option<super::about::Values>,
     /// The premise revisions it recorded (#326), in declared order.
     pub premises: Vec<crate::plan::premise::Recorded>,
     /// The change base it recorded (#507); `None` when it recorded none.
@@ -408,6 +416,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         retained: inventory.retained,
         evidence_missing: inventory.missing,
         record: record_of(&value)?,
+        about: super::about::parse(&value)?,
         premises: crate::plan::premise::parse(&value)?,
         base: base_of(&value)?,
         contained: at(&value, &["command", "contained"]).and_then(Value::as_bool),
@@ -418,44 +427,30 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
 /// `base`: absent for a gate that declares none, else the name given and
 /// the commit it resolved to, both one-line strings.
 fn base_of(value: &Value) -> Result<Option<super::base::Pinned>, String> {
-    match at(value, &["base"]) {
-        None => Ok(None),
-        Some(_) => {
-            let given = s(value, &["base", "given"])?;
-            let commit = s(value, &["base", "commit"])?;
-            if !super::base::is_revision(&given) || commit.is_empty() {
-                return Err("base names no revision or no commit".into());
-            }
-            Ok(Some(super::base::Pinned { given, commit }))
-        }
+    if at(value, &["base"]).is_none() {
+        return Ok(None);
     }
+    let given = s(value, &["base", "given"])?;
+    let commit = s(value, &["base", "commit"])?;
+    if !super::base::is_revision(&given) || commit.is_empty() {
+        return Err("base names no revision or no commit".into());
+    }
+    Ok(Some(super::base::Pinned { given, commit }))
 }
 
 /// `subject.record`: absent for a repository subject, else its id and
 /// digest, both one-line strings.
 fn record_of(value: &Value) -> Result<Option<super::record::About>, String> {
-    match at(value, &["subject", "record"]) {
-        None => Ok(None),
-        Some(_) => Ok(Some(super::record::About {
-            id: s(value, &["subject", "record", "id"])?,
-            digest: s(value, &["subject", "record", "digest"])?,
-        })),
+    if at(value, &["subject", "record"]).is_none() {
+        return Ok(None);
     }
+    Ok(Some(super::record::About {
+        id: s(value, &["subject", "record", "id"])?,
+        digest: s(value, &["subject", "record", "digest"])?,
+    }))
 }
 
-/// A short form of how it ended: `exit=N`, `signal=N`, `timeout` or
-/// `error`; an exit status the definition listed says so (#238).
-pub fn ended(r: &Receipt) -> String {
-    match r.ending {
-        Ending::Exited(code) if r.unknown_exit.contains(&code) => {
-            format!("exit={code} (listed in unknown_exit: the check did not run)")
-        }
-        Ending::Exited(code) => format!("exit={code}"),
-        Ending::Signaled => "signal".into(),
-        Ending::TimedOut => "timeout".into(),
-        Ending::Error => "error".into(),
-    }
-}
+pub use super::stale::ended;
 
 /// One receipt file of a run.
 pub struct Filed {

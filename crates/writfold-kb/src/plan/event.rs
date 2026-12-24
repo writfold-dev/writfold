@@ -81,10 +81,14 @@ pub struct Met {
     pub content: String,
 }
 
+pub use super::event_about::AboutMet;
+
 #[derive(Clone, Debug)]
 pub struct Done {
     pub node: String,
     pub met: Vec<Met>,
+    /// The subjects named; written only when some were.
+    pub gates: Vec<AboutMet>,
     /// The revision of each declared premise (#257); written only when
     /// the step declares one, so other done events keep their bytes.
     pub premises: Vec<super::premise::Recorded>,
@@ -172,8 +176,12 @@ fn body(event: &Event) -> Value {
                     })
                 })
                 .collect();
-            let value = json!({"event": "done", "node": d.node, "met": met,
+            let mut value = json!({"event": "done", "node": d.node, "met": met,
                    "records": baseline_json(&d.records), "recorded": d.recorded});
+            if !d.gates.is_empty() {
+                value["gates"] =
+                    Value::Array(d.gates.iter().map(super::event_about::json).collect());
+            }
             super::premise::with(value, &d.premises)
         }
         Event::Skip(s) => json!({
@@ -215,9 +223,9 @@ pub(super) fn bytes_at(run: &str, event: &Event, tip: Option<&str>) -> Vec<u8> {
     out
 }
 
-type Parsed<T> = std::result::Result<T, String>;
+pub(super) type Parsed<T> = std::result::Result<T, String>;
 
-fn text(v: &Value, key: &str) -> Parsed<String> {
+pub(super) fn text(v: &Value, key: &str) -> Parsed<String> {
     v.get(key)
         .and_then(Value::as_str)
         .filter(|t| !t.contains(['\n', '\r']))
@@ -297,6 +305,7 @@ fn event(v: &Value) -> Parsed<Event> {
                 Some(Value::Array(items)) => items.iter().map(met).collect::<Parsed<_>>()?,
                 _ => return Err("met is not a list".into()),
             },
+            gates: super::event_about::parse(v)?,
             premises: super::premise::parse(v)?,
             records,
             recorded,
@@ -428,6 +437,7 @@ mod tests {
         );
         let done = Event::Done(Done {
             node: "change#1/implement".into(),
+            gates: Vec::new(),
             met: vec![Met {
                 gate: "unit".into(),
                 standing: "satisfied".into(),

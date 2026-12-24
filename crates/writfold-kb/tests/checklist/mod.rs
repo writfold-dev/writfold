@@ -83,6 +83,7 @@ pub fn run_unit(w: &World) -> TestResult {
     let (text, exit) = gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "unit".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -98,6 +99,7 @@ pub fn status(w: &World) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

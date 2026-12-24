@@ -118,6 +118,7 @@ fn close_requires_refuses_until_met_or_closed_on_the_record() -> TestResult {
     let (ran, exit) = outcome(
         &w,
         Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: "unit".into(),
             run: Some(run.clone()),
             repo: Some(w.code.clone()),

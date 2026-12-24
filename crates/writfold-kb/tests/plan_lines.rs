@@ -44,6 +44,7 @@ fn set_up_with(required: Option<&str>) -> TestResult<World> {
 
 fn attest(w: &World, id: &str) -> TestResult {
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: id.into(),
         text: "done".into(),
@@ -65,7 +66,11 @@ fn plan(w: &World, skip: bool) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        false => PlanVerb::Advance { run, repo },
+        false => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     let out = writfold_kb::run(&w.request(Verb::Plan(verb)))?;
     Ok((out.text, out.exit))
@@ -73,6 +78,7 @@ fn plan(w: &World, skip: bool) -> TestResult<(String, u8)> {
 
 fn lines(w: &World) -> TestResult<(String, u8)> {
     let verb = GateVerb::Lines {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

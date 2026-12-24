@@ -106,6 +106,7 @@ fn repin_overrides_name_the_definition_in_that_steps_done_record() -> Test {
         assert!(!inv.pinned(&current, 2));
         let done = Done {
             node: current.steps[0].path.clone(),
+            gates: Vec::new(),
             met: vec![Met {
                 gate: "unit".into(),
                 standing: "satisfied".into(),

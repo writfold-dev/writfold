@@ -48,7 +48,11 @@ fn verb(name: &str) -> PlanVerb {
             run,
             repo: None,
         },
-        _ => PlanVerb::Advance { run, repo: None },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo: None,
+        },
     }
 }
 

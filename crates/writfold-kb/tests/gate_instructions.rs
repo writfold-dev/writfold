@@ -80,6 +80,7 @@ fn gate(w: &World, verb: GateVerb, at: i64) -> TestResult<(String, u8)> {
 
 fn run(w: &World, id: &str, repo: &Path, at: i64) -> TestResult<(String, u8)> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(repo.to_path_buf()),
@@ -91,6 +92,7 @@ fn run(w: &World, id: &str, repo: &Path, at: i64) -> TestResult<(String, u8)> {
 
 fn status(w: &World, repo: &Path) -> TestResult<(String, u8)> {
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(repo.to_path_buf()),
     };
@@ -129,6 +131,7 @@ fn instructions_are_read_lines_and_their_edits_make_receipts_stale() -> TestResu
     );
     // The attested gate is met by an attestation, never satisfied.
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: "read the diff against the checklist".into(),
@@ -232,6 +235,7 @@ fn a_kb_gate_runs_its_own_script_against_two_repositories() -> TestResult {
     names.sort();
     let given = format!("runs/{RUN}/gates/{}", names.first().ok_or("no receipt")?);
     let verb = GateVerb::Verify {
+        about: Vec::new(),
         receipt: given,
         repo: Some(clean.clone()),
     };
@@ -295,6 +299,7 @@ fn paths_that_escape_the_definition_directory_are_refused() -> TestResult {
             .ok_or_else(|| format!("no invalid row for {id}:\n{text}"))?;
         assert!(row.contains(why), "{id}: {row}");
         let refused = writfold_kb::run(&w.request(Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),

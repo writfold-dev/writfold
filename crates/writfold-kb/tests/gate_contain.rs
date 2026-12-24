@@ -39,6 +39,7 @@ fn refused(w: &World, id: &str, contain: Contain) -> TestResult<String> {
 
 fn request_for(w: &World, id: &str, contain: Contain) -> writfold_kb::Request {
     let mut request = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -258,6 +259,7 @@ fn verifying_a_declared_gate_reruns_it_contained_and_an_undeclared_one_is_refuse
     let verify = |id: &str, contain: Contain| {
         let given = receipt_path(&w, id)?;
         let mut request = w.request(Verb::Gate(GateVerb::Verify {
+            about: Vec::new(),
             receipt: given,
             repo: None,
         }));

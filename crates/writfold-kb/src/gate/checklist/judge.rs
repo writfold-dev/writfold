@@ -293,8 +293,8 @@ pub fn judge<'a>(
             &filings.statements,
             &d.id,
             &subject.name,
-            &d.digest,
-            &content,
+            (&d.digest, &content),
+            &crate::gate::about::Binding::none(),
         );
         out.push(Judged {
             standing: checklist::standing(rollup, statements.statements.waived_current),
@@ -313,6 +313,8 @@ pub fn judge<'a>(
             }),
             definition: d,
             premises: Default::default(),
+            other_file: None,
+            subjects: None,
         });
     }
     super::bound::annotate(&present.looks(), &mut out);

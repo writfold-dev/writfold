@@ -207,6 +207,7 @@ fn verifying_needs_a_passing_gate_receipt_of_the_run() -> TestResult {
         "schema = \"writfold-gate/1\"\nid = \"signoff\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n",
     )?;
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "signoff".into(),
         text: "read the diff".into(),

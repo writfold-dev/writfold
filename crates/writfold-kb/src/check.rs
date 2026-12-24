@@ -82,15 +82,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     ];
     let current = runs::current_in(ws);
     parts.push(match current {
-        Some(run) => sub(
-            request,
-            "gates",
-            format!("writfold kb gate status --run {run}"),
-            Verb::Gate(GateVerb::Status {
-                run: Some(run),
-                repo: None,
-            }),
-        ),
+        Some(run) => gates(ws, request, run),
         None => Part {
             area: "gates",
             command: "writfold kb gate status".into(),
@@ -135,6 +127,27 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         ));
     }
     parts
+}
+
+/// The current run's `gate status`, naming each subject that is owed of a
+/// gate that declares what a run is about (#1215): the trailer only counts.
+fn gates(ws: &Workspace, request: &Request, run: String) -> Part {
+    let verb = Verb::Gate(GateVerb::Status {
+        run: Some(run.clone()),
+        repo: None,
+        about: Vec::new(),
+    });
+    let command = format!("writfold kb gate status --run {run}");
+    let mut part = sub(request, "gates", command, verb);
+    if let Some((text, code)) = &mut part.outcome
+        && *code != 0
+    {
+        let owed = crate::gate::owed_about(ws, &run, &request.cwd, request.now);
+        if !owed.is_empty() {
+            *text = format!("owes: {}; {text}", owed.join(", "));
+        }
+    }
+    part
 }
 
 /// The guard rules' part: every rule file that applies here, and those

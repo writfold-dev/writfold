@@ -1,4 +1,4 @@
-//! `writfold kb gate run|status|verify|lines|attest|waive|cover|set-aside`:
+//! `writfold kb gate run|status|verify|lines|attest|waive|withdraw|cover|set-aside`:
 //! arguments only; the gate logic is in `writfold_kb::gate`.
 use super::args::Common;
 use super::writes::get;
@@ -8,7 +8,7 @@ use writfold_kb::gate::checklist::{Batch, Cover, Outcome, Rows};
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
 
-pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] [--record ID] [--base REV] | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] | gate verify <receipt> [--repo DIR] | gate lines [--run ID] [--repo DIR] | gate set-aside FILE… --reason TEXT --by WHO [--run ID]";
+pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] [--record ID] [--base REV] [--about NAME=VALUE]… | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO [--about NAME=VALUE]… | gate withdraw <id> --about NAME=VALUE… --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] [--about NAME=VALUE]… | gate verify <receipt> [--repo DIR] [--about NAME=FILE]… | gate lines [--run ID] [--repo DIR] [--about NAME=VALUE]… | gate set-aside FILE… --reason TEXT --by WHO [--run ID]";
 
 /// The flags a gate verb accepts.
 pub const FLAGS: &[&str] = &[
@@ -40,12 +40,17 @@ fn run_verb(common: &Common, id: &str, run: Option<String>, repo: Option<PathBuf
         repo,
         record: get(common, "record"),
         base: get(common, "base"),
+        about: common.about.clone(),
     }
 }
 
 /// The gate verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     only_on_run(common, positional)?;
+    let sub = positional.first().map_or("", String::as_str);
+    if !common.about.is_empty() && matches!(sub, "attest" | "cover" | "set-aside") {
+        return Err("--about belongs to gate run|status|lines|verify|waive|withdraw".into());
+    }
     let run = get(common, "run");
     let repo = get(common, "repo").map(PathBuf::from);
     let verb = match positional {
@@ -81,22 +86,8 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
                 run,
             })
         }
-        [sub, id] if sub == "attest" || sub == "waive" => {
-            let (kind, flag, other) = match sub.as_str() {
-                "attest" => (Kind::Attested, "statement", "reason"),
-                _ => (Kind::Waived, "reason", "statement"),
-            };
-            if get(common, other).is_some() {
-                return Err(format!("gate {sub} takes --{flag}, not --{other}"));
-            }
-            GateVerb::Say(Say {
-                kind,
-                id: id.clone(),
-                text: get(common, flag).ok_or(format!("gate {sub} needs --{flag}"))?,
-                by: get(common, "by").ok_or(format!("gate {sub} needs --by WHO"))?,
-                run,
-                repo,
-            })
+        [sub, id] if matches!(sub.as_str(), "attest" | "waive" | "withdraw") => {
+            statement(common, (sub, id), run, repo)?
         }
         _ if get(common, "statement").is_some()
             || get(common, "reason").is_some()
@@ -104,8 +95,16 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
         {
             return Err("--statement, --reason and --by belong to gate attest|waive|cover".into());
         }
-        [sub] if sub == "status" => GateVerb::Status { run, repo },
-        [sub] if sub == "lines" => GateVerb::Lines { run, repo },
+        [sub] if sub == "status" => GateVerb::Status {
+            run,
+            repo,
+            about: common.about.clone(),
+        },
+        [sub] if sub == "lines" => GateVerb::Lines {
+            run,
+            repo,
+            about: common.about.clone(),
+        },
         [sub, receipt] if sub == "verify" => {
             if run.is_some() {
                 return Err("gate verify takes the receipt, not --run".into());
@@ -113,11 +112,38 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
             GateVerb::Verify {
                 receipt: receipt.clone(),
                 repo,
+                about: common.about.clone(),
             }
         }
         _ => return Err(USAGE.into()),
     };
     Ok(Verb::Gate(verb))
+}
+
+/// `gate attest|waive|withdraw <id>`: one statement in the run.
+fn statement(
+    common: &Common,
+    (sub, id): (&str, &str),
+    run: Option<String>,
+    repo: Option<PathBuf>,
+) -> Result<GateVerb, String> {
+    let (kind, flag, other) = match sub {
+        "attest" => (Kind::Attested, "statement", "reason"),
+        "waive" => (Kind::Waived, "reason", "statement"),
+        _ => (Kind::Withdrawn, "reason", "statement"),
+    };
+    if get(common, other).is_some() {
+        return Err(format!("gate {sub} takes --{flag}, not --{other}"));
+    }
+    Ok(GateVerb::Say(Say {
+        kind,
+        id: id.to_owned(),
+        text: get(common, flag).ok_or(format!("gate {sub} needs --{flag}"))?,
+        by: get(common, "by").ok_or(format!("gate {sub} needs --by WHO"))?,
+        run,
+        repo,
+        about: common.about.clone(),
+    }))
 }
 
 /// `gate cover <id> --from FILE|- --by WHO`: the rows come from the input,
@@ -159,91 +185,4 @@ fn batch(
 }
 
 #[cfg(test)]
-mod tests {
-    use writfold_kb::Verb;
-    use writfold_kb::gate::GateVerb;
-    use writfold_kb::gate::checklist::Rows;
-
-    fn verb(args: &str) -> Result<Verb, String> {
-        let args: Vec<String> = args.split(' ').map(str::to_owned).collect();
-        super::super::args::verb_of(&args)
-    }
-
-    #[test]
-    fn gate_verbs() -> Result<(), String> {
-        let run = verb("gate run unit --repo . --run r1")?;
-        assert!(matches!(
-            run,
-            Verb::Gate(GateVerb::Run { ref id, run: Some(ref r), repo: Some(_), record: None, .. }) if id == "unit" && r == "r1"
-        ));
-        assert!(matches!(
-            verb("gate run decommission --record harbor-api")?,
-            Verb::Gate(GateVerb::Run { ref id, record: Some(ref r), .. }) if id == "decommission" && r == "harbor-api"
-        ));
-        assert!(verb("gate status --record x").is_err());
-        assert!(matches!(
-            verb("gate status")?,
-            Verb::Gate(GateVerb::Status {
-                run: None,
-                repo: None
-            })
-        ));
-        assert!(matches!(
-            verb("gate lines --run r")?,
-            Verb::Gate(GateVerb::Lines { .. })
-        ));
-        assert!(matches!(
-            verb("gate verify runs/r/gates/unit-x.json")?,
-            Verb::Gate(GateVerb::Verify { .. })
-        ));
-        assert!(matches!(
-            verb("gate waive unit --reason flaky --by me")?,
-            Verb::Gate(GateVerb::Say(ref s)) if s.id == "unit" && s.text == "flaky"
-        ));
-        assert!(matches!(
-            verb("gate attest review --statement read --by me --run r")?,
-            Verb::Gate(GateVerb::Say(_))
-        ));
-        assert!(matches!(
-            verb("gate cover review errors supported gate:unit runs/r/gates/unit-x.json --by me --note n")?,
-            Verb::Gate(GateVerb::Cover(ref c)) if c.references.len() == 2 && c.note.as_deref() == Some("n")
-        ));
-        assert!(matches!(
-            verb("gate cover review perf not-applicable --reason none --by me")?,
-            Verb::Gate(GateVerb::Cover(ref c)) if c.references.is_empty() && c.reason.as_deref() == Some("none")
-        ));
-        assert!(matches!(
-            verb("gate cover review --from rows.jsonl --by me --run r")?,
-            Verb::Gate(GateVerb::CoverBatch(ref b)) if b.from == Rows::File("rows.jsonl".into()) && b.run.as_deref() == Some("r")
-        ));
-        assert!(matches!(
-            verb("gate cover review --from - --by me")?,
-            Verb::Gate(GateVerb::CoverBatch(ref b)) if b.from == Rows::Stdin && b.gate == "review"
-        ));
-        for bad in [
-            "gate cover review --from -",
-            "gate cover review errors --from - --by me",
-            "gate cover review --from - --by me --reason x",
-            "gate cover review --from - --by me --note x",
-            "gate cover review --from - --by me --statement x",
-            "gate status --from x",
-            "gate attest review --reason x --by me",
-            "gate waive unit --reason x",
-            "gate status --by me",
-            "gate",
-            "gate run",
-            "gate run a b",
-            "gate status x",
-            "gate verify x --run r",
-            "gate status --note x",
-            "gate waive unit --reason x --by me --note y",
-            "gate cover review errors supported gate:unit",
-            "gate cover review errors met gate:unit --by me",
-            "gate cover review errors",
-            "gate sing",
-        ] {
-            assert!(verb(bad).is_err(), "{bad}");
-        }
-        Ok(())
-    }
-}
+mod tests;

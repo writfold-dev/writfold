@@ -34,6 +34,7 @@ fn strict_handoff_needs_no_route() -> TestResult {
     let (text, exit) = call(
         &w,
         Verb::Handoff {
+            about: Vec::new(),
             policy: "HEAD".into(),
             candidate: "HEAD".into(),
             repo: Some(w.code.clone()),

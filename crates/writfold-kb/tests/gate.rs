@@ -66,6 +66,7 @@ fn run(w: &World, id: &str, at: i64) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -80,6 +81,7 @@ fn status(w: &World) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -183,6 +185,7 @@ fn status_golden_covers_every_state() -> TestResult {
     let (lines, exit) = gate(
         &w,
         GateVerb::Lines {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -350,6 +353,7 @@ fn verify_agrees_then_disagrees() -> TestResult {
         gate(
             &w,
             GateVerb::Verify {
+                about: Vec::new(),
                 receipt: given.clone(),
                 repo: None,
             },
@@ -385,6 +389,7 @@ fn verify_agrees_then_disagrees() -> TestResult {
     let (text, exit) = gate(
         &w,
         GateVerb::Verify {
+            about: Vec::new(),
             receipt: dirty,
             repo: None,
         },

@@ -141,6 +141,7 @@ pub fn run(
     top: &Path,
     artifacts: &Path,
     (record, base): (Option<&str>, Option<&str>),
+    about: &[(String, String)],
     guard: Option<&Guard<'_>>,
 ) -> Evaluation {
     let places = Places {
@@ -150,6 +151,7 @@ pub fn run(
         source: None,
         base,
         record,
+        about,
     };
     execute(
         &d.id,
@@ -175,6 +177,7 @@ pub fn run_on_candidate(
         source: Some(source),
         base: None,
         record: None,
+        about: &[],
     };
     execute(
         &d.id,

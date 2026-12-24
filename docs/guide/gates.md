@@ -13,7 +13,7 @@ schema = "writfold-gate/1"         # required
 id = "unit"                        # required; a slug equal to the file name
 version = 1                        # required; your own revision number
 class = "mechanical"               # required; mechanical | observed | attested | run-record | checklist
-argv = ["cargo", "test", "--locked"]   # required for a command gate; never a shell string
+argv = ["cargo", "test", "{about.pr}", "{about.brief}"]   # required for a command gate; never a shell string
 workdir = "."                      # optional; relative to the repository's top
 timeout_seconds = 600              # required for a command gate; 1 to 86400
 scope = ["src/**", "Cargo.toml", "!src/**/*.md"]   # required; see below
@@ -26,6 +26,8 @@ premises = ["D-0042"]              # optional; mechanical, observed and run-reco
 inputs = ["vale.ini", "styles/"]   # optional; mechanical and observed gates: files beside the definition the checker reads (below)
 outputs = ["target"]               # optional; mechanical and observed repository gates: the places the command may write, which runs it contained (below)
 network = "allowed"                # optional; needs `outputs`: the command needs the network
+about = ["pr"]                     # optional; mechanical and observed repository gates: one-line values each run is about (below)
+about_files = ["brief"]            # optional; the same, for files
 ```
 
 - **`argv`** is executed directly, with stdin closed. A first element containing `/` is resolved against `workdir`; otherwise `PATH` finds it. Placeholders: `{artifacts}` (a fresh local directory for the command's own output files), `{gate}`, `{candidate}` and `{source}` (below). Any other `{name}` is refused. Since no shell reads `argv`, shell syntax in it is refused as `error[value.shell]` (from v0.6.0-dev.33, [#228](https://github.com/writfold-dev/writfold/issues/228)): an element `&&` or `||`, which the program would get as an argument so that nothing after it runs (`["true", "&&", "cargo", "test"]` used to record `pass` without running `cargo test`), and a shell reserved word as the first element (`!`, `if`, `{`, `for` …), which is no program. Write either through a shell: `argv = ["sh", "-c", "cargo fmt --check && cargo test"]`. `;`, `|`, `&`, redirections, `time`, `[` and `test` are text a program can be given and are accepted. The decision is proved (`command::direct`, linked to `Calculus.Tri.all`); since there is one definition parser, `kb lint`, `gate run` (exit 3, nothing written), `gate status` and every reader, a plan step, `deliver check` and `handoff check` refuse alike. A definition fixed this way has a new digest, so its earlier receipts read `stale`; none is relabelled.
@@ -147,6 +149,58 @@ gate decommission [pass] mechanical pass exit=0 record=harbor-api@39b7f6933ab1 @
 
 A receipt is current for a record only when it names that record, in those bytes ([`gate::bound_record`](../writfold/laws.md)), and its definition and scope are current as for any gate. So a pass for another record, or for the same record after its file changed, is not current for it; and a record's receipts count for nothing in the repository's standing (they have their own rows in `gate status` and lines in `gate lines`, which never change the run's tally or exit status). If the record's file changes while the command runs, the receipt is `unknown` (the subject moved). This is what a lifecycle's [`[needs]`](vocabulary.md#gated-edges) asks for. A repository receipt keeps its bytes: the key is written only with `--record`. From v0.6.0-dev.50 the command receives the record: `gate run --record ID` sets the environment variable `WRITFOLD_RECORD` to the record's ID for the command it runs (a run with no `--record` clears it), so a gate can check the record it is run for; `kb find --where` reads it for [`@record`](#a-query-as-a-gate-built-in-v060-dev50). `gate verify` of a receipt that has a record subject re-runs the command with `WRITFOLD_RECORD` set to the receipt's record, and reads the record's file now: if its bytes are no longer the ones the receipt names, the answer is `inconclusive` and says so (the re-run is about other bytes), never `agree`.
 
+### What a run is about: `about` (built in v0.6.0-dev.92)
+
+Some checks judge one more thing than the code: a pull request, a brief, a claims file. A gate names those things, the caller gives them at each run, and the receipt records them, so a pass for one is never read as a pass for another ([#1215](https://github.com/writfold-dev/writfold/issues/1215), [RFC](../rfcs/2026-12-24-gate-about.md)).
+
+This example runs as it is pasted. It works in a new temporary directory:
+
+```sh
+cd "$(mktemp -d)" && git init -q . && writfold kb init
+mkdir -p .writfold/gates src
+echo 'fn main() {}' > src/main.rs
+cat > .writfold/gates/review.toml <<'EOF'
+schema = "writfold-gate/1"
+id = "review"
+version = 1
+class = "observed"
+about = ["pr"]
+about_files = ["brief"]
+argv = ["sh", "{gate}/review.sh", "--pr={about.pr}", "{about.brief}"]
+timeout_seconds = 60
+scope = ["src/**"]
+EOF
+cat > .writfold/gates/review.sh <<'EOF'
+echo "reviewing $1"
+test -s "$2"
+EOF
+echo 'check the error paths' > brief.md
+git add -A && git commit -qm start
+writfold kb checkpoint --new-run --project demo --task "review a pull request" --note start
+writfold kb gate run review --about pr=org/repo#12 --about brief=brief.md
+writfold kb gate status
+```
+
+```text
+gate review [satisfied] observed pass exit=0 at tmp.5U5uFZ1zFL@3b11c4bb7b34 about pr=org/repo#12 brief=sha256:3ecbb705bf3b scope=1919fab060db paths=1 @runs/run-…/gates/review-….json:1
+```
+
+**The names.** `about` lists names whose value is one line of text; `about_files` lists names whose value is a file. A name is `a-z` then `a-z 0-9 _`, at most 32 bytes, at most four in all, and each stands in `argv` as `{about.NAME}`, whole or part of an argument. A name that reads as a secret's (`api_token`, `ssh_key`) is refused.
+
+**The values.** `--about NAME=VALUE`, once for each name, split at the first `=`. Nothing goes through a shell, nothing is cut and nothing is expanded again: `{gate}` or `$(…)` inside a value reaches the command as written. A text value is 1 to 256 bytes on one line, with no control character, no white space at either end, not starting with `-` and not shaped like a secret. A file is a regular file of at most 1 MiB, read once; `{about.NAME}` is the path of a read-only copy of the bytes that were digested, kept beside the output tails. A command that changes its copy makes the outcome `unknown`. A value that is missing, extra, given twice or not of these forms refuses the run, and nothing is run or written.
+
+**The receipt** gains `"about": {"pr": {"text": "org/repo#12"}, "brief": {"file": "brief.md", "bytes": 22, "digest": "sha256:…"}}`. `file` is the path in the repository, or the file's name alone when it is elsewhere.
+
+**Subjects.** The text values are what was judged; the files are the state it was judged in. A receipt counts only for its own text values, and among them the newest decides, whatever file it was given (`gate run` notes a file that differs from the last one, and the row has an `earlier:` line). A gate with only `about_files` has one subject.
+
+**A reader that names nothing needs every subject.** `gate status` and `gate lines` show a row or a line for each, newest first (met ones past five are counted), and `plan advance`, `plan status`, `resume`, `kb check`, `handoff check` and the `gates.met` requirements are met only when every subject is, and at least one is. They say which is not: `owes: review about pr=org/repo#12 [failed]`.
+
+**A reader that names one is about that one.** `--about pr=org/repo#13` on `gate status`, `gate lines`, `plan advance` and `handoff check`. With `--about brief=FILE` too, a receipt about other bytes reads `stale`. `plan advance --about` records in the done event which subject the step was about and which others were not met then; readers that name nothing still owe those, and the step reads `!stale` until they are met or withdrawn.
+
+**Waiving and withdrawing.** `gate waive review --about pr=N --reason TEXT --by WHO` waives that subject, where `accept` takes a waiver. For a subject the run should not answer for at all (a mistyped number), `gate withdraw review --about pr=N --reason TEXT --by WHO` takes it out of the question. A withdrawal meets nothing: a gate with every subject withdrawn is owed. It does not go stale when files change, and a later receipt about the subject spends it.
+
+**Elsewhere.** `gate verify` re-runs with the recorded text values, and with a file's local copy or `--about NAME=FILE` holding the recorded bytes; without them the answer is `inconclusive`. `handoff receive` does not run or accept a gate with these keys yet (`about-not-here`).
+
 ### A query as a gate (built in v0.6.0-dev.50)
 
 A rule in the vocabulary's own words is a gate whose command is `writfold kb find --where EXPR --expect none|some` ([#317](https://github.com/writfold-dev/writfold/issues/317); [recipe](recipes/guardrail-gate.sh), which the test suite runs; rung 4 of [the ontology ladder](ontology-ladder.md#rung-4-guardrails) has the real output). `--expect none` holds, and the command exits 0, only when every record file was read and nothing matched; a match is a violation and the matched rows are printed as witnesses; a record that did not read makes it `expect=unknown`. Both violated and unknown exit 2, so the gate fails and the trailer word tells them apart (in the gate's kept output tail). `--expect some` holds on a match in any universe. `@record` in the expression is the record of `gate run NAME --record ID`, so one definition serves every record and each receipt is about one of them; `@record` outside such a run is a usage error. Set `scope` to what the query reads (`.writfold/vocabulary/**`, `inventory/**`) so the receipt reads `stale` when either moves. An older binary refuses `--expect`, so such a gate fails closed there.
@@ -159,7 +213,7 @@ A rule in the vocabulary's own words is a gate whose command is `writfold kb fin
 
 | Standing | When | Met? |
 |---|---|---|
-| `open` | no receipt for this repository in this run | owed |
+| `open` | no receipt for this repository in this run (a gate with [`about`](#what-a-run-is-about-about-built-in-v060-dev92): no receipt about the subject) | owed |
 | `satisfied` | the newest receipt about the current definition and bytes passed (newest by the receipt's `seq`, never by its clock) | met |
 | `failed` | that receipt failed | owed |
 | `unknown` | that receipt is a timeout, crash or moved subject | owed |
@@ -223,6 +277,8 @@ gate unit [waived] mechanical pass exit=0 at harbor-api@4be03f7897b6+dirty:2 sco
 ```
 
 A statement is a file in `runs/<run>/statements/`, bound to the same definition and bytes as a receipt, so it goes stale the same way. When several attestations or waivers of one gate are about the present, the newest stands: statements carry `seq` (built in v0.6.0-dev.12, one more than the highest among that gate's statements in the run) and are ordered by `seq`, then file name, as receipts are; `recorded` is shown, never compared (proved: `newest_is_max`). A statement written before carries none and reads as 0. It is never shown as satisfied. `attest` is refused for a command gate, and `gate run` is refused for an attested gate. `--by` is required and recorded as given; Writfold cannot check it. A convention that keeps agents and people apart: an agent passes `--by agent:<model>@<session>` (`agent:claude-opus-5-5@3f9c…`), a person their name. To keep `attest` or `waive` for people, ask before the command runs: in Claude Code, `"permissions": {"ask": ["Bash(writfold kb gate attest:*)", "Bash(writfold kb gate waive:*)"]}`; the Git author of the statement file is the record of who made it.
+
+On a gate with [`about`](#what-a-run-is-about-about-built-in-v060-dev92), a waiver names its subject (`--about`), and `gate withdraw` writes a third kind of statement, `runs/<run>/statements/withdrawn-….json`.
 
 ## Re-running a receipt: `gate verify`
 

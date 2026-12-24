@@ -190,6 +190,8 @@ pub enum Verb {
         repo: Option<PathBuf>,
         /// The base the receiver measures from (#507).
         base: Option<String>,
+        /// `--about NAME=VALUE`: the subject asked about (#1215).
+        about: Vec<String>,
     },
     /// `handoff receive --protected REF --old OLD --candidate NEW …`: the receiver in
     /// one process, which runs the policy's gates itself (#376).

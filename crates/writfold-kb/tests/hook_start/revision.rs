@@ -47,6 +47,7 @@ fn compaction_keeps_the_summary_when_revision_history_fills_the_page() -> TestRe
         repo: Some(w.code.clone()),
     };
     let advance = PlanVerb::Advance {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

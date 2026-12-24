@@ -33,6 +33,7 @@ fn request(kb: &Path, verb: GateVerb) -> Request {
 
 fn quick(kb: &Path) -> GateVerb {
     GateVerb::Run {
+        about: Vec::new(),
         id: "quick".into(),
         run: Some(RUN.into()),
         repo: Some(kb.to_path_buf()),
@@ -152,6 +153,7 @@ fn every_fault_point(extra: &str) -> TestResult {
         let (text, exit) = w.run(&request(
             &w.kb,
             GateVerb::Status {
+                about: Vec::new(),
                 run: Some(RUN.into()),
                 repo: Some(w.kb.clone()),
             },

@@ -5,7 +5,7 @@ use crate::emit::{Answer, More};
 
 fn gate_line(gate: &Gate) -> More {
     let state = gate.shown();
-    let mut text = format!("{} [{}]", gate.id, gate.display());
+    let mut text = format!("{} [{}]", gate.label(), gate.display());
     if let Some(d) = &gate.delivery {
         text.push(' ');
         text.push_str(&d.summary);
@@ -63,7 +63,8 @@ pub fn add(answer: &mut Answer, graph: &Graph, judged: Option<&[Vec<Gate>]>) {
             .iter()
             .position(|m| m.label != "why")
             .unwrap_or(row.more.len());
-        row.more.splice(at..at, structure(step, graph).chain(gates));
+        let more = structure(step, graph).chain(named(step)).chain(gates);
+        row.more.splice(at..at, more);
     }
     if let Some(gates) = judged.filter(|_| !graph.steps.is_empty()) {
         match graph.current() {
@@ -79,6 +80,34 @@ pub fn add(answer: &mut Answer, graph: &Graph, judged: Option<&[Vec<Gate>]>) {
             None => answer.counts.push(("current", 0)),
         }
     }
+}
+
+/// `plan status --gates` on a done step that named a subject: what it was
+/// about, and what was not met then (#1215).
+fn named(step: &Step) -> impl Iterator<Item = More> + '_ {
+    let words = |v: &crate::gate::about::Values| {
+        (v.iter())
+            .filter_map(|(name, value)| match value {
+                crate::gate::about::Value::Text(text) => Some(format!("{name}={text}")),
+                crate::gate::about::Value::File { .. } => None,
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let gates = step.done.iter().flat_map(|(_, done)| &done.gates);
+    gates.map(move |a| {
+        let mut text = format!("{} was about {}", a.gate, words(&a.about));
+        for (about, standing) in &a.not_met {
+            text.push_str(&format!("; not met then: {} [{standing}]", words(about)));
+        }
+        More {
+            label: "named",
+            text,
+            path: a.met_by.clone(),
+            line: a.met_by.as_ref().map(|_| 1),
+            ..More::default()
+        }
+    })
 }
 
 fn structure<'a>(step: &'a Step, graph: &'a Graph) -> impl Iterator<Item = More> + 'a {

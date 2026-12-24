@@ -391,12 +391,16 @@ fn judge(session: &Session<'_>, facts: &Facts) -> Result<Judged, String> {
             let id = j.definition.id.clone();
             let next = rows
                 .iter()
-                .find(|r| r.id == id && r.status.as_deref() != Some("invalid"))
-                .and_then(|r| r.more.iter().find(|m| m.label == "next"))
+                .filter(|r| r.id == id && r.status.as_deref() != Some("invalid"))
+                .find_map(|r| r.more.iter().find(|m| m.label == "next"))
                 .map(|m| format!("; next: {}", m.text))
                 .unwrap_or_default();
             GateLine {
-                line: format!("gate {id} [{}]{next}", super::super::gate::policy::shown(j)),
+                line: format!(
+                    "gate {} [{}]{next}",
+                    j.label(),
+                    super::super::gate::policy::shown(j)
+                ),
                 met: j.met(),
                 waived: super::waived::of(j),
                 basis: basis(j),

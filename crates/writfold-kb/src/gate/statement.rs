@@ -36,6 +36,9 @@ const MAX_TEXT: usize = 2000;
 pub enum Kind {
     Attested,
     Waived,
+    /// `gate withdraw --about` (#1215): the run no longer answers for one
+    /// subject of a gate. It meets nothing.
+    Withdrawn,
 }
 
 impl Kind {
@@ -43,6 +46,7 @@ impl Kind {
         match self {
             Kind::Attested => "attested",
             Kind::Waived => "waived",
+            Kind::Withdrawn => "withdrawn",
         }
     }
 }
@@ -72,6 +76,12 @@ pub struct Statement {
     pub recorded: String,
     /// The order among the obligation's statements, from 1.
     pub seq: u64,
+    /// The text values of the subject it is about (#1215), for a gate that
+    /// declares some; `None` otherwise, so the statement keeps its bytes.
+    pub about: Option<super::about::Values>,
+    /// A withdrawal's receipts: the digests of the subject's valid ones when
+    /// it was made. Empty for every other kind.
+    pub seen: Vec<String>,
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -105,6 +115,12 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
     });
     if let Value::Object(map) = &mut value {
         map.insert("seq".into(), json!(s.seq));
+    }
+    if let (Value::Object(map), Some(about)) = (&mut value, &s.about) {
+        map.insert("about".into(), super::about::to_json(about));
+    }
+    if let (Value::Object(map), Kind::Withdrawn) = (&mut value, s.kind) {
+        map.insert("seen".into(), json!(s.seen));
     }
     if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
         map.insert("session".into(), json!(session));
@@ -144,7 +160,10 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
     let kind = match text_at(&value, &["kind"])?.as_str() {
         "attested" => Kind::Attested,
         "waived" => Kind::Waived,
-        other => return Err(format!("kind {other} is not attested or waived")),
+        "withdrawn" => Kind::Withdrawn,
+        other => {
+            return Err(format!("kind {other} is not attested, waived or withdrawn"));
+        }
     };
     let obligation = text_at(&value, &["obligation"])?;
     let filed_run = text_at(&value, &["run"])?;
@@ -155,6 +174,10 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
         Some(Value::Null) | None => None,
         Some(_) => Some(text_at(&value, &["subject", "commit"])?),
     };
+    let about = super::about::parse(&value)?;
+    if kind == Kind::Withdrawn && about.is_none() {
+        return Err("a withdrawal names what it is about".into());
+    }
     Ok(Statement {
         kind,
         obligation,
@@ -175,7 +198,24 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
             .and_then(Value::as_u64)
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
+        about,
+        seen: seen_of(&value, kind)?,
     })
+}
+
+/// `seen`: a withdrawal's list of receipt digests, which may be empty.
+fn seen_of(value: &Value, kind: Kind) -> std::result::Result<Vec<String>, String> {
+    if kind != Kind::Withdrawn {
+        return Ok(Vec::new());
+    }
+    let wrong = || "seen is not a list of receipt digests".to_owned();
+    let list = value
+        .get("seen")
+        .and_then(Value::as_array)
+        .ok_or_else(wrong)?;
+    list.iter()
+        .map(|d| d.as_str().map(str::to_owned).ok_or_else(wrong))
+        .collect()
 }
 
 /// One more than the highest `seq` among `filed`'s valid statements about
@@ -233,18 +273,21 @@ pub struct Summary<'a> {
     pub waiver_moved: bool,
 }
 
-/// Summarise the valid statements about `obligation` on `subject`.
+/// Summarise the valid statements about `obligation` on `subject` that
+/// `binding` binds: the ones about the same thing (#1215). A withdrawal is
+/// neither an attestation nor a waiver and takes no part.
 pub fn summary<'a>(
     filed: &'a [Filed],
     obligation: &str,
     subject: &str,
-    definition: &str,
-    content: &str,
+    (definition, content): (&str, &str),
+    binding: &super::about::Binding,
 ) -> Summary<'a> {
     let mut mine: Vec<(&Filed, &Statement)> = filed
         .iter()
         .filter_map(|f| f.parsed.as_ref().ok().map(|s| (f, s)))
-        .filter(|(_, s)| s.obligation == obligation)
+        .filter(|(_, s)| s.obligation == obligation && s.kind != Kind::Withdrawn)
+        .filter(|(_, s)| binding.binds(true, s.about.as_ref()))
         .collect();
     mine.sort_by(|a, b| writfold_core::order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name)));
     let (definition, content) = (definition.as_bytes(), content.as_bytes());
@@ -325,6 +368,8 @@ mod tests {
             session: None,
             recorded: "2026-11-11T00:00:00Z".into(),
             seq: 1,
+            about: None,
+            seen: Vec::new(),
         }
     }
 

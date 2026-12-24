@@ -32,12 +32,26 @@ fn gate(w: &World, verb: GateVerb) -> TestResult<(String, u8)> {
 
 fn status(w: &World) -> TestResult<(String, u8)> {
     let (run, repo) = (Some(RUN.into()), Some(w.code.clone()));
-    gate(w, GateVerb::Status { run, repo })
+    gate(
+        w,
+        GateVerb::Status {
+            about: Vec::new(),
+            run,
+            repo,
+        },
+    )
 }
 
 fn lines(w: &World) -> TestResult<(String, u8)> {
     let (run, repo) = (Some(RUN.into()), Some(w.code.clone()));
-    gate(w, GateVerb::Lines { run, repo })
+    gate(
+        w,
+        GateVerb::Lines {
+            about: Vec::new(),
+            run,
+            repo,
+        },
+    )
 }
 
 fn policy(w: &World) -> TestResult<(String, u8)> {
@@ -64,6 +78,7 @@ fn met() -> TestResult<World> {
     let (text, exit) = gate(
         &w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "pass".into(),
             run,
             repo,
@@ -154,6 +169,7 @@ fn an_unreadable_kb_root_is_partial_too() -> TestResult {
     let (text, exit) = gate(
         &w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "pass".into(),
             run,
             repo,

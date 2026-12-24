@@ -16,7 +16,11 @@ pub(super) fn plan(w: &World, action: &str) -> TestResult {
             run,
             repo,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     let (text, exit) = w.run(&w.request(Verb::Plan(verb)))?;
     assert_eq!(exit, 0, "{text}");
@@ -48,6 +52,7 @@ pub(super) fn status(w: &World, gates: bool, subject: bool) -> TestResult<Value>
 
 pub(super) fn gate(w: &World, id: &str) -> TestResult {
     let (text, exit) = w.run(&w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

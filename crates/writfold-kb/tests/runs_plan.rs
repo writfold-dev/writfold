@@ -47,7 +47,11 @@ fn close_step(w: &World, run: &str, skip: bool) -> TestResult {
             by: "owner".into(),
         }
     } else {
-        PlanVerb::Advance { run, repo }
+        PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        }
     };
     call(w, Verb::Plan(verb))?;
     Ok(())

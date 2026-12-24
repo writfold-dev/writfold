@@ -177,6 +177,7 @@ fn build(v: View, seq: u64, detail: bool, run: &str) -> Gate {
         // The plan meets the delivery exactly when its candidate is ready
         // (`delivery::fact`): every word taken, or none.
         accept: (!v.taken).then(Vec::new),
+        about: None,
         id: format!("{PREFIX}{}", v.mode),
         standing: Some(v.standing),
         waived: seen.map_or_else(Vec::new, |s| s.waived.clone()),

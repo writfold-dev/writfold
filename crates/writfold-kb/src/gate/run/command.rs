@@ -38,6 +38,7 @@ pub(crate) fn bound(
         record: None,
         premises: &premises,
         base: base.as_ref(),
+        about: None,
     };
     if let Some(why) = drift() {
         return Err(std::io::Error::other(format!("gate {}: {why}", definition.id)).into());
@@ -85,21 +86,15 @@ pub(super) fn record<T>(
     repos::readable(&scoped.digest, &patterns)?;
     let stem = name(&definition.id, now);
     let (local, artifacts) = workdirs(ws, &rec.id, &stem)?;
+    let placed = match t.about {
+        Some(given) => given.place(&local)?,
+        None => Vec::new(),
+    };
     let begun = begin(ws, request, t, &stem)?;
     let path = begun.path.clone();
     let repository_key =
         crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
-    let evaluation = exec::run(
-        definition,
-        &subject.top,
-        &artifacts,
-        (
-            t.record.map(|(_, a)| a.id.as_str()),
-            t.base.map(|b| b.commit.as_str()),
-        ),
-        guard.as_ref(),
-    );
-    save_tails(&local, &evaluation)?;
+    let evaluation = evaluate(t, (&artifacts, &local), &placed, guard.as_ref())?;
     let gathered = retain::gather(&artifacts, &definition.retain);
     let after = observe(&git, ws, subject, &patterns)?;
     let record_moved = record_changed(ws, t);
@@ -110,6 +105,7 @@ pub(super) fn record<T>(
     let base_moved = writfold_core::gate::base::moved_during(window.0, window.1);
     let moved = in_scope || record_moved || !premise_moved.is_empty();
     let inputs_moved = drift();
+    let copy_moved = t.about.and_then(|given| given.changed(&local));
     let bytes = receipt::bytes(&Facts {
         definition,
         run: &rec.id,
@@ -118,19 +114,23 @@ pub(super) fn record<T>(
         commit: before.commit.as_str(),
         scoped: &scoped,
         evaluation: &evaluation,
-        subject_moved: moved || inputs_moved.is_some() || base_moved,
+        subject_moved: moved || inputs_moved.is_some() || base_moved || copy_moved.is_some(),
         recorded: &time::stamp(now),
         seq: t.seq,
         kept: (!definition.retain.is_empty()).then_some(&gathered),
         record: t.record.map(|(_, a)| a),
         premises: t.premises,
         base: t.base,
+        about: t.about.map(|a| &a.values),
     });
     let kept = gathered.kept();
-    let notes = notes_of(
+    let mut notes = notes_of(
         &gathered,
         (&premise_moved, inputs_moved.clone(), base_moved),
     );
+    notes.extend(copy_moved.as_ref().map(|name| {
+        format!("the copy of {name} changed while the command ran: the outcome is unknown")
+    }));
     let evidence = retained(&runs::dir(rec), &stem, gathered);
     publish(ws, request, (&path, bytes), evidence)?;
     begun.close();
@@ -140,13 +140,14 @@ pub(super) fn record<T>(
         local: Some(&local),
         outcome: judged(
             (&evaluation, definition),
-            (moved, inputs_moved.is_none(), kept),
+            (moved || copy_moved.is_some(), inputs_moved.is_none(), kept),
             window,
         ),
         moved: in_scope || record_moved,
         evaluation: &evaluation,
         now,
         record: t.record.map(|(_, a)| a),
+        about: t.about.map(|given| &given.values),
     };
     finish(done, notes)
 }
@@ -294,3 +295,25 @@ fn retained(run_dir: &str, stem: &str, gathered: retain::Gathered) -> Vec<Op> {
 
 #[cfg(test)]
 mod tests;
+
+/// Run the command and keep its output tails beside the artifacts.
+fn evaluate(
+    t: &Target<'_>,
+    (artifacts, local): (&std::path::Path, &std::path::Path),
+    placed: &[(String, String)],
+    guard: Option<&super::super::contain::Guard>,
+) -> Result<exec::Evaluation> {
+    let evaluation = exec::run(
+        t.definition,
+        &t.subject.top,
+        artifacts,
+        (
+            t.record.map(|(_, a)| a.id.as_str()),
+            t.base.map(|b| b.commit.as_str()),
+        ),
+        placed,
+        guard,
+    );
+    save_tails(local, &evaluation)?;
+    Ok(evaluation)
+}

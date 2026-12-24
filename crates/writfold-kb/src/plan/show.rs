@@ -17,7 +17,7 @@ fn line(label: &'static str, text: String) -> More {
 pub fn listed(gates: &[&Gate]) -> String {
     let parts: Vec<String> = gates
         .iter()
-        .map(|g| format!("{} [{}]", g.id, g.display()))
+        .map(|g| format!("{} [{}]", g.label(), g.display()))
         .collect();
     parts.join(", ")
 }
@@ -91,6 +91,13 @@ fn owes(row: &mut Row, gates: &[Gate], run: &str) {
     }
     if let Some(command) = owed.first().and_then(|g| next(g)) {
         row.more.push(line("next", command));
+    }
+    let withdraw = owed
+        .first()
+        .and_then(|g| g.about.as_ref()?.withdraw.clone());
+    if let Some(command) = withdraw {
+        row.more
+            .push(line("or, when this run does not answer for it", command));
     }
 }
 

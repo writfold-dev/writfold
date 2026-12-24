@@ -79,6 +79,7 @@ fn request_at(w: &World, cwd: &Path, verb: Verb) -> Request {
 
 fn pass_unit(w: &World, run: &str, repo: &Path) -> TestResult {
     let verb = Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "unit".into(),
         run: Some(run.into()),
         repo: Some(repo.to_path_buf()),
@@ -369,6 +370,7 @@ fn a_plan_narrows_the_kb_root_gates_a_run_owes() -> TestResult {
     assert!(reason.contains("gate py-unit [open]"), "{reason}");
     assert!(!reason.contains("cpp-unit"), "{reason}");
     let pass = Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "py-unit".into(),
         run: Some(run),
         repo: Some(w.code.clone()),

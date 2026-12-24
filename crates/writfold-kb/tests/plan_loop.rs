@@ -76,6 +76,7 @@ fn advance(w: &World) -> TestResult<(String, u8)> {
     plan(
         w,
         PlanVerb::Advance {
+            about: Vec::new(),
             run: run(),
             repo: Some(w.code.clone()),
         },
@@ -106,6 +107,7 @@ fn row<'a>(text: &'a str, step: &str) -> Vec<&'a str> {
 
 fn gate(w: &World, id: &str) -> TestResult<u8> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: run(),
         repo: Some(w.code.clone()),
@@ -117,6 +119,7 @@ fn gate(w: &World, id: &str) -> TestResult<u8> {
 
 fn attest(w: &World) -> TestResult {
     let say = Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: "read the change".into(),
@@ -275,6 +278,7 @@ fn other_readers_show_the_loop() -> TestResult {
     assert_eq!(gate(&w, "fixed")?, 2);
     assert_eq!(again(&w)?.1, 0);
     let verb = GateVerb::Lines {
+        about: Vec::new(),
         run: run(),
         repo: Some(w.code.clone()),
     };

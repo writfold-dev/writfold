@@ -163,6 +163,7 @@ fn handoff_refuses_a_gate_that_stands_on_reports() -> TestResult {
         "policy",
     )?;
     let mut request = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: rev,
         candidate: "HEAD".into(),
         run: Some(RUN.into()),

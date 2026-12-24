@@ -10,12 +10,17 @@
 //! stored. The claims are mistake resistance and Git tamper evidence: a
 //! receipt is a tracked file whose history Git keeps, and anyone can
 //! re-run it. Nothing here signs anything or stops a determined forger.
+pub mod about;
+mod about_given;
+mod about_named;
+mod about_rows;
 pub mod attempts;
 pub mod base;
 pub(crate) mod capture;
 pub mod checklist;
 pub mod contain;
 pub mod def;
+mod def_about;
 pub mod def_accept;
 pub mod def_check;
 mod def_class;
@@ -25,6 +30,7 @@ pub(crate) mod discover;
 pub mod exec;
 pub(crate) mod ground;
 mod ground_delivery;
+pub mod group;
 mod head;
 pub mod inputs;
 mod judged;
@@ -39,6 +45,7 @@ pub mod record;
 pub mod repos;
 pub mod retain;
 mod run;
+mod stale;
 pub(crate) use run::bound;
 mod say;
 pub mod set_aside;
@@ -77,18 +84,25 @@ pub enum GateVerb {
         /// `--base REV`: the change base for this receipt, in place of the
         /// definition's (#507).
         base: Option<String>,
+        /// `--about NAME=VALUE`, as given (#1215).
+        about: Vec<String>,
     },
     Status {
         run: Option<String>,
         repo: Option<PathBuf>,
+        /// `--about NAME=VALUE`: the subject asked about (#1215).
+        about: Vec<String>,
     },
     Verify {
         receipt: String,
         repo: Option<PathBuf>,
+        /// `--about NAME=FILE`: the bytes of a file the receipt is about.
+        about: Vec<String>,
     },
     Lines {
         run: Option<String>,
         repo: Option<PathBuf>,
+        about: Vec<String>,
     },
     /// `gate attest` or `gate waive`: a statement, not a check.
     Say(Say),
@@ -126,29 +140,38 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
             repo,
             record,
             base,
+            about,
         } => {
             let named = (run.as_deref(), id.as_str());
-            let at = (repo.as_deref(), (record.as_deref(), base.as_deref()));
+            let flags = (record.as_deref(), base.as_deref());
+            let at = (repo.as_deref(), flags, about.as_slice());
             run::run(ws, &tool, request, named, at, now)
         }
         GateVerb::Say(say) => say::record(ws, &tool, request, say, now),
         GateVerb::Cover(cover) => checklist::write::record(ws, &tool, request, cover, now),
         GateVerb::CoverBatch(b) => checklist::batch::record(ws, &tool, request, b, now),
         GateVerb::SetAside(a) => set_aside_verb::record(ws, &tool, request, a, now),
-        GateVerb::Verify { receipt, repo } => {
-            verify::verify(ws, &tool, request, receipt, repo.as_deref(), now)
+        GateVerb::Verify {
+            receipt,
+            repo,
+            about,
+        } => {
+            let at = (repo.as_deref(), about.as_slice());
+            verify::verify(ws, &tool, request, receipt, at, now)
         }
-        GateVerb::Status { run, repo } => {
+        GateVerb::Status { run, repo, about } => {
             let session = Session::open(ws, Some(&tool), false, now)?;
             let rec = target(&session, run.as_deref())?;
-            let (answer, subject) = report(&session, &rec, repo.as_deref(), &request.cwd)?;
+            let at = (repo.as_deref(), about.as_slice());
+            let (answer, subject) = report(&session, &rec, at, &request.cwd)?;
             let frame = frame(request, "gate-status", vec![rec.id.clone(), subject]);
             session.emit(&answer, &frame)
         }
-        GateVerb::Lines { run, repo } => {
+        GateVerb::Lines { run, repo, about } => {
             let session = Session::open(ws, Some(&tool), false, now)?;
             let rec = target(&session, run.as_deref())?;
-            lines::lines(&session, &rec, repo.as_deref(), &request.cwd)
+            let at = (repo.as_deref(), about.as_slice());
+            lines::lines(&session, &rec, at, &request.cwd)
         }
     }
 }
@@ -199,7 +222,7 @@ pub(crate) fn locate(
 fn report(
     session: &Session<'_>,
     rec: &Rec,
-    repo: Option<&Path>,
+    (repo, about): (Option<&Path>, &[String]),
     cwd: &Path,
 ) -> Result<(Answer, String)> {
     let Some(subject) = locate(session, rec, repo, cwd)? else {
@@ -208,7 +231,8 @@ fn report(
         ));
     };
     let mut answer = Answer::default();
-    let filings = Filings::for_run(session, rec)?;
+    let mut filings = Filings::for_run(session, rec)?;
+    filings.asked = ask(session, &subject.top, about, cwd)?;
     let (rows, counts, note, diagnostics) = gate_rows(session, &filings, &subject)?;
     answer.report = Some(diagnostics);
     let owed = &filings.owed;
@@ -241,6 +265,37 @@ fn report(
         rec.id, subject.name
     ));
     Ok((answer, subject.name))
+}
+
+/// `review about pr=org/repo#12 [failed]` for each gate of the run that is
+/// owed for a subject. Empty when nothing can be judged: `gate status`
+/// says why.
+pub(crate) fn owed_about(ws: &Workspace, run: &str, cwd: &Path, now: Option<i64>) -> Vec<String> {
+    let judged = || -> Result<Vec<String>> {
+        let tool = GitTool::locate()?;
+        let now = now.unwrap_or_else(crate::time::now);
+        let session = Session::open(ws, Some(&tool), false, now)?;
+        let rec = target(&session, Some(run))?;
+        let Some(subject) = locate(&session, &rec, None, cwd)? else {
+            return Ok(Vec::new());
+        };
+        let filings = Filings::for_run(&session, &rec)?;
+        let report = status::judge(&session, &subject, &filings)?;
+        Ok((report.gates.iter())
+            .filter(|j| j.subjects.is_some() && !j.met())
+            .map(|j| format!("{} [{}]", j.label(), policy::shown(j)))
+            .collect())
+    };
+    judged().unwrap_or_default()
+}
+
+/// Resolve a reader's `--about` flags against every defined gate (#1215).
+fn ask(session: &Session<'_>, top: &Path, about: &[String], cwd: &Path) -> Result<about::Asked> {
+    if about.is_empty() {
+        return Ok(about::Asked::default());
+    }
+    let gates = def::all(&session.ws.root, Some(top)).0;
+    about::Asked::read(about, gates.iter(), "no gate", (cwd, top))
 }
 
 /// Why `gate status` shows no gate: none is defined, or the run's plan

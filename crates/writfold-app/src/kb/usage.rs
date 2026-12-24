@@ -155,15 +155,18 @@ reports about Writfold itself (redacted drafts on this machine; no verb sends on
   reports sent <id> --ref URL      record that you posted it
 
 gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
-  gate run <id> [--run ID] [--repo DIR] [--record ID] [--base REV]
+  gate run <id> [--run ID] [--repo DIR] [--record ID] [--base REV] [--about NAME=VALUE]…
                                    run the command, record one receipt in the run (--record: about that KB record;
-                                   --base: the change base for this receipt, for a gate that declares `base`)
-  gate status [--run ID] [--repo DIR]
-                                   open, satisfied, stale, failed or unknown, per gate
-  gate verify <receipt> [--repo DIR]
+                                   --base: the change base for this receipt, for a gate that declares `base`;
+                                   --about: once for each name in the gate's about (a value) and about_files (a file);
+                                   a gate declaring both: gate run review --about pr=org/repo#12 --about brief=brief.md)
+  gate status [--run ID] [--repo DIR] [--about NAME=VALUE]…
+                                   per gate and subject: open, satisfied, stale, failed or unknown (--about: one subject)
+  gate verify <receipt> [--repo DIR] [--about NAME=FILE]…
                                    re-run the recorded argv at the recorded commit: agree or disagree
-  gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO
-                                   a statement (attested gates) or a waiver: never shown as satisfied
+  gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO [--about NAME=VALUE]…
+  gate withdraw <id> --about NAME=VALUE… --reason TEXT --by WHO
+                                   a statement or waiver (never shown as satisfied); withdraw: a subject not to answer for
   gate cover <id> <item> supported REF… | unsupported|not-applicable --reason TEXT, with --by WHO
                                    one checklist item: cited evidence re-grounded on every read;
                                    none-found OBS… --reason TEXT: looks of this run that found nothing
@@ -171,7 +174,7 @@ gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
                                    filings that do not read, set aside on the record (never one that reads)
   gate cover <id> --from FILE|- --by WHO
                                    several items from JSON lines, one plan: all rows or none
-  gate lines [--run ID] [--repo DIR]
+  gate lines [--run ID] [--repo DIR] [--about NAME=VALUE]…
                                    receipt lines for a commit message (exit 0 only if all are met)
 
 deliveries (offline candidates: the exact payload, checked mechanically; nothing is sent):
@@ -197,7 +200,7 @@ deliveries (offline candidates: the exact payload, checked mechanically; nothing
                                    each candidate's checks (exit 0 only if all are met)
 
 handoff (a receiver's check, and the receiver itself):
-  handoff check --policy REV --candidate REV [--run ID] [--repo DIR] [--base REV]
+  handoff check --policy REV --candidate REV [--run ID] [--repo DIR] [--base REV] [--about NAME=VALUE]…
                                    every gate .writfold/handoff.toml requires at the policy revision,
                                    judged on the candidate commit from the run's receipts under the
                                    policy's definitions: accepted only on a current mechanical pass
@@ -236,7 +239,7 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
   plan again [--run ID] [--repo DIR]
                                    record the next round of the current loop step (loop=<template>
                                    max=N [min=N]); refused once its gates are met or its rounds used
-  plan advance [--run ID] [--repo DIR]
+  plan advance [--run ID] [--repo DIR] [--about NAME=VALUE]…
                                    record the current step as done, or refuse (exit 3) naming what it owes
   plan skip --reason TEXT --by WHO [--run ID]
                                    close the current step without calling it done
@@ -259,5 +262,4 @@ working directory holding inventory/assets/. Git is $WRITFOLD_GIT or git on PATH
 from Git's objects; no citation verdicts; exit 3 if COMMIT names none or predates the KB.
 Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-start
 hook exports it), else the enclosing work tree's, else the clone's shared pointer.
-Exit codes: 0 complete, 2 partial/unknown/stale (or a gate not satisfied), 3 refused
-(or write conflict), 1 error.";
+Exit codes: 0 complete, 2 partial/unknown/stale (or a gate not satisfied), 3 refused (or write conflict), 1 error.";

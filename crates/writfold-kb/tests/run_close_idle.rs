@@ -97,6 +97,7 @@ fn only_the_idle_runs_that_close_clean_are_closed() -> TestResult {
     let (ran, exit) = outcome(
         &w,
         Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: "unit".into(),
             run: Some(clean.clone()),
             repo: Some(w.code.clone()),

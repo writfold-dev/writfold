@@ -54,7 +54,11 @@ fn plan(w: &World, verb: &str) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     match writfold_kb::run(&w.request(Verb::Plan(verb))) {
         Ok(out) => Ok((out.text, out.exit)),
@@ -68,6 +72,7 @@ fn attest(w: &World) -> TestResult<u8> {
 
 fn attest_text(w: &World) -> TestResult<(String, u8)> {
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "note".into(),
         text: "read".into(),

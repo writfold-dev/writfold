@@ -28,6 +28,7 @@ fn refusal(result: writfold_kb::error::Result<writfold_kb::emit::Output>) -> Str
 
 fn waive(w: &World, id: &str) -> writfold_kb::error::Result<writfold_kb::emit::Output> {
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Waived,
         id: id.into(),
         text: "flaky here".into(),
@@ -75,6 +76,8 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     let def = writfold_kb::gate::def::find_repository(&w.kb, Some(&w.code), "unit")?;
     let content = content_digest(&w)?;
     let s = Statement {
+        about: None,
+        seen: Vec::new(),
         kind: Kind::Waived,
         obligation: "unit".into(),
         run: RUN.into(),
@@ -111,6 +114,7 @@ fn content_digest(w: &World) -> TestResult<String> {
     let (_, exit) = gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "unit".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
