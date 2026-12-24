@@ -8,7 +8,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, ready};
+use support::{NOW, TestResult, World, ready, world};
 use writfold_kb::Verb;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
@@ -134,15 +134,16 @@ fn say(w: &World, kind: Kind, id: &str) -> TestResult<u8> {
 
 #[test]
 fn silent_without_rules_and_nothing_opened_until_one_matches() -> TestResult {
-    let w = ready()?;
+    // A KB without an index: a call that asks for one says so (#1226),
+    // so silence shows that nothing was opened.
+    let w = world(&[])?;
     assert_eq!(bash(&w, "git commit -m x"), HookOutput::default());
-    assert_eq!(index_files(&w), 0, "the fast path opened the index");
     rule(&w.kb, "commit", COMMIT)?;
     assert!(decided(&bash(&w, "git status && ls"))?.is_none());
     assert!(decided(&hook_at(&w, &w.code, "Read", json!({})))?.is_none());
-    assert_eq!(index_files(&w), 0, "an unmatched call opened the index");
-    denied(&bash(&w, "git commit -m x"))?;
-    assert_eq!(index_files(&w), 1);
+    let reason = denied(&bash(&w, "git commit -m x"))?;
+    assert!(reason.contains("there is no index yet"), "{reason}");
+    assert_eq!(index_files(&w), 0, "a hook built the index");
     Ok(())
 }
 

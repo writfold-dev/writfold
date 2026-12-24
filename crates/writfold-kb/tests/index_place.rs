@@ -318,3 +318,29 @@ fn another_schema_or_extractor_has_a_pointer_of_its_own() -> TestResult {
     assert!(file.exists() && place.pointer().exists());
     Ok(())
 }
+
+/// A rebuild that replaces the index while `index check` compares its copy:
+/// the copy is of an index that is no longer the KB's, so the check claims
+/// nothing about it, also when the copy holds a wrong row.
+#[test]
+fn a_rebuild_while_index_check_compares_claims_nothing() -> TestResult {
+    let (w, before, _place) = built()?;
+    let wrong = "UPDATE records SET title = 'planted' WHERE id = (SELECT min(id) FROM records)";
+    assert_eq!(Connection::open(&before)?.execute(wrong, [])?, 1);
+    let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;
+    assert_eq!(exit, 1, "{text}");
+    assert!(text.contains("table records [differs]"), "{text}");
+    let rebuild = || {
+        let _ = w.run(&w.request(Verb::IndexRebuild));
+    };
+    let got = writfold_kb::index_check_with(&w.request(Verb::IndexCheck), &rebuild)?;
+    assert_ne!(w.index()?, before, "nothing was rebuilt");
+    assert!(
+        got.text.contains("moved while it was compared") && !got.text.contains("[differs]"),
+        "{}",
+        got.text
+    );
+    let (text, _) = w.run(&w.request(Verb::IndexCheck))?;
+    assert!(!text.contains("[differs]"), "{text}");
+    Ok(())
+}

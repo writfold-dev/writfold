@@ -239,8 +239,9 @@ pub fn build(raw: &Value) -> TestResult<(World, PathBuf, Value)> {
     for r in spec["repos"].as_array().into_iter().flatten() {
         tops.push(repo(r)?);
     }
-    kb(&w, &spec["kb"], &tops, &spec)?;
-    // The cases ask a hook, and a hook builds no index (#1226).
+    // The cases ask a hook, and a hook builds no index (#1226). Built
+    // before the case's KB is laid out, which may make it unreadable.
     super::support::indexed(&w)?;
+    kb(&w, &spec["kb"], &tops, &spec)?;
     Ok((w, home, spec))
 }
