@@ -267,7 +267,7 @@ fn attempt(
     (place, probe): (&Place, &dyn Fn(&str)),
     force: bool,
 ) -> Result<Round> {
-    let mut snapshot = observe(ws, repo, git)?;
+    let mut snapshot = super::first_look(ws, repo, git)?;
     if !force {
         match stored(
             ws,
