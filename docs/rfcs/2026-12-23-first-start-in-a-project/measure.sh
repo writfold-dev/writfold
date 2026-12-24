@@ -116,7 +116,7 @@ row() {
   echo "env=${6//$home/\~}  network=${8:-no}"
   (cd "$repo" && MEASURE_HOME=$home MEASURE_TREE=$2 MEASURE_LINE=$3 MEASURE_BIND=$4 \
     MEASURE_PATH=$5 MEASURE_ENV=$6 MEASURE_PROGRAMS=$7 MEASURE_NETWORK=${8:-no} \
-    cargo test -q -j2 -p writfold-agent --bin writfold-agent -- --ignored --exact tools::run::tests::measure::a_row --nocapture 2>&1) |
+    cargo test -q -j2 -p writfold-agent --features measure --bin writfold-agent -- --exact tools::run::tests::measure::a_row --nocapture 2>&1) |
     sed -n '/^offered /p; /^<<<$/,/^>>>$/p' | sed "s#$home#~#g" | head -60
 }
 
@@ -126,7 +126,7 @@ accept() {
   echo "=== $1"
   rm -rf "$home/.config/writfold" "$2/target"
   (cd "$repo" && MEASURE_HOME=$home MEASURE_TREE=$2 MEASURE_PATH=$3 MEASURE_LINES=$4 \
-    cargo test -q -j2 -p writfold-agent --bin writfold-agent -- --ignored --exact tools::run::tests::measure::an_acceptance_row --nocapture 2>&1) |
+    cargo test -q -j2 -p writfold-agent --features measure --bin writfold-agent -- --exact tools::run::tests::measure::an_acceptance_row --nocapture 2>&1) |
     sed -n '/^<<<$/,/^>>>$/p' | sed "s#$home#~#g" | head -60
 }
 if [ "${1:-}" = accept ]; then

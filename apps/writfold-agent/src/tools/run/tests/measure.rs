@@ -1,6 +1,7 @@
 //! One row of the measurement of what a build needs inside the sandbox
 //! (#1061): `docs/rfcs/2026-12-23-first-start-in-a-project/measure.sh` makes
 //! the folders and runs this once a row, through the `run` tool itself.
+//! Built only with the `measure` feature: these are no tests of the tree.
 use super::*;
 use crate::roots::{Machine, Roots, Shared};
 
@@ -51,7 +52,6 @@ fn runner(tree: &std::path::Path) -> Result<(Dir, Run), String> {
 /// box, the next start, and there the measured commands, with nothing else
 /// told and no file written by hand. `measure.sh accept` runs it.
 #[test]
-#[ignore = "run by measure.sh, which makes its folders"]
 fn an_acceptance_row() -> TestResult {
     let tree = PathBuf::from(var("MEASURE_TREE"));
     let home = PathBuf::from(var("MEASURE_HOME"));
@@ -100,7 +100,6 @@ fn an_acceptance_row() -> TestResult {
 }
 
 #[test]
-#[ignore = "run by measure.sh, which makes its folders"]
 fn a_row() -> TestResult {
     let tree = PathBuf::from(var("MEASURE_TREE"));
     let env = var("MEASURE_ENV");

@@ -406,5 +406,6 @@ mod session_env;
 mod stopped;
 
 mod library;
+#[cfg(feature = "measure")]
 mod measure;
 mod registry;
