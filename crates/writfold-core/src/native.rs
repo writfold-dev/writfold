@@ -7,6 +7,7 @@ pub mod absent;
 pub mod approval;
 pub mod asked;
 pub mod attempt;
+pub mod authority;
 pub mod batch;
 pub mod budget;
 pub mod commit;
