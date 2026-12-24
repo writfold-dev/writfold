@@ -339,40 +339,6 @@ mod tests {
     use crate::{load::agents, theme::cells};
     use writfold_harness_view::clock::Cause;
 
-    /// The status line counts every agent, in the inline frame and in an
-    /// opened one, whatever the agent rows fold.
-    #[test]
-    fn the_agent_count_is_the_roster_not_the_rows_shown() -> io::Result<()> {
-        let scene = agents();
-        let total = Present::roster(&scene).len();
-        let size = Size {
-            width: 100,
-            height: 40,
-        };
-        let mut present = Present::new(Fields::default(), cells);
-        let mut screen = Inline::new(Vec::new());
-        present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, size, "idle")?;
-        let inline = format!("{total} agents");
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        let mut screen = Inline::new(Vec::new());
-        present.picker.key(
-            writfold_harness_view::picker::Key::Down,
-            &Present::roster(&scene),
-        );
-        present.picker.key(
-            writfold_harness_view::picker::Key::Enter,
-            &Present::roster(&scene),
-        );
-        present.crossed(Mode::List, &mut screen)?;
-        present.clock.mark(Cause::Input);
-        present.paint(1000, &mut screen, &scene, size, "idle")?;
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        Ok(())
-    }
-
     /// A resize is followed by the size of the frame, not by its event: the
     /// loop may still hold the old size when the event comes.
     #[test]

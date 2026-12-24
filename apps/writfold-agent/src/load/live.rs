@@ -24,7 +24,6 @@ use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 fn place() -> Fields {
     Fields {
         model: Some("load test".into()),
-        session: Some("16 agents streaming, one tool flooding".into()),
         ..Fields::default()
     }
 }

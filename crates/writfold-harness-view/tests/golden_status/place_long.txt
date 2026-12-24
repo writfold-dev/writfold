@@ -1,0 +1,120 @@
+######## 200
+== status (3 rows)
+ |  ~/work/platform/services/harbor-gateway/crates/client           auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  dddddddddddddddddddddddddddddddddddddddddddddddSSSSSS           gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
+ |  feature/retry-budget-per-upstream-host  14 changed              gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                                          dddddddddd              SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                                                        Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                                                        dddddddddddddddddd
+######## 160
+== status (3 rows)
+ |  ~/work/platform/services/harbor-gateway/crates/client           auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  dddddddddddddddddddddddddddddddddddddddddddddddSSSSSS           gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
+ |  feature/retry-budget-per-upstream-host  14 changed              gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                                          dddddddddd              SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                dddddddddddddddddd
+######## 119
+== status (3 rows)
+ |  …/services/harbor-gateway/crates/client    auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  dddddddddddddddddddddddddddddddddSSSSSS    gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  feature/retry-budget-per-u…  14 changed    gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                               dddddddddd    SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       dddddddddddddddddd
+######## 117
+== status (3 rows)
+ |  …/harbor-gateway/crates/client           auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddddddddddddddddddddSSSSSS           gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  feature/retry-budget-per…  14 changed    gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                             dddddddddd    SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode     Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd     dddddddddddddddddd
+######## 116
+== status (3 rows)
+ |  …/platform/services/harbor-gateway/crates/client     auto     asks beyond the work tree      weekly     38% left
+ :  ddddddddddddddddddddddddddddddddddddddddddSSSSSS     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  feature/retry-budget-per-upstream-host  14 changed   gpt-6.3-astra  medium                   context    74% left
+ :                                          dddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                dddddddddddddddddd
+######## 96
+== status (3 rows)
+ |  …/harbor-gateway/crates/client   auto     asks beyond the work tree      weekly     38% left
+ :  ddddddddddddddddddddddddSSSSSS   gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  feature/retry-bu…  14 changed    gpt-6.3-astra  medium                   context    74% left
+ :                     dddddddddd    SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode            Using ChatGPT plan
+ :         ddddddd         ddddddddddddddddddddd            ddddd            dddddddddddddddddd
+######## 95
+== status (3 rows)
+ |  …/services/harbor-gateway/crates/client         auto                    weekly     38% left
+ :  dddddddddddddddddddddddddddddddddSSSSSS         gggg                    dddddd        ddddd
+ |  feature/retry-budget-per-upstre…  14 changed    gpt-6.3-astra  medium   context    74% left
+ :                                    dddddddddd    SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode           Using ChatGPT plan
+ :         ddddddd         ddddddddddddddddddddd            ddddd           dddddddddddddddddd
+######## 80
+== status (3 rows)
+ |  …/harbor-gateway/crates/client   auto                    weekly     38% left
+ :  ddddddddddddddddddddddddSSSSSS   gggg                    dddddd        ddddd
+ |  feature/retry-bu…  14 changed    gpt-6.3-astra  medium   context    74% left
+ :                     dddddddddd    SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit             Using ChatGPT plan
+ :         ddddddd         ddddddddddddddddddddd             dddddddddddddddddd
+######## 79
+== status (3 rows)
+ |  client  feature/retry-budget-per-upstre…  14 changed    weekly     38% left
+ :  SSSSSS                                    dddddddddd    dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit            Using ChatGPT plan
+ :         ddddddd         ddddddddddddddddddddd            dddddddddddddddddd
+######## 60
+== status (3 rows)
+ |  client  feature/retr…  14 changed    weekly     38% left
+ :  SSSSSS                 dddddddddd    dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind                       Using ChatGPT plan
+ :         ddddddd                       dddddddddddddddddd
+######## 59
+== status (3 rows)
+ |  client  feature/retry-budget-per-upstream-…  14 changed
+ :  SSSSSS                                       dddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind                      Using ChatGPT plan
+ :         ddddddd                      dddddddddddddddddd
+######## 40
+== status (3 rows)
+ |  client  feature/retry-b…  14 changed
+ :  SSSSSS                    dddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   Using ChatGPT plan
+ :         ddddddd   dddddddddddddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~/services/harbor-gateway/crates/client    auto     asks beyond the work tree       weekly     38% left   ####......
+ :  dddddddddddddddddddddddddddddddddSSSSSS    gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  feature/retry-budget-per-u~  14 changed    gpt-6.3-astra  medium                    context    74% left   #######...
+ :                               dddddddddd    SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       Using ChatGPT plan
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       dddddddddddddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~/harbor-gateway/crates/client   auto                    weekly     38% left
+ :  ddddddddddddddddddddddddSSSSSS   gggg                    dddddd        ddddd
+ |  feature/retry-bu~  14 changed    gpt-6.3-astra  medium   context    74% left
+ :                     dddddddddd    SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit             Using ChatGPT plan
+ :         ddddddd         ddddddddddddddddddddd             dddddddddddddddddd
+######## 60 ascii
+== status (3 rows)
+ |  client  feature/retr~  14 changed    weekly     38% left
+ :  SSSSSS                 dddddddddd    dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind                       Using ChatGPT plan
+ :         ddddddd                       dddddddddddddddddd

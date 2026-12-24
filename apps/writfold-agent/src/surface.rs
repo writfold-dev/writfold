@@ -263,7 +263,7 @@ impl Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use writfold_harness_view::status::{self, Fields};
+    use writfold_harness_view::status::{self, Fields, Held};
 
     fn wide(letter: char) -> usize {
         if letter == '界' { 2 } else { 1 }
@@ -277,16 +277,12 @@ mod tests {
         }
     }
 
-    fn bar(width: usize, what: &str) -> [Line; 3] {
+    fn bar(width: usize) -> [Line; 3] {
         let fields = Fields {
             model: Some("scripted mock".into()),
             ..Fields::default()
         };
-        [
-            status::place(&fields, room(width)),
-            status::facts(&fields, room(width)),
-            status::doing(what, false, &[], room(width)),
-        ]
+        status::lines(&fields, Held::Editing, None, room(width))
     }
 
     fn typed(text: &str, cursor: usize) -> Surface {
@@ -300,18 +296,12 @@ mod tests {
 
     #[test]
     fn the_cursor_follows_wide_letters_and_wraps() {
-        let frame = typed("ab界", "ab界".len()).frame(
-            Frame::default(),
-            room(8),
-            bar(8, "idle"),
-            Vec::new(),
-            None,
-        );
+        let frame =
+            typed("ab界", "ab界".len()).frame(Frame::default(), room(8), bar(8), Vec::new(), None);
         assert_eq!(frame.live.get(1).map(|l| l.text.as_str()), Some("❯ ab界"));
         assert_eq!(frame.cursor, Some((1, 6)));
         // Six cells of room: a full first row puts the cursor on the next.
-        let frame =
-            typed("abcdef", 6).frame(Frame::default(), room(8), bar(8, "idle"), Vec::new(), None);
+        let frame = typed("abcdef", 6).frame(Frame::default(), room(8), bar(8), Vec::new(), None);
         assert_eq!(frame.cursor, Some((2, 2)));
         assert_eq!(frame.live.get(2).map(|l| l.text.as_str()), Some("  "));
     }
@@ -343,13 +333,7 @@ mod tests {
         let (header, rows) = rows("/approvals", known);
         let menu = Menu::default();
         surface.set_menu(menu.lines((&header, &rows), room(80)));
-        let frame = surface.frame(
-            Frame::default(),
-            room(80),
-            bar(80, "idle"),
-            Vec::new(),
-            None,
-        );
+        let frame = surface.frame(Frame::default(), room(80), bar(80), Vec::new(), None);
         let rows: Vec<&str> = frame.live.iter().map(|l| l.text.as_str()).collect();
         assert_eq!(rows[1], "❯ /approvals");
         assert!(rows[2].starts_with('─'), "{rows:?}");
@@ -373,7 +357,7 @@ mod tests {
         let with = surface.frame(
             Frame::default(),
             room(30),
-            bar(30, "idle"),
+            bar(30),
             Vec::new(),
             Some("main"),
         );
@@ -382,18 +366,12 @@ mod tests {
             Some("❯ To main │ go")
         );
         assert_eq!(with.cursor, Some((1, 2 + 10 + 2)));
-        let bare = surface.frame(
-            Frame::default(),
-            room(30),
-            bar(30, "idle"),
-            Vec::new(),
-            None,
-        );
+        let bare = surface.frame(Frame::default(), room(30), bar(30), Vec::new(), None);
         assert_eq!(bare.live.get(1).map(|l| l.text.as_str()), Some("❯ go"));
         let long = typed(&"a".repeat(30), 30).frame(
             Frame::default(),
             room(20),
-            bar(20, "idle"),
+            bar(20),
             Vec::new(),
             Some("main"),
         );
@@ -410,13 +388,7 @@ mod tests {
 
     #[test]
     fn the_footer_never_wraps() {
-        let frame = typed("", 0).frame(
-            Frame::default(),
-            room(20),
-            bar(20, "a long activity line"),
-            Vec::new(),
-            None,
-        );
+        let frame = typed("", 0).frame(Frame::default(), room(20), bar(20), Vec::new(), None);
         for line in &frame.live {
             assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
         }
@@ -425,7 +397,7 @@ mod tests {
     #[test]
     fn agent_rows_sit_below_the_status_box() {
         let agents = vec![Line::new(Tone::Dim, "agent row")];
-        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40, "idle"), agents, None);
+        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40), agents, None);
         assert_eq!(
             frame.live.last().map(|l| l.text.as_str()),
             Some("agent row")
@@ -436,22 +408,18 @@ mod tests {
                 .iter()
                 .rev()
                 .nth(1)
-                .is_some_and(|l| l.text.starts_with("╰─"))
+                .is_some_and(|l| l.text.starts_with("  esc esc rewind"))
         );
     }
 
     #[test]
     fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
         let text = "line\n".repeat(20);
-        let frame = typed(&text, text.len()).frame(
-            Frame::default(),
-            room(40),
-            bar(40, "idle"),
-            Vec::new(),
-            None,
-        );
+        let frame =
+            typed(&text, text.len()).frame(Frame::default(), room(40), bar(40), Vec::new(), None);
         assert_eq!(frame.live.len(), PROMPT_ROWS + CHROME_ROWS);
         assert_eq!(frame.cursor, Some((PROMPT_ROWS, 2)));
-        assert!(frame.live.last().is_some_and(|l| l.text.contains("idle")));
+        let footer = frame.live.last();
+        assert!(footer.is_some_and(|l| l.text.starts_with("  esc esc rewind")));
     }
 }

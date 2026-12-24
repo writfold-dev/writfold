@@ -1,0 +1,120 @@
+######## 200
+== status (3 rows)
+ |  ~/src/harbor                                                    auto     asks beyond the work tree
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                                                        API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                                                        ddddddd
+######## 160
+== status (3 rows)
+ |  ~/src/harbor                                                    auto     asks beyond the work tree
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                ddddddd
+######## 119
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       ddddddd
+######## 117
+== status (3 rows)
+ |  ~/src/harbor                             auto     asks beyond the work tree
+ :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode     API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd     ddddddd
+######## 116
+== status (3 rows)
+ |  ~/src/harbor                                         auto     asks beyond the work tree
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
+ :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                ddddddd
+######## 96
+== status (3 rows)
+ |  ~/src/harbor                     auto     asks beyond the work tree
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode            API key
+ :         ddddddd         ddddddddddddddddddddd            ddddd            ddddddd
+######## 95
+== status (3 rows)
+ |  ~/src/harbor                                    auto
+ :  ddddddSSSSSS                                    gggg
+ |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode           API key
+ :         ddddddd         ddddddddddddddddddddd            ddddd           ddddddd
+######## 80
+== status (3 rows)
+ |  ~/src/harbor                     auto
+ :  ddddddSSSSSS                     gggg
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit             API key
+ :         ddddddd         ddddddddddddddddddddd             ddddddd
+######## 79
+== status (3 rows)
+ |  ~/src/harbor  fix/timeout-default  2 changed
+ :  ddddddSSSSSS                       ddddddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit            API key
+ :         ddddddd         ddddddddddddddddddddd            ddddddd
+######## 60
+== status (3 rows)
+ |  harbor  fix/timeout-…  2 changed
+ :  SSSSSS                 ddddddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind                       API key
+ :         ddddddd                       ddddddd
+######## 59
+== status (3 rows)
+ |  ~/src/harbor  fix/timeout-default  2 changed
+ :  ddddddSSSSSS                       ddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind                      API key
+ :         ddddddd                      ddddddd
+######## 40
+== status (3 rows)
+ |  harbor  fix/timeout-def…  2 changed
+ :  SSSSSS                    ddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   API key
+ :         ddddddd   ddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd
+ |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
+ :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       API key
+ :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       ddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~/src/harbor                     auto
+ :  ddddddSSSSSS                     gggg
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   ctrl+c clear, twice to exit             API key
+ :         ddddddd         ddddddddddddddddddddd             ddddddd
+######## 60 ascii
+== status (3 rows)
+ |  harbor  fix/timeout-~  2 changed
+ :  SSSSSS                 ddddddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind                       API key
+ :         ddddddd                       ddddddd

@@ -19,6 +19,11 @@ pub fn whole_request() -> Hint {
     hint(&[Pressed::Output], "ctrl+o", "the whole request")
 }
 
+/// While a selection is held: what drops it.
+pub(super) fn drop_it() -> Hint {
+    hint(&[Pressed::Close], "esc", "drop it")
+}
+
 /// The keys that act in this state, and only those.
 pub fn hints(held: Held) -> Vec<Hint> {
     match held {
