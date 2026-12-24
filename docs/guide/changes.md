@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.2
+
+- **`kb find` with words is faster on a large KB.** It marks the matching line of the rows it shows only, where it also did so for files it then left out. The rows, their order and their lines are the same ([#1219](https://github.com/writfold-dev/writfold/issues/1219)).
+
 ## v0.6.0-dev.90.1
 
 A small release for KBs that are large or that many agents share: `kb index verify` is faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.

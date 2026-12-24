@@ -25,6 +25,14 @@ pub struct Hit {
 /// A body line a full-text hit matched: its 1-based number and its text.
 pub type Marked = Option<(u32, String)>;
 
+/// The files a `MATCH` finds, best first, without their lines.
+const RANK: &str = "SELECT rowid, id, title, path FROM fts WHERE fts MATCH ?1 \
+     ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id, path LIMIT ?2";
+
+/// The body of one of them, its matches marked.
+const LINE: &str =
+    "SELECT highlight(fts, 3, char(2), char(3)) FROM fts WHERE fts MATCH ?1 AND rowid = ?2";
+
 /// BM25 over ID, title, summary and body (weighted in that order), best
 /// first; ties by ID and path. With `every`, a hit holds every word of the
 /// text; otherwise any one. Each hit carries the body line of the first
@@ -45,50 +53,51 @@ pub fn ranked(
     } else {
         expression
     };
+    ranked_between(conn, &expression, limit, &|| {})
+}
+
+/// [`ranked`] for a `MATCH` expression, running `between` after the rows
+/// are chosen and before their lines are read (where a test writes).
+fn ranked_between(
+    conn: &Connection,
+    expression: &str,
+    limit: usize,
+    between: &dyn Fn(),
+) -> Result<Vec<(Hit, Marked)>> {
+    // Both statements read one snapshot: a refresh between them would give
+    // a line of another generation, or none. A caller already inside a
+    // transaction has its snapshot; otherwise the one begun here ends when
+    // dropped, on an error too.
+    let _snapshot = match conn.is_autocommit() {
+        true => Some(conn.unchecked_transaction()?),
+        false => None,
+    };
+    let hits = conn
+        .prepare_cached(RANK)?
+        .query_map((expression, limit), |r| {
+            let hit = Hit {
+                id: r.get(1)?,
+                title: r.get(2)?,
+                path: r.get(3)?,
+            };
+            Ok((r.get::<_, i64>(0)?, hit))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    between();
     // `highlight()` tokenizes a whole body again and copies its output once
-    // for every match, so it is asked only for the rows returned, not for
-    // every row that matched before the sort (#1219). Both statements read
-    // one snapshot: a refresh between them would give a line of another
-    // generation, or none.
-    // A caller already inside a transaction has its snapshot.
-    let own = conn.is_autocommit();
-    if own {
-        conn.execute_batch("BEGIN DEFERRED")?;
+    // for every match, so it is asked only for the rows returned. Beside the
+    // sort it also ran for every row that was among the best when scanned,
+    // returned or not (#1219).
+    let mut line = conn.prepare_cached(LINE)?;
+    let mut found = Vec::with_capacity(hits.len());
+    for (row, hit) in hits {
+        let body: Option<String> = line
+            .query_row((expression, row), |r| r.get(0))
+            .optional()?
+            .flatten();
+        found.push((hit, body.as_deref().and_then(marked)));
     }
-    let read = (|| -> Result<Vec<(Hit, Marked)>> {
-        let mut statement = conn.prepare_cached(
-            "SELECT rowid, id, title, path FROM fts \
-         WHERE fts MATCH ?1 ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id, path LIMIT ?2",
-        )?;
-        let hits = statement
-            .query_map((&expression, &limit), |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    Hit {
-                        id: r.get(1)?,
-                        title: r.get(2)?,
-                        path: r.get(3)?,
-                    },
-                ))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        let mut line = conn.prepare_cached(
-            "SELECT highlight(fts, 3, char(2), char(3)) FROM fts WHERE fts MATCH ?1 AND rowid = ?2",
-        )?;
-        let mut found = Vec::with_capacity(hits.len());
-        for (row, hit) in hits {
-            let body: Option<String> = line
-                .query_row((&expression, row), |r| r.get(0))
-                .optional()?
-                .flatten();
-            found.push((hit, body.as_deref().and_then(marked)));
-        }
-        Ok(found)
-    })();
-    if own {
-        conn.execute_batch("COMMIT")?;
-    }
-    read
+    Ok(found)
 }
 
 /// The line holding the first `highlight()` marker, markers removed.
