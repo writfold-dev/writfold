@@ -474,34 +474,33 @@ theorem task_waking_implements (project operator : Bool) :
   unfold native.task.waking
   cases project <;> simp [WP.spec_ok, Calculus.Task.waking]
 
+set_option maxHeartbeats 2000000 in
 theorem task_wakes_implements (t : native.task.Task) (q : native.task.Quiet) :
     native.task.wakes t q ⦃ b => b = Calculus.Task.wakes (taskOf t) (taskQuietOf q) ⦄ := by
   rcases q with ⟨sitting, idle, last, wakes, limit, on⟩
-  unfold native.task.wakes
   have hm : native.task.MAIN.val = Calculus.Task.main := by simp [native.task.MAIN, Calculus.Task.main]
-  have hcalls : (match t.state with
-      | native.task.State.Ended native.task.How.NotStarted => false
-      | native.task.State.Ended (native.task.How.Stopped native.task.Stopper.Operator) => false
-      | _ => true)
-        = (decide ((taskOf t).state ≠ .ended .notStarted)
-          && decide ((taskOf t).state ≠ .ended (.stopped .operator))) := by
-    rcases t with ⟨id, owner, state, told⟩
-    cases state with
-    | Running => simp [taskOf, taskStateOf]
-    | Ended how =>
-      cases how with
-      | Stopped by_ => cases by_ <;> simp [taskOf, taskStateOf, taskHowOf, taskStopperOf]
-      | _ => simp [taskOf, taskStateOf, taskHowOf]
-  cases sitting <;> cases last <;> cases on <;> cases idle <;>
-    simp [WP.spec_ok, Calculus.Task.wakes, taskQuietOf, taskSittingOf, taskLastOf]
-  by_cases h : wakes.val < limit.val
-  · have : wakes < limit := by scalar_tac
-    simp only [this, h, ↓reduceIte, decide_true, Bool.true_and]
-    apply WP.spec_mono (task_due_implements t native.task.MAIN)
-    intro r hr
-    simp [hr, hm, hcalls, Bool.and_assoc]
-  · have : ¬ wakes < limit := by scalar_tac
-    simp [WP.spec_ok, this, h]
+  have hst : (taskOf t).state = taskStateOf t.state := rfl
+  unfold native.task.wakes
+  -- The state first, so that whatever reads it in the translation reduces.
+  cases hs : t.state <;> (try cases ‹native.task.How›) <;> (try cases ‹native.task.Stopper›)
+  all_goals
+    cases sitting <;> cases last <;> cases on <;> cases idle <;>
+      simp [WP.spec_ok, Calculus.Task.wakes, taskQuietOf, taskSittingOf, taskLastOf, taskStateOf,
+        taskHowOf, taskStopperOf, hs, hst]
+  all_goals
+    by_cases h : wakes.val < limit.val
+    · have : wakes < limit := by scalar_tac
+      simp only [this, h, ↓reduceIte, decide_true, Bool.true_and, Bool.and_true, Bool.and_false,
+        Std.bind_ok]
+      step with task_due_implements as ⟨d, hd⟩
+      -- The translation hands `due` the task rebuilt with the state it read.
+      all_goals
+        try rw [← hs] at hd
+        rw [hm] at hd
+        change d = Calculus.Task.due (taskOf t) Calculus.Task.main at hd
+        cases d <;> simp [WP.spec_ok, ← hd]
+    · have : ¬ wakes < limit := by scalar_tac
+      simp [WP.spec_ok, this, h]
 
 theorem task_counted_implements (wakes : U32) (byOperator : Bool) :
     native.task.counted wakes byOperator ⦃ r =>
