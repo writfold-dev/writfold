@@ -70,7 +70,13 @@ mod said {
     pub fn mode(m: Mode) -> Vec<Said> {
         let hold = |hi| Said { word: Word::Hold, by: By::Mode(m), scope: Scope { act: None, lo: Far::Within, hi, name: Name::Any, call: None } };
         match m {
-            Mode::Confirm => vec![hold(Far::Within), Said { word: Word::Ask, by: By::Mode(m), scope: Scope { act: None, lo: Far::Change, hi: Far::Commit, name: Name::Any, call: None } }],
+            // Confirm asks before every change: on the rungs Change and Commit, and before a write beyond the
+            // tree, which a file's hold on folders would otherwise pass.
+            Mode::Confirm => vec![
+                hold(Far::Within),
+                Said { word: Word::Ask, by: By::Mode(m), scope: Scope { act: None, lo: Far::Change, hi: Far::Commit, name: Name::Any, call: None } },
+                Said { word: Word::Ask, by: By::Mode(m), scope: Scope { act: Some(Act::Write), lo: Far::Beyond, hi: Far::Beyond, name: Name::Any, call: None } },
+            ],
             Mode::Auto => vec![hold(Far::Change)],
             Mode::Flow => vec![hold(Far::Commit)],
             Mode::Open => vec![hold(Far::Guarded)],
@@ -90,9 +96,22 @@ mod said {
         };
         Some(Said { word: Word::Hold, by: By::Answer(request), scope })
     }
-    /// A child's missing rights: a No each. That a child without write or reach never runs free follows from `bars`.
-    pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
-        lacks.iter().map(|act| Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(*act), lo: Far::Within, hi: Far::Reserved, name: Name::Any, call: None } }).collect()
+    /// A child's missing rights. One it may not ask for, and every one in open, is a No. Outside open, one it
+    /// may ask for is a question by its parent: no file's and no mode's hold passes it, an answer does. A free
+    /// run could do the act with no question, so a child that lacks an implied act has a No on the free run
+    /// itself. `m` is the mode `mode(m)` was made with.
+    pub fn attenuate(lacks: &[Act], askable: &[Act], m: Mode) -> Vec<Said> {
+        let about = |word, act, lo, hi| Said { word, by: By::Parent, scope: Scope { act: Some(act), lo, hi, name: Name::Any, call: None } };
+        let mut said = Vec::new();
+        for act in lacks {
+            if m != Mode::Open && askable.contains(act) {
+                said.push(about(Word::Ask, *act, Far::Within, Far::Reserved));
+                if super::IMPLIED_ACTS.contains(act) { said.push(about(Word::No, Act::Run, Far::Guarded, Far::Guarded)); }
+            } else {
+                said.push(about(Word::No, *act, Far::Within, Far::Reserved));
+            }
+        }
+        said
     }
 }
 use said::Said;
@@ -216,10 +235,13 @@ fn main() {
         if free(&e) && m == Mode::Open && !a.iter().any(|s| s.word() == Word::No && s.by() != By::Reserved) { assert_eq!(d, Decision { word: Verdict::Held, by: By::Mode(Mode::Open) }); }
         // 3 attenuate_narrows
         let lacks: Vec<Act> = ACTS.iter().copied().filter(|_| r.next(3) == 0).collect();
-        let child = make(m, &own, &project, &answers, &said::attenuate(&lacks));
+        let askable: Vec<Act> = ACTS.iter().copied().filter(|_| r.next(2) == 0).collect();
+        let child = make(m, &own, &project, &answers, &said::attenuate(&lacks, &askable, m));
         let c = decide(&child, &e, true, r.next(2) == 0);
         assert!(c.word <= d.word);
-        if lacks.contains(&e.act) { assert_eq!(c.word, Verdict::Refused); }
+        // lacking_is_denied, lent_only_by_answer
+        if lacks.contains(&e.act) && (!askable.contains(&e.act) || m == Mode::Open) { assert_eq!(c.word, Verdict::Refused); }
+        if lacks.contains(&e.act) && c.word == Verdict::Held { assert!(matches!(c.by, By::Answer(_))); }
         if free(&e) && lacks.iter().any(|act| IMPLIED_ACTS.contains(act)) { assert_eq!(c.word, Verdict::Refused); }
         // 4 project_only_narrows
         let bare = decide(&make(m, &own, &[], &answers, &[]), &e, true, true);

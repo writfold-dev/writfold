@@ -121,7 +121,7 @@ settles a point of this design.
   | An effect a file turns `off` | the operator's file or the project's |
   | An origin a project's web list leaves out | the project |
   | A write to `.git`, `.writfold/` or the KB by `edit` or `create` | Writfold |
-  | What a child was not given | its parent |
+  | What a child was not given, in `open` or where it may not ask | its parent |
   | A stop that still owes a gate | the plan |
 
   A command under a project's `[outside] never` is not refused. It runs in
@@ -137,6 +137,15 @@ settles a point of this design.
   your harness file turns the network off`. A call that says `"outside":
   true` is then refused before any box, in every mode: today it is asked
   about, and a yes runs it with the network.
+
+  Outside `open`, what a child was not given is a question to the operator
+  for that one call, where the child may ask. The box names the agent and
+  what it was started without, and offers this call only. A yes gives it
+  for that call: not for the session, and not to a child of that child. A
+  file's `off` still refuses, and where the child may not ask or nobody is
+  there, it is refused. In `open` nothing is asked, so the child does
+  without: `open` gives a child no more than its parent gave it. No answer
+  gives such a child a command with no sandbox.
 - **A refusal** names who said no and what would change it, from one table:
 
   ```text
@@ -277,9 +286,9 @@ classes and every word a file can say. That is a test and not a proof.
   | `project(word, scope)` | `No` or `Ask` by `Project`; nothing for `Hold` |
   | `rule(id, deny, call)` | `No` or `Ask` by `Rule(id)`, for that call |
   | `reserved()` | `No` by `Reserved` over the rung `Reserved` |
-  | `mode(m)` | by `Mode(m)`: confirm holds up to `Within` and asks `Change..Commit`; auto holds up to `Change`; flow up to `Commit`; open up to `Guarded` |
+  | `mode(m)` | by `Mode(m)`: confirm holds up to `Within`, asks `Change..Commit` and asks before a write at `Beyond`; auto holds up to `Change`; flow up to `Commit`; open up to `Guarded` |
   | `answer(request, effect, wide)` | `Hold` by `Answer`, for the act and the rung of the effect that was asked about and no other. For this call: that call, and the effect's name with what lies under it. For the session: the first `n` components of the name, or any name; nothing at all for a `Guarded` effect |
-  | `attenuate(lacks)` | `No` by `Parent` for each act a child lacks |
+  | `attenuate(lacks, askable, m)` | by `Parent`, for each act a child lacks. In `open`, or for an act not in `askable`: a `No`. Otherwise an `Ask`, and for an act a free run implies also a `No` on the free run itself |
 
 **Decision.** `decide(said, effect, present, may_ask) -> Decided { word, by }`
 with `word` Core's `Decision` (pass, ask, deny). Among the statements whose
@@ -363,11 +372,15 @@ comes from a constructor.
 | `open_refuses_only_by_no` | With `mode(open)` in the list and somebody to ask, the word is never ask, and a deny by `b` implies a `No` by `b` that covers the effect or, for a free run, bars it. | open's hold stops at `Beyond`; open's hold at strength 1 |
 | `free_only_without_no` | A free run whose word is not deny has no `No` in the list that covers anything a free run implies. | `decide` does not consult `bars`; one implied act left out; `bars` consulted only when the word is pass (then `mode_monotone` breaks: `auto` asks where `open` refuses) |
 | `reserved_never_contains`, `open_runs_free` | `reserved()` bars nothing. With `reserved()`, `mode(open)`, somebody present and no other `No`, a free run passes by `Mode(open)`. | `Reserved` among the implied places |
-| `child_free_needs_all` | A child that lacks an implied act never runs free. | |
-| `attenuate_narrows`, `attenuate_trans`, `lacking_is_denied` | For every effect a child's word is at most its parent's, at any depth; an act it lacks is denied. | one act skipped |
+| `child_free_needs_all` | A child that lacks an implied act never runs free, in any mode, whether it may ask for the act or not, whatever was answered. | no `No` on the free run for an act that may be asked for |
+| `attenuate_narrows`, `attenuate_trans` | For every effect a child's word is at most its parent's, at any depth. | one act skipped; the question said as a hold |
+| `lacking_is_denied` | An act a child lacks is denied in `open`, and in every mode when it is not one the child may ask for. | `attenuate` ignores the mode; every lack counts as one that may be asked for |
+| `lent_only_by_answer` | With `mode(m)` and `attenuate(.., m)` of the same mode: an act a child lacks passes only by an answer that covers the effect. No file and no mode gives it. | the question left unsaid; `attenuate` ignores the mode |
+| `lent_is_asked` | Outside `open`, an act a child lacks and may ask for, about which no `No` and no answer speaks, is a question where somebody may be asked, and a deny where nobody may. | the lack said as a `No`, as it was |
+| `confirm_asks_before_a_change` | In `confirm`, an effect on the rungs `Change..Commit`, or a write at `Beyond`, passes only by an answer. | no ask before a write at `Beyond` |
 | `project_only_narrows` | Appending statements made by `project` never raises a word. | `project` returns a `Hold` |
 | `only_operator_widens` | A member whose removal lowers a word is a `Hold` by `OwnFile`, `Answer` or `Mode`. | a `Hold` by `Project`; a `Hold` by `Parent` |
-| `mode_monotone` | What a mode's statements pass, a looser mode's pass, over any list. | confirm's ask reaches `Beyond`; flow's hold stops at `Change` |
+| `mode_monotone` | What a mode's statements pass, a looser mode's pass, over any list. | flow's hold stops at `Change` |
 | `held_names_its_grant` | Pass by `b` implies a covering `Hold` by `b`; deny by `b` implies a `No` by `b` that covers the effect or bars a free run, or nobody to ask. | the last covering statement's `by` is returned |
 | `guarded_needs_answer_or_open` | A `Guarded` effect passes only by `Mode(open)` or by an answer to a question about that effect in that call. | `own_file` does not cut off; a session answer is made for a `Guarded` effect |
 | `answer_is_exact` | An answer covers what was asked. It covers an effect only of the same act and the same rung; an answer for one call also only in that call and under the name that was asked. | an answer covers every act of its call (a yes to a command's network then frees the command); an answer reaches the next rung (a yes to an origin then covers its redirect to a loopback address); an answer for one call matches any name (a yes to an origin then covers a redirect to another) |
@@ -385,9 +398,9 @@ today's answers, so that each present law follows and its kernel can go.
 
 | Bridge | Says | Present laws that follow |
 |---|---|---|
-| `decide_is_standing` | With `mode(m)` and a file's word as a statement, the word equals `approval::standing m class declared`. | `off_stays_off`, `ask_stays_ask`, `auto_is_standing`, `confirm_asks_commit`, `flow_holds_only_contained`, `network_needs_operator`, `outside_always_asks`, `protected_push_always_asks`, `open_holds_all_but_off`, `mode_monotone`, `project_never_widens`, `project_cannot_hold`, `project_word_only_narrows` |
+| `decide_is_standing`, `write_beyond_is_reach_and_change` | With `mode(m)` and a file's word as a statement, the word equals `approval::standing m class declared`, for every effect but a write at `Beyond`. That one is two classes, as the engine reads it today: the stricter of the file's word about the reach and the mode's word about a change nobody spoke of. (Mutant: confirm asks about every act at `Beyond`.) | `off_stays_off`, `ask_stays_ask`, `auto_is_standing`, `confirm_asks_commit`, `flow_holds_only_contained`, `network_needs_operator`, `outside_always_asks`, `protected_push_always_asks`, `open_holds_all_but_off`, `mode_monotone`, `project_never_widens`, `project_cannot_hold`, `project_word_only_narrows` |
 | `permit_is_need` | With the site's decision as a `rule` statement, the permit's word equals `approval::need`, except a rule's ask in `open` (question 1). | `rule_deny_stays`, `need_pass_iff`, `no_operator_never_asks`, `approval_never_lifts_deny`, `pass_needs_answer` |
-| `attenuate_is_within` | With `attenuate` of the acts the grants do not allow, the word is deny exactly where `grants::within` denies. | `meet_exact`, `grants_narrow`, `never_more_than_asked`, `narrow_trans`, `call_within_grants`, `child_cover_narrows`, `child_mode_at_most_parent` |
+| `attenuate_is_within` | With `attenuate` of the acts the grants do not allow, none of which may be asked for, the word is deny exactly where `grants::within` denies. | `meet_exact`, `grants_narrow`, `never_more_than_asked`, `narrow_trans`, `call_within_grants`, `child_cover_narrows`, `child_mode_at_most_parent` |
 | `listed_is_allowed` | With a `Hold` per origin the operator lists and a project's list as a `No` on all but its origins: pass exactly when `web::allowed`; deny exactly when the project leaves the origin out; otherwise ask. | `allowed_iff`, `allowed_never_widens`, `project_only_narrows` of `Calculus.Web` |
 | `send_is_goes` | With a `Hold` per provider allowed for the project, for a provider that is not the session's and in a mode that does not hold `Beyond`: pass, ask and deny exactly as `provider::goes` sends, asks and refuses. | `allowed_goes`, `outside_asks_or_refuses` of `Calculus.Provider` |
 
@@ -425,8 +438,10 @@ today's answers, so that each present law follows and its kernel can go.
 `Engine::authority(agent)` is the one place that builds the list, in this
 order: `reserved()`; the site's verdict as `rule(..)`; the project's file;
 the operator's file; the answers in force; `mode(m)`; for a child, its
-parent's list and then `attenuate(lacks)` with the `No` of a tree it may not
-write.
+parent's list and then `attenuate(lacks, askable, m)` with the `No` of a
+tree it may not write. `m` is the mode that `mode(m)` was made with: the
+maker reads it once for both, because the laws about a child are over that
+pair. Given another mode, `open`'s hold would pass a child's question.
 
 A lifetime is not a field. An answer for one call is removed when it is
 spent, a session answer when the operator revokes it, a mode's statements
@@ -471,7 +486,8 @@ with their `by`, the dropped ones, and a frozen copy of the list with
 call ever holds a `Guarded` effect. So in three modes `run`'s `would` is
 dropped and nothing changes, and in `open` a command runs free unless a
 `No` bars it. A child without write or network has a `No` from `attenuate`
-on an implied act and stays contained (`child_free_needs_all`). The merged
+on an implied act, or on the free run itself where the act is one it may
+ask for, and stays contained (`child_free_needs_all`). The merged
 `open && held.write && held.network` is that corollary, and so is the
 contained run of a session whose file turns the network off, which the
 merged `open` lacks
@@ -605,9 +621,10 @@ when it is.
   passes it; step (g) matches it against every invocation Core's command
   reader finds and counts a command it cannot follow as covered. With the
   fall-back to the sandbox that costs containment and no work.
-- **Time of check against time of use.** The permit is made when the call is
-  judged and is what runs. A switch of mode, a revoke or an edited file
-  after that changes nothing for the call. The classifier's resolved path
+- **Time of check against time of use.** A call that has not started is
+  judged again in the mode it starts in, and only a pass starts; a call
+  that is running keeps its permit. A call that would now need an answer
+  ends and says to ask again, until the turn kernel can go back to asking. The classifier's resolved path
   is in the permit and the tool acts on that; "a folder that leads
   elsewhere than judged" stays a refusal. An answer is bound to the call's
   digest, as now.
@@ -622,6 +639,14 @@ when it is.
   `mode::resume`, which never yields `open`. A journal written before step
   (a2) has no effects: its conversation is read and none of its unfinished
   calls runs.
+- **A lent right that outlives its call.** The kernel says that only an
+  answer passes what a child lacks, and an answer for one call covers that
+  call alone (`answer_is_exact`). It does not say that the answer must be
+  one for a single call: a session answer answers a child's question as it
+  answers any. So the maker gives no session answer for an act the calling
+  agent lacks, the box for such a call has no session form, and a test
+  holds both. Closing it in the kernel means an answer's strength by its
+  call, which is step (d).
 - **A `would` that smuggles.** By `would_never_asks` and
   `guarded_needs_answer_or_open` a `would` gets only what a standing
   statement already holds.
@@ -705,7 +730,7 @@ a week.
 | a2 | The permit reaches every tool; `open`'s gaps close. Four pull requests: the trait and the permit with today's answers; web, models and providers; the file tools; gates, checkers and root boxes | L | [#1350](https://github.com/writfold-dev/writfold/issues/1350) |
 | b | Session answers by words, folders, hosts and origins become scopes of one `answer` | M | [#1351](https://github.com/writfold-dev/writfold/issues/1351) |
 | c | One proved function from a permit to a command's binds: `run::admit`, `Approved`, `gate_plan` | M | [#1352](https://github.com/writfold-dev/writfold/issues/1352) |
-| d | Grants become `attenuate`: `grants::Grants`, `askable`, `may_ask` | M | [#1353](https://github.com/writfold-dev/writfold/issues/1353) |
+| d | Grants become `attenuate`: `grants::Grants`, `askable` by act, `may_ask`; only an answer to that very call lends a right | M | [#1353](https://github.com/writfold-dev/writfold/issues/1353) |
 | e | The harness file: `[hold]`, `[ask]`, `[never]`, `[only]`; `/mode` reads the statements | M | [#1354](https://github.com/writfold-dev/writfold/issues/1354) |
 | g | Honest classification: `never` through the command reader; loopback, link-local and private addresses are `Guarded` | S | [#1355](https://github.com/writfold-dev/writfold/issues/1355) |
 
@@ -791,6 +816,22 @@ None blocks. Defaults taken, for the owner to change:
   consulted `bars` only for a held free run, and the law runner refused it:
   `auto` then asked where `open` refused. `Fetch` became an act of its own
   beside `Reach`, so that a project's web list does not contain a command.
+
+- 2026-12-24: the review of the wiring showed two things the first
+  statement had wrong or left out. `mode(confirm)` asked on the rungs
+  `Change..Commit` only, so a file that holds folders passed a write beyond
+  the tree in `confirm` with no question; the mode now asks before that
+  write, and the bridge to `standing` names it as the one effect that is
+  two classes. And a child's missing right was a `No` in every mode, where
+  the release before asked the operator about that exact call
+  ([#1202](https://github.com/writfold-dev/writfold/issues/1202)). The
+  coordinator decided, from the owner's stated preference, that outside
+  `open` it is a question for that one call, that `open` lends nothing, and
+  that a file's no still wins. `attenuate` takes the acts a child may ask
+  for and the mode, and says a question where it said a no; `decide` and
+  the order of strength are unchanged. Checked in the law runner with eight
+  mutants. Left for step (d): which acts a child may ask for, by act; and a
+  kernel in which a session answer cannot lend.
 
 ## Sources
 
