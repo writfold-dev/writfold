@@ -1,6 +1,7 @@
 //! What a rewind needs of the transcript (#454): the prompts the main agent
 //! was given, in order, and the notice that the conversation went back.
 use super::{BlockKind, Scene, block};
+use crate::drawn::{drawn, moved};
 use writfold_harness::id::AgentId;
 
 impl Scene {
@@ -11,8 +12,9 @@ impl Scene {
         if agent == AgentId::MAIN {
             self.prompts.push(text.to_owned());
         }
-        let mut prompt = super::block(agent, BlockKind::Prompt, text.to_owned(), false);
-        prompt.places = places.to_vec();
+        // The editor gets the prompt back as it was typed; the block draws it.
+        let mut prompt = super::block(agent, BlockKind::Prompt, drawn(text), false);
+        prompt.places = moved(text, places);
         self.push(prompt);
         self.status(agent, "thinking".to_owned(), true);
     }

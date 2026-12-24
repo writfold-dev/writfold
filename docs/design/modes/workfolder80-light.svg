@@ -11,7 +11,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">folder     </tspan><tspan x="135.6" fill="#1D2320" font-weight="700">~/src/harbor-docs</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">leads to   </tspan><tspan x="135.6" fill="#1D2320">/data/repos/harbor-docs  </tspan><tspan x="345.6" fill="#918D84">a link, followed</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">gives      </tspan><tspan x="135.6" fill="#1D2320">commands may write there, as in the work tree</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#1D2320">what they change is listed, and rewind undoes it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#1D2320">what they change is listed; no rewind undoes it</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">not        </tspan><tspan x="135.6" fill="#1D2320">its .git stays read-only; no other folder is opened</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why        </tspan><tspan x="135.6" fill="#1D2320">&quot;the guide lives in that repository&quot;  </tspan><tspan x="454.8" fill="#918D84">the agent&#x27;s words</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">until      </tspan><tspan x="135.6" fill="#918D84">the session ends, or you drop it in /work</tspan></text>

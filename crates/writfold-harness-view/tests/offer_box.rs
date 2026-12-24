@@ -83,8 +83,10 @@ fn it_starts_on_no_and_yes_waits_for_the_last_folder() {
         if text(&mut offer, 80, 18).contains("to undo") {
             break;
         }
-        offer.key(&Key::Down);
+        offer.key(&Key::PageDown);
     }
+    // Up moves to Yes, however far the rows were read (#1309).
+    offer.key(&Key::Up);
     assert_eq!(offer.key(&Key::Enter), Some(Choice::Yes));
     assert_eq!(offer.key(&Key::Char('n')), None, "n answers nothing alone");
     assert_eq!(offer.key(&Key::Enter), Some(Choice::No));

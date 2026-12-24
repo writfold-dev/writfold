@@ -134,6 +134,7 @@ impl Memory {
             | Event::Settled { .. }
             | Event::Loaded { .. }
             | Event::Mode(..)
+            | Event::AllowOpen { .. }
             | Event::Revoke { .. }
             | Event::ListApprovals
             | Event::Uncertain(_)

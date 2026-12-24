@@ -1,5 +1,5 @@
 //! The box as rows: its tabs, the open tab's body and the keys that act.
-use super::{Box, Tab, facts, foot, permission, query, review, tabs};
+use super::{Box, Tab, WINDOW, facts, foot, permission, query, review, tabs};
 use crate::{
     layout::{self, Room},
     line::{Fill, Line, Tone},
@@ -123,16 +123,60 @@ impl Box {
     pub fn laid(&mut self, asks: &[AskRow], room: Room) {
         if let Some(ask) = self.asked(asks) {
             let total = permission::total_rows(ask, room);
-            if let Some(draft) = self.draft_mut() {
-                draft.laid(total);
+            let window = self.window(asks, room, total);
+            let first = (self.draft_mut()).is_some_and(|draft| {
+                let was_laid = draft.total > 0;
+                let first = draft.laid(total, window);
+                first && was_laid && draft.seen
+            });
+            // A wider or taller screen showed the rest.
+            if first {
+                self.rearm();
             }
         }
         if self.open == Tab::Review {
             let total = review::body(self, asks, &|_| String::new(), room).len();
             let window = self.review_window(total);
             self.review_max = total.saturating_sub(window);
+            self.review_window = window;
             self.review_scroll = self.review_scroll.min(self.review_max);
             self.review_end |= self.review_scroll.saturating_add(window) >= total;
+        }
+    }
+
+    /// How many of the command's `total` rows show at once: what the screen
+    /// has left beside everything else in the box, and never fewer than
+    /// [`WINDOW`].
+    fn window(&mut self, asks: &[AskRow], room: Room, total: usize) -> usize {
+        let Some(most) = self.height.map(|height| height.saturating_sub(BELOW)) else {
+            return WINDOW;
+        };
+        // The box with no row of the command: everything else, and the row
+        // that counts them.
+        let Some(draft) = self.draft_mut() else {
+            return WINDOW;
+        };
+        let held = std::mem::replace(&mut draft.window, 0);
+        let around = (self.body(asks, &|_| "main".to_owned(), room))
+            .finish(None)
+            .lines
+            .len();
+        if let Some(draft) = self.draft_mut() {
+            draft.window = held;
+        }
+        // With every row shown nothing counts them.
+        match around.saturating_sub(1).saturating_add(total) <= most {
+            true => total.max(WINDOW),
+            false => most.saturating_sub(around).max(WINDOW),
+        }
+    }
+
+    /// The command was on screen up to the row `end`: in the pager, where
+    /// the whole request is read (#1309).
+    pub fn read_to(&mut self, end: usize) {
+        let first = (self.draft_mut()).is_some_and(|draft| draft.shown_to(end));
+        if first {
+            self.rearm();
         }
     }
 
@@ -152,6 +196,11 @@ impl Box {
 
     /// The box's rows. `name` gives an agent's address.
     pub fn paint(&self, asks: &[AskRow], name: &dyn Fn(AgentId) -> String, room: Room) -> Painted {
+        let most = self.height.map(|height| height.saturating_sub(BELOW));
+        self.body(asks, name, room).finish(most)
+    }
+
+    fn body(&self, asks: &[AskRow], name: &dyn Fn(AgentId) -> String, room: Room) -> Page {
         let mut page = Page::new(room);
         page.push(tabs::row(self, asks, name, room));
         page.gap();
@@ -164,6 +213,6 @@ impl Box {
         }
         page.gap();
         page.push(foot::row(self, asks, room));
-        page.finish(self.height.map(|height| height.saturating_sub(BELOW)))
+        page
     }
 }

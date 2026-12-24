@@ -1,5 +1,6 @@
 //! A call's block: it starts, its output streams in, it returns.
 use super::{Block, BlockKind, Scene, block, called};
+use crate::layout::fold::one_line;
 use writfold_harness::{
     did::Did,
     engine::UNCERTAIN,
@@ -55,8 +56,8 @@ impl Scene {
 
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {
         if let Some(block) = self.call(call) {
-            // Whole rows, with or without the last line end; tabs as spaces.
-            let rows = (chunk.strip_suffix('\n').unwrap_or(chunk)).replace('\t', "    ");
+            // Whole rows, with or without the last line end.
+            let rows = crate::drawn::output(chunk.strip_suffix('\n').unwrap_or(chunk));
             block.body.push_str(&rows);
             block.body.push('\n');
             block.lines = block.lines.saturating_add(rows.split('\n').count());
@@ -69,12 +70,12 @@ impl Scene {
             let head = self.call(call).map(|block| block.head.clone());
             self.uncertain.push(Unsure {
                 call,
-                head: head.unwrap_or_default(),
+                head: head.map_or_else(String::new, |head| one_line(&head)),
                 earlier: false,
             });
         }
         if let Some(block) = self.call(call) {
-            block.tail = trailer.to_owned();
+            block.tail = crate::drawn::drawn(trailer);
             block.failed = status != Status::Ok || did.iter().any(|did| did.failed());
             block.did = did.to_vec();
             block.open = false;

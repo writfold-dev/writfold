@@ -77,6 +77,7 @@ impl Present {
         let rows = painted.lines.len();
         self.surface.set_box(Some(painted.lines));
         self.shared.set_box(true, false);
+        self.shared.set_long(review.long());
         self.shared.set_editable(true);
         rows
     }

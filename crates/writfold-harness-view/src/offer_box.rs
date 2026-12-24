@@ -46,12 +46,32 @@ pub struct Reading {
     focus: Option<usize>,
     scroll: usize,
     seen_end: bool,
+    /// The rows shown and the rows there are, as last painted.
+    window: usize,
+    total: usize,
     /// Something was typed that is no answer: a prompt, maybe, so no letter
     /// or Enter answers until an arrow or a press says the box is meant.
     typing: bool,
 }
 
+impl Reading {
+    /// Move the window by `rows`; the paint clamps it.
+    fn moved(&mut self, down: bool, rows: usize) {
+        let to = match down {
+            true => self.scroll.saturating_add(rows),
+            false => self.scroll.saturating_sub(rows),
+        };
+        self.scroll = to.min(self.total.saturating_sub(self.window));
+    }
+}
+
 impl Offer {
+    /// Whether the rows are longer than their window: the wheel is then
+    /// this box's.
+    pub fn long(&self) -> bool {
+        self.reading.total > self.reading.window
+    }
+
     /// The focused option: No until a key moves it.
     fn at(&self) -> usize {
         self.reading.focus.unwrap_or(1)
@@ -81,6 +101,8 @@ impl Offer {
                 return None;
             }
             Key::Char('y' | 'n') => {}
+            // Space pages; in the middle of typed words it is one of them.
+            Key::Char(' ') if !self.reading.typing => {}
             Key::Char(_) | Key::Backspace => {
                 self.reading.typing = true;
                 self.reading.focus = Some(1);
@@ -96,6 +118,9 @@ impl Offer {
             | Key::Prev
             | Key::Esc
             | Key::Other
+            | Key::PageDown
+            | Key::PageUp
+            | Key::Wheel(_)
             | Key::Shorter
             | Key::Longer => {}
         }
@@ -106,12 +131,12 @@ impl Offer {
             Key::Yes | Key::Char('y') => self.on(0),
             Key::No | Key::Char('n') => self.on(1),
             Key::Digit(n) => self.on(usize::from(*n).wrapping_sub(1)),
-            Key::Up if self.at() > 0 => self.on(0),
-            Key::Up => self.reading.scroll = self.reading.scroll.saturating_sub(1),
-            Key::Down if !self.reading.seen_end => {
-                self.reading.scroll = self.reading.scroll.saturating_add(1);
-            }
+            Key::Up => self.on(0),
             Key::Down => self.on(1),
+            Key::PageDown => self.reading.moved(true, self.reading.window),
+            Key::PageUp => self.reading.moved(false, self.reading.window),
+            Key::Wheel(down) => self.reading.moved(*down, 1),
+            Key::Char(' ') => self.reading.moved(true, self.reading.window),
             Key::Click(at) if *at == self.at() => return self.chosen(*at),
             Key::Click(at) => self.on(*at),
             Key::Left
@@ -204,6 +229,7 @@ impl Offer {
         let end = self.reading.scroll.saturating_add(window).min(rows.len());
         self.reading.seen_end |= end == rows.len();
         let total = rows.len();
+        (self.reading.window, self.reading.total) = (window, total);
         for row in rows.into_iter().take(end).skip(self.reading.scroll) {
             push(&mut out, room, row);
         }
@@ -211,7 +237,7 @@ impl Offer {
             let from = self.reading.scroll.saturating_add(1);
             let rest = match self.reading.seen_end {
                 true => "",
-                false => ": ↓ shows the rest before you can say yes",
+                false => ": PgDn shows the rest before you can say yes",
             };
             let more = format!("rows {from}-{end} of {total}{rest}");
             for row in layout::wrap(&more, width, room.measure) {

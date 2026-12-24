@@ -1,6 +1,7 @@
 //! What the agents have spent, and what the operator asked to be told
 //! (#850).
 use super::{Block, BlockKind, Fact, Scene, block};
+use crate::drawn::drawn;
 use crate::live::tokens;
 use writfold_harness::{
     event::{Compacted, Spent, View},
@@ -113,7 +114,7 @@ impl Scene {
             self.broke.insert(agent);
             format!("the model's response failed: {reason}")
         };
-        self.push(block(agent, BlockKind::Notice, text, false));
+        self.push(block(agent, BlockKind::Notice, drawn(&text), false));
         self.failed.push((agent, request, reason.to_owned()));
     }
 

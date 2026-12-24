@@ -10,7 +10,7 @@ use super::{Edit, digest, hex};
 use crate::tools::{failed, landed};
 use std::io::Write;
 use std::path::{Component, Path};
-use writfold_core::native::run::{Attribution, attribute};
+use writfold_core::native::run::violates;
 use writfold_core::native::splice::batch::{Made, create};
 use writfold_harness::did::Did;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
@@ -55,9 +55,7 @@ impl Edit {
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
-        if attribute(&[landed(relative, &tree, &kb)], true, true, false).own
-            == Attribution::Violation
-        {
+        if violates(true, landed(relative, &tree, &kb)) {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));

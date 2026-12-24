@@ -77,6 +77,11 @@ def attributionOf : native.run.Attribution → Calculus.Run.Attribution
   | .Changed n => .changed n.val
   | .Violation => .violation
   | .Unknown => .unknown
+  | .Beside n => .beside n.val
+
+def containedOf : native.run.Ran → Bool
+  | .Contained => true
+  | .Open => false
 
 def attributedOf (a : native.run.Attributed) : Calculus.Run.Attributed :=
   ⟨attributionOf a.own, a.elsewhere.val⟩
@@ -152,43 +157,54 @@ theorem attribute_loop_spec (changes : Slice native.run.Landed) (write contained
   · simp [kept]
 
 theorem attribute_implements (changes : Slice native.run.Landed)
-    (complete write contained : Bool) :
-    native.run.attribute changes complete write contained ⦃ a =>
-      attributedOf a = Calculus.Run.attributed (changes.val.map landedOf) complete write contained ⦄ := by
+    (complete write : Bool) (ran : native.run.Ran) :
+    native.run.attribute changes complete write ran ⦃ a =>
+      attributedOf a =
+        Calculus.Run.attributed (changes.val.map landedOf) complete write (containedOf ran) ⦄ := by
   unfold native.run.attribute
-  step with attribute_loop_spec as ⟨mine, bad, hn, hbad, hle⟩
-  have split := Calculus.Run.split_length (Calculus.Run.could contained write)
-    (changes.val.map landedOf)
-  rw [List.length_map] at split
-  have zero : mine = 0#usize ↔
-      (changes.val.map landedOf).filter (Calculus.Run.could contained write) = [] := by
-    rw [← List.length_eq_zero_iff, ← hn]
-    exact ⟨fun h => by simp [h], fun h => by scalar_tac⟩
-  cases bad
-  · cases complete
-    · simp only [Bool.false_eq_true, ite_false, bind_tc_ok]
-      step as ⟨i1, hi1⟩
-      simp [attributedOf, Calculus.Run.attributed, Calculus.Run.attribution, ← hbad, attributionOf]
-      scalar_tac
-    · simp only [Bool.false_eq_true, ite_false, ite_true]
+  cases ran <;> simp only [containedOf, bind_tc_ok]
+  · step with attribute_loop_spec as ⟨mine, bad, hn, hbad, hle⟩
+    have split := Calculus.Run.split_length (Calculus.Run.could true write) (changes.val.map landedOf)
+    rw [List.length_map] at split
+    have zero : mine = 0#usize ↔
+        (changes.val.map landedOf).filter (Calculus.Run.could true write) = [] := by
+      rw [← List.length_eq_zero_iff, ← hn]
+      exact ⟨fun h => by simp [h], fun h => by scalar_tac⟩
+    cases complete <;> cases bad
+    all_goals
       by_cases h : mine = 0#usize
-      · simp only [h, ite_true, bind_tc_ok]
-        step as ⟨i1, hi1⟩
-        have none := zero.mp h
-        simp [attributedOf, Calculus.Run.attributed, Calculus.Run.attribution, none, attributionOf]
-        simp [none] at split
+    all_goals
+      simp only [h, Bool.false_eq_true, ite_false, ite_true, bind_tc_ok]
+      step as ⟨i1, hi1⟩
+      cases hk : (changes.val.map landedOf).filter (Calculus.Run.could true write)
+      all_goals
+        rw [hk] at hn split hbad zero
+        simp [attributedOf, attributionOf, Calculus.Run.attributed, Calculus.Run.told,
+          Calculus.Run.attribution, Calculus.Run.besides, hk, ← hbad]
+      all_goals
+        simp only [List.length_nil, List.length_cons] at hn split
         scalar_tac
-      · simp only [h, ite_false, bind_tc_ok]
-        step as ⟨i1, hi1⟩
-        have some : ¬ (changes.val.map landedOf).filter (Calculus.Run.could contained write) = [] :=
-          fun e => h (zero.mpr e)
-        simp [attributedOf, Calculus.Run.attributed, Calculus.Run.attribution, ← hbad, some,
-          attributionOf, hn]
+  · step with attribute_loop_spec as ⟨mine, bad, hn, hbad, hle⟩
+    have split := Calculus.Run.split_length (Calculus.Run.could false write) (changes.val.map landedOf)
+    rw [List.length_map] at split
+    have zero : mine = 0#usize ↔
+        (changes.val.map landedOf).filter (Calculus.Run.could false write) = [] := by
+      rw [← List.length_eq_zero_iff, ← hn]
+      exact ⟨fun h => by simp [h], fun h => by scalar_tac⟩
+    cases complete <;> cases bad
+    all_goals
+      by_cases h : mine = 0#usize
+    all_goals
+      simp only [h, Bool.false_eq_true, ite_false, ite_true, bind_tc_ok]
+      step as ⟨i1, hi1⟩
+      cases hk : (changes.val.map landedOf).filter (Calculus.Run.could false write)
+      all_goals
+        rw [hk] at hn split hbad zero
+        simp [attributedOf, attributionOf, Calculus.Run.attributed, Calculus.Run.told,
+          Calculus.Run.attribution, Calculus.Run.besides, hk, ← hbad]
+      all_goals
+        simp only [List.length_nil, List.length_cons] at hn split
         scalar_tac
-  · simp only [ite_true, bind_tc_ok]
-    step as ⟨i1, hi1⟩
-    simp [attributedOf, Calculus.Run.attributed, Calculus.Run.attribution, ← hbad, attributionOf]
-    scalar_tac
 
 def producerOf : native.run.Producer → Calculus.Run.Producer
   | .Gate => .gate

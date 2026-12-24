@@ -2,31 +2,31 @@
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |╰─ » writing · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
  :fffaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |╰─ » writing · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
  |╰─ » writing · esc interrupt · ctrl+o output
  :fffaaaaaaaaadddddddddddddddddddddddddddddddd
 ######## ascii
 == status (3 rows)
  |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  fable-5.2 - auto - ctx 18% ##......
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##......
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |+- > writing - esc interrupt - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
  :fffaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

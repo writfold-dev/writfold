@@ -14,9 +14,9 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::markdown::Draw;
-use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
+use writfold_harness_view::{layout::Room, live::Composer, markdown::Draw, scene::Scene};
 
+pub(crate) mod moded;
 mod opened;
 pub mod usage;
 pub(crate) use opened::journaled;
@@ -32,6 +32,8 @@ pub struct Where {
     pub clock: Option<i64>,
     /// Whether the model is given the instruction files (#846).
     pub instructions: bool,
+    /// `--mode NAME` or `--open`.
+    pub mode: Option<writfold_core::native::approval::Mode>,
 }
 
 /// The exit code for how the main turn ended: 0 settled, 3 unsettled (a
@@ -158,9 +160,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         limits: crate::mcp::Limits::default(),
     };
     let retained = (policy.ws.repo.as_ref())
-        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
-        .unwrap_or_default();
-    let trees = policy.trees.clone();
+        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session));
+    let (retained, trees) = (retained.unwrap_or_default(), policy.trees.clone());
     tools::CoreTools {
         web: tools::Web {
             stops: stops.clone(),
@@ -240,11 +241,12 @@ pub(crate) fn configure(
     driver: &mut Driver,
     at: &Where,
     set: &tools::CoreTools,
-    no_operator: bool,
+    (no_operator, resumed): (bool, bool),
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
+    let standings = moded::standings(at, !no_operator, resumed)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
-        standings: standings(at)?,
+        standings,
         own_trees: set.trees.can(),
         no_operator,
     })));
@@ -341,7 +343,7 @@ fn one_prompt(
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
+    configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }
