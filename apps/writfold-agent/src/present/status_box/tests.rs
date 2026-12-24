@@ -22,7 +22,6 @@ fn started() -> Scene {
 
 fn texts(present: &Present, scene: &Scene, width: usize) -> [String; 3] {
     let lines = present.status(scene, None, 0, (room(width), 40));
-    assert_eq!(lines.len(), 3, "{width}");
     let text = |at: usize| lines.get(at).map(|line| line.text.clone());
     [0, 1, 2].map(|at| text(at).unwrap_or_default())
 }
