@@ -276,6 +276,29 @@ A `search` that stops at its 200,000 entries or its 20 seconds names the folder 
 
 A read-only command after another now costs one walk and about 7 ms to ask Git, where it cost two walks. A tree with more than 200,000 entries that Git does not ignore still makes the result `unknown`.
 
+**Looking at a page in a headless browser** ([#1317](https://github.com/writfold-dev/writfold/issues/1317)).
+This needs no `outside`. One command starts a server and the browser: its
+network namespace has a loopback interface, so a port on `127.0.0.1` can be
+bound and reached, and nothing else can. Show the browser's folder, by
+`[run] tools = ["~/.cache/ms-playwright"]` or by `read` on the call, and give
+Chromium `--no-sandbox`:
+
+```sh
+python3 -m http.server 8731 --bind 127.0.0.1 --directory _site & server=$!
+sleep 1
+~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell \
+    --no-sandbox --screenshot=/tmp/page.png http://127.0.0.1:8731/
+kill $server
+```
+
+Write `~` out as your home folder: in a command `HOME` is `/tmp`. For the same
+reason a tool that looks for its browsers under `HOME`, as Playwright does,
+needs `PLAYWRIGHT_BROWSERS_PATH` set to the folder. Chromium's own sandbox
+cannot run here: it makes new namespaces, which the system-call filter
+refuses. So a page that took over the browser would have what the command has:
+the tree if it may write, and no network. Look only at pages you would run.
+Lines about a D-Bus socket on standard error are harmless.
+
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
 under home (`~/.cargo`, nvm, pyenv) cannot be found. `.writfold/harness.toml`
