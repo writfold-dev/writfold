@@ -30,24 +30,24 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::task::MAIN]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 31:0-31:24
+    Source: 'crates/writfold-core/src/native/task.rs', lines 36:0-36:24
     Visibility: public -/
 @[global_simps, irreducible] def native.task.MAIN : Std.U64 := 0#u64
 
 /-- [writfold_core::native::task::FOLDERS]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 34:0-34:30
+    Source: 'crates/writfold-core/src/native/task.rs', lines 39:0-39:30
     Visibility: public -/
 @[global_simps, irreducible] def native.task.FOLDERS : Std.Usize := 16#usize
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Stopper}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:9-37:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:9-42:14
     Visibility: public -/
 def native.task.Stopper.Insts.CoreCloneClone.clone
   (self : native.task.Stopper) : Result native.task.Stopper := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:9-37:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:9-42:14 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreCloneClone : core.clone.Clone
   native.task.Stopper := {
@@ -55,7 +55,7 @@ def native.task.Stopper.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:16-37:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:16-42:20 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreMarkerCopy : core.marker.Copy
   native.task.Stopper := {
@@ -63,7 +63,7 @@ def native.task.Stopper.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Stopper}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:22-37:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:22-42:27
     Visibility: public -/
 def native.task.Stopper.Insts.CoreFmtDebug.fmt
   (self : native.task.Stopper) (f : core.fmt.Formatter) :
@@ -77,7 +77,7 @@ def native.task.Stopper.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Operator")
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:22-37:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:22-42:27 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreFmtDebug : core.fmt.Debug native.task.Stopper
   := {
@@ -85,7 +85,7 @@ def native.task.Stopper.Insts.CoreFmtDebug : core.fmt.Debug native.task.Stopper
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Stopper> for writfold_core::native::task::Stopper}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:33-37:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:33-42:42
     Visibility: public -/
 def native.task.Stopper.Insts.CoreCmpPartialEqStopper.eq
   (self : native.task.Stopper) (other : native.task.Stopper) :
@@ -105,7 +105,7 @@ def native.task.Stopper.Insts.CoreCmpPartialEqStopper.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Stopper> for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:33-37:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:33-42:42 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreCmpPartialEqStopper : core.cmp.PartialEq
   native.task.Stopper native.task.Stopper := {
@@ -113,14 +113,14 @@ def native.task.Stopper.Insts.CoreCmpPartialEqStopper : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Stopper}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:29-37:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:29-42:31
     Visibility: public -/
 def native.task.Stopper.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Stopper) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:29-37:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:29-42:31 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreCmpEq : core.cmp.Eq native.task.Stopper := {
   partialEqInst := native.task.Stopper.Insts.CoreCmpPartialEqStopper
@@ -129,21 +129,21 @@ def native.task.Stopper.Insts.CoreCmpEq : core.cmp.Eq native.task.Stopper := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Stopper}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 37:33-37:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 42:33-42:42 -/
 @[reducible]
 def native.task.Stopper.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Stopper := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::How}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:9-44:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:9-49:14
     Visibility: public -/
 def native.task.How.Insts.CoreCloneClone.clone
   (self : native.task.How) : Result native.task.How := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:9-44:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:9-49:14 -/
 @[reducible]
 def native.task.How.Insts.CoreCloneClone : core.clone.Clone native.task.How
   := {
@@ -151,7 +151,7 @@ def native.task.How.Insts.CoreCloneClone : core.clone.Clone native.task.How
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:16-44:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:16-49:20 -/
 @[reducible]
 def native.task.How.Insts.CoreMarkerCopy : core.marker.Copy native.task.How
   := {
@@ -159,7 +159,7 @@ def native.task.How.Insts.CoreMarkerCopy : core.marker.Copy native.task.How
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::How}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:22-44:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:22-49:27
     Visibility: public -/
 def native.task.How.Insts.CoreFmtDebug.fmt
   (self : native.task.How) (f : core.fmt.Formatter) :
@@ -183,16 +183,18 @@ def native.task.How.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "SessionEnded")
   | native.task.How.Limit => core.fmt.Formatter.write_str f (toStr "Limit")
   | native.task.How.Lost => core.fmt.Formatter.write_str f (toStr "Lost")
+  | native.task.How.NotStarted =>
+    core.fmt.Formatter.write_str f (toStr "NotStarted")
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:22-44:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:22-49:27 -/
 @[reducible]
 def native.task.How.Insts.CoreFmtDebug : core.fmt.Debug native.task.How := {
   fmt := native.task.How.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::How> for writfold_core::native::task::How}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:33-44:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:33-49:42
     Visibility: public -/
 def native.task.How.Insts.CoreCmpPartialEqHow.eq
   (self : native.task.How) (other : native.task.How) : Result Bool := do
@@ -213,6 +215,7 @@ def native.task.How.Insts.CoreCmpPartialEqHow.eq
       | native.task.How.SessionEnded => ok true
       | native.task.How.Limit => ok true
       | native.task.How.Lost => ok true
+      | native.task.How.NotStarted => ok true
     | native.task.How.Stopped __self_0 =>
       match other with
       | native.task.How.Exit _ _ => ok true
@@ -222,14 +225,16 @@ def native.task.How.Insts.CoreCmpPartialEqHow.eq
       | native.task.How.SessionEnded => ok true
       | native.task.How.Limit => ok true
       | native.task.How.Lost => ok true
+      | native.task.How.NotStarted => ok true
     | native.task.How.OwnerEnded => ok true
     | native.task.How.SessionEnded => ok true
     | native.task.How.Limit => ok true
     | native.task.How.Lost => ok true
+    | native.task.How.NotStarted => ok true
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::How> for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:33-44:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:33-49:42 -/
 @[reducible]
 def native.task.How.Insts.CoreCmpPartialEqHow : core.cmp.PartialEq
   native.task.How native.task.How := {
@@ -237,14 +242,14 @@ def native.task.How.Insts.CoreCmpPartialEqHow : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::How}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:29-44:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:29-49:31
     Visibility: public -/
 def native.task.How.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.How) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:29-44:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:29-49:31 -/
 @[reducible]
 def native.task.How.Insts.CoreCmpEq : core.cmp.Eq native.task.How := {
   partialEqInst := native.task.How.Insts.CoreCmpPartialEqHow
@@ -252,21 +257,21 @@ def native.task.How.Insts.CoreCmpEq : core.cmp.Eq native.task.How := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::How}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 44:33-44:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 49:33-49:42 -/
 @[reducible]
 def native.task.How.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.How := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::State}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:9-61:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:9-68:14
     Visibility: public -/
 def native.task.State.Insts.CoreCloneClone.clone
   (self : native.task.State) : Result native.task.State := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:9-61:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:9-68:14 -/
 @[reducible]
 def native.task.State.Insts.CoreCloneClone : core.clone.Clone native.task.State
   := {
@@ -274,7 +279,7 @@ def native.task.State.Insts.CoreCloneClone : core.clone.Clone native.task.State
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:16-61:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:16-68:20 -/
 @[reducible]
 def native.task.State.Insts.CoreMarkerCopy : core.marker.Copy native.task.State
   := {
@@ -282,7 +287,7 @@ def native.task.State.Insts.CoreMarkerCopy : core.marker.Copy native.task.State
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::State}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:22-61:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:22-68:27
     Visibility: public -/
 def native.task.State.Insts.CoreFmtDebug.fmt
   (self : native.task.State) (f : core.fmt.Formatter) :
@@ -298,7 +303,7 @@ def native.task.State.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Ended") __self_01
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:22-61:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:22-68:27 -/
 @[reducible]
 def native.task.State.Insts.CoreFmtDebug : core.fmt.Debug native.task.State
   := {
@@ -306,7 +311,7 @@ def native.task.State.Insts.CoreFmtDebug : core.fmt.Debug native.task.State
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::State> for writfold_core::native::task::State}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:33-61:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42
     Visibility: public -/
 def native.task.State.Insts.CoreCmpPartialEqState.eq
   (self : native.task.State) (other : native.task.State) : Result Bool := do
@@ -324,7 +329,7 @@ def native.task.State.Insts.CoreCmpPartialEqState.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::State> for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:33-61:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42 -/
 @[reducible]
 def native.task.State.Insts.CoreCmpPartialEqState : core.cmp.PartialEq
   native.task.State native.task.State := {
@@ -332,14 +337,14 @@ def native.task.State.Insts.CoreCmpPartialEqState : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::State}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:29-61:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:29-68:31
     Visibility: public -/
 def native.task.State.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.State) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:29-61:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:29-68:31 -/
 @[reducible]
 def native.task.State.Insts.CoreCmpEq : core.cmp.Eq native.task.State := {
   partialEqInst := native.task.State.Insts.CoreCmpPartialEqState
@@ -348,14 +353,14 @@ def native.task.State.Insts.CoreCmpEq : core.cmp.Eq native.task.State := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::State}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 61:33-61:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42 -/
 @[reducible]
 def native.task.State.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.State := {
 }
 
 /-- [writfold_core::native::task::Task]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 69:0-75:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 76:0-82:1
     Visibility: public -/
 structure native.task.Task where
   id : Std.U64
@@ -364,14 +369,14 @@ structure native.task.Task where
   told : Bool
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Task}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:9-68:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:9-75:14
     Visibility: public -/
 def native.task.Task.Insts.CoreCloneClone.clone
   (self : native.task.Task) : Result native.task.Task := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:9-68:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:9-75:14 -/
 @[reducible]
 def native.task.Task.Insts.CoreCloneClone : core.clone.Clone native.task.Task
   := {
@@ -379,7 +384,7 @@ def native.task.Task.Insts.CoreCloneClone : core.clone.Clone native.task.Task
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:16-68:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:16-75:20 -/
 @[reducible]
 def native.task.Task.Insts.CoreMarkerCopy : core.marker.Copy native.task.Task
   := {
@@ -387,7 +392,7 @@ def native.task.Task.Insts.CoreMarkerCopy : core.marker.Copy native.task.Task
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Task}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:22-68:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:22-75:27
     Visibility: public -/
 def native.task.Task.Insts.CoreFmtDebug.fmt
   (self : native.task.Task) (f : core.fmt.Formatter) :
@@ -401,14 +406,14 @@ def native.task.Task.Insts.CoreFmtDebug.fmt
     dyn (toStr "owner") dyn1 (toStr "state") dyn2 (toStr "told") dyn3
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:22-68:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:22-75:27 -/
 @[reducible]
 def native.task.Task.Insts.CoreFmtDebug : core.fmt.Debug native.task.Task := {
   fmt := native.task.Task.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Task> for writfold_core::native::task::Task}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:33-75:42
     Visibility: public -/
 def native.task.Task.Insts.CoreCmpPartialEqTask.eq
   (self : native.task.Task) (other : native.task.Task) : Result Bool := do
@@ -424,7 +429,7 @@ def native.task.Task.Insts.CoreCmpPartialEqTask.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Task> for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:33-75:42 -/
 @[reducible]
 def native.task.Task.Insts.CoreCmpPartialEqTask : core.cmp.PartialEq
   native.task.Task native.task.Task := {
@@ -432,14 +437,14 @@ def native.task.Task.Insts.CoreCmpPartialEqTask : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Task}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:29-68:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:29-75:31
     Visibility: public -/
 def native.task.Task.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Task) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:29-68:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:29-75:31 -/
 @[reducible]
 def native.task.Task.Insts.CoreCmpEq : core.cmp.Eq native.task.Task := {
   partialEqInst := native.task.Task.Insts.CoreCmpPartialEqTask
@@ -447,21 +452,21 @@ def native.task.Task.Insts.CoreCmpEq : core.cmp.Eq native.task.Task := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Task}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 68:33-68:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 75:33-75:42 -/
 @[reducible]
 def native.task.Task.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Task := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Event}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:9-78:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:9-85:14
     Visibility: public -/
 def native.task.Event.Insts.CoreCloneClone.clone
   (self : native.task.Event) : Result native.task.Event := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:9-78:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:9-85:14 -/
 @[reducible]
 def native.task.Event.Insts.CoreCloneClone : core.clone.Clone native.task.Event
   := {
@@ -469,7 +474,7 @@ def native.task.Event.Insts.CoreCloneClone : core.clone.Clone native.task.Event
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:16-78:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:16-85:20 -/
 @[reducible]
 def native.task.Event.Insts.CoreMarkerCopy : core.marker.Copy native.task.Event
   := {
@@ -477,7 +482,7 @@ def native.task.Event.Insts.CoreMarkerCopy : core.marker.Copy native.task.Event
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Event}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:22-78:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:22-85:27
     Visibility: public -/
 def native.task.Event.Insts.CoreFmtDebug.fmt
   (self : native.task.Event) (f : core.fmt.Formatter) :
@@ -504,6 +509,10 @@ def native.task.Event.Insts.CoreFmtDebug.fmt
       __self_01
   | native.task.Event.SessionEnded =>
     core.fmt.Formatter.write_str f (toStr "SessionEnded")
+  | native.task.Event.NotStarted __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "NotStarted") (toStr
+      "id") __self_01
   | native.task.Event.Clock __self_0 __self_1 __self_2 =>
     let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
     let __self_11 := Dyn.mk _ core.fmt.DebugU64 __self_1
@@ -512,7 +521,7 @@ def native.task.Event.Insts.CoreFmtDebug.fmt
       "id") __self_01 (toStr "ran") __self_11 (toStr "limit") __self_21
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:22-78:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:22-85:27 -/
 @[reducible]
 def native.task.Event.Insts.CoreFmtDebug : core.fmt.Debug native.task.Event
   := {
@@ -520,7 +529,7 @@ def native.task.Event.Insts.CoreFmtDebug : core.fmt.Debug native.task.Event
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Event> for writfold_core::native::task::Event}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:33-78:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:33-85:42
     Visibility: public -/
 def native.task.Event.Insts.CoreCmpPartialEqEvent.eq
   (self : native.task.Event) (other : native.task.Event) : Result Bool := do
@@ -543,6 +552,7 @@ def native.task.Event.Insts.CoreCmpPartialEqEvent.eq
       | native.task.Event.Stop _ _ => ok true
       | native.task.Event.OwnerEnded _ => ok true
       | native.task.Event.SessionEnded => ok true
+      | native.task.Event.NotStarted _ => ok true
       | native.task.Event.Clock _ _ _ => ok true
     | native.task.Event.Stop __self_0 __self_1 =>
       match other with
@@ -556,6 +566,7 @@ def native.task.Event.Insts.CoreCmpPartialEqEvent.eq
         else ok false
       | native.task.Event.OwnerEnded _ => ok true
       | native.task.Event.SessionEnded => ok true
+      | native.task.Event.NotStarted _ => ok true
       | native.task.Event.Clock _ _ _ => ok true
     | native.task.Event.OwnerEnded __self_0 =>
       match other with
@@ -564,14 +575,25 @@ def native.task.Event.Insts.CoreCmpPartialEqEvent.eq
       | native.task.Event.OwnerEnded __arg1_0 =>
         lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
       | native.task.Event.SessionEnded => ok true
+      | native.task.Event.NotStarted _ => ok true
       | native.task.Event.Clock _ _ _ => ok true
     | native.task.Event.SessionEnded => ok true
+    | native.task.Event.NotStarted __self_0 =>
+      match other with
+      | native.task.Event.Exit _ _ _ => ok true
+      | native.task.Event.Stop _ _ => ok true
+      | native.task.Event.OwnerEnded _ => ok true
+      | native.task.Event.SessionEnded => ok true
+      | native.task.Event.NotStarted __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | native.task.Event.Clock _ _ _ => ok true
     | native.task.Event.Clock __self_0 __self_1 __self_2 =>
       match other with
       | native.task.Event.Exit _ _ _ => ok true
       | native.task.Event.Stop _ _ => ok true
       | native.task.Event.OwnerEnded _ => ok true
       | native.task.Event.SessionEnded => ok true
+      | native.task.Event.NotStarted _ => ok true
       | native.task.Event.Clock __arg1_0 __arg1_1 __arg1_2 =>
         let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
         if b
@@ -584,7 +606,7 @@ def native.task.Event.Insts.CoreCmpPartialEqEvent.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Event> for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:33-78:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:33-85:42 -/
 @[reducible]
 def native.task.Event.Insts.CoreCmpPartialEqEvent : core.cmp.PartialEq
   native.task.Event native.task.Event := {
@@ -592,14 +614,14 @@ def native.task.Event.Insts.CoreCmpPartialEqEvent : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Event}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:29-78:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:29-85:31
     Visibility: public -/
 def native.task.Event.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Event) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:29-78:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:29-85:31 -/
 @[reducible]
 def native.task.Event.Insts.CoreCmpEq : core.cmp.Eq native.task.Event := {
   partialEqInst := native.task.Event.Insts.CoreCmpPartialEqEvent
@@ -608,14 +630,14 @@ def native.task.Event.Insts.CoreCmpEq : core.cmp.Eq native.task.Event := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Event}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 78:33-78:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 85:33-85:42 -/
 @[reducible]
 def native.task.Event.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Event := {
 }
 
 /-- [writfold_core::native::task::after]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 103:0-135:1 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 115:0-154:1 -/
 def native.task.after
   (task : native.task.Task) (event : native.task.Event) :
   Result native.task.State
@@ -635,6 +657,10 @@ def native.task.after
     else ok native.task.State.Running
   | native.task.Event.SessionEnded =>
     ok (native.task.State.Ended native.task.How.SessionEnded)
+  | native.task.Event.NotStarted id =>
+    if id = task.id
+    then ok (native.task.State.Ended native.task.How.NotStarted)
+    else ok native.task.State.Running
   | native.task.Event.Clock id ran limit =>
     if id = task.id
     then
@@ -644,7 +670,7 @@ def native.task.after
     else ok native.task.State.Running
 
 /-- [writfold_core::native::task::apply]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 138:0-148:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 157:0-167:1
     Visibility: public -/
 def native.task.apply
   (task : native.task.Task) (event : native.task.Event) :
@@ -657,7 +683,7 @@ def native.task.apply
   | native.task.State.Ended _ => ok task
 
 /-- [writfold_core::native::task::takes]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 151:0-156:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 170:0-175:1
     Visibility: public -/
 def native.task.takes (task : native.task.Task) : Result Bool := do
   match task.state with
@@ -665,7 +691,7 @@ def native.task.takes (task : native.task.Task) : Result Bool := do
   | native.task.State.Ended _ => ok false
 
 /-- [writfold_core::native::task::may]: loop body 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 163:4-168:5
+    Source: 'crates/writfold-core/src/native/task.rs', lines 182:4-187:5
     Visibility: public -/
 @[rust_loop_body]
 def native.task.may_loop.body
@@ -685,7 +711,7 @@ def native.task.may_loop.body
   else ok (done found)
 
 /-- [writfold_core::native::task::may]: loop 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 163:4-168:5
+    Source: 'crates/writfold-core/src/native/task.rs', lines 182:4-187:5
     Visibility: public -/
 @[rust_loop]
 def native.task.may_loop
@@ -699,7 +725,7 @@ def native.task.may_loop
     (found, index)
 
 /-- [writfold_core::native::task::may]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 160:0-170:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 179:0-189:1
     Visibility: public -/
 @[reducible]
 def native.task.may
@@ -709,7 +735,7 @@ def native.task.may
   native.task.may_loop actor above (actor = owner) 0#usize
 
 /-- [writfold_core::native::task::Asked]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 174:0-180:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 193:0-199:1
     Visibility: public -/
 structure native.task.Asked where
   worker : native.run.Worker
@@ -719,14 +745,14 @@ structure native.task.Asked where
   approved : native.run.Approved
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Asked}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:9-173:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:9-192:14
     Visibility: public -/
 def native.task.Asked.Insts.CoreCloneClone.clone
   (self : native.task.Asked) : Result native.task.Asked := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:9-173:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:9-192:14 -/
 @[reducible]
 def native.task.Asked.Insts.CoreCloneClone : core.clone.Clone native.task.Asked
   := {
@@ -734,7 +760,7 @@ def native.task.Asked.Insts.CoreCloneClone : core.clone.Clone native.task.Asked
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:16-173:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:16-192:20 -/
 @[reducible]
 def native.task.Asked.Insts.CoreMarkerCopy : core.marker.Copy native.task.Asked
   := {
@@ -742,7 +768,7 @@ def native.task.Asked.Insts.CoreMarkerCopy : core.marker.Copy native.task.Asked
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Asked}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:22-173:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:22-192:27
     Visibility: public -/
 def native.task.Asked.Insts.CoreFmtDebug.fmt
   (self : native.task.Asked) (f : core.fmt.Formatter) :
@@ -760,7 +786,7 @@ def native.task.Asked.Insts.CoreFmtDebug.fmt
     dyn3 (toStr "approved") dyn4
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:22-173:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:22-192:27 -/
 @[reducible]
 def native.task.Asked.Insts.CoreFmtDebug : core.fmt.Debug native.task.Asked
   := {
@@ -768,7 +794,7 @@ def native.task.Asked.Insts.CoreFmtDebug : core.fmt.Debug native.task.Asked
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Asked> for writfold_core::native::task::Asked}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:33-173:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:33-192:42
     Visibility: public -/
 def native.task.Asked.Insts.CoreCmpPartialEqAsked.eq
   (self : native.task.Asked) (other : native.task.Asked) : Result Bool := do
@@ -797,7 +823,7 @@ def native.task.Asked.Insts.CoreCmpPartialEqAsked.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Asked> for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:33-173:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:33-192:42 -/
 @[reducible]
 def native.task.Asked.Insts.CoreCmpPartialEqAsked : core.cmp.PartialEq
   native.task.Asked native.task.Asked := {
@@ -805,14 +831,14 @@ def native.task.Asked.Insts.CoreCmpPartialEqAsked : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Asked}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:29-173:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:29-192:31
     Visibility: public -/
 def native.task.Asked.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Asked) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:29-173:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:29-192:31 -/
 @[reducible]
 def native.task.Asked.Insts.CoreCmpEq : core.cmp.Eq native.task.Asked := {
   partialEqInst := native.task.Asked.Insts.CoreCmpPartialEqAsked
@@ -821,28 +847,28 @@ def native.task.Asked.Insts.CoreCmpEq : core.cmp.Eq native.task.Asked := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Asked}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 173:33-173:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 192:33-192:42 -/
 @[reducible]
 def native.task.Asked.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Asked := {
 }
 
 /-- [writfold_core::native::task::Limits]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 184:0-187:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 203:0-206:1
     Visibility: public -/
 structure native.task.Limits where
   session : Std.Usize
   agent : Std.Usize
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Limits}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:9-183:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:9-202:14
     Visibility: public -/
 def native.task.Limits.Insts.CoreCloneClone.clone
   (self : native.task.Limits) : Result native.task.Limits := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:9-183:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:9-202:14 -/
 @[reducible]
 def native.task.Limits.Insts.CoreCloneClone : core.clone.Clone
   native.task.Limits := {
@@ -850,7 +876,7 @@ def native.task.Limits.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:16-183:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:16-202:20 -/
 @[reducible]
 def native.task.Limits.Insts.CoreMarkerCopy : core.marker.Copy
   native.task.Limits := {
@@ -858,7 +884,7 @@ def native.task.Limits.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Limits}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:22-183:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:22-202:27
     Visibility: public -/
 def native.task.Limits.Insts.CoreFmtDebug.fmt
   (self : native.task.Limits) (f : core.fmt.Formatter) :
@@ -870,7 +896,7 @@ def native.task.Limits.Insts.CoreFmtDebug.fmt
     "session") dyn (toStr "agent") dyn1
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:22-183:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:22-202:27 -/
 @[reducible]
 def native.task.Limits.Insts.CoreFmtDebug : core.fmt.Debug native.task.Limits
   := {
@@ -878,7 +904,7 @@ def native.task.Limits.Insts.CoreFmtDebug : core.fmt.Debug native.task.Limits
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Limits> for writfold_core::native::task::Limits}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:33-183:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:33-202:42
     Visibility: public -/
 def native.task.Limits.Insts.CoreCmpPartialEqLimits.eq
   (self : native.task.Limits) (other : native.task.Limits) : Result Bool := do
@@ -887,7 +913,7 @@ def native.task.Limits.Insts.CoreCmpPartialEqLimits.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Limits> for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:33-183:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:33-202:42 -/
 @[reducible]
 def native.task.Limits.Insts.CoreCmpPartialEqLimits : core.cmp.PartialEq
   native.task.Limits native.task.Limits := {
@@ -895,14 +921,14 @@ def native.task.Limits.Insts.CoreCmpPartialEqLimits : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Limits}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:29-183:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:29-202:31
     Visibility: public -/
 def native.task.Limits.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Limits) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:29-183:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:29-202:31 -/
 @[reducible]
 def native.task.Limits.Insts.CoreCmpEq : core.cmp.Eq native.task.Limits := {
   partialEqInst := native.task.Limits.Insts.CoreCmpPartialEqLimits
@@ -911,14 +937,14 @@ def native.task.Limits.Insts.CoreCmpEq : core.cmp.Eq native.task.Limits := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Limits}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 183:33-183:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 202:33-202:42 -/
 @[reducible]
 def native.task.Limits.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Limits := {
 }
 
 /-- [writfold_core::native::task::Place]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 191:0-196:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 210:0-215:1
     Visibility: public -/
 structure native.task.Place where
   owner : Std.U64
@@ -927,14 +953,14 @@ structure native.task.Place where
   limits : native.task.Limits
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Place}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:9-190:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:9-209:14
     Visibility: public -/
 def native.task.Place.Insts.CoreCloneClone.clone
   (self : native.task.Place) : Result native.task.Place := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:9-190:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:9-209:14 -/
 @[reducible]
 def native.task.Place.Insts.CoreCloneClone : core.clone.Clone native.task.Place
   := {
@@ -942,7 +968,7 @@ def native.task.Place.Insts.CoreCloneClone : core.clone.Clone native.task.Place
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:16-190:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:16-209:20 -/
 @[reducible]
 def native.task.Place.Insts.CoreMarkerCopy : core.marker.Copy native.task.Place
   := {
@@ -950,7 +976,7 @@ def native.task.Place.Insts.CoreMarkerCopy : core.marker.Copy native.task.Place
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Place}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:22-190:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:22-209:27
     Visibility: public -/
 def native.task.Place.Insts.CoreFmtDebug.fmt
   (self : native.task.Place) (f : core.fmt.Formatter) :
@@ -967,7 +993,7 @@ def native.task.Place.Insts.CoreFmtDebug.fmt
     "limits") dyn3
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:22-190:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:22-209:27 -/
 @[reducible]
 def native.task.Place.Insts.CoreFmtDebug : core.fmt.Debug native.task.Place
   := {
@@ -975,7 +1001,7 @@ def native.task.Place.Insts.CoreFmtDebug : core.fmt.Debug native.task.Place
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Place> for writfold_core::native::task::Place}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:33-190:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:33-209:42
     Visibility: public -/
 def native.task.Place.Insts.CoreCmpPartialEqPlace.eq
   (self : native.task.Place) (other : native.task.Place) : Result Bool := do
@@ -992,7 +1018,7 @@ def native.task.Place.Insts.CoreCmpPartialEqPlace.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Place> for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:33-190:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:33-209:42 -/
 @[reducible]
 def native.task.Place.Insts.CoreCmpPartialEqPlace : core.cmp.PartialEq
   native.task.Place native.task.Place := {
@@ -1000,14 +1026,14 @@ def native.task.Place.Insts.CoreCmpPartialEqPlace : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Place}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:29-190:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:29-209:31
     Visibility: public -/
 def native.task.Place.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Place) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:29-190:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:29-209:31 -/
 @[reducible]
 def native.task.Place.Insts.CoreCmpEq : core.cmp.Eq native.task.Place := {
   partialEqInst := native.task.Place.Insts.CoreCmpPartialEqPlace
@@ -1016,21 +1042,21 @@ def native.task.Place.Insts.CoreCmpEq : core.cmp.Eq native.task.Place := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Place}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 190:33-190:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 209:33-209:42 -/
 @[reducible]
 def native.task.Place.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Place := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Refusal}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:9-199:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:9-218:14
     Visibility: public -/
 def native.task.Refusal.Insts.CoreCloneClone.clone
   (self : native.task.Refusal) : Result native.task.Refusal := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:9-199:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:9-218:14 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreCloneClone : core.clone.Clone
   native.task.Refusal := {
@@ -1038,7 +1064,7 @@ def native.task.Refusal.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:16-199:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:16-218:20 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreMarkerCopy : core.marker.Copy
   native.task.Refusal := {
@@ -1046,7 +1072,7 @@ def native.task.Refusal.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Refusal}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:22-199:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:22-218:27
     Visibility: public -/
 def native.task.Refusal.Insts.CoreFmtDebug.fmt
   (self : native.task.Refusal) (f : core.fmt.Formatter) :
@@ -1074,7 +1100,7 @@ def native.task.Refusal.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "NoNumber")
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:22-199:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:22-218:27 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreFmtDebug : core.fmt.Debug native.task.Refusal
   := {
@@ -1082,7 +1108,7 @@ def native.task.Refusal.Insts.CoreFmtDebug : core.fmt.Debug native.task.Refusal
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Refusal> for writfold_core::native::task::Refusal}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:33-199:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:33-218:42
     Visibility: public -/
 def native.task.Refusal.Insts.CoreCmpPartialEqRefusal.eq
   (self : native.task.Refusal) (other : native.task.Refusal) :
@@ -1114,7 +1140,7 @@ def native.task.Refusal.Insts.CoreCmpPartialEqRefusal.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Refusal> for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:33-199:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:33-218:42 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreCmpPartialEqRefusal : core.cmp.PartialEq
   native.task.Refusal native.task.Refusal := {
@@ -1122,14 +1148,14 @@ def native.task.Refusal.Insts.CoreCmpPartialEqRefusal : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Refusal}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:29-199:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:29-218:31
     Visibility: public -/
 def native.task.Refusal.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Refusal) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:29-199:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:29-218:31 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreCmpEq : core.cmp.Eq native.task.Refusal := {
   partialEqInst := native.task.Refusal.Insts.CoreCmpPartialEqRefusal
@@ -1138,14 +1164,14 @@ def native.task.Refusal.Insts.CoreCmpEq : core.cmp.Eq native.task.Refusal := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Refusal}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 199:33-199:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 218:33-218:42 -/
 @[reducible]
 def native.task.Refusal.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Refusal := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Start}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:9-215:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:9-234:14
     Visibility: public -/
 def native.task.Start.Insts.CoreCloneClone.clone
   (self : native.task.Start) : Result native.task.Start := do
@@ -1160,7 +1186,7 @@ def native.task.Start.Insts.CoreCloneClone.clone
     ok (native.task.Start.Refused r)
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Start}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:9-215:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:9-234:14 -/
 @[reducible]
 def native.task.Start.Insts.CoreCloneClone : core.clone.Clone native.task.Start
   := {
@@ -1168,7 +1194,7 @@ def native.task.Start.Insts.CoreCloneClone : core.clone.Clone native.task.Start
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Start}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:16-215:21
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:16-234:21
     Visibility: public -/
 def native.task.Start.Insts.CoreFmtDebug.fmt
   (self : native.task.Start) (f : core.fmt.Formatter) :
@@ -1189,7 +1215,7 @@ def native.task.Start.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Refused") __self_01
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Start}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:16-215:21 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:16-234:21 -/
 @[reducible]
 def native.task.Start.Insts.CoreFmtDebug : core.fmt.Debug native.task.Start
   := {
@@ -1197,7 +1223,7 @@ def native.task.Start.Insts.CoreFmtDebug : core.fmt.Debug native.task.Start
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Start> for writfold_core::native::task::Start}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:27-215:36
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:27-234:36
     Visibility: public -/
 def native.task.Start.Insts.CoreCmpPartialEqStart.eq
   (self : native.task.Start) (other : native.task.Start) : Result Bool := do
@@ -1228,7 +1254,7 @@ def native.task.Start.Insts.CoreCmpPartialEqStart.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Start> for writfold_core::native::task::Start}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:27-215:36 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:27-234:36 -/
 @[reducible]
 def native.task.Start.Insts.CoreCmpPartialEqStart : core.cmp.PartialEq
   native.task.Start native.task.Start := {
@@ -1236,14 +1262,14 @@ def native.task.Start.Insts.CoreCmpPartialEqStart : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Start}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:23-215:25
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:23-234:25
     Visibility: public -/
 def native.task.Start.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Start) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Start}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:23-215:25 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:23-234:25 -/
 @[reducible]
 def native.task.Start.Insts.CoreCmpEq : core.cmp.Eq native.task.Start := {
   partialEqInst := native.task.Start.Insts.CoreCmpPartialEqStart
@@ -1252,14 +1278,14 @@ def native.task.Start.Insts.CoreCmpEq : core.cmp.Eq native.task.Start := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Start}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 215:27-215:36 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 234:27-234:36 -/
 @[reducible]
 def native.task.Start.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Start := {
 }
 
 /-- [writfold_core::native::task::lower]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 227:0-232:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 246:0-251:1
     Visibility: public -/
 def native.task.lower
   (project : Option Std.Usize) (operator : Std.Usize) : Result Std.Usize := do
@@ -1270,7 +1296,7 @@ def native.task.lower
                   else ok operator
 
 /-- [writfold_core::native::task::writes]: loop body 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 238:4-243:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 257:4-262:5 -/
 @[rust_loop_body]
 def native.task.writes_loop.body
   (named : Slice native.approval.Folder) (found : Bool) (index : Std.Usize) :
@@ -1288,7 +1314,7 @@ def native.task.writes_loop.body
   else ok (done found)
 
 /-- [writfold_core::native::task::writes]: loop 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 238:4-243:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 257:4-262:5 -/
 @[rust_loop]
 def native.task.writes_loop
   (named : Slice native.approval.Folder) (found : Bool) (index : Std.Usize) :
@@ -1299,14 +1325,14 @@ def native.task.writes_loop
     (found, index)
 
 /-- [writfold_core::native::task::writes]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 235:0-245:1 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 254:0-264:1 -/
 @[reducible]
 def native.task.writes
   (named : Slice native.approval.Folder) : Result Bool := do
   native.task.writes_loop named false 0#usize
 
 /-- [writfold_core::native::task::running]: loop body 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 252:4-261:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 271:4-280:5 -/
 @[rust_loop_body]
 def native.task.running_loop.body
   (roster : Slice native.task.Task) (owner : Std.U64) (all : Std.Usize)
@@ -1334,7 +1360,7 @@ def native.task.running_loop.body
   else ok (done (all, own))
 
 /-- [writfold_core::native::task::running]: loop 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 252:4-261:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 271:4-280:5 -/
 @[rust_loop]
 def native.task.running_loop
   (roster : Slice native.task.Task) (owner : Std.U64) (all : Std.Usize)
@@ -1347,7 +1373,7 @@ def native.task.running_loop
     (all, own, index)
 
 /-- [writfold_core::native::task::running]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 248:0-263:1 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 267:0-282:1 -/
 @[reducible]
 def native.task.running
   (roster : Slice native.task.Task) (owner : Std.U64) :
@@ -1356,7 +1382,7 @@ def native.task.running
   native.task.running_loop roster owner 0#usize 0#usize 0#usize
 
 /-- [writfold_core::native::task::highest]: loop body 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 269:4-274:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 288:4-293:5 -/
 @[rust_loop_body]
 def native.task.highest_loop.body
   (roster : Slice native.task.Task) (highest : Std.U64) (index : Std.Usize) :
@@ -1374,7 +1400,7 @@ def native.task.highest_loop.body
   else ok (done highest)
 
 /-- [writfold_core::native::task::highest]: loop 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 269:4-274:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 288:4-293:5 -/
 @[rust_loop]
 def native.task.highest_loop
   (roster : Slice native.task.Task) (highest : Std.U64) (index : Std.Usize) :
@@ -1386,14 +1412,14 @@ def native.task.highest_loop
     (highest, index)
 
 /-- [writfold_core::native::task::highest]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 266:0-276:1 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 285:0-295:1 -/
 @[reducible]
 def native.task.highest
   (roster : Slice native.task.Task) : Result Std.U64 := do
   native.task.highest_loop roster 0#u64 0#usize
 
 /-- [writfold_core::native::task::first]: loop body 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 282:4-285:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 301:4-304:5 -/
 @[rust_loop_body]
 def native.task.first_loop.body
   (ignored : Slice Std.U64) (taken : alloc.vec.Vec Std.U64) (index : Std.Usize)
@@ -1414,7 +1440,7 @@ def native.task.first_loop.body
   else ok (done taken)
 
 /-- [writfold_core::native::task::first]: loop 0:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 282:4-285:5 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 301:4-304:5 -/
 @[rust_loop]
 def native.task.first_loop
   (ignored : Slice Std.U64) (taken : alloc.vec.Vec Std.U64) (index : Std.Usize)
@@ -1426,14 +1452,14 @@ def native.task.first_loop
     (taken, index)
 
 /-- [writfold_core::native::task::first]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 279:0-287:1 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 298:0-306:1 -/
 @[reducible]
 def native.task.first
   (ignored : Slice Std.U64) : Result (alloc.vec.Vec Std.U64) := do
   native.task.first_loop ignored (alloc.vec.Vec.new Std.U64) 0#usize
 
 /-- [writfold_core::native::task::start]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 292:0-338:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 311:0-357:1
     Visibility: public -/
 def native.task.start
   (asked : native.task.Asked) (named : Slice native.approval.Folder)
@@ -1481,7 +1507,7 @@ def native.task.start
       ok (native.task.Start.Refused (native.task.Refusal.Run barred))
 
 /-- [writfold_core::native::task::due]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 342:0-344:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 361:0-363:1
     Visibility: public -/
 def native.task.due
   (task : native.task.Task) (reader : Std.U64) : Result Bool := do
@@ -1493,7 +1519,7 @@ def native.task.due
        else ok (task.owner = reader)
 
 /-- [writfold_core::native::task::noted]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 349:0-356:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 368:0-375:1
     Visibility: public -/
 def native.task.noted
   (task : native.task.Task) (reader : Std.U64) : Result native.task.Task := do
@@ -1503,7 +1529,7 @@ def native.task.noted
        ok { task with told := b }
 
 /-- [writfold_core::native::task::resumed]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 360:0-372:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 379:0-391:1
     Visibility: public -/
 def native.task.resumed
   (task : native.task.Task) (owner_live : Bool) : Result native.task.Task := do
@@ -1522,7 +1548,7 @@ def native.task.resumed
   | native.task.State.Ended _ => ok { task1 with owner }
 
 /-- [writfold_core::native::task::cover]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 375:0-377:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 394:0-396:1
     Visibility: public -/
 def native.task.cover
   (task : native.task.Task) (run : native.receipt.Cover) :
@@ -1534,14 +1560,14 @@ def native.task.cover
   else ok run
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Sitting}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:9-380:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:9-399:14
     Visibility: public -/
 def native.task.Sitting.Insts.CoreCloneClone.clone
   (self : native.task.Sitting) : Result native.task.Sitting := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:9-380:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:9-399:14 -/
 @[reducible]
 def native.task.Sitting.Insts.CoreCloneClone : core.clone.Clone
   native.task.Sitting := {
@@ -1549,7 +1575,7 @@ def native.task.Sitting.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:16-380:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:16-399:20 -/
 @[reducible]
 def native.task.Sitting.Insts.CoreMarkerCopy : core.marker.Copy
   native.task.Sitting := {
@@ -1557,7 +1583,7 @@ def native.task.Sitting.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Sitting}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:22-380:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:22-399:27
     Visibility: public -/
 def native.task.Sitting.Insts.CoreFmtDebug.fmt
   (self : native.task.Sitting) (f : core.fmt.Formatter) :
@@ -1572,7 +1598,7 @@ def native.task.Sitting.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Headless")
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:22-380:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:22-399:27 -/
 @[reducible]
 def native.task.Sitting.Insts.CoreFmtDebug : core.fmt.Debug native.task.Sitting
   := {
@@ -1580,7 +1606,7 @@ def native.task.Sitting.Insts.CoreFmtDebug : core.fmt.Debug native.task.Sitting
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Sitting> for writfold_core::native::task::Sitting}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:33-380:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42
     Visibility: public -/
 def native.task.Sitting.Insts.CoreCmpPartialEqSitting.eq
   (self : native.task.Sitting) (other : native.task.Sitting) :
@@ -1591,7 +1617,7 @@ def native.task.Sitting.Insts.CoreCmpPartialEqSitting.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Sitting> for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:33-380:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42 -/
 @[reducible]
 def native.task.Sitting.Insts.CoreCmpPartialEqSitting : core.cmp.PartialEq
   native.task.Sitting native.task.Sitting := {
@@ -1599,7 +1625,7 @@ def native.task.Sitting.Insts.CoreCmpPartialEqSitting : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:29-380:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:29-399:31 -/
 @[reducible]
 impl_def native.task.Sitting.Insts.CoreCmpEq : core.cmp.Eq native.task.Sitting
   := {
@@ -1609,21 +1635,21 @@ impl_def native.task.Sitting.Insts.CoreCmpEq : core.cmp.Eq native.task.Sitting
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Sitting}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 380:33-380:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42 -/
 @[reducible]
 def native.task.Sitting.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Sitting := {
 }
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Last}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:9-391:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:9-410:14
     Visibility: public -/
 def native.task.Last.Insts.CoreCloneClone.clone
   (self : native.task.Last) : Result native.task.Last := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:9-391:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:9-410:14 -/
 @[reducible]
 def native.task.Last.Insts.CoreCloneClone : core.clone.Clone native.task.Last
   := {
@@ -1631,7 +1657,7 @@ def native.task.Last.Insts.CoreCloneClone : core.clone.Clone native.task.Last
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:16-391:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:16-410:20 -/
 @[reducible]
 def native.task.Last.Insts.CoreMarkerCopy : core.marker.Copy native.task.Last
   := {
@@ -1639,7 +1665,7 @@ def native.task.Last.Insts.CoreMarkerCopy : core.marker.Copy native.task.Last
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Last}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:22-391:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:22-410:27
     Visibility: public -/
 def native.task.Last.Insts.CoreFmtDebug.fmt
   (self : native.task.Last) (f : core.fmt.Formatter) :
@@ -1653,14 +1679,14 @@ def native.task.Last.Insts.CoreFmtDebug.fmt
   | native.task.Last.Failed => core.fmt.Formatter.write_str f (toStr "Failed")
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:22-391:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:22-410:27 -/
 @[reducible]
 def native.task.Last.Insts.CoreFmtDebug : core.fmt.Debug native.task.Last := {
   fmt := native.task.Last.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Last> for writfold_core::native::task::Last}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:33-391:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:33-410:42
     Visibility: public -/
 def native.task.Last.Insts.CoreCmpPartialEqLast.eq
   (self : native.task.Last) (other : native.task.Last) : Result Bool := do
@@ -1669,7 +1695,7 @@ def native.task.Last.Insts.CoreCmpPartialEqLast.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Last> for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:33-391:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:33-410:42 -/
 @[reducible]
 def native.task.Last.Insts.CoreCmpPartialEqLast : core.cmp.PartialEq
   native.task.Last native.task.Last := {
@@ -1677,7 +1703,7 @@ def native.task.Last.Insts.CoreCmpPartialEqLast : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:29-391:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:29-410:31 -/
 @[reducible]
 impl_def native.task.Last.Insts.CoreCmpEq : core.cmp.Eq native.task.Last := {
   partialEqInst := native.task.Last.Insts.CoreCmpPartialEqLast
@@ -1686,14 +1712,14 @@ impl_def native.task.Last.Insts.CoreCmpEq : core.cmp.Eq native.task.Last := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Last}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 391:33-391:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 410:33-410:42 -/
 @[reducible]
 def native.task.Last.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Last := {
 }
 
 /-- [writfold_core::native::task::Quiet]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 400:0-409:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 419:0-428:1
     Visibility: public -/
 structure native.task.Quiet where
   sitting : native.task.Sitting
@@ -1704,14 +1730,14 @@ structure native.task.Quiet where
   on : Bool
 
 /-- [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Quiet}::clone]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:9-399:14
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:9-418:14
     Visibility: public -/
 def native.task.Quiet.Insts.CoreCloneClone.clone
   (self : native.task.Quiet) : Result native.task.Quiet := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::clone::Clone for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:9-399:14 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:9-418:14 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreCloneClone : core.clone.Clone native.task.Quiet
   := {
@@ -1719,7 +1745,7 @@ def native.task.Quiet.Insts.CoreCloneClone : core.clone.Clone native.task.Quiet
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::Copy for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:16-399:20 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:16-418:20 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreMarkerCopy : core.marker.Copy native.task.Quiet
   := {
@@ -1727,7 +1753,7 @@ def native.task.Quiet.Insts.CoreMarkerCopy : core.marker.Copy native.task.Quiet
 }
 
 /-- [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Quiet}::fmt]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:22-399:27
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:22-418:27
     Visibility: public -/
 def native.task.Quiet.Insts.CoreFmtDebug.fmt
   (self : native.task.Quiet) (f : core.fmt.Formatter) :
@@ -1750,7 +1776,7 @@ def native.task.Quiet.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.debug_struct_fields_finish f (toStr "Quiet") s values
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::fmt::Debug for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:22-399:27 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:22-418:27 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreFmtDebug : core.fmt.Debug native.task.Quiet
   := {
@@ -1758,7 +1784,7 @@ def native.task.Quiet.Insts.CoreFmtDebug : core.fmt.Debug native.task.Quiet
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Quiet> for writfold_core::native::task::Quiet}::eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:33-418:42
     Visibility: public -/
 def native.task.Quiet.Insts.CoreCmpPartialEqQuiet.eq
   (self : native.task.Quiet) (other : native.task.Quiet) : Result Bool := do
@@ -1783,7 +1809,7 @@ def native.task.Quiet.Insts.CoreCmpPartialEqQuiet.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::PartialEq<writfold_core::native::task::Quiet> for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:33-418:42 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreCmpPartialEqQuiet : core.cmp.PartialEq
   native.task.Quiet native.task.Quiet := {
@@ -1791,14 +1817,14 @@ def native.task.Quiet.Insts.CoreCmpPartialEqQuiet : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Quiet}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:29-399:31
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:29-418:31
     Visibility: public -/
 def native.task.Quiet.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.task.Quiet) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::cmp::Eq for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:29-399:31 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:29-418:31 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreCmpEq : core.cmp.Eq native.task.Quiet := {
   partialEqInst := native.task.Quiet.Insts.CoreCmpPartialEqQuiet
@@ -1807,14 +1833,14 @@ def native.task.Quiet.Insts.CoreCmpEq : core.cmp.Eq native.task.Quiet := {
 }
 
 /-- Trait implementation: [writfold_core::native::task::{impl core::marker::StructuralPartialEq for writfold_core::native::task::Quiet}]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 399:33-399:42 -/
+    Source: 'crates/writfold-core/src/native/task.rs', lines 418:33-418:42 -/
 @[reducible]
 def native.task.Quiet.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.task.Quiet := {
 }
 
 /-- [writfold_core::native::task::waking]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 412:0-414:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 431:0-433:1
     Visibility: public -/
 def native.task.waking (project : Bool) (operator : Bool) : Result Bool := do
   if project
@@ -1822,7 +1848,7 @@ def native.task.waking (project : Bool) (operator : Bool) : Result Bool := do
   else ok false
 
 /-- [writfold_core::native::task::wakes]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 417:0-427:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 436:0-453:1
     Visibility: public -/
 def native.task.wakes
   (task : native.task.Task) (quiet : native.task.Quiet) : Result Bool := do
@@ -1836,6 +1862,28 @@ def native.task.wakes
     | native.task.Last.ByItself => ok true
     | native.task.Last.Stopped => ok false
     | native.task.Last.Failed => ok false
+  let (s, calls) ←
+    match task.state with
+    | native.task.State.Running => ok (native.task.State.Running, true)
+    | native.task.State.Ended h =>
+      do
+      let (h1, b) ←
+        match h with
+        | native.task.How.Exit _ _ => ok (h, true)
+        | native.task.How.Stopped s1 =>
+          do
+          let b1 ←
+            match s1 with
+            | native.task.Stopper.Agent _ => ok true
+            | native.task.Stopper.Operator => ok false
+          ok (h, b1)
+        | native.task.How.OwnerEnded => ok (native.task.How.OwnerEnded, true)
+        | native.task.How.SessionEnded =>
+          ok (native.task.How.SessionEnded, true)
+        | native.task.How.Limit => ok (native.task.How.Limit, true)
+        | native.task.How.Lost => ok (native.task.How.Lost, true)
+        | native.task.How.NotStarted => ok (native.task.How.NotStarted, false)
+      ok (native.task.State.Ended h1, b)
   if quiet.on
   then
     if terminal
@@ -1845,7 +1893,11 @@ def native.task.wakes
         if finished
         then
           if quiet.wakes < quiet.limit
-          then native.task.due task native.task.MAIN
+          then
+            let b ← native.task.due { task with state := s } native.task.MAIN
+            if b
+            then ok calls
+            else ok false
           else ok false
         else ok false
       else ok false
@@ -1853,7 +1905,7 @@ def native.task.wakes
   else ok false
 
 /-- [writfold_core::native::task::counted]:
-    Source: 'crates/writfold-core/src/native/task.rs', lines 431:0-439:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 457:0-465:1
     Visibility: public -/
 def native.task.counted
   (wakes : Std.U32) (by_operator : Bool) : Result Std.U32 := do

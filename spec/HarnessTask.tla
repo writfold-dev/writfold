@@ -34,9 +34,13 @@ CONSTANTS MaxTasks, SessionLimit, AgentLimit, WakeLimit, MaxPrompts, MaxCrashes,
 
 Agents == {"main", "kid"}
 Tasks == 1..MaxTasks
-\* What an agent's call is on: nothing, a start not yet admitted, or a wait.
+\* What an agent's call is on: nothing, a start not yet admitted, a wait, or
+\* a start that failed and whose result is not yet released. That last is
+\* kept apart from a later wait on the same task, which its owner has heard.
 NoCall == 0
 Starting == MaxTasks + 1
+Failed(t) == Starting + t
+Unreleased == {Failed(t) : t \in Tasks}
 
 VARIABLES
   sitting,   \* "terminal" or "headless"
@@ -159,7 +163,7 @@ NotUp(a) ==
      /\ how' = [how EXCEPT ![t] = "notstarted"]
      /\ owner' = [owner EXCEPT ![t] = a]
      /\ proc' = [proc EXCEPT ![t] = "gone"]
-     /\ pending' = [pending EXCEPT ![a] = t]
+     /\ pending' = [pending EXCEPT ![a] = Failed(t)]
      /\ Say(IF NotStartedCountsAsTold THEN {t} ELSE {})
   /\ UNCHANGED <<sitting, sess, kid, phase, esc, lastEnd, pipe, logged, lines, focus,
                  wakes, prompts, crashes, ghost>>
@@ -182,9 +186,10 @@ CallWait(a, t) ==
                  logged, lines, told, focus, wakes, prompts, crashes, ghost>>
 
 \* A wait returns: with the end, which is then told, or out of time, which tells nothing.
+\* So does the result of a start that failed.
 Waited(a) ==
-  /\ sess = "up" /\ pending[a] \in Tasks
-  /\ LET t == pending[a] IN
+  /\ sess = "up" /\ pending[a] \in Tasks \cup Unreleased
+  /\ LET t == IF pending[a] \in Tasks THEN pending[a] ELSE pending[a] - Starting IN
      Say(IF rec[t] = "ended" /\ logged[t] /\ told[t] = 0 THEN {t} ELSE {})
   /\ pending' = [pending EXCEPT ![a] = NoCall]
   /\ phase' = [phase EXCEPT ![a] = "ready"]
@@ -344,8 +349,7 @@ Crash ==
   /\ esc' = FALSE /\ focus' = 0
   \* A call that had not released its failed start: its owner never heard it.
   /\ ghost' = ghost \cup
-       (IF \E a \in Agents : /\ pending[a] \in Tasks
-                             /\ how[pending[a]] = "notstarted" /\ told[pending[a]] > 0
+       (IF \E a \in Agents : pending[a] \in Unreleased /\ told[pending[a] - Starting] > 0
         THEN {"unheard"} ELSE {})
   /\ UNCHANGED <<sitting, lastEnd, started, owner, pipe, logged, lines, told, wakes,
                  prompts>>
