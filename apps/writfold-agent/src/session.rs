@@ -2,7 +2,13 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
-use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
+use crate::{
+    absent::{self, Sitting},
+    core_policy::CorePolicy,
+    script,
+    theme::Theme,
+    tools,
+};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -18,9 +24,12 @@ use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
+mod program;
 pub mod usage;
 pub(crate) use opened::journaled;
 use opened::shown;
+pub(crate) use program::attach;
+use program::{narrow, wants_write};
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -43,35 +52,6 @@ pub(crate) fn code(how: Option<Ended>) -> u8 {
         Some(Ended::Unsettled) => 3,
         Some(Ended::Held | Ended::Declined) => 4,
         Some(Ended::Interrupted) | None => 1,
-    }
-}
-
-/// Attach the session to `run` (`writfold kb resume RUN --here`).
-pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
-    let line = format!("resume {run} --here");
-    let call = writfold_harness::tool::Call {
-        net: false,
-        shows: Vec::new(),
-        id: writfold_harness::id::CallId(0),
-        agent: AgentId::MAIN,
-        tool: "kb".into(),
-        kind: writfold_harness::tool::Kind::Kb,
-        subject: line,
-        args: String::new(),
-    };
-    let done = writfold_harness::tool::Tool::run(kb, &call, &mut |_| {});
-    // Core answers an unknown or closed run as a read with an exit trailer
-    // (`# exit=2`), which is not an attachment: the session must not go on
-    // against whatever run happens to be current.
-    let refused = (done.text.lines())
-        .filter_map(|line| line.strip_prefix("# exit="))
-        .any(|rest| !rest.starts_with('0'));
-    match done.status {
-        writfold_harness::tool::Status::Ok if !refused => Ok(()),
-        _ => Err(format!(
-            "the session cannot start: run {run} cannot be resumed: {}; next: writfold kb runs",
-            done.text.trim_end()
-        )),
     }
 }
 
@@ -147,6 +127,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
+        reads_only: false,
+        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -193,7 +175,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             trees: trees.clone(),
             kb: at.kb.clone(),
-            held: tools::SESSION_GRANTS,
+            given: Default::default(),
             seen: policy.seen.clone(),
             retained,
             stops,
@@ -218,7 +200,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
 pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
     let text = std::fs::read_to_string(script_file)?;
     let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
-    run_with(at, prompt, &mut model, out)
+    run_with(at, prompt, &mut model, out, Sitting::Script)
 }
 
 /// The footer's last word on the main agent: an unsettled end keeps what
@@ -238,13 +220,14 @@ pub(crate) fn configure(
     driver: &mut Driver,
     at: &Where,
     set: &tools::CoreTools,
-    no_operator: bool,
+    sitting: Sitting,
 ) -> io::Result<()> {
-    set.run.roots.present(!no_operator);
+    set.run.roots.present(sitting.operator());
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: standings(at)?,
         own_trees: set.trees.can(),
-        no_operator,
+        no_operator: !sitting.operator(),
+        program_write: sitting.program_write(),
     })));
     Ok(())
 }
@@ -315,9 +298,10 @@ pub fn run_with(
     prompt: String,
     model: &mut dyn Model,
     out: &mut impl Write,
+    sitting: Sitting,
 ) -> io::Result<(u8, CorePolicy)> {
     waits(at, out)?;
-    let done = one_prompt(at, prompt, model, out)?;
+    let done = one_prompt(at, prompt, model, out, sitting)?;
     waits(at, out)?;
     Ok(done)
 }
@@ -327,23 +311,26 @@ fn one_prompt(
     prompt: String,
     model: &mut dyn Model,
     out: &mut impl Write,
+    sitting: Sitting,
 ) -> io::Result<(u8, CorePolicy)> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
-    let set = tool_set(at, &policy);
+    let mut set = tool_set(at, &policy);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
     let (mut engine, first, mut file) = journaled(
         &mut policy,
         &at.session,
         &mut driver,
-        (&mut *model, out, false),
+        (&mut *model, out, sitting),
     )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
+    // After the host's own attach, and before any call of the model's.
+    narrow(&mut set, &mut policy, sitting);
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
+    configure(&mut driver, at, &set, sitting)?; // no operator to ask (#546)
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }
@@ -363,7 +350,7 @@ fn one_prompt(
         // A program may read this: the answer is as the model wrote it.
         draw: Draw::Written,
     };
-    let mut ended = None;
+    let (mut ended, mut unasked) = (None, 0_usize);
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
@@ -388,6 +375,7 @@ fn one_prompt(
             {
                 ended = Some(*how);
             }
+            unasked = unasked.saturating_add(usize::from(wants_write(view)));
             scene.apply(view);
         }
     };
@@ -403,7 +391,8 @@ fn one_prompt(
     };
     close(&mut driver, &mut engine, &mut ports, ended, out)?;
     file.stand(policy.stands()).map_err(io::Error::other)?;
-    Ok((code(ended), policy))
+    let code = absent::wanted_write(out, unasked, code(ended))?;
+    Ok((code, policy))
 }
 
 /// How many report drafts wait for the operator, when any does (#889).

@@ -141,6 +141,9 @@ meet of what it asked and what the session holds.
 | nothing | reading, searching, read-only `kb` verbs, skills, a contained command that does not write |
 | `--write` | also an edit and a contained command that writes, in the work tree it was started in |
 
+Without `--write` delivering, publishing and a commit are withheld too, whatever
+their standing: each writes in the KB or the repository (amended for #1074).
+
 Nothing else can be asked for. The network, a folder outside the tree, `web`,
 delivering, publishing, a commit and an owed step keep their standing from the
 operator's and the project's files; where that standing is `ask`, the call is
@@ -244,7 +247,7 @@ Each is exit 2 with one line and a `next:`.
 |---|---|
 | The session named has had an operator | `session ID was opened at a terminal; a sitting with no operator continues only its own sessions; next: start a new one` |
 | `--resume` with no ID and no session of this tree born with no operator | a new session starts, and says so (as today) |
-| Started from inside a session's command (`WRITFOLD_SESSION` is set) | `not started from inside session ID's command` |
+| Started from inside a command of a sitting here (`WRITFOLD_AGENT_COMMAND` is set; not `WRITFOLD_SESSION`, which Claude Code's plugin also exports to its own commands) | `not started from inside session ID's command` |
 | `--write` while another session of this work tree is open | `another session is open in this work tree; next: run it in a worktree of its own` |
 | A plan sign-in, and the operator's file does not allow it | `this sign-in is your ChatGPT plan, and your harness file does not let a sitting with no operator use it; next: [absent] plan = true in ~/.config/writfold/harness.toml, or OPENAI_API_KEY` |
 
@@ -266,6 +269,7 @@ Each is exit 2 with one line and a `next:`.
 | 5 | bounded: the request or time bound ended it (new) |
 | 6 | the provider refused for the plan's limit or the sign-in: do not call again (new) |
 | 7 | asked: standard output holds a question; answer with `--resume ID --prompt` (new) |
+| 8 | settled, but a change was refused for want of `--write`; the last line says how many calls (new) |
 
 ### The operator's file
 

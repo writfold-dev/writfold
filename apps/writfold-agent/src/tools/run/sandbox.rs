@@ -86,6 +86,7 @@ pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
         }
     };
     cmd.env("WRITFOLD_SESSION", session)
+        .env(crate::absent::IN_COMMAND, session)
         .current_dir(tree)
         .process_group(0)
         .stdin(Stdio::null())
@@ -104,7 +105,10 @@ pub fn command(
     session: &str,
 ) -> Command {
     let argv = program.argv(roots);
-    let env = [("WRITFOLD_SESSION".to_owned(), session.to_owned())];
+    let env = [
+        ("WRITFOLD_SESSION".to_owned(), session.to_owned()),
+        (crate::absent::IN_COMMAND.to_owned(), session.to_owned()),
+    ];
     writfold_runtime::contain::command(&Spec {
         tree,
         kb,

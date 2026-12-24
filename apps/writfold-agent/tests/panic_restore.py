@@ -17,6 +17,7 @@ import sys
 import tempfile
 import termios
 import time
+import tty
 
 import own_home
 
@@ -28,6 +29,18 @@ RESTORE = [b'\x1b[?1049l', b'\x1b[?1000l\x1b[?1006l', b'\x1b[?2004l', b'\x1b[?25
 
 def cooked(fd):
     return bool(termios.tcgetattr(fd)[3] & termios.ICANON)
+
+
+def cooked_by(fd, seconds=5):
+    """Whether the terminal is cooked within `seconds`. A restore writes its
+    bytes first and changes the terminal's mode after them, so one look when
+    the last byte arrives can be too early on a busy machine (#1144)."""
+    deadline = time.time() + seconds
+    while not cooked(fd):
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.01)
+    return True
 
 
 def read_until(fd, wanted, seconds):
@@ -65,6 +78,25 @@ def check(name, ok, shown=b''):
         sys.exit(1)
 
 
+def the_wait():
+    """The check of raw mode, against a restore that writes and only later
+    changes the mode, and against one that never does."""
+    for late, name in ((True, 'a late restore is waited for'),
+                       (False, 'a restore that never comes is caught')):
+        pid, fd = pty.fork()
+        if pid == 0:
+            before = termios.tcgetattr(0)
+            tty.setraw(0)
+            os.write(1, b'written')
+            time.sleep(0.3)
+            if late:
+                termios.tcsetattr(0, termios.TCSANOW, before)
+            os._exit(0)
+        got = read_until(fd, b'written', 10)
+        check(f'the wait: {name}', cooked_by(fd, 2) == late, got)
+        os.waitpid(pid, 0)
+
+
 def run(mode, raw=True):
     pid, fd = pty.fork()
     if pid == 0:
@@ -87,7 +119,7 @@ def worker():
           all(seq in after for seq in RESTORE), after)
     check('worker: the overlay is left before the cursor is shown',
           after.index(RESTORE[0]) < after.index(RESTORE[-1]), after)
-    check('worker: raw mode is off', cooked(fd), after)
+    check('worker: raw mode is off', cooked_by(fd), after)
     os.kill(pid, 9)
     os.waitpid(pid, 0)
 
@@ -96,7 +128,7 @@ def leave():
     pid, fd, first = run('leave', raw=False)
     after = first.split(b'ready', 1)[1] + read_until(fd, RESTORE[-1], 5)
     check('leave: the terminal is given back', all(seq in after for seq in RESTORE), after)
-    check('leave: raw mode is off', cooked(fd))
+    check('leave: raw mode is off', cooked_by(fd), after)
     os.waitpid(pid, 0)
 
 
@@ -145,6 +177,7 @@ def faulted(mode):
               or not os.listdir(reports), after)
 
 
+the_wait()
 worker()
 leave()
 choose()

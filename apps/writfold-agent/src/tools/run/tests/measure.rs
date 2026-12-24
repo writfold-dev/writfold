@@ -35,7 +35,7 @@ fn runner(tree: &std::path::Path) -> Result<(Dir, Run), String> {
         trees: Default::default(),
         kb: tree.to_owned(),
         tree: tree.to_owned(),
-        held: crate::tools::SESSION_GRANTS,
+        given: Default::default(),
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
@@ -88,7 +88,7 @@ fn an_acceptance_row() -> TestResult {
         let mut asked = call(line, args);
         asked.id = CallId(id);
         run.approve(&asked);
-        let said = run.run(&asked, &mut |_| {});
+        let said = run.run_given(&asked, &mut |_| {});
         let passed = said.text.lines().any(|row| row == "exit 0");
         println!("{} `{line}`", if passed { "PASS" } else { "FAIL" });
         if !passed {
@@ -128,7 +128,7 @@ fn a_row() -> TestResult {
     let args = serde_json::json!({"write": true, "network": network, "timeout_s": 600, "why": "measuring"});
     let asked = call(&var("MEASURE_LINE"), args);
     run.approve(&asked);
-    let said = run.run(&asked, &mut |_| {});
+    let said = run.run_given(&asked, &mut |_| {});
     println!("<<<\n{}\n>>>", said.text);
     Ok(())
 }

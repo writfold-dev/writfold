@@ -127,6 +127,33 @@ impl Folder {
     }
 }
 
+/// Whether another session of the work tree `tree` is open, by the locks of
+/// the journals beside `own`. One that cannot be looked at counts as open, as
+/// does one that does not yet say its tree (#1074).
+pub fn others_open(own: &Path, tree: &str) -> bool {
+    let Some(files) = own.parent().map(std::fs::read_dir) else {
+        return true;
+    };
+    let Ok(files) = files else {
+        return true;
+    };
+    files.into_iter().any(|file| {
+        let Ok(path) = file.map(|file| file.path()) else {
+            return true;
+        };
+        if path == own || path.extension().is_none_or(|end| end != "jsonl") {
+            return false;
+        }
+        let Ok(journal) = std::fs::File::open(&path) else {
+            return true;
+        };
+        match journal.try_lock_shared() {
+            Ok(()) => false,
+            Err(_held_or_unknown) => stood_first(&path).is_none_or(|stood| stood.tree == tree),
+        }
+    })
+}
+
 /// What the first line of the journal at `path` says.
 fn stood_first(path: &Path) -> Option<Stood> {
     let mut line = String::new();

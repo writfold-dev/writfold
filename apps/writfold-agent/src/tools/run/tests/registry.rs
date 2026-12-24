@@ -51,7 +51,7 @@ fn only_the_index_cache_and_shown_databases_are_seen_and_the_operators_home_is_n
     let at = cargo.display().to_string();
     assert_eq!(shown.env, [("CARGO_HOME".to_owned(), at)]);
     let line = "cat \"$CARGO_HOME\"/registry/index/part \"$CARGO_HOME\"/registry/cache/part; for f in credentials.toml credentials config.toml; do cat \"$CARGO_HOME/$f\"; done; cat \"$CARGO_HOME\"/git/db/*/HEAD; mkdir -p \"$CARGO_HOME\"/registry/src \"$CARGO_HOME\"/git/checkouts && echo unpacked; touch \"$CARGO_HOME\"/git/db/dep-0123/x";
-    let said = run.run(&call(line, serde_json::json!({})), &mut |_| {});
+    let said = run.run_given(&call(line, serde_json::json!({})), &mut |_| {});
     for seen in [
         "in the index",
         "in the cache",

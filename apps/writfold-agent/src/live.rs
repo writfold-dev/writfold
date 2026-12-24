@@ -331,7 +331,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         &mut policy,
         &at.session,
         &mut driver,
-        (model, &mut found, true),
+        (model, &mut found, crate::absent::Sitting::Person),
     )?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
@@ -342,7 +342,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         })
     }));
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
-    session::configure(&mut driver, at, &set, false)?;
+    session::configure(&mut driver, at, &set, crate::absent::Sitting::Person)?;
     Ok((policy, set, driver, engine, file, first))
 }
 

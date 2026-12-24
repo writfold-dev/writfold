@@ -14,9 +14,11 @@ import atexit
 import http.server
 import json
 import os
+import shlex
 import subprocess
 import sys
 import threading
+import time
 
 import own_home
 
@@ -95,6 +97,7 @@ def profile(name, model):
         f'instructions = "You look."\n')
 
 
+SOCK = os.path.join(ROOT, 'tmux.sock')
 os.makedirs(KB)
 run('git', 'init', '-q', '-b', 'fix/limit')
 put(f'{KB}/inventory/assets/.gitkeep', '')
@@ -126,16 +129,50 @@ def named(who):
                   for kind, body in REQUESTS if kind == who)
 
 
+def tmux(*args):
+    return subprocess.check_output(['tmux', '-S', SOCK, '-f', '/dev/null', *args], text=True,
+                                   timeout=20)
+
+
+def screen():
+    return tmux('capture-pane', '-p', '-t', 'u')
+
+
+def wait_for(words):
+    for _ in range(300):
+        shown = screen()
+        if words in shown:
+            return shown
+        time.sleep(0.2)
+    fail(f'never showed: {words}', shown)
+
+
+def key(*keys):
+    tmux('send-keys', '-t', 'u', *keys)
+
+
+def terminal(home, name, *more):
+    command = ['env', '-i', f'PATH={os.environ["PATH"]}', 'TERM=xterm-256color', f'HOME={home}',
+               f'XDG_STATE_HOME={ROOT}/state', f'OPENAI_API_KEY={KEY}', f'OPENAI_BASE_URL={BASE}',
+               AGENT, '--kb', KB, '--session', name, *more]
+    tmux('new-session', '-d', '-s', 'u', '-x', '120', '-y', '200', '-c', KB, shlex.join(command))
+
+
+# One prompt in a person's terminal: a program's `--prompt` starts no child.
 def session(args, name):
     REQUESTS.clear()
     ARGS[:] = args
-    env = dict(os.environ, HOME=HOME, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE,
-               XDG_STATE_HOME=f'{ROOT}/state')
-    done = subprocess.run([AGENT, '--kb', KB, '--model-id', 'big-model', '--session', name, '--prompt', PROMPT],
-                          cwd=KB, env=env, text=True, capture_output=True, timeout=120)
-    out = done.stdout + done.stderr
-    if done.returncode != 0:
-        fail(f'exit {done.returncode}', out)
+    terminal(HOME, name, '--model-id', 'big-model')
+    wait_for('big-model')
+    key('-l', PROMPT)
+    key('Enter')
+    out = wait_for('Café is open.')
+    for _ in range(150):
+        if len([who for who, _ in REQUESTS if who == 'main']) == 2:
+            break
+        time.sleep(0.2)
+    tmux('kill-server')
+    time.sleep(0.5)
     if KEY in out:
         fail('the key was printed')
     told = json.dumps([body for who, body in REQUESTS if who == 'main'][-1])
@@ -195,42 +232,13 @@ print('ok   the journal replays each child on the model it ran on, and /usage co
 
 # Allowing a model from the list (#1010), in a terminal: a home with no file,
 # the key asks, the second press writes, and a spawn names the model.
-import shlex
-import time
-
 FRESH = os.path.join(ROOT, 'fresh')
 FILE = f'{FRESH}/.config/writfold/harness.toml'
-SOCK = os.path.join(ROOT, 'tmux.sock')
 os.makedirs(FRESH)
 
 
-def tmux(*args):
-    return subprocess.check_output(['tmux', '-S', SOCK, '-f', '/dev/null', *args], text=True,
-                                   timeout=20)
-
-
-def screen():
-    return tmux('capture-pane', '-p', '-t', 'u')
-
-
-def wait_for(words):
-    for _ in range(150):
-        shown = screen()
-        if words in shown:
-            return shown
-        time.sleep(0.2)
-    fail(f'never showed: {words}', shown)
-
-
-def key(*keys):
-    tmux('send-keys', '-t', 'u', *keys)
-
-
 def open_session(*more):
-    command = ['env', '-i', f'PATH={os.environ["PATH"]}', 'TERM=xterm-256color', f'HOME={FRESH}',
-               f'XDG_STATE_HOME={ROOT}/state', f'OPENAI_API_KEY={KEY}', f'OPENAI_BASE_URL={BASE}',
-               AGENT, '--kb', KB, '--model-id', 'big-model', '--session', 'allowed', *more]
-    tmux('new-session', '-d', '-s', 'u', '-x', '120', '-y', '40', '-c', KB, shlex.join(command))
+    terminal(FRESH, 'allowed', '--model-id', 'big-model', *more)
     wait_for('big-model')
 
 

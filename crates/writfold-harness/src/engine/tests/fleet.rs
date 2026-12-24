@@ -160,3 +160,104 @@ fn a_lender_that_edits_while_its_child_holds_the_tree_is_refused() {
     });
     assert!(refused, "{commands:?}");
 }
+
+/// The write grant each dispatched `run` of `commands` was given, with its
+/// agent.
+fn run_writes(commands: &[Command]) -> Vec<(AgentId, bool)> {
+    (commands.iter())
+        .filter_map(|command| match command {
+            Command::Dispatch { permit } if permit.call().tool == "run" => {
+                Some((permit.call().agent, permit.rights().held.write))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_command_runs_with_no_write_while_a_child_holds_the_shared_tree() {
+    let mut engine = started();
+    let (commands, kids) = step_of(
+        &mut engine,
+        vec![
+            spawn("w", r#"{"task":"go","write":true}"#),
+            want("run", Kind::Shell, "echo"),
+        ],
+    );
+    assert!(!engine.may_write(AgentId::MAIN));
+    assert_eq!(run_writes(&commands), vec![(AgentId::MAIN, false)]);
+    // The writer's own command has it.
+    let first = engine.step(Event::ModelCalls {
+        agent: kids[0],
+        calls: vec![want("run", Kind::Shell, "echo")],
+    });
+    let (commands, _) = settle(&mut engine, first);
+    assert_eq!(run_writes(&commands), vec![(kids[0], true)], "{commands:?}");
+}
+
+#[test]
+fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
+    use writfold_core::native::grants::Effect;
+    for (line, effect) in [
+        ("\"checkpoint\" --run r1", "plan"),
+        ("g'a'te run x", "gate"),
+    ] {
+        let call = crate::tool::Call {
+            id: crate::id::CallId(1),
+            agent: AgentId::MAIN,
+            tool: "kb".into(),
+            kind: Kind::Kb,
+            subject: line.into(),
+            args: String::new(),
+            net: false,
+            shows: Vec::new(),
+        };
+        let judged = crate::engine::effect::of(&call);
+        let want = if effect == "plan" {
+            Effect::Plan
+        } else {
+            Effect::Gate
+        };
+        assert_eq!(judged, want, "{line}");
+    }
+}
+
+/// A program's sitting holds no grant to mail, spawn, run a gate or write the
+/// plan, with `--write` or without it (#1074), and looks at gates. Without
+/// the flag it delivers, publishes and adopts nothing.
+#[test]
+fn a_programs_sitting_reaches_nothing_beyond_what_it_asked_for() {
+    for write in [false, true] {
+        let mut engine = started();
+        engine.step(Event::Configure(Box::new(crate::event::Setup {
+            standings: Default::default(),
+            own_trees: false,
+            no_operator: true,
+            program_write: Some(write),
+        })));
+        let refused = vec![
+            spawn("w", r#"{"task":"go"}"#),
+            want("send", Kind::Mail, "main/w"),
+            want("deliver", Kind::Deliver, "check"),
+            want("publish", Kind::Publish, "post"),
+            want("adopt", Kind::Write, "main/w"),
+            want("kb", Kind::Kb, "gate run unit"),
+            want("kb", Kind::Kb, "plan advance"),
+        ];
+        let (commands, kids) = step_of(&mut engine, refused);
+        assert!(kids.is_empty(), "write={write}");
+        let ran: Vec<&str> = (commands.iter())
+            .filter_map(|command| match command {
+                Command::Dispatch { permit } => Some(permit.call().subject.as_str()),
+                _ => None,
+            })
+            .collect();
+        // With `--write`, delivery and publishing keep their standing.
+        let may: &[&str] = if write { &["check", "post"] } else { &[] };
+        assert_eq!(ran, may, "write={write}: {commands:?}");
+        let looked = vec![want("kb", Kind::Kb, "gate status")];
+        let (commands, _) = step_of(&mut engine, looked);
+        let shown = format!("{commands:?}");
+        assert!(!shown.contains("is not granted"), "write={write}: {shown}");
+    }
+}

@@ -7,7 +7,7 @@
 //! is one query; a quote left open is refused, never guessed at.
 use super::failed;
 use std::path::PathBuf;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
@@ -49,6 +49,12 @@ pub struct Kb {
     pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
     /// Esc ends a gate's command as it ends a `run` (#871).
     pub stops: std::sync::Arc<super::run::stops::Stops>,
+    /// A program's sitting: only the verbs that read, as Core parsed them
+    /// (#1074).
+    pub reads_only: bool,
+    /// The caller's rights for each call about to run (#1202): a gate gets
+    /// the network only for an agent that has it, or on the operator's yes.
+    pub given: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>>,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -98,6 +104,22 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// A reading verb that also writes a file at a path the line names: the
+/// `kb` tool's effect is a read, which no edit or command grant bounds.
+fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
+    use writfold_kb::Verb;
+    match verb {
+        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => writes_a_file(verb),
+        verb => matches!(
+            verb,
+            Verb::Impact {
+                manifest: Some(_),
+                ..
+            }
+        ),
+    }
+}
+
 impl Kb {
     /// Whether the verb line runs a gate whose definition declares the
     /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
@@ -130,6 +152,14 @@ impl Kb {
         }
     }
 
+    /// Whether `call`'s gate may have the network it declares: cleared, and
+    /// its agent holds the network or the operator said yes to this call.
+    fn network_approved(&self, call: u64) -> bool {
+        let rights = (self.given.lock().ok()).and_then(|mut given| given.remove(&call));
+        let cleared = (self.approvals.lock()).is_ok_and(|mut held| held.remove(&call));
+        cleared && rights.is_some_and(|r| r.answered || r.held.network)
+    }
+
     fn request(
         &self,
         line: &str,
@@ -156,15 +186,22 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
+        if writes_a_file(&request.verb) {
+            return Err(format!(
+                "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
+            ));
+        }
+        if self.reads_only && !crate::look::reads(&request.verb) {
+            return Err(format!(
+                "refused: kb {verb} writes, and a sitting a program started writes nothing in the KB; next: none in this sitting"
+            ));
+        }
         request.kb = Some(self.kb.clone());
         // A gate's command through the agent is contained or not run (#456).
         request.contain = writfold_kb::gate::contain::Contain {
             door: writfold_core::native::run::Door::Agent,
             tools: self.roots.now().tools(),
-            approved: self
-                .approvals
-                .lock()
-                .is_ok_and(|mut held| held.remove(&call)),
+            approved: self.network_approved(call),
             by: Some(format!("{}:{call}", self.session)),
             stop: None,
         };
@@ -199,6 +236,12 @@ impl Tool for Kb {
 
     fn approve(&self, call: &Call) {
         self.approve_call(call);
+    }
+
+    fn rights(&self, call: &Call, rights: Rights) {
+        if let Ok(mut given) = self.given.lock() {
+            given.insert(call.id.0, rights);
+        }
     }
 
     fn cancel(&self, call: &Call) {
@@ -307,6 +350,8 @@ mod network_tests {
         )
         .map_err(|e| e.to_string())?;
         let kb = Kb {
+            reads_only: false,
+            given: Default::default(),
             kb: base.to_path_buf(),
             cwd: base.to_path_buf(),
             session: "s".into(),
@@ -354,7 +399,19 @@ mod network_tests {
                 .approved)
         };
         assert!(!asked(&kb)?, "no approval was given");
+        let given = |network: bool, answered: bool| {
+            let mut held = writfold_harness::engine::ROOT_GRANTS;
+            held.network = network;
+            kb.rights(&call, Rights { held, answered });
+            kb.approve(&call);
+        };
         kb.approve(&call);
+        assert!(!asked(&kb)?, "no rights were given");
+        given(false, false);
+        assert!(!asked(&kb)?, "cleared, and its agent has no network");
+        given(false, true);
+        assert!(asked(&kb)?, "the operator's yes to this call");
+        given(true, false);
         assert!(asked(&kb)?, "the approved call is approved");
         assert!(!asked(&kb)?, "an approval is spent once");
         Ok(())

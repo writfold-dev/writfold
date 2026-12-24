@@ -280,3 +280,45 @@ fn usage_of_a_persons_session_is_read_and_nothing_is_written() -> TestResult {
     assert_eq!(seen.lock().map(|l| l.len()).unwrap_or(0), 2, "nothing sent");
     Ok(())
 }
+
+/// A stream in which the model asks for `calls`.
+fn asks(calls: &[(&str, serde_json::Value)]) -> &'static str {
+    use serde_json::json;
+    let mut events = vec![json!({"type": "response.created",
+        "response": {"id": "resp_c", "status": "in_progress"}})];
+    for (at, (name, arguments)) in calls.iter().enumerate() {
+        let arguments = arguments.to_string();
+        let item = json!({"type": "function_call", "id": format!("fc_{at}"),
+            "call_id": format!("call_{at}"), "name": name, "arguments": arguments});
+        events.push(
+            json!({"type": "response.output_item.added", "output_index": at,
+            "item": {"type": "function_call", "id": format!("fc_{at}"),
+                "call_id": format!("call_{at}"), "name": name, "arguments": ""}}),
+        );
+        events.push(json!({"type": "response.function_call_arguments.done",
+            "item_id": format!("fc_{at}"), "output_index": at, "arguments": arguments}));
+        events.push(
+            json!({"type": "response.output_item.done", "output_index": at,
+            "item": item}),
+        );
+    }
+    events.push(
+        json!({"type": "response.completed", "response": {"id": "resp_c",
+        "status": "completed",
+        "usage": {"input_tokens": 20, "output_tokens": 4, "total_tokens": 24}}}),
+    );
+    let text: String = events
+        .iter()
+        .map(|data| {
+            let kind = data["type"].as_str().unwrap_or_default();
+            format!("event: {kind}\ndata: {data}\n\n")
+        })
+        .collect();
+    text.leak()
+}
+
+/// Every file of the project and its KB but Git's own, with its bytes.
+#[path = "provider/programs.rs"]
+mod programs;
+#[path = "provider/rights.rs"]
+mod rights;

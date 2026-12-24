@@ -10,10 +10,7 @@ use crate::{
 };
 use writfold_core::{
     guard::Decision,
-    native::{
-        batch::{self, Batch, Slot},
-        grants,
-    },
+    native::batch::{self, Batch, Slot},
 };
 
 /// The batch kernel's input and answer, named apart from the turn's.
@@ -97,6 +94,7 @@ impl Engine {
                     child_said: None,
                     child_status: None,
                     owed: None,
+                    answered: false,
                     deadline: None,
                 });
             }
@@ -333,26 +331,8 @@ impl Engine {
         // A call whose effect the agent does not hold is denied whatever
         // the site said (`call_within_grants`).
         let judging = matches!(phase, Phase::Judging(..));
-        let asking = self.agents.get(&agent).filter(|_| judging);
-        let narrowed = asking.and_then(|state| state.calls.get(pos)).map(|held| {
-            let effect = super::effect::of(&held.call);
-            let held = self.held_for(agent, effect);
-            (grants::within(verdict.decision, held, effect), effect)
-        });
-        let denied;
-        let verdict = match narrowed {
-            Some((decision, effect)) if decision != verdict.decision => {
-                denied = Verdict {
-                    decision,
-                    reason: format!("{effect:?} is not granted to this agent"),
-                    fix: None,
-                    parts: None,
-                    ..verdict.clone()
-                };
-                &denied
-            }
-            _ => verdict,
-        };
+        let denied = (judging.then(|| self.narrowed(agent, pos, verdict))).flatten();
+        let verdict = denied.as_ref().unwrap_or(verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);
