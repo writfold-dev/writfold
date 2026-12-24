@@ -179,11 +179,11 @@ fn stored(
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
             }
-            refresh::Outcome::Done(n) => {
+            refresh::Outcome::Done(n, at) => {
                 if std::env::var_os("WRITFOLD_KB_VERIFY").is_some_and(|v| v == "1") {
-                    shadow(ws, repo, git, (&file, held), snapshot)?;
+                    shadow(ws, repo, git, (&file, held), &at)?;
                 }
-                Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Refreshed(n)))
+                Stored::Use(opened(conn, at.pin, IndexState::Refreshed(n)))
             }
             refresh::Outcome::Behind(pin, n) => {
                 Stored::Use(opened(conn, pin, IndexState::Behind(n)))
@@ -355,7 +355,8 @@ fn caught_up(
     for _ in 0..CATCH_UPS {
         probe("moved");
         match refresh::refresh_also(&mut conn, (ws, repo, git), &now, &again, probe)? {
-            refresh::Outcome::Done(_) | refresh::Outcome::Current => return Ok(Some(now.pin)),
+            refresh::Outcome::Done(_, at) => return Ok(Some(at.pin)),
+            refresh::Outcome::Current => return Ok(Some(now.pin)),
             refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
             // Git cannot compare the two states: build again. Nobody else
             // has this file, so its write lock is never busy.

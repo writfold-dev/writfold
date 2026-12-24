@@ -1,28 +1,28 @@
 //! How long a read or a write of the index waits for another process,
-//! and the one wait that a hook of the guard has for all of them (#1270);
-//! and how long such a hook works on the index at all (#1272).
+//! and the one time that a hook of the guard has for all its waits
+//! (#1270) and for its work on the index (#1272).
 use super::busy::{BRIEF_WAIT, READ_WAIT};
 use rusqlite::Connection;
 use std::sync::{Mutex, PoisonError};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
-/// How long one hook of the guard waits for the index, all its waits
-/// together (#1270): for another process's write, at every read and
-/// every connection, and for a builder.
+/// A hook of the guard on one thread: what it has left to wait for the
+/// index, all its waits together, and when its time for work is over
+/// ([`Whole::begin`]; `None`: never).
 ///
-/// A harness ends a hook at its timeout (10 s as the plugin registers
-/// it) and then lets the call through. A hook that waited as a command
-/// does, [`READ_WAIT`] at each read, would let through what its rule
-/// refuses whenever another process held the index that long. Past this
-/// wait the index is busy, the rule's fact is unread, and that takes the
-/// rule's action. It is longer than [`BRIEF_WAIT`] because each refusal
-/// for a busy index costs an agent a turn, and a commit on a loaded disk
-/// was measured to keep readers out for up to 1.6 s.
-pub const GUARD_WAIT: Duration = Duration::from_secs(2);
-
-/// A hook of the guard on one thread: what is left of [`GUARD_WAIT`],
-/// and when its time for work is over ([`Whole::begin`]; `None`: never).
+/// Both begin as the hook's time for work. A harness ends a hook at its
+/// timeout (10 s as the plugin registers it) and then lets the call
+/// through. A hook that waited as a command does, [`READ_WAIT`] at each
+/// read, would let through what its rule refuses whenever another
+/// process held the index that long (#1270). Up to v0.6.0-dev.90.5 the
+/// waits had two seconds of their own. A hook that goes on looking for
+/// an index to decide from until its time for work is over (#1272) then
+/// did so without waiting: it took the write lock when it was free,
+/// derived, and lost the derivation to the first reader its commit met,
+/// while it kept the others from the lock. The time slept is what is
+/// counted against the waits, so a loaded machine does not stretch them,
+/// and no wait goes on past the time for work.
 #[derive(Clone, Copy)]
 struct Hook {
     left: Duration,
@@ -65,8 +65,8 @@ impl Left {
 }
 
 /// One hook of the guard on this thread, from [`Whole::begin`] until it is
-/// dropped: its waits for the index come out of one [`GUARD_WAIT`], and
-/// its work on the index and its reads of Git end with its time.
+/// dropped: its waits for the index come out of one time, and its work
+/// on the index and its reads of Git end with it.
 pub struct Whole(Option<Duration>);
 
 impl Whole {
@@ -84,7 +84,7 @@ impl Whole {
         let before = LEFT.get();
         if let (Some(work), None) = (work, before) {
             LEFT.set(Some(Hook {
-                left: GUARD_WAIT,
+                left: work,
                 until: Instant::now().checked_add(work),
             }));
         }
@@ -118,10 +118,11 @@ impl Drop for Whole {
 const NAP: Duration = Duration::from_millis(10);
 
 /// SQLite's busy handler in a guard's hook: sleep and try again, as long
-/// as the hook has wait left. The time slept is what is counted, so a
-/// loaded machine does not stretch the bound.
+/// as the hook has wait left and its time for work is not over. The time
+/// slept is what is counted, so a loaded machine does not stretch the
+/// bound.
 fn nap(_tries: i32) -> bool {
-    let Some(left) = LEFT.get().filter(|left| !left.is_zero()) else {
+    let Some(left) = LEFT.get().filter(|left| !left.is_zero() && !overdue()) else {
         return false;
     };
     let began = Instant::now();
@@ -150,12 +151,13 @@ pub fn spend(waited: Duration) {
 /// How long to wait for a builder: [`BRIEF_WAIT`], or what a guard's hook
 /// has left when that is less.
 pub fn brief() -> Duration {
-    LEFT.get().map_or(BRIEF_WAIT, |left| left.min(BRIEF_WAIT))
+    let left = LEFT.get().map_or(BRIEF_WAIT, |left| left.min(BRIEF_WAIT));
+    work_left().map_or(left, |work| work.min(left))
 }
 
 /// Set how long reads on `conn` wait for another process's write: a
 /// command's [`READ_WAIT`]; a hook's [`BRIEF_WAIT`]; in a hook of the
-/// guard, what the hook has left ([`GUARD_WAIT`]).
+/// guard, what the hook has left ([`Whole`]).
 pub fn reads_wait(conn: &Connection, hook: bool) -> rusqlite::Result<()> {
     if LEFT.get().is_some() {
         conn.busy_handler(Some(nap))
@@ -194,7 +196,7 @@ pub fn reads_wait_again(conn: &Connection, before: Duration) -> rusqlite::Result
 #[cfg(test)]
 mod tests {
     use super::write_waits;
-    use super::{BRIEF_WAIT, GUARD_WAIT, Whole, brief, overdue, reads_wait, spend, work_left};
+    use super::{BRIEF_WAIT, Whole, brief, overdue, reads_wait, spend, work_left};
     use crate::index::busy::is_busy;
     use rusqlite::Connection;
     use std::time::{Duration, Instant};
@@ -202,7 +204,10 @@ mod tests {
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
     /// A hook of the guard with time for work that no test uses up.
-    const LONG: Option<Duration> = Some(Duration::from_secs(3600));
+    const HOUR: Duration = Duration::from_secs(3600);
+    const LONG: Option<Duration> = Some(HOUR);
+    /// A hook's time that a test waits out.
+    const SHORT: Duration = Duration::from_millis(1200);
 
     /// A command has no time that ends; a hook of the guard has, a hook
     /// inside it shares it, and the next hook on the thread begins anew.
@@ -242,15 +247,16 @@ mod tests {
         let file = dir.path().join("index.sqlite");
         let holder = Connection::open(&file)?;
         holder.execute_batch("CREATE TABLE meta(key, value); BEGIN EXCLUSIVE")?;
-        let whole = Whole::begin(LONG);
+        let whole = Whole::begin(Some(SHORT));
         assert_eq!(brief(), BRIEF_WAIT);
         let (first, second) = (Connection::open(&file)?, Connection::open(&file)?);
         reads_wait(&first, true)?;
         let began = Instant::now();
         assert!(count(&first).err().is_some_and(|e| is_busy(&e)));
         let waited = began.elapsed();
-        assert!(waited >= GUARD_WAIT, "{waited:?}");
-        assert!(waited < GUARD_WAIT * 2, "{waited:?}");
+        // The hook's time, and not the ten seconds of a command.
+        assert!(waited >= SHORT - Duration::from_millis(200), "{waited:?}");
+        assert!(waited < SHORT * 3, "{waited:?}");
         // The same connection again, another one, a write, a builder.
         let began = Instant::now();
         assert!(count(&first).err().is_some_and(|e| is_busy(&e)));
@@ -284,7 +290,7 @@ mod tests {
         assert!(write.is_some_and(|e| is_busy(&e)));
         let waited = began.elapsed();
         assert!(waited >= BRIEF_WAIT, "{waited:?}");
-        assert!(waited < GUARD_WAIT, "{waited:?}");
+        assert!(waited < BRIEF_WAIT * 4, "{waited:?}");
         assert_eq!(brief(), BRIEF_WAIT, "less than half a second is left");
         Ok(())
     }
@@ -315,7 +321,7 @@ mod tests {
         assert!(super::LEFT.0.is_poisoned());
         let _whole = Whole::begin(LONG);
         assert_eq!(brief(), BRIEF_WAIT);
-        spend(GUARD_WAIT);
+        spend(HOUR);
         assert_eq!(
             brief(),
             Duration::ZERO,
@@ -338,11 +344,11 @@ mod tests {
         assert_eq!(set(&conn)?, 500);
         // No hook: nothing is counted.
         let none = Whole::begin(None);
-        spend(GUARD_WAIT);
+        spend(HOUR);
         assert_eq!(brief(), BRIEF_WAIT);
         drop(none);
         let outer = Whole::begin(LONG);
-        spend(GUARD_WAIT - Duration::from_millis(300));
+        spend(HOUR - Duration::from_millis(300));
         let inner = Whole::begin(LONG);
         assert_eq!(brief(), Duration::from_millis(300));
         spend(Duration::from_millis(200));

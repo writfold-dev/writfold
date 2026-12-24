@@ -152,11 +152,10 @@ pub(super) fn go_on(round: &dyn Fn(bool) -> Result<Round>) -> Result<Opened> {
                 behind = Some((stored, changed, KeptBehind::Moving));
             }
             Ok(Round::Again(None)) => {}
-            // A read that met another process's write in a later round,
-            // when earlier rounds have used the hook's wait: look again.
-            // In the first round the read has waited as long as a hook
-            // waits (#1270), and busy is the answer.
-            Err(error @ KbError::Busy(_)) if guard && done > 1 => {
+            // A read that another process's write kept out for all the
+            // hook had left to wait: its time is over, and busy is the
+            // answer when no index was read before.
+            Err(error @ KbError::Busy(_)) if guard => {
                 busy = Some(error);
                 std::thread::sleep(AGAIN);
             }

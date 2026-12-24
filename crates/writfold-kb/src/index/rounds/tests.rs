@@ -174,11 +174,9 @@ fn a_pin_the_hook_observed_itself_is_decided_from() -> Result<()> {
     Ok(())
 }
 
-/// A read that meets another process's write in a later round is a
-/// reason to look again, not the hook's answer: earlier rounds have used
-/// the hook's wait, so that read did not wait. When the time is over
-/// with nothing but that, busy is what the hook says. A read that is
-/// busy in the first round has waited, and is the answer (#1270).
+/// A read that another process's write kept out is a reason to look
+/// again while the hook has time, not the hook's answer. When the time is
+/// over with nothing but that, busy is what the hook says (#1270).
 #[test]
 fn a_busy_read_in_a_later_round_is_a_reason_to_look_again() -> Result<()> {
     let busy = || Err(KbError::Busy(Duration::ZERO));
@@ -195,8 +193,6 @@ fn a_busy_read_in_a_later_round_is_a_reason_to_look_again() -> Result<()> {
         let _hook = Whole::begin(Some(Duration::from_secs(3600)));
         assert_eq!(go_on(&round)?.state, IndexState::Fresh);
         assert_eq!(rounds.get(), 4);
-        rounds.set(0);
-        assert!(matches!(go_on(&|_| busy()), Err(KbError::Busy(_))));
     }
     // A command says busy at once, in whichever round.
     rounds.set(0);
@@ -213,5 +209,6 @@ fn a_busy_read_in_a_later_round_is_a_reason_to_look_again() -> Result<()> {
     };
     assert!(matches!(go_on(&ever_busy), Err(KbError::Busy(_))));
     assert!(rounds.get() > 2, "{}", rounds.get());
+    assert!(matches!(go_on(&|_| busy()), Err(KbError::Busy(_))));
     Ok(())
 }

@@ -51,8 +51,8 @@ pub fn why(error: &KbError) -> Option<String> {
 
 /// Why the KB could not be read, for every other reason. A busy index is
 /// said without the error's count of milliseconds: that is the wait of a
-/// command, and a hook of the guard waits two seconds in all (#1270,
-/// [`crate::index::wait::GUARD_WAIT`]).
+/// command, and a hook of the guard waits within its own time (#1270,
+/// [`crate::index::wait::Whole`]).
 pub fn unread(error: &KbError) -> String {
     match error {
         KbError::Busy(_) => "cannot read the KB (its index is busy: another process is writing \
