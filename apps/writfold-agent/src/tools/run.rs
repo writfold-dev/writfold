@@ -244,6 +244,7 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
+            text.push_str(barred::browser(&text));
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
             text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
             if let Some(unloaded) = barred::unloaded(&text) {

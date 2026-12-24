@@ -291,13 +291,16 @@ sleep 1
 kill $server
 ```
 
-Write `~` out as your home folder: in a command `HOME` is `/tmp`. For the same
-reason a tool that looks for its browsers under `HOME`, as Playwright does,
-needs `PLAYWRIGHT_BROWSERS_PATH` set to the folder. Chromium's own sandbox
+Write `~` out as your home folder: in a command `HOME` is `/tmp`. Playwright
+and Puppeteer look for their browsers under `HOME`, so commands are given
+`PLAYWRIGHT_BROWSERS_PATH` or `PUPPETEER_CACHE_DIR` when the cache is shown,
+and at the first start in a project (below) one that names either is
+offered its cache with the programs. Chromium's own sandbox
 cannot run here: it makes new namespaces, which the system-call filter
 refuses. So a page that took over the browser would have what the command has:
 the tree if it may write, and no network. Look only at pages you would run.
-Lines about a D-Bus socket on standard error are harmless.
+A browser that stops with `No usable sandbox!` gets a note naming
+`--no-sandbox`. Lines about a D-Bus socket on standard error are harmless.
 
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
