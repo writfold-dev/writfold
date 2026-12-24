@@ -28,6 +28,7 @@ mod error;
 mod gate;
 mod kb;
 mod kb_history;
+mod kb_reach;
 mod kb_renames;
 mod kb_revision;
 mod kb_upstream;
@@ -38,6 +39,7 @@ mod tree;
 
 mod traversal;
 pub use admission::{GitExecutable, GitRepository};
+pub use command::commands_built;
 pub use error::GitError;
 pub use gate::{
     GateEntry, MergeBase, SizedEntry, edit_hash_bytes, gate_hash_paths, gate_ls_tree,
@@ -49,13 +51,14 @@ pub use kb::{
     kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status,
 };
 pub use kb_history::{KbMessage, KbWalk, kb_history};
+pub use kb_reach::{kb_beyond, kb_unreached};
 pub use kb_renames::{Renames, kb_renames};
 pub use kb_revision::kb_revision_commit;
 pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
 pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};
 use std::time::Duration;
-pub use tree::{TreeBlob, pinned_blobs, pinned_tree, pinned_tree_and_links};
+pub use tree::{TreeBlob, pinned_blobs, pinned_tree, pinned_tree_and_links, resolved_tree};
 use writfold_domain::ByteCount;
 
 /// Per-command output limits, per-blob bytes, and a total read deadline.
