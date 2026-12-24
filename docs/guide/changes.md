@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.5
+
+- **`kb index check`, `verify` and `rebuild` need room in one directory, the index's.** SQLite's sorter files went to `/var/tmp`, or to where `TMPDIR` named; they are now made beside the index, with the copy and the rebuild, so the text of the KB no longer goes to another disk either. `SQLITE_TMPDIR`, when set, still says where the sorter files go. `TMPDIR` no longer does for these commands on a KB under Git.
+- **A full disk is named.** The error reads `database or disk is full in <directory>`, where it named none ([#1248](https://github.com/writfold-dev/writfold/issues/1248)).
+
 ## v0.6.0-dev.90.4
 
 The index holds each file's trigrams once, so it is smaller and takes less time to build and to refresh, and `kb stale` checks a KB with many cited repositories with far fewer processes.

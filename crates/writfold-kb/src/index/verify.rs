@@ -288,7 +288,22 @@ pub fn against_rebuild(
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let place = Place::of(repo)?;
-    let taken_here = builder(&place, held)?;
+    super::space::sort_beside(place.dir());
+    let between = (meanwhile, after_build);
+    let report = repaired(ws, repo, git, (&place, file, held), snapshot, between);
+    super::space::named(report, place.dir())
+}
+
+/// [`against_rebuild`] in the index's place.
+fn repaired(
+    ws: &Workspace,
+    repo: &Repo,
+    git: &GitExecutable<'_>,
+    (place, file, held): (&Place, &Path, Option<&lock::Held>),
+    snapshot: &Snapshot,
+    (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
+) -> Result<Report> {
+    let taken_here = builder(place, held)?;
     let void = || Report {
         moved: true,
         ..Report::default()

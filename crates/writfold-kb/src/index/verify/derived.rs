@@ -51,6 +51,20 @@ pub fn against_files(
     meanwhile: &dyn Fn(),
 ) -> Result<Report> {
     let place = Place::of(repo)?;
+    super::super::space::sort_beside(place.dir());
+    let report = in_place(ws, repo, git, (&place, file), snapshot, meanwhile);
+    super::super::space::named(report, place.dir())
+}
+
+/// [`against_files`] in the index's place.
+fn in_place(
+    ws: &Workspace,
+    repo: &Repo,
+    git: &GitExecutable<'_>,
+    (place, file): (&Place, &Path),
+    snapshot: &Snapshot,
+    meanwhile: &dyn Fn(),
+) -> Result<Report> {
     let void = || Report {
         moved: true,
         ..Report::default()
