@@ -167,7 +167,7 @@ fn hook(root: &Root, posture: &str, env: &[(&str, &str)], call: &Value) -> Resul
 
 /// A pipe nobody opens at the other end: whoever opens it waits.
 fn pipe(at: &Path) -> Result {
-    let made = std::process::Command::new("mkfifo").arg(at).status()?;
+    let made = own_home::command("mkfifo").arg(at).status()?;
     assert!(made.success(), "mkfifo");
     Ok(())
 }
