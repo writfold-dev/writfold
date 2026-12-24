@@ -23,11 +23,13 @@ mod adopt;
 mod agents;
 mod approvals;
 mod ask;
+mod attach;
 mod calls;
 mod carried;
 mod children;
 mod clock;
 mod compact;
+mod cut;
 pub(crate) mod effect;
 mod instructions;
 mod limits;
@@ -152,6 +154,9 @@ pub(crate) struct Agent {
     pub calls: Vec<Held>,
     /// Model requests left, children and depth ([`budget`]).
     pub budget: Budget,
+    /// What it held when its last response arrived, and how many spawns
+    /// that response asked for together: what each of them may be granted.
+    pub(crate) sharing: (u64, u64),
     /// The effects it may have: its spawn's ask, met with its parent's
     /// ([`writfold_core::native::grants`]).
     pub grants: Grants,
@@ -161,6 +166,16 @@ pub(crate) struct Agent {
     pub spent: bool,
     /// What the next model request will carry.
     pub released: Vec<Released>,
+    /// The calls a released prompt still owes before its request (#1043).
+    pub reads: attach::Reads,
+    /// The path of the call the harness made that is in progress.
+    pub reading: Option<String>,
+    /// The request waiting behind those calls was spent already.
+    pub paid: bool,
+    /// The bytes its prompt's files may still bring (#1048).
+    pub left: usize,
+    /// What the prompt at `prompt-submit` brings.
+    pub prompt_brings: Option<Box<crate::event::Attach>>,
     /// When the site being waited on becomes undecided.
     pub deadline: Option<u64>,
     /// The agent's text for the whole turn (the stop site's draft).
@@ -211,10 +226,14 @@ pub(crate) struct Held {
     pub deadline: Option<u64>,
     /// A child's own final message, exactly: what `subagent-return` is asked (#527).
     pub child_said: Option<String>,
+    /// How the child this spawn call started ended, once it reported.
+    pub child_status: Option<crate::tool::Status>,
     /// The site itself said `ask` for this call: something is owed and
     /// was refused twice (#483). Its reason and the one next step. Not a
     /// standing's question: an approval of it meets nothing.
     pub owed: Option<(String, Option<String>)>,
+    /// The operator said yes to this very call, in a box.
+    pub answered: bool,
 }
 
 /// A session's state.
@@ -242,7 +261,9 @@ pub struct Engine {
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
     /// What the operator typed while the main agent works (#872).
-    pub(crate) waiting: std::collections::VecDeque<String>,
+    pub(crate) waiting: std::collections::VecDeque<steer::Waiting>,
+    /// What was told for the prompt that comes next (#1043).
+    told: Option<Box<crate::event::Attach>>,
     /// Session sites asked and not yet answered: the site and its deadline.
     pub(crate) sessions: BTreeMap<Consult, (Site, u64)>,
     /// A compaction in progress (#457).
@@ -352,7 +373,8 @@ impl Engine {
         let mut out = Vec::new();
         match event {
             Event::Tick { now_ms } => self.tick(now_ms, &mut out),
-            Event::Prompt { agent, text } => self.prompt(agent, text, &mut out),
+            Event::Prompt { agent, text } => self.prompted(agent, text, &mut out),
+            Event::Attach(attach) => self.told_attach(*attach),
             Event::Verdict {
                 agent,
                 site,

@@ -12,11 +12,13 @@ mod any_order;
 mod approvals;
 mod ask;
 mod askable;
+mod attach;
 mod batch;
 mod cancel;
 mod carried;
 mod children;
 mod compact;
+mod cut;
 mod failures;
 mod fleet;
 mod gate_reach;
@@ -30,6 +32,8 @@ mod question;
 mod resume;
 mod rungs;
 mod session;
+mod shares;
+mod shown;
 mod steer;
 mod stopped;
 mod wayout;
@@ -62,7 +66,7 @@ fn play() -> (
 }
 
 #[test]
-fn the_demo_ends_settled_for_the_child_and_then_the_parent() {
+fn the_demo_ends_settled_for_the_children_and_then_the_parent() {
     let (shown, ..) = play();
     let ends: Vec<(AgentId, Ended)> = shown
         .iter()
@@ -75,6 +79,8 @@ fn the_demo_ends_settled_for_the_child_and_then_the_parent() {
         ends,
         [
             (AgentId(1), Ended::Settled),
+            (AgentId(2), Ended::Settled),
+            (AgentId(3), Ended::Settled),
             (AgentId::MAIN, Ended::Settled)
         ]
     );
@@ -147,7 +153,7 @@ fn every_released_result_carries_the_record_its_site_wrote() {
             _ => None,
         })
         .collect();
-    assert_eq!(results.len(), 7);
+    assert_eq!(results.len(), 13);
     for outcome in results {
         assert!(outcome.receipt.record.is_some(), "{outcome:?}");
         assert!(outcome.trailer().contains("record=ledger:"));

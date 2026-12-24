@@ -59,7 +59,7 @@ pub(super) fn started() -> Engine {
     engine
 }
 
-fn released(commands: &[Command]) -> Option<&Vec<Released>> {
+pub(super) fn released(commands: &[Command]) -> Option<&Vec<Released>> {
     commands.iter().find_map(|command| match command {
         Command::Request { released, .. } => Some(released),
         _ => None,

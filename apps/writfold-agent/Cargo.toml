@@ -12,8 +12,14 @@ publish.workspace = true
 tier = "edge"
 layer = "application"
 
+[features]
+# The measurements `measure.sh` runs, which need folders it makes. Off in
+# every build and test run; the quality gate's all-features clippy compiles them.
+measure = []
+
 [dependencies]
 writfold-core = { path = "../../crates/writfold-core" }
+url = "2.5.9"
 writfold-kb = { path = "../../crates/writfold-kb" }
 writfold-app = { path = "../../crates/writfold-app" }
 writfold-runtime = { path = "../../crates/writfold-runtime" }
@@ -21,7 +27,9 @@ writfold-harness = { path = "../../crates/writfold-harness" }
 writfold-harness-view = { path = "../../crates/writfold-harness-view" }
 writfold-fetch = { path = "../../crates/writfold-fetch" }
 # The group of the `codex` process `/usage` asks is stopped whole (#1114).
-rustix = { version = "=1.1.4", features = ["process"] }
+rustix = { version = "=1.1.4", features = ["event", "pipe", "process", "stdio"] }
+# A hangup ends the session as leaving does (#1178); crossterm has it too.
+signal-hook = "=0.3.18"
 clap.workspace = true
 crossterm.workspace = true
 serde_json.workspace = true

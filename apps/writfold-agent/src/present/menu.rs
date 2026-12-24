@@ -4,7 +4,6 @@ use super::{Present, Showing, Size, Step};
 use crate::edge::Page;
 use crate::inline::Inline;
 use crate::pager::Pager;
-use crate::provider;
 use std::io::{self, Write};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
@@ -19,6 +18,21 @@ use writfold_harness_view::{
 };
 
 impl Present {
+    /// The prompt changed to `text`, before the surface takes it.
+    pub(super) fn drafted(&mut self, text: &str) {
+        // The models open: what is left stands beside their provider.
+        let word = writfold_harness_view::models::WORD;
+        if text.starts_with(word) && !self.surface.typed().starts_with(word) {
+            self.ask_left();
+        }
+        self.menu.typed();
+        // The empty draft after Enter must not wipe what Enter said.
+        if !text.is_empty() {
+            self.note = None;
+            self.asking = None;
+        }
+    }
+
     /// A key of the command list. Enter runs a line: a command, or a note
     /// saying why it is none.
     pub(super) fn menu_key(&mut self, key: slash::Key, scene: &Scene) -> Step {
@@ -94,7 +108,9 @@ impl Present {
         }
         // The model in use is always a row, whatever could be read.
         if !models.all.iter().any(|model| model.id == models.used.id) {
-            models.all.push(provider::models::known(&models.used.id));
+            models
+                .all
+                .push(crate::providers::models::known(&models.used.id));
         }
         let known = slash::Known {
             approvals: &scene.approvals,
@@ -141,11 +157,22 @@ impl Present {
 
     /// Why `/model` does not set `choice` unless insisted on.
     pub fn refusal(&self, choice: &ModelChoice) -> Option<String> {
+        let mut choice = choice.clone();
+        choice.id = crate::providers::short(&choice.id);
         let listed = self.models.all.iter().find(|one| one.id == choice.id);
+        let ids = crate::providers::ids();
+        let near = writfold_harness::names::near(&choice.id, &ids);
+        if let (None, Some((provider, id))) = (listed, near) {
+            return Some(format!(
+                "there is no provider of that name: did you mean {provider}/{id}? · not set; \
+                 /model {} --force uses it as it is",
+                choice.id
+            ));
+        }
         let known = listed
             .cloned()
-            .unwrap_or_else(|| provider::models::known(&choice.id));
-        models::refusal(&self.models, &known, choice)
+            .unwrap_or_else(|| crate::providers::models::known(&choice.id));
+        models::refusal(&self.models, &known, &choice)
     }
 
     /// A submitted line: a command, a note saying why it is none, or a prompt.
@@ -226,11 +253,21 @@ impl Present {
 
     /// The list's rows, or the note a command left.
     pub(super) fn menu_rows(&self, scene: &Scene, room: Room) -> Vec<Line> {
-        if let Some(dialog) = &self.login {
-            return dialog.rows(room);
-        }
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
+        }
+        if self.files.list.open() {
+            let note = self
+                .note
+                .as_ref()
+                .map(|note| layout::fit_line(Line::new(Tone::Dim, format!("  {note}")), room));
+            return self
+                .files
+                .list
+                .lines(room)
+                .into_iter()
+                .chain(note)
+                .collect();
         }
         let typed = self.surface.typed();
         let dim = |words: &str| {

@@ -1,7 +1,7 @@
 //! The status box of a session (#560): its fields from the scene and from
 //! how requests are paid for, and the keys that act now.
 use super::Present;
-use crate::provider::models;
+use crate::providers::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
 use writfold_harness_view::{
@@ -60,11 +60,18 @@ impl Present {
         }
         match self.picker.mode {
             _ if self.rewind.is_some() => Held::Rewind,
+            _ if self.files.list.open() => Held::Files {
+                folder: (self.files.list.focused()).is_some_and(|path| path.ends_with('/')),
+            },
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List => Held::List,
             Mode::Open => Held::Open,
+            Mode::Off if self.surface.path_count() > 0 => Held::Paths {
+                count: self.surface.path_count(),
+                working: scene.working(AgentId::MAIN),
+            },
             Mode::Off => Held::Prompt {
                 working: scene.working(AgentId::MAIN),
                 rows: rows && self.surface.draft_empty(),
@@ -112,7 +119,7 @@ impl Present {
             effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
-            left: self.standing(scene),
+            left: self.standing(scene).or_else(|| self.fields.left.clone()),
             ..self.fields.clone()
         };
         let held = self.held(scene, rows > 0);

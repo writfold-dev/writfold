@@ -2,7 +2,8 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, models, plan, sse, stream, transport};
+use super::{OpenAi, history::Item, plan, sse, stream, transport};
+use crate::providers::models;
 use serde_json::json;
 use writfold_harness::{
     event::{Digest, Used},
@@ -84,7 +85,7 @@ impl OpenAi {
     pub(super) fn send_digest(&mut self, agent: AgentId, body: &str) -> Digest {
         if let Err(why) = self.rekey() {
             return Digest {
-                text: Err(self.endpoint.key.scrub(&why)),
+                text: Err(self.endpoint.key.secret().scrub(&why)),
                 used: None,
             };
         }
@@ -102,7 +103,7 @@ impl OpenAi {
             text => Ok(short(text, LONGEST)),
         });
         Digest {
-            text: text.map_err(|why| self.endpoint.key.scrub(&why)),
+            text: text.map_err(|why| self.endpoint.key.secret().scrub(&why)),
             used: Some(used),
         }
     }

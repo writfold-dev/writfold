@@ -32,5 +32,6 @@ pub(super) fn told() -> writfold_harness::children::Told {
             id: "small".into(),
             efforts: vec!["low".into(), "high".into()],
         }],
+        providers: vec!["openai".into()],
     }
 }

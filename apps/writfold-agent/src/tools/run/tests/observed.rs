@@ -23,7 +23,7 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
         return Ok(());
     }
     let run = built("observed")?;
-    let ask = |line: &str, args| run.run(&call(line, args), &mut |_| {}).text;
+    let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {}).text;
     let read = ask("true", serde_json::json!({}));
     assert!(read.contains("\nchanged nothing on disk\n"), "{read}");
     assert!(read.contains(NOT_OBSERVED), "{read}");
@@ -41,7 +41,7 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
     let args = serde_json::json!({"write": [folder], "why": "a test"});
     let asked = call("echo 3 > target/debug/out", args);
     run.approve(&asked);
-    let by_folder = run.run(&asked, &mut |_| {}).text;
+    let by_folder = run.run_given(&asked, &mut |_| {}).text;
     assert!(
         by_folder.contains("changed nothing outside the folders not observed\n"),
         "{by_folder}"
@@ -71,7 +71,7 @@ fn a_rewrite_with_the_same_bytes_is_counted_apart() -> TestResult {
     let run = built("rewritten")?;
     let ask = |line: &str| {
         let args = serde_json::json!({"write": true});
-        run.run(&call(line, args), &mut |_| {}).text
+        run.run_given(&call(line, args), &mut |_| {}).text
     };
     let moved = "cp src/lib.rs src/new && mv src/new src/lib.rs";
     let alone = ask(moved);
@@ -100,8 +100,18 @@ fn a_git_that_does_not_answer_leaves_the_changes_unknown() -> TestResult {
     }
     let run = built("unanswered")?;
     std::fs::write(run.tree.join(".git/config"), "[core\n").map_err(|e| e.to_string())?;
-    let said = run.run(&call("true", serde_json::json!({})), &mut |_| {});
-    assert!(said.text.contains("changes unknown"), "{}", said.text);
+    let said = run.run_given(&call("true", serde_json::json!({})), &mut |_| {});
+    let told = "changes unknown: Git failed when asked what it ignores\nnext: run `git status`";
+    assert!(said.text.contains(told), "{}", said.text);
+    // Later ones give the cause in one line.
+    let again = run.run_given(&call("true", serde_json::json!({})), &mut |_| {});
+    let line = "changes unknown: Git failed when asked what it ignores\n";
+    assert!(again.text.contains(line), "{}", again.text);
+    assert!(
+        !again.text.contains("next: run `git status`"),
+        "{}",
+        again.text
+    );
     Ok(())
 }
 
@@ -165,7 +175,7 @@ fn measure_the_inventory_saving() -> TestResult {
 fn beside(run: &Guarded<Run>, line: &str, args: serde_json::Value, path: &str) -> Outcome {
     let file = run.tree.join(path);
     let mut done = false;
-    run.run(
+    run.run_given(
         &call(&format!("echo go; sleep 0.5; {line}"), args),
         &mut |_| {
             if !done {
@@ -215,7 +225,7 @@ fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResu
     // A nested repository's `.git` is writable in a tree that is.
     let run = built("nested-git")?;
     std::fs::create_dir_all(run.tree.join("vendor/.git")).map_err(|e| e.to_string())?;
-    let ask = |line: &str, args| run.run(&call(line, args), &mut |_| {});
+    let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {});
     let nested = ask(
         "echo x > vendor/.git/hook",
         serde_json::json!({"write": true}),
@@ -224,7 +234,7 @@ fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResu
     // So is a `.writfold/` that was not there to be bound.
     let run = built("made-writfold")?;
     std::fs::remove_dir_all(run.tree.join(".writfold")).map_err(|e| e.to_string())?;
-    let ask = |line: &str, args| run.run(&call(line, args), &mut |_| {});
+    let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {});
     let made = ask(
         "mkdir .writfold && echo x > .writfold/harness.toml",
         serde_json::json!({"write": true}),
@@ -235,7 +245,7 @@ fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResu
     let args = serde_json::json!({"write": [folder], "why": "a test"});
     let asked = call("echo x > src/named.rs", args);
     run.approve(&asked);
-    let named = run.run(&asked, &mut |_| {});
+    let named = run.run_given(&asked, &mut |_| {});
     assert!(named.text.contains("violation"), "{}", named.text);
     Ok(())
 }

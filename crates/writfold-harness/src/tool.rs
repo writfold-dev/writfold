@@ -5,7 +5,7 @@
 //! already print (`coverage=`, a source pin, what is left).
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
-use writfold_core::extent::Lines;
+use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
 /// so one policy covers every tool of a kind and both hosts.
@@ -151,6 +151,15 @@ impl Receipt {
     }
 }
 
+/// What a call runs with (#1202): the grants its agent held when the engine
+/// let it go, with write as its tree allows, and whether the operator said
+/// yes to this very call. A tool has no grants of its own.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Rights {
+    pub held: Grants,
+    pub answered: bool,
+}
+
 /// A tool adapter. It performs one effect of its declared kind and
 /// nothing else; it never decides whether it may run.
 pub trait Tool: Sync {
@@ -165,6 +174,10 @@ pub trait Tool: Sync {
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
+    /// The caller's rights for this exact call, given just before
+    /// [`Tool::run`]. A tool whose effect they bound refuses a call that
+    /// was given none.
+    fn rights(&self, _call: &Call, _rights: Rights) {}
     /// The operator's approval cleared this exact call: the engine only
     /// dispatches a call above standing after one, or after a standing the
     /// operator holds. Called just before [`Tool::run`] for that call.

@@ -1,0 +1,24 @@
+● First start in this project
+│  Let commands in this project read these folders?
+│  They can run and read what is there, and change nothing. The rest of your
+│  home folder stays hidden.
+│
+│  programs    cargo, gh, rg, rustc, rustfmt   ~/.local/bin
+│  folders     ~/.local/bin
+│              ~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef56
+│            ┆ 7890ab12cd34ef567890/bin
+│              ~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef56
+│            ┆ 7890ab12cd34ef567890/lib
+│              ~/.cargo/registry/index
+│              ~/.cargo/registry/cache
+│  already     2 folders are shown already
+│  also        cargo finds its downloaded packages. Your cargo tokens and
+│              settings stay hidden.
+│  left out    ~/tools/lib, which may hold a sign-in. Programs in ~/tools/bin
+│              may not start.
+│  to undo     delete the folder's line in ~/.config/writfold/added-tool-roots
+│
+│    1. Yes, show these 5 folders
+│  ❯ 2. No, show nothing
+╰─
+   enter answers · esc asks again next time

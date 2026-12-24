@@ -1,0 +1,75 @@
+######## 100
+  Login
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in       Alpha plan    a…@example.com                    weekly 38% left
+    12 models · checked 23 Dec 14:02 · the session's model is here
+
+    Beta Code    ✗ key refused     API key       …7f3a
+    it was removed or replaced at Beta · enter pastes a new one
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 80
+  Login
+────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in       Alpha plan                  weekly 38% left
+    a…@example.com · 12 models · checked 23 Dec 14:02
+
+    Beta Code    ✗ key refused     API key
+    …7f3a · it was removed or replaced at Beta · enter pastes a new one
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 60
+  Login
+────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in               weekly 38% left
+    Alpha plan · a…@example.com · 12 models
+
+    Beta Code    ✗ key refused
+    API key · …7f3a · it was removed or replaced at Beta
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · esc back

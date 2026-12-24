@@ -14,6 +14,11 @@ pub fn check(audit: &mut Audit<'_>, attribute: &Attribute) {
             "unclassified attribute-generated declarations",
         );
     }
+    // A test that does not run reads as coverage: a measurement goes behind a
+    // cargo feature instead, and the unit gate refuses any ignored test.
+    if attribute.path().is_ident("ignore") {
+        audit.emit("ignored-test", attribute.span(), "`#[ignore]` on a test");
+    }
     if attribute.path().is_ident("unsafe") {
         audit.emit("unsafe", attribute.span(), "unsafe attribute");
     }

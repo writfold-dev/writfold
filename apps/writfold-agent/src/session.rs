@@ -146,6 +146,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
+        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -192,7 +193,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             trees: trees.clone(),
             kb: at.kb.clone(),
-            held: tools::SESSION_GRANTS,
+            given: Default::default(),
             seen: policy.seen.clone(),
             retained,
             stops,
@@ -331,12 +332,13 @@ fn one_prompt(
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
     let set = tool_set(at, &policy);
+    let mut driver = Driver::default();
+    // Before anything is written for the session: it may be refused.
+    let (mut engine, first, mut file) =
+        journaled(&policy, &at.session, &mut driver, (&mut *model, out, false))?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    let mut driver = Driver::default();
-    let (mut engine, first, mut file) =
-        journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
     configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;

@@ -106,12 +106,32 @@ struct Limits {
     first: u64,
     lines: u64,
     bytes: usize,
+    /// The most bytes the reply's lines may be with their numbers, and what
+    /// a number adds to a line.
+    sent: usize,
+    number: usize,
 }
 
 /// The selected lines of `bytes`: their byte range and their line counts,
 /// or the refusal that names the next step. `name` is what a `next:` line
 /// reads.
 pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), String> {
+    selected(bytes, name, args, None)
+}
+
+/// [`select`] for a prompt's own read: the lines, numbered as they are sent,
+/// are no more than `most` bytes, which is what is left of the prompt's total
+/// (#1048).
+pub fn within(bytes: &[u8], name: &str, args: &str, most: usize) -> Result<(Range, Lines), String> {
+    selected(bytes, name, args, Some(most))
+}
+
+fn selected(
+    bytes: &[u8],
+    name: &str,
+    args: &str,
+    most: Option<usize>,
+) -> Result<(Range, Lines), String> {
     let lines = starts(bytes);
     let total = u64::try_from(lines.len()).unwrap_or(u64::MAX);
     let explicit = range(args);
@@ -136,8 +156,20 @@ pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), St
         first,
         lines: count.min(max_lines),
         bytes: max_bytes,
+        sent: most.unwrap_or(usize::MAX),
+        // As wide as the last number the reply can have (`gutter`).
+        number: most.map_or(0, |_| {
+            let last = first.saturating_add(count.min(max_lines));
+            last.to_string().len().saturating_add('│'.len_utf8())
+        }),
     };
     let (taken, cut) = fit(&at, &limits);
+    let fits_a_read = at(first.saturating_add(1)).saturating_sub(at(first)) <= max_bytes;
+    if taken == 0 && count > 0 && most.is_some() && fits_a_read {
+        return Err(format!(
+            "the 256 KiB of this prompt are used; next: read {name}"
+        ));
+    }
     if taken == 0 && count > 0 {
         return Err(too_long(
             name,
@@ -176,7 +208,10 @@ fn fit(at: &dyn Fn(u64) -> usize, limits: &Limits) -> (u64, bool) {
     let mut taken = 0;
     while taken < limits.lines {
         let end = at(limits.first.saturating_add(taken).saturating_add(1));
-        if end.saturating_sub(begin) > limits.bytes {
+        let file = end.saturating_sub(begin);
+        let numbers = usize::try_from(taken.saturating_add(1)).unwrap_or(usize::MAX);
+        let sent = file.saturating_add(limits.number.saturating_mul(numbers));
+        if file > limits.bytes || sent > limits.sent {
             return (taken, true);
         }
         taken = taken.saturating_add(1);

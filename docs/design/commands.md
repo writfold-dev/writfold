@@ -88,7 +88,7 @@ The mark is the right column. What a project removed stays in the list, unmarked
 
 **Built.** The sessions of this work tree: [#849](https://github.com/writfold-dev/writfold/issues/849). What the model remembers of one: [#470](https://github.com/writfold-dev/writfold/issues/470).
 
-The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago".
+The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago". A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).
 
 ![/resume](commands/resume.svg)
 

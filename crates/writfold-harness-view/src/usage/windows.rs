@@ -82,6 +82,16 @@ pub(super) fn stamp(at: u64, now: u64, zone: i64) -> String {
     }
 }
 
+/// When a saved reset expires (#1146): the time too within a week, as a
+/// window's reset is written, else the day alone.
+pub(super) fn expiry(at: u64, now: u64, zone: i64) -> String {
+    let (day, _) = local(at, zone);
+    match day.saturating_sub(local(now, zone).0) {
+        0..7 => moment(at, now, zone),
+        _ => date::short(day),
+    }
+}
+
 /// When a window starts again: `today 17:40`, `Sat 26 Dec 14:00` within a
 /// week, else `8 Jan 06:00`.
 fn moment(at: u64, now: u64, zone: i64) -> String {

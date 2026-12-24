@@ -90,13 +90,13 @@ s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
 ## resume | /resume | built | The sessions of this work tree: #849. What the model remembers of one: #470.
-The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago".
+The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago". A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).
 =
 p ❯ /resume
 =
 d   sessions of this work tree · enter resumes · esc closes
 l ❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
-l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  Why does the loader fall back to 50?
+l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…
 l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add a test for the override
 l - 9d2f31b0  open in another terminal
 l - 55e0aa12  the journal is damaged at line 41

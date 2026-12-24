@@ -1,7 +1,10 @@
 //! What the host tells the engine about children's models at each start
 //! (#975): the session's choice, the operator's `[model] children`, the
 //! project's, and the efforts each known model takes.
-use crate::{provider::models, roots::Declared};
+use crate::{
+    providers::{self, models},
+    roots::Declared,
+};
 use std::path::{Path, PathBuf};
 use writfold_harness::{
     children::{Listed, Takes, Told},
@@ -27,10 +30,15 @@ fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
     held.into_iter().filter_map(both).collect()
 }
 
-/// A file that cannot be read says nothing: the start has refused it.
+/// A file that cannot be read says nothing: the start has refused it. The
+/// models it lists for children are named in full.
 fn read(file: &Path) -> Option<Declared> {
     let text = std::fs::read_to_string(file).ok()?;
-    crate::roots::parse(&text).ok()
+    let mut said = crate::roots::parse(&text).ok()?;
+    for one in said.children.iter_mut().flatten() {
+        one.id = providers::full(&one.id);
+    }
+    Some(said)
 }
 
 /// What to tell, and a line for each model a project names that the
@@ -38,8 +46,9 @@ fn read(file: &Path) -> Option<Declared> {
 pub fn told(
     home: Option<&Path>,
     projects: &[PathBuf],
-    session: ModelChoice,
+    mut session: ModelChoice,
 ) -> (Told, Vec<String>) {
+    session.id = providers::full(&session.id);
     let mine = home.and_then(|home| read(&home.join(".config/writfold/harness.toml")));
     let mine = mine.unwrap_or_default();
     let operator = mine.children.unwrap_or_default();
@@ -55,7 +64,7 @@ pub fn told(
             format!(
                 "{} names {} for children, which your own list lacks: not added",
                 file.display(),
-                one.id
+                providers::short(&one.id)
             )
         }));
         project = Some(match project.take() {
@@ -63,14 +72,14 @@ pub fn told(
             Some(held) => meet(held, &list),
         });
     }
-    let mut known = models::ids();
+    let mut known: Vec<String> = models::ids().iter().map(|id| providers::full(id)).collect();
     known.extend(operator.iter().map(|one| one.id.clone()));
     known.push(session.id.clone());
     known.sort();
     known.dedup();
     let takes = (known.into_iter())
         .filter_map(|id| {
-            let efforts = models::known(&id).efforts;
+            let efforts = models::known(&providers::wire(&id)).efforts;
             let efforts: Vec<String> = efforts.iter().map(|w| (*w).to_owned()).collect();
             (!efforts.is_empty()).then_some(Takes { id, efforts })
         })
@@ -81,6 +90,7 @@ pub fn told(
         project,
         strict: mine.strict.is_some_and(|(on, _)| on),
         takes,
+        providers: providers::ids(),
     };
     (told, notes)
 }
@@ -127,7 +137,7 @@ impl Files {
         let lists: Vec<Vec<Listed>> = (self.projects.iter())
             .filter_map(|file| read(file)?.children)
             .collect();
-        let removed = (allowed.iter())
+        let removed: Vec<String> = (allowed.iter())
             .filter(|id| {
                 !lists
                     .iter()
@@ -135,10 +145,11 @@ impl Files {
             })
             .cloned()
             .collect();
+        let short = |ids: Vec<String>| ids.iter().map(|id| providers::short(id)).collect();
         Marks {
             listed,
-            allowed,
-            removed,
+            allowed: short(allowed),
+            removed: short(removed),
         }
     }
 

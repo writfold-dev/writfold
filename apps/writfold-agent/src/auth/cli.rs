@@ -1,4 +1,4 @@
-//! `writfold-agent login | logout [--forget] | status [PROVIDER]`: the same sign-in as
+//! `writfold login | logout [--forget] | status [PROVIDER]`: the same sign-in as
 //! the terminal's `/login`, from a shell. The key is read from the
 //! terminal with echo off, or from stdin with `--api-key-stdin`; never
 //! from an argument, which the process list and the shell history keep.
@@ -218,7 +218,7 @@ pub fn main_with(args: &[String]) -> Option<std::process::ExitCode> {
     Some(match done {
         Ok(code) => std::process::ExitCode::from(code),
         Err(why) => {
-            eprintln!("writfold-agent: {why}");
+            eprintln!("writfold: {why}");
             std::process::ExitCode::FAILURE
         }
     })

@@ -77,6 +77,7 @@ fn frames() -> String {
         how: Ended::Settled,
     });
     let about = About {
+        provider: "OpenAI",
         model: Some("gpt-6.3-astra".into()),
         window: Some(1_050_000),
         cut_at: 0,

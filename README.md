@@ -23,7 +23,7 @@ A [separate crawler](docs/rfcs/2026-12-19-crawl-in-the-monorepo.md), `writfold-c
 
 ## Install
 
-The installer provides **Core** (`writfold`), not the native terminal.
+The installer brings `writfold`, the command you type, and the coding agent it starts; `--core` brings Core (the project memory and the Claude Code hooks) alone.
 
 ```sh
 curl -fsSL https://writfold.dev/install.sh | sh

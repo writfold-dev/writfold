@@ -2,6 +2,8 @@
 //! text, or a JSON object with `task`, `tree` (`"own"` or `"shared"`) and
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
+use crate::profile::Profile;
+use writfold_core::native::{fleet::Admit, grants::Grants};
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
@@ -16,6 +18,8 @@ pub struct Options {
     /// The model and the effort it names for the child (#975).
     pub model: Option<String>,
     pub effort: Option<String>,
+    /// The model requests it names for the child (#525).
+    pub requests: Option<u64>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -28,6 +32,7 @@ pub fn options(args: &str) -> Options {
         askable: Vec::new(),
         model: None,
         effort: None,
+        requests: None,
     };
     let trimmed = args.trim();
     let Some(body) = trimmed
@@ -39,6 +44,7 @@ pub fn options(args: &str) -> Options {
     let mut texts = std::collections::BTreeMap::new();
     let mut write = None;
     let mut askable = Vec::new();
+    let mut requests = None;
     let mut chars = body.chars().peekable();
     loop {
         skip(&mut chars, |c| c.is_whitespace() || c == ',');
@@ -54,18 +60,9 @@ pub fn options(args: &str) -> Options {
         }
         skip(&mut chars, char::is_whitespace);
         if chars.peek() == Some(&'[') {
-            chars.next();
-            let mut names = Vec::new();
-            loop {
-                skip(&mut chars, |c| c.is_whitespace() || c == ',');
-                if chars.next_if_eq(&']').is_some() {
-                    break;
-                }
-                let Some(name) = string(&mut chars) else {
-                    return plain();
-                };
-                names.push(name);
-            }
+            let Some(names) = list(&mut chars) else {
+                return plain();
+            };
             if key == "askable" {
                 askable = names;
             }
@@ -81,6 +78,9 @@ pub fn options(args: &str) -> Options {
                 ("write", "true") => write = Some(true),
                 ("write", "false") => write = Some(false),
                 (_, "true" | "false" | "null") => {}
+                ("requests", count) if count.parse::<u64>().is_ok() => {
+                    requests = count.parse().ok();
+                }
                 _ => return plain(),
             }
         }
@@ -93,6 +93,20 @@ pub fn options(args: &str) -> Options {
         askable,
         model: texts.remove("model"),
         effort: texts.remove("effort"),
+        requests,
+    }
+}
+
+/// A JSON array of strings, from its `[`; none if it is not one.
+fn list(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<Vec<String>> {
+    chars.next();
+    let mut names = Vec::new();
+    loop {
+        skip(chars, |c| c.is_whitespace() || c == ',');
+        if chars.next_if_eq(&']').is_some() {
+            return Some(names);
+        }
+        names.push(string(chars)?);
     }
 }
 
@@ -124,6 +138,48 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<String
     }
 }
 
+/// What the child asks for: its profile's, or the plain child's.
+pub(super) fn asked(options: &mut super::spawn_args::Options, profile: Option<&Profile>) -> Grants {
+    match profile {
+        Some(profile) => {
+            options.own |= profile.own;
+            options.write |= profile.asks.write || profile.own;
+            profile.asks
+        }
+        None => Grants {
+            write: false,
+            ..super::CHILD_ASKS
+        },
+    }
+}
+
+/// Why a spawn is not started, if it is: the budget's reason first, then the
+/// grants, then the tree's.
+pub(super) fn refusal(
+    budget: Option<&str>,
+    lent: bool,
+    admitted: Admit,
+    mayless: bool,
+    own: bool,
+) -> Option<String> {
+    match (budget, lent, admitted) {
+        (Some(why), ..) => Some(why.to_owned()),
+        (None, false, _) => Some("this agent is not granted to spawn".to_owned()),
+        (None, _, Admit::Refuse) if mayless => {
+            Some("this agent may not write, so it cannot give write".to_owned())
+        }
+        (None, _, Admit::Refuse) => Some(
+            "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
+                .to_owned(),
+        ),
+        (None, _, Admit::Own) if !own => Some(
+            "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
+                .to_owned(),
+        ),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +196,7 @@ mod tests {
                 askable: Vec::new(),
                 model: None,
                 effort: None,
+                requests: None,
             }
         );
     }
@@ -154,6 +211,8 @@ mod tests {
         let got = options(r#"{"task":"x","model":"small","effort":"low"}"#);
         assert_eq!(got.model.as_deref(), Some("small"));
         assert_eq!(got.effort.as_deref(), Some("low"));
+        let got = options(r#"{"task":"x","requests":40}"#);
+        assert_eq!((got.task.as_str(), got.requests), ("x", Some(40)));
         let got = options(r#"{"task":"x","tree":"own","write":false}"#);
         assert!(got.own && !got.write);
     }

@@ -3,6 +3,8 @@ use super::*;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_runtime::testdir::Dir;
 
+mod total;
+
 #[test]
 fn ranges_are_one_based_and_ordered() {
     assert_eq!(range("L5-L9"), Some((5, 5)));

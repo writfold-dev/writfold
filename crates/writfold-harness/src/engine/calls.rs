@@ -37,7 +37,10 @@ impl Engine {
         }
         let (next, output) = batch::step(state.batch, BatchInput::Open(wanted.len()), LIMIT);
         match output {
-            BatchOutput::Opened => state.batch = next,
+            BatchOutput::Opened => {
+                state.batch = next;
+                state.sharing = (state.budget.fuel, spawns(&wanted));
+            }
             BatchOutput::Oversized => {
                 let text = format!(
                     "the step asked for {} calls; at most {LIMIT} are allowed and none was run",
@@ -92,7 +95,9 @@ impl Engine {
                     outcome: None,
                     refusal: None,
                     child_said: None,
+                    child_status: None,
                     owed: None,
+                    answered: false,
                     deadline: None,
                 });
             }
@@ -148,7 +153,10 @@ impl Engine {
                 self.raise(agent, pos, call, wait, out);
             }
             BatchOutput::Call(turn::Output::Dispatch(_)) => self.dispatch(agent, pos, out),
-            BatchOutput::Answered(_) => self.pump(agent, out),
+            BatchOutput::Answered(_) => {
+                self.show_answered(agent, pos, out);
+                self.pump(agent, out);
+            }
             // Everything else is the batch's own, never a call's.
             BatchOutput::Call(_)
             | BatchOutput::Reject
@@ -210,6 +218,7 @@ impl Engine {
     /// The step is over for good: the calls that were running are told to
     /// stop (their effect is not known, #529) and the turn ends.
     fn close(&mut self, agent: AgentId, how: Ended, running: Vec<Call>, out: &mut Vec<Command>) {
+        self.leave(agent, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -420,8 +429,14 @@ impl Engine {
     }
 }
 
+/// How many of a step's calls start a child: they share what is left (#525).
+fn spawns(wanted: &[Wanted]) -> u64 {
+    let spawns = wanted.iter().filter(|want| want.kind == Kind::Spawn);
+    u64::try_from(spawns.count()).unwrap_or(u64::MAX)
+}
+
 /// The calls of a batch that are running.
-fn running(batch: Batch, calls: &[Held]) -> Vec<Call> {
+pub(super) fn running(batch: Batch, calls: &[Held]) -> Vec<Call> {
     (0..batch.size)
         .filter(|&at| matches!(batch.slots.get(at), Some(Slot::Live(Phase::Running(_)))))
         .filter_map(|at| calls.get(at).map(|held| held.call.clone()))

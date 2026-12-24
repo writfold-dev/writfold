@@ -39,7 +39,7 @@ impl std::fmt::Display for Failed {
                 "signed in, but Writfold was not allowed to use your ChatGPT plan; /login again to allow it, or use an API key",
             ),
             Failed::Timeout => out.write_str(
-                "sign-in timed out; if the browser showed an error, run `writfold-agent logout --forget` and try again",
+                "sign-in timed out; if the browser showed an error, run `writfold logout --forget` and try again",
             ),
             Failed::Cancelled => out.write_str("sign-in was cancelled"),
             Failed::Other(why) => out.write_str(why),
@@ -143,7 +143,7 @@ pub fn browser(
     let who = oauth::identity(config, token, (&id, &attempt.nonce, hooks.now))?;
     if let Some(client) = held.filter(|client| client.subject != who.subject) {
         return Err(Failed::Other(format!(
-            "that is another ChatGPT account; this installation is registered for {}. To change accounts, run `writfold-agent logout --forget`, then sign in",
+            "that is another ChatGPT account; this installation is registered for {}. To change accounts, run `writfold logout --forget`, then sign in",
             client.label.as_deref().unwrap_or("the first one")
         )));
     }

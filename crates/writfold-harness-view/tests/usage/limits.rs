@@ -201,7 +201,26 @@ fn codex_frames() -> Vec<(&'static str, String)> {
         Some(silent),
         None,
     ];
+    // A saved reset that expires within the week says its time (#1146).
+    let soon = |count, after, windows: Vec<Window>| {
+        let Answer::Stated(mut said) = answered(62) else {
+            return String::new();
+        };
+        said.saved = Some(Saved {
+            count,
+            first_expires: Some(ASKED + after),
+        });
+        if !windows.is_empty() {
+            said.windows = windows;
+            said.more = Vec::new();
+        }
+        widths(&codex(Some(Answer::Stated(said)), own))
+    };
+    // Some plans have the week alone, and Codex sends it as `primary`.
+    let week = vec![stated(604_800, 62, ASKED + 259_200)];
     vec![
+        ("codex_reset_soon", soon(2, 172_800, Vec::new())),
+        ("codex_weekly_alone", soon(1, 3_600, week)),
         ("codex_stated", widths(&codex(Some(answered(62)), own))),
         ("codex_failed_since", widths(&failed)),
         ("codex_used_up", widths(&codex(Some(answered(100)), own))),

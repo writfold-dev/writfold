@@ -295,9 +295,12 @@ fn sign_in(out: &mut Vec<Line>, about: &About, room: Room) {
     out.push(heading("Sign-in", &[], room));
     match &about.sign_in {
         None => said(out, Tone::Dim, "not signed in · /login", room),
-        Some(SignIn::Key) => said(out, Tone::Dim, "OpenAI · API key", room),
+        Some(SignIn::Key) => {
+            let how = format!("{} · API key", about.provider);
+            said(out, Tone::Dim, &how, room);
+        }
         Some(SignIn::Plan { page }) => {
-            let how = format!("OpenAI · {PLAN}");
+            let how = format!("{} · {PLAN}", about.provider);
             let whole = format!("{how} · see and limit its use at {page}");
             let width = room.width.saturating_sub(MARGIN.saturating_mul(2));
             if cells(&whole, room) <= width {

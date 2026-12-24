@@ -111,7 +111,7 @@ that speaks a wire form already built is a row and a fixture.
 | `id`, `name` | `kimi`, `Kimi Code` |
 | `wire` | `responses` or `chat` |
 | `sign_ins` | Each: a name, plan or key, the base address, the environment variable, how it is entered (browser, or a pasted key), where a key is made, and a notice the operator must answer first, if any |
-| `hosts` | Every host a credential of this provider may be sent to. Nothing else |
+| `hosts` | Every origin (scheme, host, port) a credential of this provider may be sent to. Nothing else, and no two rows share one |
 | `check` | The request that proves a key and spends nothing, or next to nothing |
 | `limits` | How it states what is left: `headers` (read from a response), `asked` (a second source), or `none` |
 | `pages` | Where the operator sees their usage and their keys |
@@ -456,43 +456,69 @@ changed, and nothing calls it until then.
 
 ### New: `crates/writfold-core/src/native/provider.rs`
 
-Three total functions, proved in `proofs/Calculus/Provider.lean`.
+Total functions, proved in `proofs/Calculus/Provider.lean`.
 
 ```text
-attach(credential_of: P, host_of: Option<P>) -> Attach | Bare
-goes(to: P, session: P, allowed: Set<P>, operator: bool) -> Send | Ask | Refuse
-split(text, known: Set<Id>, session: P) -> (P, id)      show(P, id) -> text
+attach(own: [origin], origin) -> Attach | Bare
+goes(to: P, session: P, allowed: [P], operator: bool) -> Send | Ask | Refuse
+split(text, known: [name], session) -> (provider, id)
+show(provider name, id) -> text
+short(provider name, id, known, own: bool) -> text
 ```
 
-- **A key goes to its own provider's host only.**
-  - `key_goes_home`: `attach` is `Attach` only if the host is one of the
-    credential's own provider's (`host_of = Some(credential_of)`).
-  - `unknown_host_bare`: a host of no provider's row gets no credential.
-  - The transport calls `attach` for every request, the model list and
-    the check included, and has no other way to add an authorization
-    header (by type). A redirect to another host is not followed.
+- **A key goes to its own provider's origins only.** An *origin* is a
+  scheme, a host and a port, as the `url` crate normalises them: a key for a
+  gateway on `localhost:8080` is not a key for `localhost:9090`, nor for
+  `http` on a name it was given for `https`. The host numbers origins, and
+  `own` is the credential's own: those of its provider's row, for its
+  sign-in and its chosen place. So a ChatGPT token goes to OpenAI's own
+  origin while an API key may also go to the operator's gateway, and a Kimi
+  key goes to the place that was chosen and not the other. The origin of
+  `OPENAI_BASE_URL` in the operator's environment joins `own` for an API key
+  only, never for a plan token; no file can add one.
+  - `key_goes_home`: `attach` is `Attach` exactly when the origin is in `own`.
+  - `unknown_host_bare`, `others_host_bare`: an origin of no row, or of
+    another provider's row, gets no credential. That no two rows of the real
+    table share an origin is a check of the table.
+  - The transport calls `attach` for every request, the model list and the
+    check included, and has no other way to add an authorization header (by
+    type). A redirect to another host is not followed.
 - **No agent runs on a provider that was not allowed here.**
-  - `allowed_goes`: `Send` only if `to` is the session's provider or is in
-    `allowed`.
-  - `outside_asks_or_refuses`: otherwise `Ask` with an operator and
-    `Refuse` without one; never `Send`.
-  - `project_never_adds`: the set is built from the operator's state
-    alone (a host fact, stated as a test: a project file holding the key
-    refuses the start).
-  - With `native::model::choose`: a child's model is in the operator's
-    list (`never_outside_allowed`) **and** its provider passes `goes`.
-    Both must hold; neither replaces the other.
+  - `allowed_goes`: `Send` exactly when `to` is the session's provider or is
+    in `allowed`.
+  - `outside_asks_or_refuses`: otherwise `Ask` with an operator and `Refuse`
+    without one; never `Send`.
+  - `allowed` holds the project's set and every provider the operator has
+    chosen for this session, so a child already at work is never asked about
+    or refused because the main agent moved with `/model`. A resumed session
+    takes those choices from its journal, not from the table. A host rule,
+    tested.
+  - `project_never_adds`: the set is built from the operator's state alone (a
+    host fact, stated as a test: a project file holding the key refuses the
+    start).
+  - With `native::model::choose`: a child's model is in the operator's list
+    (`never_outside_allowed`) **and** its provider passes `goes`. Both must
+    hold; neither replaces the other.
 - **The name shown is the name sent.**
-  - `named_round_trip`: `split(show(p, id)) = (p, id)` for every known
-    `p` and every id.
-  - `bare_is_session`: text with no known prefix splits to the session's
-    provider and the whole text.
-  - `sent_is_shown`: the id put on the wire is the second part of
-    `split` of the text the row shows; the host has one function from a
-    choice to both.
-- **Mutants:** `attach` ignoring the host; `Send` for a provider outside
-  the set; `Ask` with no operator; a split at the last `/` and not the
-  first; a bare name read as the first provider of the table.
+  - `named_round_trip`: `split(show(name, id))` is that provider and `id`, for
+    every provider of the table and every id, one with a `/` of its own too.
+  - `bare_is_session`: text that begins with no provider's name and `/` is an
+    id of the session's provider, whole. So a mistyped prefix
+    (`kimmi/k3`) is such an id; `/model` and `spawn` say so, before anything
+    is sent, when no model of that name is listed and a provider's name is
+    close.
+  - `short_round_trip`: what a narrow column shows is read back the same. The
+    session's prefix is not dropped from an id that begins with a provider's
+    name.
+  - `sent_is_shown`: the id put on the wire is the second part of `split` of
+    the text the row shows; the host has one function from a choice to both.
+- **A journal written before** holds bare names, read against that journal's
+  session's provider (OpenAI for all of them), not against the provider a
+  resumed session is on.
+- **Mutants:** `attach` ignoring the origin; `Send` for a provider outside the
+  set; `Ask` with no operator; a split at the last `/` and not the first; a
+  bare name read as the first provider of the table; a narrow column that
+  always drops the session's prefix.
 
 ### Tested and unproved
 
@@ -617,3 +643,16 @@ For the owner; none blocks the work before it.
   a narrow line only the dim form gives way. Both meters stay: left for
   limits, used for context. The Kimi Code Console's address and Z.ai's
   key page were confirmed from their own pages.
+- 2026-12-23: stating the laws (#1118) changed four things. `attach` takes
+  the credential's own origins, not a provider per host: one provider has
+  credentials and places that reach different origins, and a port or scheme
+  is part of where a key goes. The operator's `OPENAI_BASE_URL` stays usable
+  with an API key. `allowed` holds every provider the operator chose for the
+  session. `short` and its law were added: a narrow column that dropped the
+  prefix from `openai/...` as an id would have named another provider.
+- 2026-12-23: with the naming (#1119), a screen and the text an agent reads
+  drop the session's provider's prefix wherever that reads back the same, not
+  only in a narrow column: a session with one provider shows what it showed
+  before, to the character. The name is in full where a second provider is in
+  play, in the journal and on the way to the adapter. The record of use keeps
+  its two fields, the provider and the id, which are the name in full.

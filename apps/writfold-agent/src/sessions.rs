@@ -7,6 +7,7 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
+use writfold_core::native::absent::{self, Sat};
 use writfold_harness::{event::Event, id::AgentId};
 use writfold_harness_view::sessions::Session;
 
@@ -108,10 +109,18 @@ impl Folder {
         }
     }
 
-    /// The last written session that can be opened, and its run.
-    pub fn latest(&self) -> Option<(String, String)> {
+    /// The last written session that can be opened, and its run: a person's
+    /// for an operator, else a program's (#1072).
+    pub fn latest(&self, operator: bool) -> Option<(String, String)> {
         self.entries().into_iter().find_map(|entry| {
             let row = describe(&entry, String::new())?;
+            let sat = match row.program {
+                true => Sat::Program,
+                false => Sat::Person,
+            };
+            if !absent::picks(operator, sat) {
+                return None;
+            }
             let run = self.check(&row.id).ok()?;
             Some((row.id, run))
         })
@@ -168,6 +177,7 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
     };
     Some(Session {
         prompts,
+        program: crate::absent::sat(&read.rows) == Sat::Program,
         first: Some(if crate::recall::secret_like(first) {
             "(hidden: looks like a secret)".to_owned()
         } else {

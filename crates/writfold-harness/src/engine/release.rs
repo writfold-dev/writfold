@@ -5,6 +5,24 @@ use super::{Command, Engine, Released, View};
 use crate::id::{AgentId, CallId};
 
 impl Engine {
+    /// Show how the call at `pos` ended, as soon as it is answered: its
+    /// release to the model may wait for an earlier call of the step
+    /// (#1171). A result that a refusal stands for is not shown.
+    pub(super) fn show_answered(&self, agent: AgentId, pos: usize, out: &mut Vec<Command>) {
+        let held = (self.agents.get(&agent)).and_then(|state| state.calls.get(pos));
+        if let Some(held) = held
+            && held.refusal.is_none()
+            && let Some(outcome) = &held.outcome
+        {
+            out.push(Command::Show(View::CallFinished {
+                call: held.call.id,
+                status: outcome.status,
+                trailer: outcome.trailer(),
+                did: outcome.did.clone(),
+            }));
+        }
+    }
+
     /// Give the model the call's result, or the refusal that stood for it.
     pub(super) fn release(&mut self, agent: AgentId, call: CallId, out: &mut Vec<Command>) {
         let Some(state) = self.agents.get_mut(&agent) else {
@@ -24,18 +42,13 @@ impl Engine {
                 how: How::Refused,
             }));
             state.said();
-            state.released.push(Released::Refusal {
+            let refused = Released::Refusal {
                 call: id,
                 reason,
                 fix,
-            });
+            };
+            state.gives(refused);
         } else if let Some(outcome) = held.outcome.take() {
-            out.push(Command::Show(View::CallFinished {
-                call: id,
-                status: outcome.status,
-                trailer: outcome.trailer(),
-                did: outcome.did.clone(),
-            }));
             state.tally.result(kind, outcome.status);
             out.push(Command::Release(Release {
                 agent,
@@ -44,12 +57,22 @@ impl Engine {
                 how: How::Result(outcome.status),
             }));
             state.said();
-            state.released.push(Released::Result { call: id, outcome });
+            state.gives(Released::Result { call: id, outcome });
         }
     }
 }
 
 impl super::Agent {
+    /// The next request carries `released`; for a call the harness made,
+    /// under the path it read.
+    fn gives(&mut self, released: Released) {
+        let released = match self.reading.take() {
+            Some(path) => self.attached(path, released),
+            None => released,
+        };
+        self.released.push(released);
+    }
+
     /// A result goes to the model: what was said before it is kept apart.
     fn said(&mut self) {
         if !self.tail.is_empty() {

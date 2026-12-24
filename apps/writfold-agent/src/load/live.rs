@@ -1,5 +1,5 @@
 //! The standard load in real time, in a real terminal, with the prompt
-//! editor live (`writfold-agent --load-live SECONDS`). A PTY or tmux
+//! editor live (`writfold --load-live SECONDS`). A PTY or tmux
 //! script types into it and reads the screen, so key to painted cell and
 //! launch to first prompt are measured outside this process, through the
 //! terminal (`tests/inline.py`).
@@ -256,6 +256,7 @@ fn drive(
                 | Step::Login
                 | Step::Auth(_)
                 | Step::Report(_)
+                | Step::Offer(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {

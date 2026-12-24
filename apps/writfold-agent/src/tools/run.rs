@@ -16,21 +16,22 @@ mod barred;
 mod blame;
 mod bytes;
 pub mod folders;
+mod group;
 mod inventory;
 mod keep;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
+mod supervise;
+mod unknown;
 
 use super::retain::Retained;
 use super::{failed, landed};
 use crate::seen::Seen;
 use std::path::PathBuf;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
+use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
@@ -38,16 +39,16 @@ use writfold_core::native::run::{
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 
 pub struct Run {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
     pub kb: PathBuf,
-    /// What the session's agents hold. Which grants a session starts with
-    /// is the host's; subagents' grants are #478.
-    pub held: Grants,
+    /// What the engine gave each call that is about to run: its agent's own
+    /// grants (#1202). A call that was given none does not run.
+    pub given: std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>,
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
@@ -76,7 +77,12 @@ impl Run {
         } else {
             Fact::Unmet
         };
-        if needs_why(want, self.held) && want.why.is_none() {
+        let rights = self.given.lock().ok();
+        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        else {
+            return Err("error: not run: no rights were given for this call".into());
+        };
+        if needs_why(want, held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let reach = Reach {
@@ -85,15 +91,27 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        // Today's one answer stands for every rung the call asked for.
-        let yes = self.approved(call);
+        // Cleared says a standing or an approval let the call's reach pass.
+        // Write is the agent's own, or the operator's yes to this very call.
+        // The network also needs the clearance, and leaving the sandbox is
+        // both at once.
+        let cleared = self.approved(call);
         let approved = Approved {
-            write: yes,
-            network: yes,
-            folders: yes,
-            outside: yes,
+            write: answered,
+            network: answered || (cleared && held.network),
+            // A folder to write beyond the tree is a write too.
+            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
+            outside: answered || (cleared && held.write && held.network),
         };
-        match admit(Worker::Writer, self.held, contained, reach, approved) {
+        // Every agent that may use the shell may run a command; what it may
+        // change is its grants' word.
+        // The network is never the grant alone: a standing or the operator
+        // cleared it as well.
+        let held = Grants {
+            network: false,
+            ..held
+        };
+        match admit(Worker::Writer, held, contained, reach, approved) {
             Admission::Run {
                 write,
                 network,
@@ -117,138 +135,8 @@ fn needs_why(asked: &args::Asked, held: Grants) -> bool {
     use writfold_core::native::grants::{Effect, allows};
     asked.outside
         || asked.names_folders()
-        || (asked.network && !allows(held, Effect::Network))
+        || asked.network
         || (asked.write && !allows(held, Effect::Write))
-}
-
-/// How one contained process ended.
-enum Ended {
-    Exited(Option<i32>),
-    TimedOut,
-    /// The operator stopped it (#529).
-    Cancelled,
-    NotStarted(String),
-}
-
-/// How often rows reach the view while a command runs.
-const ROWS_EVERY: Duration = Duration::from_millis(100);
-
-/// Run the sandboxed command; stop it and its descendants at `timeout` or
-/// when the operator stops it. Output reaches `progress` as it is produced,
-/// coalesced: a view of the work, never the evidence. Output past what is
-/// shown is retained as `kept_as`'s result.
-fn supervise(
-    mut cmd: std::process::Command,
-    (timeout, stop): (Duration, &Arc<AtomicBool>),
-    kept_as: Option<(&Retained, CallId)>,
-    progress: &mut dyn FnMut(&str),
-) -> (Ended, String) {
-    let mut child = match cmd.spawn() {
-        Ok(child) => child,
-        Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),
-    };
-    let (rows, seen) = std::sync::mpsc::sync_channel(64);
-    let out = child.stdout.take().map(|s| keep::drain(s, rows.clone()));
-    let err = child.stderr.take().map(|s| keep::drain(s, rows));
-    let (start, mut shown_at, mut batch) = (Instant::now(), Instant::now(), Vec::new());
-    // Whole rows: what follows the last line end waits for the rest of its
-    // row, or for the end.
-    let flush = |batch: &mut Vec<u8>, last: bool, progress: &mut dyn FnMut(&str)| {
-        let rows = if last {
-            batch.len()
-        } else {
-            (batch.iter().rposition(|byte| *byte == b'\n')).map_or(0, |at| at.saturating_add(1))
-        };
-        if rows > 0 {
-            let rows: Vec<u8> = batch.drain(..rows).collect();
-            progress(&String::from_utf8_lossy(&rows));
-        }
-    };
-    let ended = loop {
-        while let Ok(rows) = seen.try_recv() {
-            batch.extend_from_slice(&rows);
-        }
-        if shown_at.elapsed() >= ROWS_EVERY {
-            flush(&mut batch, false, progress);
-            shown_at = Instant::now();
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => break Ended::Exited(status.code()),
-            Ok(None) if start.elapsed() >= timeout || stop.load(Ordering::SeqCst) => {
-                // The sandbox's process namespace ends with it: every
-                // descendant is stopped too.
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "the timeout is reported; a child that already ended cannot be killed"
-                )]
-                let _ = child.kill();
-                stops::group(child.id());
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "reaping only; the timeout is reported"
-                )]
-                let _ = child.wait();
-                break if stop.load(Ordering::SeqCst) {
-                    Ended::Cancelled
-                } else {
-                    Ended::TimedOut
-                };
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(why) => break Ended::NotStarted(why.to_string()),
-        }
-    };
-    let streams: Vec<(&str, keep::Drained)> = [("", out), ("stderr:\n", err)]
-        .into_iter()
-        .filter_map(|(name, handle)| Some((name, handle.map(std::thread::JoinHandle::join)?.ok()?)))
-        .collect();
-    while let Ok(rows) = seen.try_recv() {
-        batch.extend_from_slice(&rows);
-    }
-    flush(&mut batch, true, progress);
-    let text = shown(&streams, kept_as);
-    (ended, text)
-}
-
-/// The streams as the model sees them: the first and last of each, cut at
-/// line boundaries. If anything was cut, the whole of what was drained is
-/// kept as the call's result and the text says where; without a place to
-/// keep it, it only counts what is gone.
-fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>) -> String {
-    let (mut text, mut whole) = (String::new(), Vec::new());
-    let (mut hidden, mut lost) = (0_usize, 0_usize);
-    for (name, drained) in streams {
-        if drained.total == 0 {
-            continue;
-        }
-        let (part, left) = drained.shown();
-        text.push_str(name);
-        text.push_str(&part);
-        whole.extend_from_slice(name.as_bytes());
-        whole.extend_from_slice(&drained.first);
-        hidden = hidden.saturating_add(left);
-        lost = lost.saturating_add(drained.total.saturating_sub(drained.first.len()));
-    }
-    if hidden == 0 {
-        return text;
-    }
-    let call = kept_as.and_then(|(store, call)| store.keep(call, &whole).then_some(call));
-    match call {
-        Some(call) => {
-            text.push_str(&format!(
-                "\n[{hidden} bytes not shown; retained as result:{id}",
-                id = call.0
-            ));
-            if lost > 0 {
-                text.push_str(&format!(
-                    "; {lost} bytes past the retained limit were not kept"
-                ));
-            }
-            text.push_str(&format!("]\nnext: read result:{}\n", call.0));
-        }
-        None => text.push_str(&format!("\n[{hidden} bytes not kept]\n")),
-    }
-    text
 }
 
 /// The command to spawn: an approved open run as the operator in the work
@@ -277,6 +165,12 @@ impl Tool for Run {
 
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
+    }
+
+    fn rights(&self, call: &Call, rights: Rights) {
+        if let Ok(mut given) = self.given.lock() {
+            given.insert(call.id.0, rights);
+        }
     }
 
     fn approve(&self, call: &Call) {
@@ -348,14 +242,20 @@ impl Tool for Run {
             folders: &more.write,
         };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), cut, (call.id, &mut text));
+        let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
+            text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
+            if let Some(unloaded) = barred::unloaded(&text) {
+                let note = barred::library(call.id, unloaded, &self.roots);
+                text.push_str(&note);
+            }
         }
         self.roots_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
+            &self.known.told,
             &mut text,
         )
     }
@@ -368,7 +268,7 @@ impl Run {
         if let Some(why) = &roots.problem {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
         } else if roots.waiting.is_some() {
-            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
+            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
         }
     }
 }

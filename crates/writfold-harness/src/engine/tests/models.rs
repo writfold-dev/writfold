@@ -191,3 +191,55 @@ fn a_changed_list_is_read_with_the_next_request_and_an_unchanged_one_is_not() {
         notes(&engine)
     );
 }
+
+/// Among providers (#1119) a request names the model in full, and screens and
+/// the agent read the session's own bare.
+#[test]
+fn a_name_is_full_to_the_adapter_and_bare_on_screen() {
+    let providers = vec!["openai".to_owned(), "acme".to_owned()];
+    let told = Told {
+        session: choice("openai/big"),
+        operator: vec![
+            Listed {
+                id: "openai/small".into(),
+                ..Listed::default()
+            },
+            Listed {
+                id: "acme/large".into(),
+                ..Listed::default()
+            },
+        ],
+        providers,
+        ..told()
+    };
+    for (named, full, shown) in [
+        ("small", "openai/small", "small"),
+        ("openai/small", "openai/small", "small"),
+        ("acme/large", "acme/large", "acme/large"),
+    ] {
+        let mut engine = started();
+        engine.step(Event::Children(Box::new(told.clone())));
+        let args = format!(r#"{{"task":"look","model":"{named}"}}"#);
+        let (said, kids, used) = spawn(&mut engine, &args);
+        assert_eq!(used, [(kids[0], full.to_owned())]);
+        assert!(said.contains(&format!("model={shown} effort")), "{said}");
+    }
+    let mut engine = started();
+    engine.step(Event::Children(Box::new(told.clone())));
+    let out = engine.step(Event::Model(choice("other")));
+    assert!(
+        out.iter().any(|command| matches!(command,
+            Command::Use { choice, .. } if choice.id == "openai/other")),
+        "{out:?}"
+    );
+    assert!(
+        out.iter().any(|command| matches!(command,
+            Command::Show(View::Model(choice)) if choice.id == "other")),
+        "{out:?}"
+    );
+    let (said, kids, _) = spawn(&mut engine, r#"{"task":"look","model":"acmee/large"}"#);
+    assert!(
+        kids.is_empty() && said.contains("did you mean acme/large?"),
+        "{said}"
+    );
+}
