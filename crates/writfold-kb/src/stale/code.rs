@@ -9,7 +9,8 @@
 //! ([`rename`]). A partial clone's code citations are decided by blob id
 //! (`partial`): its blobs may need a fetch. A Git failure in one repository
 //! makes that repository's citations unverifiable (`git-error: …`), not the
-//! run fail.
+//! run fail. Measured over 90 such repositories: 273 processes for one
+//! `kb stale`, three of them the KB's own; 867 before (#1212).
 use super::ahead::{Ahead, peeled};
 use super::failed::per_repo_or;
 use super::side::{self, Turn};
