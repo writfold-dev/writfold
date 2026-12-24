@@ -338,6 +338,10 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     Ok((policy, set, driver, engine, file, first))
 }
 
+/// What the command line asks of a session: its project instructions read,
+/// and its mode.
+pub type StartWords = (bool, Option<writfold_core::native::approval::Mode>);
+
 /// A real session in this terminal: the provider's model behind the same
 /// engine, policy and tools, the key from the environment or the stored sign-in.
 pub fn interactive(
@@ -346,7 +350,7 @@ pub fn interactive(
     ((choice, ids), session, (instructions, mode)): (
         (ModelChoice, Vec<String>),
         Option<String>,
-        (bool, Option<writfold_core::native::approval::Mode>),
+        StartWords,
     ),
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
