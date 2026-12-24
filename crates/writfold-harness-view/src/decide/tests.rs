@@ -5,6 +5,7 @@ use draft::Row;
 use writfold_harness::{id::AgentId, question::Question};
 
 mod grant;
+mod lasting;
 mod properties;
 mod several;
 

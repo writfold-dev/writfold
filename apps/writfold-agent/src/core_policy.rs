@@ -79,6 +79,9 @@ pub struct CorePolicy {
     /// The profile each child was spawned with, by agent number (#725): a
     /// stop rule that names agent types judges a child's stop by it.
     children: BTreeMap<u32, String>,
+    /// The background tasks each agent has running, as last said before its
+    /// stop (#989).
+    tasks: BTreeMap<u32, Vec<u64>>,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
     /// What the session read and wrote, shared with `read` and `edit`;
@@ -141,6 +144,7 @@ impl CorePolicy {
             satisfied: BTreeSet::new(),
             invocations: BTreeMap::new(),
             children: BTreeMap::new(),
+            tasks: BTreeMap::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
         })
@@ -253,6 +257,7 @@ impl CorePolicy {
     /// refuses; the engine's `STOP_LIMIT` ends the turn `Unsettled`.
     fn stop(&mut self, agent: u32, said: Option<&str>) -> Verdict {
         let mut input = stop_input(&self.session, &self.cwd, said);
+        stop_input::running(&mut input, self.tasks.get(&agent));
         // A child's stop is judged as the actor it is (#725); the checkpoint
         // draft is the main conversation's.
         if agent == 0 {
@@ -294,19 +299,6 @@ impl CorePolicy {
                 "writfold kb lint",
             ),
         }
-    }
-
-    /// Core's checkpoint draft for `event`; a draft that cannot be written
-    /// refuses. A draft is never a checkpoint: `kb checkpoint` decides.
-    fn draft(&self, event: &str, input: &Map<String, Value>) -> Result<(), Verdict> {
-        writfold_kb::hook::draft(event, &self.ws, input, &self.cwd, self.now())
-            .map(|_| ())
-            .map_err(|why| {
-                Verdict::deny(
-                    &format!("the checkpoint draft was not written at {event}: {why}"),
-                    "put the KB under Git (git init) and free its Git directory",
-                )
-            })
     }
 
     /// The context is about to be cut: the ledger's cut and the draft.
@@ -383,6 +375,10 @@ fn event_input(
 }
 
 impl Policy for CorePolicy {
+    fn running(&mut self, agent: AgentId, tasks: &[u64]) {
+        self.tasks.insert(agent.0, tasks.to_vec());
+    }
+
     /// What the stop rules find unmet now, as the stop site would say it
     /// (its next step), read only: no block is spent, no draft written.
     fn owes(&mut self, agent: AgentId) -> Option<Option<String>> {
@@ -392,7 +388,8 @@ impl Policy for CorePolicy {
             let kind = self.children.get(&agent.0).map_or("", String::as_str);
             (id.as_str(), kind)
         });
-        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child);
+        let tasks = stop_input::facts(self.tasks.get(&agent.0));
+        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child, tasks);
         Some(unmet.map(|reason| {
             refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
         }))

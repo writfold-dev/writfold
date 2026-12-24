@@ -10,6 +10,29 @@
 use crate::scene::Scene;
 use writfold_harness::id::AgentId;
 
+/// A row under the status box: an agent, or a background task (#989).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Item {
+    Agent(AgentId),
+    Task(u64),
+}
+
+impl Item {
+    const ROOT: Item = Item::Agent(AgentId::MAIN);
+
+    /// The agent the row is of, when it is an agent's.
+    pub fn agent(self) -> Option<AgentId> {
+        match self {
+            Item::Agent(agent) => Some(agent),
+            Item::Task(_) => None,
+        }
+    }
+
+    fn child(self) -> bool {
+        self != Item::ROOT && self.agent().is_some()
+    }
+}
+
 /// Where the operator's keys go.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {
@@ -35,9 +58,9 @@ pub enum Key {
     Yes,
     /// Any other key while a stop waits: the agent is kept.
     Other,
-    /// A press on an agent's row: focus it, open it if it is the focused
-    /// one, or, on the root, go back to it.
-    Click(AgentId),
+    /// A press on a row: focus it, open it if it is the focused agent's,
+    /// or, on the root, go back to it.
+    Click(Item),
     /// The next agent, in an opened view.
     Tab,
     /// Ctrl+T: open a child's live transcript from anywhere, or move to
@@ -57,6 +80,8 @@ pub enum Key {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
     Stop(AgentId),
+    /// Stop this background task, as the operator.
+    StopTask(u64),
     /// Send the line just written to this agent, as the operator's.
     Mail(AgentId),
 }
@@ -72,10 +97,20 @@ pub fn after(mode: Mode, key: Key) -> Mode {
     }
 }
 
+/// The rows that can be moved through: the agents, then the background
+/// tasks, each agent with its depth.
+pub fn roster(scene: &Scene) -> Vec<(Item, usize)> {
+    let agents = agents(scene)
+        .into_iter()
+        .map(|(agent, depth)| (Item::Agent(agent), depth));
+    let tasks = scene.tasks.iter().map(|task| (Item::Task(task.id), 0));
+    agents.chain(tasks).collect()
+}
+
 /// The agents the rows show, in tree order (each child under its parent,
 /// in spawn order), with their depth. Empty while no child is at work or
 /// waiting for its parent's turn to end: the status line says enough.
-pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
+pub fn agents(scene: &Scene) -> Vec<(AgentId, usize)> {
     let shown =
         |agent: AgentId| (scene.agents.iter()).any(|row| row.agent == agent && !row.retired);
     let children = scene
@@ -105,9 +140,9 @@ pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Picker {
     pub mode: Mode,
-    pub focus: Option<AgentId>,
-    /// The agent a stop waits on, fixed by identity when `x` was pressed.
-    pub confirm: Option<AgentId>,
+    pub focus: Option<Item>,
+    /// The row a stop waits on, fixed by identity when `x` was pressed.
+    pub confirm: Option<Item>,
     /// The agent a line of mail is for, fixed by identity at `m`.
     pub mailing: Option<AgentId>,
 }
@@ -126,14 +161,16 @@ impl Default for Picker {
 
 impl Picker {
     /// Take one key against the agents now shown.
-    pub fn key(&mut self, key: Key, roster: &[AgentId]) -> Option<Action> {
+    pub fn key(&mut self, key: Key, roster: &[Item]) -> Option<Action> {
         if roster.is_empty() {
             *self = Picker::default();
             return None;
         }
         let at = self
             .focus
-            .and_then(|focus| roster.iter().position(|agent| *agent == focus));
+            .and_then(|focus| roster.iter().position(|item| *item == focus));
+        // The root is the prompt's own agent: a list starts below it.
+        let below = || (roster.iter().find(|item| **item != Item::ROOT)).or(roster.first());
         let step = |by: isize| {
             let from = at.unwrap_or(0);
             let to = from
@@ -149,38 +186,44 @@ impl Picker {
         if let Some(target) = self.confirm.take() {
             // The answer to a stop: `y` stops the agent asked about, if it
             // is still shown; any other key keeps it. Nothing else moves.
-            return (key == Key::Yes && roster.contains(&target)).then_some(Action::Stop(target));
+            let shown = key == Key::Yes && roster.contains(&target);
+            return shown.then_some(match target {
+                Item::Agent(agent) => Action::Stop(agent),
+                Item::Task(id) => Action::StopTask(id),
+            });
         }
-        if let Key::Click(agent) = key {
-            self.click(agent, roster);
+        if let Key::Click(item) = key {
+            self.click(item, roster);
             return None;
         }
         match (self.mode, key) {
-            (Mode::Off, Key::Down) => {
-                // Start on the first child: the root is the prompt's agent.
-                self.focus = roster.get(1).or(roster.first()).copied();
-            }
+            (Mode::Off, Key::Down) => self.focus = below().copied(),
+            // Only an agent has a transcript to open.
             (Mode::Off, Key::Jump) => {
-                self.focus = roster.get(1).or(roster.first()).copied();
+                let child = roster.iter().find(|item| item.child())?;
+                self.focus = Some(*child);
             }
             (Mode::Open, Key::Jump) => {
                 // The next child; the root is only reached by Esc.
-                let next = at.map_or(1, |at| at.saturating_add(1));
-                let next = if next >= roster.len() { 1 } else { next };
-                self.focus = roster.get(next).or(roster.first()).copied();
+                let after = at.map_or(0, |at| at.saturating_add(1));
+                let next = (roster.iter().skip(after).chain(roster)).find(|item| item.child());
+                self.focus = next.or(roster.first()).copied();
             }
             (Mode::List, Key::Up) => self.focus = step(-1),
             (Mode::List, Key::Down) => self.focus = step(1),
             (Mode::Open, Key::Tab) => {
-                let next = at.map_or(0, |at| {
-                    at.saturating_add(1).checked_rem(roster.len()).unwrap_or(0)
-                });
-                self.focus = roster.get(next).copied();
+                let after = at.map_or(0, |at| at.saturating_add(1));
+                // The next of the same kind: an agent's or a task's.
+                let task = self.focus.is_some_and(|item| item.agent().is_none());
+                let next =
+                    (roster.iter().skip(after).chain(roster)).find(|i| i.agent().is_none() == task);
+                self.focus = next.copied();
             }
             (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
             (Mode::List | Mode::Open, Key::Mail) => {
                 // The root is not mailed: it is the prompt's own agent.
-                self.mailing = self.focus.filter(|focus| roster.first() != Some(focus));
+                let child = self.focus.filter(|focus| focus.child());
+                self.mailing = child.and_then(Item::agent);
             }
             _ => {}
         }
@@ -195,11 +238,12 @@ impl Picker {
         None
     }
 
-    fn mail_key(&mut self, key: Key, target: AgentId, roster: &[AgentId]) -> Option<Action> {
+    fn mail_key(&mut self, key: Key, target: AgentId, roster: &[Item]) -> Option<Action> {
         match key {
             Key::Send => {
                 self.mailing = None;
-                roster.contains(&target).then_some(Action::Mail(target))
+                let shown = roster.contains(&Item::Agent(target));
+                shown.then_some(Action::Mail(target))
             }
             Key::Cancel => {
                 self.mailing = None;
@@ -221,13 +265,13 @@ impl Picker {
 
     /// A press on a row: the root takes the operator back to it; another
     /// agent is focused, and opened by a press on the focused one.
-    fn click(&mut self, agent: AgentId, roster: &[AgentId]) {
-        if !roster.contains(&agent) {
+    fn click(&mut self, item: Item, roster: &[Item]) {
+        if !roster.contains(&item) {
             return;
         }
-        if roster.first() == Some(&agent) {
+        if item == Item::ROOT {
             *self = Picker::default();
-        } else if self.mode == Mode::List && self.focus == Some(agent) {
+        } else if self.mode == Mode::List && self.focus == Some(item) {
             self.mode = Mode::Open;
         } else {
             self.mode = if self.mode == Mode::Open {
@@ -235,13 +279,13 @@ impl Picker {
             } else {
                 Mode::List
             };
-            self.focus = Some(agent);
+            self.focus = Some(item);
         }
     }
 
     /// The roster changed: with nothing left to show, the picker closes.
     /// True when it closed.
-    pub fn settle(&mut self, roster: &[AgentId]) -> bool {
+    pub fn settle(&mut self, roster: &[Item]) -> bool {
         if self.mode != Mode::Off && roster.is_empty() {
             *self = Picker::default();
             return true;

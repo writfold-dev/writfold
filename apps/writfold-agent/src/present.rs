@@ -8,9 +8,8 @@ use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
-use writfold_harness::id::AgentId;
 use writfold_harness_view::markdown::Draw;
-use writfold_harness_view::picker::{Mode, Picker};
+use writfold_harness_view::picker::{self, Item, Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
@@ -82,9 +81,14 @@ pub struct Present {
     /// A first Ctrl+C waits for the second: the status line says so.
     armed: bool,
     /// Which agent each agent row of the last frame is, from the first.
-    hits: Vec<Option<AgentId>>,
+    hits: Vec<Option<Item>>,
     /// Rows the chrome takes below an opened agent's transcript.
     open_chrome: usize,
+    /// The tasks' processes, where an opened task's output is read; none in
+    /// a session that only plays one back.
+    pub tasks: Option<Arc<crate::tools::run::tasks::Host>>,
+    /// What the opened task had written when last looked at.
+    written: Option<usize>,
     /// Whether mouse reporting is on: only while agent rows show.
     mouse: bool,
     /// What the input thread is told about the picker.
@@ -179,6 +183,8 @@ impl Present {
             armed: false,
             hits: Vec::new(),
             open_chrome: 0,
+            tasks: None,
+            written: None,
             mouse: false,
             shared: Arc::default(),
             ask: boxed::Asking::default(),

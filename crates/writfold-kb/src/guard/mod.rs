@@ -88,6 +88,10 @@ use writfold_core::guard::{Decision, Fact, Mode, Repeat, nudge_with, stop_join};
 /// The draft field that records this session's Stop nudge.
 pub const NUDGED: &str = "nudged";
 
+/// The key of a stop's input under which a host that keeps background tasks
+/// lists the judged actor's running ones, each as `task.running:<id>` (#989).
+pub const TASKS: &str = "writfold_tasks_running";
+
 /// Why a rule did not pass: its ID, description and what is owed.
 pub(crate) fn reason(rule: &Rule, owed: &[Owed], tail: &str) -> String {
     refused(rule, owed, tail, None, None)
@@ -185,18 +189,20 @@ pub fn render(sited: site::Sited) -> HookOutput {
 
 /// What the stop rules find unmet now, read only (see [`stop::unmet`]).
 pub fn stop_owes(ws: &Workspace, cwd: &Path, now: i64) -> Option<String> {
-    stop_owes_by(ws, cwd, now, None)
+    stop_owes_by(ws, cwd, now, None, Vec::new())
 }
 
 /// [`stop_owes`] for the stop of a child (`id`, `type`), as `agents` names
-/// it (#725); `None`: the main agent.
+/// it (#725); `None`: the main agent. `running` names the actor's
+/// background tasks that run, as [`TASKS`] does (#989).
 pub fn stop_owes_by(
     ws: &Workspace,
     cwd: &Path,
     now: i64,
     child: Option<(&str, &str)>,
+    running: Vec<String>,
 ) -> Option<String> {
-    let who = match child {
+    let mut who = match child {
         None => require::Who::seat(ws),
         Some((id, kind)) => {
             let mut input = Map::new();
@@ -210,6 +216,7 @@ pub fn stop_owes_by(
             require::Who::of(&input)
         }
     };
+    who.running = running;
     let dirs = rules::dirs(&ws.root, cwd);
     if dirs.is_empty() {
         return None;

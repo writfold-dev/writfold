@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
-    event::{Count, ModelChoice, Spent, View},
+    event::{ModelChoice, Spent, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
     turn::Ended,
@@ -11,6 +11,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod tasks;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 mod mail;
@@ -161,6 +162,12 @@ pub struct Scene {
     pub by_model: BTreeMap<String, Spent>,
     /// The model of the main agent's last request that was counted (#1130).
     main_ran: Option<ModelChoice>,
+    /// The background tasks' rows, and whether an end waits that wakes
+    /// nothing (#989).
+    pub tasks: Vec<writfold_harness::event::TaskLine>,
+    pub unwoken: Option<u32>,
+    /// Ended tasks whose rows the operator's next prompt took away.
+    seen_tasks: BTreeSet<u64>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
@@ -366,14 +373,6 @@ impl Scene {
         &self.uncertain
     }
 
-    /// The count was carried into this sitting, or ended (#972).
-    fn counted(&mut self, count: Count) {
-        match count {
-            Count::Carried => self.uncertain.iter_mut().for_each(|one| one.earlier = true),
-            Count::Dismissed => self.uncertain.clear(),
-        }
-    }
-
     /// Whether the agent has a turn at work now.
     pub fn working(&self, agent: AgentId) -> bool {
         (self.agents.iter()).any(|row| row.agent == agent && row.active)
@@ -474,6 +473,8 @@ impl Scene {
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
+            View::Lost { call, head } => self.lost(*call, head),
+            View::Tasks { rows, unwoken } => self.task_rows(rows, *unwoken),
             View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }

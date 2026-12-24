@@ -36,6 +36,7 @@ pub(crate) fn for_run(
         closed: None,
         saw: None,
         actor_type: None,
+        running: Vec::new(),
         published: None,
         declared: None,
         prepared: None,

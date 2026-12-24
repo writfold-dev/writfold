@@ -149,12 +149,17 @@ impl Engine {
             }
             return true;
         }
-        let owed = verdict.injected.iter().map(|row| row.text.len()).sum();
+        // The tasks that run are put back with the rows, as a skill is.
+        let running = self.running_row(AgentId::MAIN);
+        let owed = (verdict.injected.iter().chain(&running))
+            .map(|row| row.text.len())
+            .sum();
         let Some(active) = self.compacting.as_mut() else {
             return true;
         };
         active.asked = None;
         active.rows = verdict.injected.clone();
+        active.rows.extend(running);
         out.push(Command::Cut {
             agent: AgentId::MAIN,
             keep: active.keep,

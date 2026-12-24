@@ -63,7 +63,7 @@ d |  gpt-6.3-astra - Using ChatGPT plan - auto
 d +- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
 
 ## tasks | Background tasks | planned | The count and the rows: #950. Nothing runs in the background today; the engine part is #951.
-A command the agent left running is a row under the agent rows: its number, the command, when it started and how much it has written. A time of day does not move, so an idle session with a task running paints nothing.
+A command the agent left running is a row under the agent rows: its number, the command, how long it has run and how much it has written. The age is in whole minutes, so an idle session with a task running paints at most once a minute.
 p ● The dev server is up on port 4010 and the tests run on every save.
 
 =
@@ -72,9 +72,9 @@ p ❯ █
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:2 tasks}
 x {f:╰─} {ac:» idle}{dim: · ↓ tasks · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
-x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:since 14:02}{f: · }{dim:  214 lines}
-x     {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:since 14:31}{f: · }{dim:1,880 lines}
-x     {err:✗} {dim:task 3}      {dim:exit 101 · cargo bench --bench resolve}{>}{dim:14:36 to 14:39}{f: · }{dim:   96 lines}
+x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:running 34m}{f: · }{dim:  214 lines}
+x     {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:running  5m}{f: · }{dim:1,880 lines}
+x     {err:✗} {dim:task 3}      {dim:exit 101 · cargo bench --bench resolve}{>}{dim:     ran  3m}{f: · }{dim:   96 lines}
 
 ## tasksopen | A task with agents, focused | planned | One list for agents and tasks, one set of keys: #950.
 Tasks come after the agents. ↑ ↓ move through both, Enter opens a task's output as it opens an agent, and x then y stops it.
@@ -86,5 +86,5 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:╰─} {ac:» waiting on reviewer}{dim: · ↑↓ move · enter open · x stop · esc back}
 x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
 x     {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
-x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:  since 14:02}{f: · }{dim:   214 lines}
-x {focus}{ac:❯}   {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:  since 14:31}{f: · }{dim: 1,880 lines}
+x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:  running 34m}{f: · }{dim:   214 lines}
+x {focus}{ac:❯}   {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:  running  5m}{f: · }{dim: 1,880 lines}

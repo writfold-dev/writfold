@@ -4,6 +4,7 @@ use super::Held;
 use crate::engine::Engine;
 use crate::event::{Command, Released, View};
 use crate::id::AgentId;
+use crate::site::Injection;
 use crate::turn::{Ended, Input, Phase};
 use writfold_core::native::budget;
 use writfold_core::native::task::{self, How, Last, Quiet, Sitting, Stopper};
@@ -58,6 +59,36 @@ fn row(held: &Held) -> Option<String> {
 }
 
 impl Engine {
+    /// The numbers of the tasks of `agent` that run.
+    pub fn running_tasks(&self, agent: AgentId) -> Vec<u64> {
+        self.running_of(agent).map(|held| held.task.id).collect()
+    }
+
+    fn running_of(&self, agent: AgentId) -> impl Iterator<Item = &Held> {
+        let owner = u64::from(agent.0);
+        (self.tasks.held.iter())
+            .filter(move |held| held.task.owner == owner && task::takes(held.task))
+    }
+
+    /// What a context cut puts back of the tasks of `agent` that run: each
+    /// with its command; nothing when none does.
+    pub(crate) fn running_row(&self, agent: AgentId) -> Option<Injection> {
+        let rows: Vec<String> = (self.running_of(agent))
+            .map(|held| {
+                let id = held.task.id;
+                format!(
+                    "task {id} is running: {} · read: task {{\"id\": {id}, \"do\": \"read\"}}",
+                    held.command
+                )
+            })
+            .collect();
+        (!rows.is_empty()).then(|| Injection {
+            source: "tasks".to_owned(),
+            text: rows.join("\n"),
+            required: true,
+        })
+    }
+
     /// The rows of the ends `agent` has not been told, which now it is.
     pub(crate) fn told_tasks(&mut self, agent: AgentId) -> Vec<String> {
         let reader = u64::from(agent.0);
@@ -108,12 +139,14 @@ impl Engine {
     /// The operator spoke: the wakes are counted again.
     pub(crate) fn operator_spoke(&mut self) {
         self.tasks.wakes = task::counted(self.tasks.wakes, true);
+        self.tasks.waking = false;
+        self.tasks.barred = false;
     }
 
     /// Whether an ended task may start a turn now. The host adds what only
     /// it knows: that nothing of the operator's waits in its prompt box.
     pub fn wake_due(&self) -> bool {
-        let Some(last) = self.tasks.last else {
+        let Some(last) = self.tasks.last.filter(|_| !self.tasks.barred) else {
             return false;
         };
         let settings = self.standings.tasks;
@@ -135,6 +168,66 @@ impl Engine {
         (self.tasks.held.iter()).any(|held| task::wakes(held.task, quiet))
     }
 
+    /// How often the model was woken since the operator's last prompt, when
+    /// an end now waits that would wake it but for that: it has woken as
+    /// often as it may.
+    pub fn wakes_spent(&self) -> Option<u32> {
+        let settings = self.standings.tasks;
+        // As a quiet terminal with no wake yet would judge it.
+        let fresh = Quiet {
+            sitting: Sitting::Terminal,
+            idle: true,
+            last: Last::ByItself,
+            wakes: 0,
+            limit: 1,
+            on: settings.wake,
+        };
+        let spent = !self.no_operator && self.tasks.wakes >= settings.wakes;
+        let waits = (self.tasks.held.iter()).any(|held| task::wakes(held.task, fresh));
+        (spent && waits && self.tasks.wakes > 0).then_some(self.tasks.wakes)
+    }
+
+    /// The last row of a main turn that settled with tasks of its running.
+    pub(crate) fn still_running(&self, how: Ended, out: &mut Vec<Command>) {
+        let count = self.running_of(AgentId::MAIN).count();
+        if how != Ended::Settled || count == 0 {
+            return;
+        }
+        let s = if count == 1 { "" } else { "s" };
+        out.push(Command::Show(View::Notice {
+            agent: AgentId::MAIN,
+            text: format!("settled · {count} task{s} still running"),
+        }));
+    }
+
+    /// The prompt site answered `agent`'s opening turn. `true` when it
+    /// refused a woken one, which is then said nothing of: the note stays
+    /// for the operator's next prompt, and nothing wakes before it.
+    pub(crate) fn wake_refused(
+        &mut self,
+        agent: AgentId,
+        passed: bool,
+        out: &mut Vec<Command>,
+    ) -> bool {
+        if agent != AgentId::MAIN || !std::mem::take(&mut self.tasks.waking) {
+            return false;
+        }
+        if passed {
+            // No prompt row says it: without this the terminal thinks the
+            // turn is idle, and Esc and leaving would not stop it.
+            out.push(Command::Show(View::AgentStatus {
+                agent,
+                status: "thinking".to_owned(),
+            }));
+            out.push(Command::Show(View::Notice {
+                agent,
+                text: "woken: a background task ended".to_owned(),
+            }));
+        }
+        self.tasks.barred = !passed;
+        !passed
+    }
+
     /// Start a turn whose prompt is the note: nothing of the operator's is
     /// added to the conversation, and the request carries the note.
     pub(super) fn task_wake(&mut self, out: &mut Vec<Command>) {
@@ -142,10 +235,7 @@ impl Engine {
             return;
         }
         self.tasks.wakes = task::counted(self.tasks.wakes, false);
-        out.push(Command::Show(View::Notice {
-            agent: AgentId::MAIN,
-            text: "woken: a background task ended".to_owned(),
-        }));
+        self.tasks.waking = true;
         let fuel = self.limits.root_fuel;
         if let Some(state) = self.agents.get_mut(&AgentId::MAIN) {
             state.prompt = None;

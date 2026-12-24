@@ -39,6 +39,19 @@ pub struct Detail {
     pub offered: Vec<String>,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
+    /// Set when the command keeps running after the turn (#989).
+    pub lasting: Option<Lasting>,
+}
+
+/// What the box says of a command that keeps running.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Lasting {
+    /// The folders Git ignores that it may write; `None` when it may and
+    /// the host did not name them, empty when it writes nothing.
+    pub writable: Option<Vec<String>>,
+    pub network: bool,
+    /// How long it may run at most.
+    pub hours: u64,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
@@ -75,6 +88,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         once: Vec::new(),
         offered: Vec::new(),
         shown: Vec::new(),
+        lasting: None,
     }
 }
 

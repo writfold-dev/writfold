@@ -33,6 +33,7 @@ pub(crate) fn judge_needs(
         closed: None,
         saw: None,
         actor_type: None,
+        running: Vec::new(),
         published: None,
         declared: None,
         prepared: None,

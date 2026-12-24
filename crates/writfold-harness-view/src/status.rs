@@ -69,6 +69,8 @@ pub struct Fields {
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
+    /// The background tasks that run.
+    pub tasks: usize,
     /// What is left of the session's provider (#1115).
     pub left: Option<crate::usage::Standing>,
     /// What the turn still owes.
@@ -180,6 +182,10 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
         sep(&mut line);
         line.push(Tone::Dim, &plural(agents, "agent", "agents"));
     }
+    if fields.tasks > 0 && keep.agents {
+        sep(&mut line);
+        line.push(Tone::Dim, &plural(fields.tasks, "task", "tasks"));
+    }
     if let Some(owes) = &fields.owes {
         sep(&mut line);
         line.push(Tone::Warn, &format!("owes: {owes}"));
@@ -274,12 +280,12 @@ pub enum Pressed {
 }
 
 /// One hint: the keys it names and what it says.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Hint {
     pub pressed: &'static [Pressed],
     /// The keys as written, and what they do.
     pub keys: &'static str,
-    pub does: &'static str,
+    pub does: std::borrow::Cow<'static, str>,
 }
 
 impl Hint {
@@ -287,7 +293,7 @@ impl Hint {
     pub fn text(&self) -> String {
         match self.keys {
             // A fact beside the keys, with none of its own.
-            "" => self.does.to_owned(),
+            "" => self.does.clone().into_owned(),
             keys => format!("{keys} {}", self.does),
         }
     }
@@ -302,9 +308,21 @@ pub enum Held {
         rows: bool,
     },
     List,
+    /// The list's focus is on a background task; `running` while it can be
+    /// stopped.
+    Task {
+        running: bool,
+    },
     Open,
     /// A stop waits for `y`.
     Confirm,
+    /// A stop of this background task waits for `y`.
+    ConfirmTask(u64),
+    /// A background task's output is open; `running` while it can be
+    /// stopped.
+    Output {
+        running: bool,
+    },
     /// One line of mail is being written for an agent.
     Mail,
     /// The decision box has the keys (#551).
@@ -342,8 +360,10 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Editing
         | Held::Pager
         | Held::Usage => Mode::Off,
-        Held::List | Held::Confirm | Held::Mail => Mode::List,
-        Held::Open => Mode::Open,
+        Held::List | Held::Task { .. } | Held::Confirm | Held::ConfirmTask(_) | Held::Mail => {
+            Mode::List
+        }
+        Held::Open | Held::Output { .. } => Mode::Open,
     }
 }
 

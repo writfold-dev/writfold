@@ -54,7 +54,12 @@ pub type Make =
     Box<dyn FnOnce(crate::provider::Sink) -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
-type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>, Facts), String>;
+type Handles = (
+    Arc<Cancels>,
+    Arc<crate::tools::run::stops::Stops>,
+    Arc<crate::tools::run::tasks::Host>,
+);
+type Started = Result<(Handles, Facts), String>;
 
 /// A running session.
 pub struct Live {
@@ -65,6 +70,8 @@ pub struct Live {
     /// The running commands, stoppable from the terminal's thread while
     /// the engine's is blocked in one (#529).
     pub stops: Arc<crate::tools::run::stops::Stops>,
+    /// The tasks' processes, for the terminal to read an opened one's output.
+    pub tasks: Arc<crate::tools::run::tasks::Host>,
     /// What the session started with, for `/status`, `/skills`, `/agents`.
     pub facts: Facts,
     /// The start site has answered: the worker hears what is sent (#927).
@@ -87,7 +94,7 @@ impl Live {
         let flags = (up.clone(), occupied.clone());
         let worker =
             std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, flags)));
-        let (cancel, stops, facts) = started
+        let ((cancel, stops, tasks), facts) = started
             .recv()
             .map_err(|why| {
                 io::Error::other(format!("the session thread ended before it started: {why}"))
@@ -98,6 +105,7 @@ impl Live {
             views,
             cancel,
             stops,
+            tasks,
             facts,
             up,
             occupied,
@@ -201,13 +209,16 @@ fn work(
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
-    let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
+    let handles = (cancel.clone(), set.run.stops.clone(), set.tasks.clone());
+    let _ = ready.send(facts.map(|facts| (handles, facts)));
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
     // `later`: what the operator sent that waits for the turn to end.
     let (mut ended, mut closing, mut later) = (None, false, VecDeque::new());
+    let mut rows = tasks::Rows::default();
     loop {
+        rows.say(&engine, &set, &seen);
         while let Ok(msg) = from.try_recv() {
             hear(msg, &mut driver, &cancel, &mut later);
         }
@@ -245,11 +256,7 @@ fn work(
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Tick => {
-                let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-                driver.beat(ms, &engine);
-                hear::rest(&mut driver, &engine, occupied.load(Ordering::SeqCst));
-            }
+            Next::Tick => hear::tick(&mut driver, &engine, (began, &occupied)),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -414,6 +421,7 @@ mod report;
 mod reports;
 mod sessions;
 mod signin;
+mod tasks;
 mod tree;
 
 #[cfg(test)]

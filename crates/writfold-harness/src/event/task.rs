@@ -33,6 +33,14 @@ impl Default for Bounds {
 /// on disk before its process starts.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TaskFact {
+    /// Said before the verdict of a call that would leave its command
+    /// running: what the box about it names.
+    Foreseen {
+        call: CallId,
+        /// The ignored folders it would write, and its life in seconds.
+        writable: Vec<String>,
+        life_s: u64,
+    },
     /// The running call `call` asks to leave its command running.
     Start {
         call: CallId,
@@ -106,4 +114,20 @@ pub enum TaskOrder {
     Kill {
         id: u64,
     },
+}
+
+/// One background task as its row is drawn. A host-side view only, like
+/// the branch: nothing of it reaches a request or the journal.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TaskLine {
+    pub id: u64,
+    pub command: String,
+    /// How it ended, in words, and whether that is no failure; none while
+    /// it runs.
+    pub ended: Option<(bool, String)>,
+    /// How long it has run, by the clock that bounds it, and its lines.
+    pub age_s: u64,
+    pub lines: u64,
+    /// The last line it wrote: untrusted bytes, escaped where drawn.
+    pub last: String,
 }

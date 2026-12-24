@@ -2,15 +2,22 @@
 use super::{PAGER_MS, Present, Size};
 use crate::{edge::Page, inline::Inline, pager::Pager};
 use std::io::{self, Write};
-use writfold_harness::id::AgentId;
-use writfold_harness_view::{clock::Cause, line::Line, openview, rows as agent_rows, scene::Scene};
+use writfold_harness_view::{
+    clock::Cause,
+    layout::Room,
+    line::Line,
+    openview,
+    picker::{self, Item},
+    rows as agent_rows,
+    scene::Scene,
+};
 
 impl Present {
     /// A key or the wheel moved the pager.
     pub(super) fn paged(&mut self, key: Page, scene: &Scene, size: Size) {
         let room = self.room(size);
         let only = self.opened();
-        let total = self.pager_rows(scene, room, only).len();
+        let total = self.shown_rows(scene, room, only).len();
         if let Some(pager) = self.pager.as_mut() {
             // An opened agent has a breadcrumb above and the chrome below;
             // the output pager has one status row.
@@ -48,9 +55,9 @@ impl Present {
             self.stale = true;
             return Ok(None);
         }
-        let rows = self.pager_rows(scene, room, only);
+        let rows = self.shown_rows(scene, room, only);
         let shown = match only {
-            Some(agent) => self.open_screen(&mut pager, scene, agent, rows, size, screen),
+            Some(open) => self.open_screen(&mut pager, scene, open, rows, size, screen),
             None => {
                 let copying = self.hand.word();
                 let last = (self.shows(), rows, copying.as_ref());
@@ -74,25 +81,40 @@ impl Present {
         }
     }
 
-    /// An opened agent's screen: breadcrumb, transcript and the chrome.
+    /// The rows of the screen on top: an opened task's output, or what the
+    /// pager shows.
+    fn shown_rows(&self, scene: &Scene, room: Room, open: Option<Item>) -> Vec<Line> {
+        let Some(Item::Task(id)) = open else {
+            return self.pager_rows(scene, room, open.and_then(Item::agent));
+        };
+        let command = (scene.tasks.iter())
+            .find(|task| task.id == id)
+            .map_or("", |task| task.command.as_str());
+        let output = self.tasks.as_ref().and_then(|tasks| tasks.output(id));
+        openview::task_output(command, output.as_deref().unwrap_or(""), room)
+    }
+
+    /// An opened row's screen: breadcrumb, its rows and the chrome.
     pub(super) fn open_screen<W: Write>(
         &mut self,
         pager: &mut Pager,
         scene: &Scene,
-        agent: AgentId,
+        open: Item,
         rows: Vec<Line>,
         size: Size,
         screen: &Inline<W>,
     ) -> String {
         let room = self.room(size);
-        let focus = Some(agent);
-        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+        let (agents, hits) = agent_rows::agent_rows_with(scene, room, Some(open));
         self.hits = hits;
-        let name = (scene.agents.iter())
-            .find(|row| row.agent == agent)
-            .map_or("agent", |row| row.name.as_str());
+        let name = match open {
+            Item::Agent(agent) => (scene.agents.iter())
+                .find(|row| row.agent == agent)
+                .map_or_else(|| "agent".to_owned(), |row| row.name.clone()),
+            Item::Task(id) => format!("task {id}"),
+        };
         let to = self.addressee(scene);
-        let roster = Self::roster(scene).len();
+        let roster = picker::agents(scene).len();
         let rows_below = self
             .surface
             .chrome(
@@ -111,8 +133,11 @@ impl Present {
             .max(1);
         let (top, end, following) = pager.window(rows.len(), page);
         let from = top.saturating_add(1).min(end);
-        let words = openview::doing(name, (from, end, following), rows.len());
-        let crumb = openview::crumb(scene, agent, room);
+        let words = openview::doing(&name, (from, end, following), rows.len());
+        let crumb = match open {
+            Item::Agent(agent) => openview::crumb(scene, agent, room),
+            Item::Task(id) => openview::task_crumb(scene, id, room),
+        };
         let bar = self.status(scene, &words, roster, room);
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen((&crumb, rows, &below), (room, size.height), screen.theme())
@@ -135,6 +160,7 @@ mod tests {
         theme::cells,
     };
     use writfold_harness::event::View;
+    use writfold_harness::id::AgentId;
     use writfold_harness::turn::Ended;
     use writfold_harness_view::{
         picker::{Key, Mode},
@@ -166,7 +192,7 @@ mod tests {
         if child {
             let roster = Present::roster(&scene);
             present.picker.key(Key::Down, &roster);
-            present.picker.focus = Some(agent);
+            present.picker.focus = Some(Item::Agent(agent));
             present.picker.key(Key::Enter, &roster);
             present.crossed(Mode::List, &mut screen)?;
         } else {

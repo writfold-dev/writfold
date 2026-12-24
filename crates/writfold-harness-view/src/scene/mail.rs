@@ -109,6 +109,8 @@ impl Scene {
             | View::Tree(_)
             | View::Model(_)
             | View::Uncertain(_)
+            | View::Lost { .. }
+            | View::Tasks { .. }
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Asked { .. }

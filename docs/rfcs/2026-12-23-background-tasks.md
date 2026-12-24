@@ -97,7 +97,7 @@ not a call's.
 | The work tree | Read-only | A second writer would make every other command's `changes` unknown for as long as it ran |
 | Folders Git ignores | Writable when the call asked `write`: the top-level ignored folders that exist at the start, at most 16, each named in the result | Build output is what a watcher and a test write. The inventory does not walk ignored folders ([#955](https://github.com/writfold-dev/writfold/issues/955)), so these writes change no other command's attribution |
 | Named folders (`read`, `write` lists) | `read` as a `run`; a `write` folder outside the tree is refused | Same reason as the tree |
-| The network | When asked and answered, as for a `run`. Then it shares the machine's network, and a port it opens can be reached from this machine | A dev server is for looking at |
+| The network | When asked and answered, as for a `run`. Then it shares the machine's network: it reaches the internet and whatever listens on this machine, and a port it opens can be reached from this machine | A dev server is for looking at |
 | Without the network | No port of it can be reached from anywhere but itself | Each sandbox has a network of its own |
 
 A task that must write tracked files (a formatter that watches) is

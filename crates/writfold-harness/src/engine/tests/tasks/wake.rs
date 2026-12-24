@@ -2,8 +2,9 @@
 //! `native::task::wakes`, and what a woken turn carries.
 use super::told::{Waiting, waiting};
 use super::*;
-use crate::event::Setup;
+use crate::event::{Setup, View};
 use crate::standings::{Standings, Tasks};
+use writfold_core::guard::Decision;
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -219,4 +220,52 @@ fn a_childs_report_names_the_tasks_that_ended_with_it() {
     assert!(sent.contains("task 2 ended: its agent ended"), "{sent}");
     let told = |held: &crate::engine::tasks::Held| held.task.told;
     assert!(at.engine.tasks().iter().skip(1).all(told));
+}
+
+#[test]
+fn a_site_that_refuses_a_woken_turn_leaves_the_note_and_is_not_asked_again() {
+    let mut at = waiting();
+    finish(&mut at);
+    let mut out = at.fact(TaskFact::Wake);
+    for (agent, site, consult, call) in std::mem::take(&mut at.outside.consults) {
+        out.extend(at.send(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict {
+                decision: Decision::Deny,
+                ..Verdict::pass()
+            },
+        }));
+    }
+    let said = out.iter().any(|command| {
+        matches!(
+            command,
+            Command::Show(View::Refused { .. } | View::Notice { .. })
+        )
+    });
+    assert!(!said, "{out:?}");
+    assert!(requests(&out).is_empty(), "{out:?}");
+    assert!(!at.engine.tasks()[0].task.told);
+    assert!(!at.engine.wake_due(), "it would loop");
+    assert!(wake(&mut at).is_empty());
+    at.send(Event::Prompt {
+        agent: MAIN,
+        text: "again".into(),
+    });
+    let sent = requests(&at.pass()).join("\n");
+    assert!(sent.contains("task 1 ended: exit 0"), "{sent}");
+}
+
+#[test]
+fn a_woken_turn_is_shown_as_working_so_that_it_can_be_stopped() {
+    let mut at = waiting();
+    finish(&mut at);
+    let mut out = at.fact(TaskFact::Wake);
+    out.extend(at.pass());
+    let working = out.iter().any(|command| {
+        matches!(command, Command::Show(View::AgentStatus { agent, .. }) if *agent == MAIN)
+    });
+    assert!(working, "{out:?}");
 }

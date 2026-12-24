@@ -18,6 +18,9 @@ use std::time::{Duration, Instant};
 /// left behind holds the pipe open.
 pub const PATIENCE: Duration = Duration::from_secs(2);
 
+/// How much of the end of the output a row looks for its last line in.
+const SEEN: usize = 2048;
+
 /// Watches this process: its write end closes when this process is gone,
 /// and then the watcher kills the group it is in. The command replaces the
 /// shell, so the group and its leader are the command's.
@@ -37,6 +40,15 @@ pub struct Log {
 }
 
 impl Log {
+    /// The last line that holds anything, from the end of what was kept.
+    pub fn last_line(&self) -> String {
+        let tail = self.drained.last.len().saturating_sub(SEEN);
+        let bytes: Vec<u8> = self.drained.last.iter().skip(tail).copied().collect();
+        let text = String::from_utf8_lossy(&bytes);
+        let line = text.lines().rev().find(|line| !line.trim().is_empty());
+        line.unwrap_or_default().to_owned()
+    }
+
     /// Nothing more is taken: the task was stopped or has ended.
     pub fn is_closed(&self) -> bool {
         self.closed

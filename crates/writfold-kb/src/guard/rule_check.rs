@@ -108,13 +108,16 @@ fn spawns_and_tools(c: &mut Check<'_>) -> (Option<Vec<String>>, Option<Vec<Strin
     (spawns, tools)
 }
 
-/// `run.closed-when-done` is about the end of a turn: a call is not the end
-/// of anything (#399).
+/// `run.closed-when-done` and `tasks.ended` are about the end of a turn: a
+/// call is not the end of anything (#399, #989).
 fn closed_on_call(c: &mut Check<'_>, stop: bool, require: Option<&[Require]>) {
-    if !stop && require.is_some_and(|r| r.contains(&Require::ClosedWhenDone)) {
-        let why =
-            "run.closed-when-done is read at the end of a turn: a pre-tool-use rule cannot take it"
-                .to_owned();
+    let at_end = [Require::ClosedWhenDone, Require::TasksEnded];
+    let found = (require.into_iter().flatten()).find(|r| at_end.contains(r));
+    if let Some(found) = found.filter(|_| !stop) {
+        let why = format!(
+            "{} is read at the end of a turn: a pre-tool-use rule cannot take it",
+            found.name()
+        );
         c.error("value.unmeetable", None, why)
             .help("put the rule on `event = \"stop\"`".into());
     }

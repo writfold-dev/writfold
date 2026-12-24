@@ -115,6 +115,8 @@ struct Facts {
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
     actor_type: Option<String>,
+    /// The judged actor's tasks that run (`tasks.ended`, #989).
+    running: Vec<String>,
     /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
     prepared: Option<prepared::Found>,
@@ -311,6 +313,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         closed: None,
         saw: None,
         actor_type: who.actor_type.clone(),
+        running: who.running.clone(),
         published: None,
         declared: None,
         prepared: None,

@@ -1,5 +1,5 @@
 //! What background tasks add to the tools (#989): `background` on `run`,
-//! and the `task` tool. Offered only once the box says that a call lasts.
+//! and the `task` tool, when tasks are switched on.
 use super::function;
 use serde_json::{Value, json};
 

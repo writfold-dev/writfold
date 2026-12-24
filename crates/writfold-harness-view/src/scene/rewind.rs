@@ -10,6 +10,7 @@ impl Scene {
         self.owed.retain(|(who, _)| *who != agent);
         if agent == AgentId::MAIN {
             self.prompts.push(text.to_owned());
+            self.tasks_seen();
         }
         let mut prompt = super::block(agent, BlockKind::Prompt, text.to_owned(), false);
         prompt.places = places.to_vec();

@@ -172,6 +172,7 @@ impl Engine {
                     detail.shown = self.already_shown(&held);
                 }
                 detail.owed = owed;
+                detail.lasting = self.lasting_box(&held);
                 detail
             }),
         }));
@@ -260,7 +261,7 @@ impl Engine {
     /// The session resumed: nothing that waited for the operator is shown
     /// again and no approval by words is in force; folders are kept.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
-        self.resume_tasks();
+        self.resume_tasks(out);
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {
                 request: open.request,
@@ -391,6 +392,8 @@ impl Engine {
         if all.len() < MIN_WORDS {
             return;
         }
+        // Left running, the yes is for this command line and no other.
+        let words = if lasting(call) { all.len() } else { words };
         let take = words.clamp(MIN_WORDS, all.len());
         let prefix: Vec<String> = all.into_iter().take(take).collect();
         self.next_approval = self.next_approval.saturating_add(1);

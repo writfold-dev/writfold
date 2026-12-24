@@ -357,6 +357,8 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
                 pace.release();
                 done = false;
             }
+            // The demo leaves nothing running.
+            Step::StopTask(_) => {}
             Step::Stop(agent) => {
                 // Through the driver's queue, like every event: what the
                 // stop causes is carried out and shown.

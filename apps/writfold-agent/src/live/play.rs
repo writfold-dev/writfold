@@ -22,7 +22,7 @@ use std::io::{self, Stdout, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness::{
-    event::{Event, Mode, ModelChoice},
+    event::{Event, Mode, ModelChoice, TaskFact},
     id::AgentId,
 };
 use writfold_harness_view::{
@@ -152,6 +152,7 @@ impl Table<'_> {
             present.models.used = model;
             present.cut_at = self.limit;
             present.declared = live.facts.declared.clone();
+            present.tasks = Some(live.tasks.clone());
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -253,6 +254,7 @@ impl Table<'_> {
             let (width, height) = self.term.size();
             let size = Size { width, height };
             let status = scene.doing(AgentId::MAIN);
+            present.follow_output();
             present.paint(now_ms, self.screen, &scene, size, &status)?;
             live.occupied.store(present.occupied(), Ordering::SeqCst);
             let wait = if busy { BUSY } else { QUIET };
@@ -366,6 +368,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
             None => return,
         },
         Step::Stop(agent) => return stop(live, scene, agent),
+        Step::StopTask(id) => Event::Task(Box::new(TaskFact::Stop { id })),
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         // The loop's own.
         Step::Continue

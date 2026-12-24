@@ -3,6 +3,7 @@ use super::{
     Key, MAIN, Site, Step, TESTER, concat, parts, prompt, refused, start, tester, text, v,
 };
 use writfold_harness::{bus::Sender, event::View, turn::Ended};
+use writfold_harness_view::picker::Item;
 
 fn delta(agent: writfold_harness::id::AgentId, text: &str) -> Step {
     v(View::Delta {
@@ -160,8 +161,8 @@ pub fn picker() -> Vec<(&'static str, Vec<Step>)> {
                 vec![prompt("go"), text(MAIN, "spawning")],
                 busy.clone(),
                 vec![text(TESTER, "running the timeout tests")],
-                key(Key::Click(TESTER)),
-                key(Key::Click(TESTER)),
+                key(Key::Click(Item::Agent(TESTER))),
+                key(Key::Click(Item::Agent(TESTER))),
             ]),
         ),
         (

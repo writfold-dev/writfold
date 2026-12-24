@@ -119,7 +119,8 @@ fn the_time_and_the_tokens_are_whole_on_every_row_and_in_one_column() {
             let (lines, hits) = agent_rows_with(&scene, room(width, one), None);
             let (mut times, mut tokens) = (Vec::new(), Vec::new());
             for (line, hit) in lines.iter().zip(&hits) {
-                let Some(row) = hit.and_then(|id| scene.agents.iter().find(|r| r.agent == id))
+                let Some(row) = (hit.and_then(Item::agent))
+                    .and_then(|id| scene.agents.iter().find(|r| r.agent == id))
                 else {
                     continue;
                 };
@@ -166,7 +167,8 @@ fn no_row_is_wider_than_the_terminal_and_mail_is_never_cut() {
                 for (line, hit) in lines.iter().zip(&hits) {
                     let wide: usize = line.text.chars().map(measure).sum();
                     assert!(wide <= width, "{seed} {width}: {:?}", line.text);
-                    let row = hit.and_then(|id| scene.agents.iter().find(|r| r.agent == id));
+                    let row = (hit.and_then(Item::agent))
+                        .and_then(|id| scene.agents.iter().find(|r| r.agent == id));
                     if let Some(row) = row.filter(|row| row.mail > 0) {
                         let flag = format!("✉ {}", row.mail);
                         assert!(line.text.contains(&flag), "{seed} {width}: {:?}", line.text);
@@ -353,7 +355,7 @@ fn no_column_gets_narrower_during_a_turn() {
                     }),
                     _ => {}
                 }
-                agent_rows(&scene, room(width, one), Some(agent));
+                agent_rows(&scene, room(width, one), Some(Item::Agent(agent)));
                 let held = scene.held.get();
                 if let Some(last) = last {
                     assert!(held.not_below(last), "{seed} at {width}: {last:?} {held:?}");

@@ -8,6 +8,7 @@ use crate::{
     line::{Line, Tone},
     scene::AskRow,
 };
+use writfold_harness::detail::Lasting;
 
 /// The most rows one fact takes.
 const MOST: usize = 3;
@@ -47,7 +48,14 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     } else {
         Tone::Plain
     };
-    put("reaches", tone, &detail.adds);
+    // A command that keeps running is said by what it keeps, not by rungs.
+    let kept = detail.lasting.as_ref().map(lasting);
+    for (name, tone, text) in kept.iter().flatten() {
+        put(name, *tone, text);
+    }
+    if kept.is_none() {
+        put("reaches", tone, &detail.adds);
+    }
     put("reads", Tone::Plain, &detail.read.join(", "));
     put("writes", Tone::Plain, &detail.write.join(", "));
     if let Some(why) = &detail.why {
@@ -57,7 +65,9 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
             &format!("\"{why}\" · the agent's words"),
         );
     }
-    put("without", Tone::Plain, &detail.without);
+    if detail.lasting.is_none() {
+        put("without", Tone::Plain, &detail.without);
+    }
     for row in &detail.once {
         put("once", Tone::Dim, row);
     }
@@ -69,6 +79,40 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         );
     }
     out
+}
+
+/// What a command that keeps running lasts, writes and reaches (#989).
+pub(super) fn lasting(kept: &Lasting) -> [(&'static str, Tone, String); 3] {
+    let lasts = format!(
+        "after this turn ends, for {} hours at most; it ends with this session",
+        kept.hours
+    );
+    let writes = match &kept.writable {
+        None => "only folders Git ignores; the rest of the work tree is read-only".to_owned(),
+        Some(folders) if folders.is_empty() => {
+            "nothing in the work tree: it is read-only".to_owned()
+        }
+        Some(folders) => format!(
+            "only {}/ (ignored by Git); the rest of the work tree is read-only",
+            folders.join("/, ")
+        ),
+    };
+    let (tone, network) = if kept.network {
+        (
+            Tone::Warn,
+            "yes: the internet and whatever listens on this machine; a port it opens can be reached from this machine",
+        )
+    } else {
+        (
+            Tone::Plain,
+            "no: nothing outside its sandbox can reach a port it opens",
+        )
+    };
+    [
+        ("lasts", Tone::Warn, lasts),
+        ("writes", Tone::Plain, writes),
+        ("network", tone, network.to_owned()),
+    ]
 }
 
 /// `text` as rows of at most `width` cells, broken between words; a word

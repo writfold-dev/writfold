@@ -131,7 +131,8 @@ impl Engine {
         }
         self.inject(agent, &verdict, out);
         self.opened_with(agent, passed && asked.is_some(), out);
-        if !passed {
+        let quietly = opening && self.wake_refused(agent, passed, out);
+        if !passed && !quietly {
             self.explain(agent, site, refused, verdict, out);
         }
         self.advance(agent, input, out);
@@ -269,6 +270,7 @@ impl Engine {
         out.push(Command::Show(View::TurnEnded { agent, how }));
         if agent == AgentId::MAIN {
             self.turn_over(how);
+            self.still_running(how, out);
         }
         self.drop_brought(agent);
         self.keep_owed(agent, how);

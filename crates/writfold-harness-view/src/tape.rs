@@ -13,7 +13,7 @@ use crate::{
     line::{Fill, Line, Tone},
     live::Composer,
     openview,
-    picker::{self, Key, Mode, Picker},
+    picker::{self, Item, Key, Mode, Picker},
     rows,
     scene::Scene,
     status::{self, Fields, Held},
@@ -156,9 +156,9 @@ impl Session {
         Some(boxed.paint(&self.scene.asks, &name, room).lines)
     }
 
-    fn roster(&self) -> Vec<AgentId> {
+    fn roster(&self) -> Vec<Item> {
         (picker::roster(&self.scene).into_iter())
-            .map(|(agent, _)| agent)
+            .map(|(item, _)| item)
             .collect()
     }
 
@@ -174,7 +174,7 @@ impl Session {
         live
     }
 
-    fn focus(&self) -> Option<AgentId> {
+    fn focus(&self) -> Option<Item> {
         self.picker.focus.filter(|_| self.picker.mode == Mode::List)
     }
 
@@ -183,7 +183,7 @@ impl Session {
     fn open_screen(&self, agent: AgentId, room: Room) -> Vec<Line> {
         let mut out = vec![openview::crumb(&self.scene, agent, room)];
         out.extend(transcript::transcript(&self.scene, room, Some(agent)));
-        let roster = self.roster().len();
+        let roster = picker::agents(&self.scene).len();
         let rows = transcript::transcript(&self.scene, room, Some(agent)).len();
         let fields = Fields {
             agents: Some(roster),
@@ -200,14 +200,16 @@ impl Session {
             &status::hints(Held::Open),
             room,
         ));
-        out.extend(rows::agent_rows(&self.scene, room, Some(agent)));
+        let focus = Some(Item::Agent(agent));
+        out.extend(rows::agent_rows(&self.scene, room, focus));
         out
     }
 
     /// Everything shown, with one frame painted now.
     pub fn shown(&mut self, room: Room) -> Shown {
         let live = self.frame(room);
-        let opened = (self.picker.focus.filter(|_| self.picker.mode == Mode::Open))
+        let focus = self.picker.focus.and_then(Item::agent);
+        let opened = (focus.filter(|_| self.picker.mode == Mode::Open))
             .map(|agent| self.open_screen(agent, room));
         let boxed = self.box_lines(room);
         let replies = (self.replies.iter())

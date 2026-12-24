@@ -3,7 +3,9 @@
 use super::Msg;
 use crate::cancels::Cancels;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
+use std::time::Instant;
 use writfold_harness::{
     drive::{Aside, Driver, Ports},
     engine::Engine,
@@ -21,7 +23,18 @@ fn during(event: &Event) -> bool {
             | Event::Prompt { .. }
             | Event::TakeBack
             | Event::OperatorMail { .. }
-    )
+    ) || matches!(event, Event::Task(fact) if matches!(**fact, TaskFact::Stop { .. }))
+}
+
+/// Nothing came: the time is told, and a session at rest may wake.
+pub(super) fn tick(
+    driver: &mut Driver,
+    engine: &Engine,
+    (began, occupied): (Instant, &AtomicBool),
+) {
+    let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+    driver.beat(ms, engine);
+    rest(driver, engine, occupied.load(Ordering::SeqCst));
 }
 
 /// A session at rest: a task that ended may start a turn, unless something

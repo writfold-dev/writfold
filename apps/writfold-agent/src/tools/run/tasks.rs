@@ -18,10 +18,9 @@ use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Sta
 
 mod said;
 
-/// Whether the model is offered background tasks. Off until the box that
-/// asks about one says that it lasts: nobody may start a lasting call from
-/// a box that does not say so (#989, step 4).
-pub(crate) const LASTING: bool = false;
+/// Whether the model is offered background tasks: a switch of its own, so
+/// that it can be turned off again.
+pub(crate) const LASTING: bool = true;
 
 /// A `wait` that names no time.
 const WAIT: u64 = 60;
@@ -185,18 +184,36 @@ impl Host {
         Some(fact)
     }
 
+    /// What the box about a lasting call names, before it is judged: the
+    /// ignored folders it would write and how long it may run.
+    pub fn foreseen(&self, call: &Call) -> Option<TaskFact> {
+        if !(self.on && call.tool == "run" && lasting(call)) {
+            return None;
+        }
+        let want = args::parse(&call.args).ok()?;
+        Some(TaskFact::Foreseen {
+            call: call.id,
+            writable: self.writable(call, want.write).ok()?,
+            life_s: self.state().bounds.life_s,
+        })
+    }
+
+    /// The ignored folders a task of `call`'s agent may write.
+    fn writable(&self, call: &Call, write: bool) -> Result<Vec<String>, String> {
+        if !write {
+            return Ok(Vec::new());
+        }
+        let tree = self.at.trees.root(call.agent, &self.at.tree)?;
+        let kb = self.at.trees.kb_for(call.agent, &self.at.tree, &self.at.kb);
+        Ok(ignored(&tree, &kb))
+    }
+
     fn start_fact(&self, call: &Call, rights: Rights) -> Result<TaskFact, String> {
         let want = args::parse(&call.args)?;
         if needs_why(&want, rights.held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        let tree = self.at.trees.root(call.agent, &self.at.tree)?;
-        let kb = self.at.trees.kb_for(call.agent, &self.at.tree, &self.at.kb);
-        let ignored = if want.write {
-            ignored(&tree, &kb)
-        } else {
-            Vec::new()
-        };
+        let ignored = self.writable(call, want.write)?;
         Ok(TaskFact::Start {
             call: call.id,
             contained: sandbox::available(),
@@ -316,6 +333,32 @@ impl Host {
             }
         }
         std::mem::take(&mut state.facts)
+    }
+
+    /// What a row says of task `id`'s process: how long it has run, the
+    /// lines it wrote and the last of them.
+    pub fn seen(&self, id: u64) -> Option<(u64, u64, String)> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let log = process.left.log();
+        Some((process.left.age().as_secs(), log.lines, log.last_line()))
+    }
+
+    /// How many bytes task `id` has written, for a screen that follows it.
+    pub fn written(&self, id: u64) -> Option<usize> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let total = process.left.log().drained.total;
+        Some(total)
+    }
+
+    /// What task `id` wrote, as the harness keeps it: its start and its end,
+    /// with what is between them counted.
+    pub fn output(&self, id: u64) -> Option<String> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let shown = process.left.log().drained.shown().0;
+        Some(shown)
     }
 
     /// Wait until task `id` ends or writes a line, `seconds` pass, or the

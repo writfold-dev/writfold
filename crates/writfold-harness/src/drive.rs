@@ -145,7 +145,7 @@ impl Driver {
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
         for command in std::mem::take(&mut self.held) {
-            self.carry_out(command, ports, &mut shown);
+            self.carry_out(command, engine, ports, &mut shown);
         }
         for fact in ports.tools.task_facts() {
             self.push(Event::Task(Box::new(fact)));
@@ -176,7 +176,7 @@ impl Driver {
         };
         self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {
-            self.carry_out(command, ports, &mut shown);
+            self.carry_out(command, engine, ports, &mut shown);
         }
         Some(shown)
     }
@@ -223,6 +223,11 @@ impl Driver {
             shown.push(View::Owes { agent, what });
         }
         let refused = site == crate::site::Site::PreTool && wayout::refuses(verdict.decision);
+        // Before the verdict: the box it may raise names what was foreseen.
+        let before = call.filter(|_| site == crate::site::Site::PreTool);
+        if let Some(fact) = before.and_then(|call| ports.tools.task_foreseen(call)) {
+            self.push(Event::Task(Box::new(fact)));
+        }
         self.push(Event::Verdict {
             agent,
             site,
@@ -240,7 +245,13 @@ impl Driver {
         }
     }
 
-    fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+    fn carry_out(
+        &mut self,
+        command: Command,
+        engine: &Engine,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
         match command {
             Command::Show(view) => {
                 if let View::AgentAdded { agent, name, .. } = &view {
@@ -263,6 +274,12 @@ impl Driver {
                 said,
                 ..
             } => {
+                // The facts of a turn's end name the tasks that run, and so
+                // does what a stop would owe after a call (#989).
+                use crate::site::Site;
+                if matches!(site, Site::Stop | Site::PostTool | Site::SubagentReturn) {
+                    ports.policy.running(agent, &engine.running_tasks(agent));
+                }
                 let said = said.as_deref();
                 let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
                 self.consulted(asked, consult, ports, shown);

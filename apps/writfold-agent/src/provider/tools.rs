@@ -170,6 +170,7 @@ fn task_args(value: &Value) -> Result<(String, String), String> {
     let id = value["id"]
         .as_u64()
         .ok_or("task: \"id\" is a task's number")?;
+    string(value, "do")?;
     let mut rest = value.clone();
     if let Some(rest) = rest.as_object_mut() {
         rest.remove("id");

@@ -15,7 +15,7 @@ use crate::{
     layout::{self, Room},
     line::{Fill, Line, Tone},
     live::tokens,
-    picker,
+    picker::{self, Item},
     scene::{AgentRow, Scene},
     working::lasted,
 };
@@ -222,18 +222,31 @@ pub(crate) fn waiting(place: usize) -> String {
 /// work or waiting for its parent's turn to end: the agents in tree order,
 /// the focused one marked. Past [`AGENT_ROWS`] rows a window follows the
 /// focus and a count line says what is folded.
-pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line> {
+pub fn agent_rows(scene: &Scene, room: Room, focus: Option<Item>) -> Vec<Line> {
     agent_rows_with(scene, room, focus).0
 }
 
-/// [`agent_rows`], and which agent each row is (none for the count line):
-/// what a press on a row means.
+/// [`agent_rows`], and what each row is of (none for a count line or a
+/// note): what a press on a row means. The background tasks follow the
+/// agents.
 pub fn agent_rows_with(
     scene: &Scene,
     room: Room,
+    focus: Option<Item>,
+) -> (Vec<Line>, Vec<Option<Item>>) {
+    let (mut out, mut hits) = agents_part(scene, room, focus.and_then(Item::agent));
+    let (lines, tasks) = tasks::rows(scene, room, focus);
+    out.extend(lines);
+    hits.extend(tasks);
+    (out, hits)
+}
+
+fn agents_part(
+    scene: &Scene,
+    room: Room,
     focus: Option<AgentId>,
-) -> (Vec<Line>, Vec<Option<AgentId>>) {
-    let roster = picker::roster(scene);
+) -> (Vec<Line>, Vec<Option<Item>>) {
+    let roster = picker::agents(scene);
     let window = if roster.len() > AGENT_ROWS.saturating_add(1) {
         AGENT_ROWS
     } else {
@@ -260,7 +273,7 @@ pub fn agent_rows_with(
                 true => at.saturating_sub(1)..at,
                 false => shown.start..at,
             };
-            hits.push(Some(*agent));
+            hits.push(Some(Item::Agent(*agent)));
         } else {
             folded.push(row);
         }
@@ -331,5 +344,6 @@ impl Folded {
 
 mod columns;
 pub(crate) mod model;
+pub(crate) mod tasks;
 #[cfg(test)]
 mod tests;

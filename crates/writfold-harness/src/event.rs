@@ -13,7 +13,7 @@ pub use count::Count;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use task::{Bounds, TaskFact, TaskOrder, Why};
+pub use task::{Bounds, TaskFact, TaskLine, TaskOrder, Why};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;
@@ -556,6 +556,20 @@ pub enum View {
         agent: AgentId,
         request: u64,
         reason: String,
+    },
+    /// The background tasks of this sitting, and whether an end waits that
+    /// will wake nothing because the wakes are spent (#989). A host-side
+    /// view only.
+    Tasks {
+        rows: Vec<TaskLine>,
+        /// The wakes used up, when an end waits for that reason.
+        unwoken: Option<u32>,
+    },
+    /// A task of an earlier sitting that could write or reach the network:
+    /// how it ended is not known (#989).
+    Lost {
+        call: CallId,
+        head: String,
     },
     /// The model the next request names.
     Model(ModelChoice),

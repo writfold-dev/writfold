@@ -38,10 +38,11 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
     }
     let mut wider = Vec::new();
     if reply.answer == Answer::Session {
-        wider.push(format!(
-            "and wider: commands that start with `{}` until the session ends",
-            draft.prefix(ask)
-        ));
+        let covers = match ask.detail.lasting {
+            Some(_) => "exactly this command, left running,".to_owned(),
+            None => format!("commands that start with `{}`", draft.prefix(ask)),
+        };
+        wider.push(format!("and wider: {covers} until the session ends"));
     }
     if reply.folders {
         let paths = ask.detail.offered.join(" ");

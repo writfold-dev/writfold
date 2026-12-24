@@ -366,7 +366,7 @@ pub fn help(version: &str) -> Vec<Line> {
     for (title, states) in KEYS {
         let mut rows: Vec<(String, String)> = Vec::new();
         for hint in states.iter().flat_map(|held| status::hints(*held)) {
-            let row = (hint.keys.to_owned(), hint.does.to_owned());
+            let row = (hint.keys.to_owned(), hint.does.into_owned());
             if !rows.contains(&row) {
                 rows.push(row);
             }

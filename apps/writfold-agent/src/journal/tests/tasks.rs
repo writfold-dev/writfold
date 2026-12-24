@@ -43,6 +43,11 @@ pub(super) fn events() -> Vec<Event> {
         },
         TaskFact::Stop { id: 1 },
         TaskFact::Clock { id: 2, ran_s: 9 },
+        TaskFact::Foreseen {
+            call: CallId(7),
+            writable: vec!["dist".into()],
+            life_s: 3600,
+        },
     ]
     .map(|fact| Event::Task(Box::new(fact)))
     .into()
