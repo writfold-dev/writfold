@@ -87,29 +87,49 @@ pub struct Decided {
     pub by: By,
 }
 
+/// The strongest so far: its strength, nothing being 0, and its word.
+#[derive(Clone, Copy)]
+struct Best {
+    strong: u8,
+    decided: Decided,
+}
+
+/// The best after one more statement: it takes over only when it covers the
+/// effect and is stronger.
+fn step(best: Best, said: &Said, effect: &Effect) -> Best {
+    if !covers(&said.scope, effect) {
+        return best;
+    }
+    let strong = strength(said);
+    if strong > best.strong {
+        Best {
+            strong,
+            decided: Decided {
+                word: word_of(said.word),
+                by: said.by,
+            },
+        }
+    } else {
+        best
+    }
+}
+
 /// What the strongest statement about the effect says, the first of equals;
 /// with none, a question by nobody.
 fn strongest(said: &[Said], effect: &Effect) -> Decided {
-    let mut best = 0;
-    let mut decided = Decided {
-        word: Decision::Ask,
-        by: By::Nobody,
+    let mut best = Best {
+        strong: 0,
+        decided: Decided {
+            word: Decision::Ask,
+            by: By::Nobody,
+        },
     };
     let mut index = 0;
     while index < said.len() {
-        if covers(&said[index].scope, effect) {
-            let strong = strength(&said[index]);
-            if strong > best {
-                best = strong;
-                decided = Decided {
-                    word: word_of(said[index].word),
-                    by: said[index].by,
-                };
-            }
-        }
+        best = step(best, &said[index], effect);
         index += 1;
     }
-    decided
+    best.decided
 }
 
 /// What becomes of a question where none may be put.

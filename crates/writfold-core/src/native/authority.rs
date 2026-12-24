@@ -103,13 +103,14 @@ pub fn far(act: Act, at: At) -> Far {
         (Act::Read, At::Reserved) => Far::Within,
         (Act::Write | Act::Run, At::Reserved) => Far::Reserved,
         (_, At::Guarded) => Far::Guarded,
-        (Act::Publish | Act::Push | Act::Reach | Act::Deliver | Act::Report, _) => Far::Beyond,
+        (Act::Publish | Act::Push | Act::Reach | Act::Deliver, _) => Far::Beyond,
         (_, At::Beyond) => Far::Beyond,
         (Act::Commit, At::Tree | At::Reserved) => Far::Commit,
         (Act::Write, At::Tree) => Far::Change,
         (
             Act::Read
             | Act::Run
+            | Act::Report
             | Act::Kb
             | Act::Gate
             | Act::Plan

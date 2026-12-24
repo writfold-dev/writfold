@@ -90,6 +90,9 @@ public import Extracted.WritfoldCore.Native.Approval.Types
 public import Extracted.WritfoldCore.Native.Asked
 public import Extracted.WritfoldCore.Native.Attempt
 public import Extracted.WritfoldCore.Native.Attempt.Types
+public import Extracted.WritfoldCore.Native.Authority
+public import Extracted.WritfoldCore.Native.Authority.Decide
+public import Extracted.WritfoldCore.Native.Authority.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
 public import Extracted.WritfoldCore.Native.Commit
@@ -100,7 +103,6 @@ public import Extracted.WritfoldCore.Native.Fleet.Types
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Instructions
-public import Extracted.WritfoldCore.Native.Instructions.Types
 public import Extracted.WritfoldCore.Native.Mail
 public import Extracted.WritfoldCore.Native.Mail.Types
 public import Extracted.WritfoldCore.Native.Mode

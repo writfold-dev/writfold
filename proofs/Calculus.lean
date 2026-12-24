@@ -55,6 +55,7 @@ import Calculus.Retry
 import Calculus.Approval
 import Calculus.Mode
 import Calculus.Asked
+import Calculus.Authority
 import Calculus.ToolRoot
 import Calculus.Stopped
 import Calculus.Cover
