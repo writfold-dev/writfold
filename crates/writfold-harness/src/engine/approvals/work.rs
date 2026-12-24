@@ -77,6 +77,15 @@ impl Engine {
         (paths, inside)
     }
 
+    /// The box's `instead` row (#1295) does not ask for a work folder that
+    /// is one already.
+    pub(in crate::engine) fn worked_already(&self, call: &Call, instead: &mut String) {
+        let written: Vec<&Shown> = call.shows.iter().filter(|shown| shown.write).collect();
+        if !written.is_empty() && self.in_work(&written) {
+            crate::rung::in_work_already(instead);
+        }
+    }
+
     /// Add `path`, unless it is in a work folder already.
     fn add_work(&mut self, path: &str) -> bool {
         let held = self.work.iter().any(|folder| folder.path == path);

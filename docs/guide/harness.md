@@ -207,6 +207,20 @@ so no change is blamed on it or counted as its own, a reserved place's
 included: the result lists them as `changed while it ran, by it or by another
 program: .git/refs/heads/main (it was not contained)`, the status is no error
 on that account and the receipt says `changes not attributed`.
+
+`outside` is for what no sandbox can give: a service, a container engine, a
+desktop, a program of another system. The `run` description says so, and
+says to name folders in `read` or `write`, or to use the `commit` or
+`worktree` tool, instead. The box of an `outside` call says how often it
+asks (`asked each time, unless you answer for this command` for one plain
+command, else `asked every time`), and has a row `instead` where something
+smaller would do: a work folder when the call names one folder to write, a
+read when it names one to read, a tool when the line begins with a Git verb
+the host does. A refused `outside` call that named folders is answered with a
+`next:` line that names the smaller rung. `/status` counts the permission
+requests of the sitting by what each asked for
+([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
+
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work

@@ -139,3 +139,36 @@ fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
         "an owed step adds no session approval"
     );
 }
+
+/// The operator's no to an `outside` call that named folders says which
+/// smaller rung to ask for (#1295).
+#[test]
+fn a_refused_outside_call_that_named_folders_names_the_smaller_rung() {
+    let mut engine = started();
+    let mut wanted = want("shell", Kind::Shell, "ls /opt/sdk");
+    wanted.args = r#"{"outside":true,"read":["/opt/sdk"],"why":"x"}"#.into();
+    let all = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![wanted],
+    });
+    for (agent, site, consult, call) in waits(&all) {
+        engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        });
+    }
+    let out = engine.step(answer(&engine, 1, Answer::Refuse));
+    let fixes: Vec<&str> = (out.iter())
+        .filter_map(|command| match command {
+            Command::Show(View::Refused { fix, .. }) => fix.as_deref(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        fixes,
+        [r#"ask again without "outside", with "read": ["/opt/sdk"]"#]
+    );
+}

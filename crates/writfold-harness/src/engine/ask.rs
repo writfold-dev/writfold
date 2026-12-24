@@ -168,6 +168,7 @@ impl Engine {
                     detail.offered = self.offered(&held);
                     (detail.work, detail.work_repos) = self.work_offer(&held);
                     detail.shown = self.already_shown(&held);
+                    self.worked_already(&held, &mut detail.instead);
                 }
                 detail.owed = owed;
                 detail
@@ -463,6 +464,9 @@ impl Engine {
             return;
         };
         let (id, site) = (held.call.id, gate(&held.call));
+        // A refused `outside` call that named folders has a smaller rung.
+        let smaller = crate::rung::next(&held.call.args);
+        let fix = smaller.as_deref().unwrap_or(fix);
         self.explain(
             agent,
             site,

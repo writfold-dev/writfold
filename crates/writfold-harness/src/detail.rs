@@ -26,6 +26,9 @@ pub struct Detail {
     pub adds: String,
     /// What the command would have had without it.
     pub without: String,
+    /// What would make an `outside` question unnecessary, where known
+    /// ([`crate::rung`]).
+    pub instead: String,
     /// The call's digest: what an approval names.
     pub digest: String,
     /// Set when the request is of kind `owed`: the site's reason and its
@@ -84,6 +87,10 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         change: change(call),
         adds: every(|rung| rung.adds),
         without: every(|rung| rung.without),
+        instead: match all.contains(&Reach::Outside) {
+            true => crate::rung::instead(call),
+            false => String::new(),
+        },
         digest,
         owed: None,
         asks: Vec::new(),
@@ -336,7 +343,7 @@ fn string(args: &str, key: &str) -> Option<String> {
     quoted(after(args, at.saturating_add(open.len()))).map(|(text, _)| text)
 }
 
-fn strings(args: &str, key: &str) -> Vec<String> {
+pub(crate) fn strings(args: &str, key: &str) -> Vec<String> {
     let open = format!("\"{key}\":[");
     let Some(at) = args.find(&open) else {
         return Vec::new();
