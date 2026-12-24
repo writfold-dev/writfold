@@ -45,12 +45,22 @@ F|│  ❯ 2  No      do not run it
  :f
  |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (3 rows)
+== pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ |tester │ ● Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester │   git commit -m "notes: what the loader does when the file is not there")
+ |tester │   first line
+ :fffffffffff
+ |tester │   a written \n stays
+ :fffffffffff
+ |tester │   
+ :fffffffffff
+ |tester │   END
+ :fffffffffff
+ |tester │   git add notes.md && git commit -m "notes: what the loader does when the file is not there
+ :fffffffffff
+ |tester │ ┆ ")
  :fffffffffff
 ######## 60
 == scrollback (2 rows)
@@ -101,16 +111,22 @@ F|│  ❯ 2  No      do not run it
  :f
  |╰─ ↑↓ move · enter sends No · n no · o other · esc no
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (5 rows)
+== pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na
+ |tester │ ● Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester │   written \n stays\n\nEND\ngit add notes.md && git
+ |tester │   first line
  :fffffffffff
- |tester │   commit -m "notes: what the loader does when the
+ |tester │   a written \n stays
  :fffffffffff
- |tester │   file is not there")
+ |tester │   
+ :fffffffffff
+ |tester │   END
+ :fffffffffff
+ |tester │   git add notes.md && git commit -m "notes: what th
+ :fffffffffff
+ |tester │ ┆ e loader does when the file is not there")
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)
@@ -159,10 +175,20 @@ F||  > 2  No      do not run it
  :f
  |+- up/down move - enter sends No - y yes - n no - o other - esc no
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (3 rows)
+== pager (8 rows)
 B|> push it
  :ddSSSSSSS
- |tester | * Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ |tester | * Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester |   git commit -m "notes: what the loader does when the file is not there")
+ |tester |   first line
+ :fffffffffff
+ |tester |   a written \n stays
+ :fffffffffff
+ |tester |   
+ :fffffffffff
+ |tester |   END
+ :fffffffffff
+ |tester |   git add notes.md && git commit -m "notes: what the loader does when the file is not there
+ :fffffffffff
+ |tester | : ")
  :fffffffffff

@@ -52,7 +52,7 @@ B|❯ go
  |◆ Mail(operator → tester) · queued: delivered with tester's
  :hhSSSS                   dddddddddddddddddddddddddddddddddd
  |  next request
- :ff
+ :ffdddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
  |│  auto · asks beyond the work tree · 2 agents
@@ -71,7 +71,7 @@ B|❯ go
  |tester │ ◆ Mail(operator → tester) · queued: delivered with
  :fffffffffhhSSSS                   ddddddddddddddddddddddddd
  |tester │   tester's next request
- :fffffffffff
+ :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
 ######## ascii

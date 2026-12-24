@@ -56,7 +56,7 @@ B|❯ go
  |◆ Mail(operator → tester) · queued: delivered with tester's
  :hhSSSS                   dddddddddddddddddddddddddddddddddd
  |  next request
- :ff
+ :ffdddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
@@ -77,13 +77,13 @@ B|❯ go
  |tester │ ◆ Mail(operator → tester) · queued: delivered with
  :fffffffffhhSSSS                   ddddddddddddddddddddddddd
  |tester │   tester's next request
- :fffffffffff
+ :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
  |tester │ ◆ Mail(operator → tester) · delivered with this
  :fffffffffhhSSSS                   dddddddddddddddddddddd
  |tester │   request
- :fffffffffff
+ :fffffffffffddddddd
 ######## ascii
 == scrollback (2 rows)
 B|> go

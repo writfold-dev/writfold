@@ -286,6 +286,7 @@ fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();
     for (tone, part) in line.runs() {
+        let part = &*crate::tab::shown(part);
         for letter in part.chars() {
             let plain = if ascii {
                 glyph::plain_str(letter)
