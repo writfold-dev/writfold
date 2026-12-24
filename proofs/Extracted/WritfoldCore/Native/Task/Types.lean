@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::task::Stopper]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 38:0-41:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 43:0-46:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Stopper where
@@ -29,7 +29,7 @@ inductive native.task.Stopper where
 | Operator : native.task.Stopper
 
 /-- [writfold_core::native::task::Event]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 79:0-100:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 86:0-112:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Event where
@@ -37,10 +37,11 @@ inductive native.task.Event where
 | Stop : Std.U64 → native.task.Stopper → native.task.Event
 | OwnerEnded : Std.U64 → native.task.Event
 | SessionEnded : native.task.Event
+| NotStarted : Std.U64 → native.task.Event
 | Clock : Std.U64 → Std.U64 → Std.U64 → native.task.Event
 
 /-- [writfold_core::native::task::Sitting]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 381:0-388:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 400:0-407:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Sitting where
@@ -49,7 +50,7 @@ inductive native.task.Sitting where
 | Headless : native.task.Sitting
 
 /-- [writfold_core::native::task::Last]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 392:0-396:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 411:0-415:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Last where

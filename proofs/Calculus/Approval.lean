@@ -351,7 +351,7 @@ theorem cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Na
       | false => simp [covers, isPrefix, isPrefix_take]
       | true =>
         have hx : xs.length ≤ n := by simpa using hw rfl
-        simp [covers, isPrefix, isPrefix_take, Nat.min_eq_right hx]
+        simp [covers, isPrefix, isPrefix_take, hx, Nat.min_eq_right hx]
 
 /-- A prefix as long as the whole is the whole. -/
 theorem isPrefix_same_length (a b : List Nat) (h : isPrefix a b = true)
@@ -372,7 +372,7 @@ theorem isPrefix_same_length (a b : List Nat) (h : isPrefix a b = true)
 /-- A yes to a command left running is met only by the same words. -/
 theorem lasting_cover_same_words (g c : Reach) (gl : Bool) (words a : List Nat)
     (h : covers g gl words c true (some a) = true) : words = a := by
-  simp [covers] at h
+  simp only [covers, Bool.and_eq_true, decide_eq_true_eq, Bool.not_true, Bool.false_or] at h
   exact isPrefix_same_length words a h.2 h.1.2
 
 /-! ## What a session approval reaches -/
