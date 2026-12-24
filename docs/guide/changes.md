@@ -8,6 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.1
+
+### What to do
+
+- **Run `writfold kb index verify` once in each KB that several agents or processes use at the same time.** It compares the index with a rebuild and puts the rebuild in place when they differ; it exits 0 when they are equal. An index that had the fault below is repaired by that one command, and one that did not is left as it is.
+
+### Changes
+
+- **fix: an index could keep rows of an earlier state of a file under a newer pin, and answer from them as `index=fresh`** ([#1332](https://github.com/writfold-dev/writfold/issues/1332)). A refresh reads only the files that differ between the state the index is at and the KB. It worked that set out before it took the write lock, for which it waits up to half a second. When another process refreshed the index during that wait, and a file that one had read was put back to its committed bytes meanwhile (`git checkout -- file`, `git stash`, an undo), the waiting refresh did not read the file and stored the new state over the other's rows for it. `find`, `why` and a guard rule then saw the file as it was before it was put back, until the file changed again or `index verify` ran. The set is now worked out again inside the transaction when the index is no longer at the state read before. It needed two processes refreshing within the same half second and a file put back in between; no load run showed it. The model is [`spec/KbRefresh.tla`](../../spec/KbRefresh.tla).
+
 ## v0.6.0-dev.91
 
 Install with one command, sign in on a screen of its own, and name files in the prompt with `@`. Commands that are stopped no longer hang a session, and a child runs commands only with its own rights. Everything of v0.6.0-dev.90.1 to 90.5 is in this version.
