@@ -253,6 +253,9 @@ mod tests {
         let _next = Whole::begin(LONG);
         assert!(!overdue());
         assert!(work_left().is_some_and(|left| left > Duration::from_secs(3000)));
+        // Its waits have all of that time, and no two seconds of their
+        // own.
+        assert_eq!(super::LEFT.get(), LONG);
     }
 
     fn count(conn: &Connection) -> rusqlite::Result<i64> {
