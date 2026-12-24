@@ -72,17 +72,7 @@ fn ranked_between(
         true => Some(conn.unchecked_transaction()?),
         false => None,
     };
-    let hits = conn
-        .prepare_cached(RANK)?
-        .query_map((expression, limit), |r| {
-            let hit = Hit {
-                id: r.get(1)?,
-                title: r.get(2)?,
-                path: r.get(3)?,
-            };
-            Ok((r.get::<_, i64>(0)?, hit))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let hits = best(conn, expression, &[], limit)?;
     between();
     // `highlight()` tokenizes a whole body again and copies its output once
     // for every match, so it is asked only for the rows returned. Beside the
@@ -98,6 +88,103 @@ fn ranked_between(
         found.push((hit, body.as_deref().and_then(marked)));
     }
     Ok(found)
+}
+
+/// Run `read` on one snapshot of the index: its statements see one
+/// generation even when a refresh commits between them. A caller already
+/// inside a transaction has its snapshot.
+pub(crate) fn snapshot<T>(conn: &Connection, read: impl FnOnce() -> Result<T>) -> Result<T> {
+    let own = conn.is_autocommit();
+    if own {
+        conn.execute_batch("BEGIN DEFERRED")?;
+    }
+    let found = read();
+    if own {
+        conn.execute_batch("COMMIT")?;
+    }
+    found
+}
+
+/// The rows of `fts` that match `expression`, each with its rowid, exactly
+/// as `ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id, path LIMIT limit` gives
+/// them; with `kinds`, only rows whose ID is a record of one of those kinds.
+///
+/// FTS5 loads every column of a row it returns, the body among them. A
+/// statement that returns the ID, title and path of every match for the
+/// sort therefore reads the whole text of every matching file (#1231). So
+/// the match is asked for rowids and scores alone, which reads no row, and
+/// the columns are read for the first `limit` scores and the rows that tie
+/// with the last of them: no other row can be among the first `limit`. A
+/// row's kind is decided on its stored ID (`fts_content.c0` is the `id`
+/// column), read without its body.
+pub(crate) fn best(
+    conn: &Connection,
+    expression: &str,
+    kinds: &[&str],
+    limit: usize,
+) -> Result<Vec<(i64, Hit)>> {
+    let Some(last) = limit.checked_sub(1) else {
+        return Ok(Vec::new());
+    };
+    let of_kind = match kinds {
+        [] => None,
+        kinds => {
+            let quoted: Vec<String> = kinds.iter().map(|k| format!("'{k}'")).collect();
+            let sql = format!(
+                "SELECT id FROM records WHERE kind IN ({})",
+                quoted.join(",")
+            );
+            let ids: BTreeSet<String> = conn
+                .prepare(&sql)?
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            if ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            Some(ids)
+        }
+    };
+    let mut scored: Vec<(i64, f64)> = conn
+        .prepare_cached("SELECT rowid, bm25(fts, 10.0, 5.0, 2.0, 1.0) FROM fts WHERE fts MATCH ?1")?
+        .query_map([expression], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    if let Some(ids) = of_kind {
+        let mut id = conn.prepare_cached("SELECT c0 FROM fts_content WHERE id = ?1")?;
+        let mut kept = Vec::new();
+        for (row, score) in scored {
+            let found: Option<String> = id.query_row([row], |r| r.get(0)).optional()?.flatten();
+            if found.is_some_and(|found| ids.contains(&found)) {
+                kept.push((row, score));
+            }
+        }
+        scored = kept;
+    }
+    // Numeric order, as SQLite sorts a REAL: bm25 gives no NaN.
+    let by_score = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
+    scored.sort_by(|a, b| by_score(&a.1, &b.1));
+    if let Some(cut) = scored.get(last).map(|row| row.1) {
+        scored.retain(|row| row.1 <= cut);
+    }
+    let mut columns = conn.prepare_cached("SELECT id, title, path FROM fts WHERE rowid = ?1")?;
+    let mut rows = Vec::with_capacity(scored.len());
+    for (row, score) in scored {
+        let hit = columns.query_row([row], |r| {
+            Ok(Hit {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                path: r.get(2)?,
+            })
+        })?;
+        rows.push((score, row, hit));
+    }
+    // Text in byte order, as SQLite's BINARY collation sorts it.
+    rows.sort_by(|a, b| {
+        by_score(&a.0, &b.0)
+            .then_with(|| a.2.id.cmp(&b.2.id))
+            .then_with(|| a.2.path.cmp(&b.2.path))
+    });
+    rows.truncate(limit);
+    Ok(rows.into_iter().map(|(_, row, hit)| (row, hit)).collect())
 }
 
 /// The line holding the first `highlight()` marker, markers removed.
@@ -268,35 +355,46 @@ pub fn typo(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Near>> {
         return Ok(Vec::new());
     }
     // Rows are read in batches by rowid and only the near ones kept, so
-    // memory is one batch however large the KB (#70).
+    // memory is one batch however large the KB (#70). The ID and title come
+    // from the trigram table's stored rows (`tri_content`: `c0` the ID, `c1`
+    // the title, `c3` the path): a row read through `tri` itself loads its
+    // body with it, the whole text of the KB for one scan (#1231). The path
+    // lies behind the body in the stored row, so it is read for the near
+    // rows only.
     let allowed = tolerance(text);
-    let mut statement = conn.prepare_cached(
-        "SELECT rowid, id, title, path FROM tri WHERE rowid > ?1 ORDER BY rowid LIMIT 4096",
-    )?;
-    let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
-    loop {
-        let batch: Vec<(i64, Hit)> = statement
-            .query_map([after], |r| {
-                Ok((
-                    r.get(0)?,
-                    Hit {
-                        id: r.get(1)?,
-                        title: r.get(2)?,
-                        path: r.get(3)?,
-                    },
-                ))
-            })?
-            .collect::<rusqlite::Result<_>>()?;
-        let Some((last, _)) = batch.last() else {
-            break;
-        };
-        after = *last;
-        found.extend(
-            batch
-                .into_iter()
-                .filter_map(|(_, hit)| closest(text, hit, allowed)),
-        );
-    }
+    let found = snapshot(conn, || {
+        let mut statement = conn.prepare_cached(
+            "SELECT id, c0, c1 FROM tri_content WHERE id > ?1 ORDER BY id LIMIT 4096",
+        )?;
+        let mut path = conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?;
+        let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
+        loop {
+            let batch: Vec<(i64, Hit)> = statement
+                .query_map([after], |r| {
+                    Ok((
+                        r.get(0)?,
+                        Hit {
+                            id: r.get(1)?,
+                            title: r.get(2)?,
+                            path: String::new(),
+                        },
+                    ))
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            let Some((last, _)) = batch.last() else {
+                break;
+            };
+            after = *last;
+            for (row, hit) in batch {
+                if let Some(mut near) = closest(text, hit, allowed) {
+                    near.0.path = path.query_row([row], |r| r.get(0))?;
+                    found.push(near);
+                }
+            }
+        }
+        Ok(found)
+    });
+    let mut found = found?;
     found.sort_by(|a, b| (a.1, a.2, &a.0.id, &a.0.path).cmp(&(b.1, b.2, &b.0.id, &b.0.path)));
     found.truncate(limit);
     Ok(found)
