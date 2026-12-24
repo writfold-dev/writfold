@@ -73,6 +73,12 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
     }
 }
 
+/// Whether `flag` of `verb` names a gate's subject (#1215). `report draft`
+/// has an `--about` of its own, which stays among its values.
+pub(crate) fn names_a_subject(verb: &str, flag: &str) -> bool {
+    flag == "about" && allowed(verb).contains(&flag)
+}
+
 fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
     let allowed = allowed(verb);
     for (flag, set) in [
