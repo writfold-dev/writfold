@@ -1,7 +1,7 @@
 //! What a `commit` call would make, found before the operator is asked
 //! (#853). The configuration is read first: nothing that could run a
 //! program of the work tree is run until that is ruled out.
-use super::git::Git;
+use super::git::{Git, runnable};
 use crate::tools::landed;
 use std::path::{Component, Path, PathBuf};
 use writfold_core::native::{commit::Place, run::Landed};
@@ -49,11 +49,11 @@ fn empty(barred: String) -> PlannedCommit {
 }
 
 /// The commit `asked` of the work tree at `git.at`, whose KB is at `kb`.
-pub fn plan(git: &Git, kb: &Path, asked: &Asked) -> PlannedCommit {
+pub fn plan(git: &mut Git, kb: &Path, asked: &Asked) -> PlannedCommit {
     planned(git, kb, asked).unwrap_or_else(empty)
 }
 
-fn planned(git: &Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String> {
+fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String> {
     let tree = std::fs::canonicalize(git.at)
         .map_err(|why| format!("the work tree cannot be read: {why}"))?;
     let top = git.run(&["rev-parse", "--show-toplevel"])?;
@@ -61,7 +61,8 @@ fn planned(git: &Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String>
         return Err("the work tree is not in a Git repository".to_owned());
     }
     let top = PathBuf::from(top.line());
-    configured(git, &top)?;
+    let entries = git.silence()?;
+    configured(git, &top, &entries)?;
     let kb = std::fs::canonicalize(kb).unwrap_or_else(|_| kb.to_path_buf());
     let head = git.run(&["rev-parse", "-q", "--verify", "HEAD"])?;
     let parent = head.ok.then(|| head.line());
@@ -98,6 +99,7 @@ fn planned(git: &Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String>
     let hooks = (HOOKS.iter())
         .filter(|name| runnable(&hooks_at.join(name)))
         .map(|name| (*name).to_owned())
+        .chain(git.silenced().map(|name| format!("{name} (configured)")))
         .collect();
     Ok(PlannedCommit {
         branch,
@@ -108,12 +110,6 @@ fn planned(git: &Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String>
         hooks,
         barred: None,
     })
-}
-
-fn runnable(file: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt as _;
-    std::fs::metadata(file)
-        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
 }
 
 /// `path` with `.` and `..` resolved by name, under `tree`.
@@ -180,6 +176,9 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             "--no-renames",
             "--no-ext-diff",
             "--no-textconv",
+            // A submodule's own `ignore` would otherwise hold, and Git
+            // would look into it, running what its configuration names.
+            "--ignore-submodules=all",
             "--relative",
             "HEAD",
         ]))?;
@@ -225,7 +224,13 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
         );
         files.insert(path, lines);
     }
+    // A repository inside the tree is its own: `git add` would look into it.
+    files.retain(|path, _| !is_repository(&git.at.join(path)));
     Ok(files.into_iter().collect())
+}
+
+fn is_repository(at: &Path) -> bool {
+    std::fs::symlink_metadata(at).is_ok_and(|meta| meta.is_dir()) && at.join(".git").exists()
 }
 
 /// Whether a configuration key names a program Git would run while it
@@ -245,20 +250,12 @@ fn names_a_program(key: &str) -> bool {
 
 /// Refuse when the Git configuration would run a program that a session can
 /// write: it would run outside the sandbox.
-fn configured(git: &Git, top: &Path) -> Result<(), String> {
-    let listed = git.run(&["config", "--list", "--show-origin", "-z"])?;
-    if !listed.ok {
-        return Err(format!(
-            "the Git configuration cannot be read: {}",
-            listed.err
-        ));
-    }
+fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
     let writable = |path: &Path| {
         std::fs::canonicalize(path).is_ok_and(|real| {
             real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
         })
     };
-    let fields = listed.fields();
     for pair in fields.chunks(2) {
         let [origin, entry] = pair else { continue };
         if let Some(file) = origin.strip_prefix("file:")
@@ -277,9 +274,7 @@ fn configured(git: &Git, top: &Path) -> Result<(), String> {
         let words = value.split(|c: char| c.is_whitespace() || "\"'=;|&()<>".contains(c));
         for word in words.filter(|word| !word.is_empty()) {
             let on_path = || {
-                (git.env.iter())
-                    .filter(|(name, _)| name == "PATH")
-                    .flat_map(|(_, value)| std::env::split_paths(value))
+                std::env::split_paths(&git.program.search)
                     .map(|dir| top.join(dir).join(word))
                     .find(|found| found.is_file())
             };

@@ -163,6 +163,12 @@ impl Trees {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    /// The folder the children's trees are made in.
+    pub fn kept_under(&self) -> Option<PathBuf> {
+        let home = self.lock().home.clone();
+        home.map(|(_, git_dir, _)| git_dir.join("writfold/trees"))
+    }
+
     /// Whether this session can make trees at all.
     pub fn can(&self) -> bool {
         self.lock().home.is_some()
