@@ -80,6 +80,8 @@ pub struct CoreTools {
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
+    /// The session's background tasks (#989).
+    pub tasks: std::sync::Arc<run::tasks::Host>,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
 }
@@ -98,8 +100,25 @@ impl Tools for CoreTools {
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
+            "task" => Some(&*self.tasks),
             _ => None,
         }
+    }
+
+    fn task_fact(
+        &self,
+        call: &writfold_harness::tool::Call,
+        rights: writfold_harness::tool::Rights,
+    ) -> Option<Result<writfold_harness::event::TaskFact, String>> {
+        self.tasks.fact(call, rights)
+    }
+
+    fn task(&self, order: &writfold_harness::event::TaskOrder) -> Result<(), String> {
+        self.tasks.order(order)
+    }
+
+    fn task_facts(&self) -> Vec<writfold_harness::event::TaskFact> {
+        self.tasks.facts()
     }
 
     fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {

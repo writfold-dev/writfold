@@ -51,6 +51,10 @@ pub struct Driver {
     /// next step, so what the screen is told of its start is out first
     /// (#871).
     runs: VecDeque<(Call, bool, Rights)>,
+    /// A call about a task, its fact with the engine; and one the engine has
+    /// answered, which runs next.
+    asking: Option<Call>,
+    answered: Option<Call>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
     /// The last time sampled that the engine was not given.
@@ -116,7 +120,8 @@ impl Driver {
     /// Whether an event waits: a request the model has yet to be asked
     /// does not count, it is put when the events are done.
     pub fn has_events(&self) -> bool {
-        !self.queue.is_empty() || !self.runs.is_empty()
+        let task = self.asking.is_some() || self.answered.is_some();
+        !self.queue.is_empty() || !self.runs.is_empty() || task
     }
 
     pub fn idle(&self) -> bool {
@@ -142,12 +147,26 @@ impl Driver {
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
+        for fact in ports.tools.task_facts() {
+            self.push(Event::Task(Box::new(fact)));
+        }
         let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some((call, cleared, rights)) = self.runs.pop_front() {
+        if !stopped && let Some(call) = self.answered.take() {
+            self.answer(&call, engine, ports, aside);
+            return Some(shown);
+        }
+        if !stopped
+            && self.asking.is_none()
+            && let Some((call, cleared, rights)) = self.runs.pop_front()
+        {
             self.run((&call, cleared, rights), engine, ports, aside);
             return Some(shown);
         }
         let Some(event) = self.queue.pop_front() else {
+            // The engine said nothing of the call: it no longer runs.
+            if self.asking.take().is_some() {
+                return Some(shown);
+            }
             let asked = if self.digest.is_some() {
                 self.ask_digest(engine, ports, aside)
             } else {
@@ -291,6 +310,7 @@ impl Driver {
             }
             Command::Cancel { call } if self.waits(&call) => {}
             Command::Cancel { call } => {
+                self.forget_answer(&call);
                 if let Some(tool) = ports.tools.find(&call.tool) {
                     tool.cancel(&call);
                 }
@@ -333,6 +353,21 @@ impl Driver {
             return;
         }
         let tools = ports.tools;
+        match tools.task_fact(call, rights) {
+            Some(Ok(fact)) => {
+                self.asking = Some(call.clone());
+                self.push(Event::Task(Box::new(fact)));
+                return;
+            }
+            Some(Err(text)) => {
+                self.push(Event::ToolReturned {
+                    call: call.id,
+                    outcome: failed(text),
+                });
+                return;
+            }
+            None => {}
+        }
         let outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {

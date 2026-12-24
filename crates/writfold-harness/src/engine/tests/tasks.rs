@@ -103,11 +103,40 @@ fn start(call: CallId, rng: &mut Rng) -> Event {
     }))
 }
 
+/// A fact about some task, which need not exist.
+fn task_fact(outside: &Outside, rng: &mut Rng) -> Option<TaskFact> {
+    let id = 1 + rng.below(8);
+    Some(match rng.below(7) {
+        0 => TaskFact::Exited {
+            id,
+            code: i32::try_from(rng.below(3)).unwrap_or(0),
+            whole: rng.below(4) != 0,
+        },
+        1 => TaskFact::Stop { id },
+        2 => TaskFact::NotStarted {
+            id,
+            why: "no room".into(),
+        },
+        3 => TaskFact::Clock {
+            id,
+            ran_s: rng.pick(&[5, 60, 28_800]).unwrap_or(5),
+        },
+        4 => TaskFact::Heard {
+            call: rng.pick(&outside.running)?,
+            id,
+        },
+        other => TaskFact::Ask {
+            call: rng.pick(&outside.running)?,
+            id,
+            stop: other == 5,
+        },
+    })
+}
+
 /// One event the outside might send now; most matter, some are late or wrong.
 fn next(engine: &Engine, outside: &mut Outside, rng: &mut Rng) -> Option<Event> {
     let agents = engine.agents();
     let agent = rng.pick(&agents).unwrap_or(AgentId::MAIN);
-    let id = 1 + rng.below(8);
     Some(match rng.below(32) {
         0..=7 => {
             let (agent, site, consult, call) = rng.pick(&outside.consults)?;
@@ -158,27 +187,7 @@ fn next(engine: &Engine, outside: &mut Outside, rng: &mut Rng) -> Option<Event> 
                 },
             }
         }
-        20 => Event::Task(Box::new(TaskFact::Exited {
-            id,
-            code: i32::try_from(rng.below(3)).unwrap_or(0),
-            whole: rng.below(4) != 0,
-        })),
-        21 => Event::Task(Box::new(match rng.below(4) {
-            0 => TaskFact::Stop { id },
-            1 => TaskFact::NotStarted {
-                id,
-                why: "no room".into(),
-            },
-            other => TaskFact::Ask {
-                call: rng.pick(&outside.running)?,
-                id,
-                stop: other == 2,
-            },
-        })),
-        22 => Event::Task(Box::new(TaskFact::Clock {
-            id,
-            ran_s: rng.pick(&[5, 60, 28_800]).unwrap_or(5),
-        })),
+        20..=22 => Event::Task(Box::new(task_fact(outside, rng)?)),
         23 => Event::ModelDone { agent },
         24 if rng.below(3) == 0 => Event::Interrupt { agent },
         25 if rng.below(12) == 0 => Event::SessionEnd { how: None },

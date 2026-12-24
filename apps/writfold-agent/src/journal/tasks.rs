@@ -20,6 +20,7 @@ pub(super) fn encode(fact: &TaskFact) -> Value {
         TaskFact::Ask { call, id, stop } => {
             json!({"ask": {"call": call.0, "id": id, "stop": stop}})
         }
+        TaskFact::Heard { call, id } => json!({"heard": {"call": call.0, "id": id}}),
         TaskFact::Exited { id, code, whole } => {
             json!({"exited": {"id": id, "code": code, "whole": whole}})
         }
@@ -66,6 +67,10 @@ pub(super) fn decode(v: &Value) -> Result<TaskFact, String> {
             call: CallId(number(v, "call")?),
             id: number(v, "id")?,
             stop: flag(v, "stop")?,
+        },
+        "heard" => TaskFact::Heard {
+            call: CallId(number(v, "call")?),
+            id: number(v, "id")?,
         },
         "exited" => TaskFact::Exited {
             id: number(v, "id")?,
