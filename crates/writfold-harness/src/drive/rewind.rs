@@ -114,3 +114,63 @@ fn a_model_that_cannot_go_back_leaves_every_prompt_where_it_was() {
     assert!(format!("{views:?}").contains("cannot go back"), "{views:?}");
     assert!(!views.iter().any(|v| matches!(v, View::Rewound { .. })));
 }
+
+/// A policy that refuses, as one does whose ledger cannot be written, and
+/// a process that died before the adapter, leave the same journal: a rewind
+/// asked for and never done. A resume does not do it.
+#[test]
+fn a_rewind_that_was_not_done_is_not_done_by_a_resume() {
+    struct Refuses;
+    impl crate::port::Policy for Refuses {
+        fn consult(&mut self, asked: crate::port::Asked<'_>) -> crate::site::Verdict {
+            MockPolicy::default().consult(asked)
+        }
+        fn rewinding(&mut self, _: AgentId, _: usize) -> Result<(), String> {
+            Err("disk full\nnext: free it".into())
+        }
+    }
+    let (mut engine, _) = Engine::new();
+    let (mut model, mut journal) = (ScriptedModel::default(), MemoryJournal::default());
+    let (mut policy, tools) = (Refuses, demo::tools());
+    let mut driver = Driver::default();
+    ask(&mut driver, "one");
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(&mut journal),
+    };
+    driver.settle(&mut engine, &mut ports, 1_000);
+    driver.push(Event::Rewind {
+        agent: AgentId::MAIN,
+        keep: 0,
+    });
+    let views = driver.settle(&mut engine, &mut ports, 1_000);
+    assert!(
+        format!("{views:?}").contains("nothing was rewound: disk full"),
+        "{views:?}"
+    );
+    assert!(model.rewound.is_empty());
+    let mut resumed = ScriptedModel::default();
+    let (fresh, made) = Engine::new();
+    crate::replay::replay_in(fresh, made, journal.events.clone(), &mut resumed);
+    assert!(resumed.rewound.is_empty(), "{:?}", resumed.rewound);
+}
+
+#[test]
+fn a_rewind_that_was_done_is_done_again_by_a_resume() {
+    let (mut engine, _) = Engine::new();
+    let (mut model, mut journal) = (ScriptedModel::default(), MemoryJournal::default());
+    let mut driver = Driver::default();
+    ask(&mut driver, "one");
+    settle(&mut driver, &mut engine, &mut model, &mut journal);
+    driver.push(Event::Rewind {
+        agent: AgentId::MAIN,
+        keep: 0,
+    });
+    settle(&mut driver, &mut engine, &mut model, &mut journal);
+    let mut resumed = ScriptedModel::default();
+    let (fresh, made) = Engine::new();
+    crate::replay::replay_in(fresh, made, journal.events.clone(), &mut resumed);
+    assert_eq!(resumed.rewound, [(AgentId::MAIN, 0)]);
+}

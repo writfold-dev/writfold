@@ -167,6 +167,17 @@ pub struct Asked<'a> {
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
 
+    /// A turn of `agent` opens with the prompt that would be its `at`-th
+    /// to reach the model, said before the prompt's site (#1193).
+    fn opening(&mut self, _agent: AgentId, _at: usize) {}
+
+    /// The operator goes back to before the `passed`-th such prompt, said
+    /// before the model's adapter does it (#1193). An error refuses the
+    /// rewind, and nothing may have changed then.
+    fn rewinding(&mut self, _agent: AgentId, _passed: usize) -> Result<(), String> {
+        Ok(())
+    }
+
     /// A child was added (#725), named by the profile it was spawned with:
     /// a stop rule that names agent types judges its stop by this name.
     fn started(&mut self, _agent: AgentId, _kind: &str) {}

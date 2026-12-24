@@ -11,6 +11,16 @@ use crate::{
 use writfold_core::native::turn::Phase;
 
 impl Engine {
+    /// The place the prompt that now opens a turn of `agent` will have
+    /// among those that reach the model: what a rewind to it says.
+    pub(crate) fn opening(&self, agent: AgentId) -> Option<usize> {
+        if !matches!(self.phase(agent), Some(Phase::Opening(_))) {
+            return None;
+        }
+        let prompts = &self.agents.get(&agent)?.prompts;
+        Some(prompts.iter().filter(|(_, passed)| *passed).count())
+    }
+
     /// The operator asks to rewind `agent` to before prompt `keep`.
     pub(crate) fn rewind(&mut self, agent: AgentId, keep: usize, out: &mut Vec<Command>) {
         let notice = |text: &str| {

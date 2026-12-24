@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 
 mod aside;
 mod journaled;
+use journaled::before_site;
 mod replies;
 #[cfg(test)]
 mod request;
@@ -274,12 +275,7 @@ impl Driver {
                 said,
                 ..
             } => {
-                // The facts of a turn's end name the tasks that run, and so
-                // does what a stop would owe after a call (#989).
-                use crate::site::Site;
-                if matches!(site, Site::Stop | Site::PostTool | Site::SubagentReturn) {
-                    ports.policy.running(agent, &engine.running_tasks(agent));
-                }
+                before_site(site, agent, engine, ports);
                 let said = said.as_deref();
                 let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
                 self.consulted(asked, consult, ports, shown);
@@ -304,8 +300,7 @@ impl Driver {
                 keep,
                 passed,
             } => {
-                let done = ports.model.rewind(agent, passed);
-                self.push(Event::Rewound { agent, keep, done });
+                self.rewound((agent, keep, passed), ports, shown);
             }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
             Command::Seal { agent } => {

@@ -2,11 +2,11 @@
 rfc: "2026-11-27-session-ledger"
 title: "A session ledger: what the harness reported, `saw:` requirements over it, and actors on rules"
 status: accepted
-implementation: complete
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
-updated: 2026-11-30
+updated: 2026-12-24
 issue: https://github.com/writfold-dev/writfold/issues/186
 milestone: "v0.6.0-dev.36"
 supersedes: []
@@ -212,6 +212,72 @@ it: a session id is text, like `--by`.
   it keeps its bytes).
 - The plugin's `PostToolUse` matcher covers every tool.
 
+## A rewind takes credit, never an obligation
+
+Added 24 December 2026
+([#1193](https://github.com/writfold-dev/writfold/issues/1193), for
+v0.6.0-dev.93). The harness lets the operator go back to before an
+earlier prompt. What leaves the conversation then is not credit for a
+rule any more; what the session did is still done.
+
+**The law.** After a rewind no requirement that was unmet is met. Whatever
+is appended to a ledger, a line that was not credited is not credited
+afterwards.
+
+| After a rewind | |
+|---|---|
+| `saw_since = "cut"` (the default) | a line the rewound agent recorded from the turn it went back to no longer counts, whatever its kind |
+| `saw_since = "session"` | counts: it did happen |
+| what is owed (`checkpoint.fresh`, a stop rule's scope) | unchanged: the tree keeps a rewound write |
+| `saw_by = "session"` | another agent's lines count as before, a child's from a rewound turn among them: it did see it, and that is what the rule asks |
+
+**Two lines.** A turn that opens writes `{"event":"mark","actor":…,"number":n,"prompt":p}`:
+`number` is never given twice in a ledger, and `prompt` is the prompt's
+place in the conversation, which a rewind frees for the next one. A rewind
+writes `{"event":"rewind","actor":…,"number":n}`, naming the first mark
+still held for the prompt it goes back to, or `null` when none is held:
+then everything the agent recorded before it is taken back. A message that
+joins a running turn has no mark of its own, so a rewind to it takes
+everything back. A rewind never takes a `cut` line, so going back to
+before a cut brings nothing back.
+
+**Order.** The rewind line is written before the model's adapter cuts the
+conversation. If it cannot be written the rewind is refused with the
+reason and a next step, and nothing of the conversation, the ledger or the
+host's memory has changed. A process that dies between the line and the
+cut leaves a ledger that says rewound beside a conversation that still
+holds the turn: after a resume more is owed, never less. A resume redoes a
+rewind only when the journal says it was done. A model that then cannot go
+back also leaves the line, and the same holds. A line appended after one a
+crash tore starts on its own line.
+
+**The host's memory.** A rewind clears what the host loaded once for a
+call, so an owed skill loads again, and forgets the reads an edit rests
+on. A skill loaded in a turn that left is no longer put back after a cut.
+The project's instruction files stay in front of the conversation, so
+their reads are recorded again.
+
+**Limit.** A rewind to before a context cut drops the rows the harness put
+back after that cut with it; they come again at the next cut, and a rule
+that requires a skill asks for it first.
+
+**An older binary** reads neither line: it calls the ledger partial and
+reads on, so a match it would have found it still finds and nothing else
+is met. It does not know of the rewind, as today.
+
+**Under Claude Code's hooks** the law covers compaction and clear only.
+Its hooks reference, read on 24 December 2026, has no event for a rewind
+made between turns. From v2.1.335 `Interrupt` is sent with `reason`
+`rewind` when a rewind or an edited prompt ends a running turn; it names
+no prompt, and Writfold does not register it. A session forked from
+another has a ledger of its own.
+
+**Proof.** `writfold_core::guard::rewind::held` and `named`, with
+`never_returns`, `found_only_shrinks` and `unnamed_takes_all`
+(`proofs/Calculus/Rewind.lean`); `spec/SessionLedger.tla` gains the turns,
+the rewind, `CreditIsHeld` and `NumbersUnique`. **Neither has been run
+yet**, and the kernel is not yet extracted or claimed.
+
 ## Compatibility and reversibility
 
 An older binary refuses a rule with `saw:` or `agents` as it refuses any
@@ -279,3 +345,4 @@ format; #141 adds what was selected and emitted.
 - 2026-11-29: first slice wired (#186, v0.6.0-dev.34): the ledger, `kb guard record`, `saw:shell` and `saw:skill`, with the defaults `saw_since = "cut"` and `saw_by = "actor"` and no rule key for either yet; the keys, `saw:file.read`, `saw:spawn`, `saw:tool`, `agents` and `session` on statements stay for the second slice. An absent ledger file reads as a whole, empty ledger: nothing was reported in the session. The kind a call came through is unreported when the reporting binding's `reports` leaves it out; a call described by `guard check` flags vouches for every kind. The mission line of unresolved question 1 is left to the owner.
 - 2026-11-29 (#223): implementation `partial`: the ledger with `saw:shell` and `saw:skill` shipped in v0.6.0-dev.34; the second slice of #186 is left.
 - 2026-11-30: second slice wired (#186, v0.6.0-dev.36), no kernel change. `saw:file.read:<glob>` matches the glob against the read file's path in its repository, and a read is current only while the file's SHA-256 equals the one recorded with the line (a read of a file changed since is passed to `saw_fact` as not current and named: "but the file has changed since"); a read's subject is its absolute path, uncut. `saw:spawn:<type>` matches the spawn tool's `subagent_type`; `saw:tool:<name>` matches the tool name over every kind. `saw_since` (`cut`, `session`) and `saw_by` (`actor`, `session`) are refused on a rule with no `saw:`. `agents` is on pre-tool-use rules only (a stop rule is judged for the main conversation) and goes through the proved `guard::applies`: the type is the harness's `agent_type`, else `main` for a call with no `agent_id`; a subagent whose type is not told keeps the rule. Claude Code's hooks reference (checked 30 November 2026) sends `agent_type` on a subagent's calls and on a session started with `--agent`, and is silent on `agent_id` there. The guard log carries `actor` and `actor_type`. `session` is recorded, as given, on statements, cover rows and observations; `gate status` shows it.
+- 2026-12-24 (#1193): a rewind takes credit and never an obligation; `mark` and `rewind` lines. `implementation: partial` until the kernel is extracted and proved and the model is checked.

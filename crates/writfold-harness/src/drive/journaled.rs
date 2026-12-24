@@ -26,6 +26,26 @@ impl Driver {
         }
     }
 
+    /// The ledger first: a rewind it cannot hold is not done, and one
+    /// that dies after it only owes more (#1193).
+    pub(super) fn rewound(
+        &mut self,
+        (agent, keep, passed): (crate::id::AgentId, usize, usize),
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        match ports.policy.rewinding(agent, passed) {
+            Err(why) => shown.push(View::Notice {
+                agent,
+                text: format!("nothing was rewound: {why}"),
+            }),
+            Ok(()) => {
+                let done = ports.model.rewind(agent, passed);
+                self.push(Event::Rewound { agent, keep, done });
+            }
+        }
+    }
+
     /// A skill was put in a child's context: the policy records it as the
     /// child's own load.
     pub(super) fn loaded(
@@ -116,6 +136,28 @@ impl Driver {
             None => crate::engine::report::fold(&self.unjournaled, agent),
         };
         self.push(Event::Counted { agent, tally });
+    }
+}
+
+/// What the policy is told before a site is asked.
+pub(super) fn before_site(
+    site: crate::site::Site,
+    agent: crate::id::AgentId,
+    engine: &crate::engine::Engine,
+    ports: &mut Ports<'_>,
+) {
+    use crate::site::Site;
+    // The facts of a turn's end name the tasks that run, and so does what
+    // a stop would owe after a call (#989).
+    if matches!(site, Site::Stop | Site::PostTool | Site::SubagentReturn) {
+        ports.policy.running(agent, &engine.running_tasks(agent));
+    }
+    // A turn opens here, and not where a message joins one that runs
+    // (#1193).
+    if site == Site::PromptSubmit
+        && let Some(at) = engine.opening(agent)
+    {
+        ports.policy.opening(agent, at);
     }
 }
 

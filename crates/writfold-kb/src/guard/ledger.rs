@@ -7,7 +7,8 @@
 //! interleave and the order of the file is the order of events (the `at`
 //! stamp is never used for order). A `cut` line is written when the
 //! context is cut (compaction or clear); an event before the last cut is
-//! no longer in the model's context. No tool output, file contents or
+//! no longer in the model's context, and neither is one a rewind took
+//! back ([`super::ledger_turns`]). No tool output, file contents or
 //! prompt text is written: the kind, the tool, the subject (a command cut
 //! to 200 characters, a path or a name), the actor and who reported it. A
 //! subject that was cut says so (`"subject_cut": true`, #387): the last
@@ -24,13 +25,15 @@
 //! matching, tested.
 use super::binding::Binding;
 use super::event::{Kind, SiteEvent};
+use super::ledger_turns::{self, Turn};
 use super::rules::{self, Require};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value, json};
-use std::io::{Read as _, Write as _};
+use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use writfold_core::extent::Lines;
+use writfold_core::guard::rewind::Step;
 
 pub const SCHEMA: &str = "writfold-session-event/1";
 /// The directory of ledgers, under `<KB Git directory>/writfold/`.
@@ -135,10 +138,29 @@ pub fn append(path: &Path, line: &Value) -> Result<(), String> {
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
+        .read(true)
         .mode(0o600)
         .open(path)
         .map_err(fail)?;
-    file.write_all(format!("{line}\n").as_bytes()).map_err(fail)
+    // A line a crash tore has no newline: this one must not join it.
+    let apart = if torn(&mut file).map_err(fail)? {
+        "\n"
+    } else {
+        ""
+    };
+    file.write_all(format!("{apart}{line}\n").as_bytes())
+        .map_err(fail)
+}
+
+/// Whether the file ends inside a line.
+fn torn(file: &mut std::fs::File) -> std::io::Result<bool> {
+    if file.seek(SeekFrom::End(0))? == 0 {
+        return Ok(false);
+    }
+    file.seek(SeekFrom::End(-1))?;
+    let mut last = [0];
+    file.read_exact(&mut last)?;
+    Ok(last != *b"\n")
 }
 
 /// Record one event when a rule at `cwd` uses `saw:`: `Ok(false)` when
@@ -256,6 +278,9 @@ pub struct Line {
     pub tree: bool,
     /// What a read returned of its file, when the harness reported it.
     pub lines: Option<Lines>,
+    /// A rewind took it from the conversation: no credit since the cut,
+    /// and still what the session did.
+    pub taken: bool,
 }
 
 impl Line {
@@ -272,6 +297,7 @@ impl Line {
             subject_cut: false,
             tree: false,
             lines: None,
+            taken: false,
         }
     }
 }
@@ -284,6 +310,8 @@ pub struct Read {
     /// The `admit` and `post-tool` lines as a scoped stop rule reads them
     /// (#754).
     pub scope: Vec<super::ledger_scope::ScopeLine>,
+    /// Each actor's lines, marks and rewinds, in order.
+    pub turns: Vec<Turn>,
 }
 
 /// A read's `lines`, when all three are whole numbers.
@@ -313,6 +341,7 @@ fn parse(v: &Value) -> Option<Line> {
             subject_cut: v["subject_cut"].as_bool().unwrap_or(false),
             tree: v["found"] == "tree",
             lines: lines(&v["lines"]),
+            taken: false,
         }),
         _ => None,
     }
@@ -325,6 +354,7 @@ pub fn read(path: &Path) -> Read {
         state,
         lines: Vec::new(),
         scope: Vec::new(),
+        turns: Vec::new(),
     };
     let file = match std::fs::File::open(path) {
         Ok(file) => file,
@@ -342,6 +372,7 @@ pub fn read(path: &Path) -> Read {
     }
     let text = String::from_utf8_lossy(&bytes);
     let (mut lines, mut scope) = (Vec::new(), Vec::new());
+    let mut turns = Vec::new();
     let mut parts: Vec<&str> = text.split('\n').collect();
     // The text after the last newline is a line still being written, or
     // one a crash tore: never a line that parsed.
@@ -356,18 +387,33 @@ pub fn read(path: &Path) -> Read {
         if super::ledger_scope::is_admit(&value) {
             continue;
         }
+        if let Some(turn) = ledger_turns::parse(&value) {
+            turns.push(turn);
+            continue;
+        }
         match parse(&value) {
-            Some(line) => lines.push(line),
+            Some(line) => {
+                if !line.cut {
+                    turns.push(Turn {
+                        actor: line.actor.clone(),
+                        step: Step::Line,
+                        line: Some(lines.len()),
+                    });
+                }
+                lines.push(line);
+            }
             None if state == State::Whole => {
                 state = State::Partial("a line does not parse".into());
             }
             None => {}
         }
     }
+    ledger_turns::apply(&mut lines, &turns);
     Read {
         state,
         lines,
         scope,
+        turns,
     }
 }
 

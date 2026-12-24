@@ -151,6 +151,10 @@ fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult 
         .lines()
         .map(serde_json::from_str)
         .collect::<Result<_, _>>()?;
+    // The turn's mark is no call (#1193).
+    let (marks, lines): (Vec<Value>, Vec<Value>) =
+        lines.into_iter().partition(|l| l["event"] == "mark");
+    assert_eq!(marks.len(), 1);
     let seen: Vec<(&str, &str)> = lines
         .iter()
         .map(|l| {

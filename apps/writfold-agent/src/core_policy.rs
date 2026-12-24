@@ -58,6 +58,8 @@ pub struct CorePolicy {
     pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
+    /// The required rows' sources as each turn that opened found them.
+    opened: std::collections::BTreeMap<usize, Vec<String>>,
     /// The skills the main agent holds, at the bytes it was given (#851).
     held: std::collections::BTreeMap<String, String>,
     /// The instruction files of the project the model was given (#846).
@@ -132,6 +134,7 @@ impl CorePolicy {
             skill,
             roots: Default::default(),
             required: Vec::new(),
+            opened: Default::default(),
             held: Default::default(),
             given: Vec::new(),
             run: None,
@@ -375,6 +378,14 @@ fn event_input(
 }
 
 impl Policy for CorePolicy {
+    fn opening(&mut self, agent: AgentId, at: usize) {
+        self.mark_turn(agent, at);
+    }
+
+    fn rewinding(&mut self, agent: AgentId, passed: usize) -> Result<(), String> {
+        self.take_back(agent, passed)
+    }
+
     fn running(&mut self, agent: AgentId, tasks: &[u64]) {
         self.tasks.insert(agent.0, tasks.to_vec());
     }
@@ -454,6 +465,7 @@ mod instructions_site;
 mod marks;
 mod prompt_site;
 mod request_site;
+mod rewind_site;
 mod shell_site;
 mod skill_sites;
 mod spawn_site;

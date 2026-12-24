@@ -328,6 +328,8 @@ start_from = [
     "writfold_core::native::policy::need",
     "writfold_core::native::policy::host_satisfiable",
     "writfold_core::guard::checkpoint::checkpoint_fresh",
+    "writfold_core::guard::rewind::held",
+    "writfold_core::guard::rewind::named",
     "writfold_core::rulescope::kind::code",
     "writfold_core::rulescope::kind::kind_fact",
     "writfold_core::rulescope::kind::in_kind_scope",
