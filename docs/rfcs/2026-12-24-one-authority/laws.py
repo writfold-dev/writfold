@@ -1,6 +1,12 @@
 # The same kernel as authority.rs, run over random cases (no C linker on this machine).
 import random
-ACTS = ["read","write","run","reach","commit","push","publish","spawn"]
+ACTS = ["read","write","run","reach","fetch","commit","push","publish","deliver","gate","plan","spawn"]
+# What a command with no sandbox can do and a sandbox prevents. Not here: fetch (the web tool's own act),
+# and the acts only the engine performs (kb, skill, spawn, mail, ask, report).
+IMPLIED_ACTS = ["read","write","reach","commit","push","publish","deliver","gate","plan"]
+# Never "reserved": a free command is the operator's own shell and git writes .git; reserved() speaks of
+# Writfold's own writers. Were it implied, no command would ever run free.
+IMPLIED_ATS = ["tree","beyond","guarded"]
 ATS = ["tree","reserved","beyond","guarded"]
 WITHIN, CHANGE, COMMIT, BEYOND, GUARDED, RESERVED = range(6)
 CONFIRM, AUTO, FLOW, OPEN = range(4)
@@ -8,7 +14,7 @@ def far(act, at):
     if act == "read" and at in ("tree","reserved"): return WITHIN
     if act in ("write","run") and at == "reserved": return RESERVED
     if at == "guarded": return GUARDED
-    if act in ("publish","push","reach"): return BEYOND
+    if act in ("publish","push","reach","fetch","deliver"): return BEYOND
     if at == "beyond": return BEYOND
     if act == "commit": return COMMIT
     if act == "write": return CHANGE
@@ -21,10 +27,7 @@ def mode(m):
     hold = lambda hi: ("hold", ("mode", m), (None, WITHIN, hi, ("any",)))
     return {CONFIRM: [hold(WITHIN), ("ask", ("mode", m), (None, CHANGE, COMMIT, ("any",)))], AUTO: [hold(CHANGE)], FLOW: [hold(COMMIT)], OPEN: [hold(GUARDED)]}[m]
 def answer(req, e, session): return ("hold", ("answer", req), clip(session, BEYOND) if session else (e[0], WITHIN, GUARDED, ("call", e[3])))
-def attenuate(lacks):
-    out = [("no", ("parent",), (a, WITHIN, RESERVED, ("any",))) for a in lacks]
-    if "write" in lacks or "reach" in lacks: out.append(("no", ("parent",), ("run", GUARDED, RESERVED, ("any",))))
-    return out
+def attenuate(lacks): return [("no", ("parent",), (a, WITHIN, RESERVED, ("any",))) for a in lacks]
 def under(p, n): return len(p) > 0 and tuple(n[:len(p)]) == tuple(p)
 def covers(s, e):
     a, lo, hi, n = s; f = far(e[0], e[1])
@@ -40,15 +43,44 @@ def strength(s):
     if w == "hold" and (by[0] == "answer" or by == ("mode", OPEN)): return 3
     if w == "ask": return 2
     return 1
+def might(s, act, at, call):
+    # Whether a scope could cover an effect of this act and place whose name is not known.
+    a, lo, hi, n = s
+    if a is not None and a != act: return False
+    if not (lo <= far(act, at) <= hi): return False
+    return n[1] == call if n[0] == "call" else True
+def bars(said, call):
+    # The first No that covers anything a free run of this call implies.
+    for s in said:
+        if s[0] == "no" and any(might(s[2], act, at, call) for act in IMPLIED_ACTS for at in IMPLIED_ATS): return s
+    return None
+def free(e): return e[0] == "run" and far(e[0], e[1]) == GUARDED
 R, A, H = 0, 1, 2
 def decide(said, e, present=True, may_ask=True):
     best = None
     for s in said:
         if covers(s[2], e) and (best is None or strength(s) > strength(best)): best = s
     word, by = (A, ("nobody",)) if best is None else ({"no": R, "ask": A, "hold": H}[best[0]], best[1])
+    if word != R and free(e):
+        # A No on anything a free run implies is a No on the free run: before any question, as any No.
+        no = bars(said, e[3])
+        if no is not None: return (R, no[1])
     if word == A and not may_ask: return (R, ("parent",))
     if word == A and not present: return (R, ("nooperator",))
     return (word, by)
+def permit(said, must, would, present=True, may_ask=True):
+    word, held, asks, refused, dropped = H, [], [], None, []
+    for e in must:
+        d = decide(said, e, present, may_ask)
+        if d[0] == H: held.append((e, d[1]))
+        elif d[0] == A: asks.append(e)
+        elif refused is None: refused = (e, d[1])
+        word = min(word, d[0])
+    for e in would:
+        d = decide(said, e, present, may_ask)
+        if d[0] == H: held.append((e, d[1]))
+        elif d[0] == R and (any(s[0] == "no" and covers(s[2], e) for s in said) or (free(e) and bars(said, e[3]))): dropped.append((e, d[1]))  # by a No, not for want of somebody to ask
+    return word, held, asks, refused, dropped
 rnd = random.Random(7)
 def scope():
     a, b = rnd.randrange(6), rnd.randrange(6)
@@ -65,13 +97,16 @@ for _ in range(300000):
     e = effect(); m = rnd.randrange(4)
     a = make(m, own, proj, ans); d = decide(a, e)
     if any(s[0] == "no" and covers(s[2], e) for s in a): assert d[0] == R                                   # 1
+    if free(e) and d[0] != R: assert bars(a, e[3]) is None                                                  # free_only_without_no
+    if free(e) and m == OPEN and not any(s[0] == "no" and s[1] != ("reserved",) for s in a): assert d == (H, ("mode", OPEN))  # reserved_never_contains
     if m == OPEN:                                                                                           # 2
         assert d[0] != A
-        if d[0] == R: assert any(s[0] == "no" and s[1] == d[1] and covers(s[2], e) for s in a)
+        if d[0] == R: assert any(s[0] == "no" and s[1] == d[1] and (covers(s[2], e) or (free(e) and bars([s], e[3]))) for s in a)
     lacks = [x for x in ACTS if rnd.randrange(3) == 0]                                                     # 3
     c = decide(make(m, own, proj, ans, attenuate(lacks)), e, True, rnd.randrange(2) == 0)
     assert c[0] <= d[0]
     if e[0] in lacks: assert c[0] == R
+    if free(e) and any(x in IMPLIED_ACTS for x in lacks): assert c[0] == R                                  # child_free_needs_all
     assert d[0] <= decide(make(m, own, [], ans), e)[0]                                                     # 4
     for looser in range(m, 4): assert decide(make(looser, own, proj, ans), e)[0] >= d[0], (m, looser, e, a) # 6
     if d[0] == H: assert any(s[0] == "hold" and s[1] == d[1] and covers(s[2], e) for s in a)               # 7
@@ -82,6 +117,45 @@ for _ in range(300000):
     for i in range(len(a)):                                                                                # 5
         less = a[:i] + a[i+1:]
         if decide(less, e)[0] < d[0]: assert a[i][0] == "hold" and a[i][1][0] in ("own", "answer", "mode"), a[i]
-    # a switch of mode keeps every answer's hold
+    w = effect(); p = permit(a, [e], [w]); q = permit(a, [e], [])                                          # 9 would_never_asks
+    assert (p[0], p[2], p[3]) == (q[0], q[2], q[3]) and p[0] == d[0]
     n += 1
+# The bridge to today's approval::standing, for every mode, five classes and every word a file can say.
+def standing(m, c, declared):
+    if declared == "off": return R
+    if m == OPEN: return H
+    if declared == "ask": return A
+    if declared == "held":
+        if c == GUARDED: return A
+        if c in (CHANGE, COMMIT) and m == CONFIRM: return A
+        return H
+    if c == WITHIN: return H
+    if c == CHANGE and m in (AUTO, FLOW): return H
+    if c == COMMIT and m == FLOW: return H
+    return A
+for m in range(4):
+    for act, at in [("read","tree"), ("write","tree"), ("commit","tree"), ("reach","beyond"), ("run","guarded")]:
+        for declared in [None, "held", "ask", "off"]:
+            own = [own_file({"held": "hold", "ask": "ask", "off": "no"}[declared], (act, WITHIN, RESERVED, ("any",)))] if declared else []
+            assert decide(make(m, own, [], []), (act, at, (1,), 1))[0] == standing(m, far(act, at), declared), (m, act, declared)
+# The cases of the golden table that showed the gap: a file turns the network off.
+off = own_file("no", ("reach", WITHIN, RESERVED, ("any",)))
+plain, freely = ("run", "tree", (5, 6), 2), ("run", "guarded", (5, 6), 2)
+for m in range(4):
+    a = make(m, [off], [], [])
+    assert decide(a, plain) == (H, ("mode", m)), "the command itself is held, in the sandbox"
+    assert decide(a, freely) == (R, ("own",)), "and never free: refused when the call says outside, dropped when it does not"
+    assert decide(make(m, [], [], []), freely)[0] == (H if m == OPEN else A)
+# A project's web list is about the web tool: it does not contain a command.
+web_list = project("no", ("fetch", BEYOND, BEYOND, ("but", ((8,),))))
+assert decide(make(OPEN, [], [web_list], []), freely) == (H, ("mode", OPEN))
+assert decide(make(OPEN, [], [web_list], []), ("fetch", "beyond", (7,), 1)) == (R, ("project",))
+# reserved() alone contains nothing; a child without write is never free.
+assert decide(make(OPEN, [], [], [], attenuate(["write"])), freely) == (R, ("parent",))
+assert decide(make(OPEN, [], [], [], attenuate(["spawn"])), freely) == (H, ("mode", OPEN))
+# The permit: in open a plain command under the off runs in the sandbox, and the permit names who said no.
+p = permit(make(OPEN, [off], [], []), [plain], [freely])
+assert (p[0], len(p[1]), p[4]) == (H, 1, [(freely, ("own",))])
+p = permit(make(OPEN, [], [], []), [plain], [freely]); assert (len(p[1]), p[4]) == (2, [])
+p = permit(make(FLOW, [], [], []), [plain], [freely]); assert (p[0], len(p[1]), p[2], p[4]) == (H, 1, [], [])
 print(n, "cases: every law held")

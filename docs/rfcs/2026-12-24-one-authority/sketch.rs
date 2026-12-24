@@ -1,8 +1,14 @@
 // Throwaway sketch: do the types of the one-authority design work, and do the laws hold on a small universe?
 #![allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Act { Read, Write, Run, Reach, Commit, Push, Publish, Spawn }
-const ACTS: [Act; 8] = [Act::Read, Act::Write, Act::Run, Act::Reach, Act::Commit, Act::Push, Act::Publish, Act::Spawn];
+enum Act { Read, Write, Run, Reach, Fetch, Commit, Push, Publish, Deliver, Gate, Plan, Spawn }
+const ACTS: [Act; 12] = [Act::Read, Act::Write, Act::Run, Act::Reach, Act::Fetch, Act::Commit, Act::Push, Act::Publish, Act::Deliver, Act::Gate, Act::Plan, Act::Spawn];
+/// What a command with no sandbox can do and a sandbox prevents. Not here: Fetch (the web tool's own act) and
+/// the acts only the engine performs (Kb, Skill, Spawn, Mail, Ask, Report).
+const IMPLIED_ACTS: [Act; 9] = [Act::Read, Act::Write, Act::Reach, Act::Commit, Act::Push, Act::Publish, Act::Deliver, Act::Gate, Act::Plan];
+/// Never Reserved: a free command is the operator's own shell and git writes .git; `reserved()` speaks of
+/// Writfold's own writers. Were it implied, no command would ever run free.
+const IMPLIED_ATS: [At; 3] = [At::Tree, At::Beyond, At::Guarded];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum At { Tree, Reserved, Beyond, Guarded }
 const ATS: [At; 4] = [At::Tree, At::Reserved, At::Beyond, At::Guarded];
@@ -13,11 +19,11 @@ fn far(act: Act, at: At) -> Far {
         (Act::Read, At::Tree | At::Reserved) => Far::Within,
         (Act::Write | Act::Run, At::Reserved) => Far::Reserved,
         (_, At::Guarded) => Far::Guarded,
-        (Act::Publish | Act::Push | Act::Reach, _) => Far::Beyond,
+        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Deliver, _) => Far::Beyond,
         (_, At::Beyond) => Far::Beyond,
         (Act::Commit, _) => Far::Commit,
         (Act::Write, At::Tree) => Far::Change,
-        (Act::Run | Act::Spawn, At::Tree) => Far::Within,
+        (Act::Run | Act::Spawn | Act::Gate | Act::Plan, At::Tree) => Far::Within,
         (_, At::Reserved) => Far::Within,
     }
 }
@@ -77,13 +83,9 @@ mod said {
         };
         Said { word: Word::Hold, by: By::Answer(request), scope }
     }
-    /// A child's missing rights: a No each, and no free run without write and reach.
+    /// A child's missing rights: a No each. That a child without write or reach never runs free follows from `bars`.
     pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
-        let mut out: Vec<Said> = lacks.iter().map(|act| Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(*act), lo: Far::Within, hi: Far::Reserved, name: Name::Any } }).collect();
-        if lacks.contains(&Act::Write) || lacks.contains(&Act::Reach) {
-            out.push(Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(Act::Run), lo: Far::Guarded, hi: Far::Reserved, name: Name::Any } });
-        }
-        out
+        lacks.iter().map(|act| Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(*act), lo: Far::Within, hi: Far::Reserved, name: Name::Any } }).collect()
     }
 }
 use said::Said;
@@ -97,6 +99,17 @@ fn covers(scope: &Scope, e: &Effect) -> bool {
         Name::Call(call) => *call == e.call,
     }
 }
+/// Whether a scope could cover an effect of this act and place whose name is not known.
+fn might(scope: &Scope, act: Act, at: At, call: u64) -> bool {
+    let f = far(act, at);
+    scope.act.is_none_or(|a| a == act) && scope.lo <= f && f <= scope.hi && match &scope.name { Name::Call(c) => *c == call, _ => true }
+}
+/// The first No that covers anything a free run of this call implies.
+fn bars(said: &[Said], call: u64) -> Option<&Said> {
+    said.iter().find(|s| s.word() == Word::No && IMPLIED_ACTS.iter().any(|act| IMPLIED_ATS.iter().any(|at| might(s.scope(), *act, *at, call))))
+}
+/// A run with no sandbox.
+fn free(e: &Effect) -> bool { e.act == Act::Run && far(e.act, e.at) == Far::Guarded }
 fn strength(said: &Said) -> u8 {
     match (said.word(), said.by()) {
         (Word::No, _) => 4,
@@ -116,6 +129,10 @@ fn decide(said: &[Said], e: &Effect, present: bool, may_ask: bool) -> Decision {
         None => (Verdict::Ask, By::Nobody),
         Some(s) => (match s.word() { Word::No => Verdict::Refused, Word::Ask => Verdict::Ask, Word::Hold => Verdict::Held }, s.by()),
     };
+    // A No on anything a free run implies is a No on the free run: before any question, as any No.
+    if word != Verdict::Refused && free(e) && let Some(no) = bars(said, e.call) {
+        return Decision { word: Verdict::Refused, by: no.by() };
+    }
     match word {
         Verdict::Ask if !may_ask => Decision { word: Verdict::Refused, by: By::Parent },
         Verdict::Ask if !present => Decision { word: Verdict::Refused, by: By::NoOperator },
@@ -140,8 +157,8 @@ fn permit(said: &[Said], wants: &Wants, present: bool, may_ask: bool) -> Permit 
         let d = decide(said, e, present, may_ask);
         match d.word {
             Verdict::Held => p.held.push((e.clone(), d.by)),
-            // dropped because of a No: the result says so in one line
-            Verdict::Refused if !matches!(d.by, By::NoOperator) => p.dropped.push((e.clone(), d.by)),
+            // dropped because of a No, not for want of somebody to ask: the result says so in one line
+            Verdict::Refused if said.iter().any(|s| s.word() == Word::No && covers(s.scope(), e)) || free(e) && bars(said, e.call).is_some() => p.dropped.push((e.clone(), d.by)),
             _ => {}
         }
     }
@@ -153,10 +170,10 @@ impl Rng { fn next(&mut self, n: u64) -> u64 { self.0 ^= self.0 << 13; self.0 ^=
 const FARS: [Far; 6] = [Far::Within, Far::Change, Far::Commit, Far::Beyond, Far::Guarded, Far::Reserved];
 fn scope(r: &mut Rng) -> Scope {
     let (a, b) = (FARS[r.next(6) as usize], FARS[r.next(6) as usize]);
-    Scope { act: if r.next(3) == 0 { None } else { Some(ACTS[r.next(8) as usize]) }, lo: a.min(b), hi: a.max(b),
+    Scope { act: if r.next(3) == 0 { None } else { Some(ACTS[r.next(12) as usize]) }, lo: a.min(b), hi: a.max(b),
         name: match r.next(4) { 0 => Name::Any, 1 => Name::Under(vec![r.next(2)]), 2 => Name::But(vec![vec![r.next(2)]]), _ => Name::Call(r.next(2)) } }
 }
-fn effect(r: &mut Rng) -> Effect { Effect { act: ACTS[r.next(8) as usize], at: ATS[r.next(4) as usize], name: vec![r.next(2), r.next(2)], call: r.next(2) } }
+fn effect(r: &mut Rng) -> Effect { Effect { act: ACTS[r.next(12) as usize], at: ATS[r.next(4) as usize], name: vec![r.next(2), r.next(2)], call: r.next(2) } }
 const MODES: [Mode; 4] = [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open];
 const WORDS: [Word; 3] = [Word::No, Word::Ask, Word::Hold];
 fn files(r: &mut Rng) -> (Vec<Said>, Vec<Said>, Vec<Said>) {
@@ -185,14 +202,18 @@ fn main() {
         // 2 open_refuses_only_by_no
         if m == Mode::Open {
             assert_ne!(d.word, Verdict::Ask, "{e:?} {a:?}");
-            if d.word == Verdict::Refused { assert!(a.iter().any(|s| s.word() == Word::No && s.by() == d.by && covers(s.scope(), &e))); }
+            if d.word == Verdict::Refused { assert!(a.iter().any(|s| s.word() == Word::No && s.by() == d.by && (covers(s.scope(), &e) || free(&e) && bars(std::slice::from_ref(s), e.call).is_some()))); }
         }
+        // free_only_without_no, reserved_never_contains
+        if free(&e) && d.word != Verdict::Refused { assert!(bars(&a, e.call).is_none()); }
+        if free(&e) && m == Mode::Open && !a.iter().any(|s| s.word() == Word::No && s.by() != By::Reserved) { assert_eq!(d, Decision { word: Verdict::Held, by: By::Mode(Mode::Open) }); }
         // 3 attenuate_narrows
         let lacks: Vec<Act> = ACTS.iter().copied().filter(|_| r.next(3) == 0).collect();
         let child = make(m, &own, &project, &answers, &said::attenuate(&lacks));
         let c = decide(&child, &e, true, r.next(2) == 0);
         assert!(c.word <= d.word);
         if lacks.contains(&e.act) { assert_eq!(c.word, Verdict::Refused); }
+        if free(&e) && lacks.iter().any(|act| IMPLIED_ACTS.contains(act)) { assert_eq!(c.word, Verdict::Refused); }
         // 4 project_only_narrows
         let bare = decide(&make(m, &own, &[], &answers, &[]), &e, true, true);
         assert!(d.word <= bare.word, "{e:?} {project:?}");
@@ -237,8 +258,8 @@ fn main() {
         assert_eq!(got, standing(m, far(act, at), declared), "{m:?} {act:?} {declared:?}");
     } } }
     // open, nothing configured: a web origin and a free run are held; a project's list and a never still say no
-    let web = Effect { act: Act::Reach, at: At::Beyond, name: vec![7], call: 1 };
-    let only = said::project(Word::No, Scope { act: Some(Act::Reach), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]) }).unwrap();
+    let web = Effect { act: Act::Fetch, at: At::Beyond, name: vec![7], call: 1 };
+    let only = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]) }).unwrap();
     let never = said::project(Word::No, Scope { act: Some(Act::Run), lo: Far::Guarded, hi: Far::Guarded, name: Name::Under(vec![5, 6]) }).unwrap();
     let open = make(Mode::Open, &[], &[], &[], &[]);
     assert_eq!(decide(&open, &web, true, true), Decision { word: Verdict::Held, by: By::Mode(Mode::Open) });
@@ -250,5 +271,15 @@ fn main() {
     assert_eq!((contained.word, contained.held.len(), contained.dropped.len()), (Verdict::Held, 1, 1), "a never contains, it does not refuse, and it is said");
     let flow = permit(&make(Mode::Flow, &[], &[], &[], &[]), &push, true, true);
     assert_eq!((flow.held.len(), flow.dropped.len()), (1, 0), "contained in flow, no box, nothing to say");
+    // a file that turns the network off: a plain command in open runs in the sandbox, and the permit says who said no
+    let off = said::own_file(Word::No, Scope { act: Some(Act::Reach), lo: Far::Within, hi: Far::Reserved, name: Name::Any });
+    let plain = permit(&make(Mode::Open, &[off.clone()], &[], &[], &[]), &push, true, true);
+    assert_eq!((plain.word, plain.held.len(), plain.dropped.len(), plain.dropped[0].1), (Verdict::Held, 1, 1, By::OwnFile));
+    // and a call that says "outside" is refused before any box, in every mode
+    let outside = Wants { must: vec![push.would[0].clone()], would: vec![] };
+    for m in MODES { assert_eq!(permit(&make(m, &[off.clone()], &[], &[], &[]), &outside, true, true).refused.as_ref().map(|r| r.1), Some(By::OwnFile)); }
+    // a project's web list does not contain a command: Fetch is not implied
+    let list = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]) }).unwrap();
+    assert_eq!(permit(&make(Mode::Open, &[], &[list], &[], &[]), &push, true, true).held.len(), 2);
     println!("{n} cases: every law held");
 }

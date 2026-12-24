@@ -128,6 +128,15 @@ settles a point of this design.
   the sandbox, and its result begins with one line: `ran in the sandbox:
   this project says never outside for git push`. The same line is printed
   for any wider form of a call that a `No` took away.
+
+  A command runs with no sandbox only where no `No` covers anything a
+  command with no sandbox can do. With `network = "off"`, `change`,
+  `folders`, `publish`, `deliver` or `commit` turned off by either file, or
+  for a child that lacks one of those rights, a command in `open` runs in
+  the sandbox with what is not turned off, and says `ran in the sandbox:
+  your harness file turns the network off`. A call that says `"outside":
+  true` is then refused before any box, in every mode: today it is asked
+  about, and a yes runs it with the network.
 - **A refusal** names who said no and what would change it, from one table:
 
   ```text
@@ -179,13 +188,19 @@ Proved before the code that uses it
 `crates/writfold-core/src/native/authority.rs`, in the extractable style of
 `approval.rs`. A sketch that type-checks is in
 [2026-12-24-one-authority/sketch.rs](2026-12-24-one-authority/sketch.rs);
-[laws.py](2026-12-24-one-authority/laws.py) beside it runs the same kernel
-and held every law below on 300 000 random lists.
+[laws.py](2026-12-24-one-authority/laws.py) beside it is the same kernel
+in a form that runs here. It held every law below on 300 000 random lists,
+and it agrees with today's `approval::standing` for every mode, five
+classes and every word a file can say. That is a test and not a proof.
 
 **Effect.** `Effect { act, at, name, call }`.
 
-- `Act`: `Read`, `Write`, `Run`, `Reach`, `Commit`, `Push`, `Publish`,
-  `Deliver`, `Report`, `Kb`, `Gate`, `Plan`, `Skill`, `Spawn`, `Mail`, `Ask`.
+- `Act`: `Read`, `Write`, `Run`, `Reach`, `Fetch`, `Commit`, `Push`,
+  `Publish`, `Deliver`, `Report`, `Kb`, `Gate`, `Plan`, `Skill`, `Spawn`,
+  `Mail`, `Ask`. `Reach` is a command's network; `Fetch` is one page read by
+  the `web` tool. They are two acts because a file names them apart
+  (`network`, `web`) and because a command can do the first and not the
+  second.
 - `At`, where the target lies, as the host classified it with every link
   followed and by whole path components:
 
@@ -207,7 +222,7 @@ and held every law below on 300 000 random lists.
   | `Write` | Change | Reserved | Beyond | Guarded |
   | `Run` | Within | Reserved | Beyond | Guarded |
   | `Commit` | Commit | Commit | Beyond | Guarded |
-  | `Reach`, `Push`, `Publish`, `Deliver` | Beyond | Beyond | Beyond | Guarded |
+  | `Reach`, `Fetch`, `Push`, `Publish`, `Deliver` | Beyond | Beyond | Beyond | Guarded |
   | `Report`, `Kb`, `Gate`, `Plan`, `Skill`, `Spawn`, `Mail`, `Ask` | Within | Within | Beyond | Guarded |
 
   `Far` is ordered `Within < Change < Commit < Beyond < Guarded < Reserved`.
@@ -232,7 +247,7 @@ and held every law below on 300 000 random lists.
   | `reserved()` | `No` by `Reserved` over the rung `Reserved` |
   | `mode(m)` | by `Mode(m)`: confirm holds up to `Within` and asks `Change..Commit`; auto holds up to `Change`; flow up to `Commit`; open up to `Guarded` |
   | `answer(request, effect, session)` | `Hold` by `Answer`: for this call, on any rung up to `Guarded`; or for a session scope, cut off above `Beyond` |
-  | `attenuate(lacks)` | `No` by `Parent` for each act a child lacks, and on a free run when it lacks `Write` or `Reach` |
+  | `attenuate(lacks)` | `No` by `Parent` for each act a child lacks |
 
 **Decision.** `decide(said, effect, present, may_ask) -> Decided { word, by }`
 with `word` Core's `Decision` (pass, ask, deny). Among the statements whose
@@ -248,6 +263,47 @@ scope covers the effect, the strongest wins, the first of equals:
 
 An ask becomes a deny by `Parent` where the agent may not ask, and by
 `NoOperator` where nobody is present.
+
+**A free run.** A run with no sandbox (`Run` at `Guarded`) is more than one
+effect: the command can then do what the sandbox would have kept from it.
+`implied` lists that, as acts and places:
+
+| Implied by a free run | At |
+|---|---|
+| `Read`, `Write` | `Tree`, `Beyond`, `Guarded` |
+| `Reach`, `Push` | `Beyond`, `Guarded` |
+| `Commit`, `Gate`, `Plan` | `Tree` |
+| `Publish`, `Deliver` | `Beyond` |
+
+`bars(said, call)` is the first `No` whose scope covers one of them for an
+unknown name: its act and its range of `Far` fit, and its name is anything
+but another call's. For a free run `decide` treats that `No` as covering:
+the word is deny by the one who said it, before any question, as for any
+`No`. In `must` the call is refused; in `would` the free run is dropped and
+the command runs in the sandbox, and the permit names who said no.
+
+Not implied, each for a reason:
+
+- `Fetch`: it is the `web` tool's act. A project's web list must not put
+  every command into the sandbox.
+- `Kb`, `Skill`, `Spawn`, `Mail`, `Ask`, `Report`: only the engine performs
+  them; a command has no handle on them. `Gate` and `Plan` are implied
+  because a free command can run `writfold kb gate run` and `writfold kb
+  plan` through the command-line door, and the sandbox prevents that by
+  keeping the reserved places read-only.
+- The place `Reserved`: every session has `reserved()`, a `No` on that rung.
+  It speaks of Writfold's own writers, `edit`, `create` and a contained
+  command's binds. A free command is the operator's own shell: its `git`
+  writes `.git`, which is what a free run is for, and the inventory reports
+  what changed beside it (`uncontained_never_violates`). Were `Reserved`
+  implied, no command would ever run free and `open` would mean nothing.
+  `reserved_never_contains` states it, and a mutant that adds the place
+  breaks it.
+
+The same holds for a gate: its `would` is the same effect, so a gate goes
+through the command-line door only where nothing bars a free run. Otherwise
+it is contained as today, and one without declared outputs is refused with
+both reasons.
 
 Rank 2 lies between two strengths of `Hold` because both are needed:
 `confirm` must out-ask a file's `held`, and `open` must out-hold a file's
@@ -269,12 +325,15 @@ comes from a constructor.
 | Law | Statement | Mutants that must break it |
 |---|---|---|
 | `no_dominates` | A `No` that covers the effect gives deny, whatever else is in the list. | an answer above a `No`; `open` above a `No` |
-| `open_refuses_only_by_no` | With `mode(open)` in the list and somebody to ask, the word is never ask, and a deny by `b` implies a covering `No` by `b`. | open's hold stops at `Beyond`; open's hold at strength 1 |
-| `attenuate_narrows`, `attenuate_trans`, `lacking_is_denied` | For every effect a child's word is at most its parent's, at any depth; an act it lacks is denied. | one act skipped; the `No` on a free run left out |
+| `open_refuses_only_by_no` | With `mode(open)` in the list and somebody to ask, the word is never ask, and a deny by `b` implies a `No` by `b` that covers the effect or, for a free run, bars it. | open's hold stops at `Beyond`; open's hold at strength 1 |
+| `free_only_without_no` | A free run whose word is not deny has no `No` in the list that covers anything a free run implies. | `decide` does not consult `bars`; one implied act left out; `bars` consulted only when the word is pass (then `mode_monotone` breaks: `auto` asks where `open` refuses) |
+| `reserved_never_contains`, `open_runs_free` | `reserved()` bars nothing. With `reserved()`, `mode(open)`, somebody present and no other `No`, a free run passes by `Mode(open)`. | `Reserved` among the implied places |
+| `child_free_needs_all` | A child that lacks an implied act never runs free. | |
+| `attenuate_narrows`, `attenuate_trans`, `lacking_is_denied` | For every effect a child's word is at most its parent's, at any depth; an act it lacks is denied. | one act skipped |
 | `project_only_narrows` | Appending statements made by `project` never raises a word. | `project` returns a `Hold` |
 | `only_operator_widens` | A member whose removal lowers a word is a `Hold` by `OwnFile`, `Answer` or `Mode`. | a `Hold` by `Project`; a `Hold` by `Parent` |
 | `mode_monotone` | What a mode's statements pass, a looser mode's pass, over any list. | confirm's ask reaches `Beyond`; flow's hold stops at `Change` |
-| `held_names_its_grant` | Pass by `b` implies a covering `Hold` by `b`; deny by `b` implies a covering `No` by `b`, or nobody to ask. | the last covering statement's `by` is returned |
+| `held_names_its_grant` | Pass by `b` implies a covering `Hold` by `b`; deny by `b` implies a `No` by `b` that covers the effect or bars a free run, or nobody to ask. | the last covering statement's `by` is returned |
 | `guarded_needs_answer_or_open` | A `Guarded` effect passes only by `Mode(open)` or by an answer for that very call. | `own_file` does not cut off; a session answer does not cut off |
 | `would_never_asks` | A permit's word, its asks and its refusal do not depend on `would`. | a `would` that asks joins the box |
 | `reserved_always_denied`, `no_operator_never_asks` | With `reserved()` in the list the rung `Reserved` is denied in every mode; with nobody present no word is ask. | |
@@ -364,7 +423,7 @@ with their `by`, the dropped ones, and a frozen copy of the list with
 | Tool | `must` | `would` |
 |---|---|---|
 | `run` | `Run` at `Tree` with the command's words; `Write` at `Tree` with `write`; `Reach` with `network`; `Read` or `Write` at each named folder's place; `Commit` or `Push` when the command holds one; `Run` at `Guarded` with `"outside": true` | `Run` at `Guarded` |
-| `web` | `Reach` at the origin | |
+| `web` | `Fetch` at the origin | |
 | `kb` | `Kb` for a reading verb; `Gate`, and `Reach` when the gate declares the network, for `gate run`; `Plan` for `plan` and `checkpoint` | `Run` at `Guarded` for `gate run` |
 | `edit`, `create` | `Write` at the path's place | |
 | `read`, `search` | `Read` at the path's place | |
@@ -373,9 +432,13 @@ with their `by`, the dropped ones, and a frozen copy of the list with
 
 **No sandbox without a flag.** Only `Mode(open)` or an answer for that very
 call ever holds a `Guarded` effect. So in three modes `run`'s `would` is
-dropped and nothing changes, and in `open` every command runs free. A child
-without write or network has a `No` from `attenuate` and stays contained.
-The merged `open && held.write && held.network` is that corollary.
+dropped and nothing changes, and in `open` a command runs free unless a
+`No` bars it. A child without write or network has a `No` from `attenuate`
+on an implied act and stays contained (`child_free_needs_all`). The merged
+`open && held.write && held.network` is that corollary, and so is the
+contained run of a session whose file turns the network off, which the
+merged `open` lacks
+([#1371](https://github.com/writfold-dev/writfold/issues/1371)).
 
 **The five gaps** close by classification: an unlisted origin, an unlisted
 model, a path beyond the tree and a tool root are `Beyond` effects that
@@ -476,6 +539,15 @@ when it is.
 - **A `would` that smuggles.** By `would_never_asks` and
   `guarded_needs_answer_or_open` a `would` gets only what a standing
   statement already holds.
+- **A free run that does what a file turned off.** The table test showed it
+  in the merged `open`: with the network, changes or folders `off`, a plain
+  command was held free and did all of it
+  ([#1371](https://github.com/writfold-dev/writfold/issues/1371)). A `No`
+  on one effect said nothing about the free run that implies it.
+  `free_only_without_no` closes it for `open` and for an answered
+  `"outside": true` alike. A `No` with a name, such as a folder never to be
+  read, bars every free run too: only the sandbox keeps a command out of a
+  folder.
 - **Cost.** One call costs statements times effects scope checks, each a
   comparison of a few numbers; no file is read and nothing is parsed. The
   list is the fixed three, the lines of two files, the answers in force, one
@@ -520,7 +592,12 @@ table test is the same file before and after.
   present code, every tool's kinds of call against the four modes and seven
   conditions (nothing said, the operator's file `held`, `ask`, `off`, the
   project's no, a child without the right, no operator). The golden file's
-  diff is the review of each pull request of (a2).
+  diff is the review of each pull request of (a2). Before (a2) it gains, on
+  the rows of `run` and `gate run`: another effect turned off (the network,
+  changes, folders, publishing), a child that holds every right, a child
+  without write, a child without the network, and what the call runs as
+  after the operator's yes; and on every row a rule that denies and a rule
+  that asks.
 - **The session of the audit**, scripted: in `open`, with no `[web]`, no
   `[model] children`, an undeclared gate, an edit and a read beyond the
   tree and no accepted root, there is no box and no refusal; with a
@@ -571,6 +648,12 @@ None blocks. Defaults taken, for the owner to change:
    `No` by Writfold on those effects outside `open`, which is a mode read
    by name, and is not proposed.
 4. **Journals written before (a2)** are read for their conversation only.
+5. **`publish`, `deliver` or `commit` turned off puts every command of
+   `open` into the sandbox**, as the network, changes and folders do. A
+   free command has the operator's sign-ins and can post or commit by
+   itself; in the sandbox it has none. The other choice is to leave those
+   three out of what a free run implies, and then `open` posts what a file
+   turned off.
 
 ## Decision log
 
@@ -584,6 +667,15 @@ None blocks. Defaults taken, for the owner to change:
   `open` and says so; the table test comes first; (a2) lands as four pull
   requests. Accepted under the owner's accept-by-default rule; the owner
   reviews, amends or rejects afterwards.
+- 2026-12-24: the table test, printed from the merged `open`, showed that a
+  plain command there does what a file turns `off`
+  ([#1371](https://github.com/writfold-dev/writfold/issues/1371)). Added:
+  what a free run implies, `bars`, and the laws `free_only_without_no`,
+  `reserved_never_contains` and `child_free_needs_all`; `attenuate` lost
+  its special `No` on a free run, which now follows. The first form
+  consulted `bars` only for a held free run, and the law runner refused it:
+  `auto` then asked where `open` refused. `Fetch` became an act of its own
+  beside `Reach`, so that a project's web list does not contain a command.
 
 ## Sources
 
