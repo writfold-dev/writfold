@@ -269,9 +269,10 @@ compare a SQLite index with its table. A lost or stale page can leave both
 well formed and different, and a query that goes through the index then
 answers from rows the table does not have. The digests read the `files`
 table and a refresh derives only the files that differ, so neither sees it.
-A build writes its file without `fsync`, so a power cut is one way to such
-a file. The sibling runs that risk as it is; the takeover would pass it to
-a tree where a build would not have had it. The check costs the most of a
+A build syncs its file before naming it, so what is left to cause this is a
+disk or a file system that loses a write, or damage afterwards. The sibling
+runs that risk as it is; the takeover would pass it to a tree where a build
+would not have had it. The check costs the most of a
 takeover, so it runs on a thread of its own beside the first comparison of
 the digests: both only read, and nothing is written before both are done.
 The digests are taken on up to eight threads. Git's own object IDs cannot
