@@ -92,6 +92,7 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
         args: String::new(),
         net: false,
         shows: Vec::new(),
+        commit: None,
     };
     assert_eq!(reaches(&call), [Reach::Web]);
     assert_eq!(

@@ -18,8 +18,8 @@ use writfold_harness::standings::Standings;
 use writfold_kb::deliver::config::Deny;
 
 /// The effects a file may name.
-const EFFECTS: [&str; 8] = [
-    "read", "change", "network", "folders", "deliver", "publish", "web", "report",
+const EFFECTS: [&str; 9] = [
+    "read", "change", "network", "folders", "deliver", "publish", "commit", "web", "report",
 ];
 
 fn standing_of(word: &str) -> Standing {
@@ -40,6 +40,7 @@ pub fn defaults() -> Standings {
         folders: Standing::Ask,
         deliver: Standing::Ask,
         publish: Standing::Ask,
+        commit: Standing::Ask,
         web: Standing::Ask,
         report: Standing::Ask,
         web_operator: Vec::new(),
@@ -59,6 +60,7 @@ fn slot<'a>(standings: &'a mut Standings, name: &str) -> Option<&'a mut Standing
         "folders" => Some(&mut standings.folders),
         "deliver" => Some(&mut standings.deliver),
         "publish" => Some(&mut standings.publish),
+        "commit" => Some(&mut standings.commit),
         "web" => Some(&mut standings.web),
         "report" => Some(&mut standings.report),
         "outside" => Some(&mut standings.outside),

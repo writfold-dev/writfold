@@ -36,6 +36,10 @@ fn examples() -> Vec<(&'static str, Value)> {
         ("deliver", json!({"candidate": "c-1"})),
         ("publish", json!({"candidate": "c-1", "route": "mail send"})),
         (
+            "commit",
+            json!({"message": "Say two", "paths": ["a.rs"], "branch": "fix/two"}),
+        ),
+        (
             "ask",
             json!({"question": "Which?", "many": false, "typed": true,
                    "options": [{"label": "a", "says": "first"}, {"label": "b", "says": "second"}]}),
@@ -131,6 +135,24 @@ fn what_a_schema_declares_is_what_decode_accepts() {
             used, properties,
             "{name}: an argument no example uses, or an example beyond the schema"
         );
+    }
+}
+
+#[test]
+fn a_commit_is_named_by_its_first_line_with_its_paths_sorted_and_once() {
+    let args = json!({"message": "Say two\n\nand why", "paths": ["b", "a", "b"]});
+    let got = decode("commit", &args.to_string()).map(|call| (call.kind, call.subject, call.args));
+    let expected = json!({"message": "Say two\n\nand why", "paths": ["a", "b"], "branch": null});
+    assert_eq!(
+        got,
+        Ok((Kind::Commit, "Say two".to_owned(), expected.to_string()))
+    );
+    for bad in [
+        json!({"message": "\nno first line", "paths": ["a"]}),
+        json!({"message": "x", "paths": [""]}),
+        json!({"message": "x", "paths": "a"}),
+    ] {
+        assert!(decode("commit", &bad.to_string()).is_err(), "{bad}");
     }
 }
 

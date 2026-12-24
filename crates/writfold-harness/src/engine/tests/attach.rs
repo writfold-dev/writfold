@@ -18,6 +18,7 @@ fn read(path: &str) -> Wanted {
         args: String::new(),
         net: false,
         shows: Vec::new(),
+        commit: None,
     }
 }
 

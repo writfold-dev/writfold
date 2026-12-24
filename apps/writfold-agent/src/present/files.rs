@@ -42,6 +42,7 @@ fn call(path: String) -> Wanted {
         subject,
         net: false,
         shows: Vec::new(),
+        commit: None,
     }
 }
 

@@ -31,6 +31,7 @@ fn batch(agent: AgentId) -> Event {
     let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: tool.into(),
         kind,
         subject: subject.into(),
@@ -46,6 +47,7 @@ fn batch(agent: AgentId) -> Event {
             Wanted {
                 net: true,
                 shows: Vec::new(),
+                commit: None,
                 ..wanted("kb", Kind::Kb, "gate run fetches", "")
             },
         ],
@@ -327,6 +329,7 @@ fn every_event_reads_back_as_written() -> TestResult {
     let call = Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(4),
         agent: AgentId(2),
         tool: "read".into(),
@@ -386,6 +389,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     let call = Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

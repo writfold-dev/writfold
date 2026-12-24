@@ -1,0 +1,291 @@
+//! Git as the host runs it for a commit (#853): as the operator, outside
+//! the sandbox, with no hook, no file system monitor, no prompt, an
+//! environment of its own and a bound on its time.
+use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
+use std::{
+    collections::BTreeSet,
+    ffi::OsString,
+    io::Write as _,
+    os::unix::process::CommandExt as _,
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    time::{Duration, Instant},
+};
+
+/// The longest one Git command may take.
+pub const BOUND: Duration = Duration::from_secs(60);
+
+/// How long a Git asked to end has to remove its locks before it is killed.
+const GRACE: Duration = Duration::from_secs(5);
+
+/// The variables Git, its identity and its signing need.
+const PASSED: [&str; 8] = [
+    "PATH",
+    "HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_RUNTIME_DIR",
+    "GNUPGHOME",
+    "GPG_AGENT_INFO",
+    "SSH_AUTH_SOCK",
+    "SSH_AGENT_PID",
+];
+
+/// The operator's part of this process's environment, and nothing of the
+/// session's.
+pub fn operator_env() -> Vec<(OsString, OsString)> {
+    (PASSED.iter())
+        .filter_map(|name| std::env::var_os(name).map(|value| (OsString::from(name), value)))
+        .collect()
+}
+
+/// The Git the host runs: found once, as a full path no session can write,
+/// with a `PATH` of the same kind.
+pub struct Program {
+    file: Result<PathBuf, String>,
+    /// What Git and the programs it starts run with.
+    env: Vec<(OsString, OsString)>,
+    /// The `PATH` as the operator has it, for the check of what the
+    /// configuration names: that check refuses more, never less.
+    pub search: OsString,
+}
+
+/// Whether `path`, links followed, lies in one of `writable`. A path that
+/// cannot be resolved counts: it can be made later.
+fn open_to_writes(path: &Path, writable: &[PathBuf]) -> bool {
+    std::fs::canonicalize(path).map_or(true, |real| writable.iter().any(|at| real.starts_with(at)))
+}
+
+impl Program {
+    /// From the operator's environment `env`; `writable` are the places a
+    /// session can write, each canonical. An entry of `PATH` that is empty,
+    /// relative or in one of them is left out.
+    pub fn found(env: Vec<(OsString, OsString)>, writable: &[PathBuf]) -> Self {
+        let search = (env.iter())
+            .find(|(name, _)| name == "PATH")
+            .map_or_else(OsString::new, |(_, value)| value.clone());
+        let dirs: Vec<PathBuf> = std::env::split_paths(&search)
+            .filter(|dir| dir.is_absolute() && !open_to_writes(dir, writable))
+            .collect();
+        let first = (dirs.iter().map(|dir| dir.join("git"))).find(|file| runnable(file));
+        let file = match first.map(std::fs::canonicalize) {
+            Some(Ok(real)) if !open_to_writes(&real, writable) => Ok(real),
+            Some(Ok(real)) => Err(format!(
+                "the git on PATH is {}, which the session can write",
+                real.display()
+            )),
+            Some(Err(why)) => Err(format!("git could not be found: {why}")),
+            None => Err("no git in a folder of PATH that the session cannot write".to_owned()),
+        };
+        let kept = std::env::join_paths(&dirs).unwrap_or_default();
+        let env = (env.into_iter())
+            .map(|(name, value)| match name == "PATH" {
+                true => (name, kept.clone()),
+                false => (name, value),
+            })
+            .collect();
+        Self { file, env, search }
+    }
+
+    /// Git in `at`, each command held to `bound`.
+    pub fn at<'a>(&'a self, at: &'a Path, bound: Duration) -> Git<'a> {
+        Git {
+            at,
+            program: self,
+            bound,
+            off: BTreeSet::new(),
+        }
+    }
+}
+
+pub fn runnable(file: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::metadata(file)
+        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+/// Git in one directory.
+pub struct Git<'a> {
+    pub at: &'a Path,
+    pub program: &'a Program,
+    bound: Duration,
+    /// The hooks the configuration declares, each switched off by name.
+    off: BTreeSet<String>,
+}
+
+/// The hooks Git 2.54 and newer run from configuration, `hook.NAME.*`,
+/// which `core.hooksPath` does not switch off.
+pub fn configured_hooks<'a>(keys: impl IntoIterator<Item = &'a str>) -> BTreeSet<String> {
+    (keys.into_iter())
+        .filter_map(|key| {
+            let (name, variable) = key.strip_prefix("hook.")?.rsplit_once('.')?;
+            ["command", "event"]
+                .contains(&variable)
+                .then(|| name.to_owned())
+        })
+        .collect()
+}
+
+/// What one command said.
+pub struct Said {
+    pub ok: bool,
+    pub out: Vec<u8>,
+    pub err: String,
+}
+
+impl Said {
+    pub fn line(&self) -> String {
+        String::from_utf8_lossy(&self.out).trim_end().to_owned()
+    }
+
+    /// The fields of a NUL-separated answer.
+    pub fn fields(&self) -> Vec<String> {
+        (self.out.split(|byte| *byte == 0))
+            .filter(|field| !field.is_empty())
+            .map(|field| String::from_utf8_lossy(field).into_owned())
+            .collect()
+    }
+}
+
+impl Git<'_> {
+    fn command(&self) -> Result<Command, String> {
+        let mut command = Command::new(self.program.file.as_ref().map_err(String::clone)?);
+        command.arg("-C").arg(self.at).env_clear();
+        command.envs(self.program.env.iter().map(|(name, value)| (name, value)));
+        command
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .env("GIT_LITERAL_PATHSPECS", "1");
+        // Settings given this way are read last, so they hold over a file's,
+        // and a name may hold any character.
+        command.env("GIT_CONFIG_COUNT", self.off.len().to_string());
+        for (number, name) in self.off.iter().enumerate() {
+            command
+                .env(
+                    format!("GIT_CONFIG_KEY_{number}"),
+                    format!("hook.{name}.enabled"),
+                )
+                .env(format!("GIT_CONFIG_VALUE_{number}"), "false");
+        }
+        Ok(command)
+    }
+
+    /// Switch off, for every command from here on, the hooks the
+    /// configuration declares. Listing the configuration runs none. The
+    /// entries come back for a caller that reads them too.
+    pub fn silence(&mut self) -> Result<Vec<String>, String> {
+        let listed = self.run(&["config", "--list", "--show-origin", "-z"])?;
+        if !listed.ok {
+            return Err(format!(
+                "the Git configuration cannot be read: {}",
+                listed.err
+            ));
+        }
+        let entries = listed.fields();
+        self.off = configured_hooks((entries.iter().skip(1).step_by(2)).map(|entry| {
+            entry
+                .split_once('\n')
+                .map_or(entry.as_str(), |(key, _)| key)
+        }));
+        Ok(entries)
+    }
+
+    /// The hooks switched off by [`Self::silence`].
+    pub fn silenced(&self) -> impl Iterator<Item = &String> {
+        self.off.iter()
+    }
+
+    /// Run `git ARGS` with hooks and the file system monitor off.
+    pub fn run<S: AsRef<std::ffi::OsStr>>(&self, args: &[S]) -> Result<Said, String> {
+        self.fed(args, "")
+    }
+
+    /// As [`Self::run`], with `input` on standard input.
+    pub fn fed<S: AsRef<std::ffi::OsStr>>(&self, args: &[S], input: &str) -> Result<Said, String> {
+        let mut command = self.command()?;
+        command.args([
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "diff.ignoreSubmodules=all",
+        ]);
+        command.args(args);
+        bounded(command, input, self.bound)
+    }
+
+    /// Where Git would look for hooks, as the operator's configuration has
+    /// it: the one command run without the override above. It runs nothing.
+    pub fn hooks_dir(&self) -> Result<PathBuf, String> {
+        let mut command = self.command()?;
+        command.args(["rev-parse", "--git-path", "hooks"]);
+        let said = bounded(command, "", self.bound)?;
+        Ok(self.at.join(said.line()))
+    }
+}
+
+fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
+    std::thread::spawn(move || {
+        let mut all = Vec::new();
+        if let Some(mut from) = from {
+            // What could be read before a fault is what there is to show.
+            let _partial = from.read_to_end(&mut all);
+        }
+        all
+    })
+}
+
+/// End a Git that ran too long, with every process of its group: asked
+/// first, so it removes its lock files, then killed. The leader is not
+/// reaped before the group is signalled, so the number is still its own.
+fn stop(child: &mut Child) -> std::io::Result<()> {
+    let group = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
+    let signal = |what| {
+        if let Some(group) = group {
+            #[expect(clippy::let_underscore_must_use, reason = "it may have ended")]
+            let _ = kill_process_group(group, what);
+        }
+    };
+    signal(Signal::TERM);
+    let asked = Instant::now();
+    let over = |group| {
+        let flags = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
+        waitid(WaitId::Pid(group), flags).is_ok_and(|status| status.is_some())
+    };
+    while asked.elapsed() <= GRACE && !group.is_some_and(over) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    signal(Signal::KILL);
+    child.wait().map(|_| ())
+}
+
+fn bounded(mut command: Command, input: &str, bound: Duration) -> Result<Said, String> {
+    let failed = |why: std::io::Error| format!("git could not be run: {why}");
+    command
+        .process_group(0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().map_err(failed)?;
+    let out = drained(child.stdout.take());
+    let err = drained(child.stderr.take());
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(input.as_bytes()).map_err(failed)?;
+    }
+    let began = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(failed)? {
+            break status;
+        }
+        if began.elapsed() > bound {
+            stop(&mut child).map_err(failed)?;
+            return Err(format!("git ran for {} s and was stopped", bound.as_secs()));
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let joined = |thread: std::thread::JoinHandle<Vec<u8>>| thread.join().unwrap_or_default();
+    Ok(Said {
+        ok: status.success(),
+        out: joined(out),
+        err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
+    })
+}

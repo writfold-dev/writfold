@@ -475,6 +475,15 @@ mutants = ["run-readonly-runs", "run-open-without-approval", "run-ignores-approv
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/run.rs"
+function = "with_work"
+lean = "writfold_core.native.run.with_work"
+theorems = ["Writfold.Core.Conform.run_with_work_implements"]
+total = "Writfold.Core.Conform.run_with_work_implements"
+mutants = ["run-work-write-dropped", "run-work-network"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
 function = "gate_plan"
 lean = "writfold_core.native.run.gate_plan"
 theorems = ["Writfold.Core.Conform.gate_plan_implements"]
@@ -679,6 +688,43 @@ lean = "writfold_core.native.approval.declared"
 theorems = ["Writfold.Core.Conform.approval_declared_implements"]
 total = "Writfold.Core.Conform.approval_declared_implements"
 mutants = ["approval-declared-compound"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval/work.rs"
+function = "workable"
+lean = "writfold_core.native.approval.work.workable"
+theorems = ["Writfold.Core.Conform.approval_workable_implements"]
+total = "Writfold.Core.Conform.approval_workable_implements"
+mutants = ["approval-work-holds-tree"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval/work.rs"
+function = "grants_work"
+lean = "writfold_core.native.approval.work.grants_work"
+theorems = ["Writfold.Core.Conform.approval_grants_work_implements"]
+total = "Writfold.Core.Conform.approval_grants_work_implements"
+mutants = ["approval-work-box-once"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval/work.rs"
+function = "in_work"
+lean = "writfold_core.native.approval.work.in_work"
+theorems = ["Writfold.Core.Conform.approval_in_work_implements"]
+total = "Writfold.Core.Conform.approval_in_work_implements"
+mutants = ["approval-work-secret"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval/work.rs"
+function = "covers_work"
+lean = "writfold_core.native.approval.work.covers_work"
+theorems = ["Writfold.Core.Conform.approval_covers_work_implements", "Writfold.Core.Conform.approval_covers_work_loop_spec"]
+total = "Writfold.Core.Conform.approval_covers_work_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-work-any"]
 
 [[claim]]
 crate = "writfold-core"

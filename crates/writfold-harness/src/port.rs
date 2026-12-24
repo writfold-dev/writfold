@@ -228,6 +228,17 @@ pub trait Tools: Sync {
         Vec::new()
     }
 
+    /// What a `commit` call would make, planned by the host (#853);
+    /// journaled with the call, like [`Self::needs_network`].
+    fn plans(
+        &self,
+        _agent: AgentId,
+        _tool: &str,
+        _args: &str,
+    ) -> Option<crate::event::PlannedCommit> {
+        None
+    }
+
     /// The child's turn ended: seal its tree as a commit and say what it
     /// came to, in one line (empty for nothing to say).
     fn seal(&self, _agent: AgentId) -> String {

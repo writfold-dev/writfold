@@ -40,6 +40,7 @@ fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
     let digest = engine.digest.of(&crate::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: MAIN,
         tool: "shell".into(),

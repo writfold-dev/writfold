@@ -81,6 +81,7 @@ fn raise_shots(scene: &mut Scene) {
             args: args.into(),
             net: false,
             shows: Vec::new(),
+            commit: None,
         };
         let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
         if owed {

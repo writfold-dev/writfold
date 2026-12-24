@@ -108,6 +108,7 @@ impl CorePolicy {
             let template = Call {
                 net: false,
                 shows: Vec::new(),
+                commit: None,
                 id: CallId(u64::MAX),
                 agent: writfold_harness::id::AgentId::MAIN,
                 tool: "skill".into(),
@@ -163,6 +164,7 @@ impl CorePolicy {
         let load = Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId::MAIN,
             tool: "skill".into(),
@@ -292,6 +294,7 @@ impl CorePolicy {
         let load = Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId(agent),
             tool: "skill".into(),

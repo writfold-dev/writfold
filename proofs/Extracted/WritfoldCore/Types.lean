@@ -311,7 +311,7 @@ inductive native.absent.Goes where
 | Unanswered : native.absent.Goes
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 51:0-60:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 54:0-63:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -321,7 +321,7 @@ inductive native.approval.Mode where
 | Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 64:0-77:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:0-80:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -333,7 +333,7 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 81:0-85:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 84:0-88:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -589,7 +589,7 @@ inductive native.report.Verdict where
 | Refuse : native.report.Why → native.report.Verdict
 
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 70:0-79:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 72:0-81:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -597,7 +597,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 276:0-285:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 295:0-304:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where

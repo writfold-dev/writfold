@@ -19,7 +19,8 @@ pub(super) fn gate(call: &crate::tool::Call) -> Site {
         Kind::Spawn => Site::SubagentStart,
         Kind::Mail => Site::MailSend,
         Kind::Deliver => Site::Deliver,
-        Kind::Publish => Site::Publish,
+        // A commit is judged where one typed into a shell is (#853).
+        Kind::Publish | Kind::Commit => Site::Publish,
         Kind::Read
         | Kind::Write
         | Kind::Shell
@@ -54,6 +55,7 @@ pub(crate) fn of(call: &Call) -> Effect {
         Kind::Ask => Class::Ask,
         Kind::Deliver => Class::Deliver,
         Kind::Publish => Class::Publish,
+        Kind::Commit => Class::Commit,
         Kind::Web => Class::Ask,
         Kind::Report => Class::Read,
     };

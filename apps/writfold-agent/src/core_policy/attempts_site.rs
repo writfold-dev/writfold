@@ -20,7 +20,13 @@ pub(crate) fn kb_changes(line: &str) -> bool {
 /// Whether a call changes something: the calls attempts gate.
 fn changes(call: &Call) -> bool {
     match call.kind {
-        Kind::Write | Kind::Shell | Kind::Publish | Kind::Spawn | Kind::Deliver | Kind::Web => true,
+        Kind::Write
+        | Kind::Shell
+        | Kind::Publish
+        | Kind::Commit
+        | Kind::Spawn
+        | Kind::Deliver
+        | Kind::Web => true,
         Kind::Kb => kb_changes(&call.subject),
         Kind::Read | Kind::Skill | Kind::Mail | Kind::Ask | Kind::Report => false,
     }

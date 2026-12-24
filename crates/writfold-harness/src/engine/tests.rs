@@ -17,6 +17,7 @@ mod batch;
 mod cancel;
 mod carried;
 mod children;
+mod commit;
 mod compact;
 mod cut;
 mod failures;

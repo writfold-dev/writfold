@@ -28,6 +28,12 @@ pub fn wider(ask: &AskRow) -> bool {
     (ask.argv.as_ref()).is_some_and(|argv| argv.len() >= FIRST_WORDS)
 }
 
+/// Whether a box ticked with Yes makes a session approval: of a command's
+/// leading words, or of commits on the commit's branch.
+pub fn lasting(ask: &AskRow) -> bool {
+    wider(ask) || (ask.detail.commit.as_ref()).is_some_and(|commit| commit.branch.is_some())
+}
+
 /// The rows of a request's tab, in order.
 pub fn rows(ask: &AskRow) -> Vec<Row> {
     if let Some(question) = &ask.question {
@@ -38,7 +44,7 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
         return rows;
     }
     let mut rows = vec![Row::Yes, Row::No, Row::Say];
-    if wider(ask) {
+    if lasting(ask) {
         rows.push(Row::Wider);
     }
     if !ask.detail.offered.is_empty() {
@@ -208,7 +214,7 @@ impl Draft {
 
     /// Yes, as its row reads: once, or for the session when ticked.
     pub(super) fn yes(&self, ask: &AskRow) -> Reply {
-        let answer = if self.ticked && wider(ask) {
+        let answer = if self.ticked && lasting(ask) {
             Answer::Session
         } else {
             Answer::Once
@@ -222,7 +228,7 @@ impl Draft {
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
         let folders = self.folders && !ask.detail.offered.is_empty();
         // At most 2, so nothing saturates.
-        usize::from(self.ticked && wider(ask)).saturating_add(usize::from(folders))
+        usize::from(self.ticked && lasting(ask)).saturating_add(usize::from(folders))
     }
 
     /// No. A tick is never sent with it.

@@ -249,6 +249,11 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     } else {
         Tone::Good
     };
+    // A commit's few rows say what now exists: none is folded away (#853).
+    let shown_rows = match block.head.starts_with("Commit(") {
+        true => usize::MAX,
+        false => shown_rows,
+    };
     let form = form((shown_rows, trailer));
     fold::call_head(out, ("● ", glyph), &block.head, room, form);
     let shown = last_lines(&block.body, shown_rows);

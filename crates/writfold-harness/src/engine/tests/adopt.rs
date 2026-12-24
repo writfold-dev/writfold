@@ -25,6 +25,7 @@ fn adopt(engine: &mut Engine, who: AgentId, address: &str) -> Vec<Command> {
     let wanted = crate::event::Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: "adopt".into(),
         kind: Kind::Write,
         subject: address.into(),

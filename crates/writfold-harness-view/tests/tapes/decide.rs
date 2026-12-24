@@ -8,6 +8,8 @@ use writfold_harness::{
 };
 use writfold_harness_view::decide::Key;
 
+mod commits;
+
 fn raised(request: u64, place: usize, subject: &str) -> Step {
     let argv = (!subject.contains(['\n', ';', '\u{1b}', '\u{202e}']))
         .then(|| subject.split(' ').map(str::to_owned).collect());
@@ -73,6 +75,7 @@ fn reaching(args: &str) -> writfold_harness::tool::Call {
     writfold_harness::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: TESTER,
         tool: "run".into(),
@@ -344,6 +347,7 @@ pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
         .chain(several())
         .chain(reasoned())
         .chain([("ask_folders_session", concat(vec![folders_kept()]))])
+        .chain(commits::all())
         .chain(vec![
             ("ask_box", concat(vec![armed(asking(push))])),
             ("ask_unarmed", {

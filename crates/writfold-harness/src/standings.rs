@@ -27,6 +27,9 @@ pub enum Reach {
     Deliver,
     /// Posting a delivery candidate.
     Publish,
+    /// One local commit made by the host (#853). Never a publish: nothing
+    /// leaves the machine.
+    Commit,
     /// Fetching a web page through the crawler's fetch path (#677).
     Web,
 }
@@ -42,6 +45,7 @@ impl Reach {
             Reach::Outside => "running outside the sandbox",
             Reach::Deliver => "delivery",
             Reach::Publish => "publishing",
+            Reach::Commit => "committing",
             Reach::Web => "fetching a web page",
         }
     }
@@ -56,6 +60,7 @@ impl Reach {
             Reach::Outside => "outside",
             Reach::Deliver => "deliver",
             Reach::Publish => "publish",
+            Reach::Commit => "commit",
             Reach::Web => "web",
         }
     }
@@ -65,6 +70,7 @@ impl Reach {
         match self {
             Reach::Observe => Class::Observe,
             Reach::Change => Class::Change,
+            Reach::Commit => Class::Commit,
             Reach::Outside => Class::Outside,
             Reach::Network | Reach::Folders | Reach::Deliver | Reach::Publish | Reach::Web => {
                 Class::Reach
@@ -105,6 +111,20 @@ pub fn posts(command: &str) -> bool {
         })
 }
 
+/// Whether a command line stages or commits by hand. A contained command
+/// cannot write `.git`, and the `commit` tool is how a session commits, so
+/// such a call is refused before anyone is asked (#853).
+pub fn commits_by_hand(command: &str) -> bool {
+    let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
+    let (add, commit) = (words(&["git", "add"]), words(&["git", "commit"]));
+    writfold_core::command::read_invocations(command, "/", None)
+        .iter()
+        .any(|(inv, _)| {
+            writfold_core::command::matches(&add, &inv.words)
+                || writfold_core::command::matches(&commit, &inv.words)
+        })
+}
+
 /// Whether a command may write in the work tree. Arguments that name
 /// `write` and do not say `false` count as asking to.
 fn writes(args: &str) -> bool {
@@ -121,6 +141,7 @@ pub fn reaches(call: &Call) -> Vec<Reach> {
         Kind::Kb if call.net => vec![Reach::Network],
         Kind::Deliver => vec![Reach::Deliver],
         Kind::Publish => vec![Reach::Publish],
+        Kind::Commit => vec![Reach::Commit],
         Kind::Web => vec![Reach::Web],
         Kind::Read
         | Kind::Kb
@@ -218,6 +239,8 @@ pub struct Standings {
     pub folders: Standing,
     pub deliver: Standing,
     pub publish: Standing,
+    /// The `commit` tool (#853).
+    pub commit: Standing,
     pub web: Standing,
     /// Posting a report about Writfold itself (#892). No call reaches for
     /// it: the host posts, so it is not a [`Reach`].
@@ -262,6 +285,7 @@ impl Standings {
             Reach::Outside => self.outside,
             Reach::Deliver => self.deliver,
             Reach::Publish => self.publish,
+            Reach::Commit => self.commit,
             // No origin until the operator's own file names one.
             Reach::Web if self.web_operator.is_empty() => Standing::Off,
             Reach::Web => self.web,
@@ -284,6 +308,7 @@ impl Default for Standings {
             folders: Standing::Held,
             deliver: Standing::Held,
             publish: Standing::Held,
+            commit: Standing::Held,
             web: Standing::Held,
             // Held would post without a reader; only the operator says so.
             report: Standing::Ask,
@@ -308,6 +333,7 @@ impl Standings {
             Reach::Folders => self.folders,
             Reach::Deliver => self.deliver,
             Reach::Publish => self.publish,
+            Reach::Commit => self.commit,
             Reach::Web => self.web,
             Reach::Outside => self.outside,
         }
@@ -345,6 +371,7 @@ mod tests {
         Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

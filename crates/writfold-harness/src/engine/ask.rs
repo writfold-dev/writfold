@@ -214,6 +214,7 @@ impl Engine {
             .is_some_and(|held| held.owed.is_some());
         // There is no session form of an owed step.
         if answer == Answer::Session && !owed {
+            self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);
         }
         if folders && allowed && !owed {
@@ -263,8 +264,9 @@ impl Engine {
                 how: Closure::Resumed,
             }));
         }
-        if !self.approvals.is_empty() {
+        if !self.approvals.is_empty() || !self.commits.is_empty() {
             self.approvals.clear();
+            self.commits.clear();
             self.show_approvals(out);
         }
     }

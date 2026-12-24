@@ -181,6 +181,8 @@ if second.returncode == 0 or 'open in another terminal' not in second.stdout or 
 print('ok   a second process on an open session is refused, by either flag')
 
 tmux('send-keys', '-t', 'one', 'BTab')
+time.sleep(0.6)
+tmux('send-keys', '-t', 'one', 'BTab')
 until_bar('one', 'confirm')
 line('one', '/new')
 for _ in range(60):

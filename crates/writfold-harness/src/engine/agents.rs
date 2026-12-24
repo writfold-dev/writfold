@@ -189,6 +189,7 @@ impl Engine {
             | Kind::Skill
             | Kind::Deliver
             | Kind::Publish
+            | Kind::Commit
             | Kind::Web
             | Kind::Report => {
                 let rights = self.rights_at(agent, pos);

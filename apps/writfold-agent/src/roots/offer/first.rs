@@ -6,7 +6,8 @@
 //! root (`fit`, `offers`, `hear`, `binds`), one by one, and a no is kept as
 //! well as a yes, so a later start asks only about a folder never answered.
 use super::{
-    Heard, Roots, Shared, beside_links, bind, fits, hear, keep, left, loads, offers, shown,
+    Heard, Roots, Shared, beside_links, bind, browsers, fits, hear, keep, left, loads, offers,
+    shown,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,9 @@ pub struct Machine {
     /// Where cargo and rustup keep their own, when not under home.
     pub cargo_home: Option<PathBuf>,
     pub rustup_home: Option<PathBuf>,
+    /// Where Playwright and Puppeteer keep their browsers, when said.
+    pub playwright: Option<PathBuf>,
+    pub puppeteer: Option<PathBuf>,
 }
 
 impl Machine {
@@ -42,6 +46,8 @@ impl Machine {
             path: std::env::split_paths(&path).collect(),
             cargo_home: dir("CARGO_HOME"),
             rustup_home: dir("RUSTUP_HOME"),
+            playwright: dir("PLAYWRIGHT_BROWSERS_PATH"),
+            puppeteer: dir("PUPPETEER_CACHE_DIR"),
         }
     }
 }
@@ -164,6 +170,8 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     if rust(tree) {
         folders.extend(of_rust(home, tree, machine));
     }
+    let set = [&machine.playwright, &machine.puppeteer];
+    folders.extend(browsers::wanted(home, tree, set));
     folders.sort();
     folders.dedup();
     all.folders = folders;
