@@ -166,3 +166,21 @@ fn a_prefix_of_no_word_covers_nothing() {
     assert_eq!(rule(1, false, 1).word(), Word::Ask);
     assert_eq!(strength(&rule(1, true, 1)), 4);
 }
+
+#[test]
+fn a_no_about_anything_a_free_run_implies_keeps_it_in_the_sandbox() {
+    let free = effect(Act::Run, At::Guarded, &[1], 1);
+    let write = scope(Act::Write, Far::Within, Far::Reserved, Name::Any);
+    let off = own_file(Word::No, write);
+    let said = session(Mode::Open, core::slice::from_ref(&off));
+    assert_eq!(word(&said, &free), (Decision::Deny, By::OwnFile));
+    assert_eq!(bars(&said, 1), Some(By::OwnFile));
+    let asking = session(Mode::Auto, core::slice::from_ref(&off));
+    assert_eq!(word(&asking, &free).0, Decision::Deny);
+    let fetch = scope(Act::Fetch, Far::Within, Far::Reserved, Name::Any);
+    let page = own_file(Word::No, fetch);
+    let said = session(Mode::Open, core::slice::from_ref(&page));
+    assert_eq!(word(&said, &free), (Decision::Pass, By::Mode(Mode::Open)));
+    assert!(might(page.scope(), Act::Fetch, At::Beyond, 1));
+    assert!(free_run(Act::Run, At::Guarded));
+}
