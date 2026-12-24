@@ -151,8 +151,7 @@ pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
     if !file.is_file() {
         return None;
     }
-    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
-    let conn = rusqlite::Connection::open_with_flags(&file, flags).ok()?;
+    let conn = crate::index::busy::peek(&file)?;
     let task = run
         .and_then(|r| query::record(&conn, r).ok().flatten())
         .and_then(|rec| rec.title);

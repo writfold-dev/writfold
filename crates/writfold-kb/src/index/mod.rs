@@ -6,6 +6,7 @@
 //! missing index, another schema or extractor, or an unknown stored head is
 //! rebuilt in full.
 pub mod build;
+pub mod busy;
 pub mod derive;
 pub mod query;
 mod refresh;
@@ -189,7 +190,10 @@ fn attempt(
             state,
             file: Some(file.to_path_buf()),
         };
-        match refresh::refresh(&mut conn, ws, repo, git, &snapshot)? {
+        let outcome = refresh::refresh(&mut conn, ws, repo, git, &snapshot)?;
+        // A write waited briefly; the answer's reads wait as readers do.
+        conn.busy_timeout(busy::READ_WAIT)?;
+        match outcome {
             refresh::Outcome::Current => {
                 return Ok(Some(opened(conn, snapshot.pin, IndexState::Fresh)));
             }
@@ -236,7 +240,7 @@ fn shadow(
     file: &Path,
     snapshot: &Snapshot,
 ) -> Result<()> {
-    let report = verify::against_rebuild(ws, repo, git, file, snapshot, &|| {})?;
+    let report = verify::against_rebuild(ws, repo, git, file, snapshot, (&|| {}, &|| {}))?;
     match (report.replaced, report.first_difference()) {
         (true, Some(difference)) => Err(KbError::Mismatch(format!(
             "refresh differs from a rebuild at {difference}; the index was rebuilt"
@@ -245,31 +249,36 @@ fn shadow(
     }
 }
 
-/// A read-write connection that waits up to 500 ms for another writer.
+/// A read-write connection that waits up to [`busy::READ_WAIT`] for another
+/// process's write. A write on it waits [`busy::BRIEF_WAIT`].
 pub fn connect(file: &Path) -> Result<Connection> {
     let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-    conn.busy_timeout(Duration::from_millis(500))?;
+    conn.busy_timeout(busy::READ_WAIT)?;
     Ok(conn)
 }
 
-/// The stored index when it was built by this schema and extractor.
+/// The stored index when it was built by this schema and extractor. A busy
+/// one is an error, never a reason to rebuild ([`busy`]).
 fn existing(file: &Path) -> Result<Option<Connection>> {
     if !file.exists() {
         return Ok(None);
     }
-    let Ok(conn) = connect(file) else {
-        return Ok(None);
-    };
-    let read = |key: &str| -> Option<String> {
+    let conn = connect(file)?;
+    let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()
-            .ok()
-            .flatten()
     };
-    let matches = read("schema").as_deref() == Some(schema::SCHEMA)
-        && read("extractor").as_deref() == Some(schema::EXTRACTOR)
-        && read("dirty_set").is_some();
-    Ok(matches.then_some(conn))
+    let matches = || -> rusqlite::Result<bool> {
+        Ok(read("schema")?.as_deref() == Some(schema::SCHEMA)
+            && read("extractor")?.as_deref() == Some(schema::EXTRACTOR)
+            && read("dirty_set")?.is_some())
+    };
+    match matches() {
+        Ok(true) => Ok(Some(conn)),
+        Ok(false) => Ok(None),
+        Err(error) if busy::unusable(&error) => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The `meta` rows that record the snapshot an index was derived at.
@@ -350,8 +359,9 @@ fn owner(rest: &str) -> Option<&str> {
 }
 
 /// Remove the temporary index files a killed rebuild or verify left
-/// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`)
-/// whose process is gone. Best effort: a file that cannot be removed is
+/// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`,
+/// `.kb-shape-<pid>-<n>.tmp`, `.kb-copy-<pid>-<n>.tmp`) whose process is
+/// gone. Best effort: a file that cannot be removed is
 /// left.
 pub fn sweep(file: &Path) {
     let Some(dir) = file.parent() else {
@@ -361,7 +371,9 @@ pub fn sweep(file: &Path) {
         let name = entry.file_name().to_string_lossy().into_owned();
         let pid = (name
             .strip_prefix(".kb-rebuild-")
-            .or_else(|| name.strip_prefix(".kb-verify-")))
+            .or_else(|| name.strip_prefix(".kb-verify-"))
+            .or_else(|| name.strip_prefix(".kb-shape-"))
+            .or_else(|| name.strip_prefix(".kb-copy-")))
         .and_then(|rest| rest.strip_suffix(".tmp"))
         .and_then(owner);
         let Some(pid) = pid else {
@@ -397,9 +409,71 @@ pub fn build_file(
     Ok(())
 }
 
+/// How long a finished rebuild waits for a writer of the live index before
+/// it gives up its place. The wait holds no lock, so nobody waits behind it.
+pub const SWAP_WAIT: Duration = Duration::from_secs(30);
+
 /// Move a freshly built index at `temporary` over `file`, carrying over
 /// cached verdicts of citations whose token text is unchanged.
 pub fn replace(file: &Path, temporary: &Path) -> Result<()> {
+    replace_within(file, temporary, SWAP_WAIT)
+}
+
+/// The write lock of the index at `file`, held on a connection of its own,
+/// or `None` when no index is there. Taking it reads the file, which
+/// rolls a dead writer's journal back into the file it belongs to; while
+/// it is held no other process has a rollback journal at this path.
+fn hold(file: &Path, wait: Duration) -> Result<Option<Connection>> {
+    if !file.exists() {
+        return Ok(None);
+    }
+    // A file that does not open as a database has no writer to wait for.
+    let Ok(conn) = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE) else {
+        return Ok(None);
+    };
+    conn.busy_timeout(wait)?;
+    match conn.execute_batch("BEGIN IMMEDIATE") {
+        Ok(()) => Ok(Some(conn)),
+        Err(error) if busy::is_busy(&error) => {
+            Err(KbError::Refused(
+                "another process is writing the index, so the rebuild was not put in its place; run the command again".into(),
+            ))
+        }
+        // Not a database, or malformed: nothing of it is worth waiting for.
+        Err(_) => Ok(None),
+    }
+}
+
+/// [`replace`], waiting at most `wait` for a writer of the live index.
+///
+/// The rename happens under the old file's write lock (#1221). SQLite
+/// keeps a write's rollback journal at `<file>-journal`: renamed over
+/// while another process is in the middle of a write, the new file would
+/// have that journal beside it, and the next process to open it would
+/// roll the old file's pages back into the new one. A process that still
+/// has the old file open afterwards cannot begin a write there: SQLite
+/// refuses to open a journal for a file that is no longer at its path
+/// (`SQLITE_READONLY_DBMOVED`; `tests/index_swap.rs` holds it to that).
+pub fn replace_within(file: &Path, temporary: &Path, wait: Duration) -> Result<()> {
+    let held = match hold(file, wait) {
+        Ok(held) => held,
+        Err(error) => {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "best-effort cleanup of a rebuild that is not used"
+            )]
+            let _ = std::fs::remove_file(temporary);
+            return Err(error);
+        }
+    };
+    let done = replace_held(file, temporary);
+    drop(held);
+    done
+}
+
+/// [`replace`] for a caller that holds the old file's write lock already
+/// (a verify's repair, which confirms the generation under it).
+pub fn replace_held(file: &Path, temporary: &Path) -> Result<()> {
     if file.exists() {
         let conn = Connection::open(temporary)?;
         let keep = format!(

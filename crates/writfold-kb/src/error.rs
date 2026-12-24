@@ -22,7 +22,15 @@ pub enum KbError {
     #[error("filesystem: {0}")]
     Io(#[from] std::io::Error),
     #[error("index: {0}")]
-    Sqlite(#[from] rusqlite::Error),
+    Sqlite(rusqlite::Error),
+    /// Another process's write outlasted the wait ([`crate::index::busy`]).
+    #[error(
+        "index: busy: another process is writing it, and {} ms of waiting did not see the end. \
+         The index was left as it is. Run the command again; if it stays busy, look for a \
+         writfold process that does not finish",
+        .0.as_millis()
+    )]
+    Busy(std::time::Duration),
     #[error("git: {0}")]
     Git(#[from] GitError),
     #[error("git: {0}")]
@@ -33,6 +41,16 @@ pub enum KbError {
     Mismatch(String),
     #[error("limit: {0}")]
     Quantity(#[from] writfold_domain::QuantityError),
+}
+
+impl From<rusqlite::Error> for KbError {
+    fn from(error: rusqlite::Error) -> Self {
+        if crate::index::busy::is_busy(&error) {
+            Self::Busy(crate::index::busy::READ_WAIT)
+        } else {
+            Self::Sqlite(error)
+        }
+    }
 }
 
 impl From<writfold_sources::CodecError> for KbError {

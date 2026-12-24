@@ -17,6 +17,7 @@
 //! Tested, not proved.
 use super::{Store, Stores};
 use crate::error::Result;
+use crate::index::busy::{BRIEF_WAIT, READ_WAIT};
 use crate::stale::repos;
 use crate::workspace::{CANCELLED, Workspace, budgets};
 use rusqlite::{Connection, OptionalExtension};
@@ -326,7 +327,8 @@ fn cached(conn: &Connection, store: &str, commit: &str) -> Option<(Vec<Parsed>, 
 
 /// Store a read; any failure (a busy index) leaves the cache as it was.
 fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, bool)) {
-    if !tables(conn) {
+    // A write waits briefly: while it waits, new readers are kept out.
+    if conn.busy_timeout(BRIEF_WAIT).is_err() || !tables(conn) {
         return;
     }
     let write = || -> rusqlite::Result<()> {
@@ -352,6 +354,11 @@ fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, b
         )]
         let _ = conn.execute_batch("ROLLBACK TO store_material; RELEASE store_material");
     }
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "setting a timeout on an open connection cannot fail usefully; reads would wait less"
+    )]
+    let _ = conn.busy_timeout(READ_WAIT);
 }
 
 #[cfg(test)]

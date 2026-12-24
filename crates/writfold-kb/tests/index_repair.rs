@@ -65,7 +65,7 @@ fn verify(w: &World) -> TestResult<(String, u8)> {
 }
 
 fn verify_with(w: &World, between: &dyn Fn()) -> TestResult<(String, u8)> {
-    let output = writfold_kb::index_verify_with(&w.request(Verb::IndexVerify), between)?;
+    let output = writfold_kb::index_verify_with(&w.request(Verb::IndexVerify), &|| {}, between)?;
     Ok((output.text, output.exit))
 }
 
@@ -152,6 +152,64 @@ fn a_commit_to_the_live_index_between_comparison_and_repair_replaces_nothing() -
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("nothing was replaced"), "{text}");
     assert_eq!(marker(&file)?, "corrupt");
+    Ok(())
+}
+
+/// Another writer keeps the lock the repair needs: nothing is replaced, and
+/// the rebuild is not left beside the index.
+#[test]
+fn a_writer_that_keeps_the_index_stops_the_repair_and_leaves_no_file() -> TestResult {
+    let (w, file) = built()?;
+    corrupt_first(&file)?;
+    let holder = std::cell::RefCell::new(None);
+    let between = || {
+        *holder.borrow_mut() = Connection::open(&file)
+            .and_then(|c| c.execute_batch("BEGIN IMMEDIATE").map(|()| c))
+            .ok();
+    };
+    let (text, exit) = verify_with(&w, &between)?;
+    assert!(holder.borrow().is_some(), "the lock was taken");
+    assert_eq!(exit, 2, "{text}");
+    assert!(text.contains("nothing was replaced"), "{text}");
+    drop(holder);
+    assert_eq!(marker(&file)?, "corrupt");
+    let left = std::fs::read_dir(file.parent().ok_or("parent")?)?
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+        .count();
+    assert_eq!(left, 0, "no rebuild is left");
+    Ok(())
+}
+
+/// The live index is locked only while it is copied: another process's
+/// refresh commits while verify rebuilds and compares.
+#[test]
+fn a_refresh_commits_while_verify_compares() -> TestResult {
+    let (w, file) = built()?;
+    let edited = w.kb.join("harbor/README.md");
+    let other = std::cell::RefCell::new(String::new());
+    let meanwhile = || {
+        let _ = std::fs::write(&edited, "# Harbor\n\nedited while verify ran\n");
+        *other.borrow_mut() = match w.run(&w.request(Verb::IndexStatus)) {
+            Ok((text, _)) => text,
+            Err(error) => error.to_string(),
+        };
+    };
+    let output = writfold_kb::index_verify_with(&w.request(Verb::IndexVerify), &meanwhile, &|| {})?;
+    let other = other.into_inner();
+    assert!(other.contains("index=refreshed:1"), "{other}");
+    // The KB moved, so nothing is claimed about the index.
+    assert_eq!(output.exit, 2, "{}", output.text);
+    assert!(
+        output.text.contains("nothing was replaced"),
+        "{}",
+        output.text
+    );
+    let left = std::fs::read_dir(file.parent().ok_or("parent")?)?
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+        .count();
+    assert_eq!(left, 0, "no copy is left");
     Ok(())
 }
 
