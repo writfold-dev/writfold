@@ -711,6 +711,14 @@ Still refused: what a rule denies, what a harness file turns `off`, a command
 under `[outside] never`, and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
 
+A rule that says `ask` does not ask in open: the call runs, and one quiet line
+says which rule asked and that open let it through. **A project that must stop
+something writes `deny`** (or the file says `off`).
+
+A call that has not started when you leave open is judged again in the mode it
+starts in. If it would be asked about there, it does not run and its result
+says so.
+
 Only you can turn it on, in one of three ways:
 
 - `writfold --open` starts in it, and puts it into `Shift+Tab` for that run.

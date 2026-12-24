@@ -225,7 +225,7 @@ impl Engine {
 #[cfg(not(test))]
 fn undeclared(call: &Call) -> Result<Wants, String> {
     Err(format!(
-        "not run: the tool `{}` did not say what this call does",
+        "not run: no tool named `{}` said what this call does",
         call.tool
     ))
 }
