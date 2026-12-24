@@ -44,7 +44,7 @@ inductive OpenAnswer where
   deriving DecidableEq
 
 /-- Whether open is one of Shift+Tab's stops. -/
-def inCycle (flag kept : Bool) : Bool := flag || kept
+def inCycle (allowed kept : Bool) : Bool := allowed || kept
 
 /-- Whether an answer is written into the operator's own file. -/
 def keeps (a : OpenAnswer) : Bool := decide (a = .keep)
@@ -198,10 +198,12 @@ theorem key_never_unlocks (current most : Mode) (openInCycle : Bool)
     (h : next current openInCycle most = .open) : openInCycle = true := by
   cases current <;> cases openInCycle <;> cases most <;> revert h <;> decide
 
-/-- Open is in the cycle only by the flag or the operator's own file. -/
-theorem cycle_needs_flag_or_file (flag kept : Bool) (h : inCycle flag kept = true) :
-    flag = true ∨ kept = true := by
-  cases flag <;> cases kept <;> simp_all [inCycle]
+/-- A key reaches open only after the operator allowed it: open is one of
+Shift+Tab's stops only where they allowed it in this session or their own
+file keeps it. -/
+theorem cycle_needs_allowance (allowed kept : Bool) (current most : Mode)
+    (h : next current (inCycle allowed kept) most = .open) : allowed = true ∨ kept = true := by
+  cases allowed <;> cases kept <;> cases current <;> cases most <;> revert h <;> decide
 
 /-- A session starts open only by the flag: no file starts it there. -/
 theorem open_starts_by_flag (flag file : Option Mode) (most : Mode)

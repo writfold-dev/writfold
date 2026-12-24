@@ -2,31 +2,31 @@
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (3 rows)
  |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  fable-5.2 - auto - ctx 18% ##......
- :fffaaaaaaaaafffddddfffddddddd mmffffff
+ ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##......
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
  |+- > idle - up/down move - enter open - m mail - x stop - esc back
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

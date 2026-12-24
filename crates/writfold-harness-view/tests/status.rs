@@ -86,7 +86,7 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
         (
             "confirm",
             Fields {
-                confirm: true,
+                mode: Some(writfold_harness::event::Mode::Confirm),
                 ..base()
             },
             "idle",

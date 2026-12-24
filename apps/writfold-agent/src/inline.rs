@@ -47,7 +47,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
         }
         if matches!(
             tone,
-            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo
+            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo | Tone::ModeOpen
         ) {
             // A tab's background ends with its padding.
             out.push_str("\x1b[49m");

@@ -194,5 +194,57 @@ pub fn allow(text: &str, id: &str, on: bool) -> Result<String, String> {
     }
 }
 
+/// `text` with open kept in Shift+Tab: `[mode] open_in_cycle = true`. Read
+/// back before it is given, as [`allow`]'s is.
+pub fn keep_open(text: &str) -> Result<String, String> {
+    let held = |text: &str| -> Result<bool, String> {
+        Ok(super::parse(text)?
+            .mode
+            .open_in_cycle
+            .is_some_and(|(on, _)| on))
+    };
+    if held(text)? {
+        return Ok(text.to_owned());
+    }
+    const LINE: &str = "open_in_cycle = true\n";
+    let (mut inside, mut header, mut said) = (false, None, None);
+    for (at, line) in lines(text) {
+        let word = line.trim();
+        if word.starts_with('[') && word.ends_with(']') && !word.contains('=') {
+            inside = word == "[mode]";
+            if inside {
+                header = Some(at.saturating_add(line.len()));
+            }
+        } else if inside
+            && (line.split_once('=')).is_some_and(|(key, _)| key.trim() == "open_in_cycle")
+        {
+            said = Some(at..at.saturating_add(line.len()));
+        }
+    }
+    let mut out = text.to_owned();
+    match (said, header) {
+        (Some(line), _) => out.replace_range(line, LINE),
+        (None, Some(end)) => {
+            if !out.get(..end).is_some_and(|head| head.ends_with('\n')) {
+                out.insert(end, '\n');
+                out.insert_str(end.saturating_add(1), LINE);
+            } else {
+                out.insert_str(end, LINE);
+            }
+        }
+        (None, None) => {
+            if !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str("\n[mode]\n");
+            out.push_str(LINE);
+        }
+    }
+    match held(&out)? {
+        true => Ok(out),
+        false => Err("the change did not take: edit the file by hand".to_owned()),
+    }
+}
+
 #[cfg(test)]
 mod tests;

@@ -21,6 +21,8 @@ use writfold_harness::event::{Granted, ModelChoice};
 /// A command the operator can run.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Command {
+    /// `/mode`: what the mode asks, or a switch to the named one (#1297).
+    Mode(Option<writfold_harness::event::Mode>),
     /// The commands and the keys, in the pager.
     Help,
     /// Say how the session is signed in: never a secret.
@@ -74,7 +76,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 16] = [
+const COMMANDS: [(&str, &str); 17] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -82,6 +84,7 @@ const COMMANDS: [(&str, &str); 16] = [
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
+    ("/mode", "how much you are asked: confirm, auto, flow, open"),
     ("/model", "the model and its effort"),
     ("/skills", "the declared skills; enter loads one"),
     ("/agents", "the declared agent profiles"),
@@ -161,6 +164,10 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/model"] => Ok(Command::Models),
         ["/model", words @ ..] => model(words).ok_or_else(|| Refused::Unknown(line.to_owned())),
         ["/diff"] => Ok(Command::Diff),
+        ["/mode"] => Ok(Command::Mode(None)),
+        ["/mode", name] => crate::scene::mode::named(name)
+            .map(|mode| Command::Mode(Some(mode)))
+            .ok_or_else(|| Refused::Unknown(line.to_owned())),
         // Their words are kept as typed: Core's verb line, or the operator's.
         ["/kb", ..] => Ok(Command::Kb(rest(line, "/kb"))),
         ["/compact", ..] => Ok(Command::Compact(rest(line, "/compact"))),

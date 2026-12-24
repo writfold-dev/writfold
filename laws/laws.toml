@@ -562,7 +562,7 @@ laws = ["Calculus.Mode.operator_iff"]
 function = "native.mode.in_cycle"
 implements = "Calculus.Mode.inCycle"
 theorem = "Writfold.Core.Conform.mode_in_cycle_implements"
-laws = ["Calculus.Mode.cycle_needs_flag_or_file"]
+laws = ["Calculus.Mode.cycle_needs_allowance"]
 
 [[link]]
 function = "native.mode.keeps"
