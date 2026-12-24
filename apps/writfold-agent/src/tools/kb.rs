@@ -98,6 +98,22 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// A reading verb that also writes a file at a path the line names: the
+/// `kb` tool's effect is a read, which no edit or command grant bounds.
+fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
+    use writfold_kb::Verb;
+    match verb {
+        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => writes_a_file(verb),
+        verb => matches!(
+            verb,
+            Verb::Impact {
+                manifest: Some(_),
+                ..
+            }
+        ),
+    }
+}
+
 impl Kb {
     /// Whether the verb line runs a gate whose definition declares the
     /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
@@ -156,6 +172,11 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
+        if writes_a_file(&request.verb) {
+            return Err(format!(
+                "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
+            ));
+        }
         request.kb = Some(self.kb.clone());
         // A gate's command through the agent is contained or not run (#456).
         request.contain = writfold_kb::gate::contain::Contain {
@@ -316,6 +337,46 @@ mod network_tests {
             trees: Default::default(),
         };
         Ok((kb, base))
+    }
+
+    /// The effect of a `kb` call is a read, so no line of it writes a file
+    /// the model names (#1074), however the line is put.
+    #[test]
+    fn no_line_writes_a_file_the_model_names() -> Result<(), String> {
+        let (mut kb, base) = kb_with_gate(false)?;
+        // A KB that knows the record: the verb answers, and would write.
+        kb.kb = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/kb/basic");
+        let out = base.join("out.json");
+        std::fs::write(&out, "kept").map_err(|e| e.to_string())?;
+        let at = out.display();
+        for line in [
+            format!("impact harbor-api --manifest {at}"),
+            format!("impact harbor-api --manifest={at}"),
+            format!("\"impact\" harbor-api '--manifest' \"{at}\""),
+            format!("impact harbor-api --rel depends_on --manifest {at}"),
+        ] {
+            let call = Call {
+                net: false,
+                shows: Vec::new(),
+                id: writfold_harness::id::CallId(1),
+                agent: AgentId::MAIN,
+                tool: "kb".into(),
+                kind: Kind::Kb,
+                subject: line.clone(),
+                args: String::new(),
+            };
+            let done = Tool::run(&kb, &call, &mut |_| {});
+            let now = std::fs::read_to_string(&out).map_err(|e| e.to_string())?;
+            assert_eq!(now, "kept", "{line}: {}", done.text);
+            assert!(done.text.contains("writes a file"), "{line}: {}", done.text);
+        }
+        let dated = format!("impact harbor-api --at HEAD --manifest {at}");
+        assert!(kb.request(&dated, (AgentId::MAIN, 1)).is_err());
+        assert!(
+            kb.request("impact harbor-api", (AgentId::MAIN, 1)).is_ok(),
+            "the walk itself still answers"
+        );
+        Ok(())
     }
 
     #[test]
