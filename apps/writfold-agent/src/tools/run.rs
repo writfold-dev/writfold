@@ -72,12 +72,12 @@ pub struct Run {
 impl Run {
     /// What the proved admission gives this call: write, network, and
     /// whether it runs open; else why it does not run.
-    fn admitted(&self, call: &Call, want: &args::Asked) -> Result<(bool, bool, bool), String> {
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
+    pub(crate) fn admitted(
+        &self,
+        call: &Call,
+        want: &args::Asked,
+        contained: Fact,
+    ) -> Result<(bool, bool, bool), String> {
         let rights = self.given.lock().ok();
         let Some(Rights {
             held,
@@ -195,7 +195,12 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let (write, network, open) = match self.admitted(call, &want) {
+        let contained = if sandbox::available() {
+            Fact::Met
+        } else {
+            Fact::Unmet
+        };
+        let (write, network, open) = match self.admitted(call, &want, contained) {
             Ok(admitted) => admitted,
             Err(why) => return failed(why),
         };

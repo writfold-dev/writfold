@@ -461,13 +461,10 @@ pub fn accept(home: &Path, digest: &str) -> std::io::Result<()> {
 /// project's list when it was accepted. A list that cannot be read or
 /// resolved binds nothing and says why (`problem`).
 pub fn for_session(files: &[PathBuf], tree: &Path, home: &Path) -> Roots {
-    match gather(files, tree, home) {
-        Ok(roots) => roots,
-        Err(why) => Roots {
-            problem: Some(why),
-            ..Roots::default()
-        },
-    }
+    gather(files, tree, home).unwrap_or_else(|why| Roots {
+        problem: Some(why),
+        ..Roots::default()
+    })
 }
 
 fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> {
