@@ -149,7 +149,7 @@ pub(crate) fn best(
         .query_map([expression], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     if let Some(ids) = of_kind {
-        let mut id = conn.prepare_cached("SELECT c0 FROM fts_content WHERE id = ?1")?;
+        let mut id = conn.prepare_cached("SELECT id FROM names WHERE row = ?1")?;
         let mut kept = Vec::new();
         for (row, score) in scored {
             let found: Option<String> = id.query_row([row], |r| r.get(0)).optional()?.flatten();
@@ -165,7 +165,7 @@ pub(crate) fn best(
     if let Some(cut) = scored.get(last).map(|row| row.1) {
         scored.retain(|row| row.1 <= cut);
     }
-    let mut columns = conn.prepare_cached("SELECT id, title, path FROM fts WHERE rowid = ?1")?;
+    let mut columns = conn.prepare_cached("SELECT id, title, path FROM names WHERE row = ?1")?;
     let mut rows = Vec::with_capacity(scored.len());
     for (row, score) in scored {
         let hit = columns.query_row([row], |r| {
@@ -222,27 +222,23 @@ pub fn contains(haystack: &str, needle: &str) -> bool {
 /// `c2` the body, `c3` the path) without its body. Bodies are read in ID
 /// order and only until the rows are full.
 pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>> {
-    let chars: Vec<char> = text.chars().collect();
-    if chars.len() < 3 {
+    if text.chars().count() < 3 {
         return Ok(Vec::new());
     }
-    // Every window of three characters as one quoted term: the tokenizer
-    // folds case as it does for the stored text.
-    let mut terms: Vec<String> = chars
-        .windows(3)
-        .map(|w| format!("\"{}\"", w.iter().collect::<String>().replace('"', "\"\"")))
-        .collect();
-    terms.sort();
-    terms.dedup();
-    let expression = terms.join(" AND ");
+    let Some(expression) = super::grams::expression(text) else {
+        return Ok(Vec::new());
+    };
     snapshot(conn, || {
         let rows: Vec<i64> = conn
             .prepare_cached("SELECT rowid FROM tri WHERE tri MATCH ?1")?
             .query_map([&expression], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
-        let mut named = conn.prepare_cached("SELECT c0, c1 FROM tri_content WHERE id = ?1")?;
-        let mut stored = conn.prepare_cached("SELECT c2, c3 FROM tri_content WHERE id = ?1")?;
-        let mut path = conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?;
+        let mut named = conn.prepare_cached("SELECT id, title FROM names WHERE row = ?1")?;
+        // The body is the word table's stored one (`fts_content.c3`).
+        let mut stored = conn.prepare_cached(
+            "SELECT c.c3, n.path FROM fts_content c JOIN names n ON n.row = c.id WHERE c.id = ?1",
+        )?;
+        let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
         // (ID, rowid, title), by ID in byte order as SQLite's BINARY
         // collation sorts it.
         let mut candidates: Vec<(String, i64, Option<String>)> = Vec::with_capacity(rows.len());
@@ -396,9 +392,9 @@ pub fn typo(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Near>> {
     let allowed = tolerance(text);
     let found = snapshot(conn, || {
         let mut statement = conn.prepare_cached(
-            "SELECT id, c0, c1 FROM tri_content WHERE id > ?1 ORDER BY id LIMIT 4096",
+            "SELECT row, id, title FROM names WHERE row > ?1 ORDER BY row LIMIT 4096",
         )?;
-        let mut path = conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?;
+        let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
         let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
         loop {
             let batch: Vec<(i64, Hit)> = statement

@@ -11,12 +11,12 @@
 //! row ID (an FTS5 delete by an unindexed column scans the whole table).
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "8";
+pub const SCHEMA: &str = "9";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 pub const DDL: &str = "
-PRAGMA user_version = 8;
+PRAGMA user_version = 9;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -62,8 +62,12 @@ CREATE INDEX edges_prov ON edges(prov_path);
 CREATE INDEX refs_token ON refs(token);
 CREATE VIRTUAL TABLE fts USING fts5(id, title, summary, body, path UNINDEXED,
                                     tokenize = 'porter unicode61 remove_diacritics 2');
-CREATE VIRTUAL TABLE tri USING fts5(id, title, body, path UNINDEXED,
-                                    tokenize = 'trigram case_sensitive 0', detail = none);
+-- Which trigrams a file holds, and nothing else: no text of its own, and a
+-- row is removed without its text (#1235). The words are index::grams'.
+CREATE VIRTUAL TABLE tri USING fts5(grams, tokenize = 'ascii', detail = none,
+                                    content = '', contentless_delete = 1);
+-- The ID, title and path of each full-text row, read without its body.
+CREATE TABLE names(row INTEGER PRIMARY KEY, id TEXT NOT NULL, title TEXT, path TEXT NOT NULL);
 CREATE TABLE text_rows(path TEXT PRIMARY KEY, row INTEGER NOT NULL);
 CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEXT NOT NULL,
                          verdict TEXT NOT NULL, new_first INTEGER, new_last INTEGER,
@@ -72,9 +76,10 @@ CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEX
 ";
 
 /// Phase A rows of one file, deleted before it is re-derived.
-pub const DELETE_FILE: [&str; 9] = [
+pub const DELETE_FILE: [&str; 10] = [
     "DELETE FROM fts WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
     "DELETE FROM tri WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
+    "DELETE FROM names WHERE row = (SELECT row FROM text_rows WHERE path = ?1)",
     "DELETE FROM text_rows WHERE path = ?1",
     "DELETE FROM files WHERE path = ?1",
     "DELETE FROM claims WHERE path = ?1",
@@ -198,8 +203,8 @@ pub const CANONICAL: [(&str, &str, usize); 12] = [
         2,
     ),
     (
-        "tri",
-        "SELECT path, id, title, body FROM tri ORDER BY path, id",
+        "names",
+        "SELECT path, id, title FROM names ORDER BY path, id",
         2,
     ),
 ];

@@ -70,8 +70,8 @@ fn contentless_ddl(index: &Connection, table: &str) -> Result<String> {
         |r| r.get(0),
     )?;
     match sql.trim_end().strip_suffix(')') {
-        Some(open) => Ok(format!("{open}, content = '')")),
-        None => Ok(sql),
+        Some(open) if !sql.contains("content = ''") => Ok(format!("{open}, content = '')")),
+        _ => Ok(sql),
     }
 }
 

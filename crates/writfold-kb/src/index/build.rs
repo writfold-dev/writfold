@@ -123,8 +123,11 @@ fn insert_facts(tx: &Transaction<'_>, path: &str, facts: Facts) -> rusqlite::Res
     tx.prepare_cached("INSERT INTO fts VALUES (?1, ?2, ?3, ?4, ?5)")?
         .execute((&source, &title, &summary, &facts.body, &path))?;
     let row = tx.last_insert_rowid();
-    tx.prepare_cached("INSERT INTO tri(rowid, id, title, body, path) VALUES (?1, ?2, ?3, ?4, ?5)")?
-        .execute((&row, &source, &title, &facts.body, &path))?;
+    let grams = super::grams::words(&[&source, title.as_deref().unwrap_or_default(), &facts.body]);
+    tx.prepare_cached("INSERT INTO tri(rowid, grams) VALUES (?1, ?2)")?
+        .execute((&row, &grams))?;
+    tx.prepare_cached("INSERT INTO names VALUES (?1, ?2, ?3, ?4)")?
+        .execute((&row, &source, &title, &path))?;
     tx.prepare_cached("INSERT INTO text_rows VALUES (?1, ?2)")?
         .execute((&path, &row))?;
     Ok(())
