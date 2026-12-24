@@ -1,7 +1,7 @@
 //! A permission's tab: who asks, the whole command, what it reaches, why,
 //! then Yes, No, Other, and apart from them what is wider than this call.
 use super::{
-    Box, Draft, WINDOW,
+    Box, Draft,
     draft::{Row, wider},
     facts,
     paint::Page,
@@ -60,7 +60,8 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
     let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none();
-    let shown = all.iter().enumerate().skip(draft.scroll).take(WINDOW);
+    let window = draft.window;
+    let shown = all.iter().enumerate().skip(draft.scroll).take(window);
     for (index, row) in shown {
         let (tone, lead) = match row {
             _ if row.wrapped => (Tone::Faint, "┆ "),
@@ -75,18 +76,11 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
         }
         page.push(line);
     }
-    if all.len() > WINDOW {
-        let end = draft.scroll.saturating_add(WINDOW).min(all.len());
+    if all.len() > window {
+        let end = draft.scroll.saturating_add(window).min(all.len());
         let from = draft.scroll.saturating_add(1);
-        let more = if draft.seen_end {
-            format!("  rows {from}-{end} of {}", all.len())
-        } else {
-            format!(
-                "  rows {from}-{end} of {}: ↓ shows the rest before you can allow it",
-                all.len()
-            )
-        };
-        for row in facts::words(more.trim_start(), page.width(2), page.room.measure) {
+        let more = format!("rows {from}-{end} of {}", all.len());
+        for row in facts::words(&more, page.width(2), page.room.measure) {
             page.row(&[(Tone::Dim, "  "), (Tone::Dim, &row)]);
         }
     }
@@ -138,7 +132,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let can = if draft.seen_end {
         Tone::Good
     } else {
-        Tone::Dim
+        Tone::Warn
     };
     let yes = [(Tone::Dim, number.as_str()), (can, label.as_str())];
     let on = focused == Some(Row::Yes);
@@ -149,7 +143,15 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     );
     // The cells of short texts: nothing here saturates.
     let both = page.cells(once).saturating_add(page.cells(&grant));
-    if ticked == 0 {
+    if !draft.seen_end {
+        // Why Yes is off, and the key that goes on (#1309).
+        let next = draft.unshown().min(draft.window);
+        let says = format!(
+            "after the last row · PgDn shows {next} more of {}",
+            draft.total
+        );
+        page.choice_text(0, on, &yes, (Tone::Warn, &says));
+    } else if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
     } else if both
         <= page.width((page.cells(&number).saturating_add(page.cells(&label))).saturating_add(2))

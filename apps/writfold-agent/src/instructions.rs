@@ -168,6 +168,9 @@ fn candidates(top: &Path, places: &Places<'_>) -> Vec<Seen> {
                 .map(|seen| seen.facts.file);
             let label = match (place, path.strip_prefix(top)) {
                 (Place::Project, Ok(rest)) => rest.display().to_string(),
+                // Full, so that the model can name it in a command: inside
+                // the sandbox `~` is not this home (#1312).
+                (Place::Above, _) => path.display().to_string(),
                 _ => shown(&path, places.home),
             };
             let length = bytes.as_ref().map_or(0, Vec::len);

@@ -218,7 +218,9 @@ fn a_low_share_is_never_dropped() {
             }),
             ..Fields::default()
         };
-        let narrow: Vec<bool> = (20..=120)
+        // The mode's name stands before it and is never dropped either.
+        let least = if kept { 26 } else { 20 };
+        let narrow: Vec<bool> = (least..=120)
             .map(|width| {
                 status::facts(&fields, room(width, wide))
                     .text

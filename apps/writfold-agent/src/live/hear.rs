@@ -16,6 +16,7 @@ fn during(event: &Event) -> bool {
     matches!(
         event,
         Event::Mode(_)
+            | Event::AllowOpen { .. }
             | Event::Model(_)
             | Event::Children(_)
             | Event::Prompt { .. }

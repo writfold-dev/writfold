@@ -2,31 +2,31 @@
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · owes: changelog-entry
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · owes: changelog-entry
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
  |╰─ » ended with work owed · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
  :fffwwwwwwwwwwwwwwwwwwwwwwddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · owes: changelog-entry
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
+ |│  auto · fable-5.2 · ctx 18% · owes: changelog-entry
+ :fffddddfffaaaaaaaaafffdddddddfffwwwwwwwwwwwwwwwwwwwww
  |╰─ » ended with work owed · esc esc rewind · ctrl+o output
  :fffwwwwwwwwwwwwwwwwwwwwwwddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  fable-5.2 · auto · ctx 18% · owes: changelog-entry
- :fffaaaaaaaaafffddddfffdddddddfffwwwwwwwwwwwwwwwwwwwww
+ |│  auto · fable-5.2 · ctx 18% · owes: changelog-entry
+ :fffddddfffaaaaaaaaafffdddddddfffwwwwwwwwwwwwwwwwwwwww
  |╰─ » ended with work owed · esc esc rewind · ctrl+o output
  :fffwwwwwwwwwwwwwwwwwwwwwwddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (3 rows)
  |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  fable-5.2 - auto - ctx 18% ##...... - owes: changelog-entry
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
+ ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##...... - owes: changelog-entry
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
  |+- > ended with work owed - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit
  :fffwwwwwwwwwwwwwwwwwwwwwwddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

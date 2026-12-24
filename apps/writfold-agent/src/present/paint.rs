@@ -2,6 +2,9 @@
 //! the prompt, the status box and the agent rows.
 use super::*;
 
+/// The rows a decision box and the status box under it need at the least.
+const BOX_ROWS: usize = 25;
+
 impl Present {
     /// Paint if the clock says a frame is due. The bytes written, if any.
     pub fn paint<W: Write>(
@@ -37,7 +40,12 @@ impl Present {
             return self.paint_pager(now_ms, screen, scene, size);
         }
         let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
-        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+        let (mut agents, mut hits) = agent_rows::agent_rows_with(scene, room, focus);
+        // A box taller than the screen loses its top, and rows nobody saw
+        // would count as read (#1309): on a short screen it stands alone.
+        if scene.front().is_some() && size.height < agents.len().saturating_add(BOX_ROWS) {
+            (agents, hits) = (Vec::new(), Vec::new());
+        }
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         // The agent rows stand under the box: it has that much less.

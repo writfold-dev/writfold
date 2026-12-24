@@ -48,6 +48,7 @@ impl Engine {
         let rights = Rights {
             held: self.held_for(named.agent, Effect::Write),
             answered: false,
+            open: false,
         };
         out.push(Command::Dispatch {
             permit: Permit::of(named, rights),

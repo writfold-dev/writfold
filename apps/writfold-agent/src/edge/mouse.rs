@@ -37,6 +37,11 @@ impl Reader {
             self.paging || self.pick.mode == Mode::Open,
         );
         match mouse.kind {
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
+                if !paging && self.shared.long() =>
+            {
+                vec![Input::Box(writfold_harness_view::decide::Key::Wheel(!up))]
+            }
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if paging => {
                 vec![Input::Page(if up { Page::Up } else { Page::Down }); WHEEL]
             }

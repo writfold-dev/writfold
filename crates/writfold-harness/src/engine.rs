@@ -34,6 +34,7 @@ pub(crate) mod effect;
 mod instructions;
 mod limits;
 mod mail;
+mod moded;
 mod questions;
 mod release;
 pub mod report;
@@ -234,6 +235,9 @@ pub(crate) struct Held {
     pub owed: Option<(String, Option<String>)>,
     /// The operator said yes to this very call, in a box.
     pub answered: bool,
+    /// The call was judged in open: it keeps that, whatever is switched
+    /// before it runs.
+    pub open: bool,
 }
 
 /// A session's state.
@@ -299,6 +303,10 @@ pub struct Engine {
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
     pub(crate) standings: crate::standings::Standings,
+    /// The mode in force; none yet is auto.
+    mode: Option<writfold_core::native::approval::Mode>,
+    /// The operator allowed open in this sitting, by the flag or the box.
+    open_allowed: bool,
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,
@@ -427,7 +435,7 @@ impl Engine {
             Event::Profiles(list) => self.told_profiles(list),
             Event::Children(told) => self.told_children(*told),
             Event::Instructions(told) => self.told_instructions(told, &mut out),
-            Event::Configure(setup) => self.configure(*setup),
+            Event::Configure(setup) => self.configured(*setup, &mut out),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
             given @ Event::OperatorAnswer { .. } => self.operator_answer(given, &mut out),
@@ -438,7 +446,7 @@ impl Engine {
             | Event::Settled { .. }
             | Event::Loaded { .. }
             | Event::Uncertain(_)) => self.hosted(way, &mut out),
-            Event::Mode(mode) => self.set_mode(mode, &mut out),
+            given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),

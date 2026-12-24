@@ -139,7 +139,7 @@ impl Engine {
         let admitted = commit::admit(
             held,
             verdict.decision,
-            standing(self.mode(), Reach::Commit.class(), declared),
+            standing(self.mode(), Reach::Commit.class(), Some(declared)),
             &plan.places,
             asked,
             approval,

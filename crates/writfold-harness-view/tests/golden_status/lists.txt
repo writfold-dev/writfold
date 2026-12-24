@@ -16,9 +16,9 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  … 8 more · type to filter
+ |  /mode       how much you are asked: confirm, auto, flow, open
+ :aaaaaaa
+ |  … 9 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -148,9 +148,9 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  … 8 more · type to filter
+ |  /mode       how much you are asked: confirm, auto, flow, …
+ :aaaaaaa                                                    f
+ |  … 9 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -280,9 +280,9 @@ F|> /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  ~ 8 more - type to filter
+ |  /mode       how much you are asked: confirm, auto, flow, open
+ :aaaaaaa
+ |  ~ 9 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

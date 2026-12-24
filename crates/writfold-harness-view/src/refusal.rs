@@ -10,11 +10,12 @@
 //!
 //! The parts are the fields the host took from Core's judged rows; none is
 //! cut out of the sentence. A part that is missing is not invented: Core's
-//! whole sentence is printed where `owes` would be. A refusal is never
-//! folded or cut; a long part wraps under its own text. It always ends in
+//! whole sentence is printed where `owes` would be. A refusal's parts are
+//! never folded or cut; a long part wraps under its own text. The head over
+//! them folds as every call's does (#1310). It always ends in
 //! one `next:` row.
 use crate::{
-    layout::{self, Look, Room},
+    layout::{self, Look, Room, fold},
     line::{Line, Tone},
     scene::{Block, Refusal},
 };
@@ -64,7 +65,7 @@ pub fn without_next(text: &str) -> String {
     format!("{}{tail}", text.get(..start).unwrap_or(text))
 }
 
-pub fn lines(block: &Block, room: Room) -> Vec<Line> {
+pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
     let Some(refusal) = block.refusal.as_ref() else {
         return Vec::new();
     };
@@ -81,7 +82,7 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
     }
     let nested = refusal.head.is_some();
     if let Some(head) = &refusal.head {
-        layout::head(&mut out, ("● ", Tone::Bad), head, room);
+        fold::call_head(&mut out, ("● ", Tone::Bad), head, room, form);
     }
     let (lead, indent) = if nested {
         ("  ⎿ ", "    ")

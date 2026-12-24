@@ -435,7 +435,15 @@ mod network_tests {
         let given = |network: bool, answered: bool| {
             let mut held = writfold_harness::engine::ROOT_GRANTS;
             held.network = network;
-            kb.rights(&call, Rights { held, answered });
+            let open = false;
+            kb.rights(
+                &call,
+                Rights {
+                    held,
+                    answered,
+                    open,
+                },
+            );
             kb.approve(&call);
         };
         kb.approve(&call);

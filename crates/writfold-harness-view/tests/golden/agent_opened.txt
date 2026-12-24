@@ -17,8 +17,8 @@ B|❯ go
  :mmSSS
  |● running the timeout tests
  :aa
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          writing
@@ -53,8 +53,8 @@ B|❯ go
  :mmSSS
  |● running the timeout tests
  :aa
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          writing
@@ -89,8 +89,8 @@ B|> go
  :mmSSS
  |* running the timeout tests
  :aa
- ||  auto - 2 agents
- :fffddddfffdddddddd
+ ||  auto - asks beyond the work tree - 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |+- > tester - rows 1-2 of 2, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          writing

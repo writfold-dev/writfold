@@ -21,6 +21,7 @@ mod inventory;
 mod keep;
 mod said;
 pub(crate) mod sandbox;
+mod shell;
 pub mod stops;
 mod supervise;
 mod unknown;
@@ -35,7 +36,7 @@ use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could,
+    Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
@@ -78,18 +79,26 @@ impl Run {
             Fact::Unmet
         };
         let rights = self.given.lock().ok();
-        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        let Some(Rights {
+            held,
+            answered,
+            open,
+        }) = rights.and_then(|mut given| given.remove(&call.id.0))
         else {
             return Err("error: not run: no rights were given for this call".into());
         };
-        if needs_why(want, held) && want.why.is_none() {
+        if !open && needs_why(want, held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
+        // Judged in open, a command runs with no sandbox; an agent that may
+        // not write or has no network stays contained, so that no child is
+        // above its grants.
+        let unsandboxed = open && held.write && held.network;
         let reach = Reach {
-            write: want.write,
+            write: want.write || unsandboxed,
             network: want.network,
             folders: want.names_folders(),
-            outside: want.outside,
+            outside: want.outside || unsandboxed,
         };
         // Cleared says a standing or an approval let the call's reach pass.
         // Write is the agent's own, or the operator's yes to this very call.
@@ -97,11 +106,13 @@ impl Run {
         // both at once.
         let cleared = self.approved(call);
         let approved = Approved {
-            write: answered,
+            write: answered || unsandboxed,
             network: answered || (cleared && held.network),
             // A folder to write beyond the tree is a write too.
-            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
-            outside: answered || (cleared && held.write && held.network),
+            folders: answered
+                || unsandboxed
+                || (cleared && (want.folders.is_empty() || held.write)),
+            outside: answered || unsandboxed || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may
         // change is its grants' word.
@@ -244,12 +255,7 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
-            text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
-            if let Some(unloaded) = barred::unloaded(&text) {
-                let note = barred::library(call.id, unloaded, &self.roots);
-                text.push_str(&note);
-            }
+            self.failure_notes(call, (words.as_deref(), &roots), &mut text);
         }
         self.roots_note(&mut text);
         said::report(
@@ -262,6 +268,27 @@ impl Tool for Run {
 }
 
 impl Run {
+    /// What to add under a contained command that failed: why the sandbox
+    /// or the shell may be the reason.
+    fn failure_notes(
+        &self,
+        call: &Call,
+        (words, roots): (Option<&[String]>, &crate::roots::Roots),
+        text: &mut String,
+    ) {
+        // Only a line that is no plain argv is read by a shell.
+        if words.is_none() {
+            let notes = shell::notes(&call.subject, text);
+            text.push_str(&notes);
+        }
+        text.push_str(&barred::no_sign_in(words, roots));
+        text.push_str(crate::roots::only_the_registry(roots, text).unwrap_or_default());
+        if let Some(unloaded) = barred::unloaded(text) {
+            let note = barred::library(call.id, unloaded, &self.roots);
+            text.push_str(&note);
+        }
+    }
+
     /// What the tool roots did or did not do, when it matters.
     fn roots_note(&self, text: &mut String) {
         let roots = self.roots.now();

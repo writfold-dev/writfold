@@ -33,7 +33,9 @@ fn queue(dice: &mut Dice) -> Vec<AskRow> {
     (1..).take(len).map(|id| request(dice, id)).collect()
 }
 
-const KEYS: [Key; 17] = [
+const KEYS: [Key; 19] = [
+    Key::PageDown,
+    Key::PageUp,
     Key::Up,
     Key::Down,
     Key::Left,
@@ -199,6 +201,42 @@ fn tabs_and_hints_fit_any_width_and_the_open_tab_shows() {
         // Nothing under the tabs is cut: it wraps.
         for line in painted.lines.iter().skip(1) {
             assert!(!line.text.ends_with('…'), "{width}: {}", line.text);
+        }
+    }
+}
+
+/// Over rows not read, no run of the keys that mean yes or page gives a yes
+/// before the last row was on a frame that was then looked at for
+/// [`ARM_MS`] (#1309).
+#[test]
+fn no_yes_comes_before_the_last_row_was_looked_at() {
+    let keys = [Key::Yes, Key::Digit(1), Key::Enter, Key::PageDown, Key::Up];
+    let asks = [ask(1, &"a line\n".repeat(40), None)];
+    let mut dice = Dice(7);
+    for round in 0..500 {
+        let mut boxed = Box::new(&asks, false);
+        boxed.laid(&asks, room(80));
+        let mut now = 0;
+        boxed.tick(now, true);
+        // When the frame that first held the last row was drawn.
+        let mut read_at = None;
+        for _ in 0..60 {
+            now += u64::try_from(dice.roll(400)).unwrap_or(0);
+            boxed.laid(&asks, room(80));
+            boxed.tick(now, true);
+            let key = keys.get(dice.roll(keys.len())).cloned();
+            let replies = boxed.key(key.unwrap_or(Key::Enter), &asks);
+            if replies.iter().any(approves) {
+                let at: Option<u64> = read_at;
+                assert!(
+                    at.is_some_and(|at| now >= at + ARM_MS),
+                    "round {round}: {now} after {at:?}"
+                );
+                break;
+            }
+            if read_at.is_none() && boxed.draft().is_some_and(|draft| draft.seen_end) {
+                read_at = Some(now);
+            }
         }
     }
 }

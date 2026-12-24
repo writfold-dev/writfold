@@ -29,10 +29,10 @@ B|❯ push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
  :f
- |│    1  Yes     run this call, once
+F|│  ❯ 1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -43,26 +43,20 @@ F|│  ❯ 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== replies (1 rows)
- |request 1: Once, 2 words, said None, chose None
-== pager (8 rows)
+ |╰─ ↑↓ move · enter sends Yes · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (6 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cargo test -p harbor --features some-long-feature-name --features
+ |tester │ ● Shell(cargo test -p harbor --features some-long-feature-name --features some-long-feature
  :fffffffffmmSSSSS
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ -name --features some-long-feature-name --features some-long-feature-name --features some
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ -long-feature-name --features some-long-feature-name --features some-long-feature-name --
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ features some-long-feature-name --features some-long-feature-name --features some-long-fe
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name )
+ |tester │ ┆ ature-name --features some-long-feature-name --features some-long-feature-name )
  :fffffffffff
 ######## 60
 == scrollback (2 rows)
@@ -95,14 +89,14 @@ B|❯ push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  ┆ long-feature-name --features some-long-feature-name --f
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    rows 1-6 of 8: ↓ shows the rest before you can allow it
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    rows 1-6 of 8
+ :fffddddddddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddddddddddddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
+F|│  ❯ 1  Yes     after the last row · PgDn shows 2 more of 8
+ :fffaadddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -117,36 +111,28 @@ F|│  ❯ 2  No      do not run it
  :fffddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (14 rows)
+ |╰─ ↑↓ move · pgdn more · enter shows more · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (10 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cargo test -p harbor --features
+ |tester │ ● Shell(cargo test -p harbor --features some-long-f
  :fffffffffmmSSSSS
- |tester │   some-long-feature-name --features
+ |tester │ ┆ eature-name --features some-long-feature-name --f
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ eatures some-long-feature-name --features some-lo
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ ng-feature-name --features some-long-feature-name
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆  --features some-long-feature-name --features som
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ e-long-feature-name --features some-long-feature-
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ name --features some-long-feature-name --features
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆  some-long-feature-name --features some-long-feat
  :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name )
+ |tester │ ┆ ure-name --features some-long-feature-name )
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)
@@ -179,10 +165,10 @@ B|> push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
  :f
- ||    1  Yes     run this call, once
+F||  > 1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  ||    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
@@ -193,24 +179,18 @@ F||  > 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - enter sends No - y yes - n no - o other - esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== replies (1 rows)
- |request 1: Once, 2 words, said None, chose None
-== pager (8 rows)
+ |+- up/down move - enter sends Yes - y yes - n no - o other - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (6 rows)
 B|> push it
  :ddSSSSSSS
- |tester | * Shell(cargo test -p harbor --features some-long-feature-name --features
+ |tester | * Shell(cargo test -p harbor --features some-long-feature-name --features some-long-feature
  :fffffffffmmSSSSS
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : -name --features some-long-feature-name --features some-long-feature-name --features some
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : -long-feature-name --features some-long-feature-name --features some-long-feature-name --
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : features some-long-feature-name --features some-long-feature-name --features some-long-fe
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester |   some-long-feature-name )
+ |tester | : ature-name --features some-long-feature-name --features some-long-feature-name )
  :fffffffffff

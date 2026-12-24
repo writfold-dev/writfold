@@ -4,8 +4,8 @@
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
@@ -16,34 +16,38 @@ B|❯ fix the sign
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
 ######## 60
-== scrollback (7 rows)
+== scrollback (8 rows)
  |◆ Writfold 0.6.0
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite ·
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    fix/sign
  :ffffdddddddd
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
  |
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
  |
 == live (0 rows)
-== pager (5 rows)
+== pager (6 rows)
  |◆ Writfold 0.6.0
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite ·
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    fix/sign
  :ffffdddddddd
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
 ######## ascii
@@ -52,8 +56,8 @@ B|❯ fix the sign
  :hh
  |  | gpt-6.3-astra - Using ChatGPT plan - ~/work/ledgerlite - fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  | /help for commands - shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 B|> fix the sign
  :ddSSSSSSSSSSSS
@@ -64,7 +68,7 @@ B|> fix the sign
  :hh
  |  | gpt-6.3-astra - Using ChatGPT plan - ~/work/ledgerlite - fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  | /help for commands - shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 B|> fix the sign
  :ddSSSSSSSSSSSS

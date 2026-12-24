@@ -193,7 +193,7 @@ fn confirm_asks_before_a_change_and_auto_does_not() {
     let out = engine.step(Event::Mode(Mode::Confirm));
     assert!(
         out.iter()
-            .any(|c| matches!(c, Command::Show(View::Mode(Mode::Confirm))))
+            .any(|c| matches!(c, Command::Show(View::Mode(shown)) if shown.mode == Mode::Confirm))
     );
     assert_eq!(engine.mode(), Mode::Confirm);
     let out = judged(&mut engine, edit(), Verdict::pass());
@@ -273,4 +273,71 @@ fn a_dispatched_call_above_standing_is_cleared_and_one_below_is_not() {
         let out = judged(&mut held(), call, Verdict::pass());
         assert_eq!(cleared(&out), Some(false));
     }
+}
+
+/// An engine in open, as the operator's yes leaves it.
+fn opened(standings: Standings) -> Engine {
+    let mut engine = started().with_standings(standings);
+    engine.step(Event::AllowOpen { keep: false });
+    engine.step(Event::Mode(Mode::Open));
+    assert_eq!(engine.mode(), Mode::Open);
+    engine
+}
+
+#[test]
+fn open_is_reached_only_after_the_operator_allowed_it() {
+    let mut engine = asking();
+    engine.step(Event::Mode(Mode::Open));
+    assert_eq!(engine.mode(), Mode::Auto);
+    engine.step(Event::AllowOpen { keep: false });
+    assert!(engine.mode_shown().cycle);
+    engine.step(Event::Mode(Mode::Open));
+    assert_eq!(engine.mode(), Mode::Open);
+}
+
+#[test]
+fn open_asks_nothing_and_still_holds_denies_off_and_never() {
+    let held = Standings {
+        network: Standing::Ask,
+        outside: Standing::Ask,
+        never_outside: vec![vec!["rm".into()]],
+        ..Standings::default()
+    };
+    for call in [edit(), contained(), network()] {
+        let mut engine = opened(held.clone());
+        let out = judged(&mut engine, call, Verdict::pass());
+        assert!(ran(&out) && !asked(&out), "{out:?}");
+    }
+    let mut engine = opened(held.clone());
+    let deny = Verdict::deny("rule no-push denies it", "choose another call");
+    let out = judged(&mut engine, edit(), deny);
+    assert!(!asked(&out) && !ran(&out), "{out:?}");
+    // In open every command runs uncontained, so `never` covers one that
+    // asks for nothing.
+    let plain = wanted("run", Kind::Shell, "rm -r build", "{}");
+    let mut engine = opened(held);
+    let out = judged(&mut engine, plain, Verdict::pass());
+    assert!(!asked(&out) && !ran(&out), "{out:?}");
+    assert!(
+        refusal(&out)
+            .unwrap_or_default()
+            .contains("never runs outside")
+    );
+    let mut engine = opened(Standings {
+        network: Standing::Off,
+        ..Standings::default()
+    });
+    let out = judged(&mut engine, network(), Verdict::pass());
+    assert!(!asked(&out) && !ran(&out), "{out:?}");
+}
+
+#[test]
+fn a_switch_answers_no_waiting_request() {
+    let mut engine = asking();
+    let out = judged(&mut engine, network(), Verdict::pass());
+    assert!(asked(&out));
+    engine.step(Event::AllowOpen { keep: false });
+    let out = engine.step(Event::Mode(Mode::Open));
+    assert!(!ran(&out), "{out:?}");
+    assert_eq!(engine.waiting().len(), 1);
 }

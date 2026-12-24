@@ -131,3 +131,19 @@ fn what_runs_is_what_the_words_name() -> TestResult {
     assert!(shell.text.starts_with("3\n"), "{}", shell.text);
     Ok(())
 }
+
+/// What `sh` in the sandbox makes of a line written for Bash and this home
+/// is said under its result (#1312). Mutant: the note not added.
+#[test]
+fn a_line_that_failed_for_its_shell_or_home_says_so() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("shell")?;
+    let line = "[[ -d src ]] && echo yes; ls ~/none";
+    let out = run.run_given(&call(line, serde_json::json!({})), &mut |_| {});
+    for want in ["read by `sh`, not Bash", "an empty scratch folder"] {
+        assert!(out.text.contains(want), "{want}: {}", out.text);
+    }
+    Ok(())
+}

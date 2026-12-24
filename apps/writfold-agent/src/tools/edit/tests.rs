@@ -99,6 +99,8 @@ fn text(edit: &Edit) -> String {
     std::fs::read_to_string(edit.tree.join("src/a.rs")).unwrap_or_default()
 }
 
+mod reserved;
+
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
     let (_dir, edit) = tool("apply")?;
