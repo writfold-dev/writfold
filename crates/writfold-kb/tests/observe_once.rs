@@ -60,6 +60,27 @@ fn hook(w: &World, event: &str, input: &Value) -> (u64, u64, String) {
     )
 }
 
+/// Session start, and a tool call without and with a rule that needs a KB
+/// fact.
+fn hooks(w: &World) -> TestResult {
+    let start = json!({"session_id": "s1", "cwd": w.kb, "source": "startup"});
+    let tree = listed(w)?;
+    let (n, _, said) = hook(w, "session-start", &start);
+    assert_eq!(listed(w)?, tree, "session start wrote into the tree");
+    assert!(said.contains("probe"), "{said}");
+    assert_eq!(n, 1, "session start: {said}");
+
+    let call = json!({"session_id": "s1", "cwd": w.kb, "hook_event_name": "PreToolUse",
+        "tool_name": "Edit", "tool_input": {"file_path": w.kb.join("lantern/x.rs")}});
+    let (n, processes, said) = hook(w, "pre-tool-use", &call);
+    assert_eq!((n, processes), (0, 0), "{said}");
+    std::fs::create_dir_all(w.kb.join(".writfold/guards"))?;
+    std::fs::write(w.kb.join(".writfold/guards/published.toml"), RULE)?;
+    let (n, _, said) = hook(w, "pre-tool-use", &call);
+    assert_eq!(n, 1, "rule: {said}");
+    Ok(())
+}
+
 #[test]
 fn one_status_for_a_command_that_reads() -> TestResult {
     let w = world(&[])?;
@@ -122,21 +143,7 @@ fn one_status_for_a_command_that_reads() -> TestResult {
     )?;
     assert_eq!(n, 2, "{said}");
 
-    let start = json!({"session_id": "s1", "cwd": w.kb, "source": "startup"});
-    let tree = listed(&w)?;
-    let (n, _, said) = hook(&w, "session-start", &start);
-    assert_eq!(listed(&w)?, tree, "session start wrote into the tree");
-    assert!(said.contains("probe"), "{said}");
-    assert_eq!(n, 1, "session start: {said}");
-
-    let call = json!({"session_id": "s1", "cwd": w.kb, "hook_event_name": "PreToolUse",
-        "tool_name": "Edit", "tool_input": {"file_path": w.kb.join("lantern/x.rs")}});
-    let (n, processes, said) = hook(&w, "pre-tool-use", &call);
-    assert_eq!((n, processes), (0, 0), "{said}");
-    std::fs::create_dir_all(w.kb.join(".writfold/guards"))?;
-    std::fs::write(w.kb.join(".writfold/guards/published.toml"), RULE)?;
-    let (n, _, said) = hook(&w, "pre-tool-use", &call);
-    assert_eq!(n, 1, "rule: {said}");
+    hooks(&w)?;
 
     // Nothing is carried from one command to the next: what a write put in
     // the tree is in the next answer.
