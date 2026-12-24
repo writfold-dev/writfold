@@ -38,7 +38,7 @@ pub struct Table {
 
 /// The comparison of an index with a rebuild.
 #[derive(Clone, Debug, Default)]
-pub struct Report {
+pub struct VerifyReport {
     pub tables: Vec<Table>,
     /// What FTS5's `integrity-check` said of the live `fts`, if it failed.
     pub integrity: Option<String>,
@@ -53,7 +53,7 @@ pub struct Report {
     pub moved: bool,
 }
 
-impl Report {
+impl VerifyReport {
     /// `<table> <key>` of the first difference, or what a full-text check
     /// found.
     pub fn first_difference(&self) -> Option<String> {
@@ -166,10 +166,10 @@ fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
 /// full-text indexes. `index` is a copy of the live index, or a private one:
 /// the `integrity-check` of each writes to it.
-pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<Report> {
-    let mut report = Report {
+pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<VerifyReport> {
+    let mut report = VerifyReport {
         tables: tables(index, rebuilt)?,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     report.integrity = fulltext::checked(index, "fts")?;
     report.trigram = fulltext::trigram(index, rebuilt)?;
@@ -297,12 +297,12 @@ pub fn against_rebuild(
     (file, held): (&Path, Option<&lock::Held>),
     snapshot: &Snapshot,
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let place = Place::of(repo)?;
     let taken_here = builder(&place, held)?;
-    let void = || Report {
+    let void = || VerifyReport {
         moved: true,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     // A rebuild has replaced the index this session opened: there is
     // nothing of this session's to compare.

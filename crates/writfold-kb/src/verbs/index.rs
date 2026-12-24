@@ -5,7 +5,7 @@ use crate::error::Result;
 use crate::index::{
     self, build,
     schema::{TRI_AT, TRI_EQUAL, TRI_SINCE},
-    verify::{self, Report, derived},
+    verify::{self, VerifyReport, derived},
 };
 use crate::session::Session;
 use crate::tmpdir::Tmp;
@@ -202,14 +202,14 @@ pub fn verify(session: &Session<'_>, hooks: (&dyn Fn(), &dyn Fn())) -> Result<An
 /// A KB outside Git: rebuild into a temporary file (never into memory, so
 /// a large KB needs disk, not RAM) and compare; nothing is replaced, since
 /// such an index is rebuilt on every read anyway.
-fn outside_git(session: &Session<'_>) -> Result<Report> {
+fn outside_git(session: &Session<'_>) -> Result<VerifyReport> {
     outside_git_in(&std::env::temp_dir(), &session.ws.root, &session.conn)
 }
 
 /// [`outside_git`] with the scratch directory under `base`. The directory
 /// has a name of its own per call and goes when its guard drops, on
 /// success, on an error and on a panic alike.
-fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Report> {
+fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<VerifyReport> {
     let dir = Tmp::create_in(base, "verify")?;
     let mut rebuilt = Connection::open(dir.path().join("rebuild.sqlite"))?;
     rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
@@ -279,7 +279,7 @@ pub fn unchecked_trigram(index: &Connection) -> Result<String> {
 }
 
 /// The table rows and the `fts` check, with the other side named `other`.
-fn tables(report: &Report, other: &'static str) -> Answer {
+fn tables(report: &VerifyReport, other: &'static str) -> Answer {
     let mut answer = Answer::default();
     for table in &report.tables {
         let equal = table.difference.is_none() && table.digest == table.rebuilt_digest;
@@ -322,7 +322,7 @@ fn tables(report: &Report, other: &'static str) -> Answer {
     answer
 }
 
-fn render(report: &Report) -> Answer {
+fn render(report: &VerifyReport) -> Answer {
     let mut answer = tables(report, "rebuilt");
     answer.rows.push(trigram(&report.trigram));
     answer.rows.push(probes(&report.probes));

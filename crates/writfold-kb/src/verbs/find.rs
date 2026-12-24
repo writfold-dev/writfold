@@ -54,7 +54,7 @@ enum Shows {
 /// Every tier's hits, in tier order; which of them become rows is
 /// [`writfold_core::find::show`]'s decision (proved: once, under the first
 /// tier that found the record, within the limit).
-struct Found<'s, 'a> {
+struct FoundRows<'s, 'a> {
     session: &'s Session<'a>,
     filter: &'s Filter,
     /// Record numbers for the kernel, and the IDs they stand for.
@@ -71,9 +71,9 @@ struct Found<'s, 'a> {
     because: BTreeMap<usize, String>,
 }
 
-impl<'s, 'a> Found<'s, 'a> {
+impl<'s, 'a> FoundRows<'s, 'a> {
     fn new(session: &'s Session<'a>, filter: &'s Filter, limit: usize) -> Self {
-        Found {
+        FoundRows {
             session,
             filter,
             numbers: BTreeMap::new(),
@@ -285,7 +285,7 @@ pub(super) fn find_within(
     signatures: bool,
     limit: usize,
 ) -> Result<Answer> {
-    let mut found = Found::new(session, filter, limit.min(LIMIT));
+    let mut found = FoundRows::new(session, filter, limit.min(LIMIT));
     if signatures {
         signature_tier(session, text, &mut found)?;
     }
@@ -341,7 +341,7 @@ pub(super) fn find_within(
 
 /// The `text`, `substring`, `typo` and `text-any` tiers, in that order;
 /// none runs once the rows are full, since none of its hits could be shown.
-fn text_tiers(session: &Session<'_>, text: &str, found: &mut Found<'_, '_>) -> Result<()> {
+fn text_tiers(session: &Session<'_>, text: &str, found: &mut FoundRows<'_, '_>) -> Result<()> {
     let words: Vec<String> = text
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| w.chars().count() >= 2)
@@ -385,7 +385,7 @@ fn name_tiers(
     session: &Session<'_>,
     forms: &[names::Form],
     text: &str,
-    found: &mut Found<'_, '_>,
+    found: &mut FoundRows<'_, '_>,
 ) -> Result<()> {
     let normalized = names::normalized(forms, text).into_iter().map(|named| {
         let more = tier_only(&format!("normalized {}", named.form));
@@ -420,7 +420,7 @@ fn listed(session: &Session<'_>, filter: &Filter) -> Result<Answer> {
             ids.insert(rec.id);
         }
     }
-    let mut found = Found::new(session, filter, usize::MAX);
+    let mut found = FoundRows::new(session, filter, usize::MAX);
     for id in &ids {
         found.add(id, "listed", tier_only("listed"))?;
     }
@@ -450,7 +450,7 @@ fn matches(pattern: &str, text: &str) -> bool {
 }
 
 /// Signatures whose patterns match the text, most patterns matched first.
-fn signature_tier(session: &Session<'_>, text: &str, found: &mut Found<'_, '_>) -> Result<()> {
+fn signature_tier(session: &Session<'_>, text: &str, found: &mut FoundRows<'_, '_>) -> Result<()> {
     let signatures = query::records(&session.conn, "kind = 'signature' ORDER BY id", &[])?;
     let mut hits: Vec<(usize, Row)> = Vec::new();
     for rec in &signatures {

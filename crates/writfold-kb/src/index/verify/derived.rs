@@ -3,7 +3,7 @@
 //! uses, into a scratch database whose `fts` and `tri` are ordinary tables,
 //! and compared as a rebuild is. It says nothing about the entries of
 //! `tri`, and it repairs nothing.
-use super::{Report, fulltext, generation, tables};
+use super::{VerifyReport, fulltext, generation, tables};
 use crate::error::Result;
 use crate::index::place::Place;
 use crate::index::{Snapshot, build, inputs, listed, snapshot_meta};
@@ -20,12 +20,12 @@ pub fn compare(
     files: impl IntoIterator<Item = build::Input>,
     meta: &[(&str, String)],
     aside: &Path,
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let mut derived = fulltext::scratch(aside)?;
     build::build(&mut derived, files, meta, false)?;
-    let mut report = Report {
+    let mut report = VerifyReport {
         tables: tables(index, &derived)?,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     report.integrity = fulltext::checked(index, "fts")?;
     Ok(report)
@@ -49,11 +49,11 @@ pub fn against_files(
     file: &Path,
     snapshot: &Snapshot,
     meanwhile: &dyn Fn(),
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let place = Place::of(repo)?;
-    let void = || Report {
+    let void = || VerifyReport {
         moved: true,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     if place.current().as_deref() != Some(file) {
         return Ok(void());
