@@ -96,26 +96,9 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        // Cleared says a standing or an approval let the call's reach pass.
-        // Write is the agent's own, or the operator's yes to this very call.
-        // The network also needs the clearance, and leaving the sandbox is
-        // both at once.
-        let cleared = self.approved(call);
-        let approved = Approved {
-            write: answered,
-            network: answered || (cleared && held.network),
-            folders: answered || cleared,
-            outside: answered || (cleared && held.write && held.network),
-        };
-        // Every agent that may use the shell may run a command; what it may
-        // change is its grants' word.
-        // The network is never the grant alone: a standing or the operator
-        // cleared it as well.
-        let held = Grants {
-            network: false,
-            ..held
-        };
-        match admit(Worker::Writer, held, contained, reach, approved) {
+        let rights = Rights { held, answered };
+        let (worker, held, approved) = rights.admitted_on(self.approved(call));
+        match admit(worker, held, contained, reach, approved) {
             Admission::Run {
                 write,
                 network,
