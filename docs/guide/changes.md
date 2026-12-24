@@ -15,6 +15,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **The Git executable is read and hashed once for a process,** where it was twice for each use. It is still checked unchanged before every start.
 - **`kb index check`, `verify` and `rebuild` need room in one directory, the index's.** SQLite's sorter files went to `/var/tmp`, or to where `TMPDIR` named; they are now made beside the index, with the copy and the rebuild, so the text of the KB no longer goes to another disk either. `SQLITE_TMPDIR`, when set, still says where the sorter files go. `TMPDIR` no longer does for these commands on a KB under Git.
 - **A full disk is named.** The error reads `database or disk is full in <directory>`, where it named none ([#1248](https://github.com/writfold-dev/writfold/issues/1248)).
+- **A cold build of the index takes less CPU time: `writfold` now allocates with jemalloc.** On the generated KB of 66 MB a rebuild took 11.5 CPU seconds where it took 16.7, and on the one of 215 MB 52 where it took 75 ([#1211](https://github.com/writfold-dev/writfold/issues/1211)). The price is memory, as freed memory is kept until the process ends: the peak of one `find` rises from 9 to 12 MB and of `index verify` from 107 to 149 MB. `writfold-agent` and `writfold-crawl` are as before. The binary reads `MALLOC_CONF` and `/etc/malloc.conf`.
+- **Each binary carries the license notices of what it contains:** `writfold --licenses`, `writfold-agent --licenses` and `writfold-crawl --licenses` print the license texts and copyright lines of the crates, SQLite, jemalloc, the Rust standard library and musl. The same text is `THIRD-PARTY-NOTICES` in the repository ([#1275](https://github.com/writfold-dev/writfold/issues/1275)).
+
 
 ## v0.6.0-dev.90.4
 

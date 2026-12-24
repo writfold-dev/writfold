@@ -20,6 +20,10 @@ Writfold is a preview for one person and their agents, working on local
 clones; its formats and commands may still change between previews
 ([changes](changes.md) lists each change).
 
+## Licenses
+
+Each released binary prints the license texts and copyright lines of the software it contains: `writfold --licenses`, `writfold-agent --licenses`, `writfold-crawl --licenses`. The same text is [THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES), written by `scripts/third_party_notices.py` from the locked dependencies; the quality step refuses a stale one.
+
 ## By hand
 
 The same steps:
