@@ -568,9 +568,10 @@ hook or a script asks, `guard check` is a command like any other: on a KB
 without an index it builds one first, and waits up to 100 seconds for another
 process that builds it. Asked with `--from-event` it is called from a
 harness's hook, and like `kb hook pre-tool-use` it builds no index: see
-[No index yet](#guard-rules). A wrapper that calls `guard check` from a hook
-with a timeout uses `--from-event`, so that a build can never run into that
-timeout and let the call through.
+[No index yet](#guard-rules). A wrapper that is called from a harness's hook
+should pass the event with `--from-event`: only then is nothing built inside
+the hook's time limit, where a build that ran past it would let the call
+through.
 
 ```text
 $ writfold kb guard check --kind shell --command 'git commit -m x'

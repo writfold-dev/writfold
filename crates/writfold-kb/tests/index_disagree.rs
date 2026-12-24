@@ -61,11 +61,14 @@ fn rebuilt(text: &str) -> bool {
     text.contains("the stored index was damaged") && text.contains("and has been rebuilt")
 }
 
-/// The stored text of a record is gone and its entries are left: `find`,
-/// `why` and `context` each rebuild once and answer as from a sound index.
+/// The stored text of a record is gone and its entries are left. `find`
+/// and `why` read that text: each rebuilds once and answers as from a
+/// sound index. `context` reads no stored text (#1258), so it answers
+/// right from the index as it is and rebuilds nothing.
 #[test]
 fn a_row_missing_from_the_stored_text_costs_one_rebuild_and_the_answer_is_right() -> TestResult {
     for verb in verbs() {
+        let meets = !matches!(verb, Verb::Context { .. });
         let w = world(&[])?;
         let (right, right_exit) = w.run(&w.request(verb.clone()))?;
         let before = w.index()?;
@@ -73,15 +76,16 @@ fn a_row_missing_from_the_stored_text_costs_one_rebuild_and_the_answer_is_right(
         drop_row(&w, "fts_content", &row)?;
         let (text, exit) = w.run(&w.request(verb.clone()))?;
         assert_eq!(exit, right_exit, "{verb:?}: {text}");
-        assert!(
+        assert_eq!(answer(&text), answer(&right), "{verb:?}");
+        assert_eq!(
             rebuilt(&text) && text.contains("index=rebuilt"),
+            meets,
             "{verb:?}: {text}"
         );
-        assert_eq!(answer(&text), answer(&right), "{verb:?}");
         assert_eq!(index_files(&w)?.len(), 1, "{verb:?}");
         let after = w.index()?;
-        assert_ne!(after, before, "{verb:?}");
-        // The next command meets a sound index and rebuilds nothing.
+        assert_eq!(after != before, meets, "{verb:?}");
+        // The next command rebuilds nothing.
         let (text, exit) = w.run(&w.request(verb.clone()))?;
         assert_eq!(exit, right_exit, "{verb:?}: {text}");
         assert!(
