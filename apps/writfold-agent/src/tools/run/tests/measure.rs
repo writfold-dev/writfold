@@ -45,7 +45,6 @@ fn runner(tree: &std::path::Path) -> Result<(Dir, Run), String> {
         roots: Default::default(),
         approvals: Default::default(),
         session: "measure".into(),
-        work: Default::default(),
     };
     Ok((dir, run))
 }
