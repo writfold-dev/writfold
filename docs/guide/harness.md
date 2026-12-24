@@ -1,6 +1,6 @@
 # The harness: Core's policy at every site
 
-> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466, #467): `writfold --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`, and keeps a checkpoint draft. Planned: a model provider (#454), `edit` and `run` (#455, #456), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
+> **Status:** a development preview that you can work with: a model from the provider you sign in to, tools to read, edit and run commands in a sandbox, subagents and mail. Formats and commands may still change; [what changed](changes.md) lists it by version. Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
