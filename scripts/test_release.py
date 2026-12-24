@@ -109,6 +109,27 @@ class PreflightRules(unittest.TestCase):
         other = gate_preflight.refusal("Docker daemon ID differs", {"state": 645 * 2**30}, floors)
         self.assertEqual(other, "Docker daemon ID differs")
 
+    def test_the_claims_check_finds_ci_infra_from_a_detached_worktree_elsewhere(self):
+        import writfold_preflight as gate_preflight
+        with tempfile.TemporaryDirectory() as scratch:
+            tmp = Path(scratch).resolve()
+            (tmp / "work").mkdir()
+            main = repo(tmp / "work")
+            admission = tmp / "work/ci-infra/ci_infra/storage.py"
+            admission.parent.mkdir(parents=True)
+            admission.write_text("")
+            lane = tmp / "cache/cut-v1/claims-tree"
+            git(main, "worktree", "add", "-q", "--detach", str(lane))
+            env = {k: v for k, v in os.environ.items() if k != "WRITFOLD_CI_INFRA"}
+            env["WRITFOLD_CI_STATE"] = str(tmp / "no-state")
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(gate_preflight, "ROOT", lane):
+                # It gets past ci-infra to the next refusal; no Docker is asked.
+                with self.assertRaisesRegex(ValueError, "No operator storage binding"):
+                    gate_preflight.check()
+                self.assertEqual(gate_preflight.infrastructure_of(lane), tmp / "work/ci-infra")
+                os.environ["WRITFOLD_CI_INFRA"] = str(tmp / "set")
+                self.assertEqual(gate_preflight.infrastructure_of(lane), tmp / "set")
+
     def test_ignored_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

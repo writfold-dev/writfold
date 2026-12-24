@@ -247,3 +247,11 @@ fn home_and_what_holds_it_are_no_folders_to_bind() -> std::io::Result<()> {
     assert!(named(&home.join("src")).is_ok());
     Ok(())
 }
+
+/// A browser that cannot start its own sandbox is told the way (#1317).
+#[test]
+fn a_browser_without_its_sandbox_is_told_the_way() {
+    let failed = "FATAL:zygote_host_impl_linux.cc(145)] No usable sandbox! If you are";
+    assert!(barred::browser(failed).contains("--no-sandbox"));
+    assert_eq!(barred::browser("error: no such file"), "");
+}
