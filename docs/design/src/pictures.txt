@@ -1,0 +1,111 @@
+# Pictures in an answer
+
+Mocks of 24 December 2026 for a thought, not a plan: should an answer show more than markdown? Nothing here is built or decided, but for the first frame, which the harness draws today. The examples are invented.
+
+## tree | A tree, as the model writes it | built | No new code. A fence keeps every space, and a tree has no right edge that could be crooked. | 119 | joined
+What needs no renderer: names on the left, a word beside each. The model writes it well by itself, it copies as it stands and it fits a narrow window.
+x {ac:●} The rename touches three crates; only {code:ledger-core} changes what is written to disk.
+
+x   {f:│} crates/
+x   {f:│} ├── ledger-core/          changed   the record format, version 2
+x   {f:│} │   ├── record.rs         changed   reads 1 and 2, writes 2
+x   {f:│} │   └── migrate.rs        new       turns 1 into 2
+x   {f:│} ├── ledger-cli/
+x   {f:│} │   └── export.rs         changed   the new column
+x   {f:│} └── ledger-web/           renamed   was web/, no other change
+
+## graph | A graph the harness draws | planned | A thought, for later: the model writes a short Mermaid fence, the harness draws the boxes. | 119 | joined
+Above, what an answer shows today. Below, the same six lines drawn: two jobs side by side, where they join, and the way back.
+~ today: the source, as written
+x {ac:●} A release passes two jobs side by side before the quality gate, and a failed gate starts it again.
+
+x   {dim:mermaid}
+x   {f:│} flowchart LR
+x   {f:│}   cut --> build
+x   {f:│}   build --> unit[unit tests] & images
+x   {f:│}   unit & images --> quality
+x   {f:│}   quality --> tag
+x   {f:│}   quality -- a gate failed --> cut
+~ drawn by the harness from the same words
+x {ac:●} A release passes two jobs side by side before the quality gate, and a failed gate starts it again.
+
+x   {f:╭─────╮}     {f:╭───────╮}       {f:╭────────────╮}       {f:╭─────────╮}     {f:╭─────╮}
+x   {f:│} cut {f:├────}{dim:►}{f:│} build {f:├──┬───}{dim:►}{f:│} unit tests {f:├──┬───}{dim:►}{f:│} quality {f:├────}{dim:►}{f:│} tag {f:│}
+x   {f:╰─────╯}     {f:╰───────╯}  {f:│}    {f:╰────────────╯}  {f:│}    {f:╰────┬────╯}     {f:╰─────╯}
+x      {dim:▲}                   {f:│}    {f:╭────────────╮}  {f:│}         {f:│}
+x      {f:│}                   {f:╰───}{dim:►}{f:│} images     {f:├──╯}         {f:│}
+x      {f:│}                        {f:╰────────────╯}            {f:│}
+x      {f:│}                                                  {f:│}
+x      {f:╰───────────────────}{dim: a gate failed }{f:────────────────╯}
+
+## graph60 | The same graph at sixty columns | planned | Laid out again for the width, from top to bottom. Where that does not fit either, the source stays. | 60 | joined
+Nothing is scaled or cut: a narrow window gets another arrangement of the same picture.
+x {ac:●} A release passes two jobs side by side before the
+x   quality gate, and a failed gate starts it again.
+
+x                          {f:╭─────╮}
+x      {f:╭──────────────────}{dim:►}{f:│} cut {f:│}
+x      {f:│} {dim:a gate failed}     {f:╰──┬──╯}
+x      {f:│}                      {f:│}
+x      {f:│}                      {dim:▼}
+x      {f:│}                  {f:╭───────╮}
+x      {f:│}                  {f:│} build {f:│}
+x      {f:│}                  {f:╰───┬───╯}
+x      {f:│}            {f:╭─────────┴────────╮}
+x      {f:│}            {dim:▼}                  {dim:▼}
+x      {f:│}      {f:╭────────────╮}       {f:╭────────╮}
+x      {f:│}      {f:│} unit tests {f:│}       {f:│} images {f:│}
+x      {f:│}      {f:╰─────┬──────╯}       {f:╰───┬────╯}
+x      {f:│}            {f:│}                  {f:│}
+x      {f:│}            {f:╰─────────┬────────╯}
+x      {f:│}                      {dim:▼}
+x      {f:│}                 {f:╭─────────╮}
+x      {f:╰─────────────────┤} quality {f:│}
+x                        {f:╰────┬────╯}
+x                             {f:│}
+x                             {dim:▼}
+x                          {f:╭─────╮}
+x                          {f:│} tag {f:│}
+x                          {f:╰─────╯}
+
+## graphascii | The same graph without colour, in ASCII | planned | One cell for one cell: corners `+`, lines `-` and `|`, heads `>` and `v`. | 60 | joined
+Every mark is a shape, so nothing is lost with the colours.
+d * A release passes two jobs side by side before the
+d   quality gate, and a failed gate starts it again.
+
+d                          +-----+
+d      +------------------>| cut |
+d      | a gate failed     +--+--+
+d      |                      |
+d      |                      v
+d      |                  +-------+
+d      |                  | build |
+d      |                  +---+---+
+d      |            +---------+--------+
+d      |            v                  v
+d      |      +------------+       +--------+
+d      |      | unit tests |       | images |
+d      |      +-----+------+       +---+----+
+d      |            |                  |
+d      |            +---------+--------+
+d      |                      v
+d      |                 +---------+
+d      +-----------------+ quality |
+d                        +----+----+
+d                             |
+d                             v
+d                          +-----+
+d                          | tag |
+d                          +-----+
+
+## times | Jobs over time | planned | Not proposed: a table with the same two numbers says nearly as much. Drawn to judge it. | 119 | joined
+The one thing a table does not show is what ran at the same time. The numbers stand beside the bars, so nothing hangs on the picture.
+x {ac:●} The images decide how long the run takes: {code:quality} was done a minute before them.
+
+x   {b:Job             Start    Took}   {dim:0 min               5                   10                  15}
+x   dependencies     0:00    2:00   {am:▰▰▰▰▰▰▰▰}
+x   fmt and clippy   2:00    4:00           {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}
+x   unit tests       2:00    9:00           {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}
+x   images           2:00   15:00           {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}
+x   quality         11:00    5:00                                               {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}
+x   package         17:00    2:00                                                                       {am:▰▰▰▰▰▰▰▰}

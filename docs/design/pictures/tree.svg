@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="234" viewBox="0 0 1036 234" role="img" aria-label="A tree, as the model writes it: What needs no renderer: names on the left, a word beside each. The model writes it well by itself, it copies as it stands and it fits a narrow window.">
+<title>A tree, as the model writes it: What needs no renderer: names on the left, a word beside each. The model writes it well by itself, it copies as it stands and it fits a narrow window.</title>
+<rect width="1036" height="234" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The rename touches three crates; only </tspan><tspan x="354.0" fill="#7CC4D0">ledger-core</tspan><tspan x="446.4" fill="#E8E4DA"> changes what is written to disk.</tspan></text>
+<path d="M39.0 73.0L39.0 62.0M39.0 73.0L39.0 84.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> crates/</tspan></text>
+<path d="M39.0 95.0L39.0 84.0M39.0 95.0L39.0 106.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 95.0L55.8 84.0M55.8 95.0L60.0 95.0M55.8 95.0L55.8 106.0M64.2 95.0L68.4 95.0M64.2 95.0L60.0 95.0M72.6 95.0L76.8 95.0M72.6 95.0L68.4 95.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">     ledger-core/          changed   the record format, version 2</tspan></text>
+<path d="M39.0 117.0L39.0 106.0M39.0 117.0L39.0 128.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 117.0L55.8 106.0M55.8 117.0L55.8 128.0M89.4 117.0L89.4 106.0M89.4 117.0L93.6 117.0M89.4 117.0L89.4 128.0M97.8 117.0L102.0 117.0M97.8 117.0L93.6 117.0M106.2 117.0L110.4 117.0M106.2 117.0L102.0 117.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="121" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">         record.rs         changed   reads 1 and 2, writes 2</tspan></text>
+<path d="M39.0 139.0L39.0 128.0M39.0 139.0L39.0 150.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 139.0L55.8 128.0M55.8 139.0L55.8 150.0M89.4 139.0L89.4 128.0M89.4 139.0L93.6 139.0M97.8 139.0L102.0 139.0M97.8 139.0L93.6 139.0M106.2 139.0L110.4 139.0M106.2 139.0L102.0 139.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="143" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">         migrate.rs        new       turns 1 into 2</tspan></text>
+<path d="M39.0 161.0L39.0 150.0M39.0 161.0L39.0 172.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 161.0L55.8 150.0M55.8 161.0L60.0 161.0M55.8 161.0L55.8 172.0M64.2 161.0L68.4 161.0M64.2 161.0L60.0 161.0M72.6 161.0L76.8 161.0M72.6 161.0L68.4 161.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="165" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">     ledger-cli/</tspan></text>
+<path d="M39.0 183.0L39.0 172.0M39.0 183.0L39.0 194.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 183.0L55.8 172.0M55.8 183.0L55.8 194.0M89.4 183.0L89.4 172.0M89.4 183.0L93.6 183.0M97.8 183.0L102.0 183.0M97.8 183.0L93.6 183.0M106.2 183.0L110.4 183.0M106.2 183.0L102.0 183.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="187" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">         export.rs         changed   the new column</tspan></text>
+<path d="M39.0 205.0L39.0 194.0M39.0 205.0L39.0 216.0" fill="none" stroke="#66625B" stroke-width="1.2"/>
+<path d="M55.8 205.0L55.8 194.0M55.8 205.0L60.0 205.0M64.2 205.0L68.4 205.0M64.2 205.0L60.0 205.0M72.6 205.0L76.8 205.0M72.6 205.0L68.4 205.0" fill="none" stroke="#E8E4DA" stroke-width="1.2"/>
+<text y="209" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA">     ledger-web/           renamed   was web/, no other change</tspan></text>
+</g>
+</svg>
