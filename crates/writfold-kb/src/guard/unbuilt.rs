@@ -90,19 +90,22 @@ pub fn passed(input: &Map<String, Value>, evaluated: &[(Evaluated, Context)]) ->
 #[cfg(test)]
 mod tests {
     use super::{BRIEF, why};
-    use crate::error::{KbError, Kept};
+    use crate::error::{KbError, KeptBehind};
 
     /// An index that stayed behind for all of a hook's time is a reason
     /// that names the one command, whatever kept it behind; an index that
     /// is busy, and a Git that did not answer, are not.
     #[test]
     fn an_index_that_stayed_behind_names_the_one_command() {
-        for kept in [Kept::Slow, Kept::Busy, Kept::Moving] {
+        for kept in [KeptBehind::Slow, KeptBehind::Busy, KeptBehind::Moving] {
             let changed = 1500;
             let said = why(&KbError::FarBehind { changed, kept }).unwrap_or_default();
             assert!(said.contains("its index is 1500 files behind"), "{said}");
             assert!(said.contains(kept.said()), "{said}");
-            assert!(said.ends_with(&format!("Run `{BRIEF}` by itself, then try again")), "{said}");
+            assert!(
+                said.ends_with(&format!("Run `{BRIEF}` by itself, then try again")),
+                "{said}"
+            );
         }
         assert_eq!(why(&KbError::Busy(std::time::Duration::ZERO)), None);
         assert_eq!(why(&KbError::Refused("git did not answer".into())), None);

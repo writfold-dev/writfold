@@ -227,7 +227,7 @@ fn first_matches(
 /// cannot be written changes no decision.
 fn write_log(
     ws: &Workspace,
-    (mut entries, first): Kept<'_>,
+    (mut entries, first): LogKept<'_>,
     (session, via): (&str, &str),
     now: i64,
     out: &mut Decided,
@@ -290,7 +290,7 @@ fn pairs<'a>(groups: &[Group<'a>]) -> Vec<(Place, Vec<&'a Rule>)> {
 
 /// What the guard log keeps of one decision: its entries, and the rules
 /// that met the call, each with its decision.
-type Kept<'a> = (Vec<Value>, Vec<(&'a Rule, Decision)>);
+type LogKept<'a> = (Vec<Value>, Vec<(&'a Rule, Decision)>);
 
 /// [`judge`], once every group's facts are read; with what the log keeps.
 fn ruled<'a>(
@@ -299,7 +299,7 @@ fn ruled<'a>(
     (groups, commands): (&'a [Group<'_>], &[Command]),
     (evaluated, who): (Vec<(require::Evaluated, Context)>, &require::Who),
     now: i64,
-) -> (Decided, Kept<'a>) {
+) -> (Decided, LogKept<'a>) {
     let session = input
         .get("session_id")
         .and_then(Value::as_str)

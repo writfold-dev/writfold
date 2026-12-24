@@ -32,7 +32,7 @@ pub const UNREAD: &str =
 
 /// What a hook knows of the rules when it answers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Facts {
+pub enum Timely {
     /// The decision was made: what it is.
     Read(Decision),
     /// Rules matched the call and their facts were not read in time:
@@ -43,12 +43,12 @@ pub enum Facts {
 }
 
 /// The hook's decision from what it knows, under `posture`.
-pub fn decision(facts: Facts, posture: Posture) -> Decision {
+pub fn decision(facts: Timely, posture: Posture) -> Decision {
     let late = core::decide(Basis::Undecided, posture);
     match facts {
-        Facts::Read(decided) => decided,
-        Facts::NotInTime(actions) => combine(actions, late),
-        Facts::NotMatched => late,
+        Timely::Read(decided) => decided,
+        Timely::NotInTime(actions) => combine(actions, late),
+        Timely::NotMatched => late,
     }
 }
 
@@ -81,7 +81,7 @@ pub fn answer(had: Had, registration: Posture, why: String) -> Sited {
 
 #[cfg(test)]
 mod tests {
-    use super::{Facts, Had, answer, decision};
+    use super::{Had, Timely, answer, decision};
     use crate::guard::site::Sited;
     use writfold_core::guard::Decision::{self, Ask, Deny, Pass};
     use writfold_core::site::{Basis, Posture};
@@ -103,24 +103,24 @@ mod tests {
     fn the_decision_at_the_deadline_is_a_table() {
         for posture in POSTURES {
             for decided in DECISIONS {
-                assert_eq!(decision(Facts::Read(decided), posture), decided);
+                assert_eq!(decision(Timely::Read(decided), posture), decided);
             }
         }
         // A rule that did not read its facts takes its action.
-        assert_eq!(decision(Facts::NotInTime(Ask), Posture::Open), Ask);
-        assert_eq!(decision(Facts::NotInTime(Deny), Posture::Open), Deny);
-        assert_eq!(decision(Facts::NotInTime(Ask), Posture::Ask), Ask);
-        assert_eq!(decision(Facts::NotInTime(Deny), Posture::Ask), Deny);
-        assert_eq!(decision(Facts::NotInTime(Ask), Posture::Deny), Deny);
-        assert_eq!(decision(Facts::NotInTime(Deny), Posture::Deny), Deny);
+        assert_eq!(decision(Timely::NotInTime(Ask), Posture::Open), Ask);
+        assert_eq!(decision(Timely::NotInTime(Deny), Posture::Open), Deny);
+        assert_eq!(decision(Timely::NotInTime(Ask), Posture::Ask), Ask);
+        assert_eq!(decision(Timely::NotInTime(Deny), Posture::Ask), Deny);
+        assert_eq!(decision(Timely::NotInTime(Ask), Posture::Deny), Deny);
+        assert_eq!(decision(Timely::NotInTime(Deny), Posture::Deny), Deny);
         // Rules that only audit decide nothing: the call is as unmatched.
-        assert_eq!(decision(Facts::NotInTime(Pass), Posture::Open), Pass);
-        assert_eq!(decision(Facts::NotInTime(Pass), Posture::Ask), Ask);
-        assert_eq!(decision(Facts::NotInTime(Pass), Posture::Deny), Deny);
+        assert_eq!(decision(Timely::NotInTime(Pass), Posture::Open), Pass);
+        assert_eq!(decision(Timely::NotInTime(Pass), Posture::Ask), Ask);
+        assert_eq!(decision(Timely::NotInTime(Pass), Posture::Deny), Deny);
         // A call no rule matches passes where undecided events pass.
-        assert_eq!(decision(Facts::NotMatched, Posture::Open), Pass);
-        assert_eq!(decision(Facts::NotMatched, Posture::Ask), Ask);
-        assert_eq!(decision(Facts::NotMatched, Posture::Deny), Deny);
+        assert_eq!(decision(Timely::NotMatched, Posture::Open), Pass);
+        assert_eq!(decision(Timely::NotMatched, Posture::Ask), Ask);
+        assert_eq!(decision(Timely::NotMatched, Posture::Deny), Deny);
     }
 
     /// What the table means: time alone never weakens a rule's action,
@@ -129,11 +129,11 @@ mod tests {
     fn time_never_weakens_an_action_and_never_passes_a_closed_posture() {
         for posture in POSTURES {
             for actions in DECISIONS {
-                let late = decision(Facts::NotInTime(actions), posture);
+                let late = decision(Timely::NotInTime(actions), posture);
                 assert!(strictness(late) >= strictness(actions));
                 assert!(posture == Posture::Open || late != Pass);
             }
-            assert!(posture == Posture::Open || decision(Facts::NotMatched, posture) != Pass);
+            assert!(posture == Posture::Open || decision(Timely::NotMatched, posture) != Pass);
         }
     }
 
@@ -153,25 +153,27 @@ mod tests {
             for registration in POSTURES {
                 // The posture of the site file, once it is read.
                 let began = answer(Had::Began(posture), registration, why());
-                assert_eq!(began.decision, decision(Facts::NotMatched, posture));
+                assert_eq!(began.decision, decision(Timely::NotMatched, posture));
                 let nothing = answer(Had::Nothing, registration, why());
-                assert_eq!(
-                    nothing.decision,
-                    decision(Facts::NotMatched, registration)
-                );
+                assert_eq!(nothing.decision, decision(Timely::NotMatched, registration));
             }
             for actions in [Ask, Deny] {
                 let had = Had::Matched(matched(Basis::Judged(actions), actions, posture));
                 let late = answer(had, Posture::Open, why());
-                assert_eq!(late.decision, decision(Facts::NotInTime(actions), posture));
+                assert_eq!(late.decision, decision(Timely::NotInTime(actions), posture));
                 assert_ne!(late.decision, Pass);
                 assert!(late.stderr.contains("did not decide within 8000 ms"));
-                assert_eq!(late.reasons.len(), usize::from(closed), "{:?}", late.reasons);
+                assert_eq!(
+                    late.reasons.len(),
+                    usize::from(closed),
+                    "{:?}",
+                    late.reasons
+                );
             }
             for basis in [Basis::NoRules, Basis::NoMatch] {
                 let had = Had::Matched(matched(basis, Pass, posture));
                 let late = answer(had, Posture::Open, why());
-                assert_eq!(late.decision, decision(Facts::NotMatched, posture));
+                assert_eq!(late.decision, decision(Timely::NotMatched, posture));
                 assert_eq!(late.decision == Pass, !closed);
             }
             for decided in DECISIONS {

@@ -6,7 +6,7 @@ use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
     refresh, schema, stat, unpinned, verify, wait, walk,
 };
-use crate::error::{KbError, Kept, Result};
+use crate::error::{KbError, KeptBehind, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::path::{Path, PathBuf};
@@ -65,16 +65,20 @@ pub fn open_probed(
     loop {
         match attempt(ws, repo, git, (&place, probe), force)? {
             Round::Done(opened) if guard && matches!(opened.state, IndexState::Behind(_)) => {
-                behind = Some((opened, Kept::Busy));
+                behind = Some((opened, KeptBehind::Busy));
                 // Another process is writing the index: leave it time.
                 std::thread::sleep(AGAIN);
             }
             Round::Done(opened) => return Ok(*opened),
-            Round::Again(Some(stored)) => behind = Some((stored, Kept::Moving)),
+            Round::Again(Some(stored)) => behind = Some((stored, KeptBehind::Moving)),
             Round::Again(None) => {}
         }
         rounds += 1;
-        if if guard { wait::overdue() } else { rounds >= ATTEMPTS } {
+        if if guard {
+            wait::overdue()
+        } else {
+            rounds >= ATTEMPTS
+        } {
             break;
         }
     }
@@ -247,7 +251,7 @@ fn stored(
             }
             refresh::Outcome::Rebuild => Stored::Build,
             refresh::Outcome::Late(changed) => {
-                let kept = Kept::Slow;
+                let kept = KeptBehind::Slow;
                 return Err(KbError::FarBehind { changed, kept });
             }
         });

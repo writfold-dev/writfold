@@ -76,7 +76,10 @@ fn root(name: &str, action: &str) -> Result<Root> {
     fs::write(kb.join(".writfold/guards/shell.toml"), rule)?;
     git(&kb, &["init", "-q"])?;
     git(&kb, &["add", "-A"])?;
-    git(&kb, &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "kb"])?;
+    git(
+        &kb,
+        &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "kb"],
+    )?;
     let asleep = dir.join("bin/git");
     fs::write(&asleep, "#!/bin/sh\nexec sleep 600\n")?;
     fs::set_permissions(&asleep, fs::Permissions::from_mode(0o755))?;
@@ -152,7 +155,12 @@ fn hook(root: &Root, posture: &str, env: &[(&str, &str)], call: &Value) -> Resul
     }
     let value: Value = serde_json::from_slice(&out.stdout)?;
     let specific = &value["hookSpecificOutput"];
-    let said = |key: &str| specific[key].as_str().map(str::to_owned).ok_or(key.to_owned());
+    let said = |key: &str| {
+        specific[key]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or(key.to_owned())
+    };
     Ok(Answer {
         decision: said("permissionDecision")?,
         reason: said("permissionDecisionReason")?,
@@ -182,25 +190,48 @@ fn a_git_that_does_not_answer_ends_in_the_rules_action() -> Result {
     for action in ["deny", "ask"] {
         let r = root(&format!("git-{action}"), action)?;
         let asleep = r.0.join("bin/git").display().to_string();
-        let env = [("WRITFOLD_GIT", asleep.as_str()), ("WRITFOLD_HOOK_DEADLINE_MS", "4000")];
+        let env = [
+            ("WRITFOLD_GIT", asleep.as_str()),
+            ("WRITFOLD_HOOK_DEADLINE_MS", "4000"),
+        ];
         for command in ["git push", "writfold kb brief"] {
             let late = hook(&r, "open", &env, &bash(command))?;
             assert_eq!(late.decision, action, "{command}: {}", late.reason);
-            assert!(late.reason.contains("cannot read the KB (git: "), "{}", late.reason);
-            assert!(!late.reason.contains("Run `writfold kb brief`"), "{}", late.reason);
+            assert!(
+                late.reason.contains("cannot read the KB (git: "),
+                "{}",
+                late.reason
+            );
+            assert!(
+                !late.reason.contains("Run `writfold kb brief`"),
+                "{}",
+                late.reason
+            );
             // It ended its work itself, and before the deadline.
-            assert!(!late.stderr.contains("did not decide within"), "{}", late.stderr);
+            assert!(
+                !late.stderr.contains("did not decide within"),
+                "{}",
+                late.stderr
+            );
             assert!(late.took >= Duration::from_millis(2500), "{:?}", late.took);
             assert!(late.took < TIMEOUT, "{:?}", late.took);
         }
         // No rule matches: nothing is read, and the call passes at once.
         let unmatched = hook(&r, "open", &env, &read())?;
         assert_eq!(unmatched.decision, "pass", "{}", unmatched.reason);
-        assert!(unmatched.took < Duration::from_millis(2500), "{:?}", unmatched.took);
+        assert!(
+            unmatched.took < Duration::from_millis(2500),
+            "{:?}",
+            unmatched.took
+        );
         // With a Git that answers the rule reads its fact.
         let read = hook(&r, "open", &[], &bash("git push"))?;
         assert_eq!(read.decision, action, "{}", read.reason);
-        assert!(!read.reason.contains("cannot read the KB"), "{}", read.reason);
+        assert!(
+            !read.reason.contains("cannot read the KB"),
+            "{}",
+            read.reason
+        );
     }
     Ok(())
 }
@@ -230,18 +261,31 @@ fn work_that_does_not_end_is_answered_at_the_deadline_with_the_rules_action() ->
         assert!(made.success(), "mkfifo");
         let env = [("WRITFOLD_HOOK_DEADLINE_MS", "1500")];
         let late = hook(&r, posture, &env, &bash("git push"))?;
-        assert_eq!(late.decision, decided, "{action} under {posture}: {}", late.reason);
+        assert_eq!(
+            late.decision, decided,
+            "{action} under {posture}: {}",
+            late.reason
+        );
         assert!(
-            late.reason.contains("the hook's time was over before the KB was read"),
+            late.reason
+                .contains("the hook's time was over before the KB was read"),
             "{}",
             late.reason
         );
-        assert!(late.stderr.contains("did not decide within 1500 ms"), "{}", late.stderr);
+        assert!(
+            late.stderr.contains("did not decide within 1500 ms"),
+            "{}",
+            late.stderr
+        );
         assert!(late.took >= Duration::from_millis(1500), "{:?}", late.took);
         assert!(late.took < TIMEOUT, "{:?}", late.took);
         let unmatched = hook(&r, posture, &env, &read())?;
         assert_eq!(unmatched.decision, "pass", "{}", unmatched.reason);
-        assert!(unmatched.took < Duration::from_millis(1500), "{:?}", unmatched.took);
+        assert!(
+            unmatched.took < Duration::from_millis(1500),
+            "{:?}",
+            unmatched.took
+        );
     }
     Ok(())
 }

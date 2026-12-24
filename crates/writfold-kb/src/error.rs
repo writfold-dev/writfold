@@ -59,7 +59,7 @@ pub enum KbError {
         "index: {changed} files behind the KB, {}: `writfold kb brief` brings it up to date",
         .kept.said()
     )]
-    FarBehind { changed: usize, kept: Kept },
+    FarBehind { changed: usize, kept: KeptBehind },
     #[error("git: {0}")]
     Git(#[from] GitError),
     #[error("git: {0}")]
@@ -74,7 +74,7 @@ pub enum KbError {
 
 /// What kept the index behind the KB for all of a hook's time.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Kept {
+pub enum KeptBehind {
     /// The refresh itself: too many files changed.
     Slow,
     /// Another process, which was writing the index.
@@ -83,7 +83,7 @@ pub enum Kept {
     Moving,
 }
 
-impl Kept {
+impl KeptBehind {
     /// The words after `N files behind`.
     pub fn said(self) -> &'static str {
         match self {

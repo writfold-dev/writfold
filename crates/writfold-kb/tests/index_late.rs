@@ -16,12 +16,16 @@ use std::cell::RefCell;
 use std::time::Duration;
 use support::index::{built, journal, verify};
 use support::{TestResult, World};
-use writfold_kb::error::{KbError, Kept};
+use writfold_kb::error::{KbError, KeptBehind};
 use writfold_kb::index::wait::Whole;
 use writfold_kb::index::{self, IndexState, Opened};
 use writfold_kb::workspace::{GitTool, discover};
 
-const FILES: [&str; 3] = ["harbor/STATUS.md", "harbor/LATE-ONE.md", "harbor/LATE-TWO.md"];
+const FILES: [&str; 3] = [
+    "harbor/STATUS.md",
+    "harbor/LATE-ONE.md",
+    "harbor/LATE-TWO.md",
+];
 
 fn open(w: &World, probe: &dyn Fn(&str)) -> Result<Opened, KbError> {
     let mut ws = discover(Some(&w.kb), &w.base)?;
@@ -42,7 +46,10 @@ fn a_hook_out_of_time_stores_nothing_of_its_refresh() -> TestResult {
         let (w, file, _place) = built()?;
         let before = pin(&file)?;
         for name in FILES {
-            std::fs::write(w.kb.join(name), format!("# Late\n\nThe word is lateword, {seam}.\n"))?;
+            std::fs::write(
+                w.kb.join(name),
+                format!("# Late\n\nThe word is lateword, {seam}.\n"),
+            )?;
         }
         // The hook's time is over from the first time the seam is passed.
         let hook: RefCell<Option<Whole>> = RefCell::new(None);
@@ -55,7 +62,7 @@ fn a_hook_out_of_time_stores_nothing_of_its_refresh() -> TestResult {
         assert!(hook.borrow().is_some(), "{seam} was not passed");
         match ended {
             Err(KbError::FarBehind { changed, kept }) => {
-                assert_eq!((changed, kept), (FILES.len(), Kept::Slow), "{seam}");
+                assert_eq!((changed, kept), (FILES.len(), KeptBehind::Slow), "{seam}");
             }
             Err(other) => return Err(format!("{seam}: {other}").into()),
             Ok(opened) => return Err(format!("{seam}: {:?}", opened.state).into()),
@@ -92,7 +99,7 @@ fn a_hook_in_time_refreshes_as_a_command_does() -> TestResult {
 }
 
 /// The hook's error for an index that stayed behind.
-fn far_behind(ended: Result<Opened, KbError>) -> TestResult<(usize, Kept)> {
+fn far_behind(ended: Result<Opened, KbError>) -> TestResult<(usize, KeptBehind)> {
     match ended {
         Err(KbError::FarBehind { changed, kept }) => Ok((changed, kept)),
         Err(other) => Err(other.to_string().into()),
@@ -136,11 +143,18 @@ fn a_guard_hook_goes_on_while_another_process_writes_the_index() -> TestResult {
     writer.execute_batch("BEGIN IMMEDIATE")?;
     let hook = Whole::begin(Some(Duration::from_millis(300)));
     let before = pin(&file)?;
-    assert_eq!(far_behind(open(&w, &|_| {}))?, (1, Kept::Busy));
+    assert_eq!(far_behind(open(&w, &|_| {}))?, (1, KeptBehind::Busy));
     assert_eq!(pin(&file)?, before);
     drop(hook);
-    let said = KbError::FarBehind { changed: 1, kept: Kept::Busy }.to_string();
-    assert!(said.contains("1 files behind") && said.contains("`writfold kb brief`"), "{said}");
+    let said = KbError::FarBehind {
+        changed: 1,
+        kept: KeptBehind::Busy,
+    }
+    .to_string();
+    assert!(
+        said.contains("1 files behind") && said.contains("`writfold kb brief`"),
+        "{said}"
+    );
     Ok(())
 }
 
@@ -175,7 +189,10 @@ fn a_guard_hook_goes_on_while_the_kb_changes() -> TestResult {
     drop((opened, hook));
     let before = pin(&file)?;
     let hook = Whole::begin(Some(Duration::from_millis(300)));
-    assert_eq!(far_behind(open(&w, &edit(usize::MAX)))?, (1, Kept::Moving));
+    assert_eq!(
+        far_behind(open(&w, &edit(usize::MAX)))?,
+        (1, KeptBehind::Moving)
+    );
     assert_eq!(pin(&file)?, before);
     drop(hook);
     assert_eq!(*failed.borrow(), Vec::<String>::new());

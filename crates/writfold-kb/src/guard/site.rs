@@ -11,7 +11,7 @@
 //! posture adds a pass, so the decision is today's; under `ask` or `deny`
 //! it never passes, and the reason names the cause and the way out.
 use super::posture::{self, FILE};
-use super::timely::{self, Facts, Had};
+use super::timely::{self, Had, Timely};
 use super::{delivery, matched, pre, problems_note};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
@@ -69,8 +69,8 @@ impl Sited {
     /// ([`timely::decision`]). `note` goes to stderr.
     pub fn late(mut self, why: String, note: &str) -> Self {
         let facts = match self.basis {
-            Basis::Judged(_) => Facts::NotInTime(self.decision),
-            Basis::NoRules | Basis::NoMatch | Basis::Undecided => Facts::NotMatched,
+            Basis::Judged(_) => Timely::NotInTime(self.decision),
+            Basis::NoRules | Basis::NoMatch | Basis::Undecided => Timely::NotMatched,
         };
         self.stderr.push_str(note);
         self.causes.push(why);
@@ -210,7 +210,7 @@ pub fn decide_staged(
     let work = ws.hook.then(crate::hook::site::work);
     let _whole = crate::index::wait::Whole::begin(work);
     let (posture, required, broken) = site_file(ws, registration);
-    let site = Site {
+    let site = SiteRead {
         posture,
         required: &required,
         broken: broken.as_deref(),
@@ -240,7 +240,7 @@ pub fn decide_staged(
 
 /// The site of one decision: the posture in force, the site file's
 /// required rules and why it did not parse, and the event's directory.
-struct Site<'a> {
+struct SiteRead<'a> {
     posture: Posture,
     required: &'a [String],
     broken: Option<&'a str>,
@@ -258,7 +258,7 @@ fn weighed(
     input: &Map<String, Value>,
     (loaded, call): (Option<&matched::Loaded>, &matched::Call<'_>),
     now: i64,
-    site: &Site<'_>,
+    site: &SiteRead<'_>,
     unread: Option<&str>,
 ) -> Sited {
     let posture = site.posture;
