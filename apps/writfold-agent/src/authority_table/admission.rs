@@ -137,6 +137,7 @@ impl Place {
             Said::ChangeOff => off("change"),
             Said::FoldersOff => off("folders"),
             Said::PublishOff => off("publish"),
+            Said::OutsideOff => off("outside"),
             _ => String::new(),
         };
         let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\"]\n";

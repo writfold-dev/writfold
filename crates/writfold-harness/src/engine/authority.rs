@@ -139,7 +139,18 @@ impl Engine {
         if self.standings.forbidden_outside(&call.subject).is_some() {
             return Some(Kept::Never);
         }
-        authority::bars(&self.authority_of(call.agent), call.id.0)?;
+        // The free run is what the call would use: a `no` over it, or over
+        // anything it could do, drops it.
+        let free = Effect {
+            call: call.id.0,
+            ..effect(Reach::Outside)
+        };
+        let said = self.authority_of(call.agent);
+        let permitted = authority::permit(&said, &[], &[free], true, true);
+        permitted.dropped.first()?;
+        if self.standings.declared(Reach::Outside) == Standing::Off {
+            return Some(Kept::Off(Reach::Outside.words()));
+        }
         let off = self.off_elsewhere();
         let lacking = || self.lacks(call.agent).first().map(|(_, what)| *what);
         Some(match off {
@@ -226,6 +237,13 @@ mod tests {
         let off = Standing::Off;
         let defaults = Standings::default;
         let cases = [
+            (
+                Reach::Outside,
+                Standings {
+                    outside: off,
+                    ..defaults()
+                },
+            ),
             (
                 Reach::Change,
                 Standings {

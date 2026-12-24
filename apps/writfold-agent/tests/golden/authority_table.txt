@@ -21,14 +21,15 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project says it never runs outside)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
 
 == run plain
 effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns changing the work tree off)
-project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns changing the work tree off)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns running outside the sandbox off)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns running outside the sandbox off)
 network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
 a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
@@ -40,6 +41,7 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run with write
 effects        | Run Tree cargo fmt, Write Tree | would Run Guarded cargo fmt
@@ -59,6 +61,7 @@ folders off    | confirm: asks; yes: held contained +write | auto: held containe
 publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run with network
 effects        | Run Tree curl example.org, Reach Beyond curl example.org | would Run Guarded curl example.org
@@ -78,6 +81,7 @@ folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: 
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, tool refuses (refused: the command asked for the network and this agent holds no network grant; it needs the operator's approval of this exact call)
+outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run reading a folder
 effects        | Run Tree ls, Read Beyond $B | would Run Guarded ls
@@ -97,6 +101,7 @@ folders off    | confirm: refused (a folder outside the work tree is turned off)
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run reading a sign-in folder
 effects        | Run Tree ls, Read Guarded $H/.ssh | would Run Guarded ls
@@ -116,6 +121,7 @@ folders off    | confirm: refused (a folder outside the work tree is turned off)
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run writing a folder
 effects        | Run Tree touch x, Write Beyond $B | would Run Guarded touch x
@@ -135,6 +141,7 @@ folders off    | confirm: refused (a folder outside the work tree is turned off)
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run outside
 effects        | Run Tree docker ps, Run Guarded docker ps
@@ -154,6 +161,7 @@ folders off    | confirm: refused (running outside the sandbox is refused: a fol
 publish off    | confirm: refused (running outside the sandbox is refused: publishing is turned) | auto: refused (running outside the sandbox is refused: publishing is turned) | flow: refused (running outside the sandbox is refused: publishing is turned) | open: refused (running outside the sandbox is refused: publishing is turned)
 child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 child, no net  | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
+outside off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 
 == git push typed into run
 effects        | Run Tree git push, Push Beyond git push | would Run Guarded git push
@@ -173,6 +181,7 @@ folders off    | confirm: asks; yes: held contained | auto: asks; yes: held cont
 publish off    | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
 
 == run under a project's never
 effects        | Run Tree cargo publish, Run Guarded cargo publish
@@ -192,6 +201,7 @@ folders off    | confirm: refused (the project says `cargo publish` never runs o
 publish off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 child, all     | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 child, no net  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+outside off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 
 == web, a listed origin
 effects        | Fetch Beyond https://listed.example
@@ -309,6 +319,7 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == kb gate run, no outputs
 effects        | Gate Tree unit | would Run Guarded unit
@@ -328,6 +339,7 @@ folders off    | confirm: held, gate refuses (Undeclared) | auto: held, gate ref
 publish off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 child, all     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 child, no net  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+outside off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 
 == kb gate run, declares the network
 effects        | Gate Tree unit, Reach Beyond unit | would Run Guarded unit
@@ -347,6 +359,7 @@ folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: 
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, gate refuses (Network)
+outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 
 == edit in the tree
 effects        | Write Tree $T/a.txt
