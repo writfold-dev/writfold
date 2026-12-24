@@ -4,7 +4,7 @@ use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::{
     self, build,
-    schema::{TRI_EQUAL, TRI_SINCE},
+    schema::{TRI_AT, TRI_EQUAL, TRI_SINCE},
     verify::{self, Report, derived},
 };
 use crate::session::Session;
@@ -259,11 +259,14 @@ pub fn check(session: &Session<'_>, meanwhile: &dyn Fn()) -> Result<Answer> {
 /// What is said of the trigram entries where they are not compared.
 pub fn unchecked_trigram(index: &Connection) -> Result<String> {
     let mut text = "its entries are compared by index verify only".to_owned();
-    let equal = verify::note(index, TRI_EQUAL)?;
-    let since = verify::note(index, TRI_SINCE)?;
-    if let (Some(pin), Some(files)) = (equal, since) {
-        text =
-            format!("{text}; last equal to a rebuild at kb={pin}, {files} files re-derived since");
+    if let Some(equal) = verify::note(index, TRI_EQUAL)? {
+        let counted = verify::note(index, TRI_AT)? == verify::note(index, "pin")?;
+        let since = match verify::note(index, TRI_SINCE)? {
+            Some(files) if counted => format!("{files} files re-derived since"),
+            _ => "files re-derived since are not counted (an older version refreshed this index)"
+                .to_owned(),
+        };
+        text = format!("{text}; last equal to a rebuild at kb={equal}, {since}");
     }
     Ok(text)
 }

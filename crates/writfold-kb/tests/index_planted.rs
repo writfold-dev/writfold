@@ -378,6 +378,30 @@ fn an_equal_verify_is_noted_for_index_check() -> TestResult {
     Ok(())
 }
 
+/// An older version refreshes the same index and does not know the count.
+/// Once one has, the count is not told until a verify or a build.
+#[test]
+fn a_count_an_older_version_passed_is_not_told() -> TestResult {
+    let (w, file) = planted_world()?;
+    let uncounted =
+        "files re-derived since are not counted (an older version refreshed this index)";
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    // As its refresh leaves the notes: the pin moved, the count untouched.
+    open(&file)?.execute("UPDATE meta SET value = 'older' WHERE key = 'pin'", [])?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("last equal to a rebuild at kb="), "{text}");
+    assert!(text.contains(uncounted), "{text}");
+    assert!(!text.contains("0 files re-derived since"), "{text}");
+    std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# Edited\n")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains(uncounted), "{text}");
+    clean(&w, "after an older refresh")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    Ok(())
+}
+
 #[test]
 fn an_edit_while_index_check_compares_claims_nothing() -> TestResult {
     let (w, _file) = planted_world()?;

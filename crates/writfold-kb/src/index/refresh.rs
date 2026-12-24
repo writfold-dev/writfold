@@ -215,13 +215,12 @@ fn write(
     if !matches!(derived(moved), Publish::Replace) {
         return Ok(Outcome::Moved);
     }
+    // Before the pin is replaced: the count holds only for the pin it names.
+    super::verify::refreshed(&tx, &now.pin.digest, count)?;
     for (key, value) in snapshot_meta(now) {
         tx.prepare_cached("INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)")?
             .execute((&key, &value))?;
     }
-    let since = "UPDATE meta SET value = CAST(value AS INTEGER) + ?1 WHERE key = ?2";
-    tx.prepare_cached(since)?
-        .execute((count, super::schema::TRI_SINCE))?;
     probe("derived");
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),

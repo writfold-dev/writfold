@@ -86,10 +86,12 @@ CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEX
 ";
 
 /// `meta` keys, outside the equality claim: the pin at the last build from
-/// nothing or the last verify that found the index equal, and the files
-/// refreshes have re-derived since.
+/// nothing or the last verify that found the index equal, the files
+/// refreshes have re-derived since, and the whole pin that count holds for.
+/// An older version refreshes the same index and leaves all three alone.
 pub const TRI_EQUAL: &str = "tri_equal";
 pub const TRI_SINCE: &str = "tri_since";
+pub const TRI_AT: &str = "tri_at";
 
 /// The schema, with full-text indexes or with plain tables in their place.
 pub fn ddl(full_text: bool) -> String {
