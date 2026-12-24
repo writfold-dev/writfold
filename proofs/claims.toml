@@ -9490,12 +9490,3 @@ lean = "writfold_core.native.model.choose"
 theorems = ["Writfold.Core.Conform.model_choose_implements"]
 total = "Writfold.Core.Conform.model_choose_implements"
 mutants = ["model-profile-over-spawn", "model-spawn-effort-unchecked"]
-
-# `run-reserved-allowed` moved with the code it changes (#954): it breaks
-# `violates`, which `attribute` now calls and which has its own claim.
-[[amend]]
-file = "crates/writfold-core/src/native/run.rs"
-function = "attribute"
-kind = "mutant"
-name = "run-reserved-allowed"
-reason = "the line it changes is now `violates`, claimed with this mutant"
