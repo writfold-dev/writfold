@@ -205,5 +205,7 @@ fn insert_claim(tx: &Transaction<'_>, path: &str, r: &Record) -> rusqlite::Resul
     Ok(())
 }
 
+// Not in a `build/` directory, which `.gitignore` leaves out.
 #[cfg(test)]
+#[path = "build_tests.rs"]
 mod tests;
