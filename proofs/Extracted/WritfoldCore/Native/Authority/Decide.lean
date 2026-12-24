@@ -5,6 +5,7 @@ public import Aeneas
 public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Native.Authority
+public import Extracted.WritfoldCore.Native.Authority.Free
 public import Extracted.WritfoldCore.Native.Authority.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
@@ -129,7 +130,7 @@ def native.authority.decide.about
     ok (i = i1)
 
 /-- [writfold_core::native::authority::decide::covers]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 44:0-53:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 44:0-60:1
     Visibility: public -/
 def native.authority.decide.covers
   (scope : native.authority.Scope) (effect : native.authority.Effect) :
@@ -148,7 +149,10 @@ def native.authority.decide.covers
       let s := alloc.vec.Vec.deref list
       let s1 := alloc.vec.Vec.deref effect.name
       native.authority.decide.none_of s s1
-    | native.authority.Name.Call call => ok (call = effect.call)
+  let here ←
+    match scope.call with
+    | none => ok true
+    | some call => ok (call = effect.call)
   let b ← native.authority.decide.about scope.act effect.act
   if b
   then
@@ -157,13 +161,15 @@ def native.authority.decide.covers
     then
       let i1 ← native.authority.rank scope.hi
       if reach <= i1
-      then ok named
+      then if here
+           then ok named
+           else ok false
       else ok false
     else ok false
   else ok false
 
 /-- [writfold_core::native::authority::decide::strength]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 56:0-73:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 63:0-80:1
     Visibility: public -/
 def native.authority.decide.strength
   (said : native.authority.Said) : Result Std.U8 := do
@@ -188,7 +194,7 @@ def native.authority.decide.strength
     | native.authority.By.Nobody => ok 1#u8
 
 /-- [writfold_core::native::authority::decide::word_of]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 75:0-81:1 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 82:0-88:1 -/
 def native.authority.decide.word_of
   (word : native.authority.Word) : Result guard.Decision := do
   match word with
@@ -197,20 +203,20 @@ def native.authority.decide.word_of
   | native.authority.Word.Hold => ok guard.Decision.Pass
 
 /-- [writfold_core::native::authority::decide::Decided]
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 85:0-88:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 92:0-95:1
     Visibility: public -/
 structure native.authority.decide.Decided where
   word : guard.Decision
   «by» : native.authority.By
 
 /-- [writfold_core::native::authority::decide::Best]
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 92:0-95:1 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 99:0-102:1 -/
 structure native.authority.decide.Best where
   strong : Std.U8
   decided : native.authority.decide.Decided
 
 /-- [writfold_core::native::authority::decide::step]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 99:0-115:1 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 106:0-122:1 -/
 def native.authority.decide.step
   (best : native.authority.decide.Best) (said : native.authority.Said)
   (effect : native.authority.Effect) :
@@ -228,7 +234,7 @@ def native.authority.decide.step
   else ok best
 
 /-- [writfold_core::native::authority::decide::strongest]: loop body 0:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 128:4-131:5 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 135:4-138:5 -/
 @[rust_loop_body]
 def native.authority.decide.strongest_loop.body
   (said : Slice native.authority.Said) (effect : native.authority.Effect)
@@ -246,7 +252,7 @@ def native.authority.decide.strongest_loop.body
   else ok (done best)
 
 /-- [writfold_core::native::authority::decide::strongest]: loop 0:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 128:4-131:5 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 135:4-138:5 -/
 @[rust_loop]
 def native.authority.decide.strongest_loop
   (said : Slice native.authority.Said) (effect : native.authority.Effect)
@@ -259,7 +265,7 @@ def native.authority.decide.strongest_loop
     (best, index)
 
 /-- [writfold_core::native::authority::decide::strongest]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 119:0-133:1 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 126:0-140:1 -/
 def native.authority.decide.strongest
   (said : Slice native.authority.Said) (effect : native.authority.Effect) :
   Result native.authority.decide.Decided
@@ -273,8 +279,32 @@ def native.authority.decide.strongest
       } 0#usize
   ok best.decided
 
+/-- [writfold_core::native::authority::decide::barred]:
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 144:0-155:1 -/
+def native.authority.decide.barred
+  (said : Slice native.authority.Said) (effect : native.authority.Effect)
+  (found : native.authority.decide.Decided) :
+  Result native.authority.decide.Decided
+  := do
+  let (d, b) ←
+    match found.word with
+    | guard.Decision.Pass => ok (guard.Decision.Pass, false)
+    | guard.Decision.Deny => ok (guard.Decision.Deny, true)
+    | guard.Decision.Ask => ok (guard.Decision.Ask, false)
+  if b
+  then ok { found with word := d }
+  else
+    let b1 ← native.authority.free.free_run effect.act effect.at
+    if b1
+    then
+      let o ← native.authority.free.bars said effect.call
+      match o with
+      | none => ok { found with word := d }
+      | some «by» => ok { word := guard.Decision.Deny, «by» }
+    else ok { found with word := d }
+
 /-- [writfold_core::native::authority::decide::settled]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 136:0-148:1 -/
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 158:0-170:1 -/
 def native.authority.decide.settled
   (decided : native.authority.decide.Decided) (present : Bool) (may_ask : Bool)
   :
@@ -298,7 +328,7 @@ def native.authority.decide.settled
       ok { word := guard.Decision.Deny, «by» := native.authority.By.Parent }
 
 /-- [writfold_core::native::authority::decide::decide]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 152:0-154:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 174:0-177:1
     Visibility: public -/
 def native.authority.decide.decide
   (said : Slice native.authority.Said) (effect : native.authority.Effect)
@@ -306,10 +336,11 @@ def native.authority.decide.decide
   Result native.authority.decide.Decided
   := do
   let d ← native.authority.decide.strongest said effect
-  native.authority.decide.settled d present may_ask
+  let found ← native.authority.decide.barred said effect d
+  native.authority.decide.settled found present may_ask
 
 /-- [writfold_core::native::authority::decide::Named]
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 159:0-164:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 182:0-187:1
     Visibility: public -/
 structure native.authority.decide.Named where
   would : Bool
@@ -317,7 +348,7 @@ structure native.authority.decide.Named where
   «by» : native.authority.By
 
 /-- [writfold_core::native::authority::decide::Permitted]
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 168:0-179:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 191:0-202:1
     Visibility: public -/
 structure native.authority.decide.Permitted where
   word : guard.Decision
@@ -327,7 +358,7 @@ structure native.authority.decide.Permitted where
   dropped : alloc.vec.Vec native.authority.decide.Named
 
 /-- [writfold_core::native::authority::decide::permit]: loop body 0:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 196:4-214:5
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 219:4-237:5
     Visibility: public -/
 @[rust_loop_body]
 def native.authority.decide.permit_loop0.body
@@ -376,7 +407,7 @@ def native.authority.decide.permit_loop0.body
   else ok (done (word, held, asks, refused))
 
 /-- [writfold_core::native::authority::decide::permit]: loop 0:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 196:4-214:5
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 219:4-237:5
     Visibility: public -/
 @[rust_loop]
 def native.authority.decide.permit_loop0
@@ -395,7 +426,7 @@ def native.authority.decide.permit_loop0
     (word, held, asks, refused, «at»)
 
 /-- [writfold_core::native::authority::decide::permit]: loop body 1:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 216:4-229:5
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 239:4-257:5
     Visibility: public -/
 @[rust_loop_body]
 def native.authority.decide.permit_loop1.body
@@ -412,16 +443,21 @@ def native.authority.decide.permit_loop1.body
   if «at» < i
   then
     let e ← Slice.index_usize would «at»
-    let found ← native.authority.decide.strongest said e
+    let d ← native.authority.decide.strongest said e
+    let found ← native.authority.decide.barred said e d
     let (held1, dropped1) ←
       match found.word with
       | guard.Decision.Pass =>
         do
-        let held2 ←
-          alloc.vec.Vec.push held
-            ({ would := true, «at», «by» := found.by } :
-            native.authority.decide.Named)
-        ok (held2, dropped)
+        let i1 := alloc.vec.Vec.len held
+        let v ←
+          if i1 < core.num.Usize.MAX
+          then
+            alloc.vec.Vec.push held
+              ({ would := true, «at», «by» := found.by } :
+              native.authority.decide.Named)
+          else ok held
+        ok (v, dropped)
       | guard.Decision.Deny =>
         do
         let dropped2 ←
@@ -435,7 +471,7 @@ def native.authority.decide.permit_loop1.body
   else ok (done (held, dropped))
 
 /-- [writfold_core::native::authority::decide::permit]: loop 1:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 216:4-229:5
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 239:4-257:5
     Visibility: public -/
 @[rust_loop]
 def native.authority.decide.permit_loop1
@@ -452,7 +488,7 @@ def native.authority.decide.permit_loop1
     (held, dropped, «at»)
 
 /-- [writfold_core::native::authority::decide::permit]:
-    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 183:0-237:1
+    Source: 'crates/writfold-core/src/native/authority/decide.rs', lines 206:0-265:1
     Visibility: public -/
 def native.authority.decide.permit
   (said : Slice native.authority.Said) (must : Slice native.authority.Effect)

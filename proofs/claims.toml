@@ -1006,7 +1006,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority/answer.rs"
 function = "answer"
 lean = "writfold_core.native.authority.answer.answer"
-theorems = ["Writfold.Core.Conform.authority_answer_implements", "Writfold.Core.Conform.authority_first_loop_spec", "Writfold.Core.Conform.authority_beginning_implements"]
+theorems = ["Writfold.Core.Conform.authority_answer_implements", "Writfold.Core.Conform.authority_first_loop_spec", "Writfold.Core.Conform.authority_first_implements", "Writfold.Core.Conform.authority_beginning_implements"]
 total = "Writfold.Core.Conform.authority_answer_implements"
 mutants = ["authority-answer-every-rung", "authority-answer-any-call", "authority-session-holds-guarded", "authority-answer-drops-the-name", "authority-answer-any-target"]
 
@@ -1132,7 +1132,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority/free.rs"
 function = "bars"
 lean = "writfold_core.native.authority.free.bars"
-theorems = ["Writfold.Core.Conform.authority_bars_implements", "Writfold.Core.Conform.authority_bars_loop_spec"]
+theorems = ["Writfold.Core.Conform.authority_bars_implements", "Writfold.Core.Conform.authority_bars_loop_spec", "Writfold.Core.Conform.authority_implies_eq"]
 total = "Writfold.Core.Conform.authority_bars_implements"
 mutants = ["authority-a-hold-bars"]
 
@@ -1141,7 +1141,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority/decide.rs"
 function = "barred"
 lean = "writfold_core.native.authority.decide.barred"
-theorems = ["Writfold.Core.Conform.authority_barred_implements"]
+theorems = ["Writfold.Core.Conform.authority_barred_implements", "Writfold.Core.Conform.authority_barred_tail"]
 total = "Writfold.Core.Conform.authority_barred_implements"
 mutants = ["authority-barred-asks"]
 

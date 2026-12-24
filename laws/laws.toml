@@ -1539,6 +1539,10 @@ function = "native.authority.answer.beginning"
 why = "the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning"
 
 [[out]]
+function = "native.authority.free.IMPLIED"
+why = "what a free run implies, a table read inside implies; authority_implied_implements proves it is Calculus.Authority.implied"
+
+[[out]]
 function = "native.authority.free.free_run"
 why = "whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun"
 

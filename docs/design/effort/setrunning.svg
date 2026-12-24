@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="872" viewBox="0 0 1036 872" role="img" aria-label="While a turn runs: The slider opens under the working line and stops nothing; Esc closes it and does not interrupt the turn. The row after the choice is the same as when idle.">
+<title>While a turn runs: The slider opens under the working line and stops nothing; Esc closes it and does not interrupt the turn. The row after the choice is the same as when idle.</title>
+<rect width="1036" height="872" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M320 29.0H1018" stroke="#3B3935"/>
+<path d="M18 161.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h1000" stroke="#3B3935"/>
+<path d="M18 513.0h17M136 513.0H1018" stroke="#3B3935"/>
+<path d="M18 733.0h1000" stroke="#3B3935"/>
+<path d="M18 777.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">/effort typed while the turn runs</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(src/client/config.rs)</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> 84 lines</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">✢ Working…</tspan><tspan x="110.4" fill="#918D84">(1m 12s · ↓ 3.1k tokens)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /effort █</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Effort</tspan><tspan x="85.2" fill="#918D84"> of gpt-6.3-astra</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="110.4" fill="#66625B">│</tspan><tspan x="135.6" fill="#918D84">faster,</tspan><tspan x="202.8" fill="#918D84">cheaper</tspan><tspan x="454.8" fill="#918D84">more</tspan><tspan x="496.8" fill="#918D84">thorough</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="110.4" fill="#66625B">│</tspan><tspan x="345.6" fill="#D97757">▼</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="60.0" fill="#918D84">○</tspan><tspan x="110.4" fill="#66625B">│</tspan><tspan x="144.0" fill="#918D84">○</tspan><tspan x="152.4" fill="#66625B">───────────</tspan><tspan x="244.8" fill="#5DBB74">●</tspan><tspan x="253.2" fill="#66625B">───────────</tspan><tspan x="345.6" fill="#D97757">○</tspan><tspan x="354.0" fill="#66625B">───────────</tspan><tspan x="446.4" fill="#918D84">○</tspan><tspan x="454.8" fill="#66625B">───────────</tspan><tspan x="547.2" fill="#918D84">○</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">default</tspan><tspan x="110.4" fill="#66625B">│</tspan><tspan x="135.6" fill="#918D84">low</tspan><tspan x="228.0" fill="#918D84">medium</tspan><tspan x="337.2" fill="#FAF8F2" font-weight="700">high</tspan><tspan x="429.6" fill="#918D84">xhigh</tspan><tspan x="538.8" fill="#918D84">max</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> medium</tspan><tspan x="102.0" fill="#918D84"> in use</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#D97757">▼</tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">high</tspan><tspan x="236.4" fill="#918D84"> from the next request</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · ←→ move</tspan><tspan x="202.8" fill="#918D84"> · enter set</tspan><tspan x="303.6" fill="#918D84"> · esc close</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">after enter</text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(src/client/config.rs)</tspan></text>
+<path d="M38.2 548v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="561" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> 84 lines</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> effort </tspan><tspan x="93.6" fill="#FAF8F2" font-weight="700">high</tspan><tspan x="127.2" fill="#918D84"> · gpt-6.3-astra · from the next request</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Bash</tspan><tspan x="68.4" fill="#E8E4DA">(cargo test --lib client)</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">✢ Working…</tspan><tspan x="110.4" fill="#918D84">(1m 20s · ↓ 3.4k tokens)</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort high</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84">Using ChatGPT plan</tspan><tspan x="740.4" fill="#66625B"> · </tspan><tspan x="765.6" fill="#918D84">weekly 38% left</tspan><tspan x="891.6" fill="#66625B"> · </tspan><tspan x="916.8" fill="#918D84">ctx 18%</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt</tspan><tspan x="253.2" fill="#918D84"> · ctrl+o output</tspan></text>
+</g>
+</svg>
