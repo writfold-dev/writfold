@@ -68,6 +68,9 @@ pub fn replay_in(
 struct Memory {
     said: BTreeMap<AgentId, String>,
     items: BTreeMap<AgentId, (Vec<String>, String)>,
+    /// A rewind the engine asked for, until the journal says it was done:
+    /// one refused, or cut off before the adapter, is not done again.
+    rewinding: Option<(AgentId, usize)>,
 }
 
 impl Memory {
@@ -104,6 +107,11 @@ impl Memory {
                 self.items.insert(*agent, (items.clone(), mark.clone()));
             }
             Event::ItemsDropped { agent, .. } => model.recall(*agent, Past::Dropped),
+            Event::Rewound { done, .. } => {
+                if let Some((agent, passed)) = self.rewinding.take().filter(|_| *done) {
+                    model.rewind(agent, passed);
+                }
+            }
             Event::Tick { .. }
             | Event::Prompt { .. }
             | Event::Attach(..)
@@ -124,7 +132,6 @@ impl Memory {
             | Event::Weighed { .. }
             | Event::Digested { .. }
             | Event::Rewind { .. }
-            | Event::Rewound { .. }
             | Event::Cut { .. }
             | Event::Sealed { .. }
             | Event::OperatorAnswer { .. }
@@ -164,7 +171,7 @@ impl Memory {
                 model.recall(*agent, Past::Released(released));
             }
             Command::Rewind { agent, passed, .. } => {
-                model.rewind(*agent, *passed);
+                self.rewinding = Some((*agent, *passed));
             }
             Command::Cut {
                 agent,

@@ -65,6 +65,47 @@ implements = "Calculus.SitePolicy.hostSatisfiable"
 theorem = "Writfold.Core.Conform.host_satisfiable_implements"
 laws = ["Calculus.SitePolicy.host_satisfiable_iff"]
 
+# What a rewind takes back (#1193).
+[[local]]
+type = "guard.rewind.Step"
+why = "one ledger line as the rewind reads it; rewindStepOf maps all three"
+
+[[out]]
+function = "guard.rewind.marked"
+why = "the search for the named mark, used inside read; rewind_marked_implements proves it is Calculus.Rewind.marked"
+
+[[out]]
+function = "guard.rewind.taken"
+why = "what a rewind leaves of the answers, used inside read; rewind_taken_implements proves it is Calculus.Rewind.taken"
+
+[[out]]
+function = "guard.rewind.read"
+why = "one more step, used inside held; rewind_read_implements proves it is Calculus.Rewind.step"
+
+[[out]]
+function = "guard.rewind.numbered"
+why = "whether a step is the mark with a number, used inside marked; rewind_numbered_spec proves it"
+
+[[out]]
+function = "guard.rewind.placed"
+why = "whether a step is a mark for a prompt, used inside named; rewind_placed_spec proves it"
+
+[[out]]
+function = "guard.rewind.number_of"
+why = "a mark's number, used inside named; rewind_named_implements proves it"
+
+[[link]]
+function = "guard.rewind.held"
+implements = "Calculus.Rewind.held"
+theorem = "Writfold.Core.Conform.rewind_held_implements"
+laws = ["Calculus.Rewind.never_returns", "Calculus.Rewind.found_only_shrinks", "Calculus.Rewind.unnamed_takes_all"]
+
+[[link]]
+function = "guard.rewind.named"
+implements = "Calculus.Rewind.named"
+theorem = "Writfold.Core.Conform.rewind_named_implements"
+laws = []
+
 [[link]]
 function = "guard.checkpoint.checkpoint_fresh"
 implements = "Calculus.Checkpoint.fresh"
@@ -324,7 +365,7 @@ why = "what an invocation asks, read from its flags; askedOf keeps both fields"
 
 [[local]]
 type = "native.absent.Found"
-why = "what the host found before the start; foundOf keeps every field"
+why = "what the host found before the start; foundSeatOf keeps every field"
 
 [[local]]
 type = "native.absent.Why"

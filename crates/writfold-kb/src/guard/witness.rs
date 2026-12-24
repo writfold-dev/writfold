@@ -84,6 +84,7 @@ pub(crate) fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item
     lines[start..].iter().filter(move |l| {
         !l.cut
             && !l.tree
+            && (ask.since == Since::Session || !l.taken)
             && (by == By::Session || l.actor == actor)
             && (kind == Kind::Tool || l.kind == Some(kind))
     })
@@ -176,6 +177,7 @@ mod tests {
             subject_cut: false,
             tree: false,
             lines: None,
+            taken: false,
         }
     }
 

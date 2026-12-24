@@ -23,6 +23,7 @@ pub mod after;
 pub mod call;
 pub mod checkpoint;
 pub mod require;
+pub mod rewind;
 pub mod stopscope;
 
 /// One requirement, as it stands now.

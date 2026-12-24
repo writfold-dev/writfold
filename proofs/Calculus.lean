@@ -30,6 +30,7 @@ import Calculus.Batch
 import Calculus.Admit
 import Calculus.SitePolicy
 import Calculus.Checkpoint
+import Calculus.Rewind
 import Calculus.KindScope
 -- Effect kernels (#455, #456, #468, #478)
 import Calculus.Splice

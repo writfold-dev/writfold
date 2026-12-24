@@ -260,7 +260,7 @@ inductive graph.Plan where
 | Delta : graph.Plan
 
 /-- [writfold_core::guard::Action]
-    Source: 'crates/writfold-core/src/guard.rs', lines 39:0-42:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 40:0-43:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Action where
@@ -268,7 +268,7 @@ inductive guard.Action where
 | Ask : guard.Action
 
 /-- [writfold_core::guard::Mode]
-    Source: 'crates/writfold-core/src/guard.rs', lines 131:0-134:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 132:0-135:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Mode where

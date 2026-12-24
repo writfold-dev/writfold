@@ -48,6 +48,7 @@ SECTIONS = {
     "Batch.lean": "Several calls in one model step: each judged alone, released in call order, a bounded step",
     "SitePolicy.lean": "Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)",
     "Checkpoint.lean": "checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)",
+    "Rewind.lean": "A rewind takes credit and never gives it back: a line once taken stays taken (law S)",
     "KindScope.lean": "A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)",
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
     "ClosedDone.lean": "Closed when done: a finished plan on a run that is still open is asked to close",
