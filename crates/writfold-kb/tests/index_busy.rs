@@ -142,3 +142,144 @@ fn a_hook_says_what_a_busy_index_kept_it_from_reading() -> TestResult {
     holder.join().map_err(|_panic| "the holder failed")?;
     Ok(())
 }
+
+const JUNK: [u8; 64] = [0xd9; 64];
+
+fn journal_of(file: &Path) -> PathBuf {
+    PathBuf::from(format!("{}-journal", file.display()))
+}
+
+/// A dead writer's journal is undone under a lock that readers hold off.
+/// A hook waits for that lock as briefly as for any other (#1282): it
+/// says the index is busy, leaves the journal, and reads once the reader
+/// is gone.
+#[test]
+fn a_hook_waits_briefly_for_the_lock_that_undoes_a_dead_writers_journal() -> TestResult {
+    use writfold_kb::index::busy;
+    let (w, file) = built()?;
+    let reader = Connection::open(&file)?;
+    reader.execute_batch("BEGIN")?;
+    reader.query_row("SELECT count(*) FROM meta", [], |r| r.get::<_, i64>(0))?;
+    std::fs::write(journal_of(&file), JUNK)?;
+    let started = std::time::Instant::now();
+    let met = busy::peek(&file).err().ok_or("read past a reader")?;
+    let waited = started.elapsed();
+    assert!(busy::is_busy(&met), "{met:?}");
+    assert!(
+        waited >= busy::BRIEF_WAIT / 2 && waited < Duration::from_secs(3),
+        "{waited:?}"
+    );
+    assert!(journal_of(&file).exists(), "undone without the lock");
+    let ws = discover(None, &w.kb)?;
+    let said = writfold_kb::index::peek(ws.repo.as_ref().ok_or("no repository")?);
+    let said = busy::why(&said.err().ok_or("read past a reader")?);
+    assert_eq!(said, "the index is busy (another process is writing it)");
+    reader.execute_batch("ROLLBACK")?;
+    busy::peek(&file)?;
+    assert!(!journal_of(&file).exists(), "the journal was left");
+    Ok(())
+}
+
+/// The journal of a writer that died in the middle of a transaction of
+/// 16 MB, as SQLite wrote it: a hook's read undoes it within the time a
+/// hook waits for a lock, and reads the index as it was.
+#[test]
+fn a_hook_undoes_a_dead_writers_large_transaction_in_its_time() -> TestResult {
+    let w = world(&[])?;
+    let (live, dead) = (w.base.join("live.sqlite"), w.base.join("dead.sqlite"));
+    let writer = Connection::open(&live)?;
+    writer.execute_batch(
+        "PRAGMA synchronous = OFF; PRAGMA cache_size = 20;
+         CREATE TABLE meta(key INTEGER PRIMARY KEY, value);
+         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 16000)
+         INSERT INTO meta SELECT i, printf('%0999d', i) FROM n;
+         BEGIN; UPDATE meta SET value = printf('%0999d', key + 1)",
+    )?;
+    std::fs::copy(&live, &dead)?;
+    std::fs::copy(journal_of(&live), journal_of(&dead))?;
+    std::fs::copy(&live, w.base.join("alone.sqlite"))?;
+    writer.execute_batch("ROLLBACK")?;
+    assert!(std::fs::metadata(journal_of(&dead))?.len() > 8 << 20);
+    let sum = |conn: &Connection| {
+        conn.query_row("SELECT sum(CAST(value AS INTEGER)) FROM meta", [], |r| {
+            r.get::<_, i64>(0)
+        })
+    };
+    let was = sum(&writer)?;
+    let alone = Connection::open(w.base.join("alone.sqlite")).and_then(|conn| sum(&conn));
+    assert_ne!(alone.ok(), Some(was), "the journal had nothing to undo");
+    let started = std::time::Instant::now();
+    let hook = writfold_kb::index::busy::peek(&dead)?;
+    let took = started.elapsed();
+    assert_eq!(sum(&hook)?, was);
+    assert!(!journal_of(&dead).exists(), "the journal was left");
+    assert!(took < Duration::from_secs(3), "{took:?}");
+    eprintln!("undone in {took:?}");
+    Ok(())
+}
+
+/// Restores what a test made read-only, also when the test fails.
+struct ReadOnly(Vec<(PathBuf, u32)>);
+
+impl ReadOnly {
+    fn set(&mut self, path: &Path, mode: u32) -> TestResult {
+        use std::os::unix::fs::PermissionsExt;
+        self.0
+            .push((path.to_owned(), std::fs::metadata(path)?.mode()));
+        Ok(std::fs::set_permissions(
+            path,
+            std::fs::Permissions::from_mode(mode),
+        )?)
+    }
+}
+
+impl Drop for ReadOnly {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        for (path, mode) in self.0.iter().rev() {
+            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(*mode));
+        }
+    }
+}
+
+/// A hook that may not write the index reads it all the same. Beside a
+/// dead writer's journal, which it cannot undo there, it says that the
+/// index could not be read, as it always did: the hook does not fail,
+/// and the index and the journal are left as they are. So too where the
+/// file can be written and its directory cannot.
+#[test]
+fn a_hook_that_may_not_write_the_index_reads_it_or_says_it_could_not() -> TestResult {
+    use writfold_kb::index::busy;
+    let (w, file) = built()?;
+    let dir = file.parent().ok_or("no directory")?.to_owned();
+    for whole_directory in [false, true] {
+        let mut read_only = ReadOnly(Vec::new());
+        read_only.set(&file, 0o444)?;
+        if std::fs::File::options().write(true).open(&file).is_ok() {
+            // Permissions do not hold this user (root): nothing to test.
+            return Ok(());
+        }
+        busy::peek(&file)?;
+        assert!(!session_start(&w)?.contains("could not be read"));
+        if whole_directory {
+            read_only.set(&file, 0o644)?;
+        }
+        std::fs::write(journal_of(&file), JUNK)?;
+        if whole_directory {
+            read_only.set(&dir, 0o555)?;
+        }
+        let before = std::fs::read(&file)?;
+        let met = busy::peek(&file).err().ok_or("read past a journal")?;
+        assert!(!busy::is_busy(&met) && !busy::unusable(&met), "{met:?}");
+        assert_eq!(busy::why(&met.into()), "the index could not be read");
+        let start = session_start(&w)?;
+        let said = "Citations: not looked at, the index could not be read: `writfold kb stale --cached` to look";
+        assert!(start.contains(said), "{start}");
+        assert_eq!(std::fs::read(&file)?, before, "the index was changed");
+        assert_eq!(std::fs::read(journal_of(&file))?, JUNK);
+        drop(read_only);
+        busy::peek(&file)?;
+        assert!(!journal_of(&file).exists(), "the journal was left");
+    }
+    Ok(())
+}
