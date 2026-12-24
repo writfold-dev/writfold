@@ -52,7 +52,9 @@ fn run() -> Result<bool, Box<dyn std::error::Error>> {
             boundaries::quality(&root, &metadata, &mut found).map(|()| found)
         });
         source::check(&root, &metadata, &mut diagnostics)?;
-        let found = bounds.join().map_err(|_| "the boundary check failed")??;
+        let found = bounds
+            .join()
+            .map_err(|panic| format!("the boundary check failed: {panic:?}"))??;
         diagnostics.extend(found);
         Ok::<_, String>(())
     })?;

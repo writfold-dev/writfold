@@ -33,7 +33,7 @@ pub fn quality(root: &Path, metadata: &Value, diagnostics: &mut Vec<Value>) -> R
         }
     }
     let outcome = check(root, &members, true)?;
-    command::print(&outcome);
+    command::print(&outcome).map_err(|error| error.to_string())?;
     diagnostics.extend(outcome.diagnostics);
     Ok(())
 }
@@ -121,7 +121,11 @@ fn measure_all(members: &[Member]) -> Result<Vec<Measured>, String> {
             .collect();
         threads
             .into_iter()
-            .map(|thread| thread.join().map_err(|_| "a measuring thread failed")?)
+            .map(|thread| {
+                thread
+                    .join()
+                    .map_err(|panic| format!("a measuring thread failed: {panic:?}"))?
+            })
             .collect()
     })
 }

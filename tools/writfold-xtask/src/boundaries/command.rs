@@ -5,7 +5,7 @@ use serde_json::json;
 use std::{
     collections::BTreeMap,
     fs,
-    io::Write,
+    io::{self, Write},
     path::{Path, PathBuf},
 };
 
@@ -37,7 +37,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
         lower_list(&root, &members, only.is_none())?;
     }
     let outcome = check(&root, &members, only.is_none())?;
-    print(&outcome);
+    print(&outcome).map_err(|error| error.to_string())?;
     let success = outcome.diagnostics.is_empty();
     if let Some(report) = options.get("--report") {
         let text = serde_json::to_vec_pretty(&json!({"schema":1,"complete":true,
@@ -50,28 +50,28 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
     Ok(success)
 }
 
-/// Summaries, then each finding as `path:line: message`. A reader that
-/// closes the pipe early changes nothing.
-pub fn print(outcome: &Outcome) {
-    let mut out = std::io::stdout().lock();
+/// Summaries, then each finding as `path:line: message`.
+pub fn print(outcome: &Outcome) -> io::Result<()> {
+    let mut out = io::stdout().lock();
     for summary in &outcome.summaries {
-        let _ = writeln!(out, "boundaries: {summary}");
+        writeln!(out, "boundaries: {summary}")?;
     }
     if !outcome.summaries.is_empty() {
-        let _ = writeln!(out, "boundaries: {UNSEEN}");
+        writeln!(out, "boundaries: {UNSEEN}")?;
     }
-    let mut errors = std::io::stderr().lock();
+    let mut errors = io::stderr().lock();
     for finding in &outcome.diagnostics {
         let text = |key: &str| finding[key].as_str().unwrap_or_default().to_owned();
-        let _ = writeln!(
+        writeln!(
             errors,
             "{}:{}: [{}] {}",
             text("path"),
             finding["line"],
             text("rule"),
             text("message")
-        );
+        )?;
     }
+    Ok(())
 }
 
 /// The crates of the three source trees; a directory with a manifest is
