@@ -161,7 +161,10 @@ fn only_the_command_that_builds_the_index_passes_a_rule_on_every_call() -> TestR
     assert_eq!(bash(&w, "writfold kb brief")?, None);
     let (decision, reason) = bash(&w, "ls")?.ok_or("ls passed")?;
     assert_eq!(decision, "deny", "{reason}");
-    assert!(reason.contains("its index is being built by pid "), "{reason}");
+    assert!(
+        reason.contains("its index is being built by pid "),
+        "{reason}"
+    );
     drop(held);
     assert_eq!(index_files(&w)?, Vec::<String>::new(), "the guard built");
     // The command builds the index, and from then on the rule decides
