@@ -123,8 +123,8 @@ tmux('new-session', '-d', '-x', '100', '-y', '40', '-c', KB, 'sh', '-c',
 time.sleep(1.0)
 tmux('send-keys', '-l', 'look at both')
 tmux('send-keys', 'Enter')
-wait_for('ctrl+t child')
-print('ok   the footer names ctrl+t while children run')
+wait_for('↓ agents')
+print('ok   the footer names the way into the agent rows while children run')
 rows = [row for row in screen() if re.search(r'[●○✓✗] (main|alpha|beta) ', row)]
 ends = {name: row for row in rows for name in ('main', 'alpha', 'beta') if f' {name} ' in row}
 if set(ends) != {'main', 'alpha', 'beta'}:

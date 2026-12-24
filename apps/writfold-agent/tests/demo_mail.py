@@ -54,7 +54,7 @@ class Pane:
 
 
 mail = Pane('mail.sock')
-for word in ('~/demo/loader', 'weekly 62% left', 'demo-small·low', 'demo-medium·high'):
+for word in ('~/demo/loader', '62% left', 'demo-small·low', 'demo-medium·high'):
     mail.expect(mail.has(word), f'the demo shows {word}')
 mail.keys('Down', 'Down', 'Down', 'm')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
@@ -68,7 +68,7 @@ mail.tmux('kill-server')
 
 stop = Pane('stop.sock')
 stop.keys('Down', 'Down', 'Down', 'x')
-stop.expect(stop.has('stop reviewer?'), 'x asks')
+stop.expect(stop.has('Stop reviewer?'), 'x asks')
 stop.keys('y')
 time.sleep(2)
 stop.expect(stop.has('✗ reviewer') and stop.has('stopped by you'), 'y stops the reviewer')

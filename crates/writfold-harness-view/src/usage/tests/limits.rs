@@ -3,8 +3,7 @@
 use super::{Dice, room, texts, wide};
 use crate::{
     scene::Scene,
-    status::{self, Fields},
-    usage::{About, Mood, SignIn, Standing, Tab, body, standing},
+    usage::{About, Mood, SignIn, Tab, body, standing},
 };
 use writfold_harness::{
     event::{Resets, Stated, View, Window},
@@ -148,10 +147,8 @@ fn weekly_is_only_ten_thousand_and_eighty_minutes() {
             used: Some(100),
             ..Window::default()
         };
-        let said = standing(&[window], NOW, NOW, 0).map(|field| field.text);
-        let weekly = said
-            .as_deref()
-            .is_some_and(|text| text.starts_with("weekly"));
+        let said = standing(&[window], NOW, NOW, 0).map(|field| field.label);
+        let weekly = said.as_deref() == Some("weekly");
         assert_eq!(weekly, length == 604_800, "{length}: {said:?}");
     }
 }
@@ -174,7 +171,8 @@ fn the_status_field_is_the_longest_or_a_shorter_one_nearly_used() {
             ..Window::default()
         };
         let windows = [window(18_000, short), window(604_800, long)];
-        let field = standing(&windows, NOW, NOW, 0).map(|field| (field.text, field.mood));
+        let field =
+            standing(&windows, NOW, NOW, 0).map(|field| (field.label, field.left, field.mood));
         let percent = |used: u32| match used {
             0 => 100,
             used if used >= 10_000 => 0,
@@ -193,47 +191,11 @@ fn the_status_field_is_the_longest_or_a_shorter_one_nearly_used() {
         };
         assert_eq!(
             field,
-            Some((format!("{name} {percent}% left"), mood)),
+            Some((name.to_owned(), percent as u8, mood)),
             "{long} {short}"
         );
     }
     assert_eq!(standing(&[], NOW, NOW, 0), None);
-}
-
-/// A low or used-up share is on the status line at every width that holds
-/// it. Break: drop it with the dim one.
-#[test]
-fn a_low_share_is_never_dropped() {
-    for (mood, kept) in [(Mood::Low, true), (Mood::Out, true), (Mood::Fine, false)] {
-        let text = "weekly 7% left";
-        let fields = Fields {
-            model: Some("gpt-6.3-astra".into()),
-            effort: Some("high".into()),
-            plan: true,
-            ctx: Some(18),
-            agents: Some(4),
-            left: Some(Standing {
-                text: text.into(),
-                mood,
-            }),
-            ..Fields::default()
-        };
-        // The mode's name stands before it and is never dropped either.
-        let least = if kept { 26 } else { 20 };
-        let narrow: Vec<bool> = (least..=120)
-            .map(|width| {
-                status::facts(&fields, room(width, wide))
-                    .text
-                    .contains(text)
-            })
-            .collect();
-        assert_eq!(
-            narrow.iter().all(|shown| *shown),
-            kept,
-            "{mood:?}: {narrow:?}"
-        );
-        assert!(narrow.last().is_some_and(|shown| *shown));
-    }
 }
 
 /// A used-up window names its weekday within a week, and its date from seven
@@ -247,7 +209,7 @@ fn a_far_reset_is_named_by_its_date() {
             resets: Some(Resets::At(NOW + days * 86_400)),
             ..Window::default()
         };
-        let said = standing(&[window], NOW, NOW, 0).map(|field| field.text);
+        let said = standing(&[window], NOW, NOW, 0).and_then(|field| field.reset);
         let weekdays = ["Mon ", "Tue ", "Wed ", "Thu ", "Fri ", "Sat ", "Sun "];
         let named = said
             .as_deref()

@@ -26,7 +26,11 @@ use writfold_harness::{
     id::AgentId,
 };
 use writfold_harness_view::{
-    clock::Cause, decide::escape, scene::Scene, slash::Command, status::Fields,
+    clock::Cause,
+    decide::escape,
+    scene::Scene,
+    slash::Command,
+    status::{Fields, News, Pay, Place},
 };
 
 mod events;
@@ -184,17 +188,28 @@ impl Table<'_> {
 
     fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
         let home = std::env::home_dir();
+        // The network held by a file: the line says so beside `flow`.
+        let network = crate::session::standings(at).is_ok_and(|standings| {
+            use writfold_harness::{event::Mode, standings::Reach};
+            standings.word(Reach::Network, Mode::Flow) == "held"
+        });
         Fields {
             model: Some(model.id.clone()),
             effort: model.effort.clone(),
-            session: Some(at.session.clone()),
-            plan: self.source.plan(),
-            folder: Some(escape(&crate::instructions::shown(
-                &at.cwd,
-                home.as_deref(),
-            ))),
-            home: home.is_some_and(|home| home == at.cwd),
-            branch: crate::start::branch(&at.cwd).as_deref().map(escape),
+            network,
+            news: News {
+                pay: self.source.plan().then_some(Pay::Plan),
+                ..News::default()
+            },
+            place: Place {
+                folder: Some(escape(&crate::instructions::shown(
+                    &at.cwd,
+                    home.as_deref(),
+                ))),
+                home: home.is_some_and(|home| home == at.cwd),
+                branch: crate::start::branch(&at.cwd).as_deref().map(escape),
+                ..Place::default()
+            },
             ..Fields::default()
         }
     }
@@ -253,8 +268,7 @@ impl Table<'_> {
             was_ms = now_ms;
             let (width, height) = self.term.size();
             let size = Size { width, height };
-            let status = scene.doing(AgentId::MAIN);
-            present.paint(now_ms, self.screen, &scene, size, &status)?;
+            present.paint(now_ms, self.screen, &scene, size)?;
             let wait = if busy { BUSY } else { QUIET };
             let Some(input) = edge::wait(keys, Some(wait)) else {
                 continue;

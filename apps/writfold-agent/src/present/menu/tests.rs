@@ -57,7 +57,7 @@ fn help_opens_the_pager_at_its_top_and_a_path_is_a_prompt() -> io::Result<()> {
         Step::Continue
     );
     assert!(present.paging() && present.shared.take_paged());
-    present.paint(0, &mut screen, &scene, size, "idle")?;
+    present.paint(0, &mut screen, &scene, size)?;
     present.input(Input::Page(Page::Close), &mut screen, &scene, size)?;
     assert!(!present.paging());
     let path = "/home/u/x.rs fails to build";

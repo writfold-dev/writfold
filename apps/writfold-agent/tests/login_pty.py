@@ -283,7 +283,13 @@ for _ in range(8):
     time.sleep(0.3)
 tmux('send-keys', 'Enter')
 wait_for('model gpt-6.2-sol · effort high · from the next request')
-wait_for('│  auto · asks beyond the work tree · gpt-6.2-sol · effort high · Using ChatGPT plan')
+for word in ('auto asks beyond the work tree', 'gpt-6.2-sol high', 'Using ChatGPT plan'):
+    for _ in range(60):
+        if word in own_home.status_line('\n'.join(screen())):
+            break
+        time.sleep(0.25)
+    else:
+        fail(f'the status line never showed: {word}')
 print('ok   a model and its effort are chosen on one screen')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')

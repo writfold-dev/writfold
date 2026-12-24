@@ -212,14 +212,14 @@ if not has('writing') and not has('esc interrupt'):
     fail('the turn was not shown as running')
 print('ok   main\'s first words are painted before its response ends')
 wait_for('to 50.')
-wait_for('done')
+wait_for('Worked for ')
 rows = [line for line in screen() if line.startswith('●') and 'Line 92' in line]
 if rows != ['● Line 92 falls back to 50.']:
     fail(f'the painted reply is not the reply: {rows}')
 print('ok   the finished text is the reply, once')
 tmux('send-keys', '-l', 'look at both')
 tmux('send-keys', 'Enter')
-wait_for('ctrl+t child')
+wait_for('↓ agents')
 tmux('send-keys', 'C-t')
 wait_for('main › alpha')
 wait_for('alpha is')

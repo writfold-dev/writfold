@@ -60,7 +60,7 @@ fn no_key_on_the_screen_asks_the_engine_for_anything() -> io::Result<()> {
             let input = inputs.get(rest % count).cloned().unwrap_or(Input::Resize);
             let step = present.input(input, &mut screen, &scene, SIZE)?;
             assert_eq!(step, Step::Continue, "tape {tape}");
-            present.paint(1_000 * at, &mut screen, &scene, SIZE, "idle")?;
+            present.paint(1_000 * at, &mut screen, &scene, SIZE)?;
             rest /= count;
         }
         let close = Input::Screen(ScreenKey::Close);
@@ -90,16 +90,13 @@ fn the_screen_follows_the_session_and_repaints_only_a_change() -> io::Result<()>
     submit(&mut present, &mut screen, &scene)?;
     assert!(
         present
-            .paint(0, &mut screen, &scene, SIZE, "idle")?
+            .paint(0, &mut screen, &scene, SIZE)?
             .is_some_and(|bytes| bytes > 0)
     );
     present
         .clock
         .mark(writfold_harness_view::clock::Cause::Stream);
-    assert_eq!(
-        present.paint(1_000, &mut screen, &scene, SIZE, "idle")?,
-        Some(0)
-    );
+    assert_eq!(present.paint(1_000, &mut screen, &scene, SIZE)?, Some(0));
     scene.apply(&View::Usage {
         agent: AgentId::MAIN,
         spent: Spent {
@@ -113,7 +110,7 @@ fn the_screen_follows_the_session_and_repaints_only_a_change() -> io::Result<()>
         .mark(writfold_harness_view::clock::Cause::Stream);
     assert!(
         present
-            .paint(2_000, &mut screen, &scene, SIZE, "idle")?
+            .paint(2_000, &mut screen, &scene, SIZE)?
             .is_some_and(|bytes| bytes > 0)
     );
     assert!(last_frame(screen)?.contains("4321"));
@@ -126,7 +123,7 @@ fn a_request_that_waits_for_the_operator_closes_the_screen() -> io::Result<()> {
     let mut present = Present::new(Fields::default(), cells);
     let mut screen = Inline::new(Vec::new());
     submit(&mut present, &mut screen, &scene)?;
-    present.paint(0, &mut screen, &scene, SIZE, "idle")?;
+    present.paint(0, &mut screen, &scene, SIZE)?;
     scene.apply(&View::Asked {
         request: RequestId(1),
         agent: AgentId::MAIN,
@@ -141,7 +138,7 @@ fn a_request_that_waits_for_the_operator_closes_the_screen() -> io::Result<()> {
     present
         .clock
         .mark(writfold_harness_view::clock::Cause::Stream);
-    present.paint(1_000, &mut screen, &scene, SIZE, "idle")?;
+    present.paint(1_000, &mut screen, &scene, SIZE)?;
     assert!(!present.paging() && !present.shared.screen());
     let out = last_frame(screen)?;
     let after = out.rsplit("\x1b[?1049l").next().unwrap_or_default();
@@ -213,13 +210,13 @@ fn a_years_record_is_read_off_the_screens_thread_and_drawn() -> io::Result<()> {
     let mut screen = Inline::new(Vec::new());
     submit(&mut present, &mut screen, &scene)?;
     let opened = std::time::Instant::now();
-    present.paint(0, &mut screen, &scene, SIZE, "idle")?;
+    present.paint(0, &mut screen, &scene, SIZE)?;
     let first = opened.elapsed();
     let mut frame = 1;
     while (present.usage.as_ref()).is_some_and(|open| open.reading_record.is_some()) {
         std::thread::sleep(std::time::Duration::from_millis(1));
         // Nothing else marks the clock: the read's end does.
-        present.paint(frame * 1_000, &mut screen, &scene, SIZE, "idle")?;
+        present.paint(frame * 1_000, &mut screen, &scene, SIZE)?;
         frame += 1;
         assert!(opened.elapsed().as_secs() < 30, "the read never ended");
     }
@@ -229,7 +226,7 @@ fn a_years_record_is_read_off_the_screens_thread_and_drawn() -> io::Result<()> {
     present
         .clock
         .mark(writfold_harness_view::clock::Cause::Input);
-    present.paint(frame * 1_000, &mut screen, &scene, SIZE, "idle")?;
+    present.paint(frame * 1_000, &mut screen, &scene, SIZE)?;
     let key = painting.elapsed();
     eprintln!("first frame {first:?}, record read and drawn {all:?}, a key {key:?}");
     assert!(last_frame(screen)?.contains("Activity"));

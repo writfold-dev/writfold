@@ -1,33 +1,33 @@
-//! The status box (#560, #949): typed fields in one order, only the keys
-//! that act now, one rule for a narrow terminal.
+//! The status line (#560, #949, #1380): three rows under the prompt in three
+//! columns. Left where the session is, in the middle how it runs, right what
+//! is left of the plan and of the context; on the last row the keys that act
+//! now and one place for news.
 //!
 //! ```text
-//! ╭─ folder · branch · clean | N changed · ahead N · behind N                 id
-//! │  mode · what it asks · model · Using ChatGPT plan · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
-//! ╰─ » what it is doing · the keys that act now
+//!   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+//!   fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+//!   esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
 //! ```
 //!
-//! A field the harness does not know is left out. No line wraps. The first
-//! drops, in order, until it fits: the session id, ahead and behind, the
-//! folder's path (its last name stays), the branch (cut with `…`), the
-//! count of changes, the branch; a warning is never dropped. The second
-//! drops the meter's cells (`ctx N%` stays), the plan, the agent count, the
-//! dim share left, `ctx`, the mode, the effort, then the model is cut, then
-//! dropped; `owes`, `uncertain` and a low or used-up share left are never
-//! dropped. The third drops whole hints from the
-//! right; a hint is never cut in the middle.
+//! What is shown depends on the width alone, never on a value, so that a
+//! value that changes moves nothing. The arithmetic is [`cells`]'s; the
+//! widths and the order of the news are in `docs/design/statusline.md`.
+pub mod cells;
 mod copy;
 mod hints;
+mod keys;
+mod mode;
+mod news;
 mod place;
+mod row;
+mod share;
+pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
-pub use hints::{hints, whole_request};
-pub use place::place;
+pub use hints::{help_only, hints, whole_request};
+pub use news::{News, OpenRows, Pay};
+pub use place::Place;
+pub use share::Share;
 
-use crate::markdown::Draw;
-use writfold_harness::event::Mode as Asked;
-use writfold_harness::event::Tree;
-
-use crate::usage::Mood;
 use crate::{
     decide::Deciding,
     layout::{self, Room},
@@ -35,13 +35,8 @@ use crate::{
     list,
     picker::{Key, Mode},
 };
-
-/// Cells of the context meter.
-const METER: usize = 8;
-
-/// The words the provider asks an app to show near the composer while it
-/// uses the operator's plan.
-const PLAN: &str = "Using ChatGPT plan";
+use row::Row;
+use writfold_harness::event::Mode as Asked;
 
 /// How full a window is, in percent, rounded up: it never reads emptier
 /// than it is.
@@ -50,78 +45,36 @@ pub fn percent(used: u64, window: u64) -> Option<u8> {
     u8::try_from(filled.checked_div(window)?.min(100)).ok()
 }
 
-/// What the box says. Everything is optional: what is not known is
-/// not shown.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+/// What the line says. What is not known is not shown.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Fields {
+    pub place: Place,
+    /// The mode in force: the line always names it (#1297).
+    pub mode: Asked,
+    /// The network was allowed while the mode asks to leave the sandbox.
+    pub network: bool,
     pub model: Option<String>,
     /// The effort asked of the model, when it is not the model's own.
     pub effort: Option<String>,
-    /// Requests use the operator's ChatGPT plan.
-    pub plan: bool,
-    /// The session's folder, the home folder written `~`.
-    pub folder: Option<String>,
-    /// The session works in the home folder itself.
-    pub home: bool,
-    /// None with a folder: it is not in a repository.
-    pub branch: Option<String>,
-    pub tree: Tree,
-    /// The work folders besides the work tree.
-    pub folders: usize,
-    /// The mode in force, none yet being auto: the line always names it,
-    /// first (#1297).
-    pub mode: Option<Asked>,
-    /// The context used, in percent.
-    pub ctx: Option<u8>,
-    pub agents: Option<usize>,
     /// What is left of the session's provider (#1115).
-    pub left: Option<crate::usage::Standing>,
-    /// What the turn still owes.
-    pub owes: Option<String>,
-    /// Calls with an intent and no outcome.
-    pub uncertain: usize,
-    pub session: Option<String>,
+    pub plan: Option<Share>,
+    /// What is left before the context is cut.
+    pub context: Option<Share>,
+    pub news: News,
 }
 
-/// How much of the second line is kept, from everything to the least.
-#[derive(Clone, Copy)]
-struct Keep {
-    agents: bool,
-    /// The dim share left; a low one is never dropped.
-    left: bool,
-    cells: bool,
-    ctx: bool,
-    /// What the mode asks, in words; its name always stays.
-    words: bool,
-    plan: bool,
-    effort: bool,
-    /// How many characters of the model, `None` for all of it.
-    model: Option<usize>,
-}
-
-const ALL: Keep = Keep {
-    agents: true,
-    left: true,
-    cells: true,
-    ctx: true,
-    words: true,
-    plan: true,
-    effort: true,
-    model: None,
-};
-
-fn cells_of(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
-/// `text` cut to `keep` characters with `…`, or whole.
-fn cut(text: &str, keep: Option<usize>) -> String {
-    match keep {
-        Some(keep) if text.chars().count() > keep => {
-            let head: String = text.chars().take(keep).collect();
-            format!("{head}…")
+impl Default for Fields {
+    fn default() -> Self {
+        Fields {
+            place: Place::default(),
+            mode: Asked::Auto,
+            network: false,
+            model: None,
+            effort: None,
+            plan: None,
+            context: None,
+            news: News::default(),
         }
-        _ => text.to_owned(),
     }
 }
 
@@ -129,137 +82,90 @@ fn plural(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
-/// The second line under `keep`: the fields in their order,
-/// joined by ` · `.
-fn laid(fields: &Fields, keep: Keep, bare: bool) -> Line {
-    let mode = fields.mode.unwrap_or(Asked::Auto);
-    // A filled mode brings its own cell of padding.
-    let filled = matches!(mode, Asked::Flow | Asked::Open);
-    let mut line = Line::new(Tone::Faint, if filled { "│ " } else { "│  " });
-    let mut first = true;
-    let mut sep = |line: &mut Line| {
-        if !first {
-            line.push(Tone::Faint, " · ");
-        }
-        first = false;
+/// The first two rows: the three columns of the place, of how it runs and
+/// of what is left.
+fn above(fields: &Fields, columns: Columns, room: Room) -> [Row; 2] {
+    let (mut first, mut second) = (Row::new(room), Row::new(room));
+    place::draw((&mut first, &mut second), &fields.place, columns, room);
+    let middle = match columns.middle {
+        Some(_) => &mut first,
+        None => &mut second,
     };
-    sep(&mut line);
-    named(&mut line, mode, keep.words, bare);
-    if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
-        sep(&mut line);
-        line.push(Tone::Accent, &cut(model, keep.model));
-        if let Some(effort) = fields.effort.as_ref().filter(|_| keep.effort) {
-            sep(&mut line);
-            line.push(Tone::Dim, &format!("effort {effort}"));
+    mode::name(middle, fields.mode, columns, room);
+    if columns.middle.is_some() {
+        mode::words(&mut first, fields.mode, fields.network, columns);
+    }
+    if let Some(model) = &fields.model {
+        let said = (model.as_str(), fields.effort.as_deref());
+        mode::model(&mut second, said, columns, room);
+    }
+    if columns.shares() {
+        if let Some(plan) = &fields.plan {
+            plan.draw(&mut first, columns, room);
+        }
+        if let Some(context) = &fields.context {
+            context.draw(&mut second, columns, room);
         }
     }
-    if fields.plan && keep.plan {
-        sep(&mut line);
-        line.push(Tone::Dim, PLAN);
-    }
-    if let Some(ctx) = fields.ctx.filter(|_| keep.ctx) {
-        sep(&mut line);
-        line.push(Tone::Dim, &format!("ctx {ctx}%"));
-        if keep.cells {
-            line.push(Tone::Plain, " ");
-            let full = usize::from(ctx.min(100))
-                .saturating_mul(METER)
-                .div_ceil(100);
-            line.push(Tone::Amber, &"▰".repeat(full));
-            line.push(Tone::Faint, &"▱".repeat(METER.saturating_sub(full)));
-        }
-    }
-    // Quiet until it is low; then it is never dropped.
-    let left = fields.left.as_ref();
-    if let Some(left) = left.filter(|left| keep.left || left.mood != Mood::Fine) {
-        sep(&mut line);
-        let tone = match left.mood {
-            Mood::Fine => Tone::Dim,
-            Mood::Low => Tone::Warn,
-            Mood::Out => Tone::Bad,
+    [first, second]
+}
+
+/// The last row: the keys of who has them, and the place for news. `asked`
+/// is the question of a stop that waits.
+fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room: Room) -> Row {
+    let mut row = Row::new(room);
+    if let Some(copy @ Copying::Failed(_)) = &fields.news.copy {
+        let inside = Room {
+            width: columns.edge(),
+            ..room
         };
-        line.push(tone, &left.text);
+        for (tone, text) in copy_row(copy, ("  ", None), &[], inside).runs() {
+            row.push(tone, text);
+        }
+        return row;
     }
-    if let Some(agents) = fields.agents.filter(|_| keep.agents) {
-        sep(&mut line);
-        line.push(Tone::Dim, &plural(agents, "agent", "agents"));
+    if let Some(asked) = asked.filter(|_| held == Held::Confirm) {
+        keys::question(&mut row, asked, &hints(held), columns, room);
+        return row;
     }
-    if let Some(owes) = &fields.owes {
-        sep(&mut line);
-        line.push(Tone::Warn, &format!("owes: {owes}"));
+    // A box says its own keys on its own last row.
+    let keys = if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
+        vec![hints::drop_it()]
+    } else if matches!(held, Held::Decide(_)) {
+        vec![whole_request()]
+    } else {
+        hints(held)
+    };
+    keys::draw(
+        &mut row,
+        held,
+        &keys,
+        (cells::LEFT, columns.keys_end()),
+        room,
+    );
+    let besides = news::Besides {
+        mode: fields.mode,
+        network: fields.network,
+        shares: [fields.plan.as_ref(), fields.context.as_ref()],
+    };
+    let entry = news::entry(&fields.news, &besides, columns, room);
+    if !entry.is_empty() {
+        row.to(columns.right);
+        for (tone, text) in entry {
+            row.push(tone, &text);
+        }
     }
-    if fields.uncertain > 0 {
-        sep(&mut line);
-        let words = plural(fields.uncertain, "uncertain call", "uncertain calls");
-        line.push(Tone::Warn, &words);
-    }
-    line
+    row
 }
 
-/// The keeps tried in order: each drops more than the one before.
-fn keeps(fields: &Fields) -> Vec<Keep> {
-    let mut out = vec![ALL];
-    let mut keep = ALL;
-    keep.cells = false;
-    out.push(keep);
-    keep.plan = false;
-    out.push(keep);
-    keep.agents = false;
-    out.push(keep);
-    keep.words = false;
-    out.push(keep);
-    keep.ctx = false;
-    out.push(keep);
-    keep.effort = false;
-    out.push(keep);
-    let model = fields
-        .model
-        .as_ref()
-        .map_or(0, |model| model.chars().count());
-    for chars in (0..model).rev() {
-        keep.model = Some(chars);
-        out.push(keep);
-    }
-    keep.left = false;
-    out.push(keep);
-    out
-}
-
-/// The mode's name and, where there is room, what it asks. The words of
-/// open are never dropped: they are what it says. A mode that asks less than
-/// the default stands on a fill, and in brackets where there is no colour.
-fn named(line: &mut Line, mode: Asked, words: bool, bare: bool) {
-    let (tone, name, asks) = match mode {
-        Asked::Confirm => (Tone::Accent, "confirm", "asks before every change"),
-        Asked::Auto => (Tone::Dim, "auto", "asks beyond the work tree"),
-        Asked::Flow => (Tone::TabWait, "flow", "asks to leave the sandbox"),
-        Asked::Open => (Tone::ModeOpen, "OPEN", "no sandbox · nothing is asked"),
-    };
-    let said = match words || mode == Asked::Open {
-        true => format!("{name} · {asks}"),
-        false => name.to_owned(),
-    };
-    let said = match (mode, bare) {
-        (Asked::Flow | Asked::Open, false) => format!(" {said} "),
-        (Asked::Flow | Asked::Open, true) => format!("[{said}]"),
-        (Asked::Confirm | Asked::Auto, _) => said,
-    };
-    line.push(tone, &said);
-}
-
-/// The box's second line for `room`: never wider than it.
-pub fn facts(fields: &Fields, room: Room) -> Line {
-    let keeps = keeps(fields);
-    // One cell stays free at the right edge.
-    let fits = |line: &Line| cells_of(&line.text, room) < room.width;
-    let bare = room.draw != Draw::Full;
-    (keeps.iter().map(|keep| laid(fields, *keep, bare)))
-        .find(fits)
-        .unwrap_or_else(|| {
-            // Nothing fits (a width of a few cells): cut what is left.
-            let least = keeps.last().copied().unwrap_or(ALL);
-            layout::fit_line(laid(fields, least, bare), room)
-        })
+/// The three rows for `room`, none wider than it less the free cell at its
+/// right edge. `held` names who has the keys.
+pub fn lines(fields: &Fields, held: Held, asked: Option<&str>, room: Room) -> [Line; 3] {
+    let columns = columns(room.width);
+    let inside = room.width.saturating_sub(1);
+    let [first, second] = above(fields, columns, room);
+    let third = last(fields, held, asked, columns, room);
+    [first, second, third].map(|row| row.done(inside))
 }
 
 /// A key a hint names.
@@ -390,23 +296,14 @@ pub fn mode_of(held: Held) -> Mode {
     }
 }
 
-/// The third line: `what` the session is doing (in the warning tone while
-/// something is owed), then as many whole hints as fit.
-pub fn doing(what: &str, owed: bool, hints: &[Hint], room: Room) -> Line {
-    let tone = if owed { Tone::Warn } else { Tone::Accent };
-    let mut line = Line::new(Tone::Faint, "╰─ ");
-    line.push(tone, "» ");
-    line.push(tone, what);
-    if cells_of(&line.text, room) > room.width {
-        return layout::fit_line(line, room);
-    }
-    with_hints(line, hints, room)
-}
-
 /// The pager's last row: `what` it shows, then as many whole hints as fit.
 pub fn paged(what: &str, room: Room) -> Line {
     let line = layout::fit_line(Line::new(Tone::Dim, what), room);
     with_hints(line, &hints(Held::Pager), room)
+}
+
+fn cells_of(text: &str, room: Room) -> usize {
+    text.chars().map(room.measure).sum()
 }
 
 /// `line` with as many of `hints` as fit, from the first; none is cut.

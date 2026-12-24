@@ -136,25 +136,29 @@ def show(name):
 
 
 def facts():
-    return next((row for row in reversed(screen().splitlines()) if row.startswith('│  ')), '')
+    return own_home.status_line(screen())
 
 
 command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
            f'XDG_STATE_HOME={ROOT}/state "{AGENT}" --kb "{KB}" --model-id gpt-6.3-astra')
 tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '42', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
-until('│  auto · asks beyond the work tree · gpt-6.3-astra')
+until('esc esc rewind')
+if 'auto asks beyond the work tree' not in facts() or 'gpt-6.3-astra' not in facts():
+    fail(f'the status line does not name the mode and the model: {facts()}')
 
 # Open, move, and close with Esc: nothing is set.
 line('/effort')
 until('● default in use: no effort is sent')
-until('esc close · enter set · ←→ move')
+until('enter set')
+if 'esc close enter set ←→ move' not in facts():
+    fail(f'the status line does not name the keys of the slider: {facts()}')
 keys('Right', 'Right', 'Right')
 until('● default in use · ▼ high from the next request')
 show('119x42, the cursor on high')
 keys('Escape')
 gone('Effort of')
-if 'effort' in facts().replace('/effort', ''):
+if 'gpt-6.3-astra high' in facts():
     fail('Esc set an effort')
 keys('C-c')
 
@@ -164,7 +168,7 @@ until('Effort of gpt-6.3-astra')
 keys('Right', 'Right', 'Enter')
 until('◆ effort medium · gpt-6.3-astra · from the next request')
 gone('Effort of')
-if 'effort medium' not in facts():
+if 'gpt-6.3-astra medium' not in facts():
     fail(f'the status box does not name the effort: {facts()}')
 line('/thinking medium')
 until('gpt-6.3-astra is already at effort medium')
