@@ -48,7 +48,8 @@ an implementation of the broker. The harness protocols are modelled before they
 are wired (18 December 2026): `spec/HarnessSite.tla` (sites under late,
 crashed and interrupted workers, #465), `spec/HarnessMail.tla` (subagents and
 mail, #478), `spec/HarnessJournal.tla` (journal and resume, #470), `spec/HarnessAsk.tla` (the operator queue, #545),
-`spec/HarnessSteer.tla` (messages typed during a turn, #872) and
+`spec/HarnessSteer.tla` (messages typed during a turn, #872), `spec/HarnessTask.tla`
+(background tasks, #951; not wired yet) and
 `spec/HarnessEdit.tla` (the edit's publication, #455).
 
 ## Gates

@@ -139,6 +139,7 @@ impl Memory {
             | Event::AuthChanged { .. }
             | Event::Model(..)
             | Event::Counted { .. }
+            | Event::Task(_)
             | Event::Resumed => {}
         }
     }
@@ -189,7 +190,8 @@ impl Memory {
             | Command::Show(..)
             | Command::Release(..)
             | Command::Loaded { .. }
-            | Command::Count { .. } => {}
+            | Command::Count { .. }
+            | Command::Task(_) => {}
         }
     }
 
@@ -223,7 +225,8 @@ pub fn uncertain(intents: &[CallId], events: &[Event]) -> Vec<CallId> {
 /// operator, then one interrupt per agent whose turn is not idle.
 pub fn close(engine: &Engine) -> Vec<Event> {
     let mut events = Vec::new();
-    if !engine.waiting().is_empty() || !engine.approvals().is_empty() {
+    let asked = !engine.waiting().is_empty() || !engine.approvals().is_empty();
+    if asked || engine.tasks_left_open() {
         events.push(Event::Resumed);
     }
     // Before the turns end: a cut may be open with no turn (#872).

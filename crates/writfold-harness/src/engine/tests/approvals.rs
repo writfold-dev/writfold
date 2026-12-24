@@ -138,3 +138,36 @@ fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
         "an owed step adds no session approval"
     );
 }
+
+/// A yes for the session to a command that runs and ends is no yes to
+/// leaving the same command running (#989).
+#[test]
+fn a_session_approval_does_not_cover_leaving_the_command_running() {
+    for (args, covered) in [
+        (r#"{"outside":true,"why":"test"}"#, true),
+        (r#"{"background":true,"outside":true,"why":"test"}"#, false),
+    ] {
+        let mut engine = started();
+        asked_shell(&mut engine, &["npm run dev"]);
+        engine.step(answer(&engine, 1, Answer::Session));
+        let back = engine.step(Event::ToolReturned {
+            call: CallId(1),
+            outcome: super::batch::ok("done"),
+        });
+        for (agent, site, consult, call) in waits(&back) {
+            engine.step(super::children::pass(agent, site, consult, call));
+        }
+        let mut again = want("shell", Kind::Shell, "npm run dev");
+        again.args = args.into();
+        let all = engine.step(Event::ModelCalls {
+            agent: MAIN,
+            calls: vec![again],
+        });
+        let mut out = Vec::new();
+        for (agent, site, consult, call) in waits(&all) {
+            out.extend(engine.step(super::children::pass(agent, site, consult, call)));
+        }
+        let asked = (out.iter()).any(|c| matches!(c, Command::Show(View::Asked { .. })));
+        assert_eq!(!asked, covered, "{args}: {out:?}");
+    }
+}

@@ -5,6 +5,7 @@ mod attach;
 mod count;
 mod limits;
 mod model;
+mod task;
 mod tree;
 mod wanted;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
@@ -12,6 +13,7 @@ pub use count::Count;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
+pub use task::{Bounds, TaskFact, TaskOrder, Why};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;
@@ -257,6 +259,8 @@ pub enum Event {
         agent: AgentId,
         tally: crate::engine::report::Tally,
     },
+    /// A fact about a background task (#989), from the host.
+    Task(Box<TaskFact>),
     /// The session resumes from its journal: every request that was open
     /// is closed and never shown again, and no session approval by words is
     /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
@@ -366,6 +370,9 @@ pub enum Command {
     /// task (#531): the host records the load as that agent's own, so
     /// `saw:skill:` is the child's, not borrowed from its parent.
     Loaded { agent: AgentId, skill: String },
+    /// What the host does about a background task (#989). It is commanded
+    /// only for an event the journal holds.
+    Task(TaskOrder),
     /// A child's turn ended: the host answers with [`Event::Counted`],
     /// the counts folded from the released lines the journal holds.
     Count { agent: AgentId },

@@ -233,6 +233,7 @@ impl Driver {
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.
             Command::Count { agent } => self.count(agent, ports),
+            Command::Task(order) => self.task(&order, ports, shown),
             Command::Loaded { agent, skill } => self.loaded(agent, &skill, ports, shown),
             Command::Consult {
                 agent,

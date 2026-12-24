@@ -2,7 +2,7 @@
 rfc: "2026-12-23-background-tasks"
 title: "Background tasks: a command an agent leaves running, what it may touch, what the model is told, and when it ends"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-23
 updated: 2026-12-23
@@ -108,8 +108,17 @@ refused with `next: run it in the foreground`.
 - The box that asks about the call says so in its head (`run, and leave
   it running`) and names what the task may write and reach.
 - A session approval made for a command line that was not lasting never
-  covers a lasting one, and the other way round. A session approval of
-  folders or of a host covers what it covers today.
+  covers a lasting one, and the other way round.
+- A session approval of a lasting command line covers exactly that command
+  line, with no word more or less. A call that ends is covered by a word
+  prefix; under a prefix any script of a project (`npm run`) would run for
+  eight hours unwatched.
+- A session approval of folders or of a host made for a lasting call also
+  covers a foreground one. One made for a foreground call never covers a
+  lasting one: a host opened for a call of seconds is not a host opened
+  for eight hours unwatched.
+- The box for a lasting call says that it lasts, so the operator knows
+  what the yes is for.
 - In auto mode a contained task that asks nothing but ignored folders
   starts without a question, as the same `run` would.
 - With no operator, a task that would ask is refused, as a `run` is.
@@ -148,6 +157,11 @@ refused with `next: run it in the foreground`.
   `[task 2 ended: exit 101 after 3 m 12 s · 96 lines · read: task {"id": 2, "do": "read"}]`
 - The note holds no output. Several ended tasks are one note with a row
   each.
+- **The owner's own call that returns the end is the telling**: its
+  `stop`, or a `wait` that returns because the task ended. A `wait` that
+  ran out of time is not. It counts once the result is released into the
+  conversation, also when the turn is stopped right after, and no note
+  follows.
 - **At a context cut** the digest lists the tasks that run, with their
   commands, as it keeps the loaded skills.
 - The session's instructions gain two sentences: what `background` is
@@ -158,6 +172,10 @@ refused with `next: run it in the foreground`.
 A task can end with no turn running. Claude Code wakes the model then.
 So does this harness, with bounds.
 
+Only a session whose operator types at a terminal is ever woken. A run of
+one prompt, a piped run and a sitting a program drives never wake by
+themselves.
+
 - When a task ends, no turn runs, and the last turn ended by itself, the
   host starts a turn whose prompt is the note above. The transcript shows
   it as the host's, not the operator's.
@@ -165,6 +183,8 @@ So does this harness, with bounds.
   third, notes wait for the operator, and the row says so.
 - **Never after a stop.** If the operator ended the last turn with Esc,
   nothing starts until they press Enter; the note waits.
+- **Never for the operator's own stop.** A task they stopped from its row
+  wakes nobody: they know it ended. Its note goes with their next prompt.
 - **Never with no operator.** A sitting a program drives ends with its
   turn, and its tasks with it.
 - Only a task of the main agent wakes. A child's tasks end with the
@@ -179,7 +199,9 @@ So does this harness, with bounds.
 ### A running task is not an outcome
 
 - **What is read from a running task is partial.** Its trailer is
-  `coverage=partial`, it never meets a `saw:` requirement, and it is
+  `coverage=partial`, it never meets a `saw:` requirement (the record
+  under it is `unknown`: a `part` record could meet a requirement for
+  some lines), and it is
   never gate credit (`run_never_credits` already says that of every
   command).
 - **The stop site is told.** The facts of a turn's end hold, for each
@@ -201,6 +223,25 @@ So does this harness, with bounds.
 | Its owner's end: a child that reports, fails or is stopped | `ended with <agent>`. The spawn's result names each such task and how to read it |
 | The session's end, or `/clear` | `ended with the session` |
 | Eight hours (`[tasks] hours`, at most 24) | `stopped at the 8 hour limit` |
+| A start that could not be carried out: its line not written, or no process | `not started: <why>` |
+
+- **A failed start** is taken only from a running task, ends it and frees
+  its place; its number stays used, and an exit that comes after changes
+  nothing. It is told when the starting call's result is released to the
+  owner, not before: after a crash or an interrupt in between it is noted
+  like any other end. It never wakes the model.
+- **An exit is heard after its output.** The last lines are the ones that
+  matter (the error of a failed build). The host hands the end to the
+  kernel only when the output is at its end, or after a short bounded wait
+  where something the task left behind holds the pipe open; the end then
+  says that output may be missing.
+- **A stop is decided, then the process is killed**, so the kill's exit
+  never rewrites who stopped it. Bytes still in the pipe are dropped.
+- **The clock does not jump with the wall clock and counts the time the
+  machine sleeps** (`CLOCK_BOOTTIME` on Linux, `mach_continuous_time` on
+  macOS): a task left for eight hours has had eight hours, awake or not,
+  and ends at the first look after waking. The row shows the age the
+  kernel is given.
 
 - **Esc ends the turn, its calls and its children. It does not end the
   main agent's tasks.** A server that was left running on purpose should
@@ -224,6 +265,10 @@ running. For each task the journal shows as started and not ended:
 
 - one note with the first request: `[task 1 (npm run dev) was running
   when the session ended. It is not running now.]`;
+- every end that was never said is said then too, one with an end line as
+  well (a session that closed wrote "ended with the session", and the
+  model has to learn that its server is gone), and a child's, which no
+  longer exists, goes to the main agent;
 - it is counted with the uncertain calls when it could write or reach
   the network (`native::stopped::uncertain`), and not when it was bound
   read-only with no network;
@@ -274,12 +319,13 @@ Total functions, proved in `proofs/Calculus/Task.lean`, each linked by
 its `*_implements`.
 
 ```text
-start(call: Asked, admitted: run::Admit, lasting_cover: bool,
-      live: {agent, session}, limits) -> Start(Bound) | Refuse(Why)
-ends(task, event) -> Keep | End(How)        event = Exit | Stop(id) | OwnerEnded(agent) | SessionEnded | Clock
-tell(ended: Set<Id>, told: Set<Id>) -> Set<Id>
-cover(running: bool, run_cover) -> Cover
-wake(idle, untold, last_end, wakes, limit, operator, owner_is_main) -> Wake | Wait
+start(asked, named folders, ignored folders, roster, place) -> Started{id, writable, network} | Refused(why)
+apply(task, event) -> task      event = Exit | Stop(id) | OwnerEnded(agent) | SessionEnded | Clock
+due(task, reader) -> bool;  noted(task, reader) -> task
+resumed(task, owner_live) -> task
+cover(task, run_cover) -> Cover
+wakes(task, quiet) -> bool;  counted(wakes, by_operator) -> wakes
+may(actor, owner, above) -> bool
 ```
 
 | Law | Says |
@@ -287,20 +333,24 @@ wake(idle, untold, last_end, wakes, limit, operator, owner_is_main) -> Wake | Wa
 | `task_within_run` | `Start` only if `native::run::admit` admits the same call. A task reaches nothing its foreground `run` would not: same site, same rules |
 | `task_always_contained` | Never `Start` for a call that asked `outside`, or where containment is not available |
 | `task_tree_read_only` | The bound of a `Start` never holds the work tree or a named folder as writable; its writable places are a subset of the unobserved folders the host named |
-| `lasting_needs_its_own_yes` | A session cover made for a call that was not lasting never passes a lasting one (`native::approval`'s cover gains the bit, and `cover_same_reach` is restated with it) |
+| `lasting_needs_its_own_yes` | A command's session cover never passes between lasting and not lasting, either way; a folder or host cover made for a foreground call never passes a lasting one (`native::approval`'s covers gain the bit) |
+| `lasting_cover_same_words` | A lasting command cover is met only by the same words |
 | `limits_hold` | `Start` only below both limits |
 | `stop_names_identity` | `Stop(k)` ends task `k` and no other; a number is never used twice |
 | `owner_end_ends` | `OwnerEnded(a)` ends every task `a` owns; `session_end_ends` every task |
+| `not_started_only_from_running`, `exit_after_not_started_changes_nothing`, `not_started_never_wakes` | A failed start ends a running task once, frees its place, and wakes nobody |
 | `told_once` | `tell` gives exactly the ended tasks not yet told; a task told is never given again |
 | `running_is_partial` | `cover` of a running task is never whole or complete, so with `unknown_never_saw` it never meets a `saw:` requirement |
 | `wake_bounded` | `Wake` only while `wakes < limit` |
 | `no_wake_after_stop` | Never `Wake` when the last turn was ended by the operator |
+| `operator_stop_never_wakes` | Never `Wake` for a task the operator stopped |
 | `wake_needs_operator`, `wake_needs_untold`, `wake_only_main` | Never `Wake` with no operator, with nothing untold, or for a child's task |
 
 Mutants, each killed by a named theorem: `Start` for `outside`; the tree
 writable; a foreground cover passing; a limit off by one; `Stop` by place
 in the list; a child's task kept after its owner; `tell` giving a told
-task; a running task covering whole; a fourth wake; a wake after a stop.
+task; a running task covering whole; a fourth wake; a wake after a stop; a wake for the operator's stop; a lasting
+cover by a prefix.
 
 `native::turn`, `native::batch` and `native::run::attribute` do not
 change. The starting call returns and is released by the laws that hold
@@ -322,14 +372,14 @@ wake, a crash, a resume.
 | `StopByIdentity` | The task ended by `y` is the one that was focused at `x`, or none if it has ended since |
 | `OneEnd` | A task has one end line, and its number is never used again |
 | `LimitsHold` | Never more than the agent's and the session's limits |
-| `WakeBounded`, `NoWakeAfterStop` | As the laws |
+| `WakeBounded`, `NoWakeAfterStop`, `NoWakeForOperatorStop` | As the laws |
 | `RunningNeverSettles` | No ended turn's record holds an outcome for a task that ran when it ended |
 | `ResumeNoneLive` | After a resume no task is live, and each open one is told once |
 | Liveness | Every ended task is told, if its owner makes another request; else it is in its parent's spawn result |
 
 Mutants (each must fail): `KeepOnOwnerEnd`, `TellTwice`, `PushMidCall`,
 `StopByPlace`, `WakeUnbounded`, `WakeAfterStop`, `ResumeRunning`,
-`OutcomeWhileRunning`. Probe: a task that ends during an interrupt.
+`OutcomeWhileRunning`, `NotStartedCountsAsTold`, `WakeForOperatorStop`. Probe: a task that ends during an interrupt.
 
 `spec/HarnessFleet.tla` is read against it: `NoOrphan` there is about
 agents and stays; a child's end now also ends its tasks, which is this
@@ -436,3 +486,15 @@ Each has a default, taken.
   with its owner and the session; a bounded wake when idle; Esc does not
   end the main agent's tasks. Limits: 4 a session, 2 an agent, 8 hours,
   3 wakes. Laws and the model before the engine.
+- 2026-12-23: the yes for folders and hosts gains the bit too, in one
+  direction: a yes to a lasting call covers a foreground one, never the
+  other way round.
+- 2026-12-23: while the laws were written. The owner's `stop` or `wait`
+  that returns the end is its telling; every untold end is said after a
+  resume; an exit is heard after its output; the clock counts sleep; only
+  a terminal session is woken; a running task's record is `unknown`. The
+  kernel calls `run::admit` itself, so a task cannot be started on another
+  call's admission.
+- 2026-12-23: `How::NotStarted` added, for a start whose line cannot be
+  written or whose process does not come up: an exit would say a program
+  ran. Told on release of the starting call's result.

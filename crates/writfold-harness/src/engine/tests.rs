@@ -36,6 +36,7 @@ mod shares;
 mod shown;
 mod steer;
 mod stopped;
+mod tasks;
 mod wayout;
 mod web_reach;
 

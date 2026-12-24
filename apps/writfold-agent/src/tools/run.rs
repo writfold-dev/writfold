@@ -19,6 +19,11 @@ pub mod folders;
 mod group;
 mod inventory;
 mod keep;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the tool that starts one is wired next (#989)")
+)]
+mod leave;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
@@ -34,9 +39,7 @@ use std::time::Duration;
 use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
-use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could,
-};
+use writfold_core::native::run::{Admission, Attribution, Landed, Reach, admit, attribute, could};
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
@@ -91,26 +94,9 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        // Cleared says a standing or an approval let the call's reach pass.
-        // Write is the agent's own, or the operator's yes to this very call.
-        // The network also needs the clearance, and leaving the sandbox is
-        // both at once.
-        let cleared = self.approved(call);
-        let approved = Approved {
-            write: answered,
-            network: answered || (cleared && held.network),
-            folders: answered || cleared,
-            outside: answered || (cleared && held.write && held.network),
-        };
-        // Every agent that may use the shell may run a command; what it may
-        // change is its grants' word.
-        // The network is never the grant alone: a standing or the operator
-        // cleared it as well.
-        let held = Grants {
-            network: false,
-            ..held
-        };
-        match admit(Worker::Writer, held, contained, reach, approved) {
+        let rights = Rights { held, answered };
+        let (worker, held, approved) = rights.admitted_on(self.approved(call));
+        match admit(worker, held, contained, reach, approved) {
             Admission::Run {
                 write,
                 network,

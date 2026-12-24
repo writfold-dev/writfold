@@ -6,7 +6,7 @@ use super::super::{Engine, ask::numbers, questions::argv};
 use super::web_cover::session_words;
 use crate::{
     event::{Command, Shown},
-    standings::{Reach, reaches},
+    standings::{Reach, lasting, reaches},
     tool::Call,
 };
 use writfold_core::native::{
@@ -20,6 +20,9 @@ pub(crate) struct Kept {
     pub id: u64,
     /// Canonical paths, exactly the ones the box showed.
     pub paths: Vec<String>,
+    /// Given for a call that left its command running: it covers a call
+    /// that does not, and never the other way round.
+    pub lasting: bool,
     pub digest: String,
 }
 
@@ -32,7 +35,7 @@ fn components(path: &str) -> Vec<u64> {
     numbers(&parts)
 }
 
-fn folder(shown: &Shown) -> Folder {
+pub(in crate::engine) fn folder(shown: &Shown) -> Folder {
     Folder {
         path: components(&shown.path),
         write: shown.write,
@@ -55,11 +58,16 @@ impl Engine {
     /// Whether a session approval covers every folder the call asks for,
     /// and the calling agent may read them.
     fn folders_covered(&self, call: &Call) -> bool {
-        let granted: Vec<Vec<u64>> = (self.kept.iter())
-            .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
-            .collect();
+        let held = |lasting: bool| -> Vec<Vec<u64>> {
+            (self.kept.iter().filter(|kept| kept.lasting == lasting))
+                .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
+                .collect()
+        };
         let asked: Vec<Folder> = call.shows.iter().map(folder).collect();
-        let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
+        let cleared = approval::session_rungs(
+            approval::covers_folders(&held(false), &held(true), &asked, lasting(call)),
+            false,
+        );
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
         self.approvals_count()
             && grants.is_some_and(|grants| approval::child_rungs(grants, cleared).folders)
@@ -121,6 +129,7 @@ impl Engine {
         self.kept.push(Kept {
             id: self.next_approval,
             paths,
+            lasting: lasting(call),
             digest: self.digest.of(call),
         });
         self.show_approvals(out);

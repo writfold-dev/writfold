@@ -20,6 +20,11 @@
 //! - `compound_never_covered`, `cover_is_prefix`, `cover_same_reach`,
 //!   `cover_includes_its_call`, `empty_covers_nothing`: what a session
 //!   approval covers.
+//! - `lasting_needs_its_own_yes`, `folders_foreground_never_stays`,
+//!   `hosts_foreground_never_stays`: a yes to a foreground call never
+//!   covers one left running.
+//! - `lasting_cover_same_words`: a yes to a command left running covers
+//!   only that command.
 //! - `folders_cover_subset`, `folders_cover_read_only`,
 //!   `secret_never_covered`: what a session approval of folders covers; a
 //!   folder lies under another by whole path components, never by letters.
@@ -171,8 +176,17 @@ fn prefix(words: &[u64], argv: &[u64]) -> bool {
 
 /// Whether a session approval (held for the reach `granted` and these `words`)
 /// covers a call of reach `call` whose command is `argv`, or is not one
-/// plain argv (`None`).
-pub fn covers(granted: Reach, words: &[u64], call: Reach, argv: Option<&[u64]>) -> bool {
+/// plain argv (`None`). `lasting` says each leaves its command running
+/// (#951): a yes for one kind never covers the other, and one for a command
+/// left running covers that command alone, with no word more.
+pub fn covers(
+    granted: Reach,
+    granted_lasting: bool,
+    words: &[u64],
+    call: Reach,
+    lasting: bool,
+    argv: Option<&[u64]>,
+) -> bool {
     let Some(argv) = argv else {
         return false;
     };
@@ -183,7 +197,9 @@ pub fn covers(granted: Reach, words: &[u64], call: Reach, argv: Option<&[u64]>) 
         (Reach::Network, Reach::Network) | (Reach::Outside, Reach::Outside) => true,
         (Reach::Network, Reach::Outside) | (Reach::Outside, Reach::Network) => false,
     };
-    same && prefix(words, argv)
+    // Left running, a longer command would run for hours unwatched.
+    let whole = !lasting || words.len() == argv.len();
+    same && granted_lasting == lasting && whole && prefix(words, argv)
 }
 
 /// A folder a call asks to be shown, as the host read it: its path as
@@ -218,23 +234,33 @@ fn within(granted: &[Vec<u64>], path: &[u64]) -> bool {
     found
 }
 
-/// Whether the approved folders cover this one.
-fn covered(granted: &[Vec<u64>], folder: &Folder) -> bool {
+/// Whether the approved folders cover this one. A call that stays is
+/// covered only by folders approved for one that stays.
+fn covered(granted: &[Vec<u64>], stays: &[Vec<u64>], folder: &Folder, lasting: bool) -> bool {
     let open = grantable(folder);
-    let held = within(granted, &folder.path);
+    let brief = within(granted, &folder.path);
+    let kept = within(stays, &folder.path);
+    let held = if lasting { kept } else { brief || kept };
     if open { held } else { false }
 }
 
 /// Whether the folders approved for the session cover every folder a call
-/// asks for. A call that asks for none is not covered.
-pub fn covers_folders(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
+/// asks for: `granted` by a yes to a foreground call, `stays` by a yes to
+/// one left running (#951), which covers both. A call that asks for none is
+/// not covered.
+pub fn covers_folders(
+    granted: &[Vec<u64>],
+    stays: &[Vec<u64>],
+    asked: &[Folder],
+    lasting: bool,
+) -> bool {
     if asked.is_empty() {
         return false;
     }
     let mut all = true;
     let mut index = 0;
     while index < asked.len() {
-        if !covered(granted, &asked[index]) {
+        if !covered(granted, stays, &asked[index], lasting) {
             all = false;
         }
         index += 1;
@@ -256,15 +282,20 @@ fn named(granted: &[u64], host: u64) -> bool {
 }
 
 /// Whether the hosts approved for the session cover every host a call
-/// asks for, each by equality. A call that asks for none is not covered.
-pub fn covers_hosts(granted: &[u64], asked: &[u64]) -> bool {
+/// asks for, each by equality: `granted` by a yes to a foreground call,
+/// `stays` by a yes to one left running (#951), which covers both. A call
+/// that asks for none is not covered.
+pub fn covers_hosts(granted: &[u64], stays: &[u64], asked: &[u64], lasting: bool) -> bool {
     if asked.is_empty() {
         return false;
     }
     let mut all = true;
     let mut index = 0;
     while index < asked.len() {
-        if !named(granted, asked[index]) {
+        let brief = named(granted, asked[index]);
+        let kept = named(stays, asked[index]);
+        let held = if lasting { kept } else { brief || kept };
+        if !held {
             all = false;
         }
         index += 1;

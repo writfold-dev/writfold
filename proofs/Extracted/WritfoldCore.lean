@@ -127,6 +127,8 @@ public import Extracted.WritfoldCore.Native.Splice.Batch
 public import Extracted.WritfoldCore.Native.Splice.Batch.Types
 public import Extracted.WritfoldCore.Native.Splice.Types
 public import Extracted.WritfoldCore.Native.Stopped
+public import Extracted.WritfoldCore.Native.Task
+public import Extracted.WritfoldCore.Native.Task.Types
 public import Extracted.WritfoldCore.Native.ToolRoot
 public import Extracted.WritfoldCore.Native.ToolRoot.Types
 public import Extracted.WritfoldCore.Native.Turn

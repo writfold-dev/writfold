@@ -5,7 +5,13 @@
 //! already print (`coverage=`, a source pin, what is left).
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
-use writfold_core::{extent::Lines, native::grants::Grants};
+use writfold_core::{
+    extent::Lines,
+    native::{
+        grants::Grants,
+        run::{Approved, Worker},
+    },
+};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
 /// so one policy covers every tool of a kind and both hosts.
@@ -158,6 +164,33 @@ impl Receipt {
 pub struct Rights {
     pub held: Grants,
     pub answered: bool,
+}
+
+impl Rights {
+    /// What a command is admitted on (`native::run::admit`), in the
+    /// foreground or left running: nothing else says who its worker is, what
+    /// it holds or what was approved. `cleared` says a standing or an
+    /// approval let the call's reach pass.
+    pub fn admitted_on(self, cleared: bool) -> (Worker, Grants, Approved) {
+        let Self { held, answered } = self;
+        // Write is the agent's own, or the operator's yes to this very call.
+        // The network also needs the clearance, and leaving the sandbox is
+        // both at once.
+        let approved = Approved {
+            write: answered,
+            network: answered || (cleared && held.network),
+            folders: answered || cleared,
+            outside: answered || (cleared && held.write && held.network),
+        };
+        // Every agent that may use the shell may run a command; what it may
+        // change is its grants' word. The network is never the grant alone:
+        // a standing or the operator cleared it as well.
+        let held = Grants {
+            network: false,
+            ..held
+        };
+        (Worker::Writer, held, approved)
+    }
 }
 
 /// A tool adapter. It performs one effect of its declared kind and

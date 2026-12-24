@@ -166,13 +166,12 @@ pub fn applied(event: &Event) -> Value {
         | Event::Instructions(_)
         | Event::Model(_)
         | Event::OperatorChose { .. }
+        | Event::Task(_)
+        | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
@@ -191,6 +190,10 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::Task(fact) => json!({"task": super::tasks::encode(fact)}),
+        Event::Uncertain(count) => {
+            json!({"uncertain": matches!(count, Count::Dismissed)})
+        }
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})

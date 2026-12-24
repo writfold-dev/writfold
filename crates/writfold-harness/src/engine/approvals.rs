@@ -3,7 +3,7 @@
 pub(super) mod folders;
 pub(super) mod web_cover;
 use super::{Engine, ask::numbers, questions::argv};
-use crate::standings::Reach as Rung;
+use crate::standings::{Reach as Rung, lasting};
 use crate::{
     event::{Command, View},
     id::AgentId,
@@ -81,7 +81,16 @@ impl Engine {
         self.approvals
             .iter()
             .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))
-            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
+            .any(|held| {
+                approval::covers(
+                    held.reach,
+                    held.lasting,
+                    &numbers(&held.words),
+                    reach,
+                    lasting(call),
+                    Some(&command),
+                )
+            })
     }
 
     /// Every approval given: those in force, then those spent.

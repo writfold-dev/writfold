@@ -266,6 +266,8 @@ impl Engine {
         out.push(Command::Show(View::TurnEnded { agent, how }));
         self.drop_brought(agent);
         self.keep_owed(agent, how);
+        // Before anything is sealed or reported: a child's tasks end with it.
+        self.end_tasks_of(agent, out);
         // A child with a tree of its own is sealed first: what it wrote
         // there becomes a commit its report names (#526).
         let own = self
