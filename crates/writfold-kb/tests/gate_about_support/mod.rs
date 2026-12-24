@@ -1,5 +1,5 @@
 //! Shared by the `gate_about*` tests.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "shared by two test targets; each uses a part")]
 use super::support::{NOW, TestResult, World};
 use std::path::PathBuf;
 use writfold_kb::Verb;
