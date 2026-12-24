@@ -83,12 +83,12 @@ impl Fixture {
     }
 
     fn tool(&self, tree: PathBuf) -> Commit {
-        Commit {
-            kb: tree.clone(),
+        Commit::with_env(
+            tree.clone(),
             tree,
-            trees: crate::trees::Trees::default(),
-            env: self.env(),
-        }
+            crate::trees::Trees::default(),
+            self.env(),
+        )
     }
 }
 
@@ -341,3 +341,6 @@ fn a_bad_or_taken_branch_name_is_found() -> TestResult {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod host;

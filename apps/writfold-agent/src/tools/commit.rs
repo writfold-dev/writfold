@@ -6,8 +6,12 @@ mod git;
 mod plan;
 
 use super::failed;
-use git::{Git, operator_env};
-use std::{ffi::OsString, path::PathBuf};
+use git::{BOUND, Git, Program, operator_env};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 use writfold_harness::{
     event::PlannedCommit,
     id::AgentId,
@@ -19,17 +23,45 @@ pub struct Commit {
     pub kb: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
-    /// The environment Git runs in.
-    pub env: Vec<(OsString, OsString)>,
+    /// The Git the host runs, and its environment.
+    pub git: Program,
+    /// The longest one Git command may take.
+    pub bound: Duration,
+}
+
+/// Where a session of `tree` can write: its repository's work tree, whose
+/// commands write there, and the trees of its children.
+fn writable(tree: &Path, trees: &crate::trees::Trees) -> Vec<PathBuf> {
+    let tree = std::fs::canonicalize(tree).unwrap_or_else(|_| tree.to_owned());
+    let top = (tree.ancestors())
+        .find(|at| at.join(".git").exists())
+        .unwrap_or(&tree)
+        .to_owned();
+    let kids = trees.kept_under();
+    std::iter::once(top)
+        .chain(kids.and_then(|at| std::fs::canonicalize(at).ok()))
+        .collect()
 }
 
 impl Commit {
     pub fn new(tree: PathBuf, kb: PathBuf, trees: crate::trees::Trees) -> Self {
+        Self::with_env(tree, kb, trees, operator_env())
+    }
+
+    /// With the operator's environment given.
+    pub fn with_env(
+        tree: PathBuf,
+        kb: PathBuf,
+        trees: crate::trees::Trees,
+        env: Vec<(OsString, OsString)>,
+    ) -> Self {
+        let git = Program::found(env, &writable(&tree, &trees));
         Self {
             tree,
             kb,
             trees,
-            env: operator_env(),
+            git,
+            bound: BOUND,
         }
     }
 
@@ -37,11 +69,8 @@ impl Commit {
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
         let asked = plan::asked(args)?;
         let at = self.trees.root(agent, &self.tree).ok()?;
-        let git = Git {
-            at: &at,
-            env: &self.env,
-        };
-        Some(plan::plan(&git, &self.kb, &asked))
+        let mut git = self.git.at(&at, self.bound);
+        Some(plan::plan(&mut git, &self.kb, &asked))
     }
 
     /// Make the commit that was shown; the outcome, or why nothing was.
@@ -49,14 +78,11 @@ impl Commit {
         let asked = plan::asked(&call.args).ok_or("the arguments are not readable")?;
         let shown = call.commit.as_deref().ok_or("the commit was not planned")?;
         let at = self.trees.root(call.agent, &self.tree)?;
-        let git = Git {
-            at: &at,
-            env: &self.env,
-        };
+        let mut git = self.git.at(&at, self.bound);
         if let Some(why) = &shown.barred {
             return Err(why.clone());
         }
-        let now = plan::plan(&git, &self.kb, &asked);
+        let now = plan::plan(&mut git, &self.kb, &asked);
         if now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
                 "HEAD or the files changed since this commit was shown; call commit again"
