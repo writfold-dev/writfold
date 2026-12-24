@@ -68,6 +68,8 @@ pub struct Present {
     /// transcript is laid out for it, so it does not follow at 60 frames.
     paged_at: Option<u64>,
     page_key: bool,
+    /// A change the pager did not paint, being too soon after its last.
+    stale: bool,
     measure: Measure,
     /// The time now, for what ends at a stated time (#885).
     now: fn() -> u64,
@@ -87,8 +89,6 @@ pub struct Present {
     pub tasks: Option<Arc<crate::tools::run::tasks::Host>>,
     /// What the opened task had written when last looked at.
     written: Option<usize>,
-    /// A change the pager did not paint, being too soon after its last.
-    stale: bool,
     /// Whether mouse reporting is on: only while agent rows show.
     mouse: bool,
     /// What the input thread is told about the picker.
@@ -175,6 +175,7 @@ impl Present {
             pager: None,
             paged_at: None,
             page_key: false,
+            stale: false,
             measure,
             now: crate::auth::now,
             draw: Draw::Full,
@@ -184,7 +185,6 @@ impl Present {
             open_chrome: 0,
             tasks: None,
             written: None,
-            stale: false,
             mouse: false,
             shared: Arc::default(),
             ask: boxed::Asking::default(),

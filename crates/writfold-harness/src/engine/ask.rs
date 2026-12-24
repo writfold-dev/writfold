@@ -250,6 +250,11 @@ impl Engine {
                 out,
             );
         }
+        if let Some(held) =
+            (self.agents.get_mut(&open.agent)).and_then(|state| state.calls.get_mut(pos))
+        {
+            held.answered = allowed;
+        }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
     }
 

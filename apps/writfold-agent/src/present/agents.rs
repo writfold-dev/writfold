@@ -1,5 +1,5 @@
 //! The agent picker's keys, and opening an agent's transcript.
-use super::{PAGER_MS, Present, Step};
+use super::{Present, Step};
 use crate::{inline::Inline, pager::Pager};
 use std::io::{self, Write};
 use writfold_harness_view::{
@@ -14,14 +14,8 @@ impl Present {
         self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
     }
 
-    /// What an open screen has yet to show: a change that came too soon
-    /// after its last frame, and an opened task's output, which grows with
-    /// no view to say so.
-    pub fn follow_output(&mut self, now_ms: u64) {
-        let due = (self.paged_at).is_none_or(|at| now_ms.saturating_sub(at) >= PAGER_MS);
-        if self.stale && due && self.pager.is_some() {
-            self.clock.mark(Cause::Stream);
-        }
+    /// An opened task's output grows with no view to say so.
+    pub fn follow_output(&mut self) {
         let Some(Item::Task(id)) = self.opened() else {
             return;
         };

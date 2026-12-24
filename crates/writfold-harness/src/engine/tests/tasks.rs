@@ -11,6 +11,8 @@ use crate::turn::Phase;
 use std::collections::BTreeSet;
 use writfold_core::native::task::{Limits, State, takes};
 
+mod rights;
+
 /// A small generator: the sequences are the same on every run.
 struct Rng(u64);
 

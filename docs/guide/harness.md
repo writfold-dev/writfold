@@ -184,7 +184,12 @@ call (`reach_within_approval`); an open run only when the call asked for
 did not ask for `outside` runs contained or not at all, so a machine
 without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
-names the next rung in its `next:` line. The box shows the command, the agent's
+names the next rung in its `next:` line. What is held is the asking agent's
+own, at the moment the call is let go (#1202): a child without write does not
+write, nor does an agent whose shared tree a child holds, and a child without
+the network does not reach it under a standing that covers the session. The
+operator's yes in the box for that exact call still counts; the box names the
+asking agent. The box shows the command, the agent's
 `why` as its words, the rung asked for, the folders named, what the rung adds
 and what the command would have had without it. The operator's approval is the
 box's answer (once, or for the session by command prefix, ticked under *Wider than this call* and sent only with Yes); the engine

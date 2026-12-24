@@ -254,7 +254,7 @@ impl Table<'_> {
             let (width, height) = self.term.size();
             let size = Size { width, height };
             let status = scene.doing(AgentId::MAIN);
-            present.follow_output(now_ms);
+            present.follow_output();
             present.paint(now_ms, self.screen, &scene, size, &status)?;
             live.occupied.store(present.occupied(), Ordering::SeqCst);
             let wait = if busy { BUSY } else { QUIET };

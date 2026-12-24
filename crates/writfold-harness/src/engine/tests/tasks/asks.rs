@@ -94,7 +94,7 @@ fn a_lasting_yes_records_every_word_and_covers_its_own_call() {
                 verdict: Verdict::pass(),
             });
         }
-        let open = at.engine.asks.first().expect("a box");
+        let open = &at.engine.asks[0];
         let (request, call) = (open.request.0, open.call.clone());
         let mut yes = answer(&at.engine, request, Answer::Session);
         if let Event::OperatorAnswer { words: chosen, .. } = &mut yes {
