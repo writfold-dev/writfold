@@ -3,6 +3,7 @@
 //! a write.
 use super::{TestResult, World, world};
 use rusqlite::Connection;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use writfold_kb::Verb;
 use writfold_kb::index::place::Place;
@@ -120,5 +121,23 @@ pub fn grow(w: &World) -> TestResult {
             ),
         )?;
     }
+    Ok(())
+}
+
+/// Overwrite the root page of `table`'s tree: the `meta` rows still read,
+/// and the first query of the table finds the file malformed.
+pub fn damage(file: &Path, table: &str) -> TestResult {
+    let (page, size): (u64, u64) = {
+        let conn = Connection::open(file)?;
+        let page = conn.query_row(
+            "SELECT rootpage FROM sqlite_schema WHERE name = ?1",
+            [table],
+            |r| r.get(0),
+        )?;
+        (page, conn.query_row("PRAGMA page_size", [], |r| r.get(0))?)
+    };
+    let mut raw = std::fs::OpenOptions::new().write(true).open(file)?;
+    raw.seek(SeekFrom::Start((page - 1) * size))?;
+    raw.write_all(&vec![0xA5; usize::try_from(size)?])?;
     Ok(())
 }

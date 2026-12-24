@@ -7,28 +7,10 @@
 mod support;
 
 use rusqlite::Connection;
-use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
+use support::index::damage;
 use support::{TestResult, world};
 use writfold_kb::Verb;
-
-/// Overwrite the root page of `table`'s tree: the `meta` rows still read,
-/// and the first query of the table finds the file malformed.
-fn damage(file: &Path, table: &str) -> TestResult {
-    let (page, size): (u64, u64) = {
-        let conn = Connection::open(file)?;
-        let page = conn.query_row(
-            "SELECT rootpage FROM sqlite_schema WHERE name = ?1",
-            [table],
-            |r| r.get(0),
-        )?;
-        (page, conn.query_row("PRAGMA page_size", [], |r| r.get(0))?)
-    };
-    let mut raw = std::fs::OpenOptions::new().write(true).open(file)?;
-    raw.seek(SeekFrom::Start((page - 1) * size))?;
-    raw.write_all(&vec![0xA5; usize::try_from(size)?])?;
-    Ok(())
-}
 
 /// The rebuild temporaries beside the index (none after a clean run).
 fn temporaries(file: &Path) -> TestResult<usize> {

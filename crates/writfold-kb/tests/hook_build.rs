@@ -6,7 +6,7 @@
 mod support;
 
 use std::time::{Duration, Instant};
-use support::index::{dir, index_files, leftovers};
+use support::index::{damage, dir, index_files, leftovers};
 use support::{NOW, TestResult, World, world};
 use writfold_kb::Verb;
 use writfold_kb::index::lock::{self, Wait};
@@ -150,5 +150,31 @@ fn a_hook_reads_the_index_there_is_while_another_is_built() -> TestResult {
         );
     }
     drop(held);
+    Ok(())
+}
+
+/// A hook repairs no index either (#1223): a rebuild is a command's to
+/// make. It says that it could not read, and the next command rebuilds.
+#[test]
+fn a_hook_rebuilds_no_damaged_index() -> TestResult {
+    let (w, _place) = unbuilt()?;
+    let (text, exit) = brief(&w)?;
+    assert!(matches!(exit, 0 | 2), "{exit}: {text}");
+    let file = w.index()?;
+    damage(&file, "fts_data")?;
+    let looked = lookup(&w)?;
+    assert!(
+        looked.contains("not looked up: HBR-101, the index could not be read"),
+        "{looked}"
+    );
+    assert_eq!(w.index()?, file, "a hook rebuilt the index");
+    assert_eq!(index_files(&w)?.len(), 1);
+    let (text, exit) = w.run(&w.request(Verb::Find {
+        text: "HBR-101".into(),
+        filter: writfold_kb::verbs::find::Filter::default(),
+        signatures: false,
+    }))?;
+    assert_eq!(exit, 0, "{text}");
+    assert_ne!(w.index()?, file, "the command rebuilt nothing");
     Ok(())
 }
