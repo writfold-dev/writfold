@@ -200,31 +200,44 @@ fn a_table_outside_the_view_cannot_be_read_through_it() -> TestResult {
 }
 
 /// The view is made of the files as they were between two observations
-/// that agree: an edit during the read makes the hook read again, and a
-/// file written and put back during the read does too.
+/// that agree: an edit during the read makes the hook read again, a
+/// file written and put back during the read does too, and so does a
+/// file that was not there when the hook looked first.
 #[test]
 fn a_read_that_met_an_edit_is_done_again() -> TestResult {
-    for put_back in [false, true] {
+    let first = "# During\n\nThe word is firstword, as it was first.\n";
+    let meets: [(&str, &[(&str, &str)]); 3] = [
+        (
+            "an edit",
+            &[("notes/during.md", "# During\n\nmiddleword\n")],
+        ),
+        (
+            "an edit put back",
+            &[
+                ("notes/during.md", "# During\n\nmiddleword\n"),
+                ("notes/during.md", first),
+            ],
+        ),
+        ("a new file", &[("notes/new.md", "# New\n\nharbor-db\n")]),
+    ];
+    for (met, writes) in meets {
         let (w, _file, _place) = built()?;
-        let first = "# During\n\nThe word is firstword, as it was first.\n";
         write(&w.kb, "notes/during.md", first)?;
         let (seams, failed) = (Cell::new(0_usize), RefCell::new(Vec::new()));
         let opened = view(&w, &|step| {
             seams.set(seams.get() + usize::from(step == "viewed"));
             if step == "viewed" && seams.get() == 1 {
-                let middle = write(&w.kb, "notes/during.md", "# During\n\nmiddleword\n");
-                let back = match put_back {
-                    true => write(&w.kb, "notes/during.md", first),
-                    false => Ok(()),
-                };
-                let said = |e: Box<dyn std::error::Error>| e.to_string();
-                failed.borrow_mut().extend(middle.err().map(said));
-                failed.borrow_mut().extend(back.err().map(said));
+                for (path, text) in writes {
+                    let wrote = write(&w.kb, path, text);
+                    failed
+                        .borrow_mut()
+                        .extend(wrote.err().map(|e| e.to_string()));
+                }
             }
         })?;
         assert_eq!(*failed.borrow(), Vec::<String>::new());
-        assert_eq!(seams.get(), 2, "put back: {put_back}");
-        equal(&w, &opened.ok_or("no view")?, "after the edit")?;
+        assert_eq!(seams.get(), 2, "{met}");
+        equal(&w, &opened.ok_or("no view")?, met)?;
     }
     Ok(())
 }
@@ -312,11 +325,10 @@ fn a_file_left_as_stored_is_compared_again_in_the_read_transaction() -> TestResu
 fn a_hook_out_of_time_gets_no_view() -> TestResult {
     let (w, _file, _place) = built()?;
     write(&w.kb, "notes/late.md", "# Late\n\nharbor-api\n")?;
-    let short = Duration::from_secs(5);
-    let began = std::time::Instant::now();
+    let short = Duration::from_secs(4);
     let late = view_within(&w, short, &|step| {
         if step == "path" {
-            std::thread::sleep(short.saturating_sub(began.elapsed()));
+            std::thread::sleep(short);
         }
     })?;
     assert!(

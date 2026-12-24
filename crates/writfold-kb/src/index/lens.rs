@@ -59,7 +59,7 @@ const ROUNDS: usize = 5;
 
 /// What a path is now, for the comparison with its row of `files`:
 /// `None` when it is no input, else its digest when it could be read.
-type Now = Option<Option<Vec<u8>>>;
+type AsRead = Option<Option<Vec<u8>>>;
 
 /// The paths that differ between the stored index and the KB.
 #[derive(Default)]
@@ -69,11 +69,11 @@ struct Apart {
     /// Those of them that are inputs now.
     inputs: Vec<Input>,
     /// The paths left as stored: the index had their bytes.
-    same: Vec<(String, Now)>,
+    same: Vec<(String, AsRead)>,
 }
 
 /// Whether the stored index has `path` exactly as it is `now`.
-fn as_stored(conn: &Connection, path: &str, now: &Now) -> Result<bool> {
+fn as_stored(conn: &Connection, path: &str, now: &AsRead) -> Result<bool> {
     let prior: Option<Vec<u8>> = conn
         .prepare_cached("SELECT sha256 FROM main.files WHERE path = ?1")?
         .query_row([path], |r| r.get(0))
@@ -105,7 +105,7 @@ fn read(
             .contains(path)
             .then(|| super::input(&ws.root, path.clone()))
             .flatten();
-        let now: Now = fresh
+        let now: AsRead = fresh
             .as_ref()
             .map(|input| input.bytes.is_ok().then(|| digest(&input.bytes)));
         if as_stored(conn, path, &now)? {

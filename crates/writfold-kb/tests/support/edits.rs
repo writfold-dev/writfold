@@ -183,7 +183,8 @@ fn change(
 /// One step that moves what the key tables are made from: a file at a
 /// lower path that claims another file's ID, a claimant removed, a
 /// project directory with and without a README and with and without a
-/// file that claims it, a README's heading, the
+/// file that claims it, a README's heading, a later claimant of an
+/// asset's ID with an alias of its own, the
 /// state of the fixture's run, its manifest gone and back, and another
 /// file that claims the run's ID from a lower path.
 pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
@@ -195,7 +196,7 @@ pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
             "{{\n  \"run_id\": \"run-20261101T090000Z-a1b2c3\",\n  \"task\": \"Batch ledger writes rollout\",\n  \"project\": \"harbor\",\n  \"mode\": \"authoring\",\n  \"created\": \"2026-11-01T09:00:00Z\",\n  \"state\": \"{state}\"\n}}\n"
         )
     };
-    Ok(match rng.below(13) {
+    Ok(match rng.below(15) {
         0 => {
             let id = rng.below(3);
             write(
@@ -272,9 +273,18 @@ pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
             write(kb, &format!("{project}/STATUS.md"), status)?;
             "a project claimed without a title"
         }
-        _ => match std::fs::remove_file(kb.join(format!("{project}/STATUS.md"))) {
+        12 => match std::fs::remove_file(kb.join(format!("{project}/STATUS.md"))) {
             Ok(()) => "a project's claim removed",
             Err(_) => "no project's claim to remove",
+        },
+        13 => {
+            let alias = ["dup-only", "ledger"][rng.below(2)];
+            write(kb, "inventory/assets/zz-second-1.json", &asset(1, alias))?;
+            "a later claimant with an alias of its own"
+        }
+        _ => match std::fs::remove_file(kb.join("inventory/assets/zz-second-1.json")) {
+            Ok(()) => "the later claimant removed",
+            Err(_) => "no later claimant to remove",
         },
     })
 }
