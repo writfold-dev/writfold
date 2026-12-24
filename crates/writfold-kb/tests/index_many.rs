@@ -147,3 +147,29 @@ fn a_hook_takes_the_index_it_observed_itself_before_such_a_change() -> TestResul
     assert_eq!(pin(&file)?, at);
     Ok(())
 }
+
+/// A file of more references than the bound that the index has as it
+/// is, among the paths a refresh reads because it is not committed: it
+/// is not derived, so it does not count, and the hook derives the small
+/// change beside it.
+#[test]
+fn a_file_the_index_has_as_it_is_does_not_count() -> TestResult {
+    let (w, _file, _place) = built()?;
+    std::fs::write(w.kb.join(FILE), text(BOUND + 1, 0)?)?;
+    let command = open(&w, false, &|_| {})?;
+    assert_eq!(command.state, IndexState::Refreshed(1));
+    drop(command);
+    std::fs::write(w.kb.join(OTHER), text(1, BOUND + 1)?)?;
+    let hook = Whole::begin(Some(LONG));
+    let opened = open(&w, true, &|_| {})?;
+    assert!(
+        matches!(opened.state, IndexState::Refreshed(_)),
+        "{:?}",
+        opened.state
+    );
+    drop(opened);
+    drop(hook);
+    let (text, exit) = verify(&w)?;
+    assert_eq!(exit, 0, "{text}");
+    Ok(())
+}
