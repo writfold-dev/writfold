@@ -22,6 +22,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
 
@@ -433,12 +434,7 @@ fn hold(file: &Path, wait: Duration) -> Result<Option<Connection>> {
     conn.busy_timeout(wait)?;
     match conn.execute_batch("BEGIN IMMEDIATE") {
         Ok(()) => Ok(Some(conn)),
-        Err(rusqlite::Error::SqliteFailure(e, _))
-            if matches!(
-                e.code,
-                rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
-            ) =>
-        {
+        Err(error) if busy::is_busy(&error) => {
             Err(KbError::Refused(
                 "another process is writing the index, so the rebuild was not put in its place; run the command again".into(),
             ))
