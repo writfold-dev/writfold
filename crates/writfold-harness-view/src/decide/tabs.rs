@@ -30,6 +30,7 @@ pub(super) fn kind(ask: &AskRow) -> &'static str {
     let rung = ask.detail.rung.as_str();
     [
         ("publish", "publish"),
+        ("a commit", "commit"),
         ("no sandbox", "outside"),
         ("network", "network"),
         ("folders", "folders"),

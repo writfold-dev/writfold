@@ -76,7 +76,10 @@ pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Ve
 pub(super) fn asked_rows(ask: &AskRow, width: usize, measure: layout::Measure) -> Vec<CommandRow> {
     let mut out = command_lines(&ask.subject, width, measure);
     for change in &ask.detail.change {
-        let fill = if change.starts_with('-') {
+        // A commit's message is not a change to a file.
+        let fill = if ask.detail.commit.is_some() {
+            Fill::None
+        } else if change.starts_with('-') {
             Fill::Removed
         } else {
             Fill::Added

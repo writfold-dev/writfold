@@ -59,7 +59,7 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
-    let shell = ask.detail.change.is_empty();
+    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none();
     let shown = all.iter().enumerate().skip(draft.scroll).take(WINDOW);
     for (index, row) in shown {
         let (tone, lead) = match row {
@@ -166,13 +166,20 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     page.choice_text(1, on, &no, (says, "do not run it"));
     other(draft, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
-    if !wider(ask) && folders.is_empty() {
+    let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
+    if !wider(ask) && folders.is_empty() && branch.is_none() {
         return;
     }
     page.gap();
     heading(page);
     // Numbered on from No and Other, in the order of the rows.
     let mut at = 3;
+    if let Some(branch) = branch {
+        let covers = format!("commits on {}", text::escape(branch));
+        let on = focused == Some(Row::Wider);
+        checkbox((at, draft.ticked, on), ("This branch  ", &covers), page);
+        at = at.saturating_add(1);
+    }
     if wider(ask) {
         // Beside folders, the words cover only the rest of what is asked.
         let reach = if folders.is_empty() && ask.detail.shown.is_empty() {

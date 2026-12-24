@@ -50,7 +50,6 @@ fn judged_at(engine: &mut Engine, command: &str) -> Vec<Site> {
 fn a_commit_or_push_typed_into_run_is_judged_at_publish_and_asks_the_operator() {
     for command in [
         "git push origin main",
-        "git commit -m done",
         "cd sub && git -C x push",
         "git $sub origin",
     ] {
@@ -101,6 +100,7 @@ fn the_box_for_an_mcp_publish_names_the_server_and_says_it_runs_outside() {
     let call = |route: &str| crate::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: MAIN,
         tool: "publish".into(),

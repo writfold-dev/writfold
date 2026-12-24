@@ -99,6 +99,7 @@ fn a_resumed_session_is_the_engine_that_was_and_decides_alike() {
                 Wanted {
                     net: true,
                     shows: Vec::new(),
+                    commit: None,
                     ..want("kb", Kind::Kb, &format!("gate run fetch{n}"))
                 },
             ],

@@ -53,6 +53,7 @@ fn call(url: &str) -> Call {
     Call {
         net: true,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: AgentId(0),
         tool: "web".into(),

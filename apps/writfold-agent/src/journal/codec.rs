@@ -10,7 +10,7 @@ use writfold_harness::{
     tool::{Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 12] = [
+const KINDS: [(Kind, &str); 13] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
@@ -21,6 +21,7 @@ const KINDS: [(Kind, &str); 12] = [
     (Kind::Mail, "mail"),
     (Kind::Deliver, "deliver"),
     (Kind::Publish, "publish"),
+    (Kind::Commit, "commit"),
     (Kind::Ask, "ask"),
     (Kind::Web, "web"),
 ];
@@ -50,6 +51,7 @@ fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
                 map.insert("net".into(), Value::Bool(true));
             }
             super::shows::encode(&want.shows, &mut one);
+            super::planned::encode(want.commit.as_deref(), &mut one);
             one
         })
         .collect()

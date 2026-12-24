@@ -171,34 +171,42 @@ o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 3%
 t idle · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## commitbox | Permission: a commit | planned | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
-The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.
-w ● Commit(fix/timeout-default)
-b ╭ main asks · 1 of 1
-b │ commit: make one local commit on fix/timeout-default?
-b │ Restore the 5 ms default
-b │ · The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.
-b │ files       src/config.rs +1 −1 · tests/slow.rs +2 −1
-b │ parent      4f2a91c
-b │ adds        one commit on this branch, made by the harness as you; nothing leaves this machine
-b │ hooks       not run: pre-commit
-b │ without it  the changes stay in the work tree, uncommitted
-b │   1. Yes, this commit
-b │   2. Yes, and commits on fix/timeout-default for this session
-b │ ❯ 3. No
-b │   4. No, and say what to do instead
-b ╰
+## commitbox | Permission: a commit | built | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
+The message whole, the files, the parent and the hooks that will not run. It starts on No. The session answer holds commits on this branch only.
+w ● Commit(Restore the 5 ms default)
+b ╭─   ! main · commit                                                                 1 request
+b │
+b │  main wants to make one local commit on fix/timeout-default
+b │
+b │    Restore the 5 ms default
+b │
+b │    The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.
+b │
+b │  reaches  one commit on this branch, made by the harness as you; nothing leaves this machine
+b │  files    src/config.rs +1 -1 · tests/slow.rs +2 -1
+b │  parent   4f2a91c
+b │  hooks    not run: pre-commit
+b │  without  the changes stay in the work tree, uncommitted
+b │
+b │    1  Yes     run this call, once
+b │  ❯ 2  No      do not run it
+b │    3  Other   do not run it, and say what to do instead
+b │
+b │  Wider than this call · until the session ends · sent only with Yes
+b │    4  [ ] This branch  commits on fix/timeout-default
+b ╰─ ↑↓ move · enter confirm · y yes · n no · o other · esc no
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
-t Commit(fix/timeout-default) · ↑↓ move · enter confirm · y yes · n no · esc no
+t Commit(Restore the 5 ms default) · waiting for you
 
-## commit | A commit | planned | The result of the commit tool: #853.
-One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the paths the box showed.
-c ● Commit(fix/timeout-default)
+## commit | A commit | built | The result of the commit tool: #853.
+One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the files the box showed.
+c ● Commit(Restore the 5 ms default)
 d   ⎿ 77b2e10 Restore the 5 ms default
-d   ⎿ 2 files · +3 −2 · src/config.rs, tests/slow.rs
+d   ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
 d   ⎿ hooks not run: pre-commit
-g   ⎿ complete · commit:77b2e10 · parent 4f2a91c · approved once by you (#31) · #32
+d   ⎿ on fix/timeout-default · parent 4f2a91c
+g   ⎿ complete · commit:77b2e10 · #32
 p ● Committed on fix/timeout-default. Pushing is yours, or ask me to.
 =
 p ❯ █

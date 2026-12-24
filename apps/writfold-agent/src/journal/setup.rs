@@ -16,7 +16,8 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
     json!({
         "change": standing_word(s.change), "network": standing_word(s.network),
         "folders": standing_word(s.folders), "deliver": standing_word(s.deliver),
-        "publish": standing_word(s.publish), "outside": standing_word(s.outside),
+        "publish": standing_word(s.publish), "commit": standing_word(s.commit),
+        "outside": standing_word(s.outside),
         "web": standing_word(s.web), "report": standing_word(s.report),
         "web_operator": s.web_operator,
         "web_project": s.web_project,
@@ -78,6 +79,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             folders: standing_of(v, "folders")?,
             deliver: standing_of(v, "deliver")?,
             publish: standing_of(v, "publish")?,
+            commit: standing_of(v, "commit")?,
             outside: standing_of(v, "outside")?,
             web: standing_of(v, "web")?,
             report: standing_of(v, "report")?,

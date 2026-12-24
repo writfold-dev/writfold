@@ -17,6 +17,7 @@ fn run(subject: &str, args: &str) -> Wanted {
     Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: "run".into(),
         kind: Kind::Shell,
         subject: subject.into(),

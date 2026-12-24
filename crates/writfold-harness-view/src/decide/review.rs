@@ -37,7 +37,14 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
         return vec![(Tone::Dim, answered(ask, choice))];
     }
     let mut wider = Vec::new();
-    if reply.answer == Answer::Session {
+    let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
+    if reply.answer == Answer::Session
+        && let Some(branch) = branch
+    {
+        wider.push(format!(
+            "and wider: commits on {branch} until the session ends"
+        ));
+    } else if reply.answer == Answer::Session {
         wider.push(format!(
             "and wider: commands that start with `{}` until the session ends",
             draft.prefix(ask)
