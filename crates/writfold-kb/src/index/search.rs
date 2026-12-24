@@ -14,6 +14,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction};
 use std::collections::BTreeSet;
 
 mod substring;
+#[cfg(test)]
+use substring::holds;
 pub use substring::substring;
 
 /// One full-text hit: the indexed ID (a record ID or `doc:<path>`), its
