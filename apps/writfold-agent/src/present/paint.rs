@@ -13,7 +13,6 @@ impl Present {
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
-        doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
@@ -74,7 +73,7 @@ impl Present {
         };
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
-        let bar = self.status(scene, doing, roster.len(), room);
+        let bar = self.status(scene, None, roster.len(), room);
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;

@@ -162,7 +162,8 @@ def sent(what):
     before = len(REQUESTS)
     tmux('send-keys', 'Enter')
     wait(what, lambda rows: len(REQUESTS) > before)
-    wait('the turn ended', shows('» done'))
+    time.sleep(1)
+    wait('the turn ended', lambda rows: own_home.idle('\n'.join(rows)))
     time.sleep(0.5)
     return REQUESTS[-1][1]
 
@@ -176,7 +177,7 @@ def start(*how, env=''):
          f'{env} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
          f'"{AGENT}" --kb "{KB}" --run {RUN} {" ".join(how)} --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait('the session is up', lambda rows: any('· esc esc rewind' in r or '- esc esc rewind' in r or '» idle' in r or '> idle' in r for r in rows))
+    wait('the session is up', lambda rows: any('esc esc rewind' in r for r in rows))
 
 
 def told(body):
@@ -318,7 +319,8 @@ wait('it waits', shows('then @src/net/retry.rs'))
 put(f'{KB}/src/net/retry.rs', 'pub const RETRY_LATER: u8 = 4;\n')
 before = len(REQUESTS)
 wait('the queued message goes', lambda rows: len(REQUESTS) > before)
-wait('the turn ended', shows('» done'))
+time.sleep(1)
+wait('the turn ended', lambda rows: own_home.idle('\n'.join(rows)))
 time.sleep(0.5)
 if 'RETRY_LATER' not in REQUESTS[-1][1]:
     fail('the file was not read at release')
@@ -350,7 +352,8 @@ def foot():
     """The prompt and what stands under it, down to the status box."""
     rows = screen()
     prompt = max(i for i, row in enumerate(rows) if row.startswith('❯') and i and rows[i - 1].startswith('─'))
-    box = next(i for i in range(prompt, len(rows)) if rows[i].startswith('╭'))
+    # The status line: two rows over the one that starts with esc.
+    box = own_home.keys_row(rows) - 2
     return [row.rstrip() for row in rows[prompt:box]]
 
 
@@ -372,10 +375,9 @@ for width in (80, 60):
     wait('the pick stands', shows('why @src/net/retry.rs'))
     time.sleep(0.5)
     frame(width, 'picked', ['❯ why @src/net/retry.rs'])
-    status = [row for row in screen() if row.startswith('╰─')][-1]
+    status = own_home.status_line('\n'.join(screen()))
     print(status)
-    if not status.startswith('╰─ » done · 1 path goes with it · alt+enter a new line') \
-            and not status.startswith('╰─ » idle · 1 path goes with it · alt+enter a new line'):
+    if '1 path goes with it' not in status or 'alt+enter a new line' not in status:
         fail(f'the status box at {width} does not count the path')
     if toned('@src/net/retry.rs')[-1:] != [True]:
         fail('the picked path is not in the host tone')
@@ -431,9 +433,9 @@ for env, dots in (('', '…'), ('WRITFOLD_ASCII=1', '...')):
         fail('the long path is not cut at a slash')
     tmux('send-keys', 'Enter')
     wait('the count is in the status box', shows('1 path goes with it'))
-    status = [row for row in screen() if '1 path goes with it' in row][-1]
+    status = own_home.status_line('\n'.join(screen()))
     print(status)
-    if env and not (status.startswith('+- > ') and ' - 1 path goes with it - ' in status and status.isascii()):
+    if env and not ('1 path goes with it' in status and status.isascii()):
         fail('the ASCII status box does not count the path')
     subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
     time.sleep(0.5)

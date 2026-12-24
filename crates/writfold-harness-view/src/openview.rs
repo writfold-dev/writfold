@@ -62,21 +62,10 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     line
 }
 
-/// The second status line's words while an agent is open:
-/// `tester · rows 1–10 of 10, following`.
-pub fn doing(name: &str, (from, end, following): (usize, usize, bool), total: usize) -> String {
-    let follow = if following { ", following" } else { "" };
-    format!("{name} · rows {from}–{end} of {total}{follow}")
-}
-
-/// What the second status line says while a stop waits for its answer:
-/// `stop tester? Run(cargo test) is running`, the agent fixed by identity
-/// at `x`. Nothing when the agent is gone.
+/// The question of a stop that waits for its answer, the agent fixed by
+/// identity at `x`. It names the agent only: its row is in focus under the
+/// line and says what runs. Nothing when the agent is gone.
 pub fn asked(scene: &Scene, agent: AgentId) -> Option<String> {
     let row = scene.agents.iter().find(|row| row.agent == agent)?;
-    Some(if row.active && row.status.contains('(') {
-        format!("stop {}? {} is running", row.name, row.status)
-    } else {
-        format!("stop {}?", row.name)
-    })
+    Some(format!("Stop {}?", row.name))
 }

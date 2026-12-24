@@ -332,10 +332,15 @@ pub enum Mood {
     Out,
 }
 
-/// The status line's field (#1115).
+/// The status line's share of a limit (#1115), its parts apart so that the
+/// line can place them.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standing {
-    pub text: String,
+    pub label: String,
+    pub left: u8,
+    /// Where nothing is left: when it starts again, `Sat 14:00`, or the day
+    /// alone a week or more away.
+    pub reset: Option<String>,
     pub mood: Mood,
 }
 
@@ -364,17 +369,18 @@ pub fn standing(windows: &[Window], at: u64, now: u64, zone: i64) -> Option<Stan
         left if left <= LOW => Mood::Low,
         _ => Mood::Fine,
     };
-    let mut text = format!("{} {left}% left", label(window));
-    if mood == Mood::Out
-        && let Some(end) = ends(window, at)
-    {
+    let reset = (ends(window, at).filter(|_| mood == Mood::Out)).map(|end| {
         let (day, time) = local(end, zone);
         // A weekday names one day only within a week.
-        let day = match day.saturating_sub(local(now, zone).0) {
-            ..7 => weekday(day).to_owned(),
+        match day.saturating_sub(local(now, zone).0) {
+            ..7 => format!("{} {time}", weekday(day)),
             _ => date::short(day),
-        };
-        text.push_str(&format!(", resets {day} {time}"));
-    }
-    Some(Standing { text, mood })
+        }
+    });
+    Some(Standing {
+        label: label(window),
+        left: u8::try_from(left).unwrap_or(100),
+        reset,
+        mood,
+    })
 }

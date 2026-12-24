@@ -1,32 +1,120 @@
-######## 100
+######## 200
 == status (3 rows)
- |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
- :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
- |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
+ |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                                                                                                           Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd                                                                                                           dddddddddddddddddd
+######## 160
+== status (3 rows)
+ |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
+ |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                                                                   Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd                                                                   dddddddddddddddddd
+######## 119
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                          Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd                          dddddddddddddddddd
+######## 117
+== status (3 rows)
+ |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                        Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd                        dddddddddddddddddd
+######## 116
+== status (3 rows)
+ |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
+ :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                                   Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd                                   dddddddddddddddddd
+######## 96
+== status (3 rows)
+ |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents               Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd               dddddddddddddddddd
+######## 95
+== status (3 rows)
+ |  ~/src/harbor                                    auto                    weekly     38% left
+ :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
+ |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   ctrl+o output   ↓ agents              Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd    ddddddd              dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
- :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
- |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddd
+ |  ~/src/harbor                     auto                    weekly     38% left
+ :  ddddddSSSSSS                     gggg                    dddddd        ddddd
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   ↓ agents               Using ChatGPT plan
+ :     dddddddddd             ddddd    ddddddd               dddddddddddddddddd
+######## 79
+== status (3 rows)
+ |  ~/src/harbor  fix/timeout-default  2 changed            weekly     38% left
+ :  ddddddSSSSSS                       ddddddddd            dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   ↓ agents              Using ChatGPT plan
+ :     dddddddddd             ddddd    ddddddd              dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
- :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
- |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddd
-######## ascii
+ |  harbor  fix/timeout-…  2 changed     weekly     38% left
+ :  SSSSSS                 ddddddddd     dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc interrupt    shift+tab mode      Using ChatGPT plan
+ :     dddddddddd             ddddd      dddddddddddddddddd
+######## 59
 == status (3 rows)
- |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
- :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##...... - 3 agents
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
- |+- > waiting on 2 spawns - 19.4k tokens - down agents - ctrl+t child - esc interrupt - ctrl+o output
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~/src/harbor  fix/timeout-default  2 changed
+ :  ddddddSSSSSS                       ddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc interrupt    shift+tab mode     Using ChatGPT plan
+ :     dddddddddd             ddddd     dddddddddddddddddd
+######## 40
+== status (3 rows)
+ |  harbor  fix/timeout-def…  2 changed
+ :  SSSSSS                    ddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc interrupt    Using ChatGPT plan
+ :     dddddddddd    dddddddddddddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
+ :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc interrupt    shift+tab mode   ctrl+o output   down agents                       Using ChatGPT plan
+ :     dddddddddd             ddddd         ddddddd       ddddddd                       dddddddddddddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~/src/harbor                     auto                    weekly     38% left
+ :  ddddddSSSSSS                     gggg                    dddddd        ddddd
+ |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
+ :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc interrupt    shift+tab mode   down agents            Using ChatGPT plan
+ :     dddddddddd             ddddd       ddddddd            dddddddddddddddddd
+######## 60 ascii
+== status (3 rows)
+ |  harbor  fix/timeout-~  2 changed     weekly     38% left
+ :  SSSSSS                 ddddddddd     dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc interrupt    shift+tab mode      Using ChatGPT plan
+ :     dddddddddd             ddddd      dddddddddddddddddd
