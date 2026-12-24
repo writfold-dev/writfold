@@ -7,7 +7,9 @@ use crate::{
     working::lasted,
 };
 
+pub(crate) mod fold;
 pub mod places;
+pub(crate) use head::head;
 
 /// The display width of one character, supplied by the edge (the terminal
 /// decides it, not this crate).
@@ -230,44 +232,6 @@ pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) 
     }
 }
 
-/// A head row `● Tool(subject) rest`: the glyph in `glyph`, the tool's
-/// name bold, its subject plain, anything after it dim. A head that is
-/// not of that shape is plain after its glyph.
-pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
-    let start = out.len();
-    rows(
-        out,
-        Look::new(glyph.0, "  ", glyph.1, Tone::Plain),
-        text,
-        room,
-    );
-    let Some(first) = out.get_mut(start) else {
-        return;
-    };
-    let body = first
-        .text
-        .get(glyph.0.len()..)
-        .unwrap_or_default()
-        .to_owned();
-    let name = body
-        .find('(')
-        .filter(|at| *at > 0 && body.is_char_boundary(*at));
-    if let Some(open) = name {
-        let close = body
-            .rfind(')')
-            .map_or(body.len(), |at| at.saturating_add(1));
-        let (tool, rest) = body.split_at(open);
-        let (subject, after) = rest.split_at(close.saturating_sub(open).min(rest.len()));
-        *first = Line::parts(&[
-            (glyph.1, glyph.0),
-            (Tone::Strong, tool),
-            (Tone::Plain, subject),
-            (Tone::Dim, after),
-        ])
-        .laid(first.chrome, first.joins);
-    }
-}
-
 /// The width to lay out for and how to measure it.
 #[derive(Clone, Copy, Debug)]
 pub struct Room {
@@ -285,7 +249,8 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     } else {
         Tone::Good
     };
-    head(out, ("● ", glyph), &block.head, room);
+    let form = form((shown_rows, trailer));
+    fold::call_head(out, ("● ", glyph), &block.head, room, form);
     let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
@@ -334,6 +299,15 @@ fn last_lines(body: &str, count: usize) -> Vec<&str> {
     let mut shown: Vec<&str> = body.rsplit('\n').take(count).collect();
     shown.reverse();
     shown
+}
+
+/// How a call's head is drawn where `shown` rows of its output are.
+fn form((shown_rows, trailer): (usize, bool)) -> fold::Form {
+    match () {
+        () if trailer => fold::Form::Whole,
+        () if shown_rows == usize::MAX => fold::Form::Opened,
+        () => fold::Form::Folded,
+    }
 }
 
 /// Lay one block out. The result depends only on the block and the room,
@@ -396,7 +370,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             }
             crate::scene::start::closing(block, room, trailer, &mut out);
         }
-        BlockKind::Refusal => out.extend(crate::refusal::lines(block, room)),
+        BlockKind::Refusal => out.extend(crate::refusal::lines(block, room, form(shown))),
         BlockKind::Notice => {
             rows(
                 &mut out,
@@ -412,6 +386,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
 
 #[cfg(any(test, kani))]
 mod bounded;
+mod head;
 
 #[cfg(test)]
 mod tests {

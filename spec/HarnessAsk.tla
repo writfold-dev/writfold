@@ -16,7 +16,9 @@
 (* dispatch. An agent may be stopped while its request waits: its requests *)
 (* are withdrawn. The session may crash and resume: what was open or queued *)
 (* is closed, never shown again, and no session approval by a command's    *)
-(* words is in force after resume.                                         *)
+(* words is in force after resume. The operator may switch the mode at any  *)
+(* time (#1296); a switch answers no waiting request, spends no approval   *)
+(* and stops no call.                                                      *)
 (*                                                                         *)
 (* "Session approval" here is the one by words (`session`). An approval of  *)
 (* read-only folders (#981, the approvals-by-reach RFC) is kept over a     *)
@@ -30,15 +32,17 @@
 (* ReuseApproval (an approval is not spent), AskOnDeny (a denied call asks *)
 (* the operator and an approval dispatches it), KeepOnStop (a stopped      *)
 (* agent's requests stay), ReopenOnResume (resume shows the queue again),  *)
-(* KeepOnResume (resume keeps the session approval).                       *)
+(* KeepOnResume (resume keeps the session approval), SwitchAnswers (a      *)
+(* switch to a looser mode approves what waits).                           *)
 (* Probes (each must report a violation: the state is reachable):          *)
-(* LateAnswer, OutOfOrder, StopWhileOpen, SessionApproved, ClosedByResume. *)
+(* LateAnswer, OutOfOrder, StopWhileOpen, SessionApproved, ClosedByResume, *)
+(* SwitchWhileOpen.                                                        *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS MaxCrashes, MaxDispatch, MaxReplays, MaxNet,
           AnswerByPlace, TakeAhead, Preempt, ReuseApproval, AskOnDeny, KeepOnStop,
-          ReopenOnResume, KeepOnResume
+          ReopenOnResume, KeepOnResume, SwitchAnswers, MaxSwitches
 
 Reqs == 1..4
 Agents == {1, 2}
@@ -47,6 +51,9 @@ IsPerm(r) == r % 2 = 0
 Verdicts == {"once", "session", "refuse"}
 Approves(v) == v \in {"once", "session"}
 Final == {"answered", "refused", "withdrawn", "closed"}
+\* Which modes they are is Core's (#1296); here only that a looser one
+\* answers nothing, and that a resume is never open.
+Modes == {"auto", "open"}
 
 VARIABLES
   up,         \* the session is running (FALSE between a crash and its resume)
@@ -63,11 +70,14 @@ VARIABLES
   closedSet,  \* ghost: requests open, queued or answered at some crash
   misapplied, \* ghost: an answer was applied to a request it did not name
   staleDropped, outOfOrder, withdrewOpen, closedByResume, \* ghost, for the probes
-  crashes, replays
+  crashes, replays,
+  mode,       \* the mode in force
+  switches,   \* how often it was switched
+  switchedOpen \* ghost: a switch happened while a request waited
 
 vars == <<up, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
           closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
-          crashes, replays, outOfOrder>>
+          crashes, replays, outOfOrder, mode, switches, switchedOpen>>
 
 NoAnswer == [id |-> 0, v |-> "none"]
 Range(s) == {s[i] : i \in DOMAIN s}
@@ -99,6 +109,7 @@ Init ==
   /\ outOfOrder = FALSE
   /\ closedByResume = FALSE
   /\ crashes = 0 /\ replays = 0
+  /\ mode = "auto" /\ switches = 0 /\ switchedOpen = FALSE
 
 Enqueue(r) == IF Preempt THEN <<r>> \o queue ELSE Append(queue, r)
 
@@ -108,7 +119,7 @@ RaiseQuestion(r) ==
   /\ rstate' = [rstate EXCEPT ![r] = "queued"]
   /\ queue' = Enqueue(r)
   /\ UNCHANGED <<outOfOrder, up, net, last, ended, cstate, denied, approval, disp, session, closedSet,
-                 misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+                 misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
 
 (* An agent's call reaches the pre-tool site: it asks (a permission        *)
 (* request is raised) or a rule denies it (no box).                        *)
@@ -124,7 +135,7 @@ RaisePermission(r, verdict) ==
             /\ queue' = queue
             /\ cstate' = [cstate EXCEPT ![a] = "refused"]
   /\ UNCHANGED <<outOfOrder, up, net, last, ended, approval, disp, session, closedSet, misapplied,
-                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
 
 (* The operator answers any request with a tab. *)
 Answer(r, v) ==
@@ -132,7 +143,7 @@ Answer(r, v) ==
   /\ net' = net \cup {[id |-> r, v |-> v]}
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
                  closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
-                 crashes, replays>>
+                 crashes, replays, mode, switches, switchedOpen>>
 
 (* A late duplicate of an answer that was already delivered. *)
 Replay ==
@@ -140,7 +151,7 @@ Replay ==
   /\ net' = net \cup {last}
   /\ replays' = replays + 1
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
-                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes>>
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, mode, switches, switchedOpen>>
 
 (* An answer arrives. It is applied only to the open request it names.     *)
 Named(m) == IF AnswerByPlace THEN Head(queue) ELSE m.id
@@ -173,7 +184,7 @@ Deliver(m) ==
        ELSE /\ staleDropped' = TRUE
             /\ UNCHANGED <<queue, rstate, cstate, approval, session, misapplied, outOfOrder>>
   /\ UNCHANGED <<up, ended, denied, disp, closedSet, withdrewOpen, closedByResume,
-                 crashes, replays>>
+                 crashes, replays, mode, switches, switchedOpen>>
 
 (* An approved call is dispatched; the approval is spent. *)
 Dispatch(a) ==
@@ -182,7 +193,7 @@ Dispatch(a) ==
   /\ approval' = [approval EXCEPT ![a] = IF ReuseApproval THEN TRUE ELSE FALSE]
   /\ cstate' = [cstate EXCEPT ![a] = "dispatched"]
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, net, last, ended, denied, session, closedSet, misapplied,
-                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
 
 (* An agent's turn ends (the operator stops it, or it finishes). *)
 Stop(a) ==
@@ -199,7 +210,7 @@ Stop(a) ==
   /\ approval' = [approval EXCEPT ![a] = FALSE]
   /\ cstate' = [cstate EXCEPT ![a] = IF @ \in {"waiting", "approved"} THEN "refused" ELSE @]
   /\ UNCHANGED <<outOfOrder, up, net, last, denied, disp, session, closedSet, misapplied, staleDropped,
-                 closedByResume, crashes, replays>>
+                 closedByResume, crashes, replays, mode, switches, switchedOpen>>
 
 (* The session crashes: everything it held in memory is gone. Answers in   *)
 (* flight may still arrive after the resume.                               *)
@@ -209,7 +220,7 @@ Crash ==
   /\ crashes' = crashes + 1
   /\ closedSet' = closedSet \cup {r \in Reqs : rstate[r] \in {"queued", "answered", "refused"}}
   /\ UNCHANGED <<outOfOrder, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
-                 misapplied, staleDropped, withdrewOpen, closedByResume, replays>>
+                 misapplied, staleDropped, withdrewOpen, closedByResume, replays, mode, switches, switchedOpen>>
 
 (* The session resumes from its journal: a request that was open or        *)
 (* queued is closed and never shown again; no approval is in force.        *)
@@ -224,11 +235,27 @@ Resume ==
             /\ rstate' = [r \in Reqs |-> IF rstate[r] = "queued" THEN "closed" ELSE rstate[r]]
             /\ closedByResume' = (closedByResume \/ queue # <<>>)
   /\ session' = IF KeepOnResume THEN session ELSE FALSE
+  /\ mode' = IF mode = "open" THEN "auto" ELSE mode
   /\ approval' = [a \in Agents |-> FALSE]
   /\ cstate' = [a \in Agents |-> IF cstate[a] \in {"waiting", "approved"}
                                    /\ ~ReopenOnResume THEN "refused" ELSE cstate[a]]
   /\ UNCHANGED <<outOfOrder, net, last, ended, denied, disp, closedSet, misapplied, staleDropped,
-                 withdrewOpen, crashes, replays>>
+                 withdrewOpen, crashes, replays, switches, switchedOpen>>
+
+(* The operator switches the mode (Shift+Tab or /mode). Nothing else of    *)
+(* the session moves; the mutant lets a looser mode answer what waits.     *)
+Switch(m) ==
+  /\ up /\ m # mode /\ switches < MaxSwitches
+  /\ mode' = m /\ switches' = switches + 1
+  /\ switchedOpen' = (switchedOpen \/ queue # <<>>)
+  /\ IF SwitchAnswers /\ m = "open"
+       THEN /\ queue' = <<>>
+            /\ rstate' = [r \in Reqs |-> IF rstate[r] = "queued" THEN "answered" ELSE rstate[r]]
+            /\ approval' = [a \in Agents |-> approval[a] \/ cstate[a] = "waiting"]
+            /\ cstate' = [a \in Agents |-> IF cstate[a] = "waiting" THEN "approved" ELSE cstate[a]]
+       ELSE UNCHANGED <<queue, rstate, approval, cstate>>
+  /\ UNCHANGED <<outOfOrder, up, net, last, ended, denied, disp, session, closedSet, misapplied,
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
 
 Next ==
   \/ \E r \in Reqs : RaiseQuestion(r)
@@ -240,6 +267,7 @@ Next ==
   \/ \E a \in Agents : Stop(a)
   \/ Crash
   \/ Resume
+  \/ \E m \in Modes : Switch(m)
 
 Spec == Init /\ [][Next]_vars
 
@@ -277,6 +305,13 @@ NeverReasked == up => (Range(queue) \cap closedSet = {})
 
 ResumeHoldsNothing == [][ (~up /\ up') => ~session' ]_vars
 
+\* A switch of mode answers no waiting request and spends no approval.
+SwitchAnswersNothing ==
+  [][ (up /\ mode' # mode) => UNCHANGED <<queue, rstate, net, cstate, approval, disp, session>> ]_vars
+
+\* A resume is never open.
+ResumeNeverOpen == [][ (~up /\ up') => mode' # "open" ]_vars
+
 \* If the operator keeps answering, every request is answered or withdrawn.
 AllSettled == \A r \in Reqs : (rstate[r] = "queued") ~> (rstate[r] \in Final)
 
@@ -286,4 +321,5 @@ NoOutOfOrder == ~outOfOrder
 NoStopWhileOpen == ~withdrewOpen
 NoSessionApproval == ~session
 NoClosedByResume == ~closedByResume
+NoSwitchWhileOpen == ~switchedOpen
 ================================================================================

@@ -1,4 +1,8 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
+use crate::{
+    decide::escape,
+    drawn::{command, drawn, drawn_parts, reply},
+};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
@@ -11,8 +15,10 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
+use heads::{called, host_head};
 mod mail;
 pub(crate) mod models;
 mod opening;
@@ -195,37 +201,6 @@ pub struct Scene {
     pub(crate) held: crate::rows::Painted,
 }
 
-fn title(tool: &str) -> String {
-    let mut letters = tool.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
-}
-
-/// A call's head: `Run(ls)`. A listing's subject is the engine's own form;
-/// it is shown as the model gave it, `Search(paths: *)`.
-fn called(tool: &str, subject: &str) -> String {
-    match subject
-        .strip_prefix("--paths ")
-        .filter(|_| tool == "search")
-    {
-        Some(paths) => format!("{}(paths: {paths})", title(tool)),
-        None => format!("{}({subject})", title(tool)),
-    }
-}
-
-/// A host block's head from an injection's source: `skill:rust` reads
-/// `Skill(rust)`, `session-start` reads `Session(start)`.
-fn host_head(source: &str) -> String {
-    let split = source.split_once(':').or_else(|| source.split_once('-'));
-    match split {
-        Some((kind, rest)) if !kind.is_empty() && !rest.is_empty() => {
-            format!("{}({rest})", title(kind))
-        }
-        _ => title(source),
-    }
-}
-
 fn ended(how: Ended) -> &'static str {
     match how {
         Ended::Settled => "done",
@@ -290,6 +265,7 @@ impl Scene {
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
         let told = (start::instructions(text))
@@ -433,10 +409,10 @@ impl Scene {
         };
         let shown = Refusal {
             site: site.name().to_owned(),
-            reason: reason.clone(),
-            fix: fix.clone(),
-            head: (head.as_ref()).map(|(tool, subject)| called(tool, subject)),
-            parts: parts.clone(),
+            reason: drawn(reason),
+            fix: fix.as_deref().map(drawn),
+            head: (head.as_ref()).map(|(tool, subject)| called(&escape(tool), &command(subject))),
+            parts: parts.clone().map(drawn_parts),
         };
         self.refused(*agent, *site, shown);
     }
@@ -461,8 +437,10 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => self.added(*agent, *parent, name),
-            View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
+            } => self.added(*agent, *parent, &escape(name)),
+            View::Owes { agent, what } => {
+                self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
+            }
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
@@ -475,27 +453,27 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
-            View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
+            View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }
             | View::MailRefused { .. } => self.mail(view),
-            View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
+            View::AgentStatus { agent, status } => self.status(*agent, escape(status), true),
             View::Prompt {
                 agent,
                 text,
                 places,
             } => self.prompted(*agent, text, places),
-            View::Text { agent, text } => self.text(*agent, text),
-            View::Waiting { texts } => self.waiting.clone_from(texts),
+            View::Text { agent, text } => self.text(*agent, &reply(text)),
+            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
             View::GivenBack { text } => self.gave_back(text),
-            View::Delta { agent, text } => self.delta(*agent, text),
+            View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {
                 agent,
                 call,
                 tool,
                 subject,
-            } => self.started(*agent, *call, tool, &crate::decide::escape(subject)),
+            } => self.started(*agent, *call, &escape(tool), &command(subject)),
             View::CallOutput { call, chunk } => self.output(*call, chunk),
             View::CallFinished {
                 call,
@@ -505,7 +483,7 @@ impl Scene {
             } => self.finished(*call, *status, trailer, did),
             View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
-                self.push(block(*agent, BlockKind::Notice, text.clone(), false));
+                self.push(block(*agent, BlockKind::Notice, drawn(text), false));
             }
             View::Injected {
                 agent,

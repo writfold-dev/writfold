@@ -364,7 +364,8 @@ impl Engine {
     /// verdict: held only when each is.
     fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
         let standing = |reach: &Reach| {
-            approval::standing(self.mode(), reach.class(), self.standings.declared(*reach))
+            let declared = Some(self.standings.declared(*reach));
+            approval::standing(self.mode(), reach.class(), declared)
         };
         let stands: Vec<Standing> = reaches.iter().map(standing).collect();
         let decision = approval::need(verdict.decision, &stands, !self.no_operator);
