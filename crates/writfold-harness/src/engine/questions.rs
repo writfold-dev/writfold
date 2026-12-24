@@ -115,6 +115,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: None,
         }));
         let Some(question) = open.question else {
             return;
@@ -320,7 +321,9 @@ impl Engine {
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
             return Some(Verdict::deny(
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
-                "run it contained, or do without it",
+                crate::rung::next(&call.args)
+                    .as_deref()
+                    .unwrap_or("run it contained, or do without it"),
             ));
         }
         if reaches.contains(&Reach::Web) {

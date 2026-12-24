@@ -102,10 +102,12 @@ expect(answers() == [] and focused('4  [ ] This command'), 'Down reaches the wid
 keys('Escape')
 expect(answers() == [] and shown('1 of 4 answered'), 'Esc keeps No; nothing is sent')
 expect(shown('--features some-long-feature'), 'the next tab is the long command')
+expect(shown('asked each time, unless you answer for this command'), 'and how often it asks')
 expect(not shown('after the last row'), 'on 40 rows of screen the whole of it is shown')
 keys('y', 'Enter')
 expect(shown('2 of 4 answered') and answers() == [], 'after reading it, Yes is kept')
 expect(shown('\\x1b[2J') and shown('\\u{202e}'), 'a command is shown with its control characters escaped')
+expect(shown('instead  make ~/src/harbor-sdk a work folder'), 'an outside box says what would do instead')
 keys('o')
 text('use git stash')
 keys('Enter')
@@ -126,6 +128,15 @@ expect(got[3] == '4 chose Picks([2])', 'and the pick with the question')
 expect(not shown('Review'), 'no box is left')
 expect(any('❯ To' in l and ' y' in l for l in screen()), 'the draft typed before the box came back with the prompt')
 tmux('kill-server')
+# The same rows on a narrow terminal, where they wrap.
+os.remove(LOG)
+tmux('new-session', '-d', '-x', '60', '-y', '40', AGENT, '--load-live', '90', '--load-decide', LOG)
+wait_for('Review')
+time.sleep(1.2)
+expect(shown('asked each time, unless you answer for this') and shown('│           command'), 'at 60 columns the scope row wraps whole')
+keys('Right', 'Right')
+expect(shown('instead  make ~/src/harbor-sdk a work folder'), 'and the instead row is shown')
+tmux('kill-server')
 
 
 def a_script(width, height):
@@ -133,6 +144,7 @@ def a_script(width, height):
     os.environ['WRITFOLD_LOAD_SCRIPT'] = '40'
     if os.path.exists(LOG):
         os.remove(LOG)
+    time.sleep(0.5)  # the server killed before may still be leaving its socket
     tmux('new-session', '-d', '-x', width, '-y', height, AGENT, '--load-live', '90', '--load-decide', LOG)
     wait_for('Review')
     time.sleep(1.2)
