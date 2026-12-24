@@ -19,10 +19,15 @@ use writfold_runtime::testdir::Dir;
 pub(super) enum Then {
     Nothing,
     Run,
-    Gate { declared: bool, network: bool },
+    Gate {
+        declared: bool,
+        network: bool,
+    },
     Edit,
     Read,
     Search,
+    /// A read of a file in a work folder beyond the tree.
+    Shown,
 }
 
 fn off(effect: &str) -> String {
@@ -160,6 +165,19 @@ impl Place {
             Then::Read => {
                 let read = crate::tools::Read {
                     work: Default::default(),
+                    tree: self.tree.clone(),
+                    trees: Default::default(),
+                    seen: Seen::default(),
+                    retained: Default::default(),
+                    pins: Default::default(),
+                };
+                Ok(self.ran(&read, call))
+            }
+            Then::Shown => {
+                let work = crate::work::Folders::default();
+                work.set(&[self.beyond.display().to_string()]);
+                let read = crate::tools::Read {
+                    work,
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     seen: Seen::default(),

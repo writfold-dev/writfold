@@ -113,6 +113,8 @@ fn kb() -> Vec<Row> {
     vec![
         line("kb reading", "status"),
         line("kb plan", "plan show"),
+        line("kb stale", "stale"),
+        line("kb check", "check"),
         gate("kb gate run, outputs declared", true, false),
         gate("kb gate run, no outputs", false, false),
         gate("kb gate run, declares the network", true, true),
@@ -154,7 +156,22 @@ fn files(place: &Place) -> Vec<Row> {
         read("read beyond the tree", &beyond),
         read("read in a sign-in place", &sign_in),
         search,
+        work(place),
     ]
+}
+
+/// A read in a folder the session shows: a work folder beyond the tree.
+fn work(place: &Place) -> Row {
+    let file = place.beyond.join("there").display().to_string();
+    let mut shown = row(
+        "read in a work folder",
+        "read",
+        Kind::Read,
+        &file,
+        String::new(),
+    );
+    shown.then = Then::Shown;
+    shown
 }
 
 fn question() -> String {
@@ -199,6 +216,10 @@ fn others() -> Vec<Row> {
             r#"{"task":"look","model":"huge"}"#,
         ),
         spawn("spawn, no model named", r#"{"task":"look"}"#),
+        spawn(
+            "spawn, a model of another provider",
+            r#"{"task":"look","model":"two/far"}"#,
+        ),
         commit,
         one("deliver", "deliver", Kind::Deliver, "c1"),
         one("publish", "publish", Kind::Publish, "c1"),

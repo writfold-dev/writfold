@@ -75,8 +75,9 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
         text: "go".into(),
     });
     settle(&mut engine, prompt, &Verdict::pass());
-    let listed = Listed {
-        id: "small".into(),
+    // A model of the session's provider and one of another.
+    let listed = |id: &str| Listed {
+        id: id.into(),
         ..Listed::default()
     };
     engine.step(Event::Children(Box::new(Told {
@@ -84,7 +85,8 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
             id: "big".into(),
             effort: None,
         },
-        operator: vec![listed],
+        providers: vec!["one".into(), "two".into()],
+        operator: vec![listed("small"), listed("two/far")],
         ..Told::default()
     })));
     if mode == Mode::Open {
