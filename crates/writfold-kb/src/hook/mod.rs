@@ -108,6 +108,14 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
     run_with(event, input, env, Posture::Open)
 }
 
+/// Mark `ws` as asked by a hook, and begin the one wait for the index
+/// that a hook of the guard has ([`GUARDS`]); it ends when the value is
+/// dropped.
+fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
+    ws.hook = true;
+    crate::index::wait::Whole::begin(GUARDS.contains(&event))
+}
+
 /// Run one hook under the registration's posture (`--posture`, #184):
 /// under `ask` or `deny`, a pre-tool-use event that cannot be read or has
 /// no KB gets the posture's decision ([`site::undecided`]).
@@ -139,8 +147,7 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     };
     // A hook has seconds: it builds no index and waits briefly (#1226,
     // #1270). What a guard rule could not read takes the rule's action.
-    ws.hook = true;
-    let _whole = crate::index::wait::Whole::begin(GUARDS.contains(&event));
+    let _whole = hooked(&mut ws, event);
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
