@@ -37,6 +37,8 @@ pub enum BlockKind {
     Call,
     Refusal,
     Notice,
+    /// The operator chose a model or an effort.
+    Chosen,
     /// What the harness did itself: context a site injected (`◆`).
     Host,
     /// What the operator asked to be told: `/status`, `/usage`.
@@ -161,6 +163,8 @@ pub struct Scene {
     pub work: Vec<String>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
+    /// The model the session's first rows named; empty for a resumed one.
+    opened_with: String,
     /// The model each agent's requests name, and who named it (#976).
     models: BTreeMap<AgentId, (ModelChoice, writfold_harness::children::Source)>,
     /// The newest statement of limits, with the agent and its request's

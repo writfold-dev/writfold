@@ -266,8 +266,12 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
         removed: Vec::new(),
         header: "models · enter chooses · esc closes".into(),
         all: vec![
-            model("one", Some(1_050_000), &["low", "high"]),
-            model("two", None, &[]),
+            model(
+                "one",
+                Some(1_050_000),
+                models::Efforts::Takes(&["low", "high"]),
+            ),
+            model("two", None, models::Efforts::Unknown),
         ],
         used: writfold_harness::event::ModelChoice {
             id: "one".into(),
@@ -303,7 +307,6 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             ("commands", menu("/")),
             ("filtered", menu("/lo")),
             ("models", menu("/model ")),
-            ("efforts", menu("/model one ")),
             ("sessions", menu("/resume ")),
             ("reports", menu("/reports ")),
             ("skills", menu("/skills ")),

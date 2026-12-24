@@ -918,6 +918,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
+- `/effort` sets how hard the model in use thinks. It opens a slider under the
+  prompt; `/effort WORD` sets one without it. `/thinking` is read as `/effort`.
 - `/compact` cuts the context now, between turns, and `/compact WORDS` says what the summary should keep. A block shows what was dropped, kept and put back.
 - `/diff` shows the work tree against `HEAD` in the pager, untracked files included. No external diff, `textconv` or filter program of the repository is run, so a file under a filter (Git LFS, say) is compared as it is on disk.
 - `/kb VERB …` asks the KB, for example `/kb find timeout`, `/kb runs --open` or `/kb gate status`. Only verbs that read are run. `/kb` alone lists them. The answer is yours: neither command adds anything to the model's context or to the ledger, so `/kb find` does not satisfy a rule that wants the agent to search.
@@ -1092,6 +1094,10 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 ### The model
 
 `/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+
+`/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
+
+`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. Another model starts on `default`: a word is not carried from one model to another. `/model ID` for the model in use keeps its effort. The choice is the session's: `/new` and `/resume` keep it, and a new start does not remember it. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
 
 A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 

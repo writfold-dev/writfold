@@ -8,6 +8,17 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.2
+
+### New
+
+- **`/effort` sets how hard the model thinks.** It opens a slider for the model in use, and `/effort WORD` or `/thinking WORD` sets one at once. The second step of `/model` shows the same slider ([#1375](https://github.com/writfold-dev/writfold/issues/1375)).
+
+### Changes
+
+- **The row after a choice names what changed first and the effort always**, `default` too: `effort high · gpt-6.3-astra · from the next request`. A choice that changes nothing writes no row.
+- **fix: `/model ID` for the model in use keeps its effort.** It reset it to the default without a word, and so did Enter twice on the model in use.
+
 ## v0.6.0-dev.91.1
 
 Choose how much the harness asks. `Shift+Tab` switches the mode, and **open** runs everything without a question and without a sandbox, if you allow it. Long commands are easier to read and to answer, and an index fault is fixed.

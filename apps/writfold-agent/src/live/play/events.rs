@@ -47,6 +47,9 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Help
         | Command::Quit
         | Command::Models
+        // The presenter makes these a `Model` before they reach the loop.
+        | Command::Efforts
+        | Command::Effort { .. }
         | Command::Sessions
         | Command::Reports
         | Command::Report(_)

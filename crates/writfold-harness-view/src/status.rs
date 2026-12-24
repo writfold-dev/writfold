@@ -285,6 +285,8 @@ pub enum Pressed {
     Choose,
     /// A key of a list under the prompt.
     Menu(list::Key),
+    /// ← and → on the effort slider.
+    Slide,
     /// Tab in the command list.
     Complete,
     /// Esc, where it closes what is open.
@@ -339,6 +341,12 @@ pub enum Held {
     Decide(Deciding),
     /// The command list shows (#847).
     Menu,
+    /// The effort slider, or the sentence of a model without one (#1375):
+    /// `back` when it is `/model`'s second step.
+    Slider {
+        levels: bool,
+        back: bool,
+    },
     /// The rewind list shows.
     Rewind,
     /// The prompt names picked paths (#1050), and no list is open.
@@ -364,6 +372,7 @@ pub fn mode_of(held: Held) -> Mode {
         Held::Prompt { .. }
         | Held::Decide(_)
         | Held::Menu
+        | Held::Slider { .. }
         | Held::Rewind
         | Held::Files { .. }
         | Held::Paths { .. }

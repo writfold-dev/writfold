@@ -384,6 +384,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
                 room,
             );
         }
+        BlockKind::Chosen => head::chosen(&mut out, &block.head, room),
         BlockKind::Report => crate::report::lines(&mut out, block, room),
     }
     out
