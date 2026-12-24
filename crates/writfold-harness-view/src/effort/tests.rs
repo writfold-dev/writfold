@@ -18,9 +18,10 @@ fn mapped(letter: char) -> usize {
     glyph::mapped_cells(letter).unwrap_or(1)
 }
 
-fn room(width: usize) -> Room {
+/// The room of a terminal of `columns`: its last column is kept free.
+fn room(columns: usize) -> Room {
     Room {
-        width,
+        width: columns - 1,
         measure: one,
         draw: Draw::Full,
     }
@@ -89,7 +90,7 @@ fn every_stop_is_under_its_mark_and_every_name_is_centred() {
                 let said: String = lines[5].text.chars().skip(start).take(name.len()).collect();
                 assert_eq!(said, *name, "{words:?} {width}");
                 for line in &lines {
-                    assert!(line.text.chars().count() <= width, "{:?}", line.text);
+                    assert!(line.text.chars().count() < width, "{:?}", line.text);
                     assert!(!line.text.contains('…'), "{:?}", line.text);
                 }
             }
@@ -121,7 +122,7 @@ fn the_slider_matches_its_golden_frames() -> std::io::Result<()> {
                     got.push_str(&format!("  tones {}\n", runs.join("|")));
                     got.push_str(&format!("  ascii {}\n", glyph::plain_text(&line.text)));
                     let wide: usize = line.text.chars().map(mapped).sum();
-                    assert!(wide <= width, "{:?}", line.text);
+                    assert!(wide < width, "{:?}", line.text);
                 }
             }
         }

@@ -1,5 +1,5 @@
 //! The two forms: the track of eight rows and the words of three.
-use super::{DEFAULT, Form, last, without};
+use super::{DEFAULT, Form, columns, last, without};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -54,7 +54,7 @@ pub fn lines(
     let lines = match form {
         Form::Track => {
             let blank = || Line::new(Tone::Plain, "");
-            let [ends, marker, stops, names] = marks.track(room.width);
+            let [ends, marker, stops, names] = marks.track(columns(room));
             vec![
                 title(""),
                 blank(),
@@ -114,12 +114,12 @@ fn half(name: &str) -> usize {
 }
 
 /// The cell of each row's stop, `default` first.
-fn stops(all: &[&str], width: usize) -> Vec<usize> {
+fn stops(all: &[&str], columns: usize) -> Vec<usize> {
     let levels = all.len().saturating_sub(1);
     let first = LEVELS.saturating_add(all.get(1).map_or(0, |name| half(name)));
     let gaps = levels.saturating_sub(1);
     let spread = 36_usize.checked_div(gaps).map_or(0, |wide| wide.max(12));
-    let fits = (width.saturating_sub(3).saturating_sub(first))
+    let fits = (columns.saturating_sub(3).saturating_sub(first))
         .checked_div(gaps)
         .unwrap_or(0);
     let step = spread.min(fits);
@@ -129,8 +129,8 @@ fn stops(all: &[&str], width: usize) -> Vec<usize> {
 
 impl Marks<'_> {
     /// The ends, the cursor's `▼`, the stops and the names.
-    fn track(&self, width: usize) -> [Line; 4] {
-        let stops = stops(self.all, width);
+    fn track(&self, columns: usize) -> [Line; 4] {
+        let stops = stops(self.all, columns);
         let named: Vec<(usize, &str, usize)> = (self.all.iter().zip(&stops))
             .map(|(name, stop)| (stop.saturating_sub(half(name)), *name, *stop))
             .collect();

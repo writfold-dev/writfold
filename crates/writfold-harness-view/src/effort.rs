@@ -35,13 +35,19 @@ pub enum Form {
     Words,
 }
 
-/// The form for a model of `levels` words on a terminal `width` wide with
+/// The terminal's columns: the edge keeps the last one out of `room`, and the
+/// design counts the terminal's.
+pub fn columns(room: Room) -> usize {
+    room.width.saturating_add(1)
+}
+
+/// The form for a model of `levels` words on a terminal of `columns` with
 /// `rows_free` rows left above the prompt. The stops of a track are at least
 /// 7 cells apart.
-pub fn form(levels: usize, width: usize, rows_free: usize) -> Form {
-    let apart = width.saturating_sub(18);
+pub fn form(levels: usize, columns: usize, rows_free: usize) -> Form {
+    let apart = columns.saturating_sub(18);
     let tight = (apart.checked_div(levels.saturating_sub(1))).is_some_and(|step| step < 7);
-    match width >= TRACK_WIDTH && rows_free >= ROWS_FREE && !tight {
+    match columns >= TRACK_WIDTH && rows_free >= ROWS_FREE && !tight {
         true => Form::Track,
         false => Form::Words,
     }
