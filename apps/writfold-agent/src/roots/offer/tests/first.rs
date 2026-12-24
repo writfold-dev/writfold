@@ -244,3 +244,64 @@ fn how_long_the_look_takes() -> TestResult {
     }
     Ok(())
 }
+
+/// A git dependency's database (#1107): the ones the lock file names are
+/// asked for, each by name; one whose Git files hold a sign-in in a URL is
+/// left out, also after a yes.
+#[test]
+fn git_databases_of_the_lock_file_are_asked_for_and_one_with_a_sign_in_never() -> TestResult {
+    let at = at("first-git")?;
+    let machine = machine(&at)?;
+    let source = |repo: &str| format!("source = \"git+https://host/{repo}?branch=main#0123\"\n");
+    let lock = source("me/clean.git") + &source("me/token") + &source("me/packed");
+    std::fs::write(at.tree.join("Cargo.lock"), lock)?;
+    let db = |name: &str, file: &str, url: &str| -> std::io::Result<PathBuf> {
+        let db = folder(&at, &format!(".cargo/git/db/{name}-0123abcd"))?;
+        std::fs::write(db.join(file), format!("0123\t\t{url}\n"))?;
+        Ok(db)
+    };
+    // As git writes it, and as the lock file spells it otherwise.
+    let clean = db(
+        "clean",
+        "FETCH_HEAD",
+        "branch 'main' of https://HOST/me/clean/",
+    )?;
+    let token = db("token", "FETCH_HEAD", "https://u:secret@host/me/token")?;
+    let packed = db("packed", "packed-refs", "https://secret@host/me/packed")?;
+    db("other", "FETCH_HEAD", "https://host/me/other")?;
+    // Of a name the lock file has, and another owner's: another repository.
+    let theirs = folder(&at, ".cargo/git/db/clean-9999ffff")?;
+    std::fs::write(
+        theirs.join("FETCH_HEAD"),
+        "0123\t\thttps://host/you/clean\n",
+    )?;
+    // And one that does not say where it came from.
+    let mute = folder(&at, ".cargo/git/db/clean-0000aaaa")?;
+
+    let shared = session(&at, true);
+    let asked = shared.first(&machine).ok_or("asked")?;
+    let dbs: Vec<&PathBuf> = (asked.folders.iter())
+        .filter(|folder| folder.starts_with(at.home.join(".cargo/git")))
+        .collect();
+    assert_eq!(dbs, [&clean]);
+    assert_eq!(asked.untold, [mute]);
+    assert_eq!(asked.left_out, [packed, token.clone()]);
+    shared.answer_first(&asked, true);
+    let now = session(&at, true).now();
+    assert!(now.bind.contains(&clean), "{:?}", now.bind);
+    assert!(!now.bind.contains(&token), "{:?}", now.bind);
+    // A later fetch wrote a sign-in into one that was shown: the next
+    // command of this session does not see it, nor does the next session.
+    let fetched = |url: &str| std::fs::write(clean.join("FETCH_HEAD"), format!("0123\t\t{url}\n"));
+    fetched("https://host/me/clean")?;
+    assert!(shared.now().bind.contains(&clean));
+    fetched("https://u:secret@host/me/clean")?;
+    assert!(
+        !shared.now().bind.contains(&clean),
+        "{:?}",
+        shared.now().bind
+    );
+    let next = session(&at, true).now();
+    assert!(!next.bind.contains(&clean), "{:?}", next.bind);
+    Ok(())
+}

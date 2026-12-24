@@ -13,6 +13,7 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
         ],
         folders: vec![at(".cargo/registry/index"), at(".local/bin")],
         left_out: vec![at("tools/lib")],
+        untold: Vec::new(),
         already: 2,
     };
     let offer = box_of(&first, home);

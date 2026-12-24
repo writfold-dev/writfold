@@ -352,9 +352,22 @@ shown is its `registry/index` and `registry/cache`, read-only, and then
 `CARGO_HOME` points there: in the sandbox that is an empty folder where cargo
 takes its lock and unpacks crates, so a command unpacks them again each time
 and nothing of yours is written. All of both folders is shown, not only what
-the `Cargo.lock` needs; an index names the registries you use. Git
-dependencies and a `[source]` replacement of your own cargo config do not
-work there, and the result says so.
+the `Cargo.lock` needs; an index names the registries you use. A `[source]`
+replacement of your own cargo config does not work there, and the result says
+so; a `[registries]` entry can be given as `CARGO_REGISTRIES_NAME_INDEX`
+under `[run] env`.
+
+**Git dependencies** ([#1107](https://github.com/writfold-dev/writfold/issues/1107)).
+For each git source your `Cargo.lock` names, the box also names its database
+(one fetched from that very URL, compared without `.git`, a last slash and the
+case of the host; one that does not say is left out and said so),
+`~/.cargo/git/db/NAME-HASH`, shown read-only; cargo makes the checkout in the
+empty `CARGO_HOME`. A database holds the whole repository. One whose
+`FETCH_HEAD`, `config` or `packed-refs` names a URL with a sign-in (a
+password, a user over HTTP or a token) is never shown, and the box says which
+without the URL. That is asked again before each command, so a later fetch
+that writes a sign-in takes the database away. `git/checkouts` is not shown. Submodules of a git dependency
+are not covered.
 Your home folder, a folder that holds it or the work tree, and one that holds
 a sign-in are never offered. The sign-in places are the ones a session
 approval for folders reads, with what you added in `[run] signin`; for a root
