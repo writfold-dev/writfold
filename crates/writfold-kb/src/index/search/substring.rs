@@ -18,7 +18,7 @@ enum Tier {
 
 /// [`contains`] as `LIKE` reads a stored value: ASCII case folded, other
 /// characters compared as they are, and nothing from a NUL on.
-fn holds(value: &str, text: &str) -> bool {
+pub(super) fn holds(value: &str, text: &str) -> bool {
     contains(value.split('\0').next().unwrap_or_default(), text)
 }
 

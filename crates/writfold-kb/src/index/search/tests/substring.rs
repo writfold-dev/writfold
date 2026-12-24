@@ -1,5 +1,5 @@
 //! `substring` against the three `LIKE` statements it replaced (#1234).
-use super::super::{Hit, substring};
+use super::super::{Hit, holds, substring};
 use crate::index::busy::unusable;
 use crate::index::schema::DDL;
 use rusqlite::Connection;
@@ -198,5 +198,91 @@ fn a_matched_row_that_is_not_stored_is_damage() -> TestResult {
         return Err(format!("{error:?}").into());
     };
     assert!(unusable(&error), "{error}");
+    Ok(())
+}
+
+/// Text whose characters a tokenizer might fold or drop: Arabic with and
+/// without vowel marks, combining accents beside their composed forms,
+/// joiners, variation selectors and other marks of no width, dotted and
+/// dotless I, Japanese, emoji with modifiers, and code points SQLite's
+/// UTF-8 reader replaces.
+const HARD: [&str; 8] = [
+    "مُحَمَّدٌ كَتَبَ الدَّرْسَ محمد كتب الدرس ـــ",
+    "cafe\u{301} café A\u{30A}ngstro\u{308}m Ångström e\u{300}\u{301}\u{302}x",
+    "क\u{94d}\u{200d}ष a\u{200d}b\u{200c}c so\u{ad}ft \u{200f}\u{feff}mark x\u{fe0f}y",
+    "İstanbul ISTANBUL ıspanak i\u{307}z KELVIN \u{212a} ſtraße ẞ",
+    "東京都の天気は晴れです。ｶﾞｷﾞ がぎ か\u{3099} ＡＢＣａｂｃ",
+    "ok 👍🏽 family 👨\u{200d}👩\u{200d}👧 flag 🇪🇬 1\u{fe0f}\u{20e3} 𝔘𝔫𝔦 𐐀𐐨",
+    "Σίσυφος ΣΊΣΥΦΟΣ ǅ ǈ Ⅻ ⓐⒶ Ꭰꭰ",
+    "a\u{fffe}b\u{ffff}c\u{fffd}d \u{e000}\u{10fffd} \u{1}\u{7f}\t \"q\" 'r' (s*) ^t:u+v-",
+];
+
+/// Every part of three to eight characters of every hard text, asked of the
+/// tier, finds what a plain search of every stored body finds.
+#[test]
+fn every_part_of_hard_text_is_found_as_a_plain_search_finds_it() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(DDL)?;
+    for (n, body) in HARD.iter().enumerate() {
+        file(&conn, &format!("f{n}"), &format!("{n}.md"), None, body)?;
+    }
+    let mut asked = 0;
+    let mut missed = Vec::new();
+    for text in HARD {
+        let chars: Vec<char> = text.chars().collect();
+        for part in (3..=8).flat_map(|size| chars.windows(size)) {
+            let query: String = part.iter().collect();
+            let plain: Vec<String> = (HARD.iter().enumerate())
+                .filter(|(_, body)| holds(body, &query))
+                .map(|(n, _)| format!("{n}.md"))
+                .collect();
+            let got: Vec<String> = (substring(&conn, &query, HARD.len())?.into_iter())
+                .map(|hit| hit.path)
+                .collect();
+            if got != plain {
+                missed.push((query, plain, got));
+            }
+            asked += 1;
+        }
+    }
+    assert!(missed.is_empty(), "{} of {asked}: {missed:?}", missed.len());
+    assert!(asked > 1400, "{asked}");
+    Ok(())
+}
+
+/// No character folds to nothing under this tokenizer: a window of three
+/// characters is one trigram, whatever they are. Every character of the two
+/// first planes, which hold all that SQLite's case folding changes.
+#[test]
+fn every_character_makes_a_trigram() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(DDL)?;
+    let all: Vec<char> = ('\u{1}'..='\u{1ffff}').collect();
+    for chunk in all.chunks(4096) {
+        let body: String = chunk.iter().flat_map(|&c| ['q', c, 'z']).collect();
+        file(&conn, "all", "all.md", None, &body)?;
+    }
+    let mut found = conn.prepare("SELECT 1 FROM tri WHERE tri MATCH ?1 LIMIT 1")?;
+    // What a dropped character would leave is found by nothing.
+    assert!(!found.exists(["\"qz\""])?);
+    let none: Vec<char> = (all.iter().copied())
+        .filter(|&c| {
+            let window = format!(
+                "\"q{}z\"",
+                if c == '"' {
+                    "\"\"".into()
+                } else {
+                    c.to_string()
+                }
+            );
+            !matches!(found.exists([window]), Ok(true))
+        })
+        .collect();
+    assert!(
+        none.is_empty(),
+        "{} characters: {:?}",
+        none.len(),
+        none.get(..20)
+    );
     Ok(())
 }
