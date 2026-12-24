@@ -8,6 +8,7 @@
 pub mod build;
 pub mod busy;
 pub mod derive;
+mod partial;
 pub mod query;
 mod refresh;
 pub mod schema;
@@ -223,6 +224,7 @@ fn attempt(
         }
     }
     let temporary = temporary(file, "rebuild");
+    let _partial = partial::Partial(&temporary);
     sweep(file);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
     let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
