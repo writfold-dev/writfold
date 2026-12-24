@@ -20,18 +20,20 @@ mod mode;
 mod news;
 mod place;
 mod row;
+mod screen;
 mod share;
 pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
 pub use hints::{help_only, hints, whole_request};
 pub use news::{News, OpenRows, Pay};
 pub use place::Place;
+pub use screen::{box_row, screen_row};
 pub use share::Share;
 
 use crate::{
     decide::Deciding,
-    layout::{self, Room},
-    line::{Line, Tone},
+    layout::Room,
+    line::Line,
     list,
     picker::{Key, Mode},
 };
@@ -119,7 +121,7 @@ fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room
             width: columns.edge(),
             ..room
         };
-        for (tone, text) in copy_row(copy, ("  ", None), &[], inside).runs() {
+        for (tone, text) in copy_row(copy, ("  ", None), inside).runs() {
             row.push(tone, text);
         }
         return row;
@@ -128,21 +130,35 @@ fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room
         keys::question(&mut row, asked, &hints(held), columns, room);
         return row;
     }
-    // A box says its own keys on its own last row.
-    let keys = if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
+    let keys = acting(fields, held);
+    let at = (cells::LEFT, columns.keys_end());
+    keys::draw(&mut row, &keys, leave(held), at, room);
+    told(&mut row, fields, columns, room);
+    row
+}
+
+/// The keys that leave first where `held`'s do not all fit.
+fn leave(held: Held) -> &'static [Pressed] {
+    match () {
+        () if matches!(held, Held::Prompt { .. }) => &keys::PROMPT,
+        () => &[],
+    }
+}
+
+/// The keys that act now.
+fn acting(fields: &Fields, held: Held) -> Vec<Hint> {
+    if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
         vec![hints::drop_it()]
     } else if matches!(held, Held::Decide(_)) {
+        // A box says its own keys on its own last row.
         vec![whole_request()]
     } else {
         hints(held)
-    };
-    keys::draw(
-        &mut row,
-        held,
-        &keys,
-        (cells::LEFT, columns.keys_end()),
-        room,
-    );
+    }
+}
+
+/// The entry that stands in the place for news.
+fn told(row: &mut Row, fields: &Fields, columns: Columns, room: Room) {
     let besides = news::Besides {
         mode: fields.mode,
         network: fields.network,
@@ -155,17 +171,53 @@ fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room
             row.push(tone, &text);
         }
     }
+}
+
+/// The one row of a short terminal: the mode, the keys and the place for
+/// news.
+fn single(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room: Room) -> Row {
+    // A stop's question and a copy that failed have the row to themselves.
+    let alone = asked.is_some() && held == Held::Confirm;
+    if alone || matches!(fields.news.copy, Some(Copying::Failed(_))) {
+        return last(fields, held, asked, columns, room);
+    }
+    let mut row = Row::new(room);
+    mode::name(&mut row, fields.mode, columns, room);
+    let at = cells::LEFT.saturating_add(cells::MODE);
+    // Keys show only where they have a first key's slot.
+    if columns.keys_end().saturating_sub(at) >= cells::ESC {
+        let keys = acting(fields, held);
+        keys::draw(&mut row, &keys, leave(held), (at, columns.keys_end()), room);
+    }
+    told(&mut row, fields, columns, room);
     row
 }
 
-/// The three rows for `room`, none wider than it less the free cell at its
-/// right edge. `held` names who has the keys.
-pub fn lines(fields: &Fields, held: Held, asked: Option<&str>, room: Room) -> [Line; 3] {
-    let columns = columns(room.width);
+/// The rows for a terminal of `room`'s width and `height` rows: three, or
+/// one where it is short. None is wider than the terminal less the free
+/// cell at its right edge. `held` names who has the keys.
+pub fn lines(
+    fields: &Fields,
+    held: Held,
+    asked: Option<&str>,
+    room: Room,
+    height: usize,
+) -> Vec<Line> {
+    let columns = columns(room.width, height);
     let inside = room.width.saturating_sub(1);
-    let [first, second] = above(fields, columns, room);
-    let third = last(fields, held, asked, columns, room);
-    [first, second, third].map(|row| row.done(inside))
+    let rows = match columns.form {
+        cells::Form::Row => vec![single(fields, held, asked, columns, room)],
+        _ => {
+            let [first, second] = above(fields, columns, room);
+            vec![first, second, last(fields, held, asked, columns, room)]
+        }
+    };
+    rows.into_iter().map(|row| row.done(inside)).collect()
+}
+
+/// The rows the line has in a terminal `height` rows tall.
+pub fn rows(height: usize) -> usize {
+    if height < cells::SHORT { 1 } else { 3 }
 }
 
 /// A key a hint names.
@@ -288,32 +340,6 @@ pub fn mode_of(held: Held) -> Mode {
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }
-}
-
-/// The pager's last row: `what` it shows, then as many whole hints as fit.
-pub fn paged(what: &str, room: Room) -> Line {
-    let line = layout::fit_line(Line::new(Tone::Dim, what), room);
-    with_hints(line, &hints(Held::Pager), room)
-}
-
-fn cells_of(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
-/// `line` with as many of `hints` as fit, from the first; none is cut.
-fn with_hints(mut line: Line, hints: &[Hint], room: Room) -> Line {
-    let mut used = cells_of(&line.text, room);
-    for hint in hints {
-        let text = hint.text();
-        let need = cells_of(&text, room).saturating_add(3);
-        if used.saturating_add(need) > room.width {
-            break;
-        }
-        line.push(Tone::Dim, " · ");
-        line.push(Tone::Dim, &text);
-        used = used.saturating_add(need);
-    }
-    line
 }
 
 #[cfg(test)]

@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      ! 2 uncertain
  :         ddddddd            ddddd      wwwwwwwwwwwww
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ! 2 uncertain calls  /status
+ :  gggg            ddddddd            ddddd         ddddddd                            wwwwwwwwwwwwwwwwwwwddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! 2 uncertain
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwww
+######## 48x12
+== status (1 rows)
+ |  auto                     ! 2 uncertain
+ :  gggg                     wwwwwwwwwwwww
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! 2 uncertain
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwww

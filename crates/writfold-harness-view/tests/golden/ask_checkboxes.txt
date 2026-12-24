@@ -29,8 +29,8 @@ F|│  ❯ 1  [x] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · space untick · enter keeps 1 ticked · o other · esc dismiss
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter keeps 1 ticked   ←→ request   ↑↓ move   space untick   o other
+ :fff   dddddddd           ddddddddddddddd     dddddddd     ddddd        ddddddd    dddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -71,8 +71,8 @@ F|│  ❯ 1  [x] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · space untick
- :fffddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter keeps 1 ticked   ←→ request
+ :fff   dddddddd           ddddddddddddddd     dddddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -111,8 +111,8 @@ F||  > 1  [x] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  ||
  :f
- |+- left/right request - up/down move - space untick - enter keeps 1 ticked - o other - esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc dismiss      enter keeps 1 ticked   left/right request   up/down move   space untick
+ :fff   dddddddd           ddddddddddddddd             dddddddd          ddddd        ddddddd
 == pager (3 rows)
 B|> push it
  :ddSSSSSSS

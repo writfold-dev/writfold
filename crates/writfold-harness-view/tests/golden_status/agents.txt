@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc interrupt    shift+tab mode      Using ChatGPT plan
  :     dddddddddd             ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc interrupt    shift+tab mode   ctrl+o output   ↓ agents                 Using ChatGPT plan
+ :  gggg        dddddddddd             ddddd         ddddddd    ddddddd                 dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc interrupt    shift+tab mode   ↓ agents      Using ChatGPT plan
+ :  gggg        dddddddddd             ddddd    ddddddd      dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc interrupt    shift+tab mode   down agents   Using ChatGPT plan
+ :  gggg        dddddddddd             ddddd       ddddddd   dddddddddddddddddd

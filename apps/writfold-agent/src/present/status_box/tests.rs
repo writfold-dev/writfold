@@ -22,8 +22,12 @@ fn started() -> Scene {
 
 fn texts(present: &Present, scene: &Scene, width: usize) -> [String; 3] {
     present
-        .status(scene, None, 0, room(width))
+        .status(scene, None, 0, (room(width), 40))
+        .into_iter()
         .map(|line| line.text)
+        .collect::<Vec<_>>()
+        .try_into()
+        .expect("three rows")
 }
 
 /// The branch and the context come from the session's views; 0% is said

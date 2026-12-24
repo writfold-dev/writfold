@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      v copied 3 lines
  :         ddddddd            ddddd      gggggggggggggggg
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ✓ copied 3 lines
+ :  gggg            ddddddd            ddddd         ddddddd                            gggggggggggggggg
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ✓ copied 3 lines
+ :  gggg            ddddddd            ddddd                 gggggggggggggggg
+######## 48x12
+== status (1 rows)
+ |  auto                     ✓ copied 3 lines
+ :  gggg                     gggggggggggggggg
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 v copied 3 lines
+ :  gggg            ddddddd            ddddd                 gggggggggggggggg

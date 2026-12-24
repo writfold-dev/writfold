@@ -43,7 +43,7 @@ pub struct News {
 }
 
 /// One form of an entry: its parts, each in its tone.
-type Form_ = Vec<(Tone, String)>;
+pub(super) type Form_ = Vec<(Tone, String)>;
 
 fn one(tone: Tone, text: impl Into<String>) -> Vec<Form_> {
     vec![vec![(tone, text.into())]]
@@ -57,7 +57,7 @@ fn picked(picked: Picked) -> String {
 }
 
 /// The forms of a copy's entry; a failure has the whole row instead.
-fn copied(copy: &Copying) -> Option<Vec<Form_>> {
+pub(super) fn copied(copy: &Copying) -> Option<Vec<Form_>> {
     Some(match copy {
         Copying::Selecting(text) => one(Tone::Accent, format!("selecting {}", picked(*text))),
         Copying::Copied(text, _) => one(Tone::Good, format!("✓ copied {}", picked(*text))),
@@ -121,7 +121,7 @@ fn rows(shown: OpenRows) -> Vec<Form_> {
 
 /// What the narrow forms show of a mode that the middle column cannot.
 fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
-    if !matches!(columns.form, Form::Two | Form::One) {
+    if !matches!(columns.form, Form::Two | Form::One | Form::Row) {
         return None;
     }
     match mode {
@@ -173,6 +173,11 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         .or_else(|| news.opened.map(rows))
         .or_else(pay)
         .unwrap_or_default();
+    longest(forms, columns, room)
+}
+
+/// The first of `forms` that fits the place for news.
+pub(super) fn longest(forms: Vec<Form_>, columns: Columns, room: Room) -> Form_ {
     let fits = |form: &Form_| {
         let cells = form.iter().map(|(_, text)| wide(text, room.measure));
         cells.fold(0, usize::saturating_add) <= columns.news()

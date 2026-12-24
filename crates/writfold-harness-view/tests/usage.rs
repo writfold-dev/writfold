@@ -101,7 +101,7 @@ fn frame(
     }
     let how = if ascii { " ascii" } else { "" };
     let mut out = format!("######## {width}x{height}{how}\n");
-    for line in usage::screen(&reading, scene, about, room, height) {
+    for line in usage::screen(&reading, scene, about, room, height, None) {
         let text = if ascii {
             writfold_harness_view::glyph::plain_text(&line.text)
         } else {

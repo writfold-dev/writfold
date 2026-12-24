@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      ! owed, 2 uncertain
  :         ddddddd            ddddd      wwwwwwwwwwwwwwwwwww
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ! work owed, 2 uncertain
+ :  gggg            ddddddd            ddddd         ddddddd                            wwwwwwwwwwwwwwwwwwwwwwww
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! owed, 2 uncertain
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwwwwwwww
+######## 48x12
+== status (1 rows)
+ |  auto                     ! owed, 2 uncertain
+ :  gggg                     wwwwwwwwwwwwwwwwwww
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! owed, 2 uncertain
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwwwwwwww

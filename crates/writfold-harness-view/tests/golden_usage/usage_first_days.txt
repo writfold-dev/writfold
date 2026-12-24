@@ -22,7 +22,7 @@
                                          · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
                                          the record began today
 
-usage · overview · rows 1–21 of 26 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–21 of 26
 ######## 60x36
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ usage · overview · rows 1–21 of 26 · ← → tab · ↑↓ scroll · esc or
   By model
   gpt-6.3-astra             195.8M   92%
   gpt-6.3-astra-mini         14.9M    7%
-rows 1–33 of 34 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–33 of 34
 ######## 100x20
   Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ rows 1–33 of 34 · esc or q back
 
 
 
-usage · overview · ← → tab · esc or q back
+  esc back         ←→ tab                                                       usage · overview
 ######## 100x14
   Usage       Overview     Session   ❯ Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -95,4 +95,4 @@ usage · overview · ← → tab · esc or q back
 
 
 
-usage · models · ← → tab · esc or q back
+  esc back         ←→ tab                                                       usage · models

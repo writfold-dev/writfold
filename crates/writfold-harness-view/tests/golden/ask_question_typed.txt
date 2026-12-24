@@ -29,8 +29,8 @@ F|│  ❯ 4  Other                     use 7 ms█
  :fffaadddSSSSS
  |│
  :f
- |╰─ enter sends this answer · ↑ back to the choices · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends this answer   ↑ back to the choices
+ :fff   dddddddd           dddddddddddddddddd    dddddddddddddddddddd
 == pager (2 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -73,8 +73,8 @@ F|│  ❯ 4  Other                     use 7 ms█
  :fffaadddSSSSS
  |│
  :f
- |╰─ enter sends this answer · ↑ back to the choices
- :fffddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends this answer
+ :fff   dddddddd           dddddddddddddddddd
 == pager (3 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -113,8 +113,8 @@ F||  > 4  Other                     use 7 ms_
  :fffaadddSSSSS
  ||
  :f
- |+- enter sends this answer - up/ back to the choices - esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc dismiss      enter sends this answer   up/ back to the choices
+ :fff   dddddddd           dddddddddddddddddd      dddddddddddddddddddd
 == pager (2 rows)
 B|> pick it
  :ddSSSSSSS
