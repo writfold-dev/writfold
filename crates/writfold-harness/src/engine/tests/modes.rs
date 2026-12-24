@@ -11,6 +11,7 @@ use crate::id::AgentId;
 use crate::site::Verdict;
 use crate::standings::Standings;
 use crate::tool::Kind;
+use crate::tool::{Kept, Open};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 
@@ -313,17 +314,17 @@ fn open_asks_nothing_and_still_holds_denies_off_and_never() {
     let deny = Verdict::deny("rule no-push denies it", "choose another call");
     let out = judged(&mut engine, edit(), deny);
     assert!(!asked(&out) && !ran(&out), "{out:?}");
-    // In open every command runs uncontained, so `never` covers one that
-    // asks for nothing.
+    // In open a command that asks for nothing runs uncontained, unless a
+    // `never` covers it: then it runs contained, and says so (#1371).
     let plain = wanted("run", Kind::Shell, "rm -r build", "{}");
     let mut engine = opened(held);
     let out = judged(&mut engine, plain, Verdict::pass());
-    assert!(!asked(&out) && !ran(&out), "{out:?}");
-    assert!(
-        refusal(&out)
-            .unwrap_or_default()
-            .contains("never runs outside")
-    );
+    assert!(!asked(&out) && ran(&out), "{out:?}");
+    let kept = out.iter().any(|command| {
+        matches!(command, Command::Dispatch { permit }
+            if matches!(permit.rights().open, Open::Contained { why: Kept::Never, .. }))
+    });
+    assert!(kept, "{out:?}");
     let mut engine = opened(Standings {
         network: Standing::Off,
         ..Standings::default()

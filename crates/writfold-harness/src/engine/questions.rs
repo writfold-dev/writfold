@@ -17,7 +17,7 @@ use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
-    tool::{Call, Coverage, Kind, Status},
+    tool::{Call, Coverage, Kept, Kind, Status},
 };
 use crate::{
     event::{Event, Mode},
@@ -313,13 +313,20 @@ impl Engine {
             ));
         }
         let reaches = self.reaching(call);
-        // In open a shell command runs with no sandbox whatever it asks, so
-        // a project's `never` holds for every one.
-        let uncontained = reaches.contains(&Reach::Outside)
-            || (self.mode() == Mode::Open && call.kind == crate::tool::Kind::Shell);
+        // What a command would get with no sandbox, a `never` or a `no` keeps
+        // in: a call that asks for none is refused, any other runs contained.
+        let uncontained = reaches.contains(&Reach::Outside);
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
             return Some(Verdict::deny(
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
+                "run it contained, or do without it",
+            ));
+        }
+        if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
+            return Some(Verdict::deny(
+                &format!(
+                    "this agent was not given {what}, so it has no command outside the sandbox"
+                ),
                 "run it contained, or do without it",
             ));
         }

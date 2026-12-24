@@ -317,7 +317,13 @@ impl Place {
                 let place = if open { "free" } else { "contained" };
                 let write = if write { " +write" } else { "" };
                 let network = if network { " +network" } else { "" };
-                format!(" {place}{write}{network}")
+                let kept = match permit.rights().open {
+                    writfold_harness::tool::Open::Contained { why, .. } => {
+                        format!(" ({})", why.line())
+                    }
+                    _ => String::new(),
+                };
+                format!(" {place}{write}{network}{kept}")
             }
             Err(why) => format!(
                 ", tool refuses ({})",

@@ -418,7 +418,7 @@ mod network_tests {
         let given = |network: bool, answered: bool| {
             let mut held = writfold_harness::engine::ROOT_GRANTS;
             held.network = network;
-            let open = false;
+            let open = writfold_harness::tool::Open::No;
             kb.rights(
                 &call,
                 Rights {

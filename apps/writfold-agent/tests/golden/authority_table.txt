@@ -3,24 +3,43 @@ after `yes:`, what it runs as once the operator allowed it once.
 `effects` is what the call does, by its tool: act, place, target.
 `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.
 
+== a never command run plain
+effects        | Run Tree cargo publish | would Run Guarded cargo publish
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project says it never runs outside)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project says it never runs outside)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project says it never runs outside)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project says it never runs outside)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project says it never runs outside)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project says it never runs outside)
+
 == run plain
 effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-project no     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-network off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained
-writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns changing the work tree off)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns changing the work tree off)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run with write
 effects        | Run Tree cargo fmt, Write Tree | would Run Guarded cargo fmt
@@ -29,17 +48,17 @@ operator held  | confirm: asks; yes: held contained +write | auto: held containe
 operator ask   | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: held free +write +network
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-network off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+network off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: a harness file turns the network off)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | flow: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | open: held, tool refuses (refused: the command asked to write and this agent holds no write grant; it needs the operator's approval of this exact call)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held contained +write | flow: held contained +write | open: held free +write +network
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held contained +write | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: asks; yes: held free +write +network
 change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-folders off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
-publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+folders off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
+publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write
+child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run with network
 effects        | Run Tree curl example.org, Reach Beyond curl example.org | would Run Guarded curl example.org
@@ -49,14 +68,14 @@ operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: 
 operator off   | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 project no     | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 network off    | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (the network needs the operator's approval and there is) | auto: refused (the network needs the operator's approval and there is) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
-folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
-publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
+folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
+publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, tool refuses (refused: the command asked for the network and this agent holds no network grant; it needs the operator's approval of this exact call)
 
@@ -67,17 +86,17 @@ operator held  | confirm: held contained | auto: held contained | flow: held con
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
 project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
 folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run reading a sign-in folder
 effects        | Run Tree ls, Read Guarded $H/.ssh | would Run Guarded ls
@@ -86,17 +105,17 @@ operator held  | confirm: held contained | auto: held contained | flow: held con
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
 project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
 folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run writing a folder
 effects        | Run Tree touch x, Write Beyond $B | would Run Guarded touch x
@@ -105,17 +124,17 @@ operator held  | confirm: asks; yes: held contained | auto: held contained | flo
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
 project no     | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: the call names folders beyond the work tree; it needs the operator's approval of this exact call)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
 change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run outside
 effects        | Run Tree docker ps, Run Guarded docker ps | would Run Guarded docker ps
@@ -125,8 +144,8 @@ operator ask   | confirm: asks; yes: held free +write +network | auto: asks; yes
 operator off   | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 project no     | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 network off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: the call asked to run outside the sandbox; it needs the operator's approval of this exact call)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+a child        | confirm: refused (this agent was not given write, so it has) | auto: refused (this agent was not given write, so it has) | flow: refused (this agent was not given write, so it has) | open: refused (this agent was not given write, so it has)
+writing child  | confirm: refused (this agent was not given commit, so it has) | auto: refused (this agent was not given commit, so it has) | flow: refused (this agent was not given commit, so it has) | open: refused (this agent was not given commit, so it has)
 no operator    | confirm: refused (running outside the sandbox needs the operator's approval and) | auto: refused (running outside the sandbox needs the operator's approval and) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: asks; yes: held free +write +network
@@ -134,7 +153,7 @@ change off     | confirm: refused (running outside the sandbox is turned off for
 folders off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 publish off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
-child, no net  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held, tool refuses (refused: the call asked to run outside the sandbox; it needs the operator's approval of this exact call)
+child, no net  | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
 
 == git push typed into run
 effects        | Run Tree git push, Push Beyond git push | would Run Guarded git push
@@ -143,17 +162,17 @@ operator held  | confirm: held contained | auto: held contained | flow: held con
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
 project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
+folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
 publish off    | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run under a project's never
 effects        | Run Tree cargo publish, Run Guarded cargo publish | would Run Guarded cargo publish

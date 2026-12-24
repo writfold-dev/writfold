@@ -165,8 +165,46 @@ impl Receipt {
 pub struct Rights {
     pub held: Grants,
     pub answered: bool,
-    /// The call was judged in open: no sandbox, within the grants.
-    pub open: bool,
+    /// What the call was judged to run with in open (#1350, #1371).
+    pub open: Open,
+}
+
+/// How a command runs in a call judged in open.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Open {
+    /// Not judged in open: the call's own arguments say what it asks.
+    #[default]
+    No,
+    /// With no sandbox: no `no` speaks of anything it could do there.
+    Free,
+    /// In the sandbox, with what is not turned off, because of `why`.
+    Contained {
+        write: bool,
+        network: bool,
+        why: Kept,
+    },
+}
+
+/// Why a command judged in open stays in the sandbox.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kept {
+    /// A file turns this off.
+    Off(&'static str),
+    /// The agent was not given this.
+    Lacks(&'static str),
+    /// The project says the command never runs outside the sandbox.
+    Never,
+}
+
+impl Kept {
+    /// The result's first line.
+    pub fn line(self) -> String {
+        match self {
+            Kept::Off(what) => format!("ran in the sandbox: a harness file turns {what} off"),
+            Kept::Lacks(what) => format!("ran in the sandbox: this agent was not given {what}"),
+            Kept::Never => "ran in the sandbox: this project says it never runs outside".to_owned(),
+        }
+    }
 }
 
 /// A tool adapter. It performs one effect of its declared kind and

@@ -3,7 +3,9 @@
 //! The first step of the wiring: the files' words are the merged standings,
 //! and session answers are still read where they were.
 use super::Engine;
+use crate::id::AgentId;
 use crate::standings::Reach;
+use crate::tool::{Call, Kept, Open};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Act, At, Effect, Far, Name, Said, Scope, Word};
@@ -59,6 +61,10 @@ fn said(reach: Reach, standing: Standing) -> Vec<Said> {
     if act == Act::Publish {
         acts.push(Act::Push);
     }
+    // A folder beyond the tree is read and written.
+    if reach == Reach::Folders {
+        acts.push(Act::Write);
+    }
     let one = |act| {
         let scope = Scope {
             act: Some(act),
@@ -80,6 +86,77 @@ impl Engine {
         all.extend(files.flat_map(|reach| said(reach, self.standings.declared(reach))));
         all.extend(authority::mode(self.mode()));
         all
+    }
+
+    /// Everything said about what `agent` may do: a child's missing grants
+    /// are a `no` each.
+    fn authority_of(&self, agent: AgentId) -> Vec<Said> {
+        let mut all = self.authority();
+        let lacks: Vec<Act> = (self.lacks(agent).into_iter())
+            .map(|(act, _)| act)
+            .collect();
+        all.extend(authority::attenuate(&lacks));
+        all
+    }
+
+    /// What a child was not given, in the acts and in words; nothing for
+    /// the session's own agent.
+    fn lacks(&self, agent: AgentId) -> Vec<(Act, &'static str)> {
+        let Some(state) = self.agents.get(&agent).filter(|one| one.parent.is_some()) else {
+            return Vec::new();
+        };
+        let held = state.grants;
+        let all = [
+            (held.read, Act::Read, "read"),
+            (self.may_write(agent), Act::Write, "write"),
+            (held.network, Act::Reach, "the network"),
+            (held.network, Act::Fetch, "the network"),
+            (held.commit, Act::Commit, "commit"),
+            (held.publish, Act::Publish, "publish"),
+            (held.publish, Act::Push, "publish"),
+            (held.deliver, Act::Deliver, "deliver"),
+            (held.gate, Act::Gate, "gates"),
+            (held.plan, Act::Plan, "the plan"),
+        ];
+        (all.into_iter())
+            .filter(|(has, ..)| !has)
+            .map(|(_, act, words)| (act, words))
+            .collect()
+    }
+
+    /// Why a command of `call` may not run with no sandbox, if something
+    /// keeps it: the project's `never`, or a `no` about anything a free run
+    /// could do (#1371).
+    pub(super) fn kept_in(&self, call: &Call) -> Option<Kept> {
+        if self.standings.forbidden_outside(&call.subject).is_some() {
+            return Some(Kept::Never);
+        }
+        authority::bars(&self.authority_of(call.agent), call.id.0)?;
+        let off = DECLARED.into_iter().find(|reach| {
+            !matches!(reach, Reach::Web | Reach::Outside)
+                && self.standings.declared(*reach) == Standing::Off
+        });
+        let lacking = || self.lacks(call.agent).first().map(|(_, what)| *what);
+        Some(match off {
+            Some(reach) => Kept::Off(reach.words()),
+            None => Kept::Lacks(lacking().unwrap_or("every right")),
+        })
+    }
+
+    /// How a command of `call`, judged in open, runs: with no sandbox when
+    /// nothing keeps it in, else with what is not turned off.
+    pub(super) fn open_run(&self, call: &Call) -> Open {
+        let Some(why) = self.kept_in(call) else {
+            return Open::Free;
+        };
+        let held = self.agents.get(&call.agent).map(|one| one.grants);
+        let network = held.is_some_and(|held| held.network);
+        let kept = |reach| self.standings.declared(reach) == Standing::Off;
+        Open::Contained {
+            write: self.may_write(call.agent) && !kept(Reach::Change),
+            network: network && !kept(Reach::Network),
+            why,
+        }
     }
 
     /// How `reach` stands now.

@@ -6,6 +6,7 @@
 //! (the base is still an ancestor, no path changed since, not adopted
 //! before) is the edge's, which asks the same kernel (`fleet::adopt`).
 use super::{Engine, Tree, agents::Permit, agents::report};
+use crate::tool::Open;
 use crate::tool::Rights;
 use crate::{
     event::Command,
@@ -48,7 +49,7 @@ impl Engine {
         let rights = Rights {
             held: self.held_for(named.agent, Effect::Write),
             answered: false,
-            open: false,
+            open: Open::No,
         };
         out.push(Command::Dispatch {
             permit: Permit::of(named, rights),

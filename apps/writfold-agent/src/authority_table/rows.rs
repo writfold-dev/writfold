@@ -54,7 +54,14 @@ fn runs(place: &Place) -> Vec<Row> {
         serde_json::json!({"outside": true, "why": why}),
     );
     never.never = true;
+    let mut listed = plain(
+        "a never command run plain",
+        "cargo publish",
+        serde_json::json!({}),
+    );
+    listed.never = true;
     vec![
+        listed,
         plain("run plain", "cargo test", serde_json::json!({})),
         plain(
             "run with write",

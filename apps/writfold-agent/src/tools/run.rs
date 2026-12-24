@@ -45,7 +45,9 @@ use writfold_harness::did::Did;
 use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+use writfold_harness::tool::{
+    Call, Coverage, Kept, Kind, Open, Outcome, Receipt, Rights, Status, Tool,
+};
 use writfold_harness::wants::{Places, Wants};
 
 pub struct Run {
@@ -102,16 +104,19 @@ impl Run {
             .iter()
             .any(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
-        if !open && needs_why(want, held, covered) && want.why.is_none() {
+        if open == Open::No && needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        // Judged in open, a command runs with no sandbox; an agent that may
-        // not write or has no network stays contained, so that no child is
-        // above its grants.
-        let unsandboxed = open && held.write && held.network;
+        // Judged in open, a command runs with no sandbox unless the engine
+        // kept it in; kept in, it gets what nothing turns off.
+        let unsandboxed = open == Open::Free;
+        let (spare_write, spare_network) = match open {
+            Open::Contained { write, network, .. } => (write, network),
+            Open::No | Open::Free => (false, false),
+        };
         let reach = Reach {
-            write: want.write || writes || unsandboxed,
-            network: want.network,
+            write: want.write || writes || unsandboxed || spare_write,
+            network: want.network || spare_network,
             folders: want.names_folders(),
             outside: want.outside || unsandboxed,
         };
@@ -122,8 +127,8 @@ impl Run {
         // both at once.
         let cleared = self.approved(call);
         let approved = Approved {
-            write: answered || unsandboxed,
-            network: answered || (cleared && held.network),
+            write: answered || unsandboxed || spare_write,
+            network: answered || spare_network || (cleared && held.network),
             // A folder to write beyond the tree is a write too.
             folders: answered
                 || unsandboxed
@@ -146,6 +151,15 @@ impl Run {
                 ..
             } => Ok((write, network, !contained)),
             Admission::Refused(why) => Err(barred::said(why)),
+        }
+    }
+
+    /// Why a command judged in open stays in the sandbox.
+    fn kept_in(&self, call: &Call) -> Option<Kept> {
+        let given = self.given.lock().ok()?;
+        match given.get(&call.id.0)?.open {
+            Open::Contained { why, .. } => Some(why),
+            Open::No | Open::Free => None,
         }
     }
 
@@ -220,6 +234,7 @@ impl Tool for Run {
         } else {
             Fact::Unmet
         };
+        let kept = self.kept_in(call);
         let (write, network, open) = match self.admitted(call, &want, contained) {
             Ok(admitted) => admitted,
             Err(why) => return failed(why),
@@ -287,6 +302,10 @@ impl Tool for Run {
         }
         self.roots_note(&mut text);
         self.lost_note(&mut text);
+        // What a `no` took from a command judged in open is said first.
+        if let Some(why) = kept {
+            text.insert_str(0, &format!("{}\n", why.line()));
+        }
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
