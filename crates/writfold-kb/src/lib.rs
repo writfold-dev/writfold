@@ -82,18 +82,31 @@ pub fn run(request: &Request) -> Result<Output> {
 /// [`run`] for a session (`$WRITFOLD_SESSION`, read by the binary): its
 /// own current-run pointer is read first and written with the others.
 pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
+    seated(request, session, false)
+}
+
+/// [`run`] for a hook: it waits [`index::busy::BRIEF_WAIT`] for a builder
+/// of the index, builds none itself and repairs none, since a hook has
+/// seconds and a build may take longer. What it could not read it says
+/// ([`index::busy::why`]).
+pub(crate) fn run_hook(request: &Request) -> Result<Output> {
+    seated(request, None, true)
+}
+
+fn seated(request: &Request, session: Option<&str>, hook: bool) -> Result<Output> {
     if let Verb::Init(init) = &request.verb {
         return init::execute(init, &request.cwd, request.json);
     }
     let mut ws = workspace::discover(request.kb.as_deref(), &request.cwd)?;
     ws.seat.session = seat::session_id(session);
+    ws.hook = hook;
     let now = request.now.unwrap_or_else(time::now);
     let (first, reads) = match routed(&ws, request, now) {
         Some(done) => (done, false),
         None => (read(&ws, request, now, None), true),
     };
     match first {
-        Err(error) if recover::damaged(&ws, &error) => {
+        Err(error) if !hook && recover::damaged(&ws, &error) => {
             recover::recover(&ws, request, now, (error, reads))
         }
         done => done,

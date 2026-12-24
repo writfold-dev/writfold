@@ -53,9 +53,10 @@ pub fn open_probed(
 const ATTEMPTS: usize = 3;
 
 /// How long a command waits for another process that is building the
-/// index before it says who that is. `WRITFOLD_KB_BUILD_WAIT_MS` sets
-/// another bound.
-pub const BUILD_WAIT: Duration = Duration::from_secs(60);
+/// index before it says who that is: longer than the longest build seen
+/// in the field (79 s), shorter than the two minutes most agent shells
+/// give a command. `WRITFOLD_KB_BUILD_WAIT_MS` sets another bound.
+pub const BUILD_WAIT: Duration = Duration::from_secs(100);
 
 fn build_wait() -> Duration {
     std::env::var("WRITFOLD_KB_BUILD_WAIT_MS")
@@ -81,16 +82,30 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
         lock::Wait::Held(held) if held.sure => Ok(Building::Go(Some(held))),
         lock::Wait::Held(_) => Ok(Building::Go(None)),
         lock::Wait::Ready => Ok(Building::Ready),
-        lock::Wait::Busy(holder) => Err(KbError::Refused(format!(
-            "another process is building the index: {holder}, and {} s of waiting did not see \
-             the end. Run the command again; it uses the index once that one is done",
-            wait.as_secs()
-        ))),
+        lock::Wait::Busy(holder) => Err(KbError::Building {
+            holder,
+            waited: wait,
+        }),
         lock::Wait::ReadOnly => Err(KbError::Refused(format!(
             "there is no index to answer from and {} cannot be written, so none can be built \
              here; run the command once where it can",
             place.dir().display()
         ))),
+    }
+}
+
+/// A hook found no index it can use. It builds none: it waits
+/// [`busy::BRIEF_WAIT`] for a builder, and then says who builds, or that
+/// there is no index. `Ok` when the pointer names an index by then.
+fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
+    match lock::watch(&place.build_lock(), busy::BRIEF_WAIT, there) {
+        lock::Watched::Ready => Ok(()),
+        lock::Watched::Held(holder) => Err(KbError::Building {
+            holder,
+            waited: busy::BRIEF_WAIT,
+        }),
+        lock::Watched::Free if there() => Ok(()),
+        lock::Watched::Free => Err(KbError::NoIndex),
     }
 }
 
@@ -202,6 +217,9 @@ fn attempt(
                 .current()
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
+    if ws.hook && !force {
+        return unbuilt(place, &there).map(|()| None);
+    }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
         // A new observation, and the index the pointer names now.
@@ -252,20 +270,31 @@ fn attempt(
     }))
 }
 
-/// A hook's read of the index: `None` when there is none it can read
-/// within [`busy::BRIEF_WAIT`], and the hook then says less.
-pub fn peek(repo: &Repo) -> Option<Connection> {
-    let place = Place::of(repo).ok()?;
+/// A hook's read of the index, within [`busy::BRIEF_WAIT`]. `Ok(None)`
+/// when there is no index and nobody is building one: the hook's part is
+/// then left out. An index that is busy ([`KbError::Busy`]), being built
+/// ([`KbError::Building`]) or unreadable is an error, which the hook says
+/// ([`busy::why`]): silence would read as nothing to report.
+pub fn peek(repo: &Repo) -> Result<Option<Connection>> {
+    let Ok(place) = Place::of(repo) else {
+        return Ok(None);
+    };
     for _ in 0..place::RESOLVES {
-        let file = place.current()?;
-        if let Some(conn) = busy::peek(&file) {
-            return Some(conn);
-        }
-        if file.exists() {
-            return None;
+        let Some(file) = place.current() else { break };
+        match busy::peek(&file) {
+            Ok(conn) => return Ok(Some(conn)),
+            // A rebuild replaced it between the pointer and the open.
+            Err(_) if !file.exists() => {}
+            Err(error) => return Err(error.into()),
         }
     }
-    None
+    match lock::watch(&place.build_lock(), Duration::ZERO, &|| false) {
+        lock::Watched::Held(holder) => Err(KbError::Building {
+            holder,
+            waited: Duration::ZERO,
+        }),
+        lock::Watched::Free | lock::Watched::Ready => Ok(None),
+    }
 }
 
 /// `WRITFOLD_KB_VERIFY=1`: compare every refresh with a rebuild; on a

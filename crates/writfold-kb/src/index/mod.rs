@@ -16,6 +16,7 @@ pub mod query;
 mod refresh;
 pub mod schema;
 pub mod search;
+pub mod sweep;
 pub mod verify;
 
 use crate::error::Result;

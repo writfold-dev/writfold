@@ -319,8 +319,7 @@ fn session_start_past_its_deadline_says_the_index_is_not_built_yet() -> Result {
     let r = root("deadline")?;
     let kb = kb(&r.0)?.display().to_string();
     let start = format!("{{\"session_id\": \"s\", \"cwd\": \"{kb}\"}}");
-    // No index exists yet, so the brief would build it: a zero deadline
-    // stands in for a build slower than the hook may wait.
+    // A zero deadline stands in for a brief slower than the hook may wait.
     let env = [
         ("CLAUDE_PLUGIN_OPTION_KB_ROOT", kb.as_str()),
         ("WRITFOLD_HOOK_DEADLINE_MS", "0"),
@@ -339,18 +338,37 @@ fn session_start_past_its_deadline_says_the_index_is_not_built_yet() -> Result {
         "{said}"
     );
     assert!(!said.contains("Writfold KB brief"), "{said}");
-    // With time to build, the brief is injected as before.
+    // With time, and no index: a hook builds none (#1226) and says so.
     let env = [("CLAUDE_PLUGIN_OPTION_KB_ROOT", kb.as_str())];
-    let out = run(
+    let hook = || {
+        run(
+            &r.0,
+            WRITFOLD,
+            &["kb", "hook", "session-start"],
+            &env,
+            &start,
+        )
+    };
+    let said = context(&hook()?)?;
+    assert!(
+        said.contains(
+            "Writfold KB brief: not read, there is no index yet, and a hook builds none: \
+             `writfold kb brief` to look"
+        ),
+        "{said}"
+    );
+    // The command it names builds the index, and the brief is injected.
+    let built = run(
         &r.0,
         WRITFOLD,
-        &["kb", "hook", "session-start"],
-        &env,
-        &start,
+        &["kb", "brief", "--kb", kb.as_str()],
+        &[],
+        "",
     )?;
-    let said = context(&out)?;
+    assert!(matches!(built.status.code(), Some(0 | 2)), "{built:?}");
+    let said = context(&hook()?)?;
     assert!(
-        said.contains("Writfold KB brief") && !said.contains("not built yet"),
+        said.contains("Writfold KB brief (`writfold kb brief`)") && !said.contains("not read"),
         "{said}"
     );
     Ok(())

@@ -118,6 +118,48 @@ pub fn acquire(
     Ok(Wait::Held(Held { file, sure, waited }))
 }
 
+/// What a process that takes no lock saw of it.
+pub enum Watched {
+    /// Nobody holds it (or there is no lock file, or no locks here).
+    Free,
+    /// What the caller waited for is there.
+    Ready,
+    /// Held past the bound: who holds it, as `pid N (WHAT, S s)`.
+    Held(String),
+}
+
+/// Look at the lock at `path` for up to `wait` without taking it or
+/// making its file: for a hook, which builds nothing and only says what
+/// it saw. The shared lock it tries is given back at once.
+pub fn watch(path: &Path, wait: Duration, ready: &dyn Fn() -> bool) -> Watched {
+    let Ok(mut file) = File::open(path) else {
+        return Watched::Free;
+    };
+    let deadline = Instant::now() + wait;
+    let mut pause = Duration::from_millis(2);
+    loop {
+        if ready() {
+            return Watched::Ready;
+        }
+        match file.try_lock_shared() {
+            Ok(()) => {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "closing the file gives the lock back as well"
+                )]
+                let _ = file.unlock();
+                return Watched::Free;
+            }
+            Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                std::thread::sleep(pause);
+                pause = (pause * 2).min(Duration::from_millis(50));
+            }
+            Err(TryLockError::WouldBlock) => return Watched::Held(holder(&mut file)),
+            Err(TryLockError::Error(_)) => return Watched::Free,
+        }
+    }
+}
+
 impl Drop for Held {
     fn drop(&mut self) {
         #[expect(

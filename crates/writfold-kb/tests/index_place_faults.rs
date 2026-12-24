@@ -11,8 +11,7 @@ use std::process::Command;
 use std::time::Duration;
 use support::TestResult;
 use support::index::{
-    built, current, dir, index_files, integrity, leftovers, mid_write, pointer, rebuilt, status,
-    verify,
+    built, current, index_files, integrity, leftovers, mid_write, pointer, rebuilt, status, verify,
 };
 use writfold_kb::Verb;
 use writfold_kb::index::lock::{self, Wait};
@@ -125,57 +124,64 @@ fn two_first_builds_without_the_build_lock_leave_a_pointer_and_a_whole_orphan() 
     Ok(())
 }
 
-/// What a sweep takes: the temporaries of this design, and index files of
-/// this build that no pointer names and nobody locks. It leaves the files
-/// of versions before the pointer, and a build that is being put in place
-/// (its builder holds its write lock from before it has its name).
+/// A file system that cannot sync a directory: once the pointer is
+/// renamed there is no way back, so the new index stays, the command goes
+/// on, and the previous file is kept (a power cut may leave the old
+/// name) until a later builder sweeps it.
 #[test]
-fn a_sweep_goes_by_locks_and_takes_no_file_that_has_an_owner() -> TestResult {
+fn a_directory_that_cannot_be_synced_keeps_both_files_and_the_new_index() -> TestResult {
     let (w, file, place) = built()?;
-    let d = dir(&w);
-    let dead = d.join(".kb-tmp-rebuild-4194999-7.tmp");
-    std::fs::write(&dead, "left by a killed build")?;
-    let old_version = d.join(".kb-rebuild-4194999-7.tmp");
-    std::fs::write(
-        &old_version,
-        "an older version's, perhaps alive in a sandbox",
-    )?;
-    let root = file.file_name().ok_or("name")?.to_string_lossy()[..21].to_owned();
-    let fixed = d.join(format!("{root}.sqlite"));
-    std::fs::copy(&file, &fixed)?;
-    // A build in the middle of being put in place, seen by a sweep.
+    let place = place.syncing(|_| Err(std::io::Error::other("no sync of a directory here")));
     let temporary = rebuilt(&place, &file)?;
-    let seen = std::cell::Cell::new(false);
-    let new = place.put_probed(&temporary, Duration::from_millis(50), &|step| {
-        if step == "named" {
-            let before = index_files(&w).unwrap_or_default();
-            place.sweep();
-            seen.set(index_files(&w).unwrap_or_default() == before && before.len() == 3);
-        }
-    })?;
-    assert!(
-        seen.get(),
-        "the sweep took a file that was being put in place"
-    );
+    let new = place.put(&temporary, Duration::from_millis(50))?;
+    assert_ne!(new, file);
     assert_eq!(current(&w)?, new);
-    assert!(!dead.exists(), "a temporary of this design is swept");
-    assert!(
-        old_version.exists(),
-        "an older version's temporary is left to it"
-    );
-    assert!(fixed.exists(), "an older version's index in use is left");
-    // Nothing has written it for more than seven days: it goes.
-    let long_ago = std::time::SystemTime::now() - Duration::from_secs(8 * 24 * 3600);
-    std::fs::File::options()
-        .write(true)
-        .open(&fixed)?
-        .set_modified(long_ago)?;
-    place.sweep();
-    assert!(
-        !fixed.exists(),
-        "an index nobody has written for a week is swept"
-    );
+    assert!(new.exists(), "the file the pointer names was removed");
+    assert!(file.exists(), "the previous file went before its name did");
+    // The next command answers from the new index and builds nothing.
+    let (text, exit) = status(&w)?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(text.contains("[fresh]"), "{text}");
     assert_eq!(current(&w)?, new);
+    assert_eq!(index_files(&w)?.len(), 2);
+    // A later builder takes the previous file.
+    let (text, exit) = verify(&w)?;
+    assert_eq!(exit, 0, "{text}");
+    assert_eq!(index_files(&w)?.len(), 1);
+    assert_eq!(current(&w)?, new);
+    assert_eq!(leftovers(&w)?, Vec::<String>::new());
+    Ok(())
+}
+
+/// An index file that cannot be locked for writing (here: read-only) is
+/// not "nothing worth waiting for": it is left, the pointer stays, and
+/// the rebuild says why it was not put in its place.
+#[test]
+fn an_index_that_cannot_be_locked_is_left_and_nothing_replaces_it() -> TestResult {
+    use std::os::unix::fs::PermissionsExt;
+    let (w, file, _place) = built()?;
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o444))?;
+    if std::fs::File::options().write(true).open(&file).is_ok() {
+        // Permissions do not hold this user (root): nothing to test.
+        return Ok(());
+    }
+    let said = match writfold_kb::run(&w.request(Verb::IndexRebuild)) {
+        Ok(output) => return Err(format!("rebuilt: {}", output.text).into()),
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        said.contains("could not be locked for writing")
+            && said.contains("left as it is and no rebuild was put in its place"),
+        "{said}"
+    );
+    assert!(file.exists(), "the file was unlinked without its lock");
+    assert_eq!(current(&w)?, file);
+    assert_eq!(index_files(&w)?.len(), 1);
+    assert_eq!(leftovers(&w)?, Vec::<String>::new());
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644))?;
+    let (text, exit) = w.run(&w.request(Verb::IndexRebuild))?;
+    assert_eq!(exit, 0, "{text}");
+    assert_ne!(current(&w)?, file);
     Ok(())
 }
 
@@ -265,7 +271,8 @@ fn a_wait_for_the_builder_is_bounded_and_names_it() -> TestResult {
         let said = run()?;
         let me = format!("pid {} (rebuild, ", std::process::id());
         assert!(
-            said.contains("error: refused: another process is building the index")
+            said.contains("error: index: being built by another process: ")
+                && said.contains("150 ms of waiting")
                 && said.contains(&me)
                 && said.contains("Run the command again"),
             "{said}"

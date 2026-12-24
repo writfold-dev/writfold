@@ -90,3 +90,55 @@ fn a_damaged_a_foreign_and_a_missing_index_are_rebuilt() -> TestResult {
     assert_eq!(indexes, 1, "each unusable file went when it was replaced");
     Ok(())
 }
+
+fn session_start(w: &World) -> TestResult<String> {
+    let input = serde_json::json!({"session_id": "s-busy", "hook_event_name": "SessionStart",
+                                   "source": "startup", "cwd": w.code});
+    let env = writfold_kb::hook::HookEnv {
+        home: None,
+        kb: Some(w.kb.clone()),
+        cwd: w.kb.clone(),
+        now: Some(NOW),
+    };
+    let out = writfold_kb::hook::run("session-start", &input.to_string(), &env);
+    let value: serde_json::Value = serde_json::from_str(&out.stdout)
+        .map_err(|e| format!("{e}: {} / {}", out.stdout, out.stderr))?;
+    Ok(value["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .ok_or("no additionalContext")?
+        .to_owned())
+}
+
+#[test]
+fn a_hook_says_what_a_busy_index_kept_it_from_reading() -> TestResult {
+    let (w, file) = built()?;
+    writfold_kb::runs::set_current(&w.kb.join(".git/writfold"), "run-busy")?;
+    let holder = held(&file, Duration::from_secs(24))?;
+    let started = std::time::Instant::now();
+    let start = session_start(&w)?;
+    // One 10 s wait, for the brief: the current run is not asked after it.
+    assert!(
+        started.elapsed() < Duration::from_secs(19),
+        "{:?}",
+        started.elapsed()
+    );
+    for said in [
+        "Writfold KB brief, current run and plan: not read, the index is busy (another process is writing it): `writfold kb brief` and `writfold kb resume` to look",
+        "Citations: not looked at, the index is busy (another process is writing it): `writfold kb stale --cached` to look",
+        "Named here: not looked up, the index is busy (another process is writing it): `writfold kb find NAME` to look",
+    ] {
+        assert!(start.contains(said), "{said}\n{start}");
+    }
+    let ws = discover(None, &w.kb)?;
+    let looked = writfold_kb::hook::prompt::lookup(&ws, &w.code, NOW, "what is HBR-101 about?", 5)
+        .ok_or("no lookup")?;
+    assert_eq!(looked.done, Vec::<String>::new());
+    let looked = looked.context;
+    assert!(
+        looked.contains("not looked up: HBR-101, the index is busy"),
+        "{looked}"
+    );
+    assert!(!looked.contains("the KB has nothing"), "{looked}");
+    holder.join().map_err(|_panic| "the holder failed")?;
+    Ok(())
+}
