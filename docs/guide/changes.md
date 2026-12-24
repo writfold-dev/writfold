@@ -34,6 +34,10 @@ The index holds each file's trigrams once, so it is smaller and takes less time 
 - **A note line per checker** says its kind, how many tokens it was asked, how long it took and how it ended.
 - **A KB with many cited repositories starts about a third as many Git processes:** 273 where it started 867, over 90 repositories. In a full clone whose verdicts claim a change that is three for each repository, one more where a cited path is missing, however many commits are cited. Repositories are read side by side, at most four at once (`WRITFOLD_STALE_JOBS`). The verdicts, their order and what is saved are unchanged, in full, shallow, blobless and tree-less clones, and nothing is fetched ([#1212](https://github.com/writfold-dev/writfold/issues/1212)).
 
+### The agent
+
+- **fix: the model's `kb` tool writes no file.** `kb impact --manifest FILE` creates or replaces the file it names, and the agent counted it as a read: a model could overwrite any file you can write, with the list of members, and you were not asked. The tool refuses it now and names the shell command, which is asked about as any other. Every earlier version has this ([#1074](https://github.com/writfold-dev/writfold/issues/1074)).
+
 ## v0.6.0-dev.90.3
 
 The third small release for KBs that many agents share. A rebuild of the index no longer disturbs a command that is reading it, agents that start together build the index once, and a damaged index is rebuilt once by whoever meets it.
