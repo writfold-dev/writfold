@@ -8,7 +8,7 @@ use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::Journal,
-    tool::{Call, Outcome, Tool},
+    tool::{Allowed, Call, Outcome, Tool},
 };
 use std::{sync::mpsc, time::Duration};
 
@@ -104,13 +104,13 @@ impl Driver {
     /// Run one call, its rows shown as they come.
     pub(super) fn ran(
         &mut self,
-        (tool, call): (&dyn Tool, &Call),
+        (tool, call, allowed): (&dyn Tool, &Call, &Allowed),
         engine: &mut Engine,
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
     ) -> Outcome {
         let work = |rows: &mpsc::Sender<Event>| {
-            tool.run(call, &mut |chunk| {
+            tool.run_allowed(call, allowed, &mut |chunk| {
                 let event = Event::ToolOutput {
                     call: call.id,
                     chunk: chunk.to_owned(),

@@ -170,6 +170,14 @@ impl Place {
     /// What the row's tool says the call does, as the table writes it;
     /// `None` for a call the engine runs itself.
     pub(super) fn effects(&self, row: &Row) -> Option<String> {
+        Some(match self.said(row)? {
+            Ok(wants) => self.plain(&written(&wants)),
+            Err(why) => format!("unread ({why})"),
+        })
+    }
+
+    /// What the row's tool says the call does, as the host journals it.
+    pub(super) fn said(&self, row: &Row) -> Option<Result<Wants, String>> {
         let work = crate::work::Folders::default();
         if matches!(row.then, Then::Shown) {
             work.set(&[self.beyond.display().to_string()]);
@@ -185,7 +193,7 @@ impl Place {
         };
         let (agent, want) = (AgentId::MAIN, &row.wanted);
         let one = |act| Ok(Wants::one(act));
-        let said = match want.tool.as_str() {
+        Some(match want.tool.as_str() {
             "run" => effects::run(agent, want, &paths),
             "web" => effects::web(want),
             "kb" => effects::kb(want),
@@ -199,10 +207,6 @@ impl Place {
             "skill" => one(Act::Skill),
             "adopt" => one(Act::Write),
             _ => return None,
-        };
-        Some(match said {
-            Ok(wants) => self.plain(&written(&wants)),
-            Err(why) => format!("unread ({why})"),
         })
     }
 
@@ -298,32 +302,24 @@ impl Place {
             tree: self.tree.clone(),
             trees: Default::default(),
             kb: self.tree.clone(),
-            given: Default::default(),
             seen: Seen::default(),
             retained: Default::default(),
             stops: Default::default(),
             known: Default::default(),
             roots: Default::default(),
-            approvals: Default::default(),
             session: "table".into(),
         };
-        run.rights(call, permit.rights());
-        if permit.cleared() {
-            run.approve(call);
-        }
         let want = args::parse(&call.args)?;
         // Containment is taken as there, so the table is one on every machine.
-        Ok(match run.admitted(call, &want, Fact::Met) {
+        Ok(match run.admitted(&want, (permit.allowed(), Fact::Met)) {
             Ok((write, network, open)) => {
                 let place = if open { "free" } else { "contained" };
                 let write = if write { " +write" } else { "" };
                 let network = if network { " +network" } else { "" };
-                let kept = match permit.rights().open {
-                    writfold_harness::tool::Open::Contained { why, .. } => {
-                        format!(" ({})", why.line())
-                    }
-                    _ => String::new(),
-                };
+                let why = permit.allowed().dropped.first();
+                let kept = why.map_or(String::new(), |dropped| {
+                    format!(" ({})", dropped.why.line())
+                });
                 format!(" {place}{write}{network}{kept}")
             }
             Err(why) => format!(
@@ -335,22 +331,7 @@ impl Place {
 
     /// The door of a gate run through the agent, as `writfold-kb` asks it.
     fn gate(&self, permit: &Permit, declared: bool, network: bool) -> String {
-        let call = permit.call();
-        let kb = crate::tools::Kb {
-            kb: self.tree.clone(),
-            cwd: self.tree.clone(),
-            session: "table".into(),
-            trees: Default::default(),
-            roots: Default::default(),
-            approvals: Default::default(),
-            stops: Default::default(),
-            given: Default::default(),
-        };
-        kb.rights(call, permit.rights());
-        if permit.cleared() {
-            kb.approve(call);
-        }
-        let approved = kb.network_approved(call.id.0);
+        let approved = crate::tools::network_approved(permit.allowed());
         match gate_plan(Door::Agent, true, declared, network, approved) {
             Plan::Contained { network: false } => " contained".into(),
             Plan::Contained { network: true } => " contained +network".into(),

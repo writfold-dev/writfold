@@ -106,7 +106,6 @@ fn answers() -> Vec<Event> {
 fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: writfold_harness::standings::Standings {
-            network: writfold_core::native::approval::Standing::Off,
             web_operator: vec!["https://example.org".into()],
             web_project: Some(vec!["https://example.org".into()]),
             servers: vec![writfold_harness::standings::Server {
@@ -116,7 +115,10 @@ fn configured() -> Event {
             never_outside: vec![vec!["git".into(), "push".into()]],
             modes: Default::default(),
             ask_wait_s: Some(30),
-            ..writfold_harness::standings::Standings::default()
+            ..writfold_harness::standings::Standings::default().says(&[(
+                writfold_harness::standings::Reach::Network,
+                writfold_core::native::approval::Standing::Off,
+            )])
         },
         own_trees: true,
         no_operator: true,

@@ -14,10 +14,9 @@ const MAIN: AgentId = AgentId::MAIN;
 fn lists(operator: &[&str], project: Option<&[&str]>) -> Standings {
     let own = |list: &[&str]| list.iter().map(|o| (*o).to_owned()).collect();
     Standings {
-        web: Standing::Ask,
         web_operator: own(operator),
         web_project: project.map(own),
-        ..Standings::default()
+        ..Standings::default().says(&[(Reach::Web, Standing::Ask)])
     }
 }
 
@@ -161,17 +160,13 @@ fn a_listed_origin_asks_and_a_session_answer_holds_exactly_that_origin() {
 
 #[test]
 fn an_operator_who_holds_web_is_not_asked_and_one_who_turns_it_off_refuses() {
-    let mut held = engine(Standings {
-        web: Standing::Held,
-        ..lists(&["https://example.org"], None)
-    });
+    let mut held =
+        engine(lists(&["https://example.org"], None).says(&[(Reach::Web, Standing::Held)]));
     let out = fetch(&mut held, "https://example.org/a");
     assert_eq!((asked(&out), dispatched(&out).len()), (0, 1));
-    let mut off = engine(Standings {
-        web: Standing::Off,
-        ..lists(&["https://example.org"], None)
-    });
+    let mut off =
+        engine(lists(&["https://example.org"], None).says(&[(Reach::Web, Standing::Off)]));
     let out = fetch(&mut off, "https://example.org/a");
     assert!(dispatched(&out).is_empty());
-    assert!(refused(&out).contains("turned off"), "{out:?}");
+    assert!(refused(&out).contains("turns off"), "{out:?}");
 }

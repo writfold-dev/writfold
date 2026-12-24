@@ -5,6 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, Shown, View, Wanted};
 use crate::id::{AgentId, RequestId};
 use crate::site::Verdict;
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -12,11 +13,10 @@ use writfold_core::native::approval::Standing;
 const MAIN: AgentId = AgentId::MAIN;
 
 fn asking() -> Engine {
-    started().with_standings(Standings {
-        network: Standing::Ask,
-        folders: Standing::Ask,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[
+        (Reach::Network, Standing::Ask),
+        (Reach::Folders, Standing::Ask),
+    ]))
 }
 
 fn read(path: &str) -> Shown {

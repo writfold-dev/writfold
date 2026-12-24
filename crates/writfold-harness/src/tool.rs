@@ -6,7 +6,8 @@
 use crate::did::Did;
 use crate::event::Wanted;
 use crate::id::{AgentId, CallId};
-use crate::wants::{Places, Wants};
+use crate::standings::PROJECT_FILE;
+use crate::wants::{Act, At, Places, Want, Wants};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
@@ -158,50 +159,72 @@ impl Receipt {
     }
 }
 
-/// What a call runs with (#1202): the grants its agent held when the engine
-/// let it go, with write as its tree allows, and whether the operator said
-/// yes to this very call. A tool has no grants of its own.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Rights {
-    pub held: Grants,
+/// What a call was judged to hold (#1350): what the engine hands a tool
+/// whose effect it bounds. A tool has no grants of its own.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Allowed {
+    /// The effects of the call that passed.
+    pub held: Vec<Want>,
+    /// What it would also have used and a `no` took away, and whose.
+    pub dropped: Vec<Dropped>,
+    /// The agent's own grants, with write as its tree allows (#1202).
+    pub agent: Grants,
+    /// The operator said yes to this very call.
     pub answered: bool,
-    /// What the call was judged to run with in open (#1350, #1371).
-    pub open: Open,
+    /// The call was judged in open: nothing is asked of it.
+    pub open: bool,
 }
 
-/// How a command runs in a call judged in open.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Open {
-    /// Not judged in open: the call's own arguments say what it asks.
-    No,
-    /// With no sandbox: no `no` speaks of anything it could do there.
-    Free,
-    /// In the sandbox, with what is not turned off, because of `why`.
-    Contained {
-        write: bool,
-        network: bool,
-        why: Kept,
-    },
+impl Allowed {
+    /// Whether an effect of `act` at `at` is held.
+    pub fn holds(&self, act: Act, at: At) -> bool {
+        (self.held.iter()).any(|want| want.act == act && want.at == at)
+    }
+
+    /// Whether an effect of `act` is held, wherever it lies.
+    pub fn does(&self, act: Act) -> bool {
+        self.held.iter().any(|want| want.act == act)
+    }
+
+    /// The free run: no sandbox.
+    pub fn free(&self) -> bool {
+        self.holds(Act::Run, At::Guarded)
+    }
+}
+
+/// An effect a `no` took from a call, and why.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Dropped {
+    pub want: Want,
+    pub why: Kept,
 }
 
 /// Why a command judged in open stays in the sandbox.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Kept {
     /// A file turns this off.
-    Off(&'static str),
+    Off {
+        what: &'static str,
+        by: &'static str,
+    },
+    /// The call was judged in open, which the operator has left since.
+    LeftOpen,
     /// The agent was not given this.
     Lacks(&'static str),
-    /// The project says the command never runs outside the sandbox.
-    Never,
+    /// The project says commands beginning so never run outside.
+    Never(String),
 }
 
 impl Kept {
     /// The result's first line.
-    pub fn line(self) -> String {
+    pub fn line(&self) -> String {
         match self {
-            Kept::Off(what) => format!("ran in the sandbox: a harness file turns {what} off"),
+            Kept::Off { what, by } => format!("ran in the sandbox: {by} turns off {what}"),
+            Kept::LeftOpen => "ran in the sandbox: you left open before it started".to_owned(),
             Kept::Lacks(what) => format!("ran in the sandbox: this agent was not given {what}"),
-            Kept::Never => "ran in the sandbox: this project says it never runs outside".to_owned(),
+            Kept::Never(command) => {
+                format!("ran in the sandbox: {PROJECT_FILE} says `{command}` never runs outside it")
+            }
         }
     }
 }
@@ -224,14 +247,17 @@ pub trait Tool: Sync {
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
-    /// The caller's rights for this exact call, given just before
-    /// [`Tool::run`]. A tool whose effect they bound refuses a call that
-    /// was given none.
-    fn rights(&self, _call: &Call, _rights: Rights) {}
-    /// The operator's approval cleared this exact call: the engine only
-    /// dispatches a call above standing after one, or after a standing the
-    /// operator holds. Called just before [`Tool::run`] for that call.
-    fn approve(&self, _call: &Call) {}
+    /// Run a call the engine dispatched, with what it was judged to hold. A
+    /// tool whose effect that bounds overrides this, and refuses
+    /// [`Tool::run`]; any other has no use for it.
+    fn run_allowed(
+        &self,
+        call: &Call,
+        _granted: &Allowed,
+        progress: &mut dyn FnMut(&str),
+    ) -> Outcome {
+        self.run(call, progress)
+    }
 }
 
 #[cfg(test)]

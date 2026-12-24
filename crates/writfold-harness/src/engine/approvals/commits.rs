@@ -165,6 +165,13 @@ impl Engine {
                 "committing needs the operator's approval",
                 "",
             )),
+            Admission::Refuse(Refusal::Off)
+                if let Some(by) = self.standings.turned_off_by(Reach::Commit) =>
+            {
+                let reason = format!("{by} turns off committing");
+                let fix = "do without it; only that file can turn it on";
+                Some(said(verdict, Decision::Deny, &reason, fix))
+            }
             Admission::Refuse(refusal) => {
                 let (reason, fix) = why(refusal);
                 Some(said(verdict, Decision::Deny, reason, fix))

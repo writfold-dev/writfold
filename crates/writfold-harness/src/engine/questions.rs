@@ -363,6 +363,13 @@ impl Engine {
         ))
     }
 
+    /// The file that turns off the first of `reaches` that is off.
+    fn turned_off_by(&self, reaches: &[Reach]) -> &'static str {
+        (reaches.iter())
+            .find_map(|reach| self.standings.turned_off_by(*reach))
+            .unwrap_or("a harness file")
+    }
+
     /// What the standings of all the call reaches for make of a site's
     /// verdict: held only when each is.
     fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
@@ -386,16 +393,17 @@ impl Engine {
             .then(|| self.off_elsewhere())
             .flatten();
         let (reason, fix) = match decision {
-            Decision::Deny if let Some(by) = barred => (
+            Decision::Deny if let Some(reach) = barred => (
                 format!(
-                    "running outside the sandbox is refused: {} is turned off",
-                    by.words()
+                    "running outside the sandbox is refused: {} turns off {}",
+                    self.standings.turned_off_by(reach).unwrap_or("a file"),
+                    reach.words()
                 ),
                 "run it contained, or do without it",
             ),
             Decision::Deny if !off.is_empty() => (
-                format!("{off} is turned off for this session"),
-                "do without it; the operator can turn it on in their own harness file",
+                format!("{} turns off {off}", self.turned_off_by(reaches)),
+                "do without it; only that file can turn it on",
             ),
             Decision::Deny => (
                 format!(

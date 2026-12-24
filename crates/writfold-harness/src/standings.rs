@@ -8,7 +8,13 @@
 //! with no operator a question is a deny) and `approval::effective` (the
 //! stricter of the project file's standing and the operator's).
 use crate::tool::{Call, Kind};
-use writfold_core::native::approval::{Class, Mode, Standing, standing};
+use writfold_core::guard::Decision;
+use writfold_core::native::approval::{Class, Mode, Standing};
+use writfold_core::native::authority::{self, Effect};
+
+mod words;
+pub(crate) use words::done;
+pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
 
 /// One thing a call reaches for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -191,17 +197,6 @@ fn shell(call: &Call) -> Vec<Reach> {
     all
 }
 
-/// Whether a call asks for a rung above what a contained command has: the
-/// network, folders beyond the tree, or no sandbox at all.
-pub fn above_standing(call: &Call) -> bool {
-    reaches(call).iter().any(|reach| {
-        matches!(
-            reach,
-            Reach::Network | Reach::Folders | Reach::Outside | Reach::Web
-        )
-    })
-}
-
 /// An MCP server the operator's file names.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Server {
@@ -239,21 +234,16 @@ impl Default for ModeSet {
     }
 }
 
-/// The standing of each effect for a session.
+/// What the files say of each effect for a session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standings {
-    pub change: Standing,
-    pub network: Standing,
-    pub folders: Standing,
-    pub deliver: Standing,
-    pub publish: Standing,
-    /// The `commit` tool (#853).
-    pub commit: Standing,
-    pub web: Standing,
+    /// The operator's own file.
+    pub operator: Words,
+    /// The projects' files: each can only narrow.
+    pub project: Words,
     /// Posting a report about Writfold itself (#892). No call reaches for
     /// it: the host posts, so it is not a [`Reach`].
     pub report: Standing,
-    pub outside: Standing,
     /// The origins the operator's own file lets `web` reach (`[web] allow`).
     /// Empty: no web at all (#677).
     pub web_operator: Vec<String>,
@@ -285,45 +275,49 @@ impl Standings {
 
     /// How an effect stands in a mode, as the kernel gives it, in a word.
     pub fn word(&self, reach: Reach, mode: Mode) -> &'static str {
-        let declared = match reach {
-            Reach::Observe => Standing::Held,
-            Reach::Change => self.change,
-            Reach::Network => self.network,
-            Reach::Folders => self.folders,
-            Reach::Outside => self.outside,
-            Reach::Deliver => self.deliver,
-            Reach::Publish => self.publish,
-            Reach::Commit => self.commit,
-            // No origin until the operator's own file names one.
-            Reach::Web if self.web_operator.is_empty() => Standing::Off,
-            Reach::Web => self.web,
+        // No origin until the operator's own file names one.
+        if reach == Reach::Web && self.web_operator.is_empty() {
+            return "off";
+        }
+        let mut said = self.statements();
+        said.extend(authority::mode(mode));
+        let (act, at) = words::done(reach);
+        let effect = Effect {
+            act,
+            at,
+            name: Vec::new(),
+            call: 0,
         };
-        match standing(mode, reach.class(), Some(declared)) {
-            Standing::Held => "held",
-            Standing::Ask => "asks",
-            Standing::Off => "off",
+        match authority::decide(&said, &effect, true, true).word {
+            Decision::Pass => "held",
+            Decision::Ask => "asks",
+            Decision::Deny => "off",
         }
     }
 }
 
 impl Default for Standings {
-    /// Everything inside a session's own authority is held; only `outside`
-    /// asks, as the kernel makes it. The host sets the rest.
+    /// Everything inside a session's own authority is held by the
+    /// operator's word; only `outside` asks. The host reads the files.
     fn default() -> Self {
+        let held = Some(Standing::Held);
         Standings {
-            change: Standing::Held,
-            network: Standing::Held,
-            folders: Standing::Held,
-            deliver: Standing::Held,
-            publish: Standing::Held,
-            commit: Standing::Held,
-            web: Standing::Held,
+            operator: Words {
+                change: held,
+                network: held,
+                folders: held,
+                deliver: held,
+                publish: held,
+                commit: held,
+                web: held,
+                outside: Some(Standing::Ask),
+            },
+            project: Words::default(),
             // Held would post without a reader; only the operator says so.
             report: Standing::Ask,
             web_operator: Vec::new(),
             web_project: None,
             servers: Vec::new(),
-            outside: Standing::Ask,
             never_outside: Vec::new(),
             modes: ModeSet::default(),
             ask_wait_s: None,
@@ -332,21 +326,6 @@ impl Default for Standings {
 }
 
 impl Standings {
-    /// The declared standing of a reach.
-    pub fn declared(&self, reach: Reach) -> Standing {
-        match reach {
-            Reach::Observe => Standing::Held,
-            Reach::Change => self.change,
-            Reach::Network => self.network,
-            Reach::Folders => self.folders,
-            Reach::Deliver => self.deliver,
-            Reach::Publish => self.publish,
-            Reach::Commit => self.commit,
-            Reach::Web => self.web,
-            Reach::Outside => self.outside,
-        }
-    }
-
     /// Whether `origin` may be fetched (#677): the operator lists it and the
     /// project, if it lists any, lists it too (Core's `native::web::allowed`,
     /// proved). With no operator list there is no web.

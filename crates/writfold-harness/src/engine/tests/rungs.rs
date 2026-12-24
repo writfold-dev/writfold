@@ -7,6 +7,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, Mode, View, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::site::{Site, Verdict};
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -51,12 +52,9 @@ fn asked(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Ask { .. }))
 }
 
-/// Whether a call was dispatched, and if so whether it was cleared.
-fn dispatched(out: &[Command]) -> Option<bool> {
-    out.iter().find_map(|c| match c {
-        Command::Dispatch { permit } => Some(permit.cleared()),
-        _ => None,
-    })
+/// Whether a call was dispatched.
+fn dispatched(out: &[Command]) -> bool {
+    (out.iter()).any(|c| matches!(c, Command::Dispatch { .. }))
 }
 
 fn refused(out: &[Command]) -> bool {
@@ -64,17 +62,16 @@ fn refused(out: &[Command]) -> bool {
 }
 
 fn with(network: Standing, folders: Standing, publish: Standing) -> Engine {
-    started().with_standings(Standings {
-        network,
-        folders,
-        publish,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[
+        (Reach::Network, network),
+        (Reach::Folders, folders),
+        (Reach::Publish, publish),
+    ]))
 }
 
 /// Every set of rungs under every standing of each: it runs unasked only
 /// when each is held, is refused when any is off, and otherwise one yes runs
-/// it, cleared for all it asked.
+/// it.
 #[test]
 fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
     let each = [Standing::Held, Standing::Ask, Standing::Off];
@@ -102,15 +99,14 @@ fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
                 .map(|(_, standing)| standing)
                 .collect();
             let at = format!("{subject} {args} {network:?} {folders:?} {publish:?}");
-            let above = has(1) || has(2);
             if needs.contains(&Standing::Off) {
                 assert!(refused(&out) && !asked(&out), "{at}: {out:?}");
             } else if needs.contains(&Standing::Ask) {
-                assert!(asked(&out) && dispatched(&out).is_none(), "{at}: {out:?}");
+                assert!(asked(&out) && !dispatched(&out), "{at}: {out:?}");
                 let out = engine.step(answer(&engine, 1, Answer::Once));
-                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+                assert!(dispatched(&out), "{at}: {out:?}");
             } else {
-                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+                assert!(dispatched(&out), "{at}: {out:?}");
             }
         }
     }
@@ -148,7 +144,7 @@ fn covered(first: &str, first_args: &str, second: &str, second_args: &str) -> bo
     });
     super::ask::pass_all(&mut engine, &mut out);
     let (_, out) = judged(&mut engine, run(second, second_args));
-    assert!(asked(&out) != dispatched(&out).is_some());
+    assert!(asked(&out) != dispatched(&out));
     !asked(&out)
 }
 
@@ -207,6 +203,6 @@ fn confirm_asks_only_for_a_command_that_may_write() {
         engine.step(Event::Mode(Mode::Confirm));
         let (_, out) = judged(&mut engine, run("git status", args));
         assert_eq!(asked(&out), asks, "{args}");
-        assert_eq!(dispatched(&out).is_some(), !asks, "{args}");
+        assert_eq!(dispatched(&out), !asks, "{args}");
     }
 }

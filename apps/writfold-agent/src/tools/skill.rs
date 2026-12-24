@@ -27,13 +27,11 @@ impl Skill {
         Self {
             skills: Skills::open(root, cwd),
             kb: Kb {
-                given: Default::default(),
                 kb: root.to_path_buf(),
                 cwd: cwd.to_path_buf(),
                 session: session.to_owned(),
                 trees: trees.clone(),
                 roots: Default::default(),
-                approvals: Default::default(),
                 stops: Default::default(),
             },
         }

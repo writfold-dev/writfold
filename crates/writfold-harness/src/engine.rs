@@ -239,6 +239,8 @@ pub(crate) struct Held {
     /// The call was judged in open: it keeps that, whatever is switched
     /// before it runs.
     pub open: bool,
+    /// The effects its tool said it has, as journaled with it (#1350).
+    pub wants: Option<crate::event::Said>,
 }
 
 /// A session's state.

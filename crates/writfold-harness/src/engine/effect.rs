@@ -1,6 +1,5 @@
 //! What a call does, for the grants (#478), and the site that judges it.
 use super::Engine;
-use crate::tool::{Open, Rights};
 use crate::{
     id::AgentId,
     site::Site,
@@ -81,19 +80,5 @@ impl Engine {
             held.write = self.may_write(agent);
         }
         held
-    }
-
-    /// The rights of the call at `pos` as `agent` holds them now.
-    pub(super) fn rights_at(&self, agent: AgentId, pos: usize) -> Rights {
-        let held = self
-            .agents
-            .get(&agent)
-            .and_then(|state| state.calls.get(pos));
-        Rights {
-            held: self.held_for(agent, Effect::Write),
-            answered: held.is_some_and(|held| held.answered),
-            open: (held.filter(|held| held.open))
-                .map_or(Open::No, |held| self.open_run(&held.call)),
-        }
     }
 }

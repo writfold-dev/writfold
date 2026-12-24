@@ -5,6 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Command, Event};
 use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
+use crate::standings::Reach;
 use crate::tool::Kind;
 
 const MAIN: AgentId = AgentId::MAIN;
@@ -31,10 +32,7 @@ fn dispatched(commands: &[Command]) -> Vec<CallId> {
 fn publishing_engine() -> Engine {
     use crate::standings::Standings;
     use writfold_core::native::approval::Standing;
-    started().with_standings(Standings {
-        publish: Standing::Ask,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[(Reach::Publish, Standing::Ask)]))
 }
 
 /// The site each shell command is first judged at.

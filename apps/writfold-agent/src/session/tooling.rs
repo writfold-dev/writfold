@@ -59,13 +59,11 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             trees: trees.clone(),
             kb: at.kb.clone(),
             work: work.clone(),
-            given: Default::default(),
             seen: policy.seen.clone(),
             retained,
             stops,
             known: Default::default(),
             roots,
-            approvals: Default::default(),
             session: policy.session.clone(),
         },
         skill: tools::Skill {
@@ -95,9 +93,7 @@ fn outside_tree(
         session: policy.session.clone(),
         trees: policy.trees.clone(),
         roots: roots.clone(),
-        approvals: Default::default(),
         stops: stops.clone(),
-        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),

@@ -100,6 +100,7 @@ impl Engine {
                     owed: None,
                     answered: false,
                     open: false,
+                    wants: want.wants,
                     deadline: None,
                 });
             }

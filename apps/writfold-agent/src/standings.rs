@@ -14,7 +14,7 @@ use crate::roots::{Declared, parse};
 use std::path::{Path, PathBuf};
 use writfold_core::native::approval::{Standing, effective, project_ok};
 use writfold_harness::event::ModelChoice;
-use writfold_harness::standings::Standings;
+use writfold_harness::standings::{DECLARED, Standings, Words};
 use writfold_kb::deliver::config::Deny;
 
 /// The effects a file may name.
@@ -30,41 +30,41 @@ fn standing_of(word: &str) -> Standing {
     }
 }
 
-/// The defaults: reading and changes inside the sandbox are held; the
-/// network, folders outside the tree, delivery and publishing ask; `outside`
-/// asks and is never held.
+/// What a session starts from: no file has said a word, so the mode and the
+/// built-in standings answer.
 pub fn defaults() -> Standings {
     Standings {
-        change: Standing::Held,
-        network: Standing::Ask,
-        folders: Standing::Ask,
-        deliver: Standing::Ask,
-        publish: Standing::Ask,
-        commit: Standing::Ask,
-        web: Standing::Ask,
+        operator: Words::default(),
+        project: Words::default(),
         report: Standing::Ask,
         web_operator: Vec::new(),
         web_project: None,
         servers: Vec::new(),
-        outside: Standing::Ask,
         never_outside: Vec::new(),
         modes: Default::default(),
         ask_wait_s: None,
     }
 }
 
-fn slot<'a>(standings: &'a mut Standings, name: &str) -> Option<&'a mut Standing> {
-    match name {
-        "change" => Some(&mut standings.change),
-        "network" => Some(&mut standings.network),
-        "folders" => Some(&mut standings.folders),
-        "deliver" => Some(&mut standings.deliver),
-        "publish" => Some(&mut standings.publish),
-        "commit" => Some(&mut standings.commit),
-        "web" => Some(&mut standings.web),
-        "report" => Some(&mut standings.report),
-        "outside" => Some(&mut standings.outside),
-        _ => None,
+/// Keep what one file says of `name`. A second project file narrows the
+/// first, and can only narrow.
+fn keep(standings: &mut Standings, name: &str, (said, own): (Standing, bool)) {
+    if name == "report" {
+        standings.report = if own {
+            said
+        } else {
+            effective(said, standings.report)
+        };
+        return;
+    }
+    let words = if own {
+        &mut standings.operator
+    } else {
+        &mut standings.project
+    };
+    let reach = DECLARED.into_iter().find(|reach| reach.name() == name);
+    if let Some(slot) = reach.and_then(|reach| words.slot(reach)) {
+        *slot = Some(slot.map_or(said, |held| effective(said, held)));
     }
 }
 
@@ -190,16 +190,7 @@ fn apply(
                 "a project file can only narrow: `{name} = \"held\"` is refused (only the operator's own file may hold an effect)"
             )));
         }
-        let Some(current) = slot(standings, name) else {
-            continue;
-        };
-        *current = if own {
-            // The operator's file replaces the default; a later project
-            // file narrows it.
-            said
-        } else {
-            effective(said, *current)
-        };
+        keep(standings, name, (said, own));
     }
     Ok(())
 }

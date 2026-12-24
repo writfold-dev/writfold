@@ -167,7 +167,7 @@ fn run_writes(commands: &[Command]) -> Vec<(AgentId, bool)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Dispatch { permit } if permit.call().tool == "run" => {
-                Some((permit.call().agent, permit.rights().held.write))
+                Some((permit.call().agent, permit.allowed().agent.write))
             }
             _ => None,
         })
