@@ -1,5 +1,5 @@
 //! The run paths read without a body against the statement they replaced.
-use super::mentioning;
+use super::paths::mentioning;
 use crate::index::busy::unusable;
 use crate::index::schema::DDL;
 use rusqlite::Connection;
