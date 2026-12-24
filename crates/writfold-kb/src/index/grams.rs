@@ -12,8 +12,8 @@
 //! has every one of its trigrams among the file's. Containment of strings
 //! is containment of their bytes, and both sides are folded alike, so this
 //! holds for any text, in any script.
-use std::cell::RefCell;
 use std::fmt::Write as _;
+use std::sync::Mutex;
 
 /// One bit for each of the 2^24 trigrams, and the ones set, so that only
 /// those are cleared for the next file.
@@ -22,39 +22,51 @@ struct Seen {
     found: Vec<u32>,
 }
 
-thread_local! {
-    static SEEN: RefCell<Seen> = RefCell::new(Seen { bits: vec![0; 1 << 18], found: Vec::new() });
+/// The set of the last call, kept for the next one. A caller that finds
+/// none, or another thread holding it, makes its own.
+static SPARE: Mutex<Option<Seen>> = Mutex::new(None);
+
+impl Seen {
+    fn new() -> Self {
+        Self {
+            bits: vec![0; 1 << 18],
+            found: Vec::new(),
+        }
+    }
 }
 
 /// The different trigrams of `fields`, each field by itself, in the order
 /// they first occur.
 fn distinct(fields: &[&str]) -> Vec<u32> {
-    SEEN.with(|seen| {
-        let mut seen = seen.borrow_mut();
-        let Seen { bits, found } = &mut *seen;
-        for field in fields {
-            let mut key = 0_u32;
-            for (at, byte) in field.bytes().enumerate() {
-                key = ((key << 8) | u32::from(byte.to_ascii_lowercase())) & 0x00FF_FFFF;
-                if at < 2 {
-                    continue;
-                }
-                let (word, bit) = (usize::try_from(key >> 6).unwrap_or(0), key & 63);
-                if let Some(slot) = bits.get_mut(word)
-                    && *slot & (1 << bit) == 0
-                {
-                    *slot |= 1 << bit;
-                    found.push(key);
-                }
+    let spare = SPARE.lock().ok().and_then(|mut spare| spare.take());
+    let mut seen = spare.unwrap_or_else(Seen::new);
+    let Seen { bits, found } = &mut seen;
+    for field in fields {
+        let mut key = 0_u32;
+        for (at, byte) in field.bytes().enumerate() {
+            key = ((key << 8) | u32::from(byte.to_ascii_lowercase())) & 0x00FF_FFFF;
+            if at < 2 {
+                continue;
+            }
+            let (word, bit) = (usize::try_from(key >> 6).unwrap_or(0), key & 63);
+            if let Some(slot) = bits.get_mut(word)
+                && *slot & (1 << bit) == 0
+            {
+                *slot |= 1 << bit;
+                found.push(key);
             }
         }
-        for key in found.iter() {
-            if let Some(slot) = bits.get_mut(usize::try_from(key >> 6).unwrap_or(0)) {
-                *slot = 0;
-            }
+    }
+    for key in found.iter() {
+        if let Some(slot) = bits.get_mut(usize::try_from(key >> 6).unwrap_or(0)) {
+            *slot = 0;
         }
-        std::mem::take(found)
-    })
+    }
+    let keys = std::mem::take(found);
+    if let Ok(mut spare) = SPARE.lock() {
+        *spare = Some(seen);
+    }
+    keys
 }
 
 /// The words given to `tri` for one file, and given again to remove it: a
