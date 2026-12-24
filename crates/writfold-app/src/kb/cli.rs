@@ -4,6 +4,7 @@
 //! which flags apply to a verb and what they mean stays in [`super::args`]
 //! and the verb modules. Tested, not proved: no decision is made here.
 use super::args::Common;
+use super::args::names_a_subject as subject;
 use super::{investigation, observe, proposals, taught, writes};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::path::PathBuf;
@@ -101,7 +102,7 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || (flag == "signatures" && !matches!(verb, "record" | "propose"));
     match () {
         () if switch => Shape::Switch,
-        () if matches!(flag, "field" | "step" | "about") => Shape::Repeat,
+        () if matches!(flag, "field" | "step") || subject(verb, flag) => Shape::Repeat,
         () if super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
         () => Shape::Value,
     }
@@ -232,7 +233,7 @@ pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), Strin
             Shape::Switch => {}
             Shape::Value | Shape::Repeat => {
                 for value in m.get_many::<String>(name).into_iter().flatten() {
-                    value_of(&mut c, name, value.clone())?;
+                    value_of(&mut c, (verb, name), value.clone())?;
                 }
             }
         }
@@ -255,7 +256,7 @@ fn switch(c: &mut Common, name: &str) {
     }
 }
 
-fn value_of(c: &mut Common, name: &str, value: String) -> Result<(), String> {
+fn value_of(c: &mut Common, (verb, name): (&str, &str), value: String) -> Result<(), String> {
     let number = |low, high| super::args::number(&format!("--{name}"), &value, low, high);
     match name {
         "kb" => c.kb = Some(PathBuf::from(value)),
@@ -272,7 +273,7 @@ fn value_of(c: &mut Common, name: &str, value: String) -> Result<(), String> {
         }
         "field" => c.asset_fields.push(value),
         "step" => c.steps.push(value),
-        "about" => c.about.push(value),
+        "about" if subject(verb, name) => c.about.push(value),
         "project" => c.project = Some(value),
         "direction" => c.direction = Some(value),
         "include" => c.include = Some(value),
