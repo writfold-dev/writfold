@@ -16,6 +16,9 @@ use std::{
     process::ExitCode,
 };
 
+/// The license notices of what the three released binaries link (#1275).
+const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
+
 /// `writfold`: `kb` takes the rest of the line as its own arguments (it
 /// parses them itself); clap handles `--help`, `--version`
 /// and a mistyped command (#55).
@@ -24,7 +27,7 @@ use std::{
     name = "writfold",
     version = writfold_app::VERSION,
     about = "Git-native project continuity for agents",
-    after_help = "With no arguments: the harness (writfold-agent). `writfold --resume [ID]` goes on with an earlier session.",
+    after_help = "With no arguments: the harness (writfold-agent). `writfold --resume [ID]` goes on with an earlier session. `writfold --licenses` prints the licenses of the software it contains.",
     disable_help_subcommand = true
 )]
 struct Cli {
@@ -52,6 +55,12 @@ fn main() -> ExitCode {
     };
     // Every other word is Core's: `writfold-agent` has the harness's options.
     let rest = all.get(1..).unwrap_or_default();
+    if rest == ["--licenses"] {
+        return match io::stdout().lock().write_all(NOTICES.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     if rest.first().is_none_or(|first| first == "--resume") {
         return launch(rest);
     }

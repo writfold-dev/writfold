@@ -59,13 +59,16 @@ mod trees;
 mod usage;
 
 use clap::Parser;
-use std::{env, path::PathBuf, process::ExitCode};
+use std::{env, io::Write, path::PathBuf, process::ExitCode};
+
+/// The license notices of what the three released binaries link (#1275).
+const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
 
 #[derive(Parser)]
 #[command(
     version,
     about = "Writfold native terminal (development)",
-    after_help = "Start: run `writfold-agent` (or `writfold`) in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold-agent login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
+    after_help = "Start: run `writfold-agent` (or `writfold`) in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold-agent login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`). `writfold-agent --licenses` prints the licenses of the software it contains."
 )]
 struct Options {
     /// Project knowledge base (default: the project's `.writfold/kb.toml`
@@ -150,7 +153,14 @@ struct Options {
 }
 
 fn main() -> ExitCode {
-    if let Some(code) = auth::cli::main_with(&env::args().skip(1).collect::<Vec<_>>()) {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args == ["--licenses"] {
+        return match std::io::stdout().lock().write_all(NOTICES.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
     match launch::start(Options::parse()) {

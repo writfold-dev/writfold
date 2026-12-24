@@ -415,6 +415,13 @@ def runs_jemalloc(binary: Path) -> None:
         raise SystemExit(f"release: {binary.name} does not allocate with jemalloc")
 
 
+def prints_licenses(binary: Path, notices: bytes) -> None:
+    """`--licenses` prints the tree's THIRD-PARTY-NOTICES (#1275)."""
+    result = subprocess.run([str(binary), "--licenses"], check=False, capture_output=True)
+    if result.returncode != 0 or result.stdout != notices:
+        raise SystemExit(f"release: `{binary.name} --licenses` does not print THIRD-PARTY-NOTICES")
+
+
 def build(commit: str) -> Path:
     full = sh("git", "rev-parse", commit)
     out = OUT / full[:12]
@@ -453,6 +460,9 @@ def build(commit: str) -> Path:
         raise SystemExit("release: Cargo.toml names no version")
     shown = smoke(binary, want.group(1), ["kb", "--help"], ["kb", "plan", "--help"])
     runs_jemalloc(binary)
+    notices = subprocess.run(["git", "show", f"{full}:THIRD-PARTY-NOTICES"], cwd=ROOT, check=True, capture_output=True).stdout
+    for asset in PRODUCTS.values():
+        prints_licenses(out / asset, notices)
     crawl = smoke(out / CRAWL_ASSET, want.group(1), ["run", "--help"])
     agent = smoke(out / AGENT_ASSET, want.group(1), ["--help"])
     say(f"built {binary} ({digests[ASSET][:12]}), {out / CRAWL_ASSET} ({digests[CRAWL_ASSET][:12]}) and "
