@@ -8,6 +8,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.5
+
+### `kb stale`
+
+- **The external checkers run side by side,** at most four at once, where each waited for the one before it. The verdicts and their order are unchanged. Kinds naming one checker still take turns, and `WRITFOLD_STALE_JOBS=1` runs one process at a time, for different checkers that must not run together ([#1222](https://github.com/writfold-dev/writfold/issues/1222)).
+- **All the checking has a bound:** twice the deadline of one checker, 120 s by default, or `WRITFOLD_CHECKER_TOTAL_TIMEOUT`. A setup whose checkers need more than that together, side by side, now reads the ones cut off as `unverifiable`.
+- **A note line per checker** says its kind, how many tokens it was asked, how long it took and how it ended.
+
 ## v0.6.0-dev.90.2
 
 The second small release for KBs that are large or that many agents share. A change to a large file no longer keeps the other agents waiting while the index is refreshed, `kb check` no longer rebuilds the index, and `kb find` and `kb why` read much less of it.

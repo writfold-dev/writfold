@@ -2,7 +2,8 @@
 //! the executable `writfold-check-<checker>` on `PATH`, over the
 //! `writfold-checker/1` protocol ([`proto`]). Only `writfold kb stale`
 //! (without `--offline`) runs checkers ([`ask`]): one process per kind per
-//! run ([`spawn`]). Every other reader (gate grounding, `why`, the hooks,
+//! run ([`spawn`]), side by side and within a bound for the whole
+//! ([`side`]). Every other reader (gate grounding, `why`, the hooks,
 //! `proposals accept`) reads the verdict `kb stale` cached, and a token it
 //! has not checked is `unverifiable: not-checked`.
 //!
@@ -15,6 +16,7 @@ pub(crate) mod cache;
 pub mod proto;
 pub mod receipt;
 pub mod record;
+mod side;
 pub mod spawn;
 pub mod verb;
 
@@ -25,6 +27,7 @@ use crate::session::Session;
 use proto::{Description, Reply};
 pub use receipt::Receipts;
 use serde_json::Value;
+pub use side::{Asked, Ended};
 use std::collections::BTreeMap;
 use std::path::Path;
 use writfold_core::verdict::{self as kernel, Checker, Handshake, Observed, Said};
@@ -51,6 +54,8 @@ pub struct Exchange {
     /// Why the run or its output is unusable as a whole.
     pub failed: Option<String>,
     pub replies: BTreeMap<String, Vec<Reply>>,
+    /// `failed` is that the deadline passed.
+    pub timed_out: bool,
 }
 
 impl Exchange {
@@ -75,12 +80,25 @@ pub fn exchange(
     requests: &[(String, Value)],
 ) -> Option<Exchange> {
     let program = spawn::find(name)?;
+    let deadline = spawn::Deadline::own();
+    Some(speak(&program, root, kind, op, requests, &deadline))
+}
+
+/// [`exchange`] with a checker already found, within `deadline`.
+fn speak(
+    program: &Path,
+    root: &Path,
+    kind: &str,
+    op: &str,
+    requests: &[(String, Value)],
+    deadline: &spawn::Deadline,
+) -> Exchange {
     let mut input = format!("{}\n", proto::describe());
     for (id, fields) in requests {
         input.push_str(&proto::request(op, id, kind, fields));
         input.push('\n');
     }
-    let ran = spawn::run(&program, root, &input);
+    let ran = spawn::run(program, root, &input, deadline);
     let mut lines = ran.lines.iter();
     let description = lines.next().and_then(|l| proto::description(l));
     let handshake = kernel::handshake(description.as_ref().map(|d| d.described(kind, op)));
@@ -99,12 +117,13 @@ pub fn exchange(
             }
         }
     }
-    Some(Exchange {
+    Exchange {
         description,
         handshake,
         failed,
         replies,
-    })
+        timed_out: ran.timed_out,
+    }
 }
 
 /// The verdict of one token from its exchange.
@@ -174,9 +193,11 @@ fn absent(kind: &str) -> String {
 }
 
 /// Ask each declared checker about its kind's tokens among `cites`: one
-/// process per kind. Malformed tokens and tokens missing a required field
-/// are not sent (they are judged without the checker).
-pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> Answers {
+/// process per kind, side by side ([`side`]). Malformed tokens and tokens
+/// missing a required field are not sent (they are judged without the
+/// checker). The answers do not depend on the order in which the checkers
+/// finish: each token's verdict comes from its own kind's exchange.
+pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) {
     let mut by_kind: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (index, cite) in cites.iter().enumerate() {
         let Some(kind) = cite.kind.as_deref().filter(|_| cite.malformed.is_none()) else {
@@ -186,29 +207,38 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> Answers {
             by_kind.entry(kind).or_default().push(index);
         }
     }
-    let mut answers = Answers::new();
-    for (kind, indexes) in by_kind {
-        let Some(name) = kinds.checker(kind) else {
-            continue;
-        };
-        let requests: Vec<(String, Value)> = indexes
-            .iter()
-            .map(|i| {
-                let fields = serde_json::from_str(&cites[*i].fields).unwrap_or_default();
-                (i.to_string(), fields)
+    let jobs: Vec<side::Job<'_>> = by_kind
+        .into_iter()
+        .filter_map(|(kind, indexes)| {
+            let requests = indexes
+                .iter()
+                .map(|i| {
+                    let fields = serde_json::from_str(&cites[*i].fields).unwrap_or_default();
+                    (i.to_string(), fields)
+                })
+                .collect();
+            let name = kinds.checker(kind)?;
+            Some(side::Job {
+                kind,
+                name,
+                requests,
             })
-            .collect();
-        let x = exchange(root, name, kind, "check", &requests);
-        for (id, _) in &requests {
+        })
+        .collect();
+    let done = side::all(root, &jobs, side::Bounds::from_env());
+    let mut answers = Answers::new();
+    let mut asked = Vec::new();
+    for (job, done) in jobs.iter().zip(done) {
+        for (id, _) in &job.requests {
             let Some(cite) = id.parse::<usize>().ok().and_then(|i| cites.get(i)) else {
                 continue;
             };
-            let checked = match &x {
-                Some(x) => judged(name, kind, x, id, cite),
+            let checked = match &done.exchange {
+                Some(x) => judged(job.name, job.kind, x, id, cite),
                 None => Answered {
                     checked: Checked {
-                        verdict: Verdict::Unverifiable(absent(kind)),
-                        head: format!("checker:{name}"),
+                        verdict: Verdict::Unverifiable(absent(job.kind)),
+                        head: format!("checker:{}", job.name),
                         recorded: None,
                     },
                     checker: Checker::Absent,
@@ -218,8 +248,9 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> Answers {
             };
             answers.insert((cite.path.clone(), cite.ord), checked);
         }
+        asked.push(done.asked(job));
     }
-    answers
+    (answers, asked)
 }
 
 /// The verdict of a token of the checked `kind`: this run's answer when
