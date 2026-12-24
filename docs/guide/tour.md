@@ -158,7 +158,7 @@ Every file you write (gates, plans, guard rules, delivery modes, records) is
 reported the way a compiler reports source: the file, line and column, the
 line itself and, where possible, a suggested fix, with every fault of a file
 at once. `writfold kb lint` checks them all and suits CI; `writfold kb check`
-runs `stale`, `index verify` and the run's gate status as one summary.
+runs `stale`, `index check` and the run's gate status as one summary.
 [Errors](errors.md)
 
 ## What is proved

@@ -1,7 +1,7 @@
 //! `substring` against the three `LIKE` statements it replaced (#1234).
 use super::super::{Hit, holds, substring};
 use crate::index::busy::unusable;
-use crate::index::schema::DDL;
+use crate::index::schema::ddl;
 use rusqlite::Connection;
 use rusqlite::limits::Limit;
 use std::collections::BTreeSet;
@@ -56,7 +56,7 @@ fn file(conn: &Connection, id: &str, path: &str, title: Option<&str>, body: &str
 
 fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     for n in (0..60_usize).rev() {
         let title = (n % 7 != 0).then(|| format!("Ledger note {}", n % 3));
         let body = format!("{}flush the harbor {n}\n", "filler\n".repeat(n % 4));
@@ -166,7 +166,7 @@ fn one_match_answers_as_the_three_statements_did() -> TestResult {
 #[test]
 fn a_body_is_read_only_by_the_body_tier() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let long = format!("harbor {}", "filler ".repeat(3000));
     for n in 0..50 {
         let (id, path) = (format!("SYN-{n}"), format!("{n}.md"));
@@ -222,7 +222,7 @@ const HARD: [&str; 8] = [
 #[test]
 fn every_part_of_hard_text_is_found_as_a_plain_search_finds_it() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     for (n, body) in HARD.iter().enumerate() {
         file(&conn, &format!("f{n}"), &format!("{n}.md"), None, body)?;
     }
@@ -256,7 +256,7 @@ fn every_part_of_hard_text_is_found_as_a_plain_search_finds_it() -> TestResult {
 #[test]
 fn every_character_makes_a_trigram() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let all: Vec<char> = ('\u{1}'..='\u{1ffff}').collect();
     for chunk in all.chunks(4096) {
         let body: String = chunk.iter().flat_map(|&c| ['q', c, 'z']).collect();

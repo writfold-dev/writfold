@@ -215,6 +215,8 @@ fn write(
     if !matches!(derived(moved), Publish::Replace) {
         return Ok(Outcome::Moved);
     }
+    // Before the pin is replaced: the count holds only for the pin it names.
+    super::verify::refreshed(&tx, &now.pin.digest, count)?;
     for (key, value) in snapshot_meta(now) {
         tx.prepare_cached("INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)")?
             .execute((&key, &value))?;

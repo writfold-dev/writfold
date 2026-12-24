@@ -41,6 +41,7 @@ repos | never | index | no | repos
 index status | never | index | no | index status
 index rebuild | never | index | no | index rebuild
 index verify | never | index | no | index verify
+index check | never | index | no | index check
 check | never | index | checkers | check
 export | never | index | no | export
 init | always | no | no | - a write by design: it makes a KB
