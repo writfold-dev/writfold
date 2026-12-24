@@ -226,15 +226,20 @@ home folder; the home folder itself, a folder that holds it and the root are nev
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**A limit of folder binds.** A folder is bound by path. The path is resolved
-when the call is judged and again just before the run, which refuses if the two
-differ. Between that last check and bubblewrap's bind the name is followed once
-more, so a link put there in that moment would be bound. Only something already
-running as the operator, outside this call's sandbox, could do that: your own
-programs, a process an approved `outside` run left behind, or a contained command
-of another session that may write there. A session runs one call at a time, and a
-contained command's processes end with it. Binding by descriptor closes it
-([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+**Approved folders and tool roots are bound by descriptor.** A folder's path is
+resolved when the call is judged and again just before the run, which refuses if
+the two differ. Then the shell that starts bubblewrap opens each approved
+folder, each tool root, each work folder and what is kept read-only inside one,
+checks that what it opened is at the judged path, and hands bubblewrap the
+descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name after that
+changes nothing, and one put there before it stops the run.
+
+This needs bubblewrap 0.10 or later and `bash`. Without them those folders are
+bound by path, and so are the work tree, its `.git`, `.writfold/`, the KB and a
+gate's output folders on every machine (and a `.git` or `.writfold` in a work
+folder that is itself a link): between the last check and the bind such a name
+is followed once more. Only something already running as the operator, outside
+this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
