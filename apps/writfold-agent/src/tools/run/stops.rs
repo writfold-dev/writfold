@@ -68,19 +68,3 @@ impl Stops {
         }
     }
 }
-
-/// Stop every process of an open run's group: it ran in a group of its own
-/// (`sandbox::open`), so one signal reaches the descendants the shell
-/// started. For a contained run the pid leads no group and this does
-/// nothing; the namespace's end stops those.
-pub fn group(leader: u32) {
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a group with no member left cannot be signalled, and that is the goal"
-    )]
-    let _ = std::process::Command::new("kill")
-        .args(["-KILL", "--"])
-        .arg(format!("-{leader}"))
-        .stderr(std::process::Stdio::null())
-        .status();
-}

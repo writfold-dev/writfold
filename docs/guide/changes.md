@@ -30,6 +30,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ### Fixed
 
+- **A command that was stopped, or timed out, can no longer hang the session** ([#1206](https://github.com/writfold-dev/writfold/issues/1206)). The call returns within two seconds of the bound. If a process still keeps its output open, the result says so and gives its number. What an ended command left running in its group is stopped two seconds later.
 - **fix: closing the terminal ends the session, also under `nohup`.** It could spin at a full processor core and leave the command it was running going ([#1178](https://github.com/writfold-dev/writfold/issues/1178)).
 - **fix: the children of one response share the model requests left.** The first child took them all and later ones started with none. Each now gets an equal share, at most 20, the parent keeps at least one, and a spawn that would get none is refused. `spawn` takes `requests` for a child that needs more ([#525](https://github.com/writfold-dev/writfold/issues/525)).
 - **fix: a stopped turn says what its children did.** A stopped child is named, with how many calls it made and `read agent:N` to see them. A report it had already made is its result ([#1064](https://github.com/writfold-dev/writfold/issues/1064)).

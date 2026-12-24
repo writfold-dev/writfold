@@ -384,7 +384,12 @@ nested repository's `.git`, a `.writfold/` that was not there when it
 started, a folder it asked to write without asking to write the tree), a
 change there is still the command's (`native::run::could`,
 [#954](https://github.com/writfold-dev/writfold/issues/954)). A command that outlives its time is
-stopped with every descendant and returns an error. A command's exit is
+stopped with every descendant and returns an error. The call returns then,
+or when the operator stops it, within two seconds more
+([#1206](https://github.com/writfold-dev/writfold/issues/1206)): if a process
+left the command's group and keeps its output open, the result says output may
+be missing and gives that process's number. What an ended command left in its
+group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 
 ## The journal and resume
