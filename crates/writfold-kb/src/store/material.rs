@@ -328,6 +328,9 @@ fn cached(conn: &Connection, store: &str, commit: &str) -> Option<(Vec<Parsed>, 
 /// Store a read; any failure (a busy index) leaves the cache as it was.
 fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, bool)) {
     // A write waits briefly: while it waits, new readers are kept out.
+    // The reads after it wait as before: a command's longer, a hook's not.
+    let before: rusqlite::Result<u64> = conn.query_row("PRAGMA busy_timeout", [], |r| r.get(0));
+    let before = before.map_or(READ_WAIT, std::time::Duration::from_millis);
     if conn.busy_timeout(BRIEF_WAIT).is_err() || !tables(conn) {
         return;
     }
@@ -358,7 +361,7 @@ fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, b
         clippy::let_underscore_must_use,
         reason = "setting a timeout on an open connection cannot fail usefully; reads would wait less"
     )]
-    let _ = conn.busy_timeout(READ_WAIT);
+    let _ = conn.busy_timeout(before);
 }
 
 #[cfg(test)]

@@ -167,7 +167,7 @@ fn stored(
         let Some(file) = place.current() else {
             return Ok(Stored::Build);
         };
-        let mut conn = match existing(&file)? {
+        let mut conn = match existing(&file, read_wait(ws))? {
             Existing::Ready(conn) => conn,
             Existing::Unusable => return Ok(Stored::Build),
             // A rebuild replaced the pointer and unlinked the file between
@@ -191,7 +191,7 @@ fn stored(
             Err(error) => return Err(error),
         };
         // A write waited briefly; the answer's reads wait as readers do.
-        conn.busy_timeout(busy::READ_WAIT)?;
+        conn.busy_timeout(read_wait(ws))?;
         return Ok(match outcome {
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
@@ -461,14 +461,30 @@ enum Existing {
     Unusable,
 }
 
-/// The index at `file` when it was built by this schema and extractor. A
-/// busy one is an error, never a reason to rebuild ([`busy`]).
-fn existing(file: &Path) -> Result<Existing> {
+/// How long a read of the index waits for another process's write: a
+/// command [`busy::READ_WAIT`], a hook [`busy::BRIEF_WAIT`] (#1270). A
+/// harness ends a hook at its timeout and then lets the call through, so
+/// a guard's hook that waited as long as a command does would let through
+/// what its rule refuses. It says that the index is busy, which takes the
+/// rule's action.
+fn read_wait(ws: &Workspace) -> Duration {
+    if ws.hook {
+        busy::BRIEF_WAIT
+    } else {
+        busy::READ_WAIT
+    }
+}
+
+/// The index at `file` when it was built by this schema and extractor,
+/// on a connection whose reads wait `wait`. A busy one is an error, never
+/// a reason to rebuild ([`busy`]).
+fn existing(file: &Path, wait: Duration) -> Result<Existing> {
     let conn = match connect(file) {
         Ok(conn) => conn,
         Err(_) if !file.exists() => return Ok(Existing::Gone),
         Err(error) => return Err(error),
     };
+    conn.busy_timeout(wait)?;
     let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()
