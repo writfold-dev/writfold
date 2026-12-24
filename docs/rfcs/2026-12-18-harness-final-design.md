@@ -5,7 +5,7 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-22
+updated: 2026-12-24
 issue: "https://github.com/writfold-dev/writfold/issues/556"
 milestone: "Harness: backlog"
 supersedes: []
@@ -488,6 +488,19 @@ The design is drawn at 100 columns and holds at 60.
   then the folder is cut. The facts line drops the meter's cells first,
   then the count of tasks, the count of agents, `ctx`, the mode, the plan;
   then the model is cut. A warning is never dropped.
+- (Amended 24 December 2026, [approval modes](2026-12-24-approval-modes.md),
+  drawn in [`docs/design/modes.md`](../design/modes.md).) The mode stands
+  first on the facts line, as its name and the words that say what it asks,
+  in every mode. The line gives way one step at a time until it fits with
+  one cell free at the right edge: the meter's cells; the way of paying; the
+  counts of agents and tasks; the words of the mode (its name and `network
+  on` stay); `ctx N%`; the effort; the model, cut and then dropped; and last
+  the dim share left, so `weekly N% left` is still there at 80 columns. The
+  words of `OPEN · no sandbox · nothing is asked` never shorten. The name of
+  the mode, `network on`, `owes:`, `uncertain` and a yellow or red share
+  left are never dropped. This replaces the order for the facts line in the
+  item above, and the place of `Using ChatGPT plan` in the decision of 22
+  December below.
 - A box wraps its text inside its left edge. A command is never cut.
 
 ## No colour and ASCII
@@ -707,6 +720,10 @@ Each has the default this RFC takes.
   `Using ChatGPT plan` after the model in the status box, dropped after the
   mode and before the model is cut (#560); and the tree gutters `├ │ └` as
   faint chrome with an ASCII form (#855). No tone is added.
+- 2026-12-24: The [approval modes](2026-12-24-approval-modes.md) RFC moves
+  the mode to the front of the facts line and changes the order in which
+  the line gives way ("Widths", amended item). The share of the plan left
+  outlasts the mode's words; the words of `OPEN` never shorten.
 - 2026-12-22: `/usage` becomes a screen of its own on the alternate
   screen, with tabs, a fifth owner of the keys beside the prompt, the
   agent list, the box and the pager

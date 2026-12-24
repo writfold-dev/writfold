@@ -8,7 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## v0.6.0-dev.90.5
+## v0.6.0-dev.90.6
+
+@@INTRO@@
+
+### Changes
 
 - **A guard can now answer that it could not decide** ([#1272](https://github.com/writfold-dev/writfold/issues/1272)). What you see: a call that one of your rules covers is asked about or refused, as the rule's action says, and the reason begins `cannot read the KB`. No rule was broken; the hook did not get to read the fact the rule asks for. What to do, by the reason:
   - `its index is N files behind, … Run \`writfold kb brief\` by itself, then try again`: **run `writfold kb brief`.** That one command passes the guard while the index is behind, as it does while there is no index, so an agent can do it itself. It brings the index up to date, and the call can be made again. **After a large pull or a branch switch, run `writfold kb brief` first,** and no call is refused for this.
@@ -20,15 +24,32 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **At 8 seconds `kb hook pre-tool-use` answers with what it has** (`WRITFOLD_HOOK_DEADLINE_MS`): a rule that matched and has not decided takes its action; a call no rule matches passes. Setting the posture at the registration is no longer needed for this, and `posture` in `.writfold/guards.toml` alone is now enough for an undecided event to be asked about or refused at the deadline.
   - If your rules refuse and Git or the disk is slow, calls that passed before are now asked about or refused, with the reason. That is the rule's action for a fact it could not read; before, the timeout hid it.
 - **fix** **A rule decides from the KB as it was at a moment after the call began** ([#1272](https://github.com/writfold-dev/writfold/issues/1272)). While another process was writing the index, or after three refreshes that each met an edit, a guard hook judged from the index as it was, however old, and did not say so: a rule could pass on a fact that had changed before the call was made. Now the hook goes on for its 5 seconds and takes the index when it is at one of the hook's own looks at the KB, or when its pin has changed twice in the same index file since the hook first read it (the second writer observed the KB after the hook began). The facts of the decision are read in one read transaction at that pin. An index that meets neither in the hook's time is not decided from: the rule takes its action, and `writfold kb brief` passes then as well. @@RATE@@
+
+## v0.6.0-dev.90.5
+
+Commands that read ask Git less often, a build of the index takes less CPU time again, and a record lost from one full-text table is noticed and repaired. The work space for checking and rebuilding the index is now in one place, and an error on a full disk names it.
+
+### What to do
+
+1. **Update; nothing needs to be rebuilt when you come from v0.6.0-dev.90.4.** The index keeps its format. From an earlier version, follow the steps of [v0.6.0-dev.90.4](#v060-dev904) first.
+2. **Leave room beside the index for `kb check`, `kb index check`, `verify` and `rebuild`:** about three times the size of the index, on the disk that holds the repository's Git directory. Up to now a part of that went to `/var/tmp`. If the disk is short, set `SQLITE_TMPDIR` to a directory on another one; `TMPDIR` no longer does this.
+3. **After a large pull or a branch switch over thousands of files, still run `writfold kb brief`** before the agents go on. The change to the guards' hooks that makes this unnecessary ([#1272](https://github.com/writfold-dev/writfold/issues/1272)) was planned for this version and comes with v0.6.0-dev.90.6: its measurements were not good enough yet.
+4. **If your guards must never let a call through undecided,** set the plugin's `posture` option to `ask` or `deny`, as before.
+5. **If a container or a small machine limits memory tightly,** allow a little more: `writfold` now keeps freed memory until the process ends. Measured peaks: 12 MB for one `find` where it was 9, and 149 MB for `index verify` where it was 107.
+
+### Changes
+
 - **fix** **A record missing from one full-text table is noticed, and costs one rebuild** ([#1263](https://github.com/writfold-dev/writfold/issues/1263)). A row lost from `fts`, `tri` or the table of names, in an index otherwise sound, left `find` and `why` answering without that record, looking complete. A command that reads now counts the rows of the three before it answers (under 1 ms on a KB of 9,881 files); counts that differ are damage, and the index is rebuilt. Hooks do not count: they rebuild nothing. A row that is there with other text is not found by a count: that is what `writfold kb index check` on a schedule is for.
 - **A command that only reads asks Git for the state of the tree once.** Its parts, which each asked on their own, share one observation, so they are all of one commit and set of uncommitted files. Over one repository: the session-start hook from 6 `git status` to 1, `gate status`, `plan status` and a `pre-tool-use` rule that needs a KB fact from 2 to 1. A subject repository other than the KB's is a second tree and is still asked. Nothing is kept past the command, a command that writes asks every time, and the looks that show the tree moved (after a refresh or a build, and around a gate's run) are made as before ([#1228](https://github.com/writfold-dev/writfold/issues/1228)).
 - **The Git executable is read and hashed once for a process,** where it was twice for each use. It is still checked unchanged before every start.
 - **`kb index check`, `verify` and `rebuild` need room in one directory, the index's.** SQLite's sorter files went to `/var/tmp`, or to where `TMPDIR` named; they are now made beside the index, with the copy and the rebuild, so the text of the KB no longer goes to another disk either. `SQLITE_TMPDIR`, when set, still says where the sorter files go. `TMPDIR` no longer does for these commands on a KB under Git.
 - **A full disk is named.** The error reads `database or disk is full in <directory>`, where it named none ([#1248](https://github.com/writfold-dev/writfold/issues/1248)).
+- **A cold build of the index takes less CPU time: `writfold` now allocates with jemalloc.** On the generated KB of 66 MB a rebuild took 11.5 CPU seconds where it took 16.7, and on the one of 215 MB 52 where it took 75 ([#1211](https://github.com/writfold-dev/writfold/issues/1211)). The price is memory, as freed memory is kept until the process ends: the peak of one `find` rises from 9 to 12 MB and of `index verify` from 107 to 149 MB. `writfold-agent` and `writfold-crawl` are as before. The binary reads `MALLOC_CONF` and `/etc/malloc.conf`.
+- **Each binary carries the license notices of what it contains:** `writfold --licenses`, `writfold-agent --licenses` and `writfold-crawl --licenses` print the license texts and copyright lines of the crates, SQLite, jemalloc, the Rust standard library and musl. The same text is `THIRD-PARTY-NOTICES` in the repository ([#1275](https://github.com/writfold-dev/writfold/issues/1275)).
 
 ## v0.6.0-dev.90.4
 
-Many agents can work on one KB while its index is built: commands are hardly ever refused, and none has to wait for a quiet moment. The index is about a fifth smaller, a build takes about half the CPU time (45 to 60 % on two test KBs), and `kb stale` starts about a third as many Git processes. Closed are a fault that could leave an outdated answer in the index and one that let guarded calls pass while the index was busy.
+Many agents can work on one KB while its index is built: commands are hardly ever refused, and none has to wait for a quiet moment. The index is about a fifth smaller, a build takes 14 to 40 % less CPU time (two test KBs), and `kb stale` starts about a third as many Git processes. Closed are a fault that could leave an outdated answer in the index and one that let guarded calls pass while the index was busy.
 
 ### What to do
 
@@ -55,7 +76,7 @@ Many agents can work on one KB while its index is built: commands are hardly eve
 
 ### The index
 
-- **A build of the index takes less time, and a refresh after a change to a large file much less.** The substring index no longer keeps a second copy of the text of every file ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). `kb find` gives the same rows in the same order. Measured against v0.6.0-dev.90.2 on two generated KBs of about 9,900 files and 215 MB of text, one with prose-like text and one with far more varied text, in CPU seconds: a build from nothing takes 10 s where it took 22, and 29 s where it took 48; a refresh after a line is added to a file of 13 MB takes 3 s where it took 6, and 1.5 s where it took 6; the index is 739 MB where it was 960, and 1,059 MB where it was 1,281.
+- **A build of the index takes less time, and a refresh after a change to a large file much less.** The substring index no longer keeps a second copy of the text of every file ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). `kb find` gives the same rows in the same order. Measured against v0.6.0-dev.90.2 on two generated KBs of about 9,900 files and 215 MB of text, one with prose-like text and one with far more varied text, in CPU seconds: a build from nothing takes 19 s where it took 32, and 60 s where it took 70 (corrected on 24 December 2026; these notes first said about half); a refresh after a line is added to a file of 13 MB takes 3 s where it took 6, and 1.5 s where it took 6; the index is 739 MB where it was 960, and 1,059 MB where it was 1,281.
 - **`kb index verify` and `kb index check` need less free disk,** as the index is smaller: about 2.7 times and 2.5 times the size of the index.
 - **`kb index verify` has one row more, `check substring-probes`,** and prints `table names` where it printed `table tri`. The probes search a few texts plainly in every file and ask the index for them, so a fault in how the index is made is found even though a rebuild would share it.
 - **`kb index verify` no longer prints `[differs]` when the KB changed while it compared.** Such a row reads `[moved]`: nothing is known to be wrong, so do not rebuild for it; run verify again.

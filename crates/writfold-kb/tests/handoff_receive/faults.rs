@@ -111,7 +111,10 @@ fn operational_abort_is_not_a_judged_failure_and_cleans_the_checkout() -> TestRe
         .err()
         .ok_or("reported a verdict")?;
     assert_eq!(err.exit_code(), 1, "{err}");
-    assert!(err.to_string().contains("gate missing did not run"));
+    assert!(
+        err.to_string().contains("gate missing did not run"),
+        "{err}"
+    );
     assert!(!w.base.join("last").exists());
     let top = fs::read_to_string(w.base.join("ran"))?;
     assert!(!Path::new(top.trim()).parent().ok_or("scratch")?.exists());
