@@ -108,10 +108,8 @@ fn cites(repos: &[&str], revs: &[String], source: &Path) -> TestResult<Vec<Cite>
     Ok(out)
 }
 
-#[test]
-fn batched_and_side_by_side_read_as_one_question_at_a_time() -> TestResult {
-    let dir = Dir::new("ways")?;
-    let base = std::fs::canonicalize(dir.path())?;
+/// The clones of one history that the citations name, and the KB over them.
+fn fixture(base: &Path) -> TestResult<(Vec<String>, [&'static str; 10])> {
     let origin = base.join("full");
     let mut revs = history(&origin)?;
     let url = format!("file://{}", origin.display());
@@ -124,41 +122,16 @@ fn batched_and_side_by_side_read_as_one_question_at_a_time() -> TestResult {
         let mut clone = vec!["clone", "-q"];
         clone.extend_from_slice(args);
         clone.extend_from_slice(&[&url, name]);
-        git(&base, &clone)?;
+        git(base, &clone)?;
     }
-    // The cited commits are ahead of this one's HEAD.
-    git(&base, &["clone", "-q", &url, "behind"])?;
-    git(&base.join("behind"), &["remote", "remove", "origin"])?;
-    git(&base.join("behind"), &["fetch", "-q", &url, "future"])?;
-    git(&base.join("behind"), &["reset", "-q", "--hard", &revs[0]])?;
-    // Two attached stores (cited at their pins), one full and one partial,
-    // each with a commit that only its reflog holds.
+    // A repository with no remote, whose HEAD is behind the cited commits.
+    let behind = base.join("behind");
+    std::fs::create_dir_all(&behind)?;
+    git(&behind, &["init", "-q"])?;
+    git(&behind, &["fetch", "-q", &url, "future"])?;
+    git(&behind, &["reset", "-q", "--hard", &revs[0]])?;
+    stores(base, &url, &mut revs)?;
     let kb = base.join("kb");
-    let stores = kb.join(".writfold/stores");
-    std::fs::create_dir_all(&stores)?;
-    for (name, args) in [("kept", &[][..]), ("thin", &["--filter=blob:none"][..])] {
-        let from = base.join(format!("{name}-origin"));
-        std::fs::create_dir_all(&from)?;
-        git(
-            &base,
-            &["clone", "-q", "--mirror", &url, &format!("{name}-origin")],
-        )?;
-        git(&from, &["config", "uploadpack.allowFilter", "true"])?;
-        let from = format!("file://{}", from.display());
-        let mut clone = vec!["clone", "-q"];
-        clone.extend_from_slice(args);
-        clone.extend_from_slice(&[&from, name]);
-        git(&base, &clone)?;
-        let at = base.join(name);
-        let dangling = commit(&at, "b.txt", &format!("only {name}\n"))?;
-        git(&at, &["reset", "-q", "--hard", "HEAD~1"])?;
-        revs.push(dangling);
-        let text = format!(
-            "schema = \"writfold-store/1\"\nname = \"{name}\"\nurl = \"{from}\"\nrole = \"attached\"\npaths = [\"{}\"]\n",
-            at.display()
-        );
-        std::fs::write(stores.join(format!("{name}.toml")), text)?;
-    }
     std::fs::create_dir_all(base.join("empty"))?;
     git(&base.join("empty"), &["init", "-q"])?;
     let names = [
@@ -176,6 +149,47 @@ fn batched_and_side_by_side_read_as_one_question_at_a_time() -> TestResult {
         .collect();
     std::fs::write(kb.join(".git/writfold/repos"), map)?;
 
+    Ok((revs, names))
+}
+
+fn stores(base: &Path, url: &str, revs: &mut Vec<String>) -> TestResult {
+    // Two attached stores (cited at their pins), one full and one partial,
+    // each with a commit that only its reflog holds.
+    let kb = base.join("kb");
+    let stores = kb.join(".writfold/stores");
+    std::fs::create_dir_all(&stores)?;
+    for (name, args) in [("kept", &[][..]), ("thin", &["--filter=blob:none"][..])] {
+        let from = base.join(format!("{name}-origin"));
+        std::fs::create_dir_all(&from)?;
+        git(
+            &base,
+            &["clone", "-q", "--mirror", url, &format!("{name}-origin")],
+        )?;
+        git(&from, &["config", "uploadpack.allowFilter", "true"])?;
+        let from = format!("file://{}", from.display());
+        let mut clone = vec!["clone", "-q"];
+        clone.extend_from_slice(args);
+        clone.extend_from_slice(&[&from, name]);
+        git(base, &clone)?;
+        let at = base.join(name);
+        let dangling = commit(&at, "b.txt", &format!("only {name}\n"))?;
+        git(&at, &["reset", "-q", "--hard", "HEAD~1"])?;
+        revs.push(dangling);
+        let text = format!(
+            "schema = \"writfold-store/1\"\nname = \"{name}\"\nurl = \"{from}\"\nrole = \"attached\"\npaths = [\"{}\"]\n",
+            at.display()
+        );
+        std::fs::write(stores.join(format!("{name}.toml")), text)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn batched_and_side_by_side_read_as_one_question_at_a_time() -> TestResult {
+    let dir = Dir::new("ways")?;
+    let base = std::fs::canonicalize(dir.path())?;
+    let (revs, names) = fixture(&base)?;
+    let (origin, kb) = (base.join("full"), base.join("kb"));
     let cites = cites(&names, &revs, &origin)?;
     let indices: Vec<usize> = (0..cites.len()).collect();
     let ws = crate::workspace::discover(Some(&kb), &kb)?;

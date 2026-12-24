@@ -122,18 +122,7 @@ pub fn check(
     }
     let answers = kb_batch_check(git, reads, &names, budgets()?, &CANCELLED)?;
     let mut anchored: BTreeMap<String, bool> = BTreeMap::new();
-    let present: Vec<GitObjectId> = (answers.iter().step_by(2).flatten())
-        .filter(|(_, kind)| kind == "commit")
-        .map(|(id, _)| id.clone())
-        .collect();
-    // A commit the walk does not list is reached by a ref. A listed one is
-    // asked on its own, which also settles a walk a skewed clock cut short.
-    let unreached: Option<HashSet<String>> = match together && !present.is_empty() {
-        true => kb_unreached(git, reads, &present, budgets()?, &CANCELLED)
-            .ok()
-            .map(|listed| listed.into_iter().collect()),
-        false => None,
-    };
+    let unreached = unreached(git, reads, &answers, together)?;
     for (n, (index, rev)) in asked.iter().enumerate() {
         let commit = answers
             .get(2 * n)
@@ -176,6 +165,27 @@ pub fn check(
         out.push((*index, verdict(&commit, &at, rev)));
     }
     Ok(out)
+}
+
+/// The cited commits no ref reaches, from one walk; `None` when each is to
+/// be asked on its own. A commit the walk does not list is reached by a ref,
+/// and a listed one is asked on its own, which also settles a walk a skewed
+/// clock cut short.
+fn unreached(
+    git: &GitExecutable<'_>,
+    reads: KbRepository<'_>,
+    answers: &[Option<(GitObjectId, String)>],
+    together: bool,
+) -> Result<Option<HashSet<String>>> {
+    let present: Vec<GitObjectId> = (answers.iter().step_by(2).flatten())
+        .filter(|(_, kind)| kind == "commit")
+        .map(|(id, _)| id.clone())
+        .collect();
+    if !together || present.is_empty() {
+        return Ok(None);
+    }
+    let walked = kb_unreached(git, reads, &present, budgets()?, &CANCELLED);
+    Ok(walked.ok().map(|listed| listed.into_iter().collect()))
 }
 
 fn verdict(commit: &Commit, at: &AtPin, rev: &str) -> Checked {

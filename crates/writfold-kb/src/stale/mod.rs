@@ -5,6 +5,7 @@
 //! freshness rule and required fields a kind declaration may give
 //! ([`kinds`]). A kind declared `checked` is asked of an external checker,
 //! by `kb stale` only ([`checker`]).
+mod across;
 mod ahead;
 pub mod behind;
 pub mod checker;
