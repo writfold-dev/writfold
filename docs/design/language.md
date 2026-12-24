@@ -297,7 +297,8 @@ box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The ha
 - `Esc` interrupts at the prompt and goes back everywhere else; `q` also goes back.
 - **A row of keys names `esc` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380)),
   then `enter`, then the keys that
-  move, then the rest. The key is in the terminal's own colour and what it does is dim, with three
+  move, then the rest. A screen says where it is (`output · rows 7–9 of 12`) in the place for news, and
+  loses the screen's name before the row count where that place is short. The key is in the terminal's own colour and what it does is dim, with three
   cells between two pairs and no dots. The same act has the same word wherever it is named:
   `esc interrupt` while a turn runs, `esc close` for a list or a slider under the prompt, `esc back`
   for the agent list, an opened agent and a screen, `esc cancel` for mail, `esc keep` for a stop that
