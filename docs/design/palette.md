@@ -59,6 +59,21 @@ sixteen colours or none the cell is a bar of four heights in one tone instead
 ([usage.md](usage.md#cells)). On a light terminal the darkest step has the most contrast, which
 is why the size is there.
 
+### The tones on the status line
+
+Planned with [#1380](https://github.com/writfold-dev/writfold/issues/1380). No tone is new; four get
+one more use there, and one loses a use. Each of these uses has a word or a sign beside it, so the
+tone is never the only thing that says it.
+
+| Tone | Its use on the status line |
+|---|---|
+| `Host` | The mode `confirm`; news of what Writfold did (`◆ restart to update`) |
+| `Good` | The mode `auto`; `✓ copied` |
+| `Amber` | The effort `high`; the lit cells of a meter |
+| `Accent` | The efforts `xhigh` and `max`; the question of a stop |
+| `Warn`, `Bad` | A share from 20% left, and from 5% left; `Warn` for what is owed or failed |
+| `Strong` | The model's name and the folder's last name. The model's name is no longer `Accent` |
+
 The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to yellow, Good to
 green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The
 256-colour fallback is the nearest cube or grey step. `NO_COLOR` paints none.
@@ -110,6 +125,32 @@ that asks less than the default has the fill of `TabWait`.
 The harness has one palette. It is a dark one, and it is the same on a light terminal: the
 coloured tones are fixed hues, and the two tones that use the terminal's own foreground (`Plain`,
 `Strong`) keep a light terminal readable. There is no separate light variant in code.
+
+### A light terminal
+
+Planned with [#1380](https://github.com/writfold-dev/writfold/issues/1380). On white the tones above
+have too little contrast to read: `Warn` 1.9:1, `Amber` 1.8:1, `Host` 2.0:1, `Code` 2.0:1, `Good`
+2.4:1, `Bad` 2.7:1, `Accent` 3.1:1, `Dim` 3.3:1. A second table has the same tones in the same hues,
+each darkened until it has 4.5:1 on white. It adds no tone and changes no meaning.
+
+| Tone | Dark terminal | Light terminal | On white |
+|---|---|---|---|
+| `Dim` | `#918D84` | `#77736B` | 4.7:1 |
+| `Faint` | `#66625B` | `#A39E94` | 2.7:1 (chrome, lighter than `Dim` as on the dark ground) |
+| `Accent` | `#D97757` | `#C2512C` | 4.7:1 |
+| `Good` | `#5DBB74` | `#378349` | 4.7:1 |
+| `Bad` | `#FF6B80` | `#D3233F` | 5.1:1 |
+| `Warn` | `#E5B454` | `#986D17` | 4.6:1 |
+| `Host` | `#A9B4F4` | `#5369E9` | 4.6:1 |
+| `Amber` | `#E8B98A` | `#A66421` | 4.7:1 |
+| `Code` | `#7CC4D0` | `#327E8B` | 4.7:1 |
+| `Heat1`, `Heat2`, `Heat3` | `#6E5440`, `#A07653`, `#C99A6E` | `#E3C3A4`, `#CF9C6C`, `#BA7C40` | the ramp runs the other way: the busiest day is the darkest |
+
+`Plain` and `Strong` stay the terminal's own foreground. The fills stay as they are: each brings its
+own text colour, so it reads on any ground. `[screen] theme = "dark" | "light"` chooses the table,
+and `WRITFOLD_THEME` goes before it; the default is `dark`. Asking the terminal for its ground is
+not part of this. In `render.py` the table is `PAPER`, and a scene with the flag `paper` is drawn
+with it ([statusline.md](statusline.md#idle)).
 
 The website has three page themes (light, dark, paper-dark), but its terminal windows are always the
 dark palette above, so the table has one hex column. For reference, the page's own roles (not

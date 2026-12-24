@@ -1,7 +1,9 @@
 //! One row per kind of call.
 use super::admission::{Place, Then};
 use writfold_core::native::commit::Place as Committed;
+use writfold_core::native::grants::Grants;
 use writfold_harness::event::{NewTree, PlannedCommit, Wanted, WorkPlace};
+use writfold_harness::profile::Profile;
 use writfold_harness::question::Question;
 use writfold_harness::tool::Kind;
 
@@ -111,6 +113,8 @@ fn kb() -> Vec<Row> {
     vec![
         line("kb reading", "status"),
         line("kb plan", "plan show"),
+        line("kb stale", "stale"),
+        line("kb check", "check"),
         gate("kb gate run, outputs declared", true, false),
         gate("kb gate run, no outputs", false, false),
         gate("kb gate run, declares the network", true, true),
@@ -152,7 +156,22 @@ fn files(place: &Place) -> Vec<Row> {
         read("read beyond the tree", &beyond),
         read("read in a sign-in place", &sign_in),
         search,
+        work(place),
     ]
+}
+
+/// A read in a folder the session shows: a work folder beyond the tree.
+fn work(place: &Place) -> Row {
+    let file = place.beyond.join("there").display().to_string();
+    let mut shown = row(
+        "read in a work folder",
+        "read",
+        Kind::Read,
+        &file,
+        String::new(),
+    );
+    shown.then = Then::Shown;
+    shown
 }
 
 fn question() -> String {
@@ -233,6 +252,10 @@ fn others() -> Vec<Row> {
             r#"{"task":"look","model":"huge"}"#,
         ),
         spawn("spawn, no model named", r#"{"task":"look"}"#),
+        spawn(
+            "spawn, a model of another provider",
+            r#"{"task":"look","model":"two/far"}"#,
+        ),
         commit,
         worktree,
         one("deliver", "deliver", Kind::Deliver, "c1"),
@@ -255,6 +278,48 @@ pub(super) fn plain_spawn() -> Wanted {
         r#"{"task":"look"}"#.into(),
     )
     .wanted
+}
+
+/// The spawn that makes the child of the `writing child` lines: it holds
+/// write and the network.
+pub(super) fn writing_spawn() -> Wanted {
+    let args = r#"{"task":"fix","write":true}"#;
+    row("", "spawn", Kind::Spawn, "fixer", args.into()).wanted
+}
+
+/// A child of a profile that asks for every right, or every right but the
+/// network, and may ask the operator for the same: the profile and its
+/// spawn.
+pub(super) fn profiled(network: bool) -> (Profile, Wanted) {
+    let all = Grants {
+        read: true,
+        write: true,
+        shell: true,
+        network,
+        kb: true,
+        gate: true,
+        plan: true,
+        skill: true,
+        spawn: true,
+        mail: true,
+        deliver: true,
+        publish: true,
+        commit: true,
+        ask: true,
+    };
+    let profile = Profile {
+        id: "hand".into(),
+        asks: all,
+        fuel: None,
+        own: false,
+        model: None,
+        effort: None,
+        askable: Some(all),
+        rows: Default::default(),
+    };
+    let args = r#"{"task":"fix"}"#;
+    let spawn = row("", "spawn", Kind::Spawn, "hand", args.into()).wanted;
+    (profile, spawn)
 }
 
 pub(super) fn rows(place: &Place) -> Vec<Row> {

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="A question is open: The line repeats none of them. It names the one key the box does not: where the whole request is. That somebody is waited for is said by the box.">
+<title>A question is open: The line repeats none of them. It names the one key the box does not: where the whole request is. That somebody is waited for is said by the box.</title>
+<rect width="1036" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="18" width="168.0" height="22" fill="#D97757"/>
+<rect x="12.0" y="150" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 271.0h17M85 271.0H1018" stroke="#3B3935"/>
+<path d="M18 381.0h17M110 381.0H1018" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! main · network  </tspan><tspan x="933.6" fill="#918D84">1 request</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">main wants the network for one command</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cargo update -p harbor-client</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes     </tspan><tspan x="152.4" fill="#918D84">run this call with the network, once</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#918D84">do not run it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Other   </tspan><tspan x="152.4" fill="#918D84">do not run it, and say what to do instead</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter sends No · y yes · n no · o other · esc no</tspan></text>
+<text x="43.2" y="275" fill="#918D84" font-style="italic">today</text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">ctx 18%</tspan><tspan x="841.2" fill="#66625B"> · </tspan><tspan x="866.4" fill="#918D84">weekly 38% left</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» </tspan><tspan x="60.0" fill="#D97757">waiting for the operator</tspan><tspan x="261.6" fill="#918D84"> · ctrl+o the whole request</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">proposed</text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/timeout-default</tspan><tspan x="194.4" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

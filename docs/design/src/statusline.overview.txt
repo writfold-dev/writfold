@@ -1,0 +1,55 @@
+# The status line: one place for each thing
+Decided, not built. Parts 1 to 9 show variant A, which was chosen; part 10 compares it with B and C. Where today's line is drawn, it stands first. All figures are examples.
+
+## Before and after
+Left where I am, in the middle how it runs, right what is left. The command is gone: it stands in the transcript.
+@ idle working
+
+## Where a command stands on the line today
+A running call, a stop that waits for its answer, and an owed step, which is there twice.
+@ commands still
+
+## Mode and effort
+A colour for each mode, and open cannot be overlooked. The effort is warmer the stronger it is.
+@ modes effort
+
+## Plan and context: what is left
+The same word, the same direction and the same thresholds for both. A ! says low without colour.
+@ plan context
+
+## A question, agents, a slider, an API key
+Only the keys change, and esc stays where it is.
+@ question agents
+@ slider apikey
+
+## The keys of every state, and several providers
+Esc first, the same word for the same act. The share is that of the provider whose model stands beside it.
+@ keys provider
+
+## A new version, and the one place for news
+Quiet, at the end of the last row. What fetches it is designed later.
+@ update newsorder
+
+## From 200 columns to 40
+By the width alone: the meters give way first, then the words of the mode, then the columns become two, then one.
+@ idle200
+@ long160
+@ long119 long80 long60
+@ states80 states60 states48
+@ idle80 idle60 idle40
+
+## A short terminal
+One row where fewer than 14 are there.
+@ short
+
+## Three variants, side by side
+A was chosen. B is the smallest change. C gives the transcript a row and has the least room.
+@ today varianta
+@ variantb variantc
+@ variants80 variants60
+
+## Without colour, in ASCII, and on a light terminal
+The place, the word and the ! say what the colour says elsewhere. On a light terminal the tones of today are weak; the light table darkens them.
+@ ascii119 ascii80 ascii60
+@ modes:light modes:paper
+@ idle:light idle:paper
