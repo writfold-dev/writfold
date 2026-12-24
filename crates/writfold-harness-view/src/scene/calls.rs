@@ -56,8 +56,8 @@ impl Scene {
 
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {
         if let Some(block) = self.call(call) {
-            // Whole rows, with or without the last line end; tabs as spaces.
-            let rows = crate::drawn::drawn(chunk.strip_suffix('\n').unwrap_or(chunk));
+            // Whole rows, with or without the last line end.
+            let rows = crate::drawn::output(chunk.strip_suffix('\n').unwrap_or(chunk));
             block.body.push_str(&rows);
             block.body.push('\n');
             block.lines = block.lines.saturating_add(rows.split('\n').count());

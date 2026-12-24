@@ -1,7 +1,7 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use crate::{
     decide::escape,
-    drawn::{command, drawn, drawn_parts},
+    drawn::{command, drawn, drawn_parts, reply},
 };
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
@@ -464,7 +464,7 @@ impl Scene {
                 text,
                 places,
             } => self.prompted(*agent, text, places),
-            View::Text { agent, text } => self.text(*agent, &drawn(text)),
+            View::Text { agent, text } => self.text(*agent, &reply(text)),
             View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
