@@ -191,14 +191,15 @@ a second index:
 - `index verify` is what `WRITFOLD_KB_VERIFY=1` runs after every refresh,
   and the command to schedule.
 
-`kb check` also starts no external checker. Its citation rows come from the
-verdicts `kb stale` recorded: it reads them, says how old the oldest is, and
-says so when a kind has none (`next: writfold kb stale`). A recorded verdict
-is used exactly as `kb stale --cached` uses it, so a citation whose token or
-target changed since has no verdict and is reported as unchecked, never as
-fresh. `kb stale` stays the command that asks the checkers. The time of
-`kb check` then depends on the KB alone, not on a network or on a checker
-that does not answer.
+`kb check` also starts no external checker. For a checked kind it shows the
+verdict the last `kb stale` recorded, as `kb stale --cached` does, says how
+old the oldest verdict it used is, and says so when a kind has none
+(`next: writfold kb stale`). A refresh already drops the recorded verdict of
+a citation whose token changed, so an old verdict never stands for a new
+citation; what a recorded verdict cannot show is a target that moved after
+it was recorded, which is why its age is printed. `kb stale` stays the
+command that asks the checkers. The time of `kb check` then depends on the
+KB alone, not on a network or on a checker that does not answer.
 
 ### Proof obligations
 
