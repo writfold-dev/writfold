@@ -153,6 +153,8 @@ class Producer:
             ("module-budget", "\n".join(f"const N{i}: u8 = 0;" for i in range(401)), "module-budget"),
             ("function-budget", "pub fn oversized() {\n" + "let _ = 0;\n" * 81 + "}\n", "function-budget"),
             ("nested-function", "fn outer() { fn inner() {\n" + "let _ = 0;\n" * 81 + "} }", "function-budget"),
+            ("ignored-test", '#[cfg(test)] mod tests { #[test] #[ignore = "later"] fn off() {} }', "ignored-test"),
+            ("conditional-ignore", '#[cfg(test)] mod tests { #[test] #[cfg_attr(unix, ignore)] fn off() {} }', "ignored-test"),
             ("unsafe", "pub fn forbidden() { unsafe {} }", "unsafe"),
             ("unsafe-allowance", "#![allow(unsafe_code)]\npub fn safe() {}", "unsafe-allowance"),
             ("domain-deserialize", "#[derive(serde::Deserialize)] pub struct Identity(String);", "domain-deserialize"),

@@ -402,5 +402,6 @@ mod seccomp_canaries;
 mod session_env;
 
 mod library;
+#[cfg(feature = "measure")]
 mod measure;
 mod registry;

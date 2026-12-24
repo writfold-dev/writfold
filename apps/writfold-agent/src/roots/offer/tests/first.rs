@@ -221,9 +221,10 @@ fn the_first_box_names_the_bin_of_npms_package_and_not_the_lib_around_it() -> Te
     Ok(())
 }
 
-/// `cargo test --release ... -- --ignored --nocapture how_long_the_look_takes`
+/// A measurement, not a check, so no test without the `measure` feature:
+/// `cargo test --release -p writfold-agent --features measure -- --nocapture how_long_the_look_takes`
+#[cfg(feature = "measure")]
 #[test]
-#[ignore = "a measurement, not a check"]
 fn how_long_the_look_takes() -> TestResult {
     let at = at("first-time")?;
     let machine = machine(&at)?;
