@@ -161,8 +161,9 @@ pub(super) fn unbuilt(repo: &Repo, place: &Place, there: &dyn Fn() -> bool) -> R
 /// The check is `integrity_check`, which also compares every SQLite index
 /// with its table. A lost or stale page can leave the two well formed and
 /// different: `quick_check` passes it, and neither the digests nor the
-/// refresh read an index against its table. A build writes without
-/// `fsync`, so a power cut can leave such a file behind.
+/// refresh read an index against its table. A build syncs its file before
+/// naming it, so what is left to cause this is a disk or a file system
+/// that loses a write, or damage afterwards.
 ///
 /// It runs on a thread of its own, beside the first comparison of the
 /// digests: both only read, and nothing is written before both are done.

@@ -97,7 +97,9 @@ fn of_two_commands_at_once_one_takes_and_the_other_waits_for_it() -> TestResult 
     })?;
     assert_eq!(taken, (true, IndexState::Refreshed(0)));
     let second = other.into_inner().ok_or("a second command")?;
-    let second = second.join().map_err(|_| "the second command panicked")??;
+    let second = second
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
     assert_eq!(second, (false, IndexState::Fresh));
     let mut held = two.names();
     held.retain(|n| n.ends_with(".sqlite"));
