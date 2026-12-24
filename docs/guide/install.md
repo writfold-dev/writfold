@@ -29,12 +29,16 @@ Writfold is a preview for one person and their agents, working on local
 clones; its formats and commands may still change between previews
 ([changes](changes.md) lists each change).
 
+## Licenses
+
+`writfold --licenses` prints the license texts and copyright lines of the software Writfold contains; the two other released programs take the same option. The same text is [THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES), written by `scripts/third_party_notices.py` from the locked dependencies; the quality step refuses a stale one.
+
 ## By hand
 
 The same steps:
 
 ```sh
-base=https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.90
+base=https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.90.5
 curl -LO "$base/writfold-x86_64-linux-musl" -LO "$base/writfold-x86_64-linux-musl.sha256"
 echo "$(cut -d' ' -f1 writfold-x86_64-linux-musl.sha256)  writfold-x86_64-linux-musl" | sha256sum -c
 install -D -m 755 writfold-x86_64-linux-musl ~/.local/bin/writfold

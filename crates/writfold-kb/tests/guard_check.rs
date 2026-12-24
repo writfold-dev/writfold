@@ -7,7 +7,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::binding;
 use writfold_kb::guard::check::{Args, Checked, run as check};
 use writfold_kb::hook::{HookEnv, HookOutput, run};
@@ -95,7 +95,7 @@ fn checked(out: &Checked) -> TestResult<(String, Vec<String>)> {
 
 #[test]
 fn hook_and_check_agree_on_a_table_of_events() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rules(&w)?;
     let code = w.code.display().to_string();
     let table = [
@@ -133,7 +133,7 @@ fn hook_and_check_agree_on_a_table_of_events() -> TestResult {
 
 #[test]
 fn flags_describe_the_same_event() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rules(&w)?;
     let shell = Args {
         kind: Some("shell".into()),
@@ -177,7 +177,7 @@ fn flags_describe_the_same_event() -> TestResult {
 
 #[test]
 fn a_second_shell_tool_name_is_matched_by_a_commands_rule() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rules(&w)?;
     put(&w.kb.join(".writfold/harness/other.toml"), HARNESS)?;
     for tool in ["bash", "terminal"] {
@@ -208,7 +208,7 @@ fn a_second_shell_tool_name_is_matched_by_a_commands_rule() -> TestResult {
 
 #[test]
 fn the_guard_log_says_via_check() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rules(&w)?;
     let event = claude(&w, "Bash", json!({"command": "git commit -m x"}));
     hook(&w, &event);
@@ -259,7 +259,7 @@ fn a_binding_file_reports_each_fault_at_its_place() -> TestResult {
 
 #[test]
 fn kb_lint_checks_binding_files() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(
         &w.kb.join(".writfold/harness/other.toml"),
         "schema = \"writfold-harness/1\"\nid = \"other\"\nsession = \"s\"\nreports = [\"shel\"]\n",

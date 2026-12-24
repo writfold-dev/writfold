@@ -56,7 +56,10 @@ fn index_files(w: &World) -> usize {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with("kb-index"))
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.starts_with("kb-index") && name.ends_with(".sqlite")
+        })
         .count()
 }
 

@@ -166,7 +166,8 @@ pub fn unresolved(conn: &Connection) -> rusqlite::Result<BTreeMap<(String, Strin
         .prepare_cached(
             "SELECT r.src, r.rel, r.status FROM refs r WHERE r.origin = 'authored' AND NOT EXISTS \
              (SELECT 1 FROM edges e WHERE e.src = r.src AND e.rel = r.rel \
-              AND e.prov_path = r.path AND e.prov_line = r.line)",
+              AND e.prov_path = r.path AND e.prov_line = r.line) \
+             ORDER BY r.path, r.ord",
         )?
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<rusqlite::Result<Vec<(String, String, String)>>>()?;

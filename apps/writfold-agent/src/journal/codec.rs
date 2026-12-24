@@ -243,6 +243,8 @@ fn mode_name(mode: writfold_harness::event::Mode) -> &'static str {
     match mode {
         writfold_harness::event::Mode::Auto => "auto",
         writfold_harness::event::Mode::Confirm => "confirm",
+        writfold_harness::event::Mode::Flow => "flow",
+        writfold_harness::event::Mode::Open => "open",
     }
 }
 

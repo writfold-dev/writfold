@@ -836,6 +836,37 @@ class Assets(unittest.TestCase):
             self.release.smoke(path, "9.9.9")
         self.assertIn("--version", str(why.exception))
 
+    def test_a_binary_that_does_not_report_jemalloc_is_refused(self):
+        path = self.dir / "fake"
+        report = "#!/bin/sh\n[ \"$MALLOC_CONF\" = stats_print:true ] && printf '___ Begin jemalloc statistics ___\\n  opt.narenas: %s\\n' {} >&2\nexit 0\n"
+        path.write_text(report.replace("{}", "1"))
+        path.chmod(0o755)
+        self.release.runs_jemalloc(path)
+        for other in ("#!/bin/sh\nexit 0\n", report.replace("{}", "128")):
+            path.write_text(other)
+            with self.assertRaises(SystemExit) as why:
+                self.release.runs_jemalloc(path)
+            self.assertIn("jemalloc", str(why.exception))
+
+    def test_a_binary_that_does_not_print_the_notices_is_refused(self):
+        path = self.dir / "fake"
+        path.write_text("#!/bin/sh\n[ \"$1\" = --licenses ] && echo notices\n")
+        path.chmod(0o755)
+        self.release.prints_licenses(path, b"notices\n")
+        with self.assertRaises(SystemExit) as why:
+            self.release.prints_licenses(path, b"other notices\n")
+        self.assertIn("--licenses", str(why.exception))
+
+    def test_the_notices_file_is_sorted_and_prints_equal_texts_once(self):
+        import third_party_notices as notices
+        one = ("b 1", "MIT", "", [("LICENSE", "Copyright B\r\n"), ("NOTICE", "shared  \n")])
+        two = ("a 1", "MIT", "An Author", [("LICENSE", "shared")])
+        text = notices.render([one, two], [])
+        self.assertEqual(text, notices.render([two, one], []))
+        self.assertLess(text.index("a 1"), text.index("b 1"))
+        self.assertEqual(text.count("\nshared\n"), 1)
+        self.assertIn("texts: LICENSE [2], NOTICE [1]", text)
+
     def test_cut_counts_a_build_done_only_with_the_extra_binaries_too(self):
         cut = engine(self.dir, extras=("writfold-y",))
         out = cut.build_dir(cut.head())

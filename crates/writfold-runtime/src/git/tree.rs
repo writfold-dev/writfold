@@ -96,6 +96,28 @@ pub fn pinned_tree_and_links(
     if resolved.strip_suffix(b"\n") != Some(commit.as_str().as_bytes()) {
         return Err(GitError::Malformed("pinned commit"));
     }
+    listed(executable, git_dir, commit, budgets, cancelled)
+}
+
+/// [`pinned_tree`] of a commit this run has just resolved in that clone: one
+/// `ls-tree`, without asking again whether the id names a commit (#1212).
+pub fn resolved_tree(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<TreeBlob>, GitError> {
+    listed(executable, git_dir, commit, budgets, cancelled).map(|(blobs, _)| blobs)
+}
+
+fn listed(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<(Vec<TreeBlob>, Vec<String>), GitError> {
     let listing = git(
         executable,
         git_dir,

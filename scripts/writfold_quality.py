@@ -367,6 +367,8 @@ class Producer:
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # The release command's preflight rules, resume and gate refusal (#366 to #368).
         self.simple("release-tests", [sys.executable, "scripts/test_release.py"])
+        # THIRD-PARTY-NOTICES holds the licenses of the locked dependencies (#1275).
+        self.simple("third-party-notices", [sys.executable, "scripts/third_party_notices.py", "--check"])
         # A test run leaves nothing in the temp directory (#532; the full
         # check is scripts/check_test_tmp.py).
         self.simple("check-test-tmp-self-test", [sys.executable, "scripts/check_test_tmp.py", "--self-test"])

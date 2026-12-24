@@ -1,0 +1,5 @@
+# Compile-time settings of jemalloc, the musl build's allocator (#1211): the
+# "low resource consumption" profile of its TUNING.md, one arena and no thread
+# cache above 1 KiB. Only the musl build of `writfold` compiles jemalloc.
+[env]
+JEMALLOC_SYS_WITH_MALLOC_CONF = "narenas:1,tcache_max:1024"

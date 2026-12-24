@@ -9,7 +9,9 @@ table citations [equal] rows=10 sha256=9bcd3546b51e
 table refs [equal] rows=82 sha256=8560df81e31a
 table edges [equal] rows=40 sha256=e2496bf969f2
 table fts [equal] rows=28 sha256=ce2a3fbd5446
-table tri [equal] rows=28 sha256=ee35df7ef4ea
+table names [equal] rows=28 sha256=d9558dea0de7
 check fts-integrity [ok]
-# coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
+check trigram-index [equal] documents=28 entries=5894
+check substring-probes [equal] texts=32
+# coverage=complete records=28/28 shown=15 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
 # exit=0

@@ -255,6 +255,20 @@ pub fn judge(
         .collect();
     let who = require::Who::of(input);
     let evaluated = require::evaluate_at(ws, now, &pairs, &who);
+    match super::unbuilt::passed(input, &evaluated) {
+        Some(passed) => passed,
+        None => ruled(ws, input, (groups, commands), (evaluated, &who), now),
+    }
+}
+
+/// [`judge`], once every group's facts are read.
+fn ruled(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (groups, commands): (&[Group<'_>], &[Command]),
+    (evaluated, who): (Vec<(require::Evaluated, Context)>, &require::Who),
+    now: i64,
+) -> Decided {
     let session = input
         .get("session_id")
         .and_then(Value::as_str)

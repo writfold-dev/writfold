@@ -141,38 +141,13 @@ pub(crate) fn read_cite(r: &rusqlite::Row<'_>) -> rusqlite::Result<Cite> {
 }
 
 /// The reason or detail a verdict carries.
-fn detail(verdict: &Verdict) -> Option<String> {
+pub(super) fn detail(verdict: &Verdict) -> Option<String> {
     match verdict {
         Verdict::Unverifiable(reason) => Some(reason.clone()),
         Verdict::Changed { detail } | Verdict::Gone { detail } => detail.clone(),
         Verdict::Marked(mark) => Some(format!("marked stale={mark}")),
         _ => None,
     }
-}
-
-fn remember(session: &Session<'_>, cite: &Cite, checked: &Checked) -> Result<()> {
-    let (first, last, path) = match &checked.verdict {
-        Verdict::Moved { path, first, last } => (Some(*first), Some(*last), path.clone()),
-        Verdict::Renamed { to } => (None, None, Some(to.clone())),
-        _ => (None, None, None),
-    };
-    session
-        .conn
-        .prepare_cached(
-            "INSERT OR REPLACE INTO cite_checks VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-        )?
-        .execute((
-            &cite.path,
-            &cite.ord,
-            &checked.head,
-            &checked.verdict.name(),
-            &first,
-            &last,
-            &path,
-            &detail(&checked.verdict),
-            &time::stamp(session.now),
-        ))?;
-    Ok(())
 }
 
 pub fn stale(
@@ -199,12 +174,12 @@ pub fn report(
     let (mut flagged, mut unverifiable, mut absent) = (0, 0, 0);
     let mut rows = Vec::new();
     let mut recorded: Vec<&str> = Vec::new();
+    if !offline && !cached {
+        answer
+            .notes
+            .extend(super::stale_save::save(session, &cites, checked)?);
+    }
     for (cite, checked) in cites.iter().zip(checked) {
-        // A verdict read from a check receipt is never cached here: that
-        // would stamp it with this machine's time and restart its lifetime.
-        if !offline && !cached && checked.recorded.is_none() {
-            remember(session, cite, checked)?;
-        }
         let name = checked.verdict.name();
         if let Some(r) = &checked.recorded {
             recorded.push(&r.checked_at);
@@ -237,6 +212,9 @@ pub fn report(
         ("stale", flagged),
         ("unverifiable", unverifiable),
     ];
+    answer
+        .notes
+        .extend(judged.asked.iter().map(ToString::to_string));
     answer.notes.extend(judged.receipts.notes.iter().cloned());
     if let Some(note) = recorded_note(&mut recorded) {
         answer.counts.push(("recorded", recorded.len()));

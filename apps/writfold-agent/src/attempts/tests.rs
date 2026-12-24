@@ -27,6 +27,8 @@ fn world(name: &str) -> World {
             prefix: String::new(),
         }),
         seat: writfold_kb::seat::Seat::default(),
+        hook: false,
+        look: Default::default(),
     };
     World { ws, _dir: dir }
 }

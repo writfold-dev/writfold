@@ -252,23 +252,28 @@ in [commands.md](commands.md#markdown), and the
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
   the folder down to its last name, then cuts the branch, and never drops a warning. The facts
   line has its own order (next). The last line drops whole hints from the right, never half a hint.
-- **The facts line gives way in this order**, one step at a time, until it fits:
+- **The mode stands first on the facts line** (planned with the [approval modes](modes.md); today it
+  stands after the way of paying), as its name and the words that say what it asks.
+- **The facts line gives way in this order**, one step at a time, until it fits with one cell free at
+  the edge:
   1. the cells of the context meter (`ctx N%` stays);
   2. the way of paying: `Using ChatGPT plan`, `API key`;
   3. the counts of agents and tasks, which are listed right under the box;
-  4. the dim share left: `weekly 38% left`;
+  4. the words of the mode: its name stays, and `network on`;
   5. `ctx N%`;
-  6. the mode;
-  7. the effort;
-  8. the model, cut from its end, then dropped.
+  6. the effort;
+  7. the model, cut from its end, then dropped;
+  8. the dim share left: `weekly 38% left`.
 
   The share left is dim, yellow from 20% left and red when used up, and a yellow or red one is never
   dropped.
 
-  `owes:`, `uncertain`, and a yellow or red share left with its reset are never dropped; where they
-  alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 4
-  and the place of step 2 are planned with several providers; until then the way of paying goes
-  between the mode and the effort.
+  The name of the mode, `network on`, `owes:`, `uncertain`, and a yellow or red share left with its
+  reset are never dropped; where they alone do not fit, the line is cut at the edge. The mode without a
+  sandbox keeps all its words, `OPEN · no sandbox · nothing is asked`: step 4 does not touch them. This
+  list is the only place for the order. It is planned with the approval modes and several providers;
+  until then the dim share left goes after step 3, then `ctx N%`, the mode, the way of paying, the
+  effort and the model.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
 - **With a model column (planned) the rows give way in this order**, the same step for all rows:

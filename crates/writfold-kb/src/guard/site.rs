@@ -169,6 +169,9 @@ pub fn decide(
     now: i64,
     registration: Posture,
 ) -> Sited {
+    // In a hook: one wait for the index for the whole decision (#1270),
+    // also on the thread a closed posture decides on.
+    let _whole = crate::index::wait::Whole::begin(ws.hook);
     let (posture, required, broken) = site_file(ws, registration);
     let mut stderr = String::new();
     let mut asked = Vec::new();

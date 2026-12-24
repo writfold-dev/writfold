@@ -57,6 +57,8 @@ strsim
 syn
 thiserror
 thiserror-impl
+tikv-jemalloc-sys
+tikv-jemallocator
 typenum
 unicode-ident
 unicode-width

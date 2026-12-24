@@ -172,7 +172,7 @@ fn schema_seven_rebuild_carries_only_unchanged_checks_to_the_raw_index() -> Test
         [],
         |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
     )?;
-    assert_eq!(schema, ("8".into(), 8));
+    assert_eq!(schema, ("9".into(), 9));
     let kept = session.conn.query_row(
         "SELECT count(*) FROM citations AS c INDEXED BY citations_raw JOIN cite_checks USING(path,ord)
          WHERE c.raw=?1 AND c.ord=0", [TOKEN], |r| r.get::<_, u32>(0),

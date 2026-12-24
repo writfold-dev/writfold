@@ -4,6 +4,7 @@
 //! run, then one `cat-file --batch` for every renamed file to search. A
 //! renamed citation is `moved` only when the cited span digest is found in
 //! the new file; it is never `fresh`.
+use super::side::Turn;
 use super::span::{Located, locate};
 use super::{Cite, Verdict};
 use crate::error::Result;
@@ -109,16 +110,16 @@ pub struct Repo<'a> {
 }
 
 /// Follow every absent citation's path from its cited revision to `target`.
-pub fn follow(
+pub(super) fn follow(
     git: &GitExecutable<'_>,
     clone: Repo<'_>,
     target: &GitObjectId,
     tree: &[TreeBlob],
     cites: &[Cite],
     absent: &[usize],
-    remaining: &mut usize,
+    turn: &Turn<'_>,
 ) -> Result<Vec<(usize, Verdict)>> {
-    let (by_rev, mut decided) = plan(cites, absent, remaining);
+    let (by_rev, mut decided) = turn.take(|remaining| plan(cites, absent, remaining));
     let reads = KbRepository {
         git_dir: clone.dir,
         work_tree: None,
