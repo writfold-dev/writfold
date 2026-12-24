@@ -54,7 +54,8 @@ pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
 /// Remove the file's row of `tri`, whose words are worked out again from the
 /// stored ID, title and body: FTS5 takes out what it is given, so they must
 /// be the words that were put in. A row of `names` whose text is gone is
-/// damage.
+/// damage, and so is a parsed file with no row of `names`: its old words
+/// and text would stay with nobody to say so.
 fn delete_trigrams(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
     let stored = "SELECT n.row, n.id, n.title, f.c3 FROM names n \
                   LEFT JOIN fts_content f ON f.id = n.row WHERE n.path = ?1";
@@ -63,7 +64,11 @@ fn delete_trigrams(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
         .query_row([path], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
         .optional()?;
     let Some((row, id, title, body)) = found else {
-        return Ok(());
+        let parsed = "SELECT 1 FROM files WHERE path = ?1 AND parse_status = 'ok'";
+        return match tx.prepare_cached(parsed)?.exists([path])? {
+            true => Err(super::search::missing(rusqlite::Error::QueryReturnedNoRows)),
+            false => Ok(()),
+        };
     };
     let body = body.ok_or(rusqlite::Error::QueryReturnedNoRows);
     let body = body.map_err(super::search::missing)?;
