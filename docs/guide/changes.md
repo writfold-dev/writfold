@@ -37,6 +37,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a finished call no longer says it is running.** Each call shows how it ended as soon as it ends ([#1171](https://github.com/writfold-dev/writfold/issues/1171)).
 - **fix: the output pager (Ctrl+O) could keep missing the last lines of a turn** until you pressed a key.
 - **Builds in the sandbox work with more setups.** A shown cargo registry is enough for `cargo build --offline` without `~/.cargo` and its tokens, a toolchain with its own compiler can link, and a program that loads libraries from beside its folder starts ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
+- **fix: a long command is no longer dim from the middle of its first row.** A command that wrapped was dimmed from the last `)` of the first row on, and plain again below. It is now drawn in one tone, and only what follows the command is dim ([#1308](https://github.com/writfold-dev/writfold/issues/1308)).
 - **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
 - **fix: an `http` base address could pass for one on this machine.** `http://localhost:1@example.com` was read as `localhost`, so a key would have gone unencrypted to `example.com`. Only your own environment could set such an address ([#1119](https://github.com/writfold-dev/writfold/issues/1119)).
 
