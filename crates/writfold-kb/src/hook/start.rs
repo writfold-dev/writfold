@@ -352,11 +352,7 @@ fn deadline() -> std::time::Duration {
 /// ([`crate::stale::effective`], #35). `None` when all are fresh or never
 /// checked, or there is no index file (a KB outside Git). Starts no checker.
 pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
-    }
-    let conn = crate::index::busy::peek(&file)?;
+    let conn = crate::index::peek(ws.repo.as_ref()?)?;
     let mut paths: Vec<String> = conn
         .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")
         .ok()?

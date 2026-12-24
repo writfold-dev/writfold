@@ -34,11 +34,8 @@ fn planted_world() -> TestResult<(World, PathBuf)> {
     // The duplicate makes every answer partial, never failed.
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, PARTIAL, "{text}");
-    let file = std::fs::read_dir(w.kb.join(".git/writfold"))?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|e| e == "sqlite"))
-        .ok_or("no index")?;
+    // A repair puts a file of its own in place: `w.index()` after one.
+    let file = w.index()?;
     Ok((w, file))
 }
 
@@ -159,8 +156,8 @@ fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
             .iter()
             .find(|p| p.table == table)
             .ok_or_else(|| format!("no planter for the table {table}"))?;
-        for (n, sql) in plants(&open(&file)?, p)?.iter().enumerate() {
-            let conn = open(&file)?;
+        for (n, sql) in plants(&open(&w.index()?)?, p)?.iter().enumerate() {
+            let conn = open(&w.index()?)?;
             let before = first_key(&conn, select, keys)?;
             assert_eq!(conn.execute(sql, [])?, 1, "{table} {n}: {sql}");
             let key = std::cmp::min(before, first_key(&conn, select, keys)?);
@@ -177,7 +174,7 @@ fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
             );
             assert!(text.contains("the rebuild replaced it"), "{text}");
             clean(&w, &format!("{table} {n}, repaired"))?;
-            std::fs::write(&file, &good)?;
+            std::fs::write(w.index()?, &good)?;
         }
     }
     Ok(())
@@ -281,17 +278,17 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
     let text = clean(&w, "small pages are no difference")?;
     assert!(text.contains("check trigram-index [equal]"), "{text}");
     let good = std::fs::read(&file)?;
-    let mut faults = damage(&open(&file)?)?;
+    let mut faults = damage(&open(&w.index()?)?)?;
     faults.push(("entries, the text put back", String::new()));
     let mut missed = Vec::new();
     for (name, sql) in faults {
-        let conn = open(&file)?;
+        let conn = open(&w.index()?)?;
         match sql.is_empty() {
             true => entries_only(&conn, "tri", "body", "c2")?,
             false => assert!(conn.execute(&sql, [])? > 0, "{name}: {sql}"),
         }
         drop(conn);
-        let old = old_check_finds(&file, "tri")?;
+        let old = old_check_finds(&w.index()?, "tri")?;
         let got = verify(&w);
         println!("{name}: old={old} new={got:?}");
         // A database too damaged to read is an error, then as before.
@@ -302,7 +299,7 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
             assert!(text.contains("the rebuild replaced it"), "{name}: {text}");
             clean(&w, &format!("{name}, repaired"))?;
         }
-        std::fs::write(&file, &good)?;
+        std::fs::write(w.index()?, &good)?;
     }
     assert!(
         missed.is_empty(),
@@ -314,8 +311,8 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
 #[test]
 fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
     let (w, file) = planted_world()?;
-    entries_only(&open(&file)?, "fts", "body", "c3")?;
-    assert!(old_check_finds(&file, "fts")?);
+    entries_only(&open(&w.index()?)?, "fts", "body", "c3")?;
+    assert!(old_check_finds(&w.index()?, "fts")?);
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
     assert!(text.contains("check fts-integrity [failed]"), "{text}");
@@ -328,7 +325,7 @@ fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
 #[test]
 fn a_verify_reads_the_live_index_under_another_writers_lock() -> TestResult {
     let (w, file) = planted_world()?;
-    let writer = open(&file)?;
+    let writer = open(&w.index()?)?;
     writer.execute_batch("BEGIN IMMEDIATE")?;
     let got = clean(&w, "under a lock");
     writer.execute_batch("ROLLBACK")?;

@@ -5,8 +5,9 @@
 //! streamed: two ordered cursors, one row each at a time (#58).
 pub mod fulltext;
 
+use super::place::Place;
 use super::schema::CANONICAL;
-use super::{Snapshot, build_file, hex, inputs, listed, replace_held};
+use super::{Snapshot, build_file, hex, inputs, listed, lock};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
@@ -186,24 +187,46 @@ fn lock_for_repair(index: &Connection) -> Result<bool> {
 /// processes refresh it while the rebuild is made and compared. On a
 /// mismatch the rebuild replaces the index only as
 /// [`writfold_core::publish::repair`] decides: the KB still at the pin and
-/// the live index still the generation copied, confirmed under the write
-/// lock (spec/KbRepair.tla). `meanwhile` runs once the copy is taken and
+/// the live index still the generation copied, which is the file the
+/// pointer names, both confirmed under the write lock (spec/KbRepair.tla).
+/// The build lock is `held` or taken here: a verify builds, so it is one
+/// of the builders ([`lock`]). `meanwhile` runs once the copy is taken and
 /// `after_build` once it is compared, before anything is re-checked (tests
 /// interleave a second writer there).
 pub fn against_rebuild(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    file: &Path,
+    (file, held): (&Path, Option<&lock::Held>),
     snapshot: &Snapshot,
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
-    let temporary = super::temporary(file, "verify");
-    super::sweep(file);
+    let place = Place::of(repo)?;
+    let taken_here = match held {
+        Some(_) => None,
+        None => super::building(&place, "verify")?,
+    };
+    if taken_here.is_some() {
+        place.sweep();
+    }
+    let void = || Report {
+        moved: true,
+        ..Report::default()
+    };
+    // A rebuild has replaced the index this session opened: there is
+    // nothing of this session's to compare.
+    if place.current().as_deref() != Some(file) {
+        return Ok(void());
+    }
+    let temporary = place.temporary("verify");
     // Its own connection: the repair's write lock ends with it, whatever
     // the caller's connection holds, and SQLite's data version is per
     // connection, which is what the generation check needs.
-    let index = &super::connect(file)?;
+    let index = &match super::connect(file) {
+        Ok(index) => index,
+        Err(_) if !file.exists() => return Ok(void()),
+        Err(error) => return Err(error),
+    };
     index.execute_batch("BEGIN DEFERRED")?;
     let taken = (|| -> Result<Option<(Connection, (String, i64))>> {
         // The first read takes the lock the copy is made under.
@@ -211,7 +234,7 @@ pub fn against_rebuild(
         if live.0 != snapshot.pin.digest {
             return Ok(None);
         }
-        let copy = fulltext::copy_of(index, &super::temporary(file, "copy"))?;
+        let copy = fulltext::copy_of(index, &place.temporary("copy"))?;
         Ok(Some((copy, live)))
     })();
     index.execute_batch("COMMIT")?;
@@ -220,17 +243,14 @@ pub fn against_rebuild(
         Some((copy, live)) => {
             meanwhile();
             build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
-            let aside = super::temporary(file, "shape");
+            let aside = place.temporary("shape");
             let report = compare(&copy, &Connection::open(&temporary)?, &aside)?;
             Some((report, live))
         }
     };
     after_build();
     let Some((mut report, live)) = compared else {
-        return Ok(Report {
-            moved: true,
-            ..Report::default()
-        });
+        return Ok(void());
     };
     let mismatch = report.first_difference().is_some();
     let source_moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
@@ -239,7 +259,9 @@ pub fn against_rebuild(
         false => false,
         true => {
             locked = lock_for_repair(index)?;
-            !locked || generation(index)? != live
+            // The write lock of a file says nothing about the pointer: a
+            // rebuild may have put a newer index in place meanwhile.
+            !locked || generation(index)? != live || place.current().as_deref() != Some(file)
         }
     };
     let found = Repair {
@@ -250,7 +272,10 @@ pub fn against_rebuild(
     let done = match repair(&found) {
         // `locked` holds here: a repair is decided on a mismatch only, and
         // a mismatch takes the write lock above (#1221).
-        Publish::Replace => replace_held(file, &temporary).map(|()| report.replaced = true),
+        Publish::Replace => place.put_held(file, &temporary).map(|put| match put {
+            Some(_) => report.replaced = true,
+            None => report.moved = true,
+        }),
         Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
         Publish::Retry => {
             report.moved = true;
@@ -261,5 +286,6 @@ pub fn against_rebuild(
         index.execute_batch("ROLLBACK")?;
     }
     done?;
+    drop(taken_here);
     Ok(report)
 }

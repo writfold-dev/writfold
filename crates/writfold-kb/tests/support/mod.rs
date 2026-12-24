@@ -209,6 +209,18 @@ pub fn indexed(w: &World) -> TestResult {
 }
 
 impl World {
+    /// The index file the KB's pointer names now (#1226): each rebuild has
+    /// a file of its own, so a test that rebuilds asks again.
+    pub fn index(&self) -> TestResult<PathBuf> {
+        let dir = self.kb.join(".git/writfold");
+        let pointer = std::fs::read_dir(&dir)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|e| e == "current"))
+            .ok_or_else(|| format!("no index pointer in {}", dir.display()))?;
+        Ok(dir.join(std::fs::read_to_string(pointer)?.trim_end()))
+    }
+
     pub fn request(&self, verb: Verb) -> Request {
         Request {
             verb,

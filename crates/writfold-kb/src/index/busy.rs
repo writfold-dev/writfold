@@ -21,6 +21,14 @@ pub fn is_busy(error: &rusqlite::Error) -> bool {
     )
 }
 
+/// Whether a write was refused because the file is no longer at the path
+/// it was opened at: a rebuild has taken its place (`index::place`), and
+/// the index to write is the one the pointer names now.
+pub fn moved(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(failure, _)
+        if failure.extended_code == rusqlite::ffi::SQLITE_READONLY_DBMOVED)
+}
+
 /// Whether the error says the file holds no index this build can read:
 /// damaged, not a database, or without the tables. Any other error says
 /// nothing about the file, so nothing is rebuilt for it.

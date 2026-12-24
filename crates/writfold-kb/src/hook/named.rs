@@ -147,11 +147,7 @@ fn linked(conn: &rusqlite::Connection, id: &str) -> String {
 /// The part, or `None` when no name is a record and no project is named
 /// here (or there is no index).
 pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
-    }
-    let conn = crate::index::busy::peek(&file)?;
+    let conn = crate::index::peek(ws.repo.as_ref()?)?;
     let task = run
         .and_then(|r| query::record(&conn, r).ok().flatten())
         .and_then(|rec| rec.title);

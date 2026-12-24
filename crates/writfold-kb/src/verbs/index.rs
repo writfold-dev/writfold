@@ -39,6 +39,7 @@ pub fn status(session: &Session<'_>) -> Result<Answer> {
     }
     counts(session, &mut head)?;
     last_refresh(session, &mut head)?;
+    others(session, &mut head);
     answer.rows.push(head);
     let mut statement = session.conn.prepare(
         "SELECT f.path, f.kind, coalesce(f.parse_error, 'duplicate id ' || d.id, '') FROM files f \
@@ -179,13 +180,36 @@ fn last_refresh(session: &Session<'_>, head: &mut Row) -> Result<()> {
     Ok(())
 }
 
+/// The other index files of this KB root: another version's (each schema
+/// and extractor keeps its own), or one a killed process left. They cost
+/// disk and nothing else; a rebuild removes what nothing has written for
+/// seven days.
+fn others(session: &Session<'_>, head: &mut Row) {
+    let Some(place) = (session.ws.repo.as_ref()).and_then(|r| index::place::Place::of(r).ok())
+    else {
+        return;
+    };
+    for other in place.others() {
+        head.more.push(More {
+            label: "other-index",
+            text: format!(
+                "{} ({} KiB, last written {} h ago)",
+                other.name,
+                other.bytes / 1024,
+                other.idle / 3600
+            ),
+            ..More::default()
+        });
+    }
+}
+
 /// Rebuild the same snapshot and compare it with the index, table by
 /// table; a difference replaces the index with the rebuild and fails.
 pub fn verify(session: &Session<'_>, hooks: (&dyn Fn(), &dyn Fn())) -> Result<Answer> {
     let report = match (&session.ws.repo, &session.git, &session.file) {
         (Some(repo), Some(git), Some(file)) => {
             let snapshot = index::observe(session.ws, repo, git)?;
-            verify::against_rebuild(session.ws, repo, git, file, &snapshot, hooks)?
+            verify::against_rebuild(session.ws, repo, git, (file, None), &snapshot, hooks)?
         }
         _ => outside_git(session)?,
     };
