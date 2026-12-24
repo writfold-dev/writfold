@@ -8,6 +8,7 @@
 pub mod build;
 pub mod busy;
 pub mod derive;
+mod partial;
 pub mod query;
 mod refresh;
 pub mod schema;
@@ -151,9 +152,20 @@ pub fn index_file(repo: &Repo) -> Result<PathBuf> {
 /// Open the index for the current snapshot: as is, refreshed, or rebuilt
 /// (always rebuilt when `force` is set).
 pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Result<Opened> {
+    open_probed(ws, git, force, &|_| {})
+}
+
+/// [`open`]; `probe` is called with `derived` when a refresh has made its
+/// changes and not yet committed them (tests read the index there).
+pub fn open_probed(
+    ws: &Workspace,
+    git: Option<&GitExecutable<'_>>,
+    force: bool,
+    probe: &dyn Fn(&str),
+) -> Result<Opened> {
     let (Some(repo), Some(git)) = (&ws.repo, git) else {
         let mut conn = Connection::open_in_memory()?;
-        build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[])?;
+        build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[], true)?;
         return Ok(Opened {
             conn,
             pin: unpinned(),
@@ -163,7 +175,7 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
     };
     let file = index_file(repo)?;
     for _ in 0..ATTEMPTS {
-        if let Some(opened) = attempt(ws, repo, git, &file, force)? {
+        if let Some(opened) = attempt(ws, repo, git, (&file, probe), force)? {
             return Ok(opened);
         }
     }
@@ -180,7 +192,7 @@ fn attempt(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    file: &Path,
+    (file, probe): (&Path, &dyn Fn(&str)),
     force: bool,
 ) -> Result<Option<Opened>> {
     let snapshot = observe(ws, repo, git)?;
@@ -191,7 +203,7 @@ fn attempt(
             state,
             file: Some(file.to_path_buf()),
         };
-        let outcome = refresh::refresh(&mut conn, ws, repo, git, &snapshot)?;
+        let outcome = refresh::refresh(&mut conn, (ws, repo, git), &snapshot, probe)?;
         // A write waited briefly; the answer's reads wait as readers do.
         conn.busy_timeout(busy::READ_WAIT)?;
         match outcome {
@@ -212,6 +224,7 @@ fn attempt(
         }
     }
     let temporary = temporary(file, "rebuild");
+    let _partial = partial::Partial(&temporary);
     sweep(file);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
     let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
@@ -361,7 +374,8 @@ fn owner(rest: &str) -> Option<&str> {
 
 /// Remove the temporary index files a killed rebuild or verify left
 /// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`,
-/// `.kb-shape-<pid>-<n>.tmp`, `.kb-copy-<pid>-<n>.tmp`) whose process is
+/// `.kb-shape-<pid>-<n>.tmp`, `.kb-copy-<pid>-<n>.tmp`,
+/// `.kb-check-<pid>-<n>.tmp`) whose process is
 /// gone. Best effort: a file that cannot be removed is
 /// left.
 pub fn sweep(file: &Path) {
@@ -374,7 +388,8 @@ pub fn sweep(file: &Path) {
             .strip_prefix(".kb-rebuild-")
             .or_else(|| name.strip_prefix(".kb-verify-"))
             .or_else(|| name.strip_prefix(".kb-shape-"))
-            .or_else(|| name.strip_prefix(".kb-copy-")))
+            .or_else(|| name.strip_prefix(".kb-copy-"))
+            .or_else(|| name.strip_prefix(".kb-check-")))
         .and_then(|rest| rest.strip_suffix(".tmp"))
         .and_then(owner);
         let Some(pid) = pid else {
@@ -405,7 +420,11 @@ pub fn build_file(
     }
     let mut conn = Connection::open(target)?;
     conn.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
-    build::build(&mut conn, inputs, &snapshot_meta(snapshot))?;
+    let mut meta = snapshot_meta(snapshot).to_vec();
+    meta.push((schema::TRI_EQUAL, snapshot.pin.label()));
+    meta.push((schema::TRI_SINCE, "0".into()));
+    meta.push((schema::TRI_AT, snapshot.pin.digest.clone()));
+    build::build(&mut conn, inputs, &meta, true)?;
     conn.execute_batch("PRAGMA journal_mode = DELETE;")?;
     Ok(())
 }

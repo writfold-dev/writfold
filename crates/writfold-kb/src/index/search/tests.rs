@@ -1,4 +1,8 @@
-//! `find`'s edit distances and typo candidates.
+//! `find`'s ranked rows, edit distances and typo candidates.
+mod ranked;
+mod rows;
+mod substring;
+
 use super::{closeness, distance, near, trigrams};
 
 /// Every option compared, as before options were skipped by length.

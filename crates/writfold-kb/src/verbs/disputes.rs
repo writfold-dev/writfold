@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn relationship_lookahead_is_an_ordered_index_range() -> rusqlite::Result<()> {
         let db = Connection::open_in_memory()?;
-        db.execute_batch(crate::index::schema::DDL)?;
+        db.execute_batch(&crate::index::schema::ddl(true))?;
         let plan: String = db.query_row(&format!("EXPLAIN QUERY PLAN {FILES}"), [2], |row| {
             row.get(3)
         })?;

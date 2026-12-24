@@ -8,6 +8,26 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.2
+
+The second small release for KBs that are large or that many agents share. A change to a large file no longer keeps the other agents waiting while the index is refreshed, `kb check` no longer rebuilds the index, and `kb find` and `kb why` read much less of it.
+
+### If many agents share one KB
+
+- **Update every machine that uses the KB.** One process on v0.6.0-dev.90.1 or older that refreshes the index after a large change still holds up the others, and one on v0.6.0-dev.90 can damage the index.
+- **`kb check` can run while agents work.** It holds the index only while it copies it. Run `writfold kb index verify` on a schedule, at a quiet time: it alone compares the entries of the trigram index.
+- **Still do not run `writfold kb index rebuild` while agents work.** The change that makes this safe is planned for v0.6.0-dev.90.3. The other advice of [v0.6.0-dev.90.1](#v060-dev901) holds too.
+- **The format of the index is the same,** so nothing is built again after this update.
+
+### Fixed
+
+- **fix: a refresh of a large changed file no longer shuts every other process out until it is done.** SQLite's small default cache filled up, and from then on the refresh held the index alone: other commands waited 10 seconds and said `index: busy`. On an index of 960 MB, after one line was added to a file of 12.7 MB, that lasted 79 s. The changed pages now stay in memory until they are saved together, so others can read meanwhile and are kept out for the saving alone, 6 s in the same measurement. A refresh can use up to 256 MB more memory ([#1246](https://github.com/writfold-dev/writfold/issues/1246)). Measured with twelve processes on one KB and a slow, nearly full disk, five runs of 215 commands each: with v0.6.0-dev.90.1 one refresh kept every reader out for 51 to 132 seconds in three of the five runs, and 17 to 31% of the commands in those runs failed, nearly all with `index: busy`; with this version none said so, and no reader was kept out for more than two seconds. How often it happens depends on the disk. A rebuild or a verify on a stalled disk is still slow, but the others go on reading.
+- **fix: `kb check` compares the index without rebuilding it.** Its `index` row now runs the new `writfold kb index check`, which derives every file again and compares every row, without building the two full-text indexes. The one thing it leaves out, the entries of the trigram index, is on a row of its own, `check trigram-index [skipped]`, which says when they were last compared and names `writfold kb index verify`, the command that compares them. A skipped row is not counted and does not change the exit code. Run `index verify` on a schedule. While it runs, `kb index check` needs free space of about two and a half times the size of the index: about 1.9 times beside the index and 0.6 times in `/var/tmp` (or the directory named by `SQLITE_TMPDIR` or `TMPDIR`). `kb index verify` needs about 2.6 times: 2.0 beside the index and 0.6 in the temporary directory. When either place is full the command stops with `database or disk is full` and changes nothing ([#1224](https://github.com/writfold-dev/writfold/issues/1224), split from [#1209](https://github.com/writfold-dev/writfold/issues/1209)).
+- **`kb find` with words is faster on a large KB.** It marks the matching line of the rows it shows only, where it also did so for files it then left out. The rows, their order and their lines are the same ([#1219](https://github.com/writfold-dev/writfold/issues/1219)).
+- **`kb why` and `kb find` read less of a large index.** They load the text of the files they show, and no longer of every file that matched. The answers are the same, except that two files with one ID that match equally well are now listed in the order of their paths ([#1231](https://github.com/writfold-dev/writfold/issues/1231)).
+- **A `kb find` that looks inside names and text reads less of a large index.** It reads the text of a file only to look inside it, and not again to look at its ID and title. The rows and their order are the same ([#1234](https://github.com/writfold-dev/writfold/issues/1234)).
+- **fix: a `kb index rebuild` or `kb index verify` that fails, on a full disk for example, no longer leaves its partial file beside the index** ([#1249](https://github.com/writfold-dev/writfold/issues/1249)).
+
 ## v0.6.0-dev.90.1
 
 A small release for KBs that are large or that many agents share. Damage to the index by a rebuild is much rarer, `kb stale` and `kb index verify` are much faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.

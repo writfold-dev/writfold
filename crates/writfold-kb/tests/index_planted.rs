@@ -57,6 +57,10 @@ fn clean(w: &World, what: &str) -> TestResult<String> {
     Ok(text)
 }
 
+fn check(w: &World) -> TestResult<(String, u8)> {
+    w.run(&w.request(Verb::IndexCheck))
+}
+
 fn open(file: &Path) -> TestResult<Connection> {
     let conn = Connection::open(file)?;
     conn.busy_timeout(std::time::Duration::from_secs(5))?;
@@ -153,6 +157,9 @@ fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
 fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
     let (w, file) = planted_world()?;
     clean(&w, "as built")?;
+    let (text, exit) = check(&w)?;
+    assert_eq!(exit, PARTIAL, "as built: {text}");
+    assert!(!text.contains("[differs]"), "as built: {text}");
     let good = std::fs::read(&file)?;
     for (table, select, keys) in CANONICAL {
         let p = PLANTERS
@@ -165,6 +172,16 @@ fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
             assert_eq!(conn.execute(sql, [])?, 1, "{table} {n}: {sql}");
             let key = std::cmp::min(before, first_key(&conn, select, keys)?);
             drop(conn);
+            let planted = std::fs::read(&file)?;
+            let (text, exit) = check(&w)?;
+            assert_eq!(exit, 1, "check, {table} {n}: {text}");
+            assert!(
+                text.contains(&format!("table {table} [differs]"))
+                    && text.contains(&format!("first-difference: {key}"))
+                    && text.contains("next: writfold kb index verify"),
+                "check, {table} {n}, {key}: {text}"
+            );
+            assert!(planted == std::fs::read(&file)?, "check replaces nothing");
             let (text, exit) = verify(&w)?;
             assert_eq!(exit, 1, "{table} {n}: {text}");
             assert!(
@@ -316,10 +333,97 @@ fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
     let (w, file) = planted_world()?;
     entries_only(&open(&file)?, "fts", "body", "c3")?;
     assert!(old_check_finds(&file, "fts")?);
-    let (text, exit) = verify(&w)?;
-    assert_eq!(exit, 1, "{text}");
-    assert!(text.contains("check fts-integrity [failed]"), "{text}");
+    for got in [check(&w)?, verify(&w)?] {
+        let (text, exit) = got;
+        assert_eq!(exit, 1, "{text}");
+        assert!(text.contains("check fts-integrity [failed]"), "{text}");
+    }
     clean(&w, "repaired")?;
+    Ok(())
+}
+
+/// What `index check` does not look at it says it skipped: a fault there
+/// does not fail it, and no row calls the trigram index clean.
+#[test]
+fn the_trigram_entries_are_skipped_by_index_check_and_said_so() -> TestResult {
+    let (w, file) = planted_world()?;
+    entries_only(&open(&file)?, "tri", "body", "c2")?;
+    let (text, exit) = check(&w)?;
+    assert_eq!(exit, PARTIAL, "the duplicate's, as when clean: {text}");
+    assert!(!text.contains("[differs]"), "{text}");
+    assert!(text.contains("check trigram-index [skipped]"), "{text}");
+    assert!(text.contains("last equal to a rebuild at kb="), "{text}");
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    assert!(text.contains("next: writfold kb index verify"), "{text}");
+    std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# Edited\n")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("1 files re-derived since"), "{text}");
+    // Verify finds it, and its repair starts the count again.
+    assert_eq!(verify(&w)?.1, 1);
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    Ok(())
+}
+
+/// A verify that finds the index equal starts the count again.
+#[test]
+fn an_equal_verify_is_noted_for_index_check() -> TestResult {
+    let (w, _file) = planted_world()?;
+    std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# Edited\n")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("1 files re-derived since"), "{text}");
+    clean(&w, "after an edit")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    Ok(())
+}
+
+/// An older version refreshes the same index and does not know the count.
+/// Once one has, the count is not told until a verify or a build.
+#[test]
+fn a_count_an_older_version_passed_is_not_told() -> TestResult {
+    let (w, file) = planted_world()?;
+    let uncounted =
+        "files re-derived since are not counted (an older version refreshed this index)";
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    // As its refresh leaves the notes: the pin moved, the count untouched.
+    open(&file)?.execute("UPDATE meta SET value = 'older' WHERE key = 'pin'", [])?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("last equal to a rebuild at kb="), "{text}");
+    assert!(text.contains(uncounted), "{text}");
+    assert!(!text.contains("0 files re-derived since"), "{text}");
+    std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# Edited\n")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains(uncounted), "{text}");
+    clean(&w, "after an older refresh")?;
+    let (text, _) = check(&w)?;
+    assert!(text.contains("0 files re-derived since"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn an_edit_while_index_check_compares_claims_nothing() -> TestResult {
+    let (w, _file) = planted_world()?;
+    let edited = w.kb.join("harbor/planted/note-002.md");
+    let other = std::cell::RefCell::new(String::new());
+    let edit = || {
+        let _ = std::fs::write(&edited, "# Edited while check ran\n");
+        // The index is not locked meanwhile: another process refreshes it.
+        *other.borrow_mut() = match w.run(&w.request(Verb::IndexStatus)) {
+            Ok((text, _)) => text,
+            Err(error) => error.to_string(),
+        };
+    };
+    let got = writfold_kb::index_check_with(&w.request(Verb::IndexCheck), &edit)?;
+    let other = other.into_inner();
+    assert!(other.contains("index=refreshed:1"), "{other}");
+    assert_eq!(got.exit, PARTIAL, "{}", got.text);
+    assert!(
+        got.text.contains("moved while it was compared") && !got.text.contains("[differs]"),
+        "{}",
+        got.text
+    );
     Ok(())
 }
 
