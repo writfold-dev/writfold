@@ -8,6 +8,7 @@
 //! No test waits for a clock. A hook's time is over from the moment a
 //! test begins a hook with no time at a seam of `index::open_probed`:
 //! `file` before a changed file is read, `read` when all are read,
+//! `derive` before a file is derived from the bytes that were read,
 //! `derived` when all is derived and nothing is committed.
 mod support;
 
@@ -46,7 +47,7 @@ fn pin(file: &std::path::Path) -> TestResult<String> {
 
 #[test]
 fn a_hook_out_of_time_stores_nothing_of_its_refresh() -> TestResult {
-    for seam in ["file", "read", "derived"] {
+    for seam in ["file", "read", "derive", "derived"] {
         let (w, file, _place) = built()?;
         let before = pin(&file)?;
         for name in FILES {
