@@ -18,9 +18,13 @@ A small release for KBs that are large or that many agents share: `kb index veri
 - **If you cannot update yet,** do not run `kb check` or `kb index verify` while agents work. Run `writfold kb stale --cached` and `writfold kb gate status` instead: they do not hold the index for minutes.
 - **Leave `WRITFOLD_KB_VERIFY` unset** outside CI. With it, every refresh of the index is followed by a full verify.
 - **Run the full checks on a schedule,** for example each night: `writfold kb index verify` compares the whole index with a rebuild, and `writfold kb stale` asks the external checkers again. `writfold kb stale --cached` reads their recorded answers and starts none.
+- **Build the index once before you start the agents** in a new worktree, or after a release that changes the index: `writfold kb index rebuild`. Otherwise each agent builds it for itself, side by side. This release does not change the index.
 - **An answer with `index=behind:<n>` in its last line is from before the newest change.** Another process was writing the index. Ask again if the change matters to you.
 
 ### Fixed
+
+- **fix: `kb stale` no longer waits a minute for the disk, and no longer fails on a locked index.** It saved each verdict with a commit of its own: 1,300 citations were 1,300 locks of the index and 5,200 waits for the disk, more than 80 s where the check itself takes 0.03 s. It now saves them all in one. If another process holds the index, the answer is the same, and a note says that the verdicts were not saved. `kb check` runs it too ([#1220](https://github.com/writfold-dev/writfold/issues/1220)).
+- **fix: `kb index verify` is about three times faster on a large KB, and other processes can refresh the index while it runs.** The trigram index was checked by FTS5's `integrity-check`, which on large documents cost more than building it, twice. Its entries are now compared with the rebuild's, document by document, and its structure is checked on a copy. The output has a new row, `check trigram-index [equal|differs] documents=<n> entries=<n>`. Verify works on a copy of the index, taken under a read lock that lasts for the copy alone, and writes nothing to the index unless it replaces it. The copy and the rebuild need free disk beside the index, about two and a half times its size ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
 
 ## v0.6.0-dev.90
 
