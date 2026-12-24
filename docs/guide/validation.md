@@ -239,14 +239,15 @@ table records [equal] rows=29 sha256=9eb0eb8bbeb8
 table citations [equal] rows=12 sha256=88ac93420510
 table edges [equal] rows=64 sha256=fccad85980c8
 check fts-integrity [ok]
-# coverage=complete records=48/48 shown=13 omitted=0 kb=4ba5227faf95+dirty:21 index=fresh cursor=none q=a5a6a505dff3
+check trigram-index [equal] documents=48 entries=21930
+# coverage=complete records=48/48 shown=14 omitted=0 kb=4ba5227faf95+dirty:21 index=fresh cursor=none q=a5a6a505dff3
 ```
 
-(Eight table rows are left out.)
+(Eight table rows are left out, and the figures of the trigram row are illustrative.)
 
 - `index status` shows the pin and counts per record kind. Files Git ignores are outside the index's universe by the KB's own `.gitignore`: `ignored=N` in the trailer and a note naming the first (from v0.6.0-dev.35, #218).
 - An in-place refresh (any read after an edit) rewrites only the links of the files whose references changed; a changed record, alias or duplicate resolves every link again. `index status` shows which, as `last-refresh: files=N graph=skip|delta|whole edges-deleted=N edges-written=N` (from v0.6.0-dev.14).
-- `index verify` builds a second index from scratch and compares every table. Use it when an answer looks wrong. Both sides are streamed, one row at a time (from v0.6.0-dev.14; on a generated 2-million-edge KB its peak memory fell from 2.5 GB to 19 MB), and it needs disk for a second index. A difference replaces the index only while the KB and the live index are both still where they were compared; if either moved meanwhile, nothing is replaced and the answer is partial (exit 2): run it again ([RFC](../rfcs/2026-11-21-streamed-verify-same-pin-repair.md)).
+- `index verify` builds a second index from scratch and compares every table. Use it when an answer looks wrong. Both sides are streamed, one row at a time (from v0.6.0-dev.14; on a generated 2-million-edge KB its peak memory fell from 2.5 GB to 19 MB), and it needs disk beside the index for a second index and, while it checks them, a copy of each full-text table. `check fts-integrity` is FTS5's own `integrity-check` of the word index; `check trigram-index` compares the entries of the trigram index with the rebuild's, document by document, and checks its structure. Verify writes nothing to the live index unless it replaces it. A difference replaces the index only while the KB and the live index are both still where they were compared; if either moved meanwhile, nothing is replaced and the answer is partial (exit 2): run it again ([RFC](../rfcs/2026-11-21-streamed-verify-same-pin-repair.md)).
 - `index rebuild` replaces the index. Deleting the file has the same effect; the next read rebuilds it.
 
 ## Gate evidence: `gate status` and `gate verify`
