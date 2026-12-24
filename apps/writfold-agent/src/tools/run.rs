@@ -46,7 +46,7 @@ use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Act, At};
+use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
 
 pub struct Run {
@@ -187,6 +187,11 @@ impl Tool for Run {
 
     fn kind(&self) -> Kind {
         Kind::Shell
+    }
+
+    /// A free run a `no` took is one it can do without: it runs contained.
+    fn does_without(&self, lost: &Want) -> bool {
+        lost.act == Act::Run && lost.at == At::Guarded
     }
 
     fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {

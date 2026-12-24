@@ -145,3 +145,6 @@ pub(crate) fn resume_work(
         driver.push(Event::Work(ask));
     }
 }
+
+#[cfg(test)]
+mod tests;

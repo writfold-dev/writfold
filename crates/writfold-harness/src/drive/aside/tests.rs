@@ -23,7 +23,7 @@ impl Tool for Slow {
     }
 
     fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
-        Ok(Wants::default())
+        Ok(Wants::one(crate::wants::Act::Run))
     }
 
     fn run(&self, _call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {

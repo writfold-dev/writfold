@@ -239,6 +239,13 @@ pub enum Kept {
 
 impl Kept {
     /// The result's first line.
+    /// The same, for a call that is not run at all.
+    pub fn refused(&self) -> String {
+        let line = self.line();
+        line.strip_prefix("ran in the sandbox: ")
+            .map_or_else(|| line.clone(), str::to_owned)
+    }
+
     pub fn line(&self) -> String {
         match self {
             Kept::Off { what, by } => format!("ran in the sandbox: {by} turns off {what}"),
@@ -264,12 +271,52 @@ pub trait Tool: Sync {
     /// `progress` receives output as it is produced; it is a view of the
     /// work, never the evidence.
     fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;
+    /// Whether this tool can run a call without an effect it would also
+    /// have used: it runs it contained instead. Only such a tool says so;
+    /// for every other, a call that lost an effect is not run ([`perform`]).
+    fn does_without(&self, _lost: &Want) -> bool {
+        false
+    }
     /// The operator stopped the call while it ran (#529): end the work it
     /// started, every descendant included. Called from the edge's
     /// supervisor, possibly while [`Tool::run`] is blocked on another
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
+}
+
+/// A call that did not run, and why.
+pub(crate) fn failed(text: String) -> Outcome {
+    Outcome {
+        did: Vec::new(),
+        status: Status::Error,
+        text,
+        receipt: Receipt {
+            record: None,
+            source: None,
+            coverage: Coverage::Unknown,
+            lines: None,
+        },
+    }
+}
+
+/// The one way a dispatched call reaches its tool, the same for all of them:
+/// a permit that holds nothing, or that dropped an effect the tool cannot do
+/// without, runs nothing, and the result says why.
+pub fn perform(
+    tool: &dyn Tool,
+    call: &Call,
+    allowed: &Allowed,
+    progress: &mut dyn FnMut(&str),
+) -> Outcome {
+    if allowed.held.is_empty() {
+        return failed("not run: the call's effects were not judged".into());
+    }
+    let needed = (allowed.dropped.iter()).find(|dropped| !tool.does_without(&dropped.want));
+    if let Some(dropped) = needed {
+        return failed(format!("not run: {}", dropped.why.refused()));
+    }
+    tool.run(call, allowed, progress)
 }
 
 #[cfg(test)]

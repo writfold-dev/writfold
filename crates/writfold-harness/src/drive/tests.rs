@@ -1,5 +1,6 @@
 use super::*;
 use crate::port::ModelStep;
+use crate::tool::{Coverage, Receipt, Status};
 use crate::{
     event::Wanted,
     id::AgentId,

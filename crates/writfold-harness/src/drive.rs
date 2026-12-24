@@ -8,7 +8,7 @@ use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::{Asked, Journal, Model, Policy, Tools},
-    tool::{Allowed, Call, Coverage, Outcome, Receipt, Status},
+    tool::{Allowed, Call, Outcome, failed},
 };
 use std::collections::VecDeque;
 
@@ -59,21 +59,6 @@ pub struct Driver {
 
 fn missing(call: &Call) -> Outcome {
     failed(format!("no tool named {}", call.tool))
-}
-
-/// A call that did not run, and why.
-fn failed(text: String) -> Outcome {
-    Outcome {
-        did: Vec::new(),
-        status: Status::Error,
-        text,
-        receipt: Receipt {
-            record: None,
-            source: None,
-            coverage: Coverage::Unknown,
-            lines: None,
-        },
-    }
 }
 
 impl Driver {

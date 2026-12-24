@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Act, At};
+use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
 use writfold_kb::Request;
 
@@ -239,6 +239,11 @@ impl Tool for Kb {
 
     fn kind(&self) -> Kind {
         Kind::Kb
+    }
+
+    /// A free run a `no` took is one it can do without: it runs contained.
+    fn does_without(&self, lost: &Want) -> bool {
+        lost.act == Act::Run && lost.at == At::Guarded
     }
 
     fn effects(&self, _: AgentId, want: &Wanted, _: &dyn Places) -> Result<Wants, String> {
