@@ -240,7 +240,7 @@ pub fn evaluate_at(
         Err(e) => {
             return match super::unbuilt::why(&e) {
                 Some(why) => unknown(why, true),
-                None => unknown(format!("cannot read the KB ({e})"), false),
+                None => unknown(super::unbuilt::unread(&e), false),
             };
         }
     };
@@ -305,7 +305,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
             Ok(_) => Err(format!(
                 "the current-run pointer names {id}, which is not a run in the KB; {START}"
             )),
-            Err(e) => Err(format!("cannot read the KB ({e})")),
+            Err(e) => Err(super::unbuilt::unread(&e)),
         },
     };
     let subject = records::subject_of(session, place, &run);

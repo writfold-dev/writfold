@@ -204,6 +204,74 @@ fn a_damaged_index_is_no_reason_to_let_the_command_through() -> TestResult {
 /// `kb guard check` from flags is a command, as a person, a Git hook or a
 /// script runs it: it builds the index it needs. From a harness's own
 /// event it is asked from that harness's hook, and builds none.
+/// Nor is an index that another process keeps to itself: the rule's facts
+/// are unread, but not for want of an index, and the command that builds
+/// one would change nothing. The rule's action is taken at once.
+#[test]
+fn a_busy_index_is_no_reason_to_let_the_command_through() -> TestResult {
+    let w = world(&[])?;
+    rule(&w, EVERY)?;
+    let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
+    assert_eq!(exit, 0, "{text}");
+    let writer = rusqlite::Connection::open(w.index()?)?;
+    writer.execute_batch("BEGIN EXCLUSIVE")?;
+    let began = Instant::now();
+    let (decision, reason) = bash(&w, "writfold kb brief")?.ok_or("it passed")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(
+        reason.contains("cannot read the KB (its index is busy: another process is writing it"),
+        "{reason}"
+    );
+    assert!(!reason.contains("10000 ms"), "{reason}");
+    // Two seconds, and not the ten of a command, which is the hook's own
+    // timeout: a hook that times out lets the call through (#1270).
+    assert!(began.elapsed() < Duration::from_secs(5), "the hook waited");
+    drop(writer);
+    assert_eq!(index_files(&w)?.len(), 1, "the guard rebuilt");
+    Ok(())
+}
+
+/// Another process keeps the index through a whole call of the hook, a
+/// call in four directories under two rules: the hook waits its two
+/// seconds once and refuses (#1270). The harness would let the call
+/// through at ten. That every wait of a hook comes out of the one is
+/// tested where the wait is kept (`index::wait`).
+#[test]
+fn the_waits_of_one_guard_hook_are_bounded_together() -> TestResult {
+    let w = world(&[])?;
+    rule(&w, EVERY)?;
+    std::fs::write(
+        w.kb.join(".writfold/guards/second.toml"),
+        COMMIT.replace("\"commit\"", "\"second\""),
+    )?;
+    let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
+    assert_eq!(exit, 0, "{text}");
+    let mut command = Vec::new();
+    for name in ["a", "b", "c", "d"] {
+        let dir = w.code.join(name);
+        std::fs::create_dir_all(&dir)?;
+        command.push(format!("git -C {} commit -m x", dir.display()));
+    }
+    let writer = rusqlite::Connection::open(w.index()?)?;
+    writer.execute_batch("BEGIN EXCLUSIVE")?;
+    let began = Instant::now();
+    let (decision, reason) = bash(&w, &command.join(" && "))?.ok_or("it passed")?;
+    let took = began.elapsed();
+    drop(writer);
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("its index is busy"), "{reason}");
+    println!("the hook took {took:?}");
+    assert!(
+        took >= Duration::from_millis(1500),
+        "it did not wait: {took:?}"
+    );
+    assert!(
+        took < Duration::from_secs(5),
+        "more than one wait: {took:?}"
+    );
+    Ok(())
+}
+
 #[test]
 fn guard_check_builds_from_flags_and_not_from_a_harness_event() -> TestResult {
     let w = world(&[])?;
