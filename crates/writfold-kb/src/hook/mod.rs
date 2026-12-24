@@ -133,6 +133,10 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
+    // A hook has seconds: it builds no index and waits briefly for a
+    // builder (#1226). What a guard rule could not read is unknown, which
+    // takes the rule's action.
+    ws.hook = true;
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {

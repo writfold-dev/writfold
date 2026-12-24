@@ -336,6 +336,11 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     if let Some(id) = crate::seat::session_id(event.session.as_deref()) {
         ws.seat.session = Some(id);
     }
+    // Asked from a hook: no index is built and none repaired here, and a
+    // builder is waited for briefly (#1226). A fact that could not be read
+    // is unknown, which takes the rule's action; the call is not let
+    // through for it, and the hook's own timeout is not reached.
+    ws.hook = true;
     // The session `sites.whole` is read for: the event's, else the
     // environment's; with neither, whether an agent host's shell is here.
     event.session = event.session.or_else(|| args.env_session.clone());

@@ -277,7 +277,7 @@ fn startup_parts(
     // The brief is the first read of the index and may refresh it: past
     // the deadline, only what needs no index is injected (#69).
     let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), deadline()) else {
-        parts.push((Part::Stale, format!("\n{NOT_BUILT}\n")));
+        parts.push((Part::Stale, format!("\n{NOT_IN_TIME}\n")));
         if let Some(local) = local {
             parts = with_inbox(parts, &ws.root, local);
         }
@@ -358,9 +358,11 @@ fn trimmed(mut parts: Vec<(Part, String)>) -> Vec<(Part, String)> {
     parts
 }
 
-/// The line past the deadline (#69).
-pub const NOT_BUILT: &str =
-    "index not built yet: run writfold kb index rebuild, then writfold kb brief";
+/// The line past the deadline (#69). It names the command that reads
+/// the brief, and builds the index when there is none: a hook builds
+/// none, and `index rebuild` run by each of many agents would build as
+/// many times (#1226).
+pub const NOT_IN_TIME: &str = "the brief was not read in time: run writfold kb brief";
 
 /// How long session start waits for the brief: 20 s, below the plugin's
 /// 30 s hook timeout; `WRITFOLD_HOOK_DEADLINE_MS` overrides it.
