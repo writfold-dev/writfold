@@ -58,8 +58,8 @@ pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
 
-/// The events at which guard rules decide: one wait for the index each
-/// ([`crate::index::wait`]).
+/// The events at which guard rules decide: each has one wait for the
+/// index, all its waits together (#1270, [`crate::index::wait`]).
 const GUARDS: [&str; 3] = ["pre-tool-use", "stop", "subagent-stop"];
 
 pub const EVENTS: [&str; 11] = [
@@ -137,11 +137,9 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
-    // A hook has seconds: it builds no index and waits briefly for a
-    // builder (#1226). What a guard rule could not read is unknown, which
-    // takes the rule's action.
+    // A hook has seconds: it builds no index and waits briefly (#1226,
+    // #1270). What a guard rule could not read takes the rule's action.
     ws.hook = true;
-    // The guard's hooks have one wait for the index, all together (#1270).
     let _whole = crate::index::wait::Whole::begin(GUARDS.contains(&event));
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.

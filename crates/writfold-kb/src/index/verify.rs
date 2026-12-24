@@ -261,6 +261,17 @@ pub fn refreshed(index: &Connection, now: &str, count: usize) -> Result<()> {
     Ok(())
 }
 
+/// Whether the KB is no longer at `snapshot`, or a file was written and
+/// put back while the build read it (#1278), which no observation shows.
+fn source_moved(
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    snapshot: &Snapshot,
+    seen: &super::stat::Taken,
+) -> Result<bool> {
+    let moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
+    Ok(moved || !super::stat::written(&ws.root, seen).is_empty())
+}
+
 /// A `meta` value.
 pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
     let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
@@ -335,10 +346,7 @@ pub fn against_rebuild(
         return Ok(void());
     };
     let mismatch = report.first_difference().is_some();
-    // Also moved: a file written and put back while the build read it
-    // (#1278), which no observation shows.
-    let source_moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest
-        || !super::stat::written(&ws.root, &seen).is_empty();
+    let source_moved = source_moved((ws, repo, git), snapshot, &seen)?;
     let mut locked = false;
     let live_moved = match mismatch {
         false => false,
