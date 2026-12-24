@@ -46,8 +46,7 @@ fn open_holds_what_others_ask_and_a_projects_list_still_says_no() {
             Far::Beyond,
             Name::But(vec![vec![8]]),
         ),
-    )
-    .unwrap();
+    );
     assert_eq!(
         word(&session(Mode::Open, &[]), &web),
         (Decision::Pass, By::Mode(Mode::Open))
@@ -57,7 +56,7 @@ fn open_holds_what_others_ask_and_a_projects_list_still_says_no() {
         (Decision::Ask, By::Nobody)
     );
     assert_eq!(
-        word(&session(Mode::Open, &[only]), &web),
+        word(&session(Mode::Open, only.as_slice()), &web),
         (Decision::Deny, By::Project)
     );
 }
@@ -75,11 +74,16 @@ fn a_never_takes_the_free_run_and_leaves_the_call_in_the_sandbox() {
             Far::Guarded,
             Name::Under(vec![5, 6]),
         ),
-    )
-    .unwrap();
+    );
     let open = permit(&session(Mode::Open, &[]), &must, &would, true, true);
     assert_eq!((open.word, open.held.len()), (Decision::Pass, 2));
-    let kept = permit(&session(Mode::Open, &[never]), &must, &would, true, true);
+    let kept = permit(
+        &session(Mode::Open, never.as_slice()),
+        &must,
+        &would,
+        true,
+        true,
+    );
     assert_eq!((kept.word, kept.held.len()), (Decision::Pass, 1));
     let dropped = Named {
         would: true,
