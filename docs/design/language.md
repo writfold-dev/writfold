@@ -111,7 +111,8 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
   `Ctrl+O` goes back there. A line break is never drawn as `\n` in the transcript.
 - **What a terminal would act on is shown as text** (#1315) in every row drawn from a model's or a
   program's words: a control character as `\x1b`, a direction override as `\u{202e}`, by the
-  function the box uses. A line end keeps its meaning, a tab is four spaces, and a carriage return
+  function the box uses. A line end keeps its meaning, a tab is drawn as four spaces (#1325: in a
+  reply's fenced block and in output a copy of all four gives the tab back), and a carriage return
   at the end of a line is dropped. The model and the journal keep the bytes.
 - **A running call shows its last four rows** under `⎿`, with `… N earlier lines` above. Reason:
   the open block has a fixed height, so the frame stays still.

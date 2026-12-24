@@ -55,7 +55,7 @@ def calls(tool, args):
 
 def script(first, mark):
     lines = [first] + [f'echo {mark} {at}' for at in range(1, 45)]
-    lines[1] = "printf '\\033]0;PWNED\\007\\033[35mtinted\\n'"
+    lines[1] = "printf '\\033]0;PWNED\\007\\033[35mtinted\\n\\ttabbed\\n'"
     lines[2] = '# \x1b]0;PWNED\x07 \u202e'
     return '\n'.join(lines)
 
@@ -176,7 +176,7 @@ tmux('send-keys', 'q')
 print('ok   Ctrl+O shows the command whole')
 time.sleep(0.6)
 painted = open(PIPE, 'rb').read()
-for bad in (b'\x1b]0;PWNED', b'\x1b[35m', '\u202e'.encode()):
+for bad in (b'\x1b]0;PWNED', b'\x1b[35m', '\u202e'.encode(), '\ufdd0'.encode(), '\ufdd3'.encode()):
     if bad in painted:
         fail(f'the terminal was sent {bad!r}')
 if b'PWNED' not in painted:

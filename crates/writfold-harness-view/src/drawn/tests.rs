@@ -200,3 +200,15 @@ fn a_line_end_and_a_tab_keep_their_meaning() {
     assert_eq!(super::drawn("a\tb\r\nc\rd\u{1b}"), "a    b\nc\\rd\\x1b");
     assert_eq!(super::moved("\u{1b}ab", &[(1, 2)]), [(4, 5)]);
 }
+
+/// Only a fenced block of a reply and a program's output keep the cells of a
+/// tab; one the text itself holds is shown as text (#1325).
+#[test]
+fn tab_cells_are_only_for_what_a_copy_gives_back() {
+    use crate::tab::CELLS;
+    let text = "\tprose\n```\n\tcode\n```\n\tafter";
+    let want = format!("    prose\n```\n{CELLS}code\n```\n    after");
+    assert_eq!(super::reply(text), want);
+    assert_eq!(super::output("a\tb"), format!("a{CELLS}b"));
+    assert_eq!(super::output("\u{fdd0}"), "\\u{fdd0}");
+}

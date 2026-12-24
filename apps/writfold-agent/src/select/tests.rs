@@ -1,10 +1,15 @@
 use super::*;
+use writfold_harness::{
+    event::View,
+    id::{AgentId, CallId},
+};
 use writfold_harness_view::{
     layout::{self, Room},
     line::Tone,
     markdown::Draw,
     result,
     scene::{Block, BlockKind},
+    tab::{self, shown},
     transcript::transcript,
 };
 
@@ -240,4 +245,68 @@ fn a_copy_of_a_folded_head_has_no_count_row() {
         let whole = all(&layout::expanded(block, room(80)));
         assert!(whole.ends_with("print(1)\nPY)"), "{whole:?}");
     }
+}
+
+/// The rows of the transcript after these views, as the pager has them.
+fn rows_of(views: &[View], width: usize) -> Vec<Line> {
+    let mut scene = writfold_harness_view::scene::Scene::default();
+    for view in views {
+        scene.apply(view);
+    }
+    (scene.blocks.iter())
+        .flat_map(|block| layout::expanded(block, room(width)))
+        .collect()
+}
+
+/// A code block and a command's output copied over several widths give the
+/// tabs back, leading and inner, also where a row was cut inside one; a part
+/// of a tab gives spaces; and no row painted holds anything but spaces for
+/// it (#1325). Mutant: the cells of a tab copied as they are drawn.
+#[test]
+fn a_copy_gives_back_the_tabs_it_covers_whole() {
+    let code = "all:\n\tcc -o out main.c\n\t\tprintf\t\"done\"";
+    let reply = View::Text {
+        agent: AgentId::MAIN,
+        text: format!("```make\n{code}\n```"),
+    };
+    let ran = View::CallStarted {
+        agent: AgentId::MAIN,
+        call: CallId(1),
+        tool: "run".into(),
+        subject: "cat Makefile".into(),
+    };
+    let printed = View::CallOutput {
+        call: CallId(1),
+        chunk: format!("{code}\n"),
+    };
+    // The real measure counts a tab's cell as one.
+    for letter in ['\u{fdd0}', '\u{fdd3}'] {
+        assert_eq!(unicode_width::UnicodeWidthChar::width(letter), Some(1));
+    }
+    for width in [10, 13, 17, 80] {
+        let rows = rows_of(std::slice::from_ref(&reply), width);
+        assert_eq!(all(&rows), format!("make\n{code}"), "code at {width}");
+        assert!(rows.iter().all(|row| !shown(&row.text).contains(tab::cell)));
+    }
+    for width in [30, 80] {
+        let rows = rows_of(&[ran.clone(), printed.clone()], width);
+        let copied = all(&rows[1..]);
+        assert!(copied.starts_with(code), "output at {width}: {copied:?}");
+    }
+    // Two cells of the leading tab, then all of it and two letters.
+    let rows = rows_of(std::slice::from_ref(&reply), 80);
+    let at = rows.iter().position(|row| row.text.ends_with("main.c"));
+    let at = at.unwrap_or(0);
+    let gutter = rows[at].text[..rows[at].chrome].chars().count();
+    let part = |from: usize, to: usize| {
+        let spot = |cell: usize| Spot {
+            row: at,
+            cell: gutter + cell,
+        };
+        let mut picked = Selection::at(spot(from), Unit::Cell);
+        picked.reach(spot(to));
+        picked.text(|index| rows.get(index), measure)
+    };
+    assert_eq!(part(2, 5).as_deref(), Some("  cc"));
+    assert_eq!(part(0, 5).as_deref(), Some("\tcc"));
 }
