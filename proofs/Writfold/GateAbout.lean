@@ -16,8 +16,9 @@ Theorems over the Aeneas translation of `writfold_core::gate::about`
   `no_about_unchanged`, `record_and_about`).
 - `fresh_spec`, `file_is_state`, `other_file_never_fresh`: files are the
   state, asked only when a reader gives one.
-- `newer_receipt_spends_withdrawal`: a receipt the withdrawal did not see
-  spends it.
+- `unseen_receipt_spends_withdrawal`, `unbound_withdrawal_covers_nothing`:
+  a withdrawal covers its subject only when it is bound and saw every
+  receipt about it.
 - `unnamed_met_needs_every_subject`, `unmet_is_named`, `named_judges_one`,
   `withdrawal_never_meets`, `withdrawal_needs_another_met`: the answer over
   subjects.
@@ -349,20 +350,195 @@ theorem other_file_never_fresh (recorded given : Slice gate.about.File)
 
 /-! ## A withdrawal -/
 
-theorem withdrawn_spec (u n : U64) :
-    gate.about.withdrawn u n ⦃ b => b = decide (n.val ≤ u.val) ⦄ := by
-  unfold gate.about.withdrawn
-  simp [WP.spec_ok, UScalar.le_equiv]
+/-- Read, and among the digests the withdrawal named. -/
+def Seen (seen : List (alloc.vec.Vec U8)) (receipt : List U8) : Prop :=
+  receipt ≠ [] ∧ ∃ s ∈ seen, s.val = receipt
 
-theorem withdrawn_total (u n : U64) : gate.about.withdrawn u n ⦃ _ => True ⦄ :=
-  WP.spec_mono (withdrawn_spec u n) (fun _ _ => trivial)
+theorem among_loop_spec (seen : Slice (alloc.vec.Vec U8)) (receipt : Slice U8) :
+    gate.about.among_loop seen receipt 0#usize ⦃ i =>
+      i.val ≤ seen.val.length ∧
+      (∀ s ∈ seen.val.take i.val, s.val ≠ receipt.val) ∧
+      (∀ h : i.val < seen.val.length, seen.val[i.val].val = receipt.val) ⦄ := by
+  unfold gate.about.among_loop
+  apply loop.spec_decr_nat (fun i : Usize => seen.val.length - i.val)
+    (fun i : Usize => i.val ≤ seen.val.length ∧
+      ∀ s ∈ seen.val.take i.val, s.val ≠ receipt.val)
+  · rintro i ⟨hi, hall⟩
+    unfold gate.about.among_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hl : i.val < seen.val.length := by scalar_tac
+      step as ⟨ s, hs ⟩
+      step with Bytes.same_spec as ⟨ b, hb ⟩
+      split
+      · rename_i hbt
+        simp only [WP.spec_ok]
+        refine ⟨hi, hall, fun _ => ?_⟩
+        rw [← hs]
+        simpa [alloc.vec.Vec.deref] using hb.mp hbt
+      · rename_i hbt
+        step as ⟨ j, hj ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        rw [hj, List.take_succ_eq_append_getElem hl, ← hs]
+        intro x hx
+        rcases List.mem_append.mp hx with hx | hx
+        · exact hall x hx
+        · rw [List.mem_singleton.mp hx]
+          exact fun e => hbt (hb.mpr (by simpa [alloc.vec.Vec.deref] using e))
+    · rename_i hge
+      simp only [WP.spec_ok]
+      exact ⟨hi, hall, fun h => absurd h (by scalar_tac)⟩
+  · simp
 
-/-- A receipt the withdrawal did not see spends it. -/
-theorem newer_receipt_spends_withdrawal (u n : U64) (h : u.val < n.val) :
-    gate.about.withdrawn u n ⦃ b => b = false ⦄ := by
+theorem among_spec (seen : Slice (alloc.vec.Vec U8)) (receipt : Slice U8) :
+    gate.about.among seen receipt ⦃ b => b = true ↔ Seen seen.val receipt.val ⦄ := by
+  unfold gate.about.among Seen
+  step with among_loop_spec as ⟨ i, hi, hall, hstop ⟩
+  step with core.slice.Slice.is_empty_spec as ⟨ e, he ⟩
+  have he' : e = true ↔ receipt.val = [] := by
+    rw [he]; simp [Slice.length]
+  split
+  · rename_i h
+    simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
+    intro hne
+    exact absurd (he'.mp h) hne
+  · rename_i h
+    have hne : receipt.val ≠ [] := fun x => h (he'.mpr x)
+    simp only [WP.spec_ok, decide_eq_true_eq]
+    constructor
+    · intro hlt
+      have hl : i.val < seen.val.length := by scalar_tac
+      exact ⟨hne, _, List.getElem_mem hl, hstop hl⟩
+    · rintro ⟨_, s, hs, e'⟩
+      by_contra hn
+      have : seen.val.length ≤ i.val := by scalar_tac
+      rw [List.take_of_length_le this] at hall
+      exact hall s hs e'
+
+theorem among_total (seen : Slice (alloc.vec.Vec U8)) (receipt : Slice U8) :
+    gate.about.among seen receipt ⦃ _ => True ⦄ :=
+  WP.spec_mono (among_spec seen receipt) (fun _ _ => trivial)
+
+theorem saw_every_loop_spec (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.saw_every_loop seen receipts 0#usize ⦃ i =>
+      i.val ≤ receipts.val.length ∧
+      (∀ r ∈ receipts.val.take i.val, Seen seen.val r.val) ∧
+      (∀ h : i.val < receipts.val.length, ¬ Seen seen.val receipts.val[i.val].val) ⦄ := by
+  unfold gate.about.saw_every_loop
+  apply loop.spec_decr_nat (fun i : Usize => receipts.val.length - i.val)
+    (fun i : Usize => i.val ≤ receipts.val.length ∧
+      ∀ r ∈ receipts.val.take i.val, Seen seen.val r.val)
+  · rintro i ⟨hi, hall⟩
+    unfold gate.about.saw_every_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hl : i.val < receipts.val.length := by scalar_tac
+      step as ⟨ r, hr ⟩
+      step with among_spec as ⟨ b, hb ⟩
+      split
+      · rename_i hbt
+        step as ⟨ j, hj ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        rw [hj, List.take_succ_eq_append_getElem hl, ← hr]
+        intro x hx
+        rcases List.mem_append.mp hx with hx | hx
+        · exact hall x hx
+        · rw [List.mem_singleton.mp hx]
+          simpa [alloc.vec.Vec.deref] using hb.mp hbt
+      · rename_i hbt
+        simp only [WP.spec_ok]
+        refine ⟨hi, hall, fun _ h => hbt (hb.mpr ?_)⟩
+        rw [← hr] at h
+        simpa [alloc.vec.Vec.deref] using h
+    · rename_i hge
+      simp only [WP.spec_ok]
+      exact ⟨hi, hall, fun h => absurd h (by scalar_tac)⟩
+  · simp
+
+theorem saw_every_spec (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.saw_every seen receipts ⦃ b => b = true ↔
+      ∀ r ∈ receipts.val, Seen seen.val r.val ⦄ := by
+  unfold gate.about.saw_every
+  step with saw_every_loop_spec as ⟨ i, hi, hall, hstop ⟩
+  simp only [WP.spec_ok, decide_eq_true_eq]
+  constructor
+  · intro h
+    have : receipts.val.length ≤ i.val := by scalar_tac
+    rwa [List.take_of_length_le this] at hall
+  · intro h
+    by_contra hn
+    have hl : i.val < receipts.val.length := by scalar_tac
+    exact hstop hl (h _ (List.getElem_mem hl))
+
+theorem saw_every_total (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.saw_every seen receipts ⦃ _ => True ⦄ :=
+  WP.spec_mono (saw_every_spec seen receipts) (fun _ _ => trivial)
+
+/-- A withdrawal covers its subject exactly when it is bound to it and saw
+every receipt about it. -/
+theorem withdrawn_spec (sr ss intact : Bool) (r w : Slice U8)
+    (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.withdrawn sr ss r w intact seen receipts ⦃ b => b = true ↔
+      (sr = true ∧ ss = true ∧ intact = true ∧ r.val ≠ [] ∧ r.val = w.val) ∧
+        ∀ x ∈ receipts.val, Seen seen.val x.val ⦄ := by
   unfold gate.about.withdrawn
-  simp [WP.spec_ok, UScalar.le_equiv]
-  omega
+  step with about_bound_iff as ⟨ b, hb ⟩
+  simp only [↓reduceIte] at hb
+  split
+  · rename_i hbt
+    apply WP.spec_mono (saw_every_spec seen receipts)
+    intro c hc
+    rw [hc]
+    exact ⟨fun h => ⟨hb.mp hbt, h⟩, fun h => h.2⟩
+  · rename_i hbt
+    simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
+    intro h
+    exact absurd (hb.mpr h) hbt
+
+theorem withdrawn_total (sr ss intact : Bool) (r w : Slice U8)
+    (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.withdrawn sr ss r w intact seen receipts ⦃ _ => True ⦄ :=
+  WP.spec_mono (withdrawn_spec sr ss intact r w seen receipts) (fun _ _ => trivial)
+
+/-- A receipt the withdrawal did not name spends it, whatever its number and
+however many it did name. -/
+theorem unseen_receipt_spends_withdrawal (sr ss intact : Bool) (r w : Slice U8)
+    (seen receipts : Slice (alloc.vec.Vec U8)) (x : alloc.vec.Vec U8)
+    (hx : x ∈ receipts.val) (h : ∀ s ∈ seen.val, s.val ≠ x.val) :
+    gate.about.withdrawn sr ss r w intact seen receipts ⦃ b => b = false ⦄ := by
+  unfold gate.about.withdrawn
+  step with about_bound_iff as ⟨ b, _ ⟩
+  split
+  · unfold gate.about.saw_every
+    step with saw_every_loop_spec as ⟨ i, hi, hall, _ ⟩
+    simp only [WP.spec_ok, decide_eq_false_iff_not]
+    intro hle
+    have : receipts.val.length ≤ i.val := by scalar_tac
+    rw [List.take_of_length_le this] at hall
+    obtain ⟨_, s, hs, e⟩ := hall x hx
+    exact h s hs e
+  · simp
+
+/-- A withdrawal that is not intact, or not of this run or subject, covers
+nothing. -/
+theorem unbound_withdrawal_covers_nothing (sr ss intact : Bool) (r w : Slice U8)
+    (seen receipts : Slice (alloc.vec.Vec U8))
+    (h : sr = false ∨ ss = false ∨ intact = false ∨ r.val ≠ w.val) :
+    gate.about.withdrawn sr ss r w intact seen receipts ⦃ b => b = false ⦄ := by
+  unfold gate.about.withdrawn
+  step with about_bound_iff as ⟨ b, hb ⟩
+  simp only [↓reduceIte] at hb
+  split
+  · rename_i hbt
+    obtain ⟨h1, h2, h3, _, h4⟩ := hb.mp hbt
+    rcases h with h | h | h | h
+    · simp [h1] at h
+    · simp [h2] at h
+    · simp [h3] at h
+    · exact absurd h4 h
+  · simp
 
 /-! ## The answer over subjects -/
 
@@ -432,7 +608,7 @@ theorem some_asked_total (ss : Slice gate.about.Subject) :
 theorem named_one_spec (i : Usize) (ss : Slice gate.about.Subject) :
     gate.about.named_one i ss ⦃ a => a =
       match ss.val[i.val]? with
-      | none => .NoSubject
+      | none => .NoneYet
       | some s => if s.met then .Met else .Unmet i ⦄ := by
   unfold gate.about.named_one
   dsimp only
@@ -497,7 +673,8 @@ def AllSpec (l : List gate.about.Subject) (a : gate.about.Answer) : Prop :=
       ∀ j (hj : j < l.length), i.val < j → ¬ Unmet l[j]) ∨
   ((∀ s ∈ l, ¬ Unmet s) ∧
     ((a = .Met ∧ ∃ s ∈ l, s.withdrawn = false) ∨
-      (a = .NoSubject ∧ ∀ s ∈ l, s.withdrawn = true)))
+      (a = .NoneYet ∧ l = []) ∨
+      (a = .AllWithdrawn ∧ l ≠ [] ∧ ∀ s ∈ l, s.withdrawn = true)))
 
 theorem all_subjects_spec (ss : Slice gate.about.Subject) :
     gate.about.all_subjects ss ⦃ a => AllSpec ss.val a ⦄ := by
@@ -527,11 +704,19 @@ theorem all_subjects_spec (ss : Slice gate.about.Subject) :
     · rename_i hbt
       exact Or.inr ⟨none, Or.inl ⟨rfl, hb.mp hbt⟩⟩
     · rename_i hbt
-      refine Or.inr ⟨none, Or.inr ⟨rfl, ?_⟩⟩
-      intro s hs
-      cases hw : s.withdrawn
-      · exact absurd (hb.mpr ⟨s, hs, hw⟩) hbt
-      · rfl
+      have gone : ∀ s ∈ ss.val, s.withdrawn = true := by
+        intro s hs
+        cases hw : s.withdrawn
+        · exact absurd (hb.mpr ⟨s, hs, hw⟩) hbt
+        · rfl
+      step with core.slice.Slice.is_empty_spec as ⟨ e, he ⟩
+      have he' : e = true ↔ ss.val = [] := by
+        rw [he]; simp [Slice.length]
+      split
+      · rename_i het
+        exact Or.inr ⟨none, Or.inr (Or.inl ⟨rfl, he'.mp het⟩)⟩
+      · rename_i het
+        exact Or.inr ⟨none, Or.inr (Or.inr ⟨rfl, fun x => het (he'.mpr x), gone⟩)⟩
 
 theorem all_subjects_total (ss : Slice gate.about.Subject) :
     gate.about.all_subjects ss ⦃ _ => True ⦄ :=
@@ -543,7 +728,7 @@ theorem answer_spec (named : Option Usize) (ss : Slice gate.about.Subject) :
       | none => AllSpec ss.val a
       | some i => a =
           match ss.val[i.val]? with
-          | none => .NoSubject
+          | none => .NoneYet
           | some s => if s.met then .Met else .Unmet i ⦄ := by
   unfold gate.about.answer
   cases named with
@@ -581,7 +766,8 @@ theorem unnamed_met_needs_every_subject (ss : Slice gate.about.Subject) :
       cases hm : ss.val[j].met
       · exact absurd ⟨hw, hm⟩ (hnewer j hj (by omega))
       · rfl
-    · intro h; cases h
+    · step with core.slice.Slice.is_empty_spec as ⟨ e, _ ⟩
+      split <;> intro h <;> cases h
 
 /-- The subject an unnamed answer names is asked about, not met, and no
 newer one is. -/
@@ -591,8 +777,9 @@ theorem unmet_is_named (ss : Slice gate.about.Subject) :
         ∀ j (hj : j < ss.val.length), i.val < j → ¬ Unmet ss.val[j] ⦄ := by
   apply WP.spec_mono (answer_spec none ss)
   intro a ha i hi
-  rcases ha with ⟨k, rfl, h⟩ | ⟨_, ⟨rfl, _⟩ | ⟨rfl, _⟩⟩
+  rcases ha with ⟨k, rfl, h⟩ | ⟨_, ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩⟩
   · cases hi; exact h
+  · cases hi
   · cases hi
   · cases hi
 
@@ -630,7 +817,42 @@ theorem withdrawal_never_meets (ss : Slice gate.about.Subject)
       have := h _ (List.getElem_mem hl)
       rw [hstop' hl] at this
       cases this
-    simp [this]
+    simp only [this, ↓reduceIte]
+    step with core.slice.Slice.is_empty_spec as ⟨ e, _ ⟩
+    split <;> simp
+
+/-- With subjects and every one withdrawn, the answer says so; with none, it
+says there is none yet. -/
+theorem nothing_asked_says_why (ss : Slice gate.about.Subject)
+    (h : ∀ s ∈ ss.val, s.withdrawn = true) :
+    gate.about.answer none ss ⦃ a =>
+      (ss.val = [] → a = .NoneYet) ∧ (ss.val ≠ [] → a = .AllWithdrawn) ⦄ := by
+  unfold gate.about.answer gate.about.all_subjects
+  dsimp only
+  step with all_subjects_loop_spec as ⟨ r, hr, hnewer, hstop ⟩
+  · simp [Slice.len]
+  · intro j hj hle; simp [Slice.len] at hle; omega
+  split
+  · rename_i hpos
+    have h0 : 0 < r.val := by scalar_tac
+    obtain ⟨hl, hu⟩ := hstop h0
+    have := h _ (List.getElem_mem hl)
+    rw [hu.1] at this
+    cases this
+  · step with some_asked_spec as ⟨ b, hb ⟩
+    split
+    · rename_i hbt
+      obtain ⟨s, hs, hw⟩ := hb.mp hbt
+      rw [h s hs] at hw
+      cases hw
+    · step with core.slice.Slice.is_empty_spec as ⟨ e, he ⟩
+      have he' : e = true ↔ ss.val = [] := by
+        rw [he]; simp [Slice.length]
+      split
+      · rename_i het
+        exact ⟨fun _ => rfl, fun x => absurd (he'.mp het) x⟩
+      · rename_i het
+        exact ⟨fun x => absurd (he'.mpr x) het, fun _ => rfl⟩
 
 /-- A yes after a subject is withdrawn rests on another subject that is met
 on its own. -/

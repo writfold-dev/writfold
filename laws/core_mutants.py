@@ -1192,11 +1192,26 @@ CORE_MUTANTS = (
                "      && recorded.all (fun r => !decide (r.1 = g.1) || decide (r.2 = g.2))\n",
                "",
                ("Calculus.other_file_never_fresh",)),
-    # what a gate run is about (#1214): a newer receipt spends a withdrawal
-    CoreMutant("about-law-spent-holds", "About.lean",
-               "decide (newest ≤ upto)",
-               "decide (upto ≤ newest)",
-               ("Calculus.newer_receipt_spends_withdrawal",)),
+    # what a gate run is about (#1214): receipts are told apart, not counted
+    CoreMutant("about-law-withdrawal-by-number", "About.lean",
+               "  bound && receipts.all (fun r => !r.isEmpty && decide (r ∈ seen))\n",
+               "  bound && decide (receipts.length ≤ seen.length)\n",
+               ("Calculus.unseen_receipt_spends_withdrawal",)),
+    # what a gate run is about (#1214): an unbound withdrawal covers nothing
+    CoreMutant("about-law-withdrawal-unchecked", "About.lean",
+               "  bound && receipts.all (fun r => !r.isEmpty && decide (r ∈ seen))\n",
+               "  receipts.all (fun r => !r.isEmpty && decide (r ∈ seen))\n",
+               ("Calculus.unbound_withdrawal_covers_nothing",)),
+    # what a gate run is about (#1214): a receipt that was not read was not seen
+    CoreMutant("about-law-unread-seen", "About.lean",
+               "  bound && receipts.all (fun r => !r.isEmpty && decide (r ∈ seen))\n",
+               "  bound && receipts.all (fun r => decide (r ∈ seen))\n",
+               ("Calculus.unread_receipt_spends_withdrawal",)),
+    # what a gate run is about (#1214): all withdrawn is not none yet
+    CoreMutant("about-law-all-withdrawn-reads-none", "About.lean",
+               "      else if subjects.isEmpty then .noneYet else .allWithdrawn",
+               "      else .noneYet",
+               ("Calculus.every_subject_all_withdrawn_iff",)),
     # what a gate run is about (#1214): an older unmet subject is owed too
     CoreMutant("about-law-newest-only", "About.lean",
                "!s.withdrawn && !s.met then",
@@ -1209,8 +1224,8 @@ CORE_MUTANTS = (
                ("Calculus.newestOwed_none", "Calculus.newestOwed_some",)),
     # what a gate run is about (#1214): every subject withdrawn is no yes
     CoreMutant("about-law-withdrawal-meets", "About.lean",
-               "subjects.any (fun s => !s.withdrawn)",
-               "subjects.any (fun _ => true)",
+               "if subjects.any (fun s => !s.withdrawn) then .met",
+               "if subjects.any (fun _ => true) then .met",
                ("Calculus.every_subject_met_iff",)),
     # what a gate run is about (#1214): the subject named is the one owed
     CoreMutant("about-law-names-first", "About.lean",
@@ -2714,6 +2729,7 @@ DERIVED = {
     "Calculus.every_subject_met_of_none_withdrawn": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
     "Calculus.withdrawal_never_meets": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
     "Calculus.withdrawal_needs_another_met": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
+    "Calculus.every_subject_none_yet_iff": "the definition of everySubject at an empty list: newestOwed [] is none",
     "Calculus.plan_fresh_counts": "the three read-plan cases and law U on the original account",
 }
 

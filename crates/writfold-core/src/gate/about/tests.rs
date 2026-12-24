@@ -5,6 +5,25 @@ use crate::gate::bound_record;
 use alloc::vec;
 use alloc::vec::Vec;
 
+/// Every list of at most three of these digests.
+fn digests() -> Vec<Vec<Vec<u8>>> {
+    let mut all: Vec<Vec<Vec<u8>>> = vec![Vec::new()];
+    let mut last = all.clone();
+    for _ in 0..3 {
+        let mut next = Vec::new();
+        for list in &last {
+            for digest in DIGESTS {
+                let mut longer = list.clone();
+                longer.push(digest.to_vec());
+                next.push(longer);
+            }
+        }
+        all.extend(next.clone());
+        last = next;
+    }
+    all
+}
+
 const BOOLS: [bool; 2] = [false, true];
 const DIGESTS: [&[u8]; 3] = [b"", b"a", b"ab"];
 
@@ -102,10 +121,41 @@ fn a_given_file_must_be_the_one_recorded() {
 }
 
 #[test]
-fn a_newer_receipt_spends_a_withdrawal() {
-    for upto in [0, 1, 2, u64::MAX] {
-        for newest in [0, 1, 2, u64::MAX] {
-            assert_eq!(withdrawn(upto, newest), newest <= upto);
+fn a_withdrawal_covers_only_what_it_saw() {
+    for seen in digests() {
+        for receipts in digests() {
+            let every = receipts.iter().all(|r| !r.is_empty() && seen.contains(r));
+            let is = withdrawn(true, true, b"a", b"a", true, &seen, &receipts);
+            assert_eq!(is, every, "{seen:?} {receipts:?}");
+        }
+    }
+}
+
+#[test]
+fn a_receipt_it_did_not_see_spends_it_whatever_the_count() {
+    let saw = [b"one".to_vec(), b"two".to_vec()];
+    assert!(withdrawn(true, true, b"a", b"a", true, &saw, &saw));
+    assert!(withdrawn(true, true, b"a", b"a", true, &saw, &saw[..1]));
+    assert!(withdrawn(true, true, b"a", b"a", true, &[], &[]));
+    let other = [b"three".to_vec()];
+    assert!(!withdrawn(true, true, b"a", b"a", true, &saw, &other));
+    assert!(!withdrawn(true, true, b"a", b"a", true, &[], &other));
+}
+
+#[test]
+fn a_withdrawal_that_is_not_bound_covers_nothing() {
+    for same_run in BOOLS {
+        for same_subject in BOOLS {
+            for intact in BOOLS {
+                for recorded in DIGESTS {
+                    for wanted in DIGESTS {
+                        let is =
+                            withdrawn(same_run, same_subject, recorded, wanted, intact, &[], &[]);
+                        let subject = !recorded.is_empty() && recorded == wanted;
+                        assert_eq!(is, same_run && same_subject && intact && subject);
+                    }
+                }
+            }
         }
     }
 }
@@ -117,7 +167,8 @@ fn a_reader_that_names_none_needs_every_subject() {
         let owed = asked.iter().rev().find(|i| !list[**i].met);
         let expected = match owed {
             Some(index) => Answer::Unmet(*index),
-            None if asked.is_empty() => Answer::NoSubject,
+            None if list.is_empty() => Answer::NoneYet,
+            None if asked.is_empty() => Answer::AllWithdrawn,
             None => Answer::Met,
         };
         assert_eq!(answer(None, &list), expected, "{list:?}");
@@ -129,7 +180,7 @@ fn a_reader_that_names_one_judges_that_one() {
     for list in lists() {
         for index in 0..=list.len() {
             let expected = match list.get(index) {
-                None => Answer::NoSubject,
+                None => Answer::NoneYet,
                 Some(subject) if subject.met => Answer::Met,
                 Some(_) => Answer::Unmet(index),
             };

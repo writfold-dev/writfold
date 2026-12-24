@@ -3949,17 +3949,25 @@ laws = ["Calculus.file_is_state", "Calculus.other_file_never_fresh"]
 function = "gate.about.withdrawn"
 implements = "Calculus.aboutWithdrawn"
 theorem = "Writfold.Core.Conform.gate_about_withdrawn_implements"
-laws = ["Calculus.newer_receipt_spends_withdrawal"]
+laws = ["Calculus.unseen_receipt_spends_withdrawal", "Calculus.unread_receipt_spends_withdrawal", "Calculus.unbound_withdrawal_covers_nothing"]
 
 [[link]]
 function = "gate.about.answer"
 implements = "Calculus.everySubject"
 theorem = "Writfold.Core.Conform.gate_about_answer_implements"
-laws = ["Calculus.every_subject_met_iff", "Calculus.every_subject_met_of_none_withdrawn", "Calculus.every_subject_unmet_named", "Calculus.every_subject_named_iff", "Calculus.withdrawal_never_meets", "Calculus.withdrawal_needs_another_met"]
+laws = ["Calculus.every_subject_met_iff", "Calculus.every_subject_met_of_none_withdrawn", "Calculus.every_subject_unmet_named", "Calculus.every_subject_named_iff", "Calculus.withdrawal_never_meets", "Calculus.withdrawal_needs_another_met", "Calculus.every_subject_all_withdrawn_iff", "Calculus.every_subject_none_yet_iff"]
 
 [[out]]
 function = "gate.about.file_holds"
 why = "one given file against the recorded ones, used inside fresh; file_holds_spec proves it"
+
+[[out]]
+function = "gate.about.among"
+why = "whether a withdrawal named one receipt, used inside saw_every; among_spec proves it"
+
+[[out]]
+function = "gate.about.saw_every"
+why = "whether a withdrawal named every receipt, used inside withdrawn; saw_every_spec proves it"
 
 [[out]]
 function = "gate.about.asked_unmet"
@@ -3979,7 +3987,7 @@ why = "the unnamed branch of answer; all_subjects_spec proves it"
 
 [[local]]
 type = "gate.about.Answer"
-why = "an answer with the place of the subject it names, not a stored word; aboutAnswerOf maps all three"
+why = "an answer with the place of the subject it names, not a stored word; aboutAnswerOf maps all four"
 
 [[default_out]]
 theorem = "Calculus.no_about_unchanged"

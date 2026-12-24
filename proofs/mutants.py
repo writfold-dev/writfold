@@ -3946,11 +3946,21 @@ MUTANTS = (
            "    index >= given.len()\n}",
            "    index <= given.len()\n}",
            ("Writfold.Core.GateAbout.fresh_spec", "Writfold.Core.GateAbout.other_file_never_fresh",)),
-    # gate about (#1214): a newer receipt spends a withdrawal
-    Mutant("about-spent-withdrawal-holds", "gate/about.rs",
-           "    newest <= upto\n",
-           "    upto <= newest\n",
-           ("Writfold.Core.GateAbout.withdrawn_spec", "Writfold.Core.GateAbout.newer_receipt_spends_withdrawal",)),
+    # gate about (#1214): a withdrawal that is not bound covers nothing
+    Mutant("about-withdrawal-unchecked", "gate/about.rs",
+           "    bound(same_run, same_subject, true, recorded, wanted, intact) && saw_every(seen, receipts)\n",
+           "    saw_every(seen, receipts)\n",
+           ("Writfold.Core.GateAbout.withdrawn_spec", "Writfold.Core.GateAbout.unbound_withdrawal_covers_nothing",)),
+    # gate about (#1214): receipts are told apart by digest, not counted
+    Mutant("about-withdrawal-by-number", "gate/about.rs",
+           "    index >= receipts.len()\n}",
+           "    receipts.len() <= seen.len()\n}",
+           ("Writfold.Core.GateAbout.saw_every_spec", "Writfold.Core.GateAbout.unseen_receipt_spends_withdrawal",)),
+    # gate about (#1214): a receipt that was not read was not seen
+    Mutant("about-unread-receipt-seen", "gate/about.rs",
+           "    !receipt.is_empty() && index < seen.len()\n",
+           "    index < seen.len()\n",
+           ("Writfold.Core.GateAbout.among_spec",)),
     # gate about (#1214): a withdrawn subject is not asked about
     Mutant("about-withdrawn-still-owes", "gate/about.rs",
            "    !subject.withdrawn && !subject.met\n",
@@ -3966,6 +3976,11 @@ MUTANTS = (
            "    } else if subjects[index].met {",
            "    } else if subjects[index].met || !subjects[index].met {",
            ("Writfold.Core.GateAbout.named_one_spec",)),
+    # gate about (#1214): all withdrawn is not the same as none yet
+    Mutant("about-all-withdrawn-reads-none", "gate/about.rs",
+           "    } else if subjects.is_empty() {",
+           "    } else if subjects.len() >= index {",
+           ("Writfold.Core.GateAbout.all_subjects_spec", "Writfold.Core.GateAbout.nothing_asked_says_why",)),
     # gate about (#1214): an older unmet subject is owed too
     Mutant("about-newest-stands-for-all", "gate/about.rs",
            "    if index > 0 {\n        Answer::Unmet(index - 1)",

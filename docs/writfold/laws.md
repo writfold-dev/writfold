@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=399 declared_out=289 remainder=0 of 678`
+`LAW_COVERAGE judged=399 declared_out=291 remainder=0 of 678`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -7907,16 +7907,38 @@ other_file_never_fresh {recorded given : List (List α × List α)} {name was is
 - Implemented by: `gate.about.fresh`
 - Caught by: `about-law-other-digest`
 
-### `Calculus.newer_receipt_spends_withdrawal`
+### `Calculus.unseen_receipt_spends_withdrawal`
 
 A receipt the withdrawal did not see spends it.
 
 ```lean
-newer_receipt_spends_withdrawal {upto newest : Nat} (h : upto < newest) : aboutWithdrawn upto newest = false
+unseen_receipt_spends_withdrawal (bound : Bool) {seen receipts : List (List α)} {r : List α} (hr : r ∈ receipts) (h : r ∉ seen) : aboutWithdrawn bound seen receipts = false
 ```
 
 - Implemented by: `gate.about.withdrawn`
-- Caught by: `about-law-spent-holds`
+- Caught by: `about-law-withdrawal-by-number`
+
+### `Calculus.unread_receipt_spends_withdrawal`
+
+A receipt whose digest could not be read spends it too.
+
+```lean
+unread_receipt_spends_withdrawal (bound : Bool) {seen receipts : List (List α)} (h : [] ∈ receipts) : aboutWithdrawn bound seen receipts = false
+```
+
+- Implemented by: `gate.about.withdrawn`
+- Caught by: `about-law-unread-seen`
+
+### `Calculus.unbound_withdrawal_covers_nothing`
+
+A withdrawal that is not bound covers nothing.
+
+```lean
+unbound_withdrawal_covers_nothing (seen receipts : List (List α)) : aboutWithdrawn false seen receipts = false
+```
+
+- Implemented by: `gate.about.withdrawn`
+- Caught by: `about-law-withdrawal-unchecked`
 
 ### `Calculus.newestOwed_none`
 
@@ -7948,6 +7970,28 @@ every_subject_met_iff (subjects : List AboutStanding) : everySubject none subjec
 
 - Implemented by: `gate.about.answer`
 - Caught by: `about-law-withdrawal-meets`
+
+### `Calculus.every_subject_all_withdrawn_iff`
+
+"All withdrawn" is said exactly when there is a subject and none is asked about.
+
+```lean
+every_subject_all_withdrawn_iff (subjects : List AboutStanding) : everySubject none subjects = .allWithdrawn ↔ subjects ≠ [] ∧ ∀ s ∈ subjects, s.withdrawn = true
+```
+
+- Implemented by: `gate.about.answer`
+- Caught by: `about-law-all-withdrawn-reads-none`
+
+### `Calculus.every_subject_none_yet_iff`
+
+"None yet" is said exactly when nothing was judged.
+
+```lean
+every_subject_none_yet_iff (subjects : List AboutStanding) : everySubject none subjects = .noneYet ↔ subjects = []
+```
+
+- Implemented by: `gate.about.answer`
+- Derived: the definition of everySubject at an empty list: newestOwed [] is none
 
 ### `Calculus.every_subject_met_of_none_withdrawn`
 
@@ -11314,9 +11358,11 @@ and the theorem that says what the absent key does.
 | `flow.copied` | copies a list of keys, used inside row_rule; copied_spec proves it is the list itself |
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
 | `gate.about.all_subjects` | the unnamed branch of answer; all_subjects_spec proves it |
+| `gate.about.among` | whether a withdrawal named one receipt, used inside saw_every; among_spec proves it |
 | `gate.about.asked_unmet` | whether a subject is asked about and not met, used inside all_subjects; asked_unmet_spec proves it |
 | `gate.about.file_holds` | one given file against the recorded ones, used inside fresh; file_holds_spec proves it |
 | `gate.about.named_one` | the named branch of answer; named_one_spec proves it |
+| `gate.about.saw_every` | whether a withdrawal named every receipt, used inside withdrawn; saw_every_spec proves it |
 | `gate.about.some_asked` | whether a subject is not withdrawn, used inside all_subjects; some_asked_spec proves it |
 | `gate.answered` | membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |

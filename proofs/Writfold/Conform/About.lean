@@ -23,7 +23,8 @@ def aboutStandingOf (s : gate.about.Subject) : Calculus.AboutStanding :=
 def aboutAnswerOf : gate.about.Answer → Calculus.AboutAnswer
   | .Met => .met
   | .Unmet i => .unmet i.val
-  | .NoSubject => .noSubject
+  | .NoneYet => .noneYet
+  | .AllWithdrawn => .allWithdrawn
 
 /-- A file as the calculus reads it: its name and digest. -/
 def aboutFileOf (f : gate.about.File) : List U8 × List U8 := (f.name.val, f.digest.val)
@@ -61,11 +62,17 @@ theorem gate_about_fresh_implements (recorded given : Slice gate.about.File) :
     obtain ⟨⟨hn, hd⟩, he⟩ := h g hg
     exact ⟨hn, fun r hr e => (hd r hr).resolve_left (fun n => n e), he⟩
 
-theorem gate_about_withdrawn_implements (u n : U64) :
-    gate.about.withdrawn u n ⦃ b => b = Calculus.aboutWithdrawn u.val n.val ⦄ := by
-  apply WP.spec_mono (Core.GateAbout.withdrawn_spec u n)
+theorem gate_about_withdrawn_implements (sr ss intact : Bool) (r w : Slice U8)
+    (seen receipts : Slice (alloc.vec.Vec U8)) :
+    gate.about.withdrawn sr ss r w intact seen receipts ⦃ b =>
+      b = Calculus.aboutWithdrawn (Calculus.aboutBound sr ss true r.val w.val intact)
+        (seen.val.map (·.val)) (receipts.val.map (·.val)) ⦄ := by
+  apply WP.spec_mono (Core.GateAbout.withdrawn_spec sr ss intact r w seen receipts)
   intro b hb
-  simpa [Calculus.aboutWithdrawn] using hb
+  rw [Bool.eq_iff_iff, hb]
+  simp only [Calculus.aboutWithdrawn, Bool.and_eq_true, Calculus.about_bound_iff, ↓reduceIte,
+    List.all_map, List.all_eq_true, Function.comp, decide_eq_true_eq, Bool.not_eq_true',
+    List.isEmpty_eq_false_iff, List.mem_map, Core.GateAbout.Seen]
 
 theorem gate_about_answer_implements (named : Option Usize) (ss : Slice gate.about.Subject) :
     gate.about.answer named ss ⦃ a =>
@@ -113,15 +120,18 @@ theorem gate_about_answer_implements (named : Option Usize) (ss : Slice gate.abo
         cases hm : x.met
         · exact absurd ⟨hw, hm⟩ (hnone x hx)
         · exact hm
-      rcases hrest with ⟨rfl, x, hx, hw⟩ | ⟨rfl, hall⟩
+      rcases hrest with ⟨rfl, x, hx, hw⟩ | ⟨rfl, hnil⟩ | ⟨rfl, hne, hall⟩
       · have : (ss.val.map aboutStandingOf).any (fun s => !s.withdrawn) = true :=
           List.any_eq_true.mpr ⟨_, List.mem_map_of_mem hx, by simp [aboutStandingOf, hw]⟩
         simp [Calculus.everySubject, hn, this, aboutAnswerOf]
+      · simp [Calculus.everySubject, hnil, Calculus.newestOwed, aboutAnswerOf]
       · have : (ss.val.map aboutStandingOf).any (fun s => !s.withdrawn) = false := by
           rw [List.any_eq_false]
           intro s hs
           obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hs
           simp [aboutStandingOf, hall x hx]
-        simp [Calculus.everySubject, hn, this, aboutAnswerOf]
+        have he : (ss.val.map aboutStandingOf).isEmpty = false := by
+          simpa using hne
+        simp [Calculus.everySubject, hn, this, he, aboutAnswerOf]
 
 end Writfold.Core.Conform

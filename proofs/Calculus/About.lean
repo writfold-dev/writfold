@@ -13,6 +13,9 @@ are the state it was judged in. Two laws:
 - `everySubject`: a question that names no subject is answered yes only
   when it holds of each. A withdrawn subject is not asked about, and
   withdrawing one never makes a yes by itself.
+
+A withdrawal (`aboutWithdrawn`) covers its subject only while it saw every
+receipt about it, told apart by their digests and never by their numbers.
 -/
 
 namespace Calculus
@@ -121,14 +124,32 @@ theorem other_file_never_fresh {recorded given : List (List α × List α)}
 
 /-! ## A withdrawal -/
 
-/-- Whether a withdrawal that saw receipts up to `upto` covers a subject
-whose newest receipt is `newest`. -/
-def aboutWithdrawn (upto newest : Nat) : Bool := decide (newest ≤ upto)
+/-- Whether a withdrawal covers its subject: it is bound, and every receipt
+there is about the subject was read and is among those it saw. -/
+def aboutWithdrawn (bound : Bool) (seen receipts : List (List α)) : Bool :=
+  bound && receipts.all (fun r => !r.isEmpty && decide (r ∈ seen))
 
 /-- A receipt the withdrawal did not see spends it. -/
-theorem newer_receipt_spends_withdrawal {upto newest : Nat} (h : upto < newest) :
-    aboutWithdrawn upto newest = false := by
-  simp [aboutWithdrawn]; omega
+theorem unseen_receipt_spends_withdrawal (bound : Bool) {seen receipts : List (List α)}
+    {r : List α} (hr : r ∈ receipts) (h : r ∉ seen) :
+    aboutWithdrawn bound seen receipts = false := by
+  rw [Bool.eq_false_iff]
+  intro hw
+  simp only [aboutWithdrawn, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hw
+  exact h (hw.2 r hr).2
+
+/-- A receipt whose digest could not be read spends it too. -/
+theorem unread_receipt_spends_withdrawal (bound : Bool) {seen receipts : List (List α)}
+    (h : [] ∈ receipts) : aboutWithdrawn bound seen receipts = false := by
+  rw [Bool.eq_false_iff]
+  intro hw
+  simp only [aboutWithdrawn, Bool.and_eq_true, List.all_eq_true] at hw
+  simpa using (hw.2 [] h).1
+
+/-- A withdrawal that is not bound covers nothing. -/
+theorem unbound_withdrawal_covers_nothing (seen receipts : List (List α)) :
+    aboutWithdrawn false seen receipts = false := by
+  simp [aboutWithdrawn]
 
 /-! ## Every subject -/
 
@@ -141,7 +162,8 @@ structure AboutStanding where
 inductive AboutAnswer where
   | met
   | unmet (i : Nat)
-  | noSubject
+  | noneYet
+  | allWithdrawn
   deriving DecidableEq
 
 /-- The place of the newest subject that is asked about and not met, in a
@@ -159,12 +181,14 @@ def everySubject (named : Option Nat) (subjects : List AboutStanding) : AboutAns
   match named with
   | some i =>
     match subjects[i]? with
-    | none => .noSubject
+    | none => .noneYet
     | some s => if s.met then .met else .unmet i
   | none =>
     match newestOwed subjects with
     | some i => .unmet i
-    | none => if subjects.any (fun s => !s.withdrawn) then .met else .noSubject
+    | none =>
+      if subjects.any (fun s => !s.withdrawn) then .met
+      else if subjects.isEmpty then .noneYet else .allWithdrawn
 
 /-- No subject is owed exactly when each one asked about is met. -/
 theorem newestOwed_none (subjects : List AboutStanding) :
@@ -238,9 +262,58 @@ theorem every_subject_met_iff (subjects : List AboutStanding) :
       · rename_i hany
         obtain ⟨s, hs, hw⟩ := List.any_eq_true.mp hany
         exact ⟨⟨s, hs, by simpa using hw⟩, hall⟩
-      · cases hm
+      · split at hm <;> cases hm
     · rintro ⟨⟨s, hs, hw⟩, _⟩
       rw [if_pos (List.any_eq_true.mpr ⟨s, hs, by simp [hw]⟩)]
+
+/-- "All withdrawn" is said exactly when there is a subject and none is
+asked about. -/
+theorem every_subject_all_withdrawn_iff (subjects : List AboutStanding) :
+    everySubject none subjects = .allWithdrawn ↔
+      subjects ≠ [] ∧ ∀ s ∈ subjects, s.withdrawn = true := by
+  cases h : newestOwed subjects with
+  | some i =>
+    obtain ⟨s, hs, hw, _, _⟩ := newestOwed_some h
+    simp only [everySubject, h, reduceCtorEq, false_iff, not_and]
+    intro _ hall
+    have := hall s (List.mem_of_getElem? hs)
+    simp [hw] at this
+  | none =>
+    simp only [everySubject, h]
+    constructor
+    · intro ha
+      split at ha
+      · cases ha
+      · rename_i hany
+        split at ha
+        · cases ha
+        · rename_i he
+          refine ⟨by simpa using he, fun s hs => ?_⟩
+          cases hw : s.withdrawn
+          · exact absurd (List.any_eq_true.mpr ⟨s, hs, by simp [hw]⟩) hany
+          · rfl
+    · rintro ⟨hne, hall⟩
+      have hany : ¬ subjects.any (fun s => !s.withdrawn) = true := by
+        rw [List.any_eq_true]
+        rintro ⟨s, hs, hw⟩
+        simp [hall s hs] at hw
+      rw [if_neg hany, if_neg (by simpa using hne)]
+
+/-- "None yet" is said exactly when nothing was judged. -/
+theorem every_subject_none_yet_iff (subjects : List AboutStanding) :
+    everySubject none subjects = .noneYet ↔ subjects = [] := by
+  constructor
+  · intro ha
+    cases h : newestOwed subjects with
+    | some i => simp [everySubject, h] at ha
+    | none =>
+      simp only [everySubject, h] at ha
+      split at ha
+      · cases ha
+      · split at ha
+        · rename_i he; simpa using he
+        · cases ha
+  · rintro rfl; rfl
 
 /-- With nothing withdrawn, a yes is a yes of every subject. -/
 theorem every_subject_met_of_none_withdrawn {subjects : List AboutStanding}
@@ -261,7 +334,9 @@ theorem every_subject_unmet_named {subjects : List AboutStanding} {i : Nat}
     exact newestOwed_some hn
   | none =>
     simp only [everySubject, hn] at h
-    split at h <;> cases h
+    split at h
+    · cases h
+    · split at h <;> cases h
 
 /-- A named subject is judged alone. -/
 theorem every_subject_named_iff (i : Nat) (subjects : List AboutStanding) :

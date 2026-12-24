@@ -11,7 +11,9 @@
 //! - [`same`] and [`bound`]: a receipt or a waiver is bound to the subject
 //!   it recorded and to no other. File digests take no part.
 //! - [`fresh`]: every file a reader gave is the one the receipt recorded.
-//! - [`withdrawn`]: whether a withdrawal still covers its subject.
+//! - [`withdrawn`]: whether a withdrawal still covers its subject: it is
+//!   bound, and it saw every receipt there is about the subject. Receipts
+//!   are told apart by their digests, never by their numbers.
 //! - [`answer`]: what a gate answers over its subjects, to a reader that
 //!   names one and to a reader that names none.
 //!
@@ -34,7 +36,7 @@ pub struct Subject {
     /// Met under the gate's `accept` ([`crate::policy::met`] of its
     /// standing).
     pub met: bool,
-    /// A withdrawal covers it ([`withdrawn`]).
+    /// Some withdrawal of it holds ([`withdrawn`]).
     pub withdrawn: bool,
 }
 
@@ -44,9 +46,11 @@ pub enum Answer {
     Met,
     /// Owed, by the subject at this place in the list.
     Unmet(usize),
-    /// There is no subject to ask about: none yet, the named one is not
-    /// there, or every one is withdrawn. Owed.
-    NoSubject,
+    /// Nothing was judged: there is no subject, or the named one is not
+    /// there. Owed.
+    NoneYet,
+    /// There are subjects and every one is withdrawn. Owed.
+    AllWithdrawn,
 }
 
 /// Whether two subjects are one: both read, and the same bytes (the digest
@@ -102,10 +106,39 @@ pub fn fresh(recorded: &[File], given: &[File]) -> bool {
     index >= given.len()
 }
 
-/// Whether a withdrawal that saw receipts up to `upto` still covers its
-/// subject, whose newest receipt is `newest` (0: none).
-pub fn withdrawn(upto: u64, newest: u64) -> bool {
-    newest <= upto
+/// Whether the withdrawal saw this receipt. A digest that could not be read
+/// was never seen.
+fn among(seen: &[Vec<u8>], receipt: &[u8]) -> bool {
+    let mut index = 0;
+    while index < seen.len() && !crate::bytes::same(&seen[index], receipt) {
+        index += 1;
+    }
+    !receipt.is_empty() && index < seen.len()
+}
+
+/// Whether the withdrawal saw every one of these receipts.
+fn saw_every(seen: &[Vec<u8>], receipts: &[Vec<u8>]) -> bool {
+    let mut index = 0;
+    while index < receipts.len() && among(seen, &receipts[index]) {
+        index += 1;
+    }
+    index >= receipts.len()
+}
+
+/// Whether a withdrawal covers the subject `wanted`: it is bound to it as a
+/// waiver is ([`bound`]), and `seen`, the digests of the receipts it named,
+/// holds every one of `receipts`, the digests of the valid receipts there
+/// are about the subject now. One it did not see spends it.
+pub fn withdrawn(
+    same_run: bool,
+    same_subject: bool,
+    recorded: &[u8],
+    wanted: &[u8],
+    intact: bool,
+    seen: &[Vec<u8>],
+    receipts: &[Vec<u8>],
+) -> bool {
+    bound(same_run, same_subject, true, recorded, wanted, intact) && saw_every(seen, receipts)
 }
 
 /// Whether a subject is asked about and not met.
@@ -126,7 +159,7 @@ fn some_asked(subjects: &[Subject]) -> bool {
 /// standing, withdrawn or not.
 fn named_one(index: usize, subjects: &[Subject]) -> Answer {
     if index >= subjects.len() {
-        Answer::NoSubject
+        Answer::NoneYet
     } else if subjects[index].met {
         Answer::Met
     } else {
@@ -135,7 +168,8 @@ fn named_one(index: usize, subjects: &[Subject]) -> Answer {
 }
 
 /// The answer to a reader that names none: owed by the newest subject that
-/// is asked about and not met; else met, when one is asked about.
+/// is asked about and not met; else met, when one is asked about; else what
+/// left nothing to ask about.
 fn all_subjects(subjects: &[Subject]) -> Answer {
     let mut index = subjects.len();
     while index > 0 && !asked_unmet(subjects[index - 1]) {
@@ -145,8 +179,10 @@ fn all_subjects(subjects: &[Subject]) -> Answer {
         Answer::Unmet(index - 1)
     } else if some_asked(subjects) {
         Answer::Met
+    } else if subjects.is_empty() {
+        Answer::NoneYet
     } else {
-        Answer::NoSubject
+        Answer::AllWithdrawn
     }
 }
 

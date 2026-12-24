@@ -8038,18 +8038,52 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/gate/about.rs"
+function = "among"
+lean = "writfold_core.gate.about.among"
+theorems = [
+  "Writfold.Core.GateAbout.among_loop_spec",
+  "Writfold.Core.GateAbout.among_spec",
+  "Writfold.Core.GateAbout.among_total",
+]
+total = "Writfold.Core.GateAbout.among_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-unread-receipt-seen",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "saw_every"
+lean = "writfold_core.gate.about.saw_every"
+theorems = [
+  "Writfold.Core.GateAbout.saw_every_loop_spec",
+  "Writfold.Core.GateAbout.saw_every_spec",
+  "Writfold.Core.GateAbout.saw_every_total",
+]
+total = "Writfold.Core.GateAbout.saw_every_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-withdrawal-by-number",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
 function = "withdrawn"
 lean = "writfold_core.gate.about.withdrawn"
 theorems = [
   "Writfold.Core.GateAbout.withdrawn_spec",
   "Writfold.Core.GateAbout.withdrawn_total",
-  "Writfold.Core.GateAbout.newer_receipt_spends_withdrawal",
+  "Writfold.Core.GateAbout.unseen_receipt_spends_withdrawal",
+  "Writfold.Core.GateAbout.unbound_withdrawal_covers_nothing",
   "Writfold.Core.Conform.gate_about_withdrawn_implements",
 ]
 total = "Writfold.Core.GateAbout.withdrawn_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
-  "about-spent-withdrawal-holds",
+  "about-withdrawal-unchecked",
+  "about-withdrawal-by-number",
 ]
 
 [[claim]]
@@ -8110,11 +8144,13 @@ theorems = [
   "Writfold.Core.GateAbout.all_subjects_total",
   "Writfold.Core.GateAbout.unnamed_met_needs_every_subject",
   "Writfold.Core.GateAbout.unmet_is_named",
+  "Writfold.Core.GateAbout.nothing_asked_says_why",
 ]
 total = "Writfold.Core.GateAbout.all_subjects_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "about-newest-stands-for-all",
+  "about-all-withdrawn-reads-none",
 ]
 
 [[claim]]
