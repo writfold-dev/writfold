@@ -99,7 +99,8 @@ impl Run {
         let approved = Approved {
             write: answered,
             network: answered || (cleared && held.network),
-            folders: answered || cleared,
+            // A folder to write beyond the tree is a write too.
+            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
             outside: answered || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may

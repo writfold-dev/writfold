@@ -37,3 +37,33 @@ impl Given for Run {
         self.run(call, progress)
     }
 }
+
+/// A standing that clears folders does not give an agent without write a
+/// folder to write (#1202): only the operator's yes to the call does.
+#[test]
+fn a_standing_gives_no_folder_to_write_to_an_agent_without_write() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("folder-write")?;
+    let beyond = Dir::new("run-beyond").map_err(|e| e.to_string())?;
+    let beyond_at = std::fs::canonicalize(&beyond).map_err(|e| e.to_string())?;
+    let line = format!("echo x > {}/out", beyond_at.display());
+    let asked = call(
+        &line,
+        serde_json::json!({"write": [beyond_at.display().to_string()], "why": "a test"}),
+    );
+    let rights = Rights {
+        held: Grants {
+            write: false,
+            ..SESSION_GRANTS
+        },
+        answered: false,
+    };
+    // Cleared, as a standing clears it.
+    run.approve(&asked);
+    run.rights(&asked, rights);
+    let done = run.run(&asked, &mut |_| {});
+    assert!(!beyond_at.join("out").exists(), "{}", done.text);
+    Ok(())
+}
