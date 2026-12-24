@@ -24,6 +24,7 @@ fn changes(call: &Call) -> bool {
         | Kind::Shell
         | Kind::Publish
         | Kind::Commit
+        | Kind::Worktree
         | Kind::Spawn
         | Kind::Deliver
         | Kind::Web => true,

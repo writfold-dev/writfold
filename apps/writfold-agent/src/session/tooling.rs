@@ -64,7 +64,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             retained,
             stops,
             known: Default::default(),
-            roots,
+            roots: roots.clone(),
             approvals: Default::default(),
             session: policy.session.clone(),
         },
@@ -78,6 +78,11 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         commit: tools::Commit {
             work: work.clone(),
             ..tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone())
+        },
+        worktree: tools::Worktree {
+            work: work.clone(),
+            roots,
+            ..tools::Worktree::new(at.cwd.clone(), at.kb.clone(), trees.clone())
         },
         kb,
     }

@@ -18,6 +18,7 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod worktree;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
@@ -29,6 +30,7 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 pub fn definitions() -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
+    list.push(worktree::definition());
     list.push(ask::definition());
     list.push(report());
     list.extend(fleet::definitions());
@@ -311,6 +313,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "deliver" => ("deliver", Kind::Deliver),
         "publish" => ("publish", Kind::Publish),
         "commit" => ("commit", Kind::Commit),
+        "worktree" => ("worktree", Kind::Worktree),
         "ask" => ("ask", Kind::Ask),
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
@@ -340,6 +343,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "deliver" => (string(&value, "candidate")?, String::new()),
         "publish" => (string(&value, "candidate")?, string(&value, "route")?),
         "commit" => commit_args(&value)?,
+        "worktree" => worktree::args(&value)?,
         "ask" => ask::decode(&value)?,
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,

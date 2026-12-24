@@ -19,7 +19,7 @@ pub(crate) struct Folder {
 }
 
 /// Why `place` can never be a work folder.
-fn why_not(place: WorkPlace) -> &'static str {
+pub(super) fn why_not(place: WorkPlace) -> &'static str {
     if place.holds_home {
         "it is your home folder or holds it"
     } else if place.holds_tree {
@@ -87,7 +87,7 @@ impl Engine {
     }
 
     /// Add `path`, unless it is in a work folder already.
-    fn add_work(&mut self, path: &str) -> bool {
+    pub(super) fn add_work(&mut self, path: &str) -> bool {
         let held = self.work.iter().any(|folder| folder.path == path);
         if !held {
             self.next_work = self.next_work.saturating_add(1);
@@ -155,7 +155,7 @@ impl Engine {
         self.tell_work(&said, out);
     }
 
-    fn tell_work(&self, said: &str, out: &mut Vec<Command>) {
+    pub(super) fn tell_work(&self, said: &str, out: &mut Vec<Command>) {
         out.push(Command::Work(self.work_folders()));
         out.push(Command::Show(View::Work {
             folders: self.work_folders(),

@@ -54,7 +54,7 @@ fn on(folder: Option<&str>, branch: &str) -> u64 {
 }
 
 /// The site's verdict with another decision and its words.
-fn said(of: &Verdict, decision: Decision, reason: &str, fix: &str) -> Verdict {
+pub(super) fn said(of: &Verdict, decision: Decision, reason: &str, fix: &str) -> Verdict {
     let mut verdict = Verdict::deny(reason, fix);
     verdict.decision = decision;
     verdict.injected = of.injected.clone();

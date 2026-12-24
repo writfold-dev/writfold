@@ -2,6 +2,8 @@
 //! call asks for, the agent's reason in its own words, the folders it
 //! names, what the rung adds, and what the command would have had without
 //! it. Read from the call's compact-JSON arguments; nothing here decides.
+mod planned;
+
 use crate::{
     standings::{Reach, reaches},
     tool::Call,
@@ -101,45 +103,9 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         shown: Vec::new(),
         commit: None,
     };
-    committing(&mut detail, call);
+    planned::committing(&mut detail, call);
+    planned::adding(&mut detail, call);
     detail
-}
-
-/// A commit's box: the message whole, the branch, each file, the parent and
-/// the hooks that will not run.
-fn committing(detail: &mut Detail, call: &Call) {
-    let Some(plan) = (call.commit.as_deref()).filter(|_| call.kind == crate::tool::Kind::Commit)
-    else {
-        return;
-    };
-    detail.does = match &plan.branch {
-        Some(branch) => format!("make one local commit on {branch}"),
-        None => "make one local commit on a detached HEAD".to_owned(),
-    };
-    let message = string(&call.args, "message").unwrap_or_default();
-    detail.change = message.lines().skip(1).map(str::to_owned).collect();
-    let files: Vec<String> = (plan.files.iter())
-        .map(|(path, lines)| format!("{path} {lines}"))
-        .collect();
-    let mut rows = vec![("files", files.join(" · "))];
-    if let Some(folder) = &plan.folder {
-        rows.push(("repository", folder.clone()));
-    }
-    if plan.fresh.is_some() {
-        let made = "new, made at the parent and switched to".to_owned();
-        rows.push(("branch", made));
-    }
-    let parent = (plan.parent.as_deref()).map_or("none: the first commit".to_owned(), |id| {
-        id.chars().take(7).collect()
-    });
-    rows.push(("parent", parent));
-    if !plan.hooks.is_empty() {
-        rows.push(("hooks", format!("not run: {}", plan.hooks.join(", "))));
-    }
-    detail.commit = Some(CommitFacts {
-        branch: plan.branch.clone(),
-        rows,
-    });
 }
 
 /// The folders the box names for `key`: as the host resolved them, else as

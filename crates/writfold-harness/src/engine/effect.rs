@@ -27,7 +27,8 @@ pub(super) fn gate(call: &crate::tool::Call) -> Site {
         | Kind::Kb
         | Kind::Ask
         | Kind::Web
-        | Kind::Report => Site::PreTool,
+        | Kind::Report
+        | Kind::Worktree => Site::PreTool,
     }
 }
 
@@ -46,7 +47,7 @@ pub(crate) fn of(call: &Call) -> Effect {
     }
     let class = match call.kind {
         Kind::Read => Class::Read,
-        Kind::Write => Class::Write,
+        Kind::Write | Kind::Worktree => Class::Write,
         Kind::Shell => Class::Shell,
         Kind::Kb => Class::Kb,
         Kind::Skill => Class::Skill,

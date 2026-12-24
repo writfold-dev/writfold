@@ -21,6 +21,7 @@ fn plan(branch: &str) -> PlannedCommit {
         files: vec![("a".into(), "+1 -0".into())],
         hooks: Vec::new(),
         barred: None,
+        made: None,
     }
 }
 

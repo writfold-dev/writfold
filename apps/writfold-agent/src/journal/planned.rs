@@ -1,7 +1,7 @@
 //! A commit as it was planned (#853) in the journal, beside the call.
 use serde_json::{Value, json};
 use writfold_core::native::commit::Place;
-use writfold_harness::event::PlannedCommit;
+use writfold_harness::event::{NewTree, PlannedCommit};
 
 const PLACES: [(Place, &str); 4] = [
     (Place::Inside, "inside"),
@@ -19,11 +19,15 @@ pub(super) fn encode(plan: Option<&PlannedCommit>, call: &mut Value) {
         .filter_map(|place| PLACES.iter().find(|(known, _)| known == place))
         .map(|(_, name)| *name)
         .collect();
+    let made = plan.made.as_ref().map(|made| {
+        json!({"repository": made.repository, "path": made.path, "base": made.base,
+               "place": super::work::place(made.place)})
+    });
     map.insert(
         "commit".into(),
         json!({"folder": plan.folder, "branch": plan.branch, "fresh": plan.fresh, "parent": plan.parent,
                "places": places, "files": plan.files, "hooks": plan.hooks,
-               "barred": plan.barred}),
+               "barred": plan.barred, "made": made}),
     );
 }
 
@@ -52,7 +56,26 @@ fn one(value: &Value) -> Result<Box<PlannedCommit>, String> {
         files: serde_json::from_value(held("files")).map_err(wrong)?,
         hooks: serde_json::from_value(held("hooks")).map_err(wrong)?,
         barred: serde_json::from_value(held("barred")).map_err(wrong)?,
+        made: value
+            .get("made")
+            .filter(|made| !made.is_null())
+            .map(new_tree)
+            .transpose()?,
     }))
+}
+
+fn new_tree(value: &Value) -> Result<NewTree, String> {
+    let text = |key: &str| {
+        (value.get(key).and_then(Value::as_str))
+            .map(str::to_owned)
+            .ok_or_else(|| format!("a planned worktree's {key}"))
+    };
+    Ok(NewTree {
+        repository: text("repository")?,
+        path: text("path")?,
+        base: text("base")?,
+        place: super::work::found(value.get("place"))?,
+    })
 }
 
 #[cfg(test)]
@@ -70,6 +93,19 @@ mod tests {
             files: vec![("a".into(), "+1 -0".into())],
             hooks: vec!["pre-commit".into()],
             barred: Some("no".into()),
+            made: Some(NewTree {
+                repository: "/r/docs".into(),
+                path: "/r/docs-x".into(),
+                base: "HEAD".into(),
+                place: writfold_harness::event::WorkPlace {
+                    holds_home: false,
+                    holds_tree: false,
+                    sign_in: false,
+                    tool_root: false,
+                    reserved: false,
+                    unlooked: false,
+                },
+            }),
         };
         let mut call = json!({});
         encode(Some(&plan), &mut call);
