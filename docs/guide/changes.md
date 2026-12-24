@@ -19,6 +19,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`kb find` with words is faster on a large KB.** It marks the matching line of the rows it shows only, where it also did so for files it then left out. The rows, their order and their lines are the same ([#1219](https://github.com/writfold-dev/writfold/issues/1219)).
 - **`kb why` and `kb find` read less of a large index.** They load the text of the files they show, and no longer of every file that matched. The answers are the same, except that two files with one ID that match equally well are now listed in the order of their paths ([#1231](https://github.com/writfold-dev/writfold/issues/1231)).
 - **A `kb find` that looks inside names and text reads less of a large index.** It reads the text of a file only to look inside it, and not again to look at its ID and title. The rows and their order are the same ([#1234](https://github.com/writfold-dev/writfold/issues/1234)).
+- A `kb index rebuild` or `kb index verify` that fails, on a full disk
+  for example, no longer leaves its partial index file beside the index
+  ([#1249](https://github.com/writfold-dev/writfold/issues/1249)).
 
 ## v0.6.0-dev.90.1
 

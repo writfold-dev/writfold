@@ -262,6 +262,7 @@ pub fn against_rebuild(
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let temporary = super::temporary(file, "verify");
+    let _partial = super::partial::Partial(&temporary);
     super::sweep(file);
     // Its own connection: the repair's write lock ends with it, whatever
     // the caller's connection holds, and SQLite's data version is per
