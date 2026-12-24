@@ -5,9 +5,13 @@
 Each step checks what it needs, does one thing, and says what it checked;
 steps are resumable (a step already done is reported and skipped).
 
-  scripts/release cut VERSION [--full] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR] [--known GROUP=#N]...
+  scripts/release cut VERSION [--full] [--milestone-end] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR] [--known GROUP=#N]...
                                          the whole release, resumable, with a step table
                                          (scripts/release_cut.py lists its steps)
+                                         Without --full it is refused for a stable version, with
+                                         --milestone-end, after 10 ship-level releases, and after a
+                                         full claims run that found a mutant surviving or inexact; a full
+                                         run only stopped or broken is said to be owed (#365)
   scripts/release status [VERSION]       the step table of a cut (default: Cargo.toml's version)
   scripts/release preflight [VERSION] [--skip a,b]
                                          every cheap refusal before the long step; fixes nothing
@@ -257,6 +261,7 @@ def claims(level: str, checked: bool = True) -> None:
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
     sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)
+    sh("python3", "scripts/claims_mutants.py", "--check", capture=False)
     say("no amend is spent; every mutant site matches once")
     # Before the gate starts (#362): each Lean file changed since the record,
     # with the number of mutants whose import cone holds it.
@@ -289,10 +294,11 @@ def claims(level: str, checked: bool = True) -> None:
         f"an existing file is newly elaborated, {len(fresh)} under which a new file is: {first or 'none'}")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
-    result = subprocess.run(args, cwd=ROOT, check=False,
-                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core, WRITFOLD_MUTANTS_FIRST=first))
-    if result.returncode != 0:
-        raise SystemExit(f"release: {' '.join(args)} exited {result.returncode}")
+    env = dict(os.environ, WRITFOLD_CORE_MUTANTS=core, WRITFOLD_MUTANTS_FIRST=first)
+    code = release_cut.full_run(args, ROOT, OUT, env) if level == "full" else \
+        subprocess.run(args, cwd=ROOT, check=False, env=env).returncode
+    if code != 0:
+        raise SystemExit(f"release: {' '.join(args)} exited {code}")
     say(f"claims recorded in {int(time.monotonic() - started)} s; commit proofs/claims.json")
 
 
@@ -687,7 +693,10 @@ def cut(args: list[str]) -> int:
     import argparse
     parser = argparse.ArgumentParser(prog="scripts/release cut")
     parser.add_argument("version")
-    parser.add_argument("--full", action="store_true", help="claims at the full level (a stable tag)")
+    parser.add_argument("--full", action="store_true",
+                        help="claims at the full level: every mutant (a stable tag, a milestone's last release)")
+    parser.add_argument("--milestone-end", action="store_true",
+                        help="the last release of a milestone: refused without --full")
     parser.add_argument("--no-push", action="store_true", help="stop after the gates commit, before publish")
     parser.add_argument("--dry-run", action="store_true", help="say what each step would do; change nothing")
     parser.add_argument("--refs", help="issues the commits name (default: the milestone's)")
@@ -702,6 +711,10 @@ def cut(args: list[str]) -> int:
     for group, issue in known.items():
         if not re.fullmatch(r"#[0-9]+", issue):
             raise SystemExit(f"release: --known wants GROUP=#N, not an issue for {group!r}: {issue!r}")
+    if owed := release_cut.full_owed(ROOT, OUT, opts.version, opts.full, opts.milestone_end):
+        raise SystemExit(f"release: {owed}")
+    if not opts.full and (note := release_cut.full_note(ROOT, OUT)):
+        say(note)
     refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
     run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
                           extras=(CRAWL_ASSET, AGENT_ASSET),
