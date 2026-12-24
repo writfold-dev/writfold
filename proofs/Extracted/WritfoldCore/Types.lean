@@ -342,7 +342,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::authority::Act]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 45:0-62:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 52:0-74:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Act where
@@ -350,6 +350,8 @@ inductive native.authority.Act where
 | Write : native.authority.Act
 | Run : native.authority.Act
 | Reach : native.authority.Act
+| Fetch : native.authority.Act
+| Send : native.authority.Act
 | Commit : native.authority.Act
 | Push : native.authority.Act
 | Publish : native.authority.Act
@@ -364,14 +366,13 @@ inductive native.authority.Act where
 | Ask : native.authority.Act
 
 /-- [writfold_core::native::authority::Name]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 181:0-189:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 197:0-203:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Name where
 | Any : native.authority.Name
 | Under : alloc.vec.Vec Std.U64 → native.authority.Name
 | But : alloc.vec.Vec (alloc.vec.Vec Std.U64) → native.authority.Name
-| Call : Std.U64 → native.authority.Name
 
 /-- [writfold_core::native::budget::Verdict]
     Source: 'crates/writfold-core/src/native/budget.rs', lines 47:0-57:1

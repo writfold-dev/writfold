@@ -93,7 +93,9 @@ public import Extracted.WritfoldCore.Native.Asked
 public import Extracted.WritfoldCore.Native.Attempt
 public import Extracted.WritfoldCore.Native.Attempt.Types
 public import Extracted.WritfoldCore.Native.Authority
+public import Extracted.WritfoldCore.Native.Authority.Answer
 public import Extracted.WritfoldCore.Native.Authority.Decide
+public import Extracted.WritfoldCore.Native.Authority.Free
 public import Extracted.WritfoldCore.Native.Authority.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget

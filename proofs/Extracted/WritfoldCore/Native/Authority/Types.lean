@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::authority::At]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 66:0-75:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 78:0-87:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.At where
@@ -32,7 +32,7 @@ inductive native.authority.At where
 | Guarded : native.authority.At
 
 /-- [writfold_core::native::authority::Far]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 79:0-86:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 91:0-98:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Far where
@@ -44,7 +44,7 @@ inductive native.authority.Far where
 | Reserved : native.authority.Far
 
 /-- [writfold_core::native::authority::Word]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 203:0-207:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 218:0-222:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Word where
@@ -53,7 +53,7 @@ inductive native.authority.Word where
 | Hold : native.authority.Word
 
 /-- [writfold_core::native::authority::By]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 211:0-221:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 226:0-236:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.By where
