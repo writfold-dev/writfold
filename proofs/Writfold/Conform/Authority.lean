@@ -33,7 +33,7 @@ def actOfKernel : native.authority.Act → Calculus.Authority.Act
   | .Mail => .mail
   | .Ask => .ask
 
-def placeOf : native.authority.At → Calculus.Authority.At
+def authorityPlaceOf : native.authority.At → Calculus.Authority.At
   | .Tree => .tree
   | .Reserved => .reserved
   | .Beyond => .beyond
@@ -53,7 +53,7 @@ def nameOf : native.authority.Name → Calculus.Authority.Name
   | .But l => .but (l.val.map fun w => w.val.map (·.val))
   | .Call c => .call c.val
 
-def scopeOf (s : native.authority.Scope) : Calculus.Authority.Scope :=
+def authorityScopeOf (s : native.authority.Scope) : Calculus.Authority.Scope :=
   ⟨s.act.map actOfKernel, farOf s.lo, farOf s.hi, nameOf s.name⟩
 
 def saidWordOf : native.authority.Word → Calculus.Authority.Word
@@ -73,20 +73,20 @@ def byOf : native.authority.By → Calculus.Authority.By
   | .Nobody => .nobody
 
 def saidOf (s : native.authority.Said) : Calculus.Authority.Said :=
-  ⟨saidWordOf s.word, byOf s.by, scopeOf s.scope⟩
+  ⟨saidWordOf s.word, byOf s.by, authorityScopeOf s.scope⟩
 
 def effectOfKernel (e : native.authority.Effect) : Calculus.Authority.Effect :=
-  ⟨actOfKernel e.act, placeOf e.«at», e.«name».val.map (·.val), e.call.val⟩
+  ⟨actOfKernel e.act, authorityPlaceOf e.«at», e.«name».val.map (·.val), e.call.val⟩
 
 def decidedOf (d : native.authority.decide.Decided) : Calculus.Authority.Decided :=
   ⟨decisionOf d.word, byOf d.by⟩
 
-def namedOf (n : native.authority.decide.Named) : Calculus.Authority.Named :=
+def authorityNamedOf (n : native.authority.decide.Named) : Calculus.Authority.Named :=
   ⟨n.would, n.at.val, byOf n.by⟩
 
 def permittedOf (p : native.authority.decide.Permitted) : Calculus.Authority.Permitted :=
-  ⟨decisionOf p.word, p.held.val.map namedOf, p.asks.val.map (·.val), p.refused.map namedOf,
-    p.dropped.val.map namedOf⟩
+  ⟨decisionOf p.word, p.held.val.map authorityNamedOf, p.asks.val.map (·.val), p.refused.map authorityNamedOf,
+    p.dropped.val.map authorityNamedOf⟩
 
 @[step]
 theorem authority_rank_implements (f : native.authority.Far) :
@@ -96,12 +96,12 @@ theorem authority_rank_implements (f : native.authority.Far) :
 @[step]
 theorem authority_far_implements (a : native.authority.Act) (t : native.authority.At) :
     native.authority.far a t ⦃ r =>
-      farOf r = Calculus.Authority.far (actOfKernel a) (placeOf t) ⦄ := by
+      farOf r = Calculus.Authority.far (actOfKernel a) (authorityPlaceOf t) ⦄ := by
   unfold native.authority.far
   cases a <;> cases t <;>
-    simp [WP.spec_ok, farOf, actOfKernel, placeOf, Calculus.Authority.far]
+    simp [WP.spec_ok, farOf, actOfKernel, authorityPlaceOf, Calculus.Authority.far]
 
-def codeOf : Calculus.Authority.Act → Nat
+def actNumber : Calculus.Authority.Act → Nat
   | .read => 0
   | .write => 1
   | .run => 2
@@ -119,18 +119,18 @@ def codeOf : Calculus.Authority.Act → Nat
   | .mail => 14
   | .ask => 15
 
-theorem codeOf_iff (a b : Calculus.Authority.Act) : codeOf a = codeOf b ↔ a = b := by
-  cases a <;> cases b <;> simp [codeOf]
+theorem actNumber_iff (a b : Calculus.Authority.Act) : actNumber a = actNumber b ↔ a = b := by
+  cases a <;> cases b <;> simp [actNumber]
 
 @[step]
 theorem authority_number_implements (a : native.authority.Act) :
-    native.authority.number a ⦃ n => n.val = codeOf (actOfKernel a) ⦄ := by
-  cases a <;> simp [native.authority.number, WP.spec_ok, actOfKernel, codeOf]
+    native.authority.number a ⦃ n => n.val = actNumber (actOfKernel a) ⦄ := by
+  cases a <;> simp [native.authority.number, WP.spec_ok, actOfKernel, actNumber]
 
 theorem authority_number_same (a b : native.authority.Act) (m n : U8)
-    (hm : m.val = codeOf (actOfKernel a)) (hn : n.val = codeOf (actOfKernel b)) :
+    (hm : m.val = actNumber (actOfKernel a)) (hn : n.val = actNumber (actOfKernel b)) :
     m = n ↔ actOfKernel a = actOfKernel b := by
-  rw [← codeOf_iff, ← hm, ← hn]
+  rw [← actNumber_iff, ← hm, ← hn]
   exact ⟨fun h => by rw [h], fun h => UScalar.eq_of_val_eq h⟩
 
 theorem authority_act_of_implements (g : native.grants.Effect) :
@@ -148,37 +148,37 @@ theorem authority_by_implements (s : native.authority.Said) :
   simp [native.authority.Said.impl.by, WP.spec_ok, saidOf]
 
 theorem authority_scope_implements (s : native.authority.Said) :
-    native.authority.Said.impl.scope s ⦃ c => scopeOf c = (saidOf s).scope ⦄ := by
+    native.authority.Said.impl.scope s ⦃ c => authorityScopeOf c = (saidOf s).scope ⦄ := by
   simp [native.authority.Said.impl.scope, WP.spec_ok, saidOf]
 
 @[step]
 theorem authority_clip_implements (s : native.authority.Scope) (most : native.authority.Far) :
     native.authority.clip s most ⦃ r =>
-      scopeOf r = Calculus.Authority.clip (scopeOf s) (farOf most) ⦄ := by
+      authorityScopeOf r = Calculus.Authority.clip (authorityScopeOf s) (farOf most) ⦄ := by
   unfold native.authority.clip
   step with authority_rank_implements as ⟨i, hi⟩
   step with authority_rank_implements as ⟨j, hj⟩
-  have : (j.val < i.val) = ((farOf most).rank < (scopeOf s).hi.rank) := by
+  have : (j.val < i.val) = ((farOf most).rank < (authorityScopeOf s).hi.rank) := by
     rw [hi, hj]; rfl
   unfold Calculus.Authority.clip
   by_cases h : i > j
-  · have h' : (farOf most).rank < (scopeOf s).hi.rank := by rw [← this]; scalar_tac
+  · have h' : (farOf most).rank < (authorityScopeOf s).hi.rank := by rw [← this]; scalar_tac
     simp only [h, ↓reduceIte, WP.spec_ok, if_pos h']
     rfl
-  · have h' : ¬ (farOf most).rank < (scopeOf s).hi.rank := by rw [← this]; scalar_tac
+  · have h' : ¬ (farOf most).rank < (authorityScopeOf s).hi.rank := by rw [← this]; scalar_tac
     simp [h, WP.spec_ok, if_neg h']
 
 @[step]
 theorem authority_across_implements (a : Option native.authority.Act)
     (lo hi : native.authority.Far) :
     native.authority.across a lo hi ⦃ r =>
-      scopeOf r = Calculus.Authority.across (a.map actOfKernel) (farOf lo) (farOf hi) ⦄ := by
-  simp [native.authority.across, WP.spec_ok, scopeOf, nameOf, Calculus.Authority.across]
+      authorityScopeOf r = Calculus.Authority.across (a.map actOfKernel) (farOf lo) (farOf hi) ⦄ := by
+  simp [native.authority.across, WP.spec_ok, authorityScopeOf, nameOf, Calculus.Authority.across]
 
 /-- The operator's own file as a statement. -/
 theorem authority_own_file_implements (w : native.authority.Word) (s : native.authority.Scope) :
     native.authority.own_file w s ⦃ r =>
-      saidOf r = Calculus.Authority.ownFile (saidWordOf w) (scopeOf s) ⦄ := by
+      saidOf r = Calculus.Authority.ownFile (saidWordOf w) (authorityScopeOf s) ⦄ := by
   unfold native.authority.own_file
   cases w
   case Hold =>
@@ -189,7 +189,7 @@ theorem authority_own_file_implements (w : native.authority.Word) (s : native.au
 /-- A project's statement: none that holds. -/
 theorem authority_project_implements (w : native.authority.Word) (s : native.authority.Scope) :
     native.authority.project w s ⦃ r =>
-      r.map saidOf = Calculus.Authority.project (saidWordOf w) (scopeOf s) ⦄ := by
+      r.map saidOf = Calculus.Authority.project (saidWordOf w) (authorityScopeOf s) ⦄ := by
   unfold native.authority.project
   cases w <;> simp [WP.spec_ok, saidOf, saidWordOf, byOf, Calculus.Authority.project]
 
@@ -197,7 +197,7 @@ theorem authority_rule_implements (id : U64) (deny : Bool) (call : U64) :
     native.authority.rule id deny call ⦃ r =>
       saidOf r = Calculus.Authority.rule id.val deny call.val ⦄ := by
   unfold native.authority.rule
-  cases deny <;> simp [WP.spec_ok, saidOf, saidWordOf, byOf, scopeOf, nameOf, farOf,
+  cases deny <;> simp [WP.spec_ok, saidOf, saidWordOf, byOf, authorityScopeOf, nameOf, farOf,
     Calculus.Authority.rule]
 
 theorem authority_reserved_implements :
@@ -225,10 +225,10 @@ theorem authority_answer_implements (request : U64) (e : native.authority.Effect
     (session : Option native.authority.Scope) :
     native.authority.answer request e session ⦃ r =>
       saidOf r = Calculus.Authority.answer request.val (effectOfKernel e)
-        (session.map scopeOf) ⦄ := by
+        (session.map authorityScopeOf) ⦄ := by
   unfold native.authority.answer
   rcases session with _ | s
-  · simp [WP.spec_ok, saidOf, saidWordOf, byOf, scopeOf, nameOf, farOf, effectOfKernel,
+  · simp [WP.spec_ok, saidOf, saidWordOf, byOf, authorityScopeOf, nameOf, farOf, effectOfKernel,
       Calculus.Authority.answer]
   · simp only
     step with authority_clip_implements as ⟨c, hc⟩
@@ -453,14 +453,14 @@ theorem authority_about_implements (a : Option native.authority.Act) (of : nativ
 @[step]
 theorem authority_covers_implements (s : native.authority.Scope) (e : native.authority.Effect) :
     native.authority.decide.covers s e ⦃ b =>
-      b = Calculus.Authority.covers (scopeOf s) (effectOfKernel e) ⦄ := by
+      b = Calculus.Authority.covers (authorityScopeOf s) (effectOfKernel e) ⦄ := by
   unfold native.authority.decide.covers
   step with authority_far_implements as ⟨f, hf⟩
   step with authority_rank_implements as ⟨reach, hr⟩
   have hreach : reach.val = (effectOfKernel e).far.rank := by
     rw [hr, hf]; rfl
   have key : ∀ X : Result Bool,
-      X ⦃ n => n = Calculus.Authority.named (scopeOf s).name (effectOfKernel e) ⦄ →
+      X ⦃ n => n = Calculus.Authority.named (authorityScopeOf s).name (effectOfKernel e) ⦄ →
       (do
         let named ← X
         let b ← native.authority.decide.about s.act e.act
@@ -474,27 +474,27 @@ theorem authority_covers_implements (s : native.authority.Scope) (e : native.aut
             then ok named
             else ok false
           else ok false
-        else ok false) ⦃ b => b = Calculus.Authority.covers (scopeOf s) (effectOfKernel e) ⦄ := by
+        else ok false) ⦃ b => b = Calculus.Authority.covers (authorityScopeOf s) (effectOfKernel e) ⦄ := by
     intro X hX
     step with hX as ⟨named, hn⟩
     step with authority_about_implements as ⟨b, hb⟩
-    have hb' : Calculus.Authority.covers (scopeOf s) (effectOfKernel e) =
-        (b && decide ((scopeOf s).lo.rank ≤ (effectOfKernel e).far.rank) &&
-          decide ((effectOfKernel e).far.rank ≤ (scopeOf s).hi.rank) && named) := by
-      rw [hn, hb]; unfold Calculus.Authority.covers scopeOf effectOfKernel
+    have hb' : Calculus.Authority.covers (authorityScopeOf s) (effectOfKernel e) =
+        (b && decide ((authorityScopeOf s).lo.rank ≤ (effectOfKernel e).far.rank) &&
+          decide ((effectOfKernel e).far.rank ≤ (authorityScopeOf s).hi.rank) && named) := by
+      rw [hn, hb]; unfold Calculus.Authority.covers authorityScopeOf effectOfKernel
       cases s.act <;> rfl
     rw [hb']
     cases b
     · simp [WP.spec_ok]
     · simp only [↓reduceIte, Bool.true_and]
       step with authority_rank_implements as ⟨i, hi⟩
-      have hlo : (i <= reach) = ((scopeOf s).lo.rank ≤ (effectOfKernel e).far.rank) := by
+      have hlo : (i <= reach) = ((authorityScopeOf s).lo.rank ≤ (effectOfKernel e).far.rank) := by
         rw [← hreach]; show _ = ((farOf s.lo).rank ≤ reach.val); rw [← hi]; rfl
       split
       · rename_i h1
         rw [hlo] at h1
         step with authority_rank_implements as ⟨i1, hi1⟩
-        have hhi : (reach <= i1) = ((effectOfKernel e).far.rank ≤ (scopeOf s).hi.rank) := by
+        have hhi : (reach <= i1) = ((effectOfKernel e).far.rank ≤ (authorityScopeOf s).hi.rank) := by
           rw [← hreach]; show _ = (reach.val ≤ (farOf s.hi).rank); rw [← hi1]; rfl
         split
         · rename_i h2
@@ -508,22 +508,22 @@ theorem authority_covers_implements (s : native.authority.Scope) (e : native.aut
         simp [WP.spec_ok, h1]
   apply key
   cases hn : s.name with
-  | Any => simp [WP.spec_ok, scopeOf, hn, nameOf, Calculus.Authority.named]
+  | Any => simp [WP.spec_ok, authorityScopeOf, hn, nameOf, Calculus.Authority.named]
   | Under words =>
     simp only
     apply WP.spec_mono (authority_under_implements _ _)
     intro n h
-    simpa [scopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel,
+    simpa [authorityScopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel,
       alloc.vec.Vec.deref] using h
   | But list =>
     simp only
     unfold native.authority.decide.none_of
     apply WP.spec_mono (authority_none_of_loop_spec _ _)
     intro n h
-    simpa [scopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel, listOf,
+    simpa [authorityScopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel, listOf,
       alloc.vec.Vec.deref] using h
   | Call c =>
-    simp only [WP.spec_ok, scopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel]
+    simp only [WP.spec_ok, authorityScopeOf, hn, nameOf, Calculus.Authority.named, effectOfKernel]
     by_cases h : c = e.call
     · simp [h]
     · have : c.val ≠ e.call.val := fun x => h (UScalar.eq_of_val_eq x)
@@ -640,7 +640,7 @@ theorem authority_decide_implements (said : Slice native.authority.Said)
 def sofar (w : guard.Decision) (held : alloc.vec.Vec native.authority.decide.Named)
     (asks : alloc.vec.Vec Usize) (refused : Option native.authority.decide.Named) :
     Calculus.Authority.Permitted :=
-  ⟨decisionOf w, held.val.map namedOf, asks.val.map (·.val), refused.map namedOf, []⟩
+  ⟨decisionOf w, held.val.map authorityNamedOf, asks.val.map (·.val), refused.map authorityNamedOf, []⟩
 
 theorem authority_must_loop_spec (said : Slice native.authority.Said)
     (must : Slice native.authority.Effect) (p m : Bool) :
@@ -695,7 +695,7 @@ theorem authority_must_loop_spec (said : Slice native.authority.Said)
             (effectOfKernel e, i.val) = sofar w1 held1 asks refused := by
           unfold Calculus.Authority.mustStep
           simp only [sofar, hword, hdw, hdb, hdc]
-          simp [decisionOf, hh1, namedOf]
+          simp [decisionOf, hh1, authorityNamedOf]
         rw [this] at inv
         simpa [hj] using inv
       · simp only
@@ -705,7 +705,7 @@ theorem authority_must_loop_spec (said : Slice native.authority.Said)
                 some ⟨false, i, d.by⟩ else refused) := by
           unfold Calculus.Authority.mustStep
           simp only [sofar, hword, hdw, hdb, hdc]
-          cases refused <;> simp [decisionOf, namedOf, core.option.Option.is_none]
+          cases refused <;> simp [decisionOf, authorityNamedOf, core.option.Option.is_none]
         rw [this] at inv
         cases refused <;>
           simp only [core.option.Option.is_none, Option.isNone_none, Option.isNone_some,
@@ -733,11 +733,11 @@ theorem authority_must_loop_spec (said : Slice native.authority.Said)
 /-- What the second loop of a permit has so far. -/
 def after' (base : Calculus.Authority.Permitted)
     (held dropped : alloc.vec.Vec native.authority.decide.Named) : Calculus.Authority.Permitted :=
-  { base with held := held.val.map namedOf, dropped := dropped.val.map namedOf }
+  { base with held := held.val.map authorityNamedOf, dropped := dropped.val.map authorityNamedOf }
 
 theorem authority_would_loop_spec (said : Slice native.authority.Said)
     (would : Slice native.authority.Effect) (held : alloc.vec.Vec native.authority.decide.Named)
-    (base : Calculus.Authority.Permitted) (hb : base.held = held.val.map namedOf)
+    (base : Calculus.Authority.Permitted) (hb : base.held = held.val.map authorityNamedOf)
     (hd : base.dropped = []) (room : held.val.length + would.val.length ≤ Usize.max) :
     native.authority.decide.permit_loop1 said would held
       (alloc.vec.Vec.new native.authority.decide.Named) 0#usize
@@ -783,7 +783,7 @@ theorem authority_would_loop_spec (said : Slice native.authority.Said)
             (effectOfKernel e, i.val) = after' base h1 dr := by
           unfold Calculus.Authority.wouldStep
           simp only [hdw, hdb, hdc, decisionOf]
-          simp [after', hh1, namedOf]
+          simp [after', hh1, authorityNamedOf]
         rw [this] at inv
         simpa [hj] using inv
       · simp only
@@ -794,7 +794,7 @@ theorem authority_would_loop_spec (said : Slice native.authority.Said)
             (effectOfKernel e, i.val) = after' base h dr1 := by
           unfold Calculus.Authority.wouldStep
           simp only [hdw, hdb, hdc, decisionOf]
-          simp [after', hdr, namedOf]
+          simp [after', hdr, authorityNamedOf]
         rw [this] at inv
         simpa [hj] using inv
       · simp only [bind_tc_ok]

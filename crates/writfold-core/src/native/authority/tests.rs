@@ -1,2 +1,164 @@
-//! The authority kernel over made-up lists.
+//! The authority kernel over made-up lists. Its laws are proved
+//! (`Calculus.Authority`); these hold the cases the design names.
 use super::*;
+use crate::guard::Decision;
+use alloc::vec;
+
+fn effect(act: Act, at: At, name: &[u64], call: u64) -> Effect {
+    Effect {
+        act,
+        at,
+        name: name.to_vec(),
+        call,
+    }
+}
+
+fn scope(act: Act, lo: Far, hi: Far, name: Name) -> Scope {
+    Scope {
+        act: Some(act),
+        lo,
+        hi,
+        name,
+    }
+}
+
+/// A session in `of`, with the reserved places and these statements.
+fn session(of: Mode, more: &[Said]) -> Vec<Said> {
+    let mut said = vec![reserved()];
+    said.extend(mode(of));
+    said.extend_from_slice(more);
+    said
+}
+
+fn word(said: &[Said], effect: &Effect) -> (Decision, By) {
+    let decided = decide(said, effect, true, true);
+    (decided.word, decided.by)
+}
+
+#[test]
+fn open_holds_what_others_ask_and_a_projects_list_still_says_no() {
+    let web = effect(Act::Reach, At::Beyond, &[7], 1);
+    let only = project(
+        Word::No,
+        scope(
+            Act::Reach,
+            Far::Beyond,
+            Far::Beyond,
+            Name::But(vec![vec![8]]),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        word(&session(Mode::Open, &[]), &web),
+        (Decision::Pass, By::Mode(Mode::Open))
+    );
+    assert_eq!(
+        word(&session(Mode::Flow, &[]), &web),
+        (Decision::Ask, By::Nobody)
+    );
+    assert_eq!(
+        word(&session(Mode::Open, &[only]), &web),
+        (Decision::Deny, By::Project)
+    );
+}
+
+#[test]
+fn a_never_takes_the_free_run_and_leaves_the_call_in_the_sandbox() {
+    let name: &[u64] = &[5, 6, 9];
+    let must = [effect(Act::Run, At::Tree, name, 2)];
+    let would = [effect(Act::Run, At::Guarded, name, 2)];
+    let never = project(
+        Word::No,
+        scope(
+            Act::Run,
+            Far::Guarded,
+            Far::Guarded,
+            Name::Under(vec![5, 6]),
+        ),
+    )
+    .unwrap();
+    let open = permit(&session(Mode::Open, &[]), &must, &would, true, true);
+    assert_eq!((open.word, open.held.len()), (Decision::Pass, 2));
+    let kept = permit(&session(Mode::Open, &[never]), &must, &would, true, true);
+    assert_eq!((kept.word, kept.held.len()), (Decision::Pass, 1));
+    let dropped = Named {
+        would: true,
+        at: 0,
+        by: By::Project,
+    };
+    assert_eq!(kept.dropped, [dropped]);
+    let flow = permit(&session(Mode::Flow, &[]), &must, &would, true, true);
+    assert_eq!(
+        (flow.held.len(), flow.dropped.len(), flow.asks.len()),
+        (1, 0, 0)
+    );
+}
+
+#[test]
+fn a_call_asks_about_what_it_must_and_names_the_first_refusal() {
+    let must = [
+        effect(Act::Write, At::Tree, &[1], 3),
+        effect(Act::Reach, At::Beyond, &[2], 3),
+        effect(Act::Write, At::Reserved, &[3], 3),
+    ];
+    let permitted = permit(&session(Mode::Auto, &[]), &must, &[], true, true);
+    assert_eq!(permitted.word, Decision::Deny);
+    assert_eq!(permitted.asks, [1]);
+    assert_eq!(
+        permitted.refused,
+        Some(Named {
+            would: false,
+            at: 2,
+            by: By::Reserved
+        })
+    );
+}
+
+#[test]
+fn a_guarded_effect_is_passed_by_the_answer_to_its_own_call() {
+    let push = effect(Act::Push, At::Guarded, &[1], 4);
+    let wide = scope(Act::Push, Far::Within, Far::Reserved, Name::Any);
+    let held = [
+        own_file(Word::Hold, wide.clone()),
+        answer(1, &push, Some(wide)),
+    ];
+    assert_eq!(word(&session(Mode::Flow, &held), &push).0, Decision::Ask);
+    let said = session(Mode::Flow, &[answer(2, &push, None)]);
+    assert_eq!(word(&said, &push), (Decision::Pass, By::Answer(2)));
+    let later = effect(Act::Push, At::Guarded, &[1], 5);
+    assert_eq!(word(&said, &later).0, Decision::Ask);
+}
+
+#[test]
+fn a_child_is_refused_what_it_lacks_and_a_question_it_may_not_put() {
+    let said = session(Mode::Open, &attenuate(&[Act::Reach]));
+    let reach = effect(Act::Reach, At::Beyond, &[1], 1);
+    let free = effect(Act::Run, At::Guarded, &[1], 1);
+    let run = effect(Act::Run, At::Tree, &[1], 1);
+    assert_eq!(word(&said, &reach), (Decision::Deny, By::Parent));
+    assert_eq!(word(&said, &free), (Decision::Deny, By::Parent));
+    assert_eq!(word(&said, &run).0, Decision::Pass);
+    let asked = session(Mode::Auto, &[]);
+    let refused = |present, may_ask| decide(&asked, &reach, present, may_ask);
+    assert_eq!(refused(true, false).by, By::Parent);
+    assert_eq!(refused(false, true).by, By::NoOperator);
+    assert_eq!(
+        project(
+            Word::Hold,
+            scope(Act::Run, Far::Within, Far::Within, Name::Any)
+        ),
+        None
+    );
+}
+
+#[test]
+fn a_prefix_of_no_word_covers_nothing() {
+    let run = effect(Act::Run, At::Tree, &[1], 1);
+    let none = scope(Act::Run, Far::Within, Far::Within, Name::Under(Vec::new()));
+    assert!(!covers(&none, &run));
+    let call = scope(Act::Run, Far::Within, Far::Within, Name::Call(2));
+    assert!(!covers(&call, &run));
+    assert_eq!(act_of(grants::Effect::Network), Act::Reach);
+    assert_eq!(rule(1, false, 1).word(), Word::Ask);
+    assert_eq!(strength(&rule(1, true, 1)), 4);
+}

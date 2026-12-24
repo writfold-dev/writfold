@@ -77,6 +77,7 @@ def actOf : Grants.Effect → Act
   | .commit => .commit
   | .ask => .ask
 
+/-- Two grants are about two acts. -/
 theorem actOf_injective (a b : Grants.Effect) (h : actOf a = actOf b) : a = b := by
   cases a <;> cases b <;> first | rfl | cases h
 
@@ -186,6 +187,10 @@ def wordOf : Word → Decision
   | .ask => .ask
   | .hold => .pass
 
+/-- A statement's word denies exactly when it is a no. -/
+theorem wordOf_deny_iff (w : Word) : wordOf w = .deny ↔ w = .no := by
+  cases w <;> simp [wordOf]
+
 structure Decided where
   word : Decision
   by_ : By
@@ -267,35 +272,43 @@ def loose : Decision → Nat
   | .ask => 1
   | .pass => 2
 
+/-- Every statement counts for something. -/
 theorem strength_pos (s : Said) : 1 ≤ strength s := by
   unfold strength; split <;> omega
 
+/-- Nothing is stronger than a no. -/
 theorem strength_le (s : Said) : strength s ≤ 4 := by
   unfold strength; split <;> omega
 
+/-- A strength gives its statement's word. -/
 theorem wordAt_strength (s : Said) : wordAt (strength s) = wordOf s.word := by
   obtain ⟨w, b, sc⟩ := s
   cases w <;> cases b <;> (try (rename_i m; cases m)) <;> rfl
 
+/-- A no and nothing else has the greatest strength. -/
 theorem strength_four (s : Said) : strength s = 4 ↔ s.word = .no := by
   obtain ⟨w, b, sc⟩ := s
   cases w <;> cases b <;> (try (rename_i m; cases m)) <;> simp [strength]
 
+/-- No statement weighs more than a no. -/
 theorem weight_le (e : Effect) (s : Said) : weight e s ≤ 4 := by
   unfold weight; split
   · exact strength_le s
   · omega
 
+/-- No list reaches past a no. -/
 theorem top_le (e : Effect) (l : List Said) : top e l ≤ 4 := by
   induction l with
   | nil => simp [top]
   | cons s l ih => simp only [top]; have := weight_le e s; omega
 
+/-- Two lists together reach what the stronger of them reaches. -/
 theorem top_append (e : Effect) (a b : List Said) : top e (a ++ b) = max (top e a) (top e b) := by
   induction a with
   | nil => simp [top]
   | cons s a ih => simp only [List.cons_append, top, ih]; omega
 
+/-- A list reaches at least what each of its statements does. -/
 theorem weight_le_top (e : Effect) (l : List Said) (s : Said) (h : s ∈ l) :
     weight e s ≤ top e l := by
   induction l with
@@ -306,6 +319,7 @@ theorem weight_le_top (e : Effect) (l : List Said) (s : Said) (h : s ∈ l) :
     · omega
     · have := ih h; omega
 
+/-- What a list reaches, one of its covering statements reaches. -/
 theorem top_attained (e : Effect) (l : List Said) (h : 0 < top e l) :
     ∃ s ∈ l, covers s.scope e = true ∧ strength s = top e l := by
   induction l with
@@ -355,6 +369,7 @@ theorem fold_spec (e : Effect) (l : List Said) (b : Best) (hb : b.2.word = wordA
         · left; simp only [List.foldl_cons, c]; simp [step, hstep]
       · exact Or.inr ⟨s, List.mem_cons_of_mem _ hs, hc, hr⟩
 
+/-- The word of a list is read off what it reaches. -/
 theorem strongest_word (l : List Said) (e : Effect) :
     (strongest l e).word = wordAt (top e l) := by
   have h := fold_spec e l nothing rfl
@@ -372,6 +387,7 @@ theorem strongest_named (l : List Said) (e : Effect) (h : 0 < top e l) :
   · refine ⟨s, hm, hc, ?_, by simp [strongest, hr]⟩
     have := hs.1; rw [hr] at this; simpa [nothing] using this
 
+/-- The decision is that word, denied where a question may not be put. -/
 theorem decide_word (l : List Said) (e : Effect) (p m : Bool) :
     (decide' l e p m).word =
       if wordAt (top e l) = .ask ∧ (m = false ∨ p = false) then .deny else wordAt (top e l) := by
@@ -379,6 +395,7 @@ theorem decide_word (l : List Said) (e : Effect) (p m : Bool) :
   rw [← strongest_word]
   cases h : (strongest l e).word <;> cases p <;> cases m <;> simp [h]
 
+/-- A list whose word is no looser decides no more loosely. -/
 theorem loose_decide_le (l l' : List Said) (e : Effect) (p m m' : Bool)
     (hm : m' = true → m = true) (h : loose (wordAt (top e l')) ≤ loose (wordAt (top e l))) :
     loose (decide' l' e p m').word ≤ loose (decide' l e p m).word := by
@@ -454,6 +471,7 @@ theorem noes_only_narrow (l ns : List Said) (e : Effect) (p m m' : Bool)
   · have : max (top e l) (top e ns) = top e l := by omega
     rw [this]; omega
 
+/-- A child's statements are all noes. -/
 theorem attenuate_noes (lacks : List Act) : ∀ s ∈ attenuate lacks, s.word = .no := by
   intro s hs
   unfold attenuate at hs
@@ -516,6 +534,31 @@ theorem project_only_narrows (l ps : List Said) (e : Effect) (p m : Bool)
   intro s hs
   obtain ⟨w, sc, h⟩ := hp s hs
   cases w <;> simp [project] at h <;> subst h <;> simp
+
+/-- A cut scope reaches no farther than the cut. -/
+theorem clip_hi (sc : Scope) (most : Far) : (clip sc most).hi.rank ≤ most.rank := by
+  unfold clip; split
+  · exact Nat.le_refl _
+  · omega
+
+/-- A scope covers nothing farther than it reaches. -/
+theorem not_covers_past (sc : Scope) (e : Effect) (h : sc.hi.rank < e.far.rank) :
+    covers sc e = false := by
+  have : ¬ e.far.rank ≤ sc.hi.rank := by omega
+  simp [covers, this]
+
+/-- A hold in the operator's file covers nothing past beyond. -/
+theorem own_file_stops_short (sc : Scope) (e : Effect) (h : Far.beyond.rank < e.far.rank) :
+    covers (ownFile .hold sc).scope e = false := by
+  apply not_covers_past
+  have := clip_hi sc .beyond
+  simp [ownFile]
+  omega
+
+/-- A rule's statement covers the call it was made of and no other. -/
+theorem rule_covers_its_call (id : Nat) (deny : Bool) (call : Nat) (e : Effect) :
+    covers (rule id deny call).scope e = true ↔ call = e.call := by
+  cases h : e.far <;> simp [covers, rule, named, h, Far.rank]
 
 /-- The statements the constructors make. -/
 inductive Made : Said → Prop where
@@ -584,6 +627,7 @@ def modeTop (md : Mode) (f : Far) : Nat :=
   | .open, _ => 3
   | _, _ => 0
 
+/-- What each mode reaches on each rung. -/
 theorem top_mode (md : Mode) (e : Effect) : top e (mode md) = modeTop md e.far := by
   cases md <;> cases h : e.far <;>
     simp [mode, modeHi, top, weight, covers, across, named, strength, modeTop, h, Far.rank]
@@ -651,16 +695,6 @@ theorem held_names_its_grant (l : List Said) (e : Effect) (p m : Bool) :
       rw [he] at hw
       cases h : s.word <;> simp [h, wordOf] at hw ⊢
 
-theorem clip_hi (sc : Scope) (most : Far) : (clip sc most).hi.rank ≤ most.rank := by
-  unfold clip; split
-  · exact Nat.le_refl _
-  · omega
-
-theorem not_covers_past (sc : Scope) (e : Effect) (h : sc.hi.rank < e.far.rank) :
-    covers sc e = false := by
-  have : ¬ e.far.rank ≤ sc.hi.rank := by omega
-  simp [covers, this]
-
 /-- What is guarded passes only in open, or by the answer to that very
 call. -/
 theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
@@ -718,6 +752,7 @@ theorem no_operator_never_asks (l : List Said) (e : Effect) (m : Bool) :
   rw [decide_word]
   cases wordAt (top e l) <;> simp
 
+/-- What a call would use leaves its word, questions and refusal. -/
 theorem would_keeps (l : List Said) (p : Permitted) (xs : List (Effect × Nat)) :
     let r := xs.foldl (wouldStep l) p
     r.word = p.word ∧ r.asks = p.asks ∧ r.refused = p.refused := by
@@ -768,6 +803,7 @@ def filedTop (s : Option Standing) (f : Far) : Nat :=
   | some .ask => 2
   | some .held => if f.rank ≤ Far.beyond.rank then 1 else 0
 
+/-- What a file's word reaches on each rung short of a reserved place. -/
 theorem top_filed (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) :
     top e (filed e.act d) = filedTop d e.far := by
   rcases d with _ | s <;> (try cases s) <;> cases hf : e.far <;>
@@ -798,6 +834,7 @@ def standingAt : Nat → Standing
   | 3 => .held
   | _ => .off
 
+/-- A standing for every reach, with the same word. -/
 theorem standingAt_decision (n : Nat) : (standingAt n).decision = wordAt n := by
   match n with
   | 0 | 1 | 2 | 3 => rfl
@@ -809,6 +846,7 @@ def sited (id call : Nat) : Decision → List Said
   | .ask => [rule id false call]
   | .deny => [rule id true call]
 
+/-- What the site's statement reaches. -/
 theorem top_sited (id : Nat) (site : Decision) (e : Effect) :
     top e (sited id e.call site) =
       match site with
@@ -835,10 +873,12 @@ theorem decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decisi
       | decide
       | (simp at h; done)
 
+/-- Denying questions before joining is the same as after. -/
 theorem join_hold (a b : Decision) (p : Bool) :
     Decision.join (Approval.hold a p) (Approval.hold b p) = Approval.hold (Decision.join a b) p := by
   cases a <;> cases b <;> cases p <;> decide
 
+/-- The word of a permit is the join over what must be done. -/
 theorem must_word (l : List Said) (p m : Bool) (xs : List (Effect × Nat)) (q : Permitted) :
     (xs.foldl (mustStep l p m) q).word =
       xs.foldl (fun acc x => Decision.join acc (decide' l x.1 p m).word) q.word := by
@@ -849,6 +889,7 @@ theorem must_word (l : List Said) (p m : Bool) (xs : List (Effect × Nat)) (q : 
       unfold mustStep; cases h : (decide' l x.1 p m).word <;> simp [h]
     simp only [List.foldl_cons, ih, this]
 
+/-- The same, over the effects themselves. -/
 theorem permit_word (l : List Said) (must would : List Effect) (p m : Bool) :
     (permit l must would p m).word =
       must.foldl (fun acc e => Decision.join acc (decide' l e p m).word) .pass := by
@@ -863,12 +904,10 @@ theorem permit_word (l : List Said) (must would : List Effect) (p m : Bool) :
     | cons e es ih => intro i a; simp [List.zipIdx_cons, ih]
   exact this must 0 .pass
 
+/-- Joining decisions is associative. -/
 theorem join_assoc' (a b c : Decision) :
     Decision.join (Decision.join a b) c = Decision.join a (Decision.join b c) := by
   cases a <;> cases b <;> cases c <;> rfl
-
-theorem join_swap (a b : Decision) : Decision.join (Decision.join a b) a = Decision.join a b := by
-  cases a <;> cases b <;> rfl
 
 /-- A call's word is what `need` gives for the site's decision and the
 standings of what it must do, under the same exception. -/
@@ -989,9 +1028,11 @@ def unlisted : Option (List Nat) → List Said
   | none => []
   | some ps => [⟨.no, .project, ⟨some .reach, .beyond, .beyond, .but (ps.map fun x => [x])⟩⟩]
 
+/-- A prefix of one word is that word. -/
 theorem under_one (a b : Nat) : under [a] [b] = decide (a = b) := by
   by_cases h : a = b <;> simp [under, isPrefix, h]
 
+/-- What the operator's list reaches for one origin. -/
 theorem top_listed (ops : List Nat) (o call : Nat) (place : At)
     (h : far .reach place = .beyond) :
     top ⟨.reach, place, [o], call⟩ (listed ops) = if o ∈ ops then 1 else 0 := by
