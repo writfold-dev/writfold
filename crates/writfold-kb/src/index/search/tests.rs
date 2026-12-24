@@ -1,5 +1,6 @@
 //! `find`'s ranked rows, edit distances and typo candidates.
 mod ranked;
+mod rows;
 
 use super::{closeness, distance, near, trigrams};
 
