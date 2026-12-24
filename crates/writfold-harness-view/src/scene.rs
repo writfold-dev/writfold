@@ -326,6 +326,11 @@ impl Scene {
         Some(what.as_str())
     }
 
+    /// Each agent that owes a step, with the step.
+    pub fn owing(&self) -> impl Iterator<Item = (AgentId, &str)> {
+        (self.owed.iter()).map(|(agent, what)| (*agent, what.as_str()))
+    }
+
     /// How many calls ended without an outcome.
     pub fn uncertain(&self) -> usize {
         self.uncertain.len()

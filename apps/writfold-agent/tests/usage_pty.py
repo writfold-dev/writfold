@@ -193,9 +193,10 @@ MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
 def turn_over():
-    """The footer says `done` once a turn has ended. The mode word beside it
-    is there all along, and a `ctrl+d` while a turn runs leaves nothing."""
-    wait_for('» done')
+    """The status line offers the rewind again, so a turn has ended: a
+    `ctrl+d` while one runs leaves nothing."""
+    time.sleep(1)
+    wait_for('esc esc rewind')
 
 
 def to_session():

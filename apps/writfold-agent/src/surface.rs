@@ -217,7 +217,7 @@ impl Surface {
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         // In open the prompt's frame is in the warning colour and names it.
-        let open = status[1].runs().any(|(tone, _)| tone == Tone::ModeOpen);
+        let open = (status.iter().flat_map(Line::runs)).any(|(tone, _)| tone == Tone::ModeOpen);
         let tone = if open { Tone::Warn } else { Tone::Faint };
         let rule = Line::new(tone, "─".repeat(width));
         let mut out = self.working.clone();
@@ -282,7 +282,29 @@ mod tests {
             model: Some("scripted mock".into()),
             ..Fields::default()
         };
-        status::lines(&fields, Held::Editing, None, room(width))
+        let idle = Held::Prompt {
+            working: false,
+            rows: false,
+        };
+        status::lines(&fields, idle, None, room(width))
+    }
+
+    /// In open the prompt's frame names it, at a width where the mode stands
+    /// on the status line's first row and at one where it is on the second.
+    #[test]
+    fn the_frame_of_the_prompt_names_open() {
+        for width in [119, 60] {
+            let fields = Fields {
+                mode: writfold_core::Mode::Open,
+                ..Fields::default()
+            };
+            let status = status::lines(&fields, Held::Mail, None, room(width));
+            let (rows, _) = typed("", 0).chrome(room(width), status, Vec::new(), None);
+            assert!(
+                rows.iter().any(|row| row.text.starts_with("── OPEN ──")),
+                "{width}"
+            );
+        }
     }
 
     fn typed(text: &str, cursor: usize) -> Surface {

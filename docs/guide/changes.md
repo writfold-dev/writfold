@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.2
+
+### Changes
+
+- **The status box is three rows in three columns.** Where you are on the left, the mode and the model in the middle, what is left of your limit and of the context on the right; the keys and one place for news on the last row. It no longer repeats the running command, what the session is doing, the count of agents or the session's ID, and the context is said as what is left before a cut. The line that closes a turn says how it ended ([#1380](https://github.com/writfold-dev/writfold/issues/1380)).
+
 ## v0.6.0-dev.91.1
 
 Choose how much the harness asks. `Shift+Tab` switches the mode, and **open** runs everything without a question and without a sandbox, if you allow it. Long commands are easier to read and to answer, and an index fault is fixed.

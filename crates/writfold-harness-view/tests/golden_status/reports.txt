@@ -5,6 +5,7 @@
   model         gpt-6.3-astra · effort high · 1.05M window
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
+  owes          writfold kb gate run unit --about change=fix/timeout-default
   run           fix-timeout-default · step 2 of 4 · KB ~/kb
   policy        pinned at 9c41e07 · 3 guard rules · 1 delivery mode
   sandbox       bubblewrap · a filter on 41 system calls · 2 tool roots accepted
@@ -19,6 +20,8 @@
   model         gpt-6.3-astra · effort high · 1.05M window
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
+  owes          writfold kb gate run unit --about
+                change=fix/timeout-default
   run           fix-timeout-default · step 2 of 4 · KB ~/kb
   policy        pinned at 9c41e07 · 3 guard rules · 1
                 delivery mode
