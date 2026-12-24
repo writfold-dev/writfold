@@ -138,7 +138,8 @@ against = [
 [crate.writfold-harness]
 order = [
   "argv", "compaction", "did", "id", "instructions", "intake", "names", "children", "profile",
-  "question", "site", "tool", "digest", "standings", "detail", "turn", "event", "bus", "web",
+  "question", "site", "tool", "digest", "standings", "rung",
+  "detail", "turn", "event", "bus", "web",
   "engine", "port", "drive", "mock", "replay", "crate",
 ]
 against = [
@@ -146,6 +147,7 @@ against = [
   { from = "compaction", to = "event", sites = 1 },
   { from = "event", to = "bus", sites = 1 },
   { from = "event", to = "engine", sites = 3 },
+  { from = "rung", to = "detail", sites = 1 },
   { from = "tool", to = "event", sites = 2 },
 ]
 
