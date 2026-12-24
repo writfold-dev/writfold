@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="630" viewBox="0 0 540 630" role="img" aria-label="The same graph without colour, in ASCII: Every mark is a shape, so nothing is lost with the colours.">
+<title>The same graph without colour, in ASCII: Every mark is a shape, so nothing is lost with the colours.</title>
+<rect width="540" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* A release passes two jobs side by side before the</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">  quality gate, and a failed gate starts it again.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">                         +-----+</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">     +------------------&gt;| cut |</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">     | a gate failed     +--+--+</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                      |</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                      v</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                  +-------+</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                  | build |</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                  +---+---+</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |            +---------+--------+</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |            v                  v</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |      +------------+       +--------+</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |      | unit tests |       | images |</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |      +-----+------+       +---+----+</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |            |                  |</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |            +---------+--------+</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                      v</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">     |                 +---------+</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">     +-----------------+ quality |</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">                       +----+----+</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">                            |</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">                            v</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">                         +-----+</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">                         | tag |</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">                         +-----+</tspan></text>
+</g>
+</svg>

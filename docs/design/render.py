@@ -349,7 +349,21 @@ class Runs(HTMLParser):
         self.runs.append((data, color, 'slant' if slant else bold))
 
 
-def svg(lines, width=WIDTH, title=''):
+# Which sides of its cell a line glyph reaches: north, east, south, west.
+JOINS = {'│': 'ns', '─': 'ew', '├': 'nes', '┤': 'nsw', '┬': 'esw', '┴': 'new', '┼': 'nesw', '╭': 'es', '╮': 'sw', '╰': 'ne', '╯': 'nw', '└': 'ne'}
+
+
+def stroke(sign, x, y):
+    """A line glyph as a terminal shows it: a path to the edges of its cell, so that rows join."""
+    cx, cy, sides = x + CW / 2, y + LH / 2, JOINS[sign]
+    to = {'n': (cx, y), 'e': (x + CW, cy), 's': (cx, y + LH), 'w': (x, cy)}
+    if sign in '╭╮╰╯':
+        (ax, ay), (bx, by) = (to[side] for side in sides)
+        return f'M{ax:.1f} {ay:.1f}Q{cx:.1f} {cy:.1f} {bx:.1f} {by:.1f}'
+    return ''.join(f'M{cx:.1f} {cy:.1f}L{to[side][0]:.1f} {to[side][1]:.1f}' for side in sides)
+
+
+def svg(lines, width=WIDTH, title='', joined=False):
     painted = rows(lines, width)
     w = round(width * CW + 2 * PAD)
     h = LH * len(painted) + 2 * PAD
@@ -389,6 +403,9 @@ def svg(lines, width=WIDTH, title=''):
                 if sign == '⎿':
                     text.append(f'<path d="M{x + (col + n + .4) * CW:.1f} {top + 2}v11h{CW * .6:.1f}" fill="none" stroke="{color}" stroke-width="1.3"/>')
             data = data.replace('⎿', ' ')
+            if joined and (paths := ''.join(stroke(sign, x + (col + n) * CW, top) for n, sign in enumerate(data) if sign in JOINS)):
+                text.append(f'<path d="{paths}" fill="none" stroke="{color}" stroke-width="1.2"/>')
+                data = ''.join(' ' if sign in JOINS else sign for sign in data)
             if data.strip():
                 weight = ' font-style="italic"' if bold == 'slant' else ' font-weight="700"' if bold else ''
                 spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')
@@ -499,7 +516,7 @@ def linked(text):
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet] [| light]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet] [| light] [| joined]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', read(path), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -509,7 +526,7 @@ def parse_screens(path):
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
                         width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags,
-                        sheet='sheet' in flags, light='light' in flags))
+                        sheet='sheet' in flags, light='light' in flags, joined='joined' in flags))
     return out
 
 
@@ -566,7 +583,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'pictures') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -628,7 +645,7 @@ def build():
             page.append(f'| [{s["title"]}](#{s["id"]}) | {STATE[s["state"]]} |')
         page.append('')
         for s in scenes:
-            write(files, f'{name}/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}'))
+            write(files, f'{name}/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}', s['joined']))
             page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
                      f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                      f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
