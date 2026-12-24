@@ -7,7 +7,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"rust-first\"\nevent = \"pre-tool-use\"\ntools = [\"Write\"]\nrequire = [\"saw:skill:rust\"]\naction = \"deny\"\n";
@@ -77,7 +77,7 @@ fn read(w: &World, window: Option<(u64, u64, u64)>, agent: Option<&str>) {
 }
 
 fn declared() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/rust-first.toml"), RULE)?;
     put(&w.kb.join(".writfold/skills/rust.toml"), DECL)?;
     put(&w.kb.join("docs/rust.md"), TEXT)?;

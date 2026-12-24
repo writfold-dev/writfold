@@ -24,7 +24,7 @@ use crate::error::Result;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
-pub use open::{BUILD_WAIT, connect, open, open_probed, peek, sound};
+pub use open::{BUILD_WAIT, connect, current, open, open_probed, peek, replace_damaged, sound};
 pub(crate) use open::{Building, building};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};

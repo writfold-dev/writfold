@@ -9,7 +9,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::guard::{ledger, record};
 use writfold_kb::hook::{HookEnv, run};
@@ -71,7 +71,7 @@ fn ledger_path(w: &World) -> PathBuf {
 }
 
 fn lookup() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/lookup.toml"), LOOKUP)?;
     Ok(w)
 }
@@ -136,7 +136,7 @@ fn a_torn_line_reads_unknown_not_unmet() -> TestResult {
 
 #[test]
 fn a_kind_the_binding_does_not_report_is_unknown() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/diagrams.toml"), SKILL)?;
     put(&w.kb.join(".writfold/harness/other.toml"), SHELL_ONLY)?;
     let e = json!({"sessionId": "s1", "toolName": "Write", "args": {"file_path": "a.svg"},
@@ -159,7 +159,7 @@ fn a_kind_the_binding_does_not_report_is_unknown() -> TestResult {
 
 #[test]
 fn with_no_saw_rule_nothing_is_written() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/commit.toml"), GATES)?;
     ran(
         &w,
@@ -197,7 +197,7 @@ fn guard_record_writes_what_another_harness_ran() -> TestResult {
 
 #[test]
 fn two_appends_at_once_both_land() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let path = ledger_path(&w);
     let line = ledger::cut("s1", NOW, "compact", "test");
     std::thread::scope(|s| {

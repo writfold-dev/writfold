@@ -66,6 +66,22 @@ pub fn damaged(error: &rusqlite::Error) -> bool {
     }
 }
 
+/// What [`disagrees`] is told when a row that a match names is not among
+/// the stored rows (`search`).
+pub const MISSING_ROW: &str = "a matched row is missing from the full-text table";
+
+/// Whether the error says that tables of the index disagree with each
+/// other: a row that a match names is missing ([`MISSING_ROW`], raised by
+/// us), or FTS5 found its own tables at odds (`SQLITE_CORRUPT_VTAB`).
+/// Each table can be sound in itself then, so SQLite's check of the file
+/// may pass over it.
+pub fn disagrees(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(failure, said)
+        if failure.extended_code == rusqlite::ffi::SQLITE_CORRUPT_VTAB
+            || (failure.code == ErrorCode::DatabaseCorrupt
+                && said.as_deref() == Some(MISSING_ROW)))
+}
+
 fn absent(message: &str) -> bool {
     ["no such table", "no such column", "unsupported file format"]
         .iter()
@@ -87,7 +103,10 @@ pub fn why(error: &KbError) -> String {
     match error {
         KbError::Busy(_) => "the index is busy (another process is writing it)".into(),
         KbError::Building { holder, .. } => format!("the index is being built by {holder}"),
-        KbError::NoIndex => "there is no index yet, and a hook builds none".into(),
+        KbError::NoIndex { again: false } => "there is no index yet, and a hook builds none".into(),
+        KbError::NoIndex { again: true } => {
+            "the index has to be built again, and a hook builds none".into()
+        }
         _ => "the index could not be read".into(),
     }
 }
@@ -98,7 +117,7 @@ pub fn why(error: &KbError) -> String {
 pub fn unread(error: &KbError) -> bool {
     matches!(
         error,
-        KbError::Busy(_) | KbError::Building { .. } | KbError::NoIndex
+        KbError::Busy(_) | KbError::Building { .. } | KbError::NoIndex { .. }
     )
 }
 

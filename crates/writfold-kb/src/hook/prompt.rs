@@ -95,7 +95,7 @@ fn locked(ws: &Workspace) -> Option<String> {
     use crate::index::busy::{unread, why};
     match crate::index::peek(ws.repo.as_ref()?) {
         Ok(Some(_)) => None,
-        Ok(None) => Some(why(&KbError::NoIndex)),
+        Ok(None) => Some(why(&KbError::NoIndex { again: false })),
         Err(error) => unread(&error).then(|| why(&error)),
     }
 }

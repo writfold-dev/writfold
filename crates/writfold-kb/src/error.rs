@@ -43,12 +43,14 @@ pub enum KbError {
         waited: std::time::Duration,
     },
     /// A hook found no index it can read. A hook builds none: a build can
-    /// take longer than a hook may.
+    /// take longer than a hook may. `again` when there is an index and it
+    /// has to be built again: this version cannot read it, or a refresh
+    /// cannot bring it to the KB's state.
     #[error(
-        "index: there is none yet for this version, and a hook builds none: \
-         `writfold kb brief` builds it"
+        "index: {}, and a hook builds none: `writfold kb brief` builds it",
+        if *again { "the one there is has to be built again" } else { "there is none yet for this version" }
     )]
-    NoIndex,
+    NoIndex { again: bool },
     #[error("git: {0}")]
     Git(#[from] GitError),
     #[error("git: {0}")]

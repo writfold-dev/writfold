@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use support::index::{dir, index_files};
 use support::{NOW, TestResult, World, world};
 use writfold_kb::Verb;
+use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::{HookEnv, run};
 use writfold_kb::index::lock::{self, Wait};
 use writfold_kb::index::place::Place;
@@ -197,5 +198,52 @@ fn a_damaged_index_is_no_reason_to_let_the_command_through() -> TestResult {
     assert_eq!(decision, "deny", "{reason}");
     assert!(reason.contains("cannot read the KB ("), "{reason}");
     assert_eq!(index_files(&w)?.len(), 1, "the guard rebuilt");
+    Ok(())
+}
+
+/// `kb guard check` from flags is a command, as a person, a Git hook or a
+/// script runs it: it builds the index it needs. From a harness's own
+/// event it is asked from that harness's hook, and builds none.
+#[test]
+fn guard_check_builds_from_flags_and_not_from_a_harness_event() -> TestResult {
+    let w = world(&[])?;
+    std::fs::create_dir_all(dir(&w))?;
+    rule(&w, COMMIT)?;
+    let env = HookEnv {
+        home: None,
+        kb: Some(w.kb.clone()),
+        cwd: w.code.clone(),
+        now: Some(NOW),
+    };
+    let event = json!({"session_id": "s1", "cwd": w.code.display().to_string(),
+        "hook_event_name": "PreToolUse", "tool_name": "Bash",
+        "tool_input": {"command": "git commit -m x"}});
+    let from_event = Args {
+        from_event: Some(event.to_string()),
+        json: true,
+        ..Args::default()
+    };
+    let out = check(&from_event, &env);
+    let value: Value = serde_json::from_str(&out.stdout)?;
+    assert_eq!(value["decision"], "deny", "{}", out.stdout);
+    assert!(
+        out.stdout.contains("there is no index yet"),
+        "{}",
+        out.stdout
+    );
+    assert_eq!(index_files(&w)?, Vec::<String>::new(), "a hook built");
+    let from_flags = Args {
+        kind: Some("shell".into()),
+        command: Some("git commit -m x".into()),
+        json: true,
+        ..Args::default()
+    };
+    let out = check(&from_flags, &env);
+    let value: Value = serde_json::from_str(&out.stdout)?;
+    assert_eq!(value["decision"], "deny", "{}", out.stdout);
+    assert!(out.stdout.contains("no current KB run"), "{}", out.stdout);
+    assert_eq!(index_files(&w)?.len(), 1, "the command built no index");
+    let out = check(&from_event, &env);
+    assert!(out.stdout.contains("no current KB run"), "{}", out.stdout);
     Ok(())
 }

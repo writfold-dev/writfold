@@ -122,25 +122,27 @@ fn a_writing_verb_on_a_damaged_index_is_refused_once() -> TestResult {
     Ok(())
 }
 
-/// For `index verify` the damage is the finding: it fails, as it does on
-/// a difference, and the index is rebuilt.
+/// For `index verify` and `index check` the damage is the finding: each
+/// fails, as it does on a difference, and the index is rebuilt.
 #[test]
-fn a_verify_of_a_damaged_index_fails_and_leaves_a_rebuilt_one() -> TestResult {
-    let w = world(&[])?;
-    let (sound, exit) = w.run(&w.request(Verb::IndexStatus))?;
-    assert_eq!(exit, 0, "{sound}");
-    let file = w.index()?;
-    damage(&file, "files")?;
-    let said = match writfold_kb::run(&w.request(Verb::IndexVerify)) {
-        Ok(output) => return Err(format!("answered: {}", output.text).into()),
-        Err(error) => error.to_string(),
-    };
-    assert!(
-        said.contains("the stored index was damaged") && said.contains("has been rebuilt"),
-        "{said}"
-    );
-    assert_ne!(w.index()?, file);
-    let (text, exit) = w.run(&w.request(Verb::IndexVerify))?;
-    assert_eq!(exit, 0, "{text}");
+fn a_verify_or_a_check_of_a_damaged_index_fails_and_leaves_a_rebuilt_one() -> TestResult {
+    for verb in [Verb::IndexVerify, Verb::IndexCheck] {
+        let w = world(&[])?;
+        let (sound, exit) = w.run(&w.request(Verb::IndexStatus))?;
+        assert_eq!(exit, 0, "{sound}");
+        let file = w.index()?;
+        damage(&file, "files")?;
+        let said = match writfold_kb::run(&w.request(verb.clone())) {
+            Ok(output) => return Err(format!("answered: {}", output.text).into()),
+            Err(error) => error.to_string(),
+        };
+        assert!(
+            said.contains("the stored index was damaged") && said.contains("has been rebuilt"),
+            "{verb:?}: {said}"
+        );
+        assert_ne!(w.index()?, file, "{verb:?}");
+        let (text, exit) = w.run(&w.request(Verb::IndexVerify))?;
+        assert_eq!(exit, 0, "{text}");
+    }
     Ok(())
 }

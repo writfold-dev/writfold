@@ -144,20 +144,23 @@ fn routed(ws: &workspace::Workspace, request: &Request, now: i64) -> Option<Resu
 }
 
 /// Open the index and answer a reading verb. With `recovered` (why the
-/// stored index was given up, #1223) the index is rebuilt first and the
-/// answer says so.
+/// stored index was given up, and whether this command rebuilt it, #1223)
+/// the answer says so.
 fn read(
     ws: &workspace::Workspace,
     request: &Request,
     now: i64,
-    recovered: Option<&str>,
+    recovered: Option<(&str, bool)>,
 ) -> Result<Output> {
     let tool = match &ws.repo {
         Some(_) => Some(workspace::GitTool::locate()?),
         None => None,
     };
-    let rebuild = matches!(request.verb, Verb::IndexRebuild) || recovered.is_some();
-    let session = Session::open(ws, tool.as_ref(), rebuild, now)?;
+    let rebuild = matches!(request.verb, Verb::IndexRebuild);
+    let mut session = Session::open(ws, tool.as_ref(), rebuild, now)?;
+    if recovered.is_some_and(|(_, rebuilt)| rebuilt) {
+        session.index = index::IndexState::Rebuilt;
+    }
     if let Verb::Repos {
         need_blobs: true, ..
     } = request.verb
@@ -171,7 +174,9 @@ fn read(
         });
     }
     let (mut answer, name, args) = answer(&session, request)?;
-    answer.notes.extend(recovered.map(str::to_owned));
+    answer
+        .notes
+        .extend(recovered.map(|(why, _)| why.to_owned()));
     let frame = Frame {
         verb: name.to_owned(),
         args,

@@ -200,6 +200,14 @@ pub fn world(overlays: &[&str]) -> TestResult<World> {
     })
 }
 
+/// A fresh world with its index built, for a test of a hook: a hook builds
+/// no index (#1226), and a guard rule without one cannot read its facts.
+pub fn ready() -> TestResult<World> {
+    let w = world(&[])?;
+    indexed(&w)?;
+    Ok(w)
+}
+
 /// Build the index before a test calls the `session-start` hook (#1101):
 /// the hook waits only so long for the brief, and a first build can pass
 /// that on a busy disk. The limit itself is tested through the binary

@@ -9,7 +9,7 @@ use super::{
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::GitExecutable;
@@ -107,7 +107,9 @@ fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
             waited: busy::BRIEF_WAIT,
         }),
         lock::Watched::Free if there() => Ok(()),
-        lock::Watched::Free => Err(KbError::NoIndex),
+        lock::Watched::Free => Err(KbError::NoIndex {
+            again: place.current().is_some(),
+        }),
     }
 }
 
@@ -251,26 +253,71 @@ fn attempt(
         }
         place.sweep();
     }
+    let built = build(ws, repo, git, place, snapshot)?;
+    drop(held);
+    Ok(built)
+}
+
+/// Build the index of `snapshot` and put it in place; `None` when the KB
+/// moved meanwhile. The caller holds the build lock, where there is one.
+fn build(
+    ws: &Workspace,
+    repo: &Repo,
+    git: &GitExecutable<'_>,
+    place: &Place,
+    snapshot: Snapshot,
+) -> Result<Option<Opened>> {
     let temporary = place.temporary("rebuild");
     let _partial = super::partial::Partial(&temporary);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
     let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
     if !matches!(derived(moved), Publish::Replace) {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "best-effort cleanup of an unused file"
-        )]
-        let _ = std::fs::remove_file(&temporary);
         return Ok(None);
     }
     let file = place.put(&temporary, place::SWAP_WAIT)?;
-    drop(held);
     Ok(Some(Opened {
         conn: connect(&file)?,
         pin: snapshot.pin,
         state: IndexState::Rebuilt,
         file: Some(file),
     }))
+}
+
+/// The index file the pointer names now.
+pub fn current(repo: &Repo) -> Result<Option<PathBuf>> {
+    Ok(Place::of(repo)?.current())
+}
+
+/// Rebuild because the index file `bad` is damaged (#1223), unless
+/// another process has replaced it since: `false` then. Every process
+/// that met the damage asks for this, and the build lock makes it one
+/// rebuild: the others find the pointer moved, while they wait or once
+/// they hold the lock.
+pub fn replace_damaged(ws: &Workspace, git: &GitExecutable<'_>, bad: &Path) -> Result<bool> {
+    let Some(repo) = &ws.repo else {
+        return Ok(false);
+    };
+    let place = Place::of(repo)?;
+    let replaced = || place.current().as_deref() != Some(bad);
+    let held = match building(&place, "rebuild", &replaced)? {
+        Building::Go(held) => held,
+        Building::Ready => return Ok(false),
+    };
+    if replaced() {
+        return Ok(false);
+    }
+    if held.is_some() {
+        place.sweep();
+    }
+    for _ in 0..ATTEMPTS {
+        let snapshot = observe(ws, repo, git)?;
+        if build(ws, repo, git, &place, snapshot)?.is_some() {
+            return Ok(true);
+        }
+    }
+    Err(KbError::Refused(
+        "the KB kept changing while the index was rebuilt; try again".into(),
+    ))
 }
 
 /// A hook's read of the index, within [`busy::BRIEF_WAIT`]. `Ok(None)`

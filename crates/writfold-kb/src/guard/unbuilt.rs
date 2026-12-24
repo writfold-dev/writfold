@@ -1,5 +1,6 @@
-//! A rule whose facts cannot be read because the KB has no index yet, or
-//! because another process is building it (#1226). The guard's hooks build
+//! A rule whose facts cannot be read because the KB has no index yet (or
+//! one that has to be built again), or because another process is
+//! building it (#1226). The guard's hooks build
 //! no index, so in a new work tree every requirement is unknown, which
 //! takes the rule's action. A rule that matches every shell call would
 //! then refuse the command that builds the index too, and nothing an
@@ -26,8 +27,11 @@ pub const BRIEF: &str = "writfold kb brief";
 pub fn why(error: &KbError) -> Option<String> {
     let by_itself = format!("Run `{BRIEF}` by itself, then try again");
     match error {
-        KbError::NoIndex => Some(format!(
+        KbError::NoIndex { again: false } => Some(format!(
             "cannot read the KB: there is no index yet. {by_itself}"
+        )),
+        KbError::NoIndex { again: true } => Some(format!(
+            "cannot read the KB: its index has to be built again. {by_itself}"
         )),
         KbError::Building { holder, .. } => Some(format!(
             "cannot read the KB: its index is being built by {holder}. {by_itself}"

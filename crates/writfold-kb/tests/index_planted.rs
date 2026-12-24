@@ -427,6 +427,35 @@ fn an_edit_while_index_check_compares_claims_nothing() -> TestResult {
     Ok(())
 }
 
+/// A rebuild that replaces the index while `index check` compares its copy
+/// (#1226): the copy is of an index that is no longer the KB's, so the
+/// check claims nothing about it, also when the copy holds a wrong row.
+#[test]
+fn a_rebuild_while_index_check_compares_claims_nothing() -> TestResult {
+    let (w, _file) = planted_world()?;
+    let wrong = "UPDATE records SET title = 'planted' WHERE id = (SELECT min(id) FROM records)";
+    assert_eq!(open(&w.index()?)?.execute(wrong, [])?, 1);
+    let (text, exit) = check(&w)?;
+    assert_eq!(exit, 1, "{text}");
+    assert!(text.contains("table records [differs]"), "{text}");
+    let before = w.index()?;
+    let rebuild = || {
+        let _ = w.run(&w.request(Verb::IndexRebuild));
+    };
+    let got = writfold_kb::index_check_with(&w.request(Verb::IndexCheck), &rebuild)?;
+    assert_ne!(w.index()?, before, "nothing was rebuilt");
+    assert_eq!(got.exit, PARTIAL, "{}", got.text);
+    assert!(
+        got.text.contains("moved while it was compared") && !got.text.contains("[differs]"),
+        "{}",
+        got.text
+    );
+    let (text, exit) = check(&w)?;
+    assert_eq!(exit, PARTIAL, "{text}");
+    assert!(!text.contains("[differs]"), "{text}");
+    Ok(())
+}
+
 /// A verify of an index that equals the rebuild writes nothing to it, so it
 /// does not need the write lock another process holds.
 #[test]

@@ -185,7 +185,7 @@ fn missing(error: rusqlite::Error) -> rusqlite::Error {
     match error {
         rusqlite::Error::QueryReturnedNoRows => rusqlite::Error::SqliteFailure(
             rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
-            Some("a matched row is missing from the full-text table".into()),
+            Some(super::busy::MISSING_ROW.into()),
         ),
         other => other,
     }

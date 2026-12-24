@@ -240,5 +240,7 @@ pub fn build(raw: &Value) -> TestResult<(World, PathBuf, Value)> {
         tops.push(repo(r)?);
     }
     kb(&w, &spec["kb"], &tops, &spec)?;
+    // The cases ask a hook, and a hook builds no index (#1226).
+    super::support::indexed(&w)?;
     Ok((w, home, spec))
 }

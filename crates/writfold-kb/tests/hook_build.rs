@@ -178,3 +178,25 @@ fn a_hook_rebuilds_no_damaged_index() -> TestResult {
     assert_ne!(w.index()?, file, "the command rebuilt nothing");
     Ok(())
 }
+
+/// An index this version cannot read has to be built again, which a hook
+/// does not do: it says so, and the next command builds.
+#[test]
+fn a_hook_says_that_the_index_has_to_be_built_again() -> TestResult {
+    let (w, _place) = unbuilt()?;
+    let (text, exit) = brief(&w)?;
+    assert!(matches!(exit, 0 | 2), "{exit}: {text}");
+    let file = w.index()?;
+    std::fs::write(&file, "not an index\n")?;
+    let start = session_start(&w)?;
+    assert!(
+        start.contains("the index has to be built again, and a hook builds none"),
+        "{start}"
+    );
+    assert_eq!(w.index()?, file, "a hook rebuilt the index");
+    let (text, exit) = brief(&w)?;
+    assert!(matches!(exit, 0 | 2), "{exit}: {text}");
+    assert_ne!(w.index()?, file, "the command built nothing");
+    assert!(session_start(&w)?.contains("kb="));
+    Ok(())
+}
