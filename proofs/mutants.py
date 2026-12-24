@@ -440,6 +440,8 @@ MUTANTS = (
            ('Writfold.Core.Conform.authority_mode_implements',)),
     Mutant('authority-confirm-asks-beyond', 'native/authority.rs', 'scope: across(None, Far::Change, Far::Commit),', 'scope: across(None, Far::Change, Far::Beyond),',
            ('Writfold.Core.Conform.authority_mode_implements',)),
+    Mutant('authority-answer-every-act', 'native/authority/answer.rs', 'act: Some(effect.act),', 'act: None,',
+           ('Writfold.Core.Conform.authority_answer_implements',)),
     Mutant('authority-answer-every-rung', 'native/authority/answer.rs', 'lo: reach,', 'lo: Far::Within,',
            ('Writfold.Core.Conform.authority_answer_implements',)),
     Mutant('authority-answer-any-call', 'native/authority/answer.rs', 'None => (effect.name.len(), Some(effect.call)),', 'None => (effect.name.len(), None),',

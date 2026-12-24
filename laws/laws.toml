@@ -1522,7 +1522,7 @@ laws = ["Calculus.Authority.no_dominates", "Calculus.Authority.held_names_its_gr
 function = "native.authority.decide.permit"
 implements = "Calculus.Authority.permit"
 theorem = "Writfold.Core.Conform.authority_permit_implements"
-laws = ["Calculus.Authority.would_never_asks"]
+laws = ["Calculus.Authority.would_never_asks", "Calculus.Authority.held_is_passed", "Calculus.Authority.dropped_is_by_no"]
 
 [[link]]
 function = "native.authority.free.bars"

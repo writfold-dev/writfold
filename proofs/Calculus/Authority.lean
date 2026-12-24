@@ -537,11 +537,11 @@ theorem reserved_always_denied (l : List Said) (e : Effect) (p m : Bool) (h : re
 
 /-- In open nothing asks, and only a no refuses: one that covers the effect
 or, for a free run, bars it. -/
-theorem open_refuses_only_by_no (l : List Said) (e : Effect)
+theorem open_refuses_only_by_no (l : List Said) (e : Effect) (p m : Bool)
     (hm : ∀ s ∈ mode .open, s ∈ l) (hr : reserved ∈ l) :
-    (decide' l e true true).word ≠ .ask ∧
-      ((decide' l e true true).word = .deny →
-        ∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e true true).by_ ∧
+    (decide' l e p m).word ≠ .ask ∧
+      ((decide' l e p m).word = .deny →
+        ∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e p m).by_ ∧
           (covers s.scope e = true ∨
             (freeRun e.act e.place = true ∧ implies s.scope e.call = true))) := by
   have h3 : 3 ≤ top e l := by
@@ -558,13 +558,20 @@ theorem open_refuses_only_by_no (l : List Said) (e : Effect)
       simp [weight, hc, strength] at this
       exact this
   have h4 := top_le e l
-  have hd : decide' l e true true = found l e := by
-    unfold decide' settled; simp
   obtain ⟨s, hs, hc, hst, he⟩ := strongest_named l e (by omega)
   have hw : wordOf s.word ≠ .ask := by
     rw [← wordAt_strength, hst]
     have : top e l = 3 ∨ top e l = 4 := by omega
     rcases this with h | h <;> rw [h] <;> decide
+  have never : (found l e).word ≠ .ask := by
+    unfold found barred
+    split
+    · split
+      · simp
+      · rw [he]; exact hw
+    · rw [he]; exact hw
+  have hd : decide' l e p m = found l e := by
+    unfold decide' settled; simp [never]
   rw [hd]
   unfold found barred
   by_cases hfree : (strongest l e).word ≠ .deny ∧ freeRun e.act e.place = true
@@ -616,8 +623,8 @@ theorem attenuate_narrows (l : List Said) (lacks : List Act) (e : Effect) (p m m
 /-- A child's child has no more than the child. -/
 theorem attenuate_trans (l : List Said) (a b : List Act) (e : Effect) (p m : Bool) :
     loose (decide' (l ++ attenuate a ++ attenuate b) e p m).word ≤
-      loose (decide' l e p m).word :=
-  Nat.le_trans (attenuate_narrows _ b e p m m id) (attenuate_narrows l a e p m m id)
+      loose (decide' (l ++ attenuate a) e p m).word :=
+  attenuate_narrows _ b e p m m id
 
 /-- What a child lacks it is refused. -/
 theorem lacking_is_denied (l : List Said) (lacks : List Act) (e : Effect) (p m : Bool)
@@ -966,7 +973,9 @@ theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
     (∀ s, answer r e w = some s → covers s.scope e = true ∧
       ∀ x, covers s.scope x = true → x.act = e.act ∧ x.far.rank = e.far.rank ∧
         (w = none → x.call = e.call ∧
-          (e.name = [] ∨ Approval.isPrefix e.name x.name = true))) ∧
+          (e.name = [] ∨ Approval.isPrefix e.name x.name = true)) ∧
+        (∀ k, w = some k →
+          e.name.take k = [] ∨ Approval.isPrefix (e.name.take k) x.name = true)) ∧
     (w ≠ none → Far.beyond.rank < e.far.rank → answer r e w = none) := by
   constructor
   · intro s h
@@ -981,7 +990,7 @@ theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
       · intro x hx
         simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hx
         obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, hcall⟩, hname⟩ := hx
-        refine ⟨hact.symm, by omega, fun _ => ⟨hcall.symm, ?_⟩⟩
+        refine ⟨hact.symm, by omega, fun _ => ⟨hcall.symm, ?_⟩, fun _ h => by cases h⟩
         by_cases he : e.name = []
         · exact Or.inl he
         · right
@@ -996,8 +1005,14 @@ theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
         · simp [covers, beginning_names]
         · intro x hx
           simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hx
-          obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, _⟩, _⟩ := hx
-          exact ⟨hact.symm, by omega, fun h => by cases h⟩
+          obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, _⟩, hname⟩ := hx
+          refine ⟨hact.symm, by omega, fun h => (by cases h), fun k hk => ?_⟩
+          cases hk
+          by_cases he : e.name.take n = []
+          · exact Or.inl he
+          · right
+            simp only [beginning, if_neg he, named, under, Bool.and_eq_true] at hname
+            exact hname.2
   · intro hw high
     cases w with
     | none => exact absurd rfl hw
@@ -1405,9 +1420,9 @@ theorem reserved_never_contains (call : Nat) : bars [reserved] call = none := by
   simp [bars, bar, reserved, across, implies, implied, might, far, Far.rank]
 
 /-- In open, with no other no and somebody to ask, a free run is free. -/
-theorem open_runs_free (l : List Said) (e : Effect) (m : Bool)
+theorem open_runs_free (l : List Said) (e : Effect) (p m : Bool)
     (hm : ∀ s ∈ mode .open, s ∈ l) (only : ∀ s ∈ l, s.word = .no → s = reserved)
-    (free : freeRun e.act e.place = true) : (decide' l e true m).word = .pass := by
+    (free : freeRun e.act e.place = true) : (decide' l e p m).word = .pass := by
   have parts : e.act = .run ∧ e.far.rank = Far.guarded.rank := by
     unfold freeRun at free
     simp only [Bool.and_eq_true, decide_eq_true_eq] at free
@@ -1497,5 +1512,166 @@ theorem send_is_goes (md : Mode) (hm : md ≠ .open) (allowed : List Nat) (to se
   rw [top_append, hmode, top_sends]
   by_cases h : to ∈ allowed <;> cases operator <;>
     simp [h, other, wordAt, verdict, Provider.goes]
+
+/-! ## What a free run implies
+
+The two laws above are stated over `implied`; these say what is in it. -/
+
+/-- A no about any of the nine acts might cover something every free run
+implies. -/
+theorem off_bars_free (a : Act)
+    (ha : a ∈ [Act.read, .write, .reach, .commit, .push, .publish, .deliver, .gate, .plan])
+    (c : Nat) : implies (across (some a) .within .reserved) c = true := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-- With such a no in the list nothing runs free. -/
+theorem off_runs_nothing_free (l : List Said) (e : Effect) (p m : Bool) (a : Act)
+    (ha : a ∈ [Act.read, .write, .reach, .commit, .push, .publish, .deliver, .gate, .plan])
+    (hl : ownFile .no (across (some a) .within .reserved) ∈ l)
+    (free : freeRun e.act e.place = true) : (decide' l e p m).word = .deny := by
+  refine Classical.byContradiction fun h => ?_
+  have no := free_only_without_no l e p m free h _ hl rfl
+  have : implies (ownFile .no (across (some a) .within .reserved)).scope e.call = true :=
+    off_bars_free a ha e.call
+  rw [this] at no
+  cases no
+
+/-- The host's own acts, the engine's and a run are not implied: a project's
+web list or its no to a provider does not contain every command. -/
+theorem others_never_contain (a : Act)
+    (ha : a ∈ [Act.fetch, .send, .kb, .skill, .spawn, .mail, .ask, .report, .run])
+    (lo hi : Far) (n : Name) (k : Option Nat) (c : Nat) :
+    implies ⟨some a, lo, hi, n, k⟩ c = false := by
+  have mine : ∀ x ∈ implied,
+      x.1 ∉ [Act.fetch, .send, .kb, .skill, .spawn, .mail, .ask, .report, .run] := by decide
+  unfold implies
+  rw [List.any_eq_false]
+  intro x hx
+  have ne : a ≠ x.1 := fun h => mine x hx (h ▸ ha)
+  simp [might, ne]
+
+/-! ## What a permit holds and drops -/
+
+/-- What the first loop holds: what it had, and every must that passes. It
+drops nothing. -/
+theorem must_holds (l : List Said) (p m : Bool) (n : Named) (xs : List (Effect × Nat))
+    (q : Permitted) :
+    (n ∈ (xs.foldl (mustStep l p m) q).held ↔
+      n ∈ q.held ∨ ∃ x ∈ xs, (decide' l x.1 p m).word = .pass ∧
+        n = ⟨false, x.2, (decide' l x.1 p m).by_⟩) ∧
+    (xs.foldl (mustStep l p m) q).dropped = q.dropped := by
+  induction xs generalizing q with
+  | nil => simp
+  | cons x xs ih =>
+    have one : (n ∈ (mustStep l p m q x).held ↔
+        n ∈ q.held ∨ ((decide' l x.1 p m).word = .pass ∧
+          n = ⟨false, x.2, (decide' l x.1 p m).by_⟩)) ∧
+        (mustStep l p m q x).dropped = q.dropped := by
+      unfold mustStep
+      cases h : (decide' l x.1 p m).word <;> simp [h]
+    have rest := ih (mustStep l p m q x)
+    rw [List.foldl_cons]
+    refine ⟨?_, rest.2.trans one.2⟩
+    rw [rest.1, one.1]
+    simp only [List.mem_cons, exists_eq_or_imp, or_assoc]
+
+/-- What the second loop holds and drops. -/
+theorem would_holds (l : List Said) (n : Named) (xs : List (Effect × Nat)) (q : Permitted) :
+    (n ∈ (xs.foldl (wouldStep l) q).held ↔
+      n ∈ q.held ∨ ∃ x ∈ xs, (found l x.1).word = .pass ∧
+        n = ⟨true, x.2, (found l x.1).by_⟩) ∧
+    (n ∈ (xs.foldl (wouldStep l) q).dropped ↔
+      n ∈ q.dropped ∨ ∃ x ∈ xs, (found l x.1).word = .deny ∧
+        n = ⟨true, x.2, (found l x.1).by_⟩) := by
+  induction xs generalizing q with
+  | nil => simp
+  | cons x xs ih =>
+    have one : (n ∈ (wouldStep l q x).held ↔
+        n ∈ q.held ∨ ((found l x.1).word = .pass ∧ n = ⟨true, x.2, (found l x.1).by_⟩)) ∧
+        (n ∈ (wouldStep l q x).dropped ↔
+        n ∈ q.dropped ∨ ((found l x.1).word = .deny ∧ n = ⟨true, x.2, (found l x.1).by_⟩)) := by
+      unfold wouldStep
+      cases h : (found l x.1).word <;> simp [h]
+    have rest := ih (wouldStep l q x)
+    rw [List.foldl_cons]
+    refine ⟨?_, ?_⟩
+    · rw [rest.1, one.1]
+      simp only [List.mem_cons, exists_eq_or_imp, or_assoc]
+    · rw [rest.2, one.2]
+      simp only [List.mem_cons, exists_eq_or_imp, or_assoc]
+
+/-- A permit holds exactly the musts that pass and the woulds that are found
+to pass: nothing that is only asked about. -/
+theorem held_is_passed (l : List Said) (must would : List Effect) (p m : Bool) (n : Named) :
+    n ∈ (permit l must would p m).held ↔
+      (n.would = false ∧ ∃ e, must[n.at_]? = some e ∧ decide' l e p m = ⟨.pass, n.by_⟩) ∨
+      (n.would = true ∧ ∃ e, would[n.at_]? = some e ∧ (found l e).word = .pass ∧
+        (found l e).by_ = n.by_) := by
+  unfold permit
+  rw [(would_holds l n _ _).1, (must_holds l p m n _ _).1]
+  simp only [List.not_mem_nil, false_or]
+  constructor
+  · rintro (⟨x, hx, hw, rfl⟩ | ⟨x, hx, hw, rfl⟩)
+    · refine Or.inl ⟨rfl, x.1, List.mem_zipIdx_iff_getElem?.mp hx, ?_⟩
+      show decide' l x.1 p m = ⟨.pass, (decide' l x.1 p m).by_⟩
+      rw [← hw]
+    · exact Or.inr ⟨rfl, x.1, List.mem_zipIdx_iff_getElem?.mp hx, hw, rfl⟩
+  · obtain ⟨w, i, b⟩ := n
+    rintro (⟨hw, e, he, hd⟩ | ⟨hw, e, he, hf, hb⟩)
+    · subst hw
+      refine Or.inl ⟨(e, i), List.mem_zipIdx_iff_getElem?.mpr he, ?_, ?_⟩
+      · show (decide' l e p m).word = .pass
+        rw [hd]
+      · show Named.mk false i b = ⟨false, i, (decide' l e p m).by_⟩
+        rw [hd]
+    · subst hw
+      refine Or.inr ⟨(e, i), List.mem_zipIdx_iff_getElem?.mpr he, hf, ?_⟩
+      show Named.mk true i b = ⟨true, i, (found l e).by_⟩
+      rw [hb]
+
+/-- What a permit drops is a would that a no takes away: one that covers it
+or bars it, never only the want of somebody to ask. -/
+theorem dropped_is_by_no (l : List Said) (must would : List Effect) (p m : Bool) (n : Named)
+    (h : n ∈ (permit l must would p m).dropped) :
+    n.would = true ∧ ∃ e, would[n.at_]? = some e ∧
+      ∃ s ∈ l, s.word = .no ∧ s.by_ = n.by_ ∧
+        (covers s.scope e = true ∨
+          (freeRun e.act e.place = true ∧ implies s.scope e.call = true)) := by
+  unfold permit at h
+  rw [(would_holds l n _ _).2, (must_holds l p m n _ _).2] at h
+  simp only [List.not_mem_nil, false_or] at h
+  obtain ⟨x, hx, hw, rfl⟩ := h
+  refine ⟨rfl, x.1, List.mem_zipIdx_iff_getElem?.mp hx, ?_⟩
+  have same : decide' l x.1 true true = found l x.1 := by
+    unfold decide' settled; simp
+  rcases (held_names_its_grant l x.1 true true).2 (by rw [same, hw]) with
+    ⟨s, hs, hn, hby, how⟩ | ⟨_, asked⟩
+  · exact ⟨s, hs, hn, by rw [same] at hby; exact hby, how⟩
+  · rw [hw] at asked; cases asked
+
+/-! ## The order of a list -/
+
+/-- A list with every statement of another reaches no less. -/
+theorem top_within (l l' : List Said) (e : Effect) (h : ∀ s ∈ l, s ∈ l') :
+    top e l ≤ top e l' := by
+  rcases Nat.eq_zero_or_pos (top e l) with h0 | h0
+  · omega
+  obtain ⟨s, hs, hc, hst⟩ := top_attained e l h0
+  have := weight_le_top e l' s (h s hs)
+  have hw : weight e s = strength s := by unfold weight; rw [if_pos hc]
+  omega
+
+/-- The word does not depend on the order of a list, or on a statement being
+there twice: every law over one arrangement holds of the wired one. -/
+theorem word_ignores_order (l l' : List Said) (e : Effect) (p m : Bool)
+    (h : ∀ s, s ∈ l ↔ s ∈ l') : (decide' l e p m).word = (decide' l' e p m).word := by
+  have top' : top e l = top e l' :=
+    Nat.le_antisymm (top_within l l' e fun s => (h s).1) (top_within l' l e fun s => (h s).2)
+  have bars' : (bars l e.call).isSome = (bars l' e.call).isSome :=
+    Bool.eq_iff_iff.mpr ⟨bars_within l l' e.call fun s => (h s).1,
+      bars_within l' l e.call fun s => (h s).2⟩
+  have : heard l e = heard l' e := by unfold heard stopped; rw [top', bars']
+  rw [decide_word, decide_word, this]
 
 end Calculus.Authority
