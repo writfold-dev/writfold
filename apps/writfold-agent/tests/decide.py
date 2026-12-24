@@ -134,7 +134,7 @@ def a_script(width, height):
     if os.path.exists(LOG):
         os.remove(LOG)
     tmux('new-session', '-d', '-x', width, '-y', height, AGENT, '--load-live', '90', '--load-decide', LOG)
-    wait_for('asks')
+    wait_for('Review')
     time.sleep(1.2)
     keys('Right')
     time.sleep(0.6)
