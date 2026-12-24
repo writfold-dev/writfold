@@ -21,7 +21,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.90.4
 
-Many agents can work on one KB while its index is built: commands are hardly ever refused, and none has to wait for a quiet moment. The index is about a fifth smaller, a build takes about half the CPU time (45 to 60 % on two test KBs), and `kb stale` starts about a third as many Git processes. Closed are a fault that could leave an outdated answer in the index and one that let guarded calls pass while the index was busy.
+Many agents can work on one KB while its index is built: commands are hardly ever refused, and none has to wait for a quiet moment. The index is about a fifth smaller, a build takes 14 to 40 % less CPU time (two test KBs), and `kb stale` starts about a third as many Git processes. Closed are a fault that could leave an outdated answer in the index and one that let guarded calls pass while the index was busy.
 
 ### What to do
 
@@ -48,7 +48,7 @@ Many agents can work on one KB while its index is built: commands are hardly eve
 
 ### The index
 
-- **A build of the index takes less time, and a refresh after a change to a large file much less.** The substring index no longer keeps a second copy of the text of every file ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). `kb find` gives the same rows in the same order. Measured against v0.6.0-dev.90.2 on two generated KBs of about 9,900 files and 215 MB of text, one with prose-like text and one with far more varied text, in CPU seconds: a build from nothing takes 10 s where it took 22, and 29 s where it took 48; a refresh after a line is added to a file of 13 MB takes 3 s where it took 6, and 1.5 s where it took 6; the index is 739 MB where it was 960, and 1,059 MB where it was 1,281.
+- **A build of the index takes less time, and a refresh after a change to a large file much less.** The substring index no longer keeps a second copy of the text of every file ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). `kb find` gives the same rows in the same order. Measured against v0.6.0-dev.90.2 on two generated KBs of about 9,900 files and 215 MB of text, one with prose-like text and one with far more varied text, in CPU seconds: a build from nothing takes 19 s where it took 32, and 60 s where it took 70 (corrected on 24 December 2026; these notes first said about half); a refresh after a line is added to a file of 13 MB takes 3 s where it took 6, and 1.5 s where it took 6; the index is 739 MB where it was 960, and 1,059 MB where it was 1,281.
 - **`kb index verify` and `kb index check` need less free disk,** as the index is smaller: about 2.7 times and 2.5 times the size of the index.
 - **`kb index verify` has one row more, `check substring-probes`,** and prints `table names` where it printed `table tri`. The probes search a few texts plainly in every file and ask the index for them, so a fault in how the index is made is found even though a rebuild would share it.
 - **`kb index verify` no longer prints `[differs]` when the KB changed while it compared.** Such a row reads `[moved]`: nothing is known to be wrong, so do not rebuild for it; run verify again.
