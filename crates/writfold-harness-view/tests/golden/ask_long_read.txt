@@ -31,20 +31,20 @@ B|❯ push it
  :f
  |│    1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [ ] This command  starts with `cargo test`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSS
+ |│    4  [ ] This command  starts with `cargo test`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · space tick · [ ] change the words · enter ticks · y yes · n no · o other · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Once, 2 words, said None, chose None
 == pager (6 rows)
@@ -97,8 +97,8 @@ B|❯ push it
  :f
  |│    1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -107,16 +107,14 @@ B|❯ push it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [ ] This command  starts with `cargo test`, with the
- :fffaadddddddSSSSSSSSSSSSSS
+ |│    4  [ ] This command  starts with `cargo test`, with the
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddd
  |│                         same reach
- :fff
+ :fffddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · space tick · [ ] change the words · enter ticks
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== replies (1 rows)
- |request 1: Once, 2 words, said None, chose None
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (10 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -171,20 +169,20 @@ B|> push it
  :f
  ||    1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
- ||    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
  ||    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F||  > 4  [ ] This command  starts with `cargo test`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSS
+ ||    4  [ ] This command  starts with `cargo test`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - space tick - [ ] change the words - enter ticks - y yes - n no - o other - esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- up/down move - enter sends No - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Once, 2 words, said None, chose None
 == pager (6 rows)

@@ -149,6 +149,7 @@ impl Present {
         let done = boxed.drafts.iter().all(|draft| draft.sent());
         let keys = boxed.armed() && !done;
         self.shared.set_box(keys, boxed.typing(&scene.asks));
+        self.shared.set_long(boxed.long());
         if keys {
             self.shared.unhush();
         }

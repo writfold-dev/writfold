@@ -85,7 +85,10 @@ impl OpenBox {
             | Key::Prev
             | Key::Other
             | Key::Shorter
-            | Key::Longer => {}
+            | Key::Longer
+            | Key::PageUp
+            | Key::PageDown
+            | Key::Wheel(_) => {}
         }
         None
     }

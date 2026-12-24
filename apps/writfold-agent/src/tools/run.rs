@@ -21,6 +21,7 @@ mod inventory;
 mod keep;
 mod said;
 pub(crate) mod sandbox;
+mod shell;
 pub mod stops;
 mod supervise;
 mod unknown;
@@ -107,7 +108,10 @@ impl Run {
         let approved = Approved {
             write: answered || unsandboxed,
             network: answered || (cleared && held.network),
-            folders: answered || cleared,
+            // A folder to write beyond the tree is a write too.
+            folders: answered
+                || unsandboxed
+                || (cleared && (want.folders.is_empty() || held.write)),
             outside: answered || unsandboxed || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may
@@ -251,12 +255,7 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
-            text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
-            if let Some(unloaded) = barred::unloaded(&text) {
-                let note = barred::library(call.id, unloaded, &self.roots);
-                text.push_str(&note);
-            }
+            self.failure_notes(call, (words.as_deref(), &roots), &mut text);
         }
         self.roots_note(&mut text);
         said::report(
@@ -269,6 +268,27 @@ impl Tool for Run {
 }
 
 impl Run {
+    /// What to add under a contained command that failed: why the sandbox
+    /// or the shell may be the reason.
+    fn failure_notes(
+        &self,
+        call: &Call,
+        (words, roots): (Option<&[String]>, &crate::roots::Roots),
+        text: &mut String,
+    ) {
+        // Only a line that is no plain argv is read by a shell.
+        if words.is_none() {
+            let notes = shell::notes(&call.subject, text);
+            text.push_str(&notes);
+        }
+        text.push_str(&barred::no_sign_in(words, roots));
+        text.push_str(crate::roots::only_the_registry(roots, text).unwrap_or_default());
+        if let Some(unloaded) = barred::unloaded(text) {
+            let note = barred::library(call.id, unloaded, &self.roots);
+            text.push_str(&note);
+        }
+    }
+
     /// What the tool roots did or did not do, when it matters.
     fn roots_note(&self, text: &mut String) {
         let roots = self.roots.now();

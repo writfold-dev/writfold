@@ -186,7 +186,7 @@ without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
 names the next rung in its `next:` line. What is held is the asking agent's
 own, at the moment the call is let go (#1202): a child without write does not
-write, nor does an agent whose shared tree a child holds, and a child without
+write, also not in a folder a standing covers, nor does an agent whose shared tree a child holds, and a child without
 the network does not reach it under a standing that covers the session. The
 operator's yes in the box for that exact call still counts; the box names the
 asking agent. The box shows the command, the agent's
@@ -686,12 +686,13 @@ When an agent needs you, the box takes the prompt's place. Each waiting request 
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed.
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
 | ← →, Tab, Shift+Tab | the request to the left or right, or Review |
-| ↑ ↓, j k | the choices; on a long command or Review, scroll first |
+| ↑ ↓, j k | the choices; on Review, scroll first |
+| PgDn PgUp, Space, the wheel | page a command that is longer than its window |
 | Enter | what the last row says |
 | 1 to 9, Space | pick a choice, or tick a checkbox |
 | y, n, o | Yes, No, Other (type the words, then Enter) |

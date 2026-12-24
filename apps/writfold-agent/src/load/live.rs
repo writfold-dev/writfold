@@ -103,6 +103,18 @@ fn raise_shots(scene: &mut Scene) {
     }
 }
 
+/// The long one: one line of many flags, or with `WRITFOLD_LOAD_SCRIPT=N` a
+/// script of N lines given as a here-document (#1309).
+fn long_command() -> String {
+    let lines = std::env::var("WRITFOLD_LOAD_SCRIPT").ok();
+    if let Some(lines) = lines.and_then(|n| n.parse::<usize>().ok()) {
+        let body: String = (1..=lines).map(|n| format!("step_{n:02}()\n")).collect();
+        return format!("python3 - <<'PY'\n{body}PY");
+    }
+    let flags = "--features some-long-feature ".repeat(40);
+    format!("cargo test -p harbor {flags}")
+}
+
 /// The requests the decide mode raises: a plain command, a long one and
 /// one with a control character and a direction override in it.
 fn raise(scene: &mut Scene) {
@@ -127,10 +139,7 @@ fn raise(scene: &mut Scene) {
     if std::env::var_os("WRITFOLD_LOAD_SHOTS").is_some() {
         return raise_shots(scene);
     }
-    let long = format!(
-        "cargo test -p harbor {}",
-        "--features some-long-feature ".repeat(40)
-    );
+    let long = long_command();
     let subjects = [
         "git push origin main".to_owned(),
         long,

@@ -56,7 +56,10 @@ def calls(tool, args):
     return ''.join(rows).encode()
 
 
-STREAMS = [calls('run', {'command': f'echo ran > {OUTSIDE}; echo wrote'}), TEXT]
+# The reserved places stay reserved for `edit` in open as in every mode.
+STREAMS = [calls('run', {'command': f'echo ran > {OUTSIDE}; echo wrote'}), TEXT,
+           calls('edit', {'path': '.git/description', 'create': 'x\n'}), TEXT,
+           calls('edit', {'path': '.writfold/harness.toml', 'create': 'x\n'}), TEXT]
 REQUESTS = []
 
 
@@ -221,6 +224,18 @@ if not os.path.exists(OUTSIDE):
 if 'ran outside the sandbox' not in REQUESTS[-1][1]:
     fail('the result does not say it ran outside the sandbox')
 print('ok   in open a command runs with no sandbox and no box')
+for asked, at in (('change the git folder', 4), ('change the policy', 6)):
+    time.sleep(1.0)
+    typed(asked)
+    for _ in range(40):
+        if len(REQUESTS) >= at:
+            break
+        time.sleep(0.25)
+    if len(REQUESTS) < at or 'is in a reserved place' not in REQUESTS[at - 1][1]:
+        fail(f'edit wrote a reserved place in open: {asked}')
+if os.path.exists(f'{KB}/.writfold/harness.toml'):
+    fail('the file was made')
+print('ok   in open edit and create still refuse the reserved places')
 leave()
 journal = open(f'{KB}/.git/writfold/journal/session-s-mode.jsonl').read()
 if '"allow_open":false' not in journal or journal.count('"mode"') < 7:
