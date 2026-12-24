@@ -323,6 +323,15 @@ impl Present {
         }
     }
 
+    /// Whether something of the operator's waits to be sent or answered:
+    /// text in the prompt, or a screen or a list they opened. Nothing wakes
+    /// the model then (#989).
+    pub fn occupied(&self) -> bool {
+        let lists = self.rewind.is_some() || self.asking.is_some();
+        let boxes = self.review.is_some() || self.offer.is_some();
+        !self.surface.typed().is_empty() || self.paging() || lists || boxes
+    }
+
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
         let screens = self.login.is_some() || self.usage.is_some();

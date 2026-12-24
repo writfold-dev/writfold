@@ -111,6 +111,8 @@ fn task_fact(outside: &Outside, rng: &mut Rng) -> Option<TaskFact> {
             id,
             code: i32::try_from(rng.below(3)).unwrap_or(0),
             whole: rng.below(4) != 0,
+            ran_s: rng.pick(&[1, 200, 4000]).unwrap_or(1),
+            lines: 2,
         },
         1 => TaskFact::Stop { id },
         2 => TaskFact::NotStarted {
@@ -373,3 +375,6 @@ fn a_failed_start_is_told_when_the_calls_result_is_released() {
     }
     assert!(!engine.tasks()[0].task.told, "a cut call told its agent");
 }
+
+mod told;
+mod wake;

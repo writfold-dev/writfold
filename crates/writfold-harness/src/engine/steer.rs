@@ -106,6 +106,9 @@ impl Engine {
         out: &mut Vec<Command>,
     ) {
         let (agent, text) = (envelope.to, envelope.text);
+        if agent == AgentId::MAIN {
+            self.operator_spoke();
+        }
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), true));
         }

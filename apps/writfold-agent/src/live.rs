@@ -69,6 +69,9 @@ pub struct Live {
     pub facts: Facts,
     /// The start site has answered: the worker hears what is sent (#927).
     pub up: Arc<AtomicBool>,
+    /// Something of the operator's waits at the terminal (#989): the
+    /// terminal says so, and the worker wakes nothing then.
+    pub occupied: Arc<AtomicBool>,
     worker: JoinHandle<io::Result<Option<Ended>>>,
 }
 
@@ -80,9 +83,10 @@ impl Live {
         let (seen, views) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         let up = Arc::new(AtomicBool::new(false));
-        let quiet = up.clone();
+        let occupied = Arc::new(AtomicBool::new(false));
+        let flags = (up.clone(), occupied.clone());
         let worker =
-            std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, quiet)));
+            std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, flags)));
         let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {
@@ -96,6 +100,7 @@ impl Live {
             stops,
             facts,
             up,
+            occupied,
             worker,
         })
     }
@@ -171,7 +176,7 @@ fn work(
     make: Make,
     limit: u64,
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
-    (ready, up): (Sender<Started>, Arc<AtomicBool>),
+    (ready, (up, occupied)): (Sender<Started>, (Arc<AtomicBool>, Arc<AtomicBool>)),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel) = match make(sink(&seen)) {
         Ok(made) => made,
@@ -200,9 +205,8 @@ fn work(
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
-    let (mut ended, mut closing) = (None, false);
-    // What the operator sent that waits for the turn to end, in order.
-    let mut later = VecDeque::new();
+    // `later`: what the operator sent that waits for the turn to end.
+    let (mut ended, mut closing, mut later) = (None, false, VecDeque::new());
     loop {
         while let Ok(msg) = from.try_recv() {
             hear(msg, &mut driver, &cancel, &mut later);
@@ -244,6 +248,7 @@ fn work(
             Next::Tick => {
                 let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
                 driver.beat(ms, &engine);
+                hear::rest(&mut driver, &engine, occupied.load(Ordering::SeqCst));
             }
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -399,6 +404,8 @@ fn maker(
 }
 
 mod hear;
+#[cfg(test)]
+pub(crate) use hear::rest;
 mod looks;
 mod models;
 mod offer;

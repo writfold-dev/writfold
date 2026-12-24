@@ -7,7 +7,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use writfold_harness::{
     drive::{Aside, Driver, Ports},
     engine::Engine,
-    event::{Event, View},
+    event::{Event, TaskFact, View},
 };
 
 /// Whether an event of the operator's counts in the middle of a turn. The
@@ -22,6 +22,14 @@ fn during(event: &Event) -> bool {
             | Event::TakeBack
             | Event::OperatorMail { .. }
     )
+}
+
+/// A session at rest: a task that ended may start a turn, unless something
+/// of the operator's waits (#989). The engine judges the rest.
+pub(crate) fn rest(driver: &mut Driver, engine: &Engine, occupied: bool) {
+    if !occupied && driver.idle() && engine.wake_due() {
+        driver.push(Event::Task(Box::new(TaskFact::Wake)));
+    }
 }
 
 /// Take what the operator sent between two steps of a turn. A stop goes

@@ -215,6 +215,34 @@ pub struct Standings {
     /// How long a request waits for the operator, in seconds (`[ask]
     /// wait_s`); none waits for ever.
     pub ask_wait_s: Option<u64>,
+    /// `[tasks]` (#989).
+    pub tasks: Tasks,
+}
+
+/// What `[tasks]` says of background tasks. A project's file can lower each
+/// and cannot raise one.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Tasks {
+    /// Running at once: in the session, and for one agent.
+    pub session: usize,
+    pub agent: usize,
+    /// A task's life.
+    pub hours: u64,
+    /// Wakes after the operator's last prompt, and whether any.
+    pub wakes: u32,
+    pub wake: bool,
+}
+
+impl Default for Tasks {
+    fn default() -> Self {
+        Self {
+            session: 4,
+            agent: 2,
+            hours: 8,
+            wakes: 3,
+            wake: true,
+        }
+    }
 }
 
 impl Standings {
@@ -270,6 +298,7 @@ impl Default for Standings {
             never_outside: Vec::new(),
             confirm: false,
             ask_wait_s: None,
+            tasks: Tasks::default(),
         }
     }
 }

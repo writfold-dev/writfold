@@ -41,6 +41,10 @@ pub struct Held {
     pub life_s: u64,
     /// Why it never ran.
     pub unstarted: Option<String>,
+    /// How long it ran and the lines it wrote, when the host said.
+    pub took: Option<(u64, u64)>,
+    /// It was of an earlier sitting: nothing of its output is left.
+    pub gone: bool,
 }
 
 /// The session's tasks, in the order they started.
@@ -51,6 +55,11 @@ pub struct Roster {
     over: bool,
     /// Calls whose result, once released, tells their agent of a task's end.
     tells: BTreeMap<CallId, u64>,
+    /// Wakes since the operator's last prompt.
+    wakes: u32,
+    /// How the main agent's last turn ended; none when no turn of this
+    /// sitting has.
+    last: Option<task::Last>,
 }
 
 impl Roster {
@@ -93,9 +102,21 @@ impl Engine {
                     self.tasks.tells.insert(call, id);
                 }
             }
-            TaskFact::Exited { id, code, whole } => {
+            TaskFact::Exited {
+                id,
+                code,
+                whole,
+                ran_s,
+                lines,
+            } => {
+                for held in &mut self.tasks.held {
+                    if held.task.id == id && task::takes(held.task) {
+                        held.took = Some((ran_s, lines));
+                    }
+                }
                 self.task_event(task::Event::Exit { id, code, whole }, out);
             }
+            TaskFact::Wake => self.task_wake(out),
             TaskFact::NotStarted { id, why } => self.task_unstarted(id, why, out),
             TaskFact::Stop { id } => {
                 let by = Stopper::Operator;
@@ -191,6 +212,8 @@ impl Engine {
                     network,
                     life_s: wants.bounds.life_s,
                     unstarted: None,
+                    took: None,
+                    gone: false,
                 });
                 TaskOrder::Start {
                     call,
@@ -308,17 +331,19 @@ impl Engine {
         for held in &mut self.tasks.held {
             let main = held.task.owner == u64::from(AgentId::MAIN.0);
             held.task = task::resumed(held.task, main);
+            held.gone = true;
         }
+        // Nothing wakes before a turn of this sitting has ended.
+        self.tasks.last = None;
     }
 
-    /// Whether a resume has something to close among the tasks.
+    /// Whether a resume has something to say of the tasks: one that had
+    /// any starts again with none running and nothing that may wake.
     pub(crate) fn tasks_left_open(&self) -> bool {
-        (self.tasks.held.iter()).any(|held| {
-            let main = held.task.owner == u64::from(AgentId::MAIN.0);
-            task::resumed(held.task, main) != held.task
-        }) || self.tasks.over
+        !self.tasks.held.is_empty()
     }
 }
 
+mod notes;
 #[cfg(test)]
 mod tests;

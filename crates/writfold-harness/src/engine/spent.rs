@@ -17,6 +17,7 @@ impl Engine {
         if self.reads_first(agent, &mut released, out) {
             return;
         }
+        self.note_tasks(agent, &mut released, out);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
         }

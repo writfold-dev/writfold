@@ -33,7 +33,10 @@ pub(super) fn events() -> Vec<Event> {
             id: 1,
             code: -1,
             whole: false,
+            ran_s: 192,
+            lines: 96,
         },
+        TaskFact::Wake,
         TaskFact::NotStarted {
             id: 1,
             why: "no room".into(),

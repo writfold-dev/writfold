@@ -46,6 +46,7 @@ pub fn defaults() -> Standings {
         never_outside: Vec::new(),
         confirm: false,
         ask_wait_s: None,
+        tasks: Default::default(),
     }
 }
 
@@ -165,6 +166,10 @@ fn apply(
             (false, Some(held)) => Some(held.min(wait)),
             _ => Some(wait),
         };
+    }
+    for (key, value, line) in &declared.tasks {
+        tasks::apply(&mut standings.tasks, (key, value), own)
+            .map_err(|why| format!("{}: line {line}: {why}", file.display()))?;
     }
     for (name, word, line) in &declared.effects {
         let said = standing_of(word);
@@ -339,5 +344,6 @@ pub fn for_session(files: &[PathBuf], home: Option<&Path>) -> Result<Standings, 
     Ok(standings)
 }
 
+mod tasks;
 #[cfg(test)]
 mod tests;

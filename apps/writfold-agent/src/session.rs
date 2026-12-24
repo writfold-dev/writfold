@@ -163,8 +163,10 @@ pub(crate) fn configure(
     no_operator: bool,
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
+    let standings = standings(at)?;
+    set.tasks.bound(&standings.tasks);
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
-        standings: standings(at)?,
+        standings,
         own_trees: set.trees.can(),
         no_operator,
     })));
