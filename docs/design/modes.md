@@ -1,119 +1,135 @@
 # How much the agent asks
 
-A proposal of 24 December 2026, not built and not accepted: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the [`/usage` screen](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal.
+A proposal of 24 December 2026, not built and not accepted: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
 
-The behaviour is designed apart from this page. The names **hands-free** and **no sandbox**, and what each mode asks, are a draft here until that design is accepted.
-
-**The idea.** Four modes, from most questions to none: confirm, auto, hands-free, no sandbox. The first three are one key apart. The last needs a start flag and an answer.
+**The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: confirm, auto, flow, open. The first three are one key apart; open needs a start flag.
 
 **The reasons**
 
-- **The mode stands first on the status line**, so it is always at the same place. Today it stands after the way of paying and moves with it.
-- **Arrows count, words name.** `›`, `››`, `›››`: more arrows, more runs by itself. No sandbox has `!`. The arrow is a sign the harness already has, with `>` in ASCII.
-- **A fill only where less is asked than by default.** Grey for hands-free, red for no sandbox: the tab fills of the approval box, so no new colour. A fill brings its own ground, so it reads on a light terminal, where yellow words are weak. Without colour it becomes brackets.
-- **The switch explains itself in place.** The last status row says what runs and what asks, until your next key. No row is added, nothing moves, no timer.
-- **One table instead of four descriptions.** `/mode` answers "will it ask me for this?" by row, and compares the modes by column.
-- **The way out is in the box that annoys you.** `s` ticks "stop asking for this kind" and goes to Yes; Enter sends both. The box still opens on No, and the tick is still apart from Yes. If a mode already covers the kind, the tick is that mode.
-- **What a tick covers is written out**: what then runs, what still asks, and until when. The rows change with the tick.
-- **A question does not stop other work.** It waits as a tab over the prompt. `Tab` on an empty prompt opens it. That key does nothing there today.
-- **Quiet, then complete.** Nothing is printed while calls pass. One row closes the turn, and the second tab of `/mode` lists what changed or reached something.
-- **Undo says what it can do.** `can undo`, `changed since`, `undone`, or a dash where nothing can be taken back.
-- **No sandbox is said in three places**: a red line over the prompt, the red fill, and each receipt.
+- **The mode stands first on the status line and says what it asks**, in every mode. Today it is one word in the middle of the line.
+- **A fill only where less is asked than by default.** Grey for flow, the warning colour for OPEN. Its words stand on the yellow, dark, because yellow words are weak on a light terminal. Without colour a fill becomes brackets.
+- **`/mode` names who decided**: the mode, you, your file or the project's file. So a call that still asks is explained where you can change it.
+- **Boxes keep their shape.** The new ones have the same rows, the same three answers and the same start on No.
+- **The outside box says how to avoid itself.** It can never be answered for the session, so the way out is a work folder or a tool of Writfold.
+
+**What gives way when the status line is narrow**, one step at a time: the cells of the context meter, the way of paying, the counts of agents and tasks, the dim share left, `ctx N%`, the effort, the model. The words of the mode go last, and those of OPEN never go. With `network on` the line fits 80 columns: it keeps the model and `ctx 18%`, and drops the cells, the way of paying and `weekly 38% left`. A yellow or red share left, `owes:` and uncertain calls are never dropped, as today; beside them the words of the other modes are cut to the mode's name and `network on`.
 
 **What it would change in the rules**
 
-- [language.md](language.md#widths): the mode moves from step 6 of the facts line's order to the front, and hands-free and no sandbox are never dropped.
-- [approval.md](approval.md): the key `s`; the wider ticks become a choice of one; answers on the rows of Review. `Tab` at an empty prompt opens the box.
-- [language.md](language.md#a-pass-prints-nothing): one host row at the end of a turn.
-- Undo is new. The harness never rewinds the checkout today, so it needs a decision of its own: an undo here is a new edit or a new commit, made by you, and only while nothing has touched the same lines since.
+- [language.md](language.md#widths): the order above. Today the mode is step 6 of 8.
+- [palette.md](palette.md#four-fills-for-tabs): one fill more, `Warn` behind dark words, for OPEN alone.
+
+**Names.** The names of the modes stand once, in `MODES` of [`render.py`](render.py). The sources hold a mark for each, so a rename is one change and the columns follow. A longer name that no longer fits a status line stops the renderer, which names the row.
 
 Generated by [`render.py`](render.py) from [`src/modes.txt`](src/modes.txt); do not edit the SVGs.
 
 | Screen | State |
 |---|---|
-| [The status line in each mode](#status120) | planned |
-| [The status line in each mode](#status80) | planned |
-| [The modes without colour, in ASCII](#ascii80) | planned |
+| [The status line in the four modes](#status120) | planned |
+| [The status line in the four modes](#status80) | planned |
+| [The modes at sixty columns](#status60) | planned |
+| [The modes without colour, in ASCII](#ascii60) | planned |
 | [Shift+Tab](#switch120) | planned |
 | [Shift+Tab](#switch80) | planned |
 | [/mode](#mode120) | planned |
 | [/mode](#mode80) | planned |
-| [Stop asking for this kind](#stop120) | planned |
-| [Stop asking for this kind](#stop80) | planned |
-| [The same, for a change](#stopchange120) | planned |
-| [The same, for a change](#stopchange80) | planned |
+| [A ceiling refuses a switch](#ceiling120) | planned |
+| [A ceiling refuses a switch](#ceiling80) | planned |
+| [Work in this folder](#workfolder120) | planned |
+| [Work in this folder](#workfolder80) | planned |
+| [A new worktree](#worktree120) | planned |
+| [A new worktree](#worktree80) | planned |
+| [/work](#work120) | planned |
+| [/work](#work80) | planned |
+| [Outside, and what would make it unnecessary](#outside120) | planned |
+| [Outside, and what would make it unnecessary](#outside80) | planned |
+| [A push](#push120) | planned |
+| [A push](#push80) | planned |
+| [The network for this session](#network120) | planned |
+| [The network for this session](#network80) | planned |
+| [A host by name](#host120) | planned |
+| [A host by name](#host80) | planned |
+| [Several requests, one yes for a kind](#together120) | planned |
+| [Several requests, one yes for a kind](#together80) | planned |
+| [An open session starts](#open120) | planned |
+| [An open session starts](#open80) | planned |
+| [An open session, resumed](#resume120) | planned |
+| [An open session, resumed](#resume80) | planned |
 | [A question waits, the work goes on](#waiting120) | planned |
 | [A question waits, the work goes on](#waiting80) | planned |
-| [Several answers together](#together120) | planned |
-| [Several answers together](#together80) | planned |
 | [What ran unasked: one row](#ran120) | planned |
 | [What ran unasked: one row](#ran80) | planned |
 | [What ran unasked: the list](#ranlist120) | planned |
 | [What ran unasked: the list](#ranlist80) | planned |
-| [No sandbox: at the start](#start120) | planned |
-| [No sandbox: at the start](#start80) | planned |
-| [No sandbox: all the time](#open120) | planned |
-| [No sandbox: all the time](#open80) | planned |
 
 <a id="status120"></a>
-## The status line in each mode
+## The status line in the four modes
 
-**Planned.** A sign that grows and a word; a fill once less is asked than by default. Drawn at 120 columns.
+**Planned.** The order in which the line gives way is in the reasons above. Drawn at 120 columns.
 
-The mode stands first, always at the same place. One, two or three arrows say how much runs by itself. The two modes that ask less than the default have a fill, so they are seen without being read.
+The mode stands first and always says what it asks. flow has a grey fill, because it asks less than the default. OPEN has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
 
-![The status line in each mode](modes/status120.svg)
+![The status line in the four modes](modes/status120.svg)
 
 On a light terminal:
 
-![The status line in each mode, on a light terminal](modes/status120-light.svg)
+![The status line in the four modes, on a light terminal](modes/status120-light.svg)
 
 <a id="status80"></a>
-## The status line in each mode
+## The status line in the four modes
 
-**Planned.** A sign that grows and a word; a fill once less is asked than by default. Drawn at 80 columns.
+**Planned.** The order in which the line gives way is in the reasons above. Drawn at 80 columns.
 
-The mode stands first, always at the same place. One, two or three arrows say how much runs by itself. The two modes that ask less than the default have a fill, so they are seen without being read.
+The mode stands first and always says what it asks. flow has a grey fill, because it asks less than the default. OPEN has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
 
-![The status line in each mode](modes/status80.svg)
+![The status line in the four modes](modes/status80.svg)
 
 On a light terminal:
 
-![The status line in each mode, on a light terminal](modes/status80-light.svg)
+![The status line in the four modes, on a light terminal](modes/status80-light.svg)
 
-<a id="ascii80"></a>
+<a id="status60"></a>
+## The modes at sixty columns
+
+**Planned.** The words of the mode outlast the rest of the line. Drawn at 60 columns.
+
+The share left and the context give way first, then the model. The words of the mode stay whole.
+
+![The modes at sixty columns](modes/status60.svg)
+
+<a id="ascii60"></a>
 ## The modes without colour, in ASCII
 
-**Planned.** Brackets stand where the fill was, as on the tabs of the box. Drawn at 80 columns.
+**Planned.** Brackets stand where the fill was, as on the tabs of the box. Drawn at 60 columns.
 
-Without colour and without UTF-8. The arrows, the words and the brackets carry all of it.
+The words carry the mode. OPEN is also in capitals and in the frame of the prompt.
 
-![The modes without colour, in ASCII](modes/ascii80.svg)
+![The modes without colour, in ASCII](modes/ascii60.svg)
 
 <a id="switch120"></a>
 ## Shift+Tab
 
-**Planned.** The words use the last status row, as `copied` does. Drawn at 120 columns.
+**Planned.** One row for a switch, however often you press. Drawn at 120 columns.
 
-The last row says what the new mode runs and what it still asks. It stays until your next key; no timer. No row is added, so nothing on the screen moves, and the draft is kept.
+The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
 
 ![Shift+Tab](modes/switch120.svg)
 
 <a id="switch80"></a>
 ## Shift+Tab
 
-**Planned.** The words use the last status row, as `copied` does. Drawn at 80 columns.
+**Planned.** One row for a switch, however often you press. Drawn at 80 columns.
 
-The last row says what the new mode runs and what it still asks. It stays until your next key; no timer. No row is added, so nothing on the screen moves, and the draft is kept.
+The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
 
 ![Shift+Tab](modes/switch80.svg)
 
 <a id="mode120"></a>
 ## /mode
 
-**Planned.** A screen as `/usage` is: tabs on top, keys on the last row. Drawn at 120 columns.
+**Planned.** A full screen, as `/usage` is. Drawn at 120 columns.
 
-One sentence for each mode, then one table for all of them: what runs, what asks, what never happens. The column of the focused mode is bold, so moving in the list reads the table for you. Each cell has a sign and a word.
+The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
 
 ![/mode](modes/mode120.svg)
 
@@ -124,9 +140,9 @@ On a light terminal:
 <a id="mode80"></a>
 ## /mode
 
-**Planned.** A screen as `/usage` is: tabs on top, keys on the last row. Drawn at 80 columns.
+**Planned.** A full screen, as `/usage` is. Drawn at 80 columns.
 
-One sentence for each mode, then one table for all of them: what runs, what asks, what never happens. The column of the focused mode is bold, so moving in the list reads the table for you. Each cell has a sign and a word.
+The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
 
 ![/mode](modes/mode80.svg)
 
@@ -134,178 +150,294 @@ On a light terminal:
 
 ![/mode, on a light terminal](modes/mode80-light.svg)
 
-<a id="stop120"></a>
-## Stop asking for this kind
+<a id="ceiling120"></a>
+## A ceiling refuses a switch
 
-**Planned.** Extends the wider ticks of the approval box, [#966](https://github.com/writfold-dev/writfold/issues/966), [#937](https://github.com/writfold-dev/writfold/issues/937). Drawn at 120 columns.
+**Planned.** The project can lower the mode, never raise it. Drawn at 120 columns.
 
-The box opens on No, as today. `s` ticks this kind and moves to Yes; Enter sends both. That is the moment drawn here. The three rows under "then" say exactly what the tick covers, and change with it.
+The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
 
-![Stop asking for this kind](modes/stop120.svg)
+![A ceiling refuses a switch](modes/ceiling120.svg)
+
+<a id="ceiling80"></a>
+## A ceiling refuses a switch
+
+**Planned.** The project can lower the mode, never raise it. Drawn at 80 columns.
+
+The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+
+![A ceiling refuses a switch](modes/ceiling80.svg)
+
+<a id="workfolder120"></a>
+## Work in this folder
+
+**Planned.** One answer instead of a question for each command. Drawn at 120 columns.
+
+The path is exact, with its link followed. A yes makes the folder part of the work, so later calls there are not asked. It opens on No. Your home folder, the root and a folder that holds a sign-in are never offered.
+
+![Work in this folder](modes/workfolder120.svg)
 
 On a light terminal:
 
-![Stop asking for this kind, on a light terminal](modes/stop120-light.svg)
+![Work in this folder, on a light terminal](modes/workfolder120-light.svg)
 
-<a id="stop80"></a>
-## Stop asking for this kind
+<a id="workfolder80"></a>
+## Work in this folder
 
-**Planned.** Extends the wider ticks of the approval box, [#966](https://github.com/writfold-dev/writfold/issues/966), [#937](https://github.com/writfold-dev/writfold/issues/937). Drawn at 80 columns.
+**Planned.** One answer instead of a question for each command. Drawn at 80 columns.
 
-The box opens on No, as today. `s` ticks this kind and moves to Yes; Enter sends both. That is the moment drawn here. The three rows under "then" say exactly what the tick covers, and change with it.
+The path is exact, with its link followed. A yes makes the folder part of the work, so later calls there are not asked. It opens on No. Your home folder, the root and a folder that holds a sign-in are never offered.
 
-![Stop asking for this kind](modes/stop80.svg)
+![Work in this folder](modes/workfolder80.svg)
 
 On a light terminal:
 
-![Stop asking for this kind, on a light terminal](modes/stop80-light.svg)
+![Work in this folder, on a light terminal](modes/workfolder80-light.svg)
 
-<a id="stopchange120"></a>
-## The same, for a change
+<a id="worktree120"></a>
+## A new worktree
 
-**Planned.** In confirm, the kind is what auto already runs, so the tick is the mode. Drawn at 120 columns.
+**Planned.** Writfold makes it, so no command has to leave the sandbox for it. Drawn at 120 columns.
 
-Where a mode already covers the kind, the tick switches to that mode instead of adding an approval beside it. A call outside the sandbox has no such ticks: it is asked every time, and the box says so.
+One box for the branch, the worktree and the work folder.
 
-![The same, for a change](modes/stopchange120.svg)
+![A new worktree](modes/worktree120.svg)
 
-<a id="stopchange80"></a>
-## The same, for a change
+<a id="worktree80"></a>
+## A new worktree
 
-**Planned.** In confirm, the kind is what auto already runs, so the tick is the mode. Drawn at 80 columns.
+**Planned.** Writfold makes it, so no command has to leave the sandbox for it. Drawn at 80 columns.
 
-Where a mode already covers the kind, the tick switches to that mode instead of adding an approval beside it. A call outside the sandbox has no such ticks: it is asked every time, and the box says so.
+One box for the branch, the worktree and the work folder.
 
-![The same, for a change](modes/stopchange80.svg)
+![A new worktree](modes/worktree80.svg)
+
+<a id="work120"></a>
+## /work
+
+**Planned.** A full screen, as `/usage` is. Drawn at 120 columns.
+
+The work tree is number 1 and cannot be dropped. `d` then `y` drops a folder: its files stay as they are, and the next call there is asked again.
+
+![/work](modes/work120.svg)
+
+<a id="work80"></a>
+## /work
+
+**Planned.** A full screen, as `/usage` is. Drawn at 80 columns.
+
+The work tree is number 1 and cannot be dropped. `d` then `y` drops a folder: its files stay as they are, and the next call there is asked again.
+
+![/work](modes/work80.svg)
+
+<a id="outside120"></a>
+## Outside, and what would make it unnecessary
+
+**Planned.** The box of today with one row more: `instead`. Drawn at 120 columns.
+
+The row says what would make this question unnecessary: a work folder, a tool of Writfold, or both. Where Writfold knows nothing better, the row is left out.
+
+![Outside, and what would make it unnecessary](modes/outside120.svg)
+
+On a light terminal:
+
+![Outside, and what would make it unnecessary, on a light terminal](modes/outside120-light.svg)
+
+<a id="outside80"></a>
+## Outside, and what would make it unnecessary
+
+**Planned.** The box of today with one row more: `instead`. Drawn at 80 columns.
+
+The row says what would make this question unnecessary: a work folder, a tool of Writfold, or both. Where Writfold knows nothing better, the row is left out.
+
+![Outside, and what would make it unnecessary](modes/outside80.svg)
+
+On a light terminal:
+
+![Outside, and what would make it unnecessary, on a light terminal](modes/outside80-light.svg)
+
+<a id="push120"></a>
+## A push
+
+**Planned.** The wider tick is drawn as in the approval box. Drawn at 120 columns.
+
+One answer can cover this branch, to this remote, never forced. For main, a protected branch or a forced push the last two rows are not there: those are asked every time.
+
+![A push](modes/push120.svg)
+
+<a id="push80"></a>
+## A push
+
+**Planned.** The wider tick is drawn as in the approval box. Drawn at 80 columns.
+
+One answer can cover this branch, to this remote, never forced. For main, a protected branch or a forced push the last two rows are not there: those are asked every time.
+
+![A push](modes/push80.svg)
+
+<a id="network120"></a>
+## The network for this session
+
+**Planned.** The first form. In flow the network is off until you answer this once. Drawn at 120 columns.
+
+The box says what a yes lets a contained command do, in plain words. The status line then says `network on`, and keeps saying it.
+
+![The network for this session](modes/network120.svg)
+
+On a light terminal:
+
+![The network for this session, on a light terminal](modes/network120-light.svg)
+
+<a id="network80"></a>
+## The network for this session
+
+**Planned.** The first form. In flow the network is off until you answer this once. Drawn at 80 columns.
+
+The box says what a yes lets a contained command do, in plain words. The status line then says `network on`, and keeps saying it.
+
+![The network for this session](modes/network80.svg)
+
+On a light terminal:
+
+![The network for this session, on a light terminal](modes/network80-light.svg)
+
+<a id="host120"></a>
+## A host by name
+
+**Planned.** The later form, once the network can be opened by host. Drawn at 120 columns.
+
+The question names the host, and the tick covers that host only, not its neighbours.
+
+![A host by name](modes/host120.svg)
+
+<a id="host80"></a>
+## A host by name
+
+**Planned.** The later form, once the network can be opened by host. Drawn at 80 columns.
+
+The question names the host, and the tick covers that host only, not its neighbours.
+
+![A host by name](modes/host80.svg)
+
+<a id="together120"></a>
+## Several requests, one yes for a kind
+
+**Planned.** The Review tab of today, with a row for each kind that has a session answer. Drawn at 120 columns.
+
+Hosts, folders and work folders can be allowed together, each still listed with its command. Enter only marks them; Submit sends. The row appears when two or more of one kind wait. Drawn with hosts by name, the later form of the network.
+
+![Several requests, one yes for a kind](modes/together120.svg)
+
+On a light terminal:
+
+![Several requests, one yes for a kind, on a light terminal](modes/together120-light.svg)
+
+<a id="together80"></a>
+## Several requests, one yes for a kind
+
+**Planned.** The Review tab of today, with a row for each kind that has a session answer. Drawn at 80 columns.
+
+Hosts, folders and work folders can be allowed together, each still listed with its command. Enter only marks them; Submit sends. The row appears when two or more of one kind wait. Drawn with hosts by name, the later form of the network.
+
+![Several requests, one yes for a kind](modes/together80.svg)
+
+On a light terminal:
+
+![Several requests, one yes for a kind, on a light terminal](modes/together80-light.svg)
+
+<a id="open120"></a>
+## An open session starts
+
+**Planned.** Only from `--open`. There is no box: the flag is the answer. Drawn at 120 columns.
+
+One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+
+![An open session starts](modes/open120.svg)
+
+On a light terminal:
+
+![An open session starts, on a light terminal](modes/open120-light.svg)
+
+<a id="open80"></a>
+## An open session starts
+
+**Planned.** Only from `--open`. There is no box: the flag is the answer. Drawn at 80 columns.
+
+One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+
+![An open session starts](modes/open80.svg)
+
+On a light terminal:
+
+![An open session starts, on a light terminal](modes/open80-light.svg)
+
+<a id="resume120"></a>
+## An open session, resumed
+
+**Planned.** A resume without the flag never keeps the mode. Drawn at 120 columns.
+
+One row says what changed and how to get it back.
+
+![An open session, resumed](modes/resume120.svg)
+
+<a id="resume80"></a>
+## An open session, resumed
+
+**Planned.** A resume without the flag never keeps the mode. Drawn at 80 columns.
+
+One row says what changed and how to get it back.
+
+![An open session, resumed](modes/resume80.svg)
 
 <a id="waiting120"></a>
 ## A question waits, the work goes on
 
-**Planned.** Needs an engine that can go on past a waiting call. Drawn at 120 columns.
+**Planned.** Not in the behaviour design yet: it needs an engine that goes on past a waiting call. Drawn at 120 columns.
 
-A request no longer takes the prompt while other work is left. It stands as a grey tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual. When nothing else is left to do, the box opens by itself.
+A request does not take the prompt while other work is left. It stands as a tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual.
 
 ![A question waits, the work goes on](modes/waiting120.svg)
 
 <a id="waiting80"></a>
 ## A question waits, the work goes on
 
-**Planned.** Needs an engine that can go on past a waiting call. Drawn at 80 columns.
+**Planned.** Not in the behaviour design yet: it needs an engine that goes on past a waiting call. Drawn at 80 columns.
 
-A request no longer takes the prompt while other work is left. It stands as a grey tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual. When nothing else is left to do, the box opens by itself.
+A request does not take the prompt while other work is left. It stands as a tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual.
 
 ![A question waits, the work goes on](modes/waiting80.svg)
-
-<a id="together120"></a>
-## Several answers together
-
-**Planned.** The Review tab of [#966](https://github.com/writfold-dev/writfold/issues/966), with answers on its rows. Drawn at 120 columns.
-
-The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.
-
-![Several answers together](modes/together120.svg)
-
-On a light terminal:
-
-![Several answers together, on a light terminal](modes/together120-light.svg)
-
-<a id="together80"></a>
-## Several answers together
-
-**Planned.** The Review tab of [#966](https://github.com/writfold-dev/writfold/issues/966), with answers on its rows. Drawn at 80 columns.
-
-The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.
-
-![Several answers together](modes/together80.svg)
-
-On a light terminal:
-
-![Several answers together, on a light terminal](modes/together80-light.svg)
 
 <a id="ran120"></a>
 ## What ran unasked: one row
 
-**Planned.** One host row when the turn ends, never one per call. Drawn at 120 columns.
+**Planned.** Not in the behaviour design yet. Drawn at 120 columns.
 
-One row at the end of a turn, and only if something ran that confirm would have asked about. While the agent works nothing is added: a call that passes prints nothing, as today.
+One row when a turn ends, and only if something ran that confirm would have asked about. While the agent works nothing is printed.
 
 ![What ran unasked: one row](modes/ran120.svg)
 
 <a id="ran80"></a>
 ## What ran unasked: one row
 
-**Planned.** One host row when the turn ends, never one per call. Drawn at 80 columns.
+**Planned.** Not in the behaviour design yet. Drawn at 80 columns.
 
-One row at the end of a turn, and only if something ran that confirm would have asked about. While the agent works nothing is added: a call that passes prints nothing, as today.
+One row when a turn ends, and only if something ran that confirm would have asked about. While the agent works nothing is printed.
 
 ![What ran unasked: one row](modes/ran80.svg)
 
 <a id="ranlist120"></a>
 ## What ran unasked: the list
 
-**Planned.** The second tab of `/mode`. Undo is new and needs its own decision. Drawn at 120 columns.
+**Planned.** Not in the behaviour design yet. It would be a second tab of `/mode`. Drawn at 120 columns.
 
-Everything that changed or reached something, oldest first. A change or a commit can be undone while nothing has touched it since; `u` then `y`, as stopping an agent is. What went over the network cannot be taken back, and the row does not pretend.
+What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
 
 ![What ran unasked: the list](modes/ranlist120.svg)
-
-On a light terminal:
-
-![What ran unasked: the list, on a light terminal](modes/ranlist120-light.svg)
 
 <a id="ranlist80"></a>
 ## What ran unasked: the list
 
-**Planned.** The second tab of `/mode`. Undo is new and needs its own decision. Drawn at 80 columns.
+**Planned.** Not in the behaviour design yet. It would be a second tab of `/mode`. Drawn at 80 columns.
 
-Everything that changed or reached something, oldest first. A change or a commit can be undone while nothing has touched it since; `u` then `y`, as stopping an agent is. What went over the network cannot be taken back, and the row does not pretend.
+What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
 
 ![What ran unasked: the list](modes/ranlist80.svg)
-
-On a light terminal:
-
-![What ran unasked: the list, on a light terminal](modes/ranlist80-light.svg)
-
-<a id="start120"></a>
-## No sandbox: at the start
-
-**Planned.** `y` moves to Yes and Enter answers, as for any call outside the sandbox. Drawn at 120 columns.
-
-The flag alone is not enough. The box says what that means in five lines and opens on No, and No is the useful answer: hands-free. No single key says yes.
-
-![No sandbox: at the start](modes/start120.svg)
-
-<a id="start80"></a>
-## No sandbox: at the start
-
-**Planned.** `y` moves to Yes and Enter answers, as for any call outside the sandbox. Drawn at 80 columns.
-
-The flag alone is not enough. The box says what that means in five lines and opens on No, and No is the useful answer: hands-free. No single key says yes.
-
-![No sandbox: at the start](modes/start80.svg)
-
-<a id="open120"></a>
-## No sandbox: all the time
-
-**Planned.** The two places the eye is at anyway: the prompt and the status line. Drawn at 120 columns.
-
-The line over the prompt is red and says it in words, the mode has a red fill, and every receipt repeats it. None of the three is dropped on a narrow terminal. A box that takes the prompt keeps the red line above it.
-
-![No sandbox: all the time](modes/open120.svg)
-
-On a light terminal:
-
-![No sandbox: all the time, on a light terminal](modes/open120-light.svg)
-
-<a id="open80"></a>
-## No sandbox: all the time
-
-**Planned.** The two places the eye is at anyway: the prompt and the status line. Drawn at 80 columns.
-
-The line over the prompt is red and says it in words, the mode has a red fill, and every receipt repeats it. None of the three is dropped on a narrow terminal. A box that takes the prompt keeps the red line above it.
-
-![No sandbox: all the time](modes/open80.svg)
-
-On a light terminal:
-
-![No sandbox: all the time, on a light terminal](modes/open80-light.svg)
