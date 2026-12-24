@@ -12,9 +12,16 @@ inside its dependencies fails with TAU-T004; a planted unchecked `+`
 in `writfold-sources` fails and names TAU-N001 and the file; a comment edit
 under `crates/writfold-core/src/` fails with the stale-record message; the
 copy as committed passes.
+
+One whole-workspace check takes 11 to 15 minutes on one core (#1199: tauten's
+effects pass expands a declared type again at every mention). So the step's
+check and the calibrations run side by side, each calibration with its own
+copy and its own build directory, and the two planted findings are checked
+with `--package` for the crate they are planted in, which takes under a minute.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -27,6 +34,9 @@ STALE = ("tauten-check: proofs/claims.json was recorded at {commit}; crates/writ
 INPUTS = ["crates/writfold-core", "proofs", ":!proofs/claims.json", "laws/core_mutants.py"]
 PLANTED = "crates/writfold-sources/src/lib.rs"
 KERNEL_COMMENT = "crates/writfold-core/src/lib.rs"
+APP = "apps/writfold/Cargo.toml"
+# Seconds for one `cargo tauten check`: twice the slowest measured (15 min).
+TIMEOUT = 1800
 
 
 def pinned(root: Path) -> str | None:
@@ -56,15 +66,16 @@ def stale_record(tree: Path, git_dir: Path) -> str | None:
     return f"tauten-check: cannot compare the tree with {commit}, the record's commit (git exit {code})"
 
 
-def check(tree: Path, git_dir: Path, env: dict, timeout: int) -> tuple[int, str]:
-    """The step on `tree`: exit status and what it printed."""
+def check(tree: Path, git_dir: Path, env: dict, timeout: int, package: str | None = None) -> tuple[int, str]:
+    """The step on `tree`, or on one crate of it: exit status and what it printed."""
     message = stale_record(tree, git_dir)
     if message:
         return 1, message + "\n"
     env = dict(env, CARGO_NET_OFFLINE="true")
+    only = ["--package", package] if package else []
     try:
         done = subprocess.run(["cargo", "tauten", "check", "--manifest-path", str(tree / "Cargo.toml"),
-                               "--format", "json"], cwd=tree, env=env, capture_output=True,
+                               "--format", "json", *only], cwd=tree, env=env, capture_output=True,
                               text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         return 125, f"tauten-check: {error}\n"
@@ -87,30 +98,54 @@ def append(path: Path, text: str) -> None:
         out.write(text)
 
 
-def calibrations(root: Path, env: dict, timeout: int) -> list[tuple[str, bool, str]]:
+def stale_comment(tree: Path) -> None:
+    append(tree / KERNEL_COMMENT, "// a comment edit stales the proof record\n")
+
+
+def move_inward(tree: Path) -> None:
+    # An edge-tier application already uses the presentation layer.
+    # Move only its declaration inward: TAU-T004 must see the inversion.
+    manifest = (tree / APP).read_text()
+    (tree / APP).write_text(manifest.replace('layer = "application"', 'layer = "domain"'))
+
+
+def unchecked_add(tree: Path) -> None:
+    append(tree / PLANTED, "\n#[doc(hidden)]\npub fn tauten_calibration(a: u32, b: u32) -> u32 {\n    a + b\n}\n")
+
+
+def refused(*words: str):
+    """The check failed and said every one of `words`."""
+    return lambda code, out: code != 0 and all(word in out for word in words)
+
+
+# Name, the edit that plants the cause, the one crate to check (None: the whole
+# workspace), and what the check must then do.
+CALIBRATIONS = [
+    ("committed-passes", None, None, lambda code, out: code == 0),
+    ("stale-record-named", stale_comment, "writfold-sources", refused("recorded at", "scripts/release claims")),
+    ("outward-layer-named", move_inward, "writfold", refused("TAU-T004")),
+    ("unchecked-add-named", unchecked_add, "writfold-sources", refused("TAU-N001", "writfold-sources")),
+]
+
+
+def calibrations(root: Path, env: dict, timeout: int, workers: int = 4) -> list[tuple[str, bool, str]]:
     """Each calibration's name, whether it behaved as stated, and why not."""
     git_dir = root / ".git"
-    results = []
     with tempfile.TemporaryDirectory(prefix="tauten-calibration-") as scratch:
-        tree = copy(root, Path(scratch) / "tree")
-        code, out = check(tree, git_dir, env, timeout)
-        results.append(("committed-passes", code == 0, out[-400:]))
-        append(tree / KERNEL_COMMENT, "// a comment edit stales the proof record\n")
-        code, out = check(tree, git_dir, env, timeout)
-        results.append(("stale-record-named", code != 0 and "recorded at" in out and "scripts/release claims" in out, out[-400:]))
-        shutil.copy2(root / KERNEL_COMMENT, tree / KERNEL_COMMENT)
-        # An edge-tier application already uses the presentation layer.
-        # Move only its declaration inward: TAU-T004 must see the inversion.
-        app = Path("apps/writfold/Cargo.toml")
-        manifest = (tree / app).read_text()
-        (tree / app).write_text(manifest.replace('layer = "application"', 'layer = "domain"'))
-        code, out = check(tree, git_dir, env, timeout)
-        results.append(("outward-layer-named", code != 0 and "TAU-T004" in out, out[-400:]))
-        shutil.copy2(root / app, tree / app)
-        append(tree / PLANTED, "\n#[doc(hidden)]\npub fn tauten_calibration(a: u32, b: u32) -> u32 {\n    a + b\n}\n")
-        code, out = check(tree, git_dir, env, timeout)
-        results.append(("unchecked-add-named", code != 0 and "TAU-N001" in out and "writfold-sources" in out, out[-400:]))
-    return results
+        def one(calibration) -> tuple[str, bool, str]:
+            name, plant, package, held = calibration
+            tree = copy(root, Path(scratch) / name)
+            if plant:
+                plant(tree)
+            # A build directory each: side by side, one would wait on another.
+            own = dict(env)
+            if target := env.get("CARGO_TARGET_DIR"):
+                own["CARGO_TARGET_DIR"] = str(Path(target) / "tauten-calibration" / name)
+            code, out = check(tree, git_dir, own, timeout, package)
+            return name, held(code, out), out[-400:]
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(one, CALIBRATIONS))
 
 
 def version(env: dict) -> str:
@@ -128,19 +163,22 @@ def run(producer) -> None:
     if found != f"cargo-tauten {want}":
         producer.record("tauten-check", False, reason=f"tauten-check: {found!r} is not the pinned cargo-tauten {want}")
         return
-    code, out = check(root, root / ".git", env, producer.timeout)
+    with ThreadPoolExecutor(max_workers=1) as beside:
+        planted = beside.submit(calibrations, root, env, TIMEOUT)
+        code, out = check(root, root / ".git", env, TIMEOUT)
+        results = planted.result()
     (producer.evidence / "tauten-check.stdout").write_text(out)
     producer.record("tauten-check", code == 0, exit_status=code, tool=found)
-    for name, held, why in calibrations(root, env, producer.timeout):
+    for name, held, why in results:
         producer.record(f"tauten-calibration-{name}", held, **({} if held else {"output": why}))
 
 
 if __name__ == "__main__":
     import sys
     here = Path(__file__).resolve().parents[1]
-    code, out = check(here, here / ".git", dict(os.environ), 900)
+    code, out = check(here, here / ".git", dict(os.environ), TIMEOUT)
     sys.stdout.write(out if code else "tauten-check: ok\n")
     if "--calibrate" in sys.argv:
-        for name, held, why in calibrations(here, dict(os.environ), 900):
+        for name, held, why in calibrations(here, dict(os.environ), TIMEOUT):
             print(f"calibration {name}: {'ok' if held else 'FAIL ' + why}")
     raise SystemExit(code)
