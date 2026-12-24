@@ -43,6 +43,13 @@ pub fn canonical(call: &Call) -> String {
         let part = format!("{}{}", if folder.write { "w" } else { "r" }, folder.path);
         out.push_str(&format!("{}:{part};", part.len()));
     }
+    // The branch and the parent of a commit are part of what an answer names.
+    if let Some(plan) = &call.commit {
+        for part in [&plan.branch, &plan.parent] {
+            let part = part.as_deref().unwrap_or_default();
+            out.push_str(&format!("{}:{part};", part.len()));
+        }
+    }
     out
 }
 
@@ -56,6 +63,7 @@ mod tests {
         let call = |subject: &str, args: &str| Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

@@ -346,6 +346,7 @@ fn call(subject: &str, args: &str) -> Call {
     Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(9),
         agent: AgentId::MAIN,
         tool: "read".into(),

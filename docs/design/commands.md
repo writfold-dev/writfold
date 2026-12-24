@@ -15,8 +15,8 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/tree](#tree) | planned |
 | [/compact](#compact) | built |
 | [Instructions at start](#instructions) | built |
-| [Permission: a commit](#commitbox) | planned |
-| [A commit](#commit) | planned |
+| [Permission: a commit](#commitbox) | built |
+| [A commit](#commit) | built |
 | [/diff](#diff) | built |
 | [A report is drafted](#reportcall) | built |
 | [/reports](#reports) | built |
@@ -131,18 +131,18 @@ The files are one host block with a receipt, so you see what the model was given
 <a id="commitbox"></a>
 ## Permission: a commit
 
-**Planned.** The host makes the commit; the box shows exactly what it will hold: [#853](https://github.com/writfold-dev/writfold/issues/853), laws [#852](https://github.com/writfold-dev/writfold/issues/852).
+**Built.** The host makes the commit; the box shows exactly what it will hold: [#853](https://github.com/writfold-dev/writfold/issues/853), laws [#852](https://github.com/writfold-dev/writfold/issues/852).
 
-The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.
+The message whole, the files, the parent and the hooks that will not run. It starts on No. The session answer holds commits on this branch only.
 
 ![Permission: a commit](commands/commitbox.svg)
 
 <a id="commit"></a>
 ## A commit
 
-**Planned.** The result of the commit tool: [#853](https://github.com/writfold-dev/writfold/issues/853).
+**Built.** The result of the commit tool: [#853](https://github.com/writfold-dev/writfold/issues/853).
 
-One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the paths the box showed.
+One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the files the box showed.
 
 ![A commit](commands/commit.svg)
 

@@ -1,5 +1,5 @@
 //! The box's last row: the keys that act now, and what Enter does.
-use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::rows};
+use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::wider};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -149,7 +149,6 @@ impl Box {
                 ..base
             };
         }
-        let all = rows(ask);
         Deciding {
             typing,
             space: match row {
@@ -157,7 +156,7 @@ impl Box {
                 Some(Row::Folders) => Some(draft.folders),
                 Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
             },
-            words: all.contains(&Row::Wider),
+            words: wider(ask),
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),
             no: true,

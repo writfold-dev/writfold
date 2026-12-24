@@ -211,6 +211,7 @@ fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
             args: String::new(),
             net: false,
             shows: Vec::new(),
+            commit: None,
         };
         let judged = crate::engine::effect::of(&call);
         let want = if effect == "plan" {

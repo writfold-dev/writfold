@@ -91,6 +91,7 @@ impl Memory {
                     args: args.clone(),
                     net: false,
                     shows: Vec::new(),
+                    commit: None,
                 };
                 self.close(*agent, &[call], model);
             }

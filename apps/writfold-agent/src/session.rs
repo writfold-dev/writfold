@@ -51,6 +51,7 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     let call = writfold_harness::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: writfold_harness::id::CallId(0),
         agent: AgentId::MAIN,
         tool: "kb".into(),
@@ -209,6 +210,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         report: report_tool(at, policy),
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
+        commit: tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone()),
         kb,
     }
 }

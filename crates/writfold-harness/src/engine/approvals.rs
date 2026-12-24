@@ -1,5 +1,6 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
+pub(super) mod commits;
 pub(super) mod folders;
 pub(super) mod web_cover;
 use super::{Engine, ask::numbers, questions::argv};
@@ -18,8 +19,12 @@ impl Engine {
         self.approvals.retain(|held| held.id != approval);
         let folders = self.kept.iter().any(|kept| kept.id == approval);
         self.kept.retain(|kept| kept.id != approval);
+        let branch = self.commits.iter().any(|held| held.id == approval);
+        self.commits.retain(|held| held.id != approval);
         let text = if known {
             format!("approval {approval} revoked: its command asks again")
+        } else if branch {
+            format!("approval {approval} revoked: a commit on its branch is asked again")
         } else if folders {
             format!("approval {approval} revoked: its folders are asked again")
         } else if self.once.iter().any(|held| held.id == approval) {
@@ -59,6 +64,9 @@ impl Engine {
                 Rung::Network | Rung::Web => held = Some(Reach::Network),
                 Rung::Outside => held = Some(Reach::Outside),
                 Rung::Observe | Rung::Change | Rung::Publish => {}
+                // A commit's session answer names a branch, not words
+                // ([`commits`]).
+                Rung::Commit => return None,
                 // The folders have a session form of their own
                 // ([`Engine::offered`]); words never cover them.
                 Rung::Folders => {}
@@ -104,6 +112,7 @@ impl Engine {
             digest: kept.digest.clone(),
         });
         let mut all: Vec<_> = (session.chain(folders))
+            .chain(self.commits.iter().map(commits::Branch::row))
             .chain(self.once.iter().cloned())
             .collect();
         all.sort_by_key(|g| g.id);

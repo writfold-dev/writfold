@@ -34,6 +34,7 @@ fn question() -> Wanted {
     Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: "ask".into(),
         kind: Kind::Ask,
         subject: q.text.clone(),

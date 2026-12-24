@@ -18,6 +18,7 @@ mod codec;
 mod compaction;
 mod decode;
 mod operator;
+mod planned;
 mod released;
 mod reporting;
 mod setup;

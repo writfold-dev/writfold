@@ -163,6 +163,7 @@ pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
         subject: text(v, "subject")?,
         args: text(v, "args")?,
         shows: super::shows::decode(v)?,
+        commit: super::planned::decode(v)?,
     })
 }
 

@@ -36,6 +36,7 @@ fn call(id: u64, before: &str, after: &str) -> Call {
     Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(id),
         agent: AgentId::MAIN,
         tool: "edit".into(),

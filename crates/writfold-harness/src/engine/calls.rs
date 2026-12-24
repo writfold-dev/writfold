@@ -91,6 +91,7 @@ impl Engine {
                         args: want.args,
                         net: want.net,
                         shows: want.shows,
+                        commit: want.commit,
                     },
                     outcome: None,
                     refusal: None,

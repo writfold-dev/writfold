@@ -2,7 +2,7 @@
 //! what the rung reaches, the folders, the agent's reason, what the command
 //! would have had without it, and why no wider approval is offered. Wrapped,
 //! never cut past [`MOST`] rows each; `Ctrl+O` shows them whole.
-use super::{draft::wider, text::command_rows};
+use super::{draft::lasting, text::command_rows};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -50,6 +50,9 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     put("reaches", tone, &detail.adds);
     put("reads", Tone::Plain, &detail.read.join(", "));
     put("writes", Tone::Plain, &detail.write.join(", "));
+    for (name, value) in detail.commit.iter().flat_map(|commit| &commit.rows) {
+        put(name, Tone::Plain, value);
+    }
     if let Some(why) = &detail.why {
         put(
             "why",
@@ -61,7 +64,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     for row in &detail.once {
         put("once", Tone::Dim, row);
     }
-    if !wider(ask) && detail.offered.is_empty() && detail.once.is_empty() {
+    if !lasting(ask) && detail.offered.is_empty() && detail.once.is_empty() {
         put(
             "scope",
             Tone::Dim,

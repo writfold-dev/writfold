@@ -16,6 +16,8 @@ pub(crate) fn session_words(call: &Call) -> Option<Vec<String>> {
             WEB_WORD.to_owned(),
             crate::web::origin_of(&call.subject)?,
         ]),
+        // A commit's session answer names a branch, never words.
+        Kind::Commit => None,
         Kind::Read
         | Kind::Write
         | Kind::Shell
@@ -39,6 +41,8 @@ impl Engine {
         }
         match call.kind {
             Kind::Web => self.web_covered(call),
+            // Judged with its branch in [`Engine::commit_needed`].
+            Kind::Commit => false,
             Kind::Read
             | Kind::Write
             | Kind::Shell

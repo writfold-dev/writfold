@@ -1,0 +1,292 @@
+//! What a `commit` call would make, found before the operator is asked
+//! (#853). The configuration is read first: nothing that could run a
+//! program of the work tree is run until that is ruled out.
+use super::git::{Git, runnable};
+use crate::tools::landed;
+use std::path::{Component, Path, PathBuf};
+use writfold_core::native::{commit::Place, run::Landed};
+use writfold_harness::event::PlannedCommit;
+
+/// The hooks a commit and a new branch would run.
+const HOOKS: [&str; 6] = [
+    "pre-commit",
+    "prepare-commit-msg",
+    "commit-msg",
+    "post-commit",
+    "post-checkout",
+    "reference-transaction",
+];
+
+/// The arguments of a `commit` call.
+pub struct Asked {
+    pub message: String,
+    pub paths: Vec<String>,
+    pub branch: Option<String>,
+}
+
+pub fn asked(args: &str) -> Option<Asked> {
+    let value: serde_json::Value = serde_json::from_str(args).ok()?;
+    let paths = (value["paths"].as_array()?.iter())
+        .map(|path| path.as_str().map(str::to_owned))
+        .collect::<Option<Vec<_>>>()?;
+    Some(Asked {
+        message: value["message"].as_str()?.to_owned(),
+        paths,
+        branch: value["branch"].as_str().map(str::to_owned),
+    })
+}
+
+fn empty(barred: String) -> PlannedCommit {
+    PlannedCommit {
+        branch: None,
+        fresh: None,
+        parent: None,
+        places: Vec::new(),
+        files: Vec::new(),
+        hooks: Vec::new(),
+        barred: Some(barred),
+    }
+}
+
+/// The commit `asked` of the work tree at `git.at`, whose KB is at `kb`.
+pub fn plan(git: &mut Git, kb: &Path, asked: &Asked) -> PlannedCommit {
+    planned(git, kb, asked).unwrap_or_else(empty)
+}
+
+fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String> {
+    let tree = std::fs::canonicalize(git.at)
+        .map_err(|why| format!("the work tree cannot be read: {why}"))?;
+    let top = git.run(&["rev-parse", "--show-toplevel"])?;
+    if !top.ok {
+        return Err("the work tree is not in a Git repository".to_owned());
+    }
+    let top = PathBuf::from(top.line());
+    let entries = git.silence()?;
+    configured(git, &top, &entries)?;
+    let kb = std::fs::canonicalize(kb).unwrap_or_else(|_| kb.to_path_buf());
+    let head = git.run(&["rev-parse", "-q", "--verify", "HEAD"])?;
+    let parent = head.ok.then(|| head.line());
+    let on = git.run(&["symbolic-ref", "-q", "--short", "HEAD"])?;
+    let mut branch = on.ok.then(|| on.line());
+    let fresh = match &asked.branch {
+        None => None,
+        Some(name) => {
+            let checked = git.run(&["check-ref-format", "--branch", name])?;
+            let held = format!("refs/heads/{name}");
+            let exists = git.run(&["show-ref", "--verify", "-q", &held])?.ok;
+            branch = Some(name.clone());
+            let formed = checked.ok && checked.line() == *name && !name.starts_with('-');
+            Some((formed, exists))
+        }
+    };
+    let mut places: Vec<Place> = (asked.paths.iter())
+        .map(|path| place(git, &tree, &kb, path))
+        .collect::<Result<_, _>>()?;
+    let mut files = Vec::new();
+    if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
+        files = changed(git, parent.is_some(), &asked.paths)?;
+        if files.is_empty() {
+            return Err("nothing to commit under these paths".to_owned());
+        }
+        // A folder names every change under it: each is classified too.
+        let reserved =
+            |(path, _): &(String, String)| landed(Path::new(path), &tree, &kb) == Landed::Reserved;
+        if files.iter().any(reserved) {
+            places.push(Place::Reserved);
+        }
+    }
+    let hooks_at = git.hooks_dir()?;
+    let hooks = (HOOKS.iter())
+        .filter(|name| runnable(&hooks_at.join(name)))
+        .map(|name| (*name).to_owned())
+        .chain(git.silenced().map(|name| format!("{name} (configured)")))
+        .collect();
+    Ok(PlannedCommit {
+        branch,
+        fresh,
+        parent,
+        places,
+        files,
+        hooks,
+        barred: None,
+    })
+}
+
+/// `path` with `.` and `..` resolved by name, under `tree`.
+fn flat(tree: &Path, path: &str) -> PathBuf {
+    let mut out = tree.to_path_buf();
+    for part in Path::new(path).components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::RootDir | Component::Prefix(_) => out = PathBuf::from("/"),
+            Component::Normal(name) => out.push(name),
+        }
+    }
+    out
+}
+
+fn place(git: &Git, tree: &Path, kb: &Path, path: &str) -> Result<Place, String> {
+    let at = flat(tree, path);
+    // The folders above it, links followed: a link out of the tree is out.
+    let above = (at.ancestors().skip(1))
+        .find_map(|above| std::fs::canonicalize(above).ok())
+        .unwrap_or_default();
+    if !at.starts_with(tree) || (at != *tree && !above.starts_with(tree)) {
+        return Ok(Place::Outside);
+    }
+    let within = at.strip_prefix(tree).unwrap_or(&at);
+    if at != *tree && landed(within, tree, kb) == Landed::Reserved {
+        return Ok(Place::Reserved);
+    }
+    if std::fs::symlink_metadata(&at).is_ok() {
+        return Ok(Place::Inside);
+    }
+    let tracked = git.run(&[
+        "ls-files",
+        "--with-tree=HEAD",
+        "--error-unmatch",
+        "--",
+        path,
+    ])?;
+    Ok(if tracked.ok {
+        Place::Inside
+    } else {
+        Place::Missing
+    })
+}
+
+/// Each file a commit of `paths` would hold, with its added and removed
+/// lines, sorted by path.
+fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, String)>, String> {
+    let with = |head: &[&str]| -> Vec<String> {
+        (head.iter().map(|arg| (*arg).to_owned()))
+            .chain(std::iter::once("--".to_owned()))
+            .chain(paths.iter().cloned())
+            .collect()
+    };
+    let mut files = std::collections::BTreeMap::new();
+    if born {
+        let diff = git.run(&with(&[
+            "diff",
+            "--numstat",
+            "-z",
+            "--no-renames",
+            "--no-ext-diff",
+            "--no-textconv",
+            // A submodule's own `ignore` would otherwise hold, and Git
+            // would look into it, running what its configuration names.
+            "--ignore-submodules=all",
+            "--relative",
+            "HEAD",
+        ]))?;
+        if !diff.ok {
+            return Err(format!("git diff failed: {}", diff.err));
+        }
+        for row in diff.fields() {
+            let mut parts = row.splitn(3, '\t');
+            let (Some(added), Some(removed), Some(path)) =
+                (parts.next(), parts.next(), parts.next())
+            else {
+                return Err("git diff answered in a form that is not read".to_owned());
+            };
+            let lines = match added {
+                "-" => "binary".to_owned(),
+                _ => format!("+{added} -{removed}"),
+            };
+            files.insert(path.to_owned(), lines);
+        }
+    }
+    let cached: &[&str] = if born {
+        &["ls-files", "-z", "--others", "--exclude-standard"]
+    } else {
+        &[
+            "ls-files",
+            "-z",
+            "--others",
+            "--exclude-standard",
+            "--cached",
+        ]
+    };
+    let new = git.run(&with(cached))?;
+    if !new.ok {
+        return Err(format!("git ls-files failed: {}", new.err));
+    }
+    for path in new.fields() {
+        let lines = std::fs::read(git.at.join(&path)).map_or_else(
+            |_| "new".to_owned(),
+            |bytes| match std::str::from_utf8(&bytes) {
+                Ok(text) => format!("+{} -0", text.lines().count()),
+                Err(_) => "binary".to_owned(),
+            },
+        );
+        files.insert(path, lines);
+    }
+    // A repository inside the tree is its own: `git add` would look into it.
+    files.retain(|path, _| !is_repository(&git.at.join(path)));
+    Ok(files.into_iter().collect())
+}
+
+fn is_repository(at: &Path) -> bool {
+    std::fs::symlink_metadata(at).is_ok_and(|meta| meta.is_dir()) && at.join(".git").exists()
+}
+
+/// Whether a configuration key names a program Git would run while it
+/// reads the work tree or makes the commit.
+fn names_a_program(key: &str) -> bool {
+    let in_section = |section: &str, names: &[&str]| {
+        key.starts_with(section)
+            && names
+                .iter()
+                .any(|name| key.rsplit('.').next() == Some(name))
+    };
+    in_section("filter.", &["clean", "smudge", "process"])
+        || in_section("merge.", &["driver"])
+        || in_section("diff.", &["command", "textconv", "external"])
+        || in_section("gpg.", &["program", "defaultkeycommand"])
+}
+
+/// Refuse when the Git configuration would run a program that a session can
+/// write: it would run outside the sandbox.
+fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
+    let writable = |path: &Path| {
+        std::fs::canonicalize(path).is_ok_and(|real| {
+            real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
+        })
+    };
+    for pair in fields.chunks(2) {
+        let [origin, entry] = pair else { continue };
+        if let Some(file) = origin.strip_prefix("file:")
+            && writable(&top.join(file))
+        {
+            return Err(format!(
+                "Git reads configuration from {file}, inside the work tree"
+            ));
+        }
+        let Some((key, value)) = entry.split_once('\n') else {
+            continue;
+        };
+        if !names_a_program(key) {
+            continue;
+        }
+        let words = value.split(|c: char| c.is_whitespace() || "\"'=;|&()<>".contains(c));
+        for word in words.filter(|word| !word.is_empty()) {
+            let on_path = || {
+                std::env::split_paths(&git.program.search)
+                    .map(|dir| top.join(dir).join(word))
+                    .find(|found| found.is_file())
+            };
+            let found = Some(top.join(word))
+                .filter(|path| path.is_file())
+                .or_else(|| (!word.contains('/')).then(on_path).flatten());
+            if found.is_some_and(|path| writable(&path)) {
+                return Err(format!(
+                    "`{key}` runs `{word}`, a file inside the work tree"
+                ));
+            }
+        }
+    }
+    Ok(())
+}

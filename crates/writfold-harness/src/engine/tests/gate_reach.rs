@@ -30,6 +30,7 @@ fn gate(net: bool) -> Wanted {
     Wanted {
         net,
         shows: Vec::new(),
+        commit: None,
         ..want("kb", Kind::Kb, "gate run fetches")
     }
 }
