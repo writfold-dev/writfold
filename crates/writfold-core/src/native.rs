@@ -19,6 +19,7 @@ pub mod turn;
 pub mod grants;
 pub mod instructions;
 pub mod mail;
+pub mod mode;
 pub mod model;
 pub mod provider;
 pub mod receipt;

@@ -237,7 +237,7 @@ impl Standings {
             Reach::Web if self.web_operator.is_empty() => Standing::Off,
             Reach::Web => self.web,
         };
-        match standing(mode, reach.class(), declared) {
+        match standing(mode, reach.class(), Some(declared)) {
             Standing::Held => "held",
             Standing::Ask => "asks",
             Standing::Off => "off",
