@@ -220,3 +220,24 @@ fn a_pane_scrolls_past_its_first_and_last_rows() {
     assert_eq!(pane.text(measure).as_deref(), Some("row 2\nrow 3\nrow 4"));
     assert!(pane.unpick() && !pane.unpick());
 }
+
+/// A folded head copies as its first line: the row that counts the rest is
+/// the layout's own (#1310). Mutant: the count row joined as a line.
+#[test]
+fn a_copy_of_a_folded_head_has_no_count_row() {
+    let mut scene = writfold_harness_view::scene::Scene::default();
+    scene.apply(&writfold_harness::event::View::CallStarted {
+        agent: writfold_harness::id::AgentId::MAIN,
+        call: writfold_harness::id::CallId(1),
+        tool: "run".into(),
+        subject: "cd site && python3 - <<'PY'\nprint(1)\nPY".into(),
+    });
+    for block in &scene.blocks {
+        let rows = layout::lines(block, room(80));
+        assert_eq!(rows.len(), 2);
+        assert_eq!(all(&rows), "Run(cd site && python3 - <<'PY')");
+        // In the pager the command copies as it was written.
+        let whole = all(&layout::expanded(block, room(80)));
+        assert!(whole.ends_with("print(1)\nPY)"), "{whole:?}");
+    }
+}

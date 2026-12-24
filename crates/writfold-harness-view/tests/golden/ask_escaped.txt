@@ -37,11 +37,13 @@ F|│  ❯ 2  No      do not run it
  :f
  |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (2 rows)
+== pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(echo \x1b[2J\u{202e}gnihton; ls\nrm x)
+ |tester │ ● Shell(echo \x1b[2J\u{202e}gnihton; ls
  :fffffffffmmSSSSS
+ |tester │   rm x)
+ :fffffffffff
 ######## 60
 == scrollback (2 rows)
 B|❯ push it
@@ -81,11 +83,13 @@ F|│  ❯ 2  No      do not run it
  :f
  |╰─ ↑↓ move · enter sends No · y yes · n no · o other
  :fffddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (2 rows)
+== pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(echo \x1b[2J\u{202e}gnihton; ls\nrm x)
+ |tester │ ● Shell(echo \x1b[2J\u{202e}gnihton; ls
  :fffffffffmmSSSSS
+ |tester │   rm x)
+ :fffffffffff
 ######## ascii
 == scrollback (2 rows)
 B|> push it
@@ -125,8 +129,10 @@ F||  > 2  No      do not run it
  :f
  |+- up/down move - enter sends No - y yes - n no - o other - esc no
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (2 rows)
+== pager (3 rows)
 B|> push it
  :ddSSSSSSS
- |tester | * Shell(echo \x1b[2J\u{202e}gnihton; ls\nrm x)
+ |tester | * Shell(echo \x1b[2J\u{202e}gnihton; ls
  :fffffffffmmSSSSS
+ |tester |   rm x)
+ :fffffffffff
