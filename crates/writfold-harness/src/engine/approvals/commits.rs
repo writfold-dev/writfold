@@ -1,7 +1,7 @@
 //! What the engine makes of a `commit` call (#853): the proved
 //! `native::commit::admit` over what the host planned, and the session
 //! approval of commits on one branch.
-use super::super::{Engine, ask::numbers};
+use super::super::{Engine, judge::numbers};
 use crate::{
     event::{Command, Granted},
     site::Verdict,

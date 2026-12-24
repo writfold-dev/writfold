@@ -1,7 +1,7 @@
 //! What becomes of a call (#1350): the effects its tool declared go to
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
-use super::{Engine, Held, ask::numbers};
+use super::{Engine, Held};
 use crate::event::{Command, View, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::site::Verdict;
@@ -36,6 +36,21 @@ fn unlisted(listed: &[String]) -> Scope {
         name: Name::But(names.collect()),
         call: None,
     }
+}
+
+/// A word as the proved kernel reads it: a number that is equal exactly
+/// when the words are equal (FNV-1a over its bytes).
+fn number(word: &str) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in word.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+pub(super) fn numbers(words: &[String]) -> Vec<u64> {
+    words.iter().map(|word| number(word)).collect()
 }
 
 impl Held {

@@ -52,21 +52,6 @@ pub(crate) struct Approval {
     pub digest: String,
 }
 
-/// A word as the proved kernel reads it: a number that is equal exactly
-/// when the words are equal (FNV-1a over its bytes).
-fn number(word: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in word.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0100_0000_01b3);
-    }
-    hash
-}
-
-pub(super) fn numbers(words: &[String]) -> Vec<u64> {
-    words.iter().map(|word| number(word)).collect()
-}
-
 impl Engine {
     /// A request waits at most this long for the operator (`ask.wait_s`).
     pub fn with_ask_wait(mut self, wait_ms: Option<u64>) -> Self {
