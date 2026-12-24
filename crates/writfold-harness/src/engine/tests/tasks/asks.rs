@@ -2,8 +2,10 @@
 use super::told::waiting;
 use super::*;
 use crate::detail::Lasting;
-use crate::event::View;
+use crate::engine::tests::ask::answer;
+use crate::event::{Answer, View};
 use writfold_core::guard::Decision;
+use writfold_core::native::approval::Standing;
 
 /// Ask for `args`, the host having foreseen `writable`, and what the box
 /// that rises says of a command that keeps running.
@@ -66,4 +68,43 @@ fn the_box_of_a_lasting_call_names_its_folders_its_network_and_its_hours() {
     };
     assert_eq!(got, [Some(want)]);
     assert_eq!(asked(r#"{"network":true}"#, None), [None]);
+}
+
+/// A yes to a command left running records all its words, however many the
+/// answer names, so it covers the very call it was given for.
+#[test]
+fn a_lasting_yes_records_every_word_and_covers_its_own_call() {
+    for words in [0, 1, 2, 3, 99] {
+        let mut at = waiting();
+        let mut run = run_call(Kind::Shell, &mut Rng(1));
+        run.subject = "npm run dev --port 3000".into();
+        run.args = r#"{"background":true,"network":true}"#.into();
+        at.outside.running.clear();
+        at.engine.standings.network = Standing::Ask;
+        at.send(Event::ModelCalls {
+            agent: AgentId::MAIN,
+            calls: vec![run],
+        });
+        for (agent, site, consult, call) in std::mem::take(&mut at.outside.consults) {
+            at.send(Event::Verdict {
+                agent,
+                site,
+                consult,
+                call,
+                verdict: Verdict::pass(),
+            });
+        }
+        let open = at.engine.asks.first().expect("a box");
+        let (request, call) = (open.request.0, open.call.clone());
+        let mut yes = answer(&at.engine, request, Answer::Session);
+        if let Event::OperatorAnswer { words: chosen, .. } = &mut yes {
+            *chosen = words;
+        }
+        at.send(yes);
+        let held: Vec<String> = (at.engine.approvals().into_iter())
+            .map(|(_, held)| held)
+            .collect();
+        assert_eq!(held, ["npm run dev --port 3000"], "words {words}");
+        assert!(at.engine.shell_covered(&call), "words {words}");
+    }
 }
