@@ -123,7 +123,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "run",
-            "Run one shell command in the work tree, contained by namespaces, a read-only file system and a system-call filter. Ask for the least that does the job. To read elsewhere, name the folders in `read`. To write elsewhere, name the folder in `write`; the operator can make it a work folder. To commit, use the `commit` tool. For a new worktree, use the `worktree` tool. `outside` is only for what no sandbox can give (a service, a container engine, a desktop, a program of another system) and is asked. A command's exit is not a gate result: gates run with `kb gate run`.",
+            "Run one shell command in the work tree, read by `sh`, not Bash (no `{a,b}`, `[[ ]]` or arrays; `bash -c` where installed). It is contained: namespaces, a read-only file system, a system-call filter. Inside, `~` and `$HOME` are an empty scratch folder, so use full paths. Ask for the least that does the job: folders in `read` or `write` (the operator can make one a work folder), the `commit` and `worktree` tools. `outside` is only for what no sandbox can give: a service, a container engine, a desktop, a program of another system. A command's exit is not a gate result: gates run with `kb gate run`.",
             &json!({"command": text("the command line"),
                     "write": {"description": "true: change the work tree; or a list of folders to change beyond it",
                               "anyOf": [{"type": "boolean"}, {"type": "array", "items": {"type": "string"}}]},

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2208" height="13402" viewBox="0 0 2208 13402" role="img" aria-label="How much the agent asks">
+<svg xmlns="http://www.w3.org/2000/svg" width="2208" height="13380" viewBox="0 0 2208 13380" role="img" aria-label="How much the agent asks">
 <title>How much the agent asks</title>
-<rect width="2208" height="13402" fill="#0F0E0D"/>
+<rect width="2208" height="13380" fill="#0F0E0D"/>
 <text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">How much the agent asks</text>
 <text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">A proposal, not built. Left at 120 columns, right at 80. The example project and all figures are made up.</text>
 <text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
@@ -151,7 +151,7 @@
 <title>Shift+Tab</title>
 <rect width="1044" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h17M581 29.0H1026" stroke="#3B3935"/>
+<path d="M18 29.0h17M1135 29.0H1026" stroke="#3B3935"/>
 <path d="M18 73.0h1008" stroke="#3B3935"/>
 <path d="M18 117.0h1008" stroke="#3B3935"/>
 <path d="M18 249.0h1008" stroke="#3B3935"/>
@@ -159,7 +159,7 @@
 <path d="M18 425.0h1008" stroke="#3B3935"/>
 <path d="M18 469.0h1008" stroke="#3B3935"/>
 <rect x="34.8" y="502" width="50.4" height="22" fill="#3B3832"/>
-<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open is not in the cycle</text>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open joins the cycle once you allow it, and until then the row for flow names `/mode open`</text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> mode: </tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">confirm</tspan><tspan x="144.0" fill="#E8E4DA">. Waiting requests still wait.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Restore the 5 ms default█</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="900.0" fill="#66625B">s-20261224-a41c</tspan></text>
@@ -182,7 +182,7 @@
 <title>Shift+Tab</title>
 <rect width="708" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h17M581 29.0H690" stroke="#3B3935"/>
+<path d="M18 29.0h17M1135 29.0H690" stroke="#3B3935"/>
 <path d="M18 73.0h672" stroke="#3B3935"/>
 <path d="M18 117.0h672" stroke="#3B3935"/>
 <path d="M18 249.0h672" stroke="#3B3935"/>
@@ -190,7 +190,7 @@
 <path d="M18 425.0h672" stroke="#3B3935"/>
 <path d="M18 469.0h672" stroke="#3B3935"/>
 <rect x="34.8" y="502" width="50.4" height="22" fill="#3B3832"/>
-<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open is not in the cycle</text>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open joins the cycle once you allow it, and until then the row for flow names `/mode open`</text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> mode: </tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">confirm</tspan><tspan x="144.0" fill="#E8E4DA">. Waiting requests still wait.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Restore the 5 ms default█</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261224-a41c</tspan></text>
@@ -222,7 +222,7 @@
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                                            </tspan><tspan x="967.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="866.4" fill="#918D84">start with --open</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="202.8" fill="#918D84">now</tspan><tspan x="740.4" fill="#918D84">set by</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> runs                                                          </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> runs, on this machine                                         </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
@@ -246,7 +246,7 @@
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                    </tspan><tspan x="631.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="530.4" fill="#918D84">start with --open</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="589.2" fill="#918D84">/mode open</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="152.4" fill="#918D84">now</tspan><tspan x="530.4" fill="#918D84">set by</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change        </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> runs                                       </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit        </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> runs, on this machine                      </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
@@ -330,7 +330,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">folder     </tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">~/src/harbor-docs</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">leads to   </tspan><tspan x="135.6" fill="#E8E4DA">/data/repos/harbor-docs  </tspan><tspan x="345.6" fill="#918D84">a link, followed</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">gives      </tspan><tspan x="135.6" fill="#E8E4DA">commands may write there, as in the work tree</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#E8E4DA">what they change is listed, and rewind undoes it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#E8E4DA">what they change is listed; no rewind undoes it</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">not        </tspan><tspan x="135.6" fill="#E8E4DA">its .git stays read-only; no other folder is opened</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why        </tspan><tspan x="135.6" fill="#E8E4DA">&quot;the guide lives in that repository&quot;  </tspan><tspan x="454.8" fill="#918D84">the agent&#x27;s words</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">until      </tspan><tspan x="135.6" fill="#918D84">the session ends, or you drop it in /work</tspan></text>
@@ -359,7 +359,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">folder     </tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">~/src/harbor-docs</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">leads to   </tspan><tspan x="135.6" fill="#E8E4DA">/data/repos/harbor-docs  </tspan><tspan x="345.6" fill="#918D84">a link, followed</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">gives      </tspan><tspan x="135.6" fill="#E8E4DA">commands may write there, as in the work tree</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#E8E4DA">what they change is listed, and rewind undoes it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#E8E4DA">what they change is listed; no rewind undoes it</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">not        </tspan><tspan x="135.6" fill="#E8E4DA">its .git stays read-only; no other folder is opened</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why        </tspan><tspan x="135.6" fill="#E8E4DA">&quot;the guide lives in that repository&quot;  </tspan><tspan x="454.8" fill="#918D84">the agent&#x27;s words</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">until      </tspan><tspan x="135.6" fill="#918D84">the session ends, or you drop it in /work</tspan></text>
@@ -446,7 +446,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  1  ~/src/harbor                      fix/timeout-default           2 changed         </tspan><tspan x="748.8" fill="#918D84">work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 2  ~/src/harbor-docs                 main                          1 changed         </tspan><tspan x="748.8" fill="#918D84">14:06</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  3  ~/src/harbor-retry                fix/retry-budget              clean             </tspan><tspan x="748.8" fill="#918D84">14:11</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">Commands may write here. Each .git stays read-only; rewind covers them all.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">Commands may write here. Each .git stays read-only; rewind leaves files alone.</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">work · ↑↓ move · a add · d then y drop · esc or q back</tspan></text>
 <text x="43.2" y="297" fill="#918D84" font-style="italic">after `a`</text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">add</tspan><tspan x="60.0" fill="#E8E4DA">  ~/src/harbor-fix</tspan><tspan x="211.2" fill="#D97757">█</tspan></text>
@@ -471,7 +471,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  1  ~/src/harbor            fix/timeout-default   2 changed   </tspan><tspan x="547.2" fill="#918D84">work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 2  ~/src/harbor-docs       main                  1 changed   </tspan><tspan x="547.2" fill="#918D84">14:06</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  3  ~/src/harbor-retry      fix/retry-budget      clean       </tspan><tspan x="547.2" fill="#918D84">14:11</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">Commands may write here. Each .git stays read-only; rewind covers them all.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">Commands may write here. Each .git stays read-only; rewind leaves files alone.</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">work · ↑↓ move · a add · d then y drop · esc or q back</tspan></text>
 <text x="43.2" y="297" fill="#918D84" font-style="italic">after `a`</text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">add</tspan><tspan x="60.0" fill="#E8E4DA">  ~/src/harbor-fix</tspan><tspan x="211.2" fill="#D97757">█</tspan></text>
@@ -824,7 +824,7 @@
 </svg>
 <text x="40" y="8512" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
 <text x="78" y="8500" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Without a sandbox</text>
-<text x="78" y="8524" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Only from the start flag, in sight all the time, and never kept by a resume.</text>
+<text x="78" y="8524" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Only you turn it on, it is in sight all the time, and a resume never keeps it.</text>
 <text x="40" y="8558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
 <svg x="40" y="8568" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
 <title>An open session starts</title>
@@ -836,7 +836,7 @@
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --open</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Commands run without a sandbox, and nothing is asked.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">not contained  </tspan><tspan x="160.8" fill="#E8E4DA">commands run as you: your files, the network, your sign-ins</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#E8E4DA">rewind cannot undo a change outside the work tree, or what was sent</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#E8E4DA">changes to files stay; rewind takes back the conversation only</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">still refused  </tspan><tspan x="160.8" fill="#E8E4DA">what a rule denies, and what a harness file turns off</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">until          </tspan><tspan x="160.8" fill="#E8E4DA">you leave; a resume starts in auto</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E5B454">──</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="85.2" fill="#E5B454">────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
@@ -858,7 +858,7 @@
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --open</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Commands run without a sandbox, and nothing is asked.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">not contained  </tspan><tspan x="160.8" fill="#E8E4DA">commands run as you: your files, the network, your sign-ins</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#E8E4DA">rewind cannot undo changes elsewhere, or what was sent</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#E8E4DA">changes to files stay; rewind takes back the conversation only</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">still refused  </tspan><tspan x="160.8" fill="#E8E4DA">what a rule denies, and what a harness file turns off</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">until          </tspan><tspan x="160.8" fill="#E8E4DA">you leave; a resume starts in auto</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E5B454">──</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="85.2" fill="#E5B454">────────────────────────────────────────────────────────────────────────</tspan></text>
@@ -878,7 +878,7 @@
 <path d="M18 183.0h1008" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --resume s-20261224-a41c</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">resumed</tspan><tspan x="93.6" fill="#918D84"> · 14 prompts · last used 24 Dec 14:10</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> was open; now </tspan><tspan x="152.4" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="186.0" fill="#918D84"> · start with --open to have it again</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> was open; now </tspan><tspan x="152.4" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="186.0" fill="#918D84"> · /mode open asks for it again</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="900.0" fill="#66625B">s-20261224-a41c</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="76.8" fill="#918D84"> · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="622.8" fill="#66625B"> · </tspan><tspan x="648.0" fill="#918D84">weekly 38% left</tspan><tspan x="774.0" fill="#66625B"> · </tspan><tspan x="799.2" fill="#918D84">ctx 18%</tspan><tspan x="866.4" fill="#E8B98A">▰▰</tspan><tspan x="883.2" fill="#66625B">▱▱▱▱▱▱</tspan></text>
@@ -894,7 +894,7 @@
 <path d="M18 183.0h672" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --resume s-20261224-a41c</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">resumed</tspan><tspan x="93.6" fill="#918D84"> · 14 prompts · last used 24 Dec 14:10</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> was open; now </tspan><tspan x="152.4" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="186.0" fill="#918D84"> · start with --open to have it again</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> was open; now </tspan><tspan x="152.4" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="186.0" fill="#918D84"> · /mode open asks for it again</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261224-a41c</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="76.8" fill="#918D84"> · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">weekly 38% left</tspan><tspan x="597.6" fill="#66625B"> · </tspan><tspan x="622.8" fill="#918D84">ctx 18%</tspan></text>
@@ -1005,60 +1005,58 @@
 </g>
 </svg>
 <text x="40" y="10204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 120 columns</text>
-<svg x="40" y="10214" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="What ran unasked: the list">
+<svg x="40" y="10214" xmlns="http://www.w3.org/2000/svg" width="1044" height="476" viewBox="0 0 1044 476" role="img" aria-label="What ran unasked: the list">
 <title>What ran unasked: the list</title>
-<rect width="1044" height="498" rx="10" fill="#1A1917"/>
+<rect width="1044" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="194" width="1020.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode       </tspan><tspan x="127.2" fill="#918D84">Modes</tspan><tspan x="169.2" fill="#E8E4DA">   ❯ </tspan><tspan x="211.2" fill="#FAF8F2" font-weight="700">Ran unasked · 8</tspan><tspan x="916.8" fill="#918D84">since 14:01</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">time</tspan><tspan x="102.0" fill="#918D84">who</tspan><tspan x="186.0" fill="#918D84">kind</tspan><tspan x="278.4" fill="#918D84">what</tspan><tspan x="740.4" fill="#918D84">result</tspan><tspan x="841.2" fill="#918D84">undo</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:02   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     src/config.rs · L92                                    </tspan><tspan x="740.4" fill="#918D84">+1 −1       </tspan><tspan x="841.2" fill="#5DBB74">by rewind</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     tests/slow.rs · L8–L9                                  </tspan><tspan x="740.4" fill="#918D84">+2 −1       </tspan><tspan x="841.2" fill="#5DBB74">by rewind</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">network    cargo fetch --locked                                   </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan><tspan x="841.2" fill="#66625B">–</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:05   </tspan><tspan x="102.0" fill="#E8B98A">tester    </tspan><tspan x="186.0" fill="#E8E4DA">network    curl -sSO https://fixtures.example.org/slow.json       </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan><tspan x="841.2" fill="#66625B">–</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 14:08   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#FAF8F2">commit     Restore the 5 ms default                               </tspan><tspan x="740.4" fill="#918D84">2 files     </tspan><tspan x="841.2" fill="#5DBB74">new commit</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/config.md · L14                                   </tspan><tspan x="740.4" fill="#918D84">+1 −1       </tspan><tspan x="841.2" fill="#5DBB74">by rewind</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/changelog.md · L3                                 </tspan><tspan x="740.4" fill="#918D84">+2          </tspan><tspan x="841.2" fill="#5DBB74">by rewind</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:10   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">network    npm view harbor-docs version                           </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan><tspan x="841.2" fill="#66625B">–</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">time</tspan><tspan x="102.0" fill="#918D84">who</tspan><tspan x="186.0" fill="#918D84">kind</tspan><tspan x="278.4" fill="#918D84">what</tspan><tspan x="740.4" fill="#918D84">result</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:02   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     src/config.rs · L92                                    </tspan><tspan x="740.4" fill="#918D84">+1 −1       </tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     tests/slow.rs · L8–L9                                  </tspan><tspan x="740.4" fill="#918D84">+2 −1       </tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">network    cargo fetch --locked                                   </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:05   </tspan><tspan x="102.0" fill="#E8B98A">tester    </tspan><tspan x="186.0" fill="#E8E4DA">network    curl -sSO https://fixtures.example.org/slow.json       </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 14:08   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#FAF8F2">commit     Restore the 5 ms default                               </tspan><tspan x="740.4" fill="#918D84">2 files     </tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/config.md · L14                                   </tspan><tspan x="740.4" fill="#918D84">+1 −1       </tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/changelog.md · L3                                 </tspan><tspan x="740.4" fill="#918D84">+2          </tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:10   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">network    npm view harbor-docs version                           </tspan><tspan x="740.4" fill="#918D84">exit 0      </tspan></text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Restore the 5 ms default</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">changed  </tspan><tspan x="110.4" fill="#E8E4DA">src/config.rs, tests/slow.rs</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">reached  </tspan><tspan x="110.4" fill="#E8E4DA">this repository only; nothing left this machine</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">undo     </tspan><tspan x="110.4" fill="#E8E4DA">a new commit that takes it back; history is not rewritten</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="34.8" fill="#918D84">27 reads, searches and tests are not listed: they changed nothing.</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">27 reads, searches and tests are not listed: they changed nothing.</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back</tspan></text>
 </g>
 </svg>
 <text x="1124" y="10204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 80 columns</text>
-<svg x="1124" y="10214" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="What ran unasked: the list">
+<svg x="1124" y="10214" xmlns="http://www.w3.org/2000/svg" width="708" height="476" viewBox="0 0 708 476" role="img" aria-label="What ran unasked: the list">
 <title>What ran unasked: the list</title>
-<rect width="708" height="498" rx="10" fill="#1A1917"/>
+<rect width="708" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="194" width="684.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode       </tspan><tspan x="127.2" fill="#918D84">Modes</tspan><tspan x="169.2" fill="#E8E4DA">   ❯ </tspan><tspan x="211.2" fill="#FAF8F2" font-weight="700">Ran unasked · 8</tspan><tspan x="580.8" fill="#918D84">since 14:01</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">time</tspan><tspan x="102.0" fill="#918D84">who</tspan><tspan x="186.0" fill="#918D84">kind</tspan><tspan x="278.4" fill="#918D84">what</tspan><tspan x="496.8" fill="#918D84">undo</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:02   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     src/config.rs · L92       </tspan><tspan x="496.8" fill="#5DBB74">by rewind</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     tests/slow.rs · L8–L9     </tspan><tspan x="496.8" fill="#5DBB74">by rewind</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">network    cargo fetch --locked      </tspan><tspan x="496.8" fill="#66625B">–</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:05   </tspan><tspan x="102.0" fill="#E8B98A">tester    </tspan><tspan x="186.0" fill="#E8E4DA">network    curl -sSO https://fixtu…  </tspan><tspan x="496.8" fill="#66625B">–</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 14:08   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#FAF8F2">commit     Restore the 5 ms default  </tspan><tspan x="496.8" fill="#5DBB74">new commit</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/config.md · L14      </tspan><tspan x="496.8" fill="#5DBB74">by rewind</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/changelog.md · L3    </tspan><tspan x="496.8" fill="#5DBB74">by rewind</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:10   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">network    npm view harbor-docs ve…  </tspan><tspan x="496.8" fill="#66625B">–</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">time</tspan><tspan x="102.0" fill="#918D84">who</tspan><tspan x="186.0" fill="#918D84">kind</tspan><tspan x="278.4" fill="#918D84">what</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:02   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     src/config.rs · L92</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">change     tests/slow.rs · L8–L9</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:03   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#E8E4DA">network    cargo fetch --locked</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:05   </tspan><tspan x="102.0" fill="#E8B98A">tester    </tspan><tspan x="186.0" fill="#E8E4DA">network    curl -sSO https://fixtu…</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 14:08   </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">main      </tspan><tspan x="186.0" fill="#FAF8F2">commit     Restore the 5 ms default</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/config.md · L14</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:09   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">change     docs/changelog.md · L3</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  14:10   </tspan><tspan x="102.0" fill="#E8B98A">docs      </tspan><tspan x="186.0" fill="#E8E4DA">network    npm view harbor-docs ve…</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Restore the 5 ms default</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">changed  </tspan><tspan x="110.4" fill="#E8E4DA">src/config.rs, tests/slow.rs</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">reached  </tspan><tspan x="110.4" fill="#E8E4DA">this repository only; nothing left this machine</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">undo     </tspan><tspan x="110.4" fill="#E8E4DA">a new commit that takes it back; history is not rewritten</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="34.8" fill="#918D84">27 reads, searches and tests are not listed: they changed nothing.</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">27 reads, searches and tests are not listed: they changed nothing.</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back</tspan></text>
 </g>
 </svg>
-<text x="40" y="10792" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">10</text>
-<text x="96" y="10780" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">On a light terminal</text>
-<text x="96" y="10804" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The same colours; the ground and the plain text are the terminal&#x27;s own.</text>
-<text x="40" y="10838" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The status line in the four modes · 120 columns</text>
-<svg x="40" y="10848" xmlns="http://www.w3.org/2000/svg" width="1044" height="850" viewBox="0 0 1044 850" role="img" aria-label="The status line in the four modes">
+<text x="40" y="10770" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">10</text>
+<text x="96" y="10758" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">On a light terminal</text>
+<text x="96" y="10782" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The same colours; the ground and the plain text are the terminal&#x27;s own.</text>
+<text x="40" y="10816" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The status line in the four modes · 120 columns</text>
+<svg x="40" y="10826" xmlns="http://www.w3.org/2000/svg" width="1044" height="850" viewBox="0 0 1044 850" role="img" aria-label="The status line in the four modes">
 <title>The status line in the four modes</title>
 <rect width="1044" height="850" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1102,8 +1100,8 @@
 <text y="825" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan><tspan x="513.6" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="1124" y="10838" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 120 columns</text>
-<svg x="1124" y="10848" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="/mode">
+<text x="1124" y="10816" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 120 columns</text>
+<svg x="1124" y="10826" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="/mode">
 <title>/mode</title>
 <rect width="1044" height="454" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1113,7 +1111,7 @@
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                                            </tspan><tspan x="967.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="866.4" fill="#918D84">start with --open</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">In flow</tspan><tspan x="202.8" fill="#918D84">now</tspan><tspan x="740.4" fill="#918D84">set by</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  change              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> runs                                                          </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  commit              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> runs, on this machine                                         </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
@@ -1126,8 +1124,8 @@
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · enter use it · esc or q back</tspan></text>
 </g>
 </svg>
-<text x="40" y="11740" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
-<svg x="40" y="11750" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
+<text x="40" y="11718" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
+<svg x="40" y="11728" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
 <title>Work in this folder</title>
 <rect width="1044" height="498" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1140,7 +1138,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">folder     </tspan><tspan x="135.6" fill="#1D2320" font-weight="700">~/src/harbor-docs</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">leads to   </tspan><tspan x="135.6" fill="#1D2320">/data/repos/harbor-docs  </tspan><tspan x="345.6" fill="#918D84">a link, followed</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">gives      </tspan><tspan x="135.6" fill="#1D2320">commands may write there, as in the work tree</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#1D2320">what they change is listed, and rewind undoes it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="135.6" fill="#1D2320">what they change is listed; no rewind undoes it</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">not        </tspan><tspan x="135.6" fill="#1D2320">its .git stays read-only; no other folder is opened</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why        </tspan><tspan x="135.6" fill="#1D2320">&quot;the guide lives in that repository&quot;  </tspan><tspan x="454.8" fill="#918D84">the agent&#x27;s words</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">until      </tspan><tspan x="135.6" fill="#918D84">the session ends, or you drop it in /work</tspan></text>
@@ -1155,8 +1153,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="11740" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
-<svg x="1124" y="11750" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
+<text x="1124" y="11718" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
+<svg x="1124" y="11728" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
 <title>Outside, and what would make it unnecessary</title>
 <rect width="1044" height="498" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1184,8 +1182,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="12290" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
-<svg x="40" y="12300" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
+<text x="40" y="12268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
+<svg x="40" y="12278" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
 <title>The network for this session</title>
 <rect width="1044" height="630" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1221,8 +1219,8 @@
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt</tspan><tspan x="253.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="1124" y="12290" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
-<svg x="1124" y="12300" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
+<text x="1124" y="12268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
+<svg x="1124" y="12278" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
 <title>Several requests, one yes for a kind</title>
 <rect width="1044" height="564" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1258,8 +1256,8 @@
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · 4 requests</tspan><tspan x="295.2" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="12972" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
-<svg x="40" y="12982" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
+<text x="40" y="12950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
+<svg x="40" y="12960" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
 <title>An open session starts</title>
 <rect width="1044" height="366" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1269,7 +1267,7 @@
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --open</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#1D2320" font-weight="700">Commands run without a sandbox, and nothing is asked.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">not contained  </tspan><tspan x="160.8" fill="#1D2320">commands run as you: your files, the network, your sign-ins</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#1D2320">rewind cannot undo a change outside the work tree, or what was sent</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#1D2320">changes to files stay; rewind takes back the conversation only</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">still refused  </tspan><tspan x="160.8" fill="#1D2320">what a rule denies, and what a harness file turns off</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">until          </tspan><tspan x="160.8" fill="#1D2320">you leave; a resume starts in auto</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E5B454">──</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="85.2" fill="#E5B454">────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>

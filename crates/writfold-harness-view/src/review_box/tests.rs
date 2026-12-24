@@ -63,11 +63,14 @@ fn posting_waits_for_the_last_line() {
     assert!(shown.contains("rows 1-6 of 30"), "{shown}");
     review.key(&Key::Yes);
     assert_eq!(review.key(&Key::Enter), None, "not read to its end");
+    // Up and down move between the answers and leave the rows (#1309).
     review.key(&Key::Down);
+    review.key(&Key::Up);
     let shown = text(&mut review, 22);
-    assert!(shown.contains("rows 2-7 of 30"), "{shown}");
-    for _ in 0..23 {
-        review.key(&Key::Down);
+    assert!(shown.contains("rows 1-6 of 30"), "{shown}");
+    assert!(shown.contains("❯ 1. Yes"), "{shown}");
+    for _ in 0..4 {
+        review.key(&Key::PageDown);
         text(&mut review, 22);
     }
     assert_eq!(review.key(&Key::Enter), Some(Choice::Post));

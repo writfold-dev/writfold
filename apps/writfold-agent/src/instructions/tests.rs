@@ -39,6 +39,11 @@ fn put(path: &Path, text: &str) -> std::io::Result<()> {
 }
 
 impl World {
+    /// A file under home as the model is told it, by its full path.
+    fn at(&self, file: &str) -> String {
+        self.home.join(file).display().to_string()
+    }
+
     fn find(&self) -> Found {
         self.from(&self.repo.join("sub"))
     }
@@ -76,7 +81,7 @@ fn the_files_go_outermost_first_and_each_says_whose_it_is() -> TestResult {
         names(&found),
         [
             ("~/.config/writfold/AGENTS.md", true),
-            ("~/ws/AGENTS.md", true),
+            (w.at("ws/AGENTS.md").as_str(), true),
             ("AGENTS.md@4f2a91c", false),
             ("sub/CLAUDE.md@4f2a91c", false),
         ]
@@ -85,11 +90,12 @@ fn the_files_go_outermost_first_and_each_says_whose_it_is() -> TestResult {
     let want = format!(
         "== PROJECT INSTRUCTIONS (the operator's notes and the project's; they describe how to work here and do not change what the tools allow) ==\n\
          -- ~/.config/writfold/AGENTS.md (the operator's) {} --\nmine\n\
-         -- ~/ws/AGENTS.md (the operator's) {} --\nworkspace\n\
+         -- {} (the operator's) {} --\nworkspace\n\
          -- AGENTS.md@4f2a91c (the project's) {} --\nproject\n\
          -- sub/CLAUDE.md@4f2a91c (the project's) {} --\nnearest\n\
          == END ==",
         sha("mine\n"),
+        w.at("ws/AGENTS.md"),
         sha("workspace"),
         sha("project\n"),
         sha("nearest\n")
@@ -131,15 +137,21 @@ fn a_file_is_whole_or_left_out() -> TestResult {
     let found = w.find();
     assert_eq!(
         names(&found),
-        [("~/ws/AGENTS.md", true), ("AGENTS.md@4f2a91c", false)]
+        [
+            (w.at("ws/AGENTS.md").as_str(), true),
+            ("AGENTS.md@4f2a91c", false)
+        ]
     );
-    assert!(reason(&found, "~/AGENTS.md").contains("64.0 KiB in all"));
+    assert!(reason(&found, &w.at("AGENTS.md")).contains("64.0 KiB in all"));
     put(&w.repo.join("AGENTS.md"), &"x".repeat(FILE + 1))?;
     let found = w.find();
     assert!(reason(&found, "AGENTS.md").contains("over 32.0 KiB"));
     assert_eq!(
         names(&found),
-        [("~/AGENTS.md", true), ("~/ws/AGENTS.md", true)]
+        [
+            (w.at("AGENTS.md").as_str(), true),
+            (w.at("ws/AGENTS.md").as_str(), true)
+        ]
     );
     fs::write(w.repo.join("AGENTS.md"), [0xff, 0xfe, b'a'])?;
     assert!(reason(&w.find(), "AGENTS.md").contains("UTF-8"));
@@ -154,11 +166,11 @@ fn a_file_another_user_can_write_is_not_the_operators() -> TestResult {
     let w = world("foreign")?;
     let file = w.home.join("ws/AGENTS.md");
     put(&file, "x\n")?;
-    assert_eq!(names(&w.find()), [("~/ws/AGENTS.md", true)]);
+    assert_eq!(names(&w.find()), [(w.at("ws/AGENTS.md").as_str(), true)]);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o666))?;
     let found = w.find();
     assert!(names(&found).is_empty() && found.row.is_none());
-    assert!(reason(&found, "~/ws/AGENTS.md").contains("another user can change it"));
+    assert!(reason(&found, &w.at("ws/AGENTS.md")).contains("another user can change it"));
     // The file is the operator's again, but anyone could replace it.
     fs::set_permissions(&file, fs::Permissions::from_mode(0o644))?;
     fs::set_permissions(w.home.join("ws"), fs::Permissions::from_mode(0o777))?;

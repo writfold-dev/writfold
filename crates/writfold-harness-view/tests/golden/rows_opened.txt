@@ -31,8 +31,8 @@ B|❯ go
  :ddddfffmmmmmmmmfffddddddd                                                      ddddddfffdddddddddddd
  |● The override still wins.
  :aa
- |│  auto · 5 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 5 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » reviewer · rows 1–1 of 1, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
@@ -101,8 +101,8 @@ B|❯ go
  :ddddfffmmmmmmmmfffddddddd              ddddddfffdddddddddddd
  |● The override still wins.
  :aa
- |│  auto · 5 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 5 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » reviewer · rows 1–1 of 1, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          waiting on …         4m 12s · 19.4k tokens
@@ -171,8 +171,8 @@ B|> go
  :ddddfffmmmmmmmmfffddddddd                                                      ddddddfffdddddddddddd
  |* The override still wins.
  :aa
- ||  auto - 5 agents
- :fffddddfffdddddddd
+ ||  auto - asks beyond the work tree - 5 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |+- > reviewer - rows 1-1 of 1, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens

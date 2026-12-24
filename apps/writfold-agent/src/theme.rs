@@ -28,7 +28,7 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 20] = [
+const TONES: [Tone; 21] = [
     Tone::Plain,
     Tone::Dim,
     Tone::Faint,
@@ -49,6 +49,7 @@ const TONES: [Tone; 20] = [
     Tone::TabWait,
     Tone::TabYes,
     Tone::TabNo,
+    Tone::ModeOpen,
 ];
 
 const FILLS: [Fill; 5] = [
@@ -74,9 +75,13 @@ fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
         Tone::Warn => Some((0xE5, 0xB4, 0x54)),
         Tone::Host => Some((0xA9, 0xB4, 0xF4)),
         Tone::Amber => Some((0xE8, 0xB9, 0x8A)),
-        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
-            None
-        }
+        Tone::Strong
+        | Tone::Slant
+        | Tone::TabOpen
+        | Tone::TabWait
+        | Tone::TabYes
+        | Tone::TabNo
+        | Tone::ModeOpen => None,
         Tone::Code => Some((0x7C, 0xC4, 0xD0)),
         Tone::Subhead => Some((0x91, 0x8D, 0x84)),
         Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
@@ -93,6 +98,7 @@ fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
         Tone::TabWait => Some(((0x3B, 0x38, 0x32), (0xE8, 0xE4, 0xDA))),
         Tone::TabYes => Some(((0x1E, 0x3B, 0x28), (0xC9, 0xEF, 0xD2))),
         Tone::TabNo => Some(((0x4B, 0x23, 0x28), (0xFF, 0xD3, 0xD4))),
+        Tone::ModeOpen => Some(((0xE5, 0xB4, 0x54), (0x1A, 0x19, 0x17))),
         Tone::Plain
         | Tone::Dim
         | Tone::Faint
@@ -115,10 +121,12 @@ fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
 /// A tab's sequence: bold where it is open. Sixteen colours fill only the
 /// open one, black on yellow.
 fn tab(depth: Depth, tone: Tone, (ground, text): (Rgb, Rgb)) -> String {
-    let bold = if tone == Tone::TabOpen { "1" } else { "22" };
+    let strong = matches!(tone, Tone::TabOpen | Tone::ModeOpen);
+    let bold = if strong { "1" } else { "22" };
     match depth {
         Depth::None => String::new(),
         Depth::Ansi16 if tone == Tone::TabOpen => "\x1b[1;30;43m".to_owned(),
+        Depth::Ansi16 if tone == Tone::ModeOpen => "\x1b[1;30;103m".to_owned(),
         Depth::Ansi16 => "\x1b[22;39m".to_owned(),
         Depth::True | Depth::Ansi256 => format!(
             "\x1b[{bold};{};{}m",
@@ -147,9 +155,13 @@ fn ansi16(tone: Tone) -> &'static str {
         Tone::Bad => "91",
         Tone::Warn => "93",
         Tone::Host => "94",
-        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
-            "39"
-        }
+        Tone::Strong
+        | Tone::Slant
+        | Tone::TabOpen
+        | Tone::TabWait
+        | Tone::TabYes
+        | Tone::TabNo
+        | Tone::ModeOpen => "39",
         Tone::Code => "36",
         Tone::Subhead => "90",
     }

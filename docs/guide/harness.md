@@ -153,8 +153,8 @@ applies is the proved `native::splice::batch::apply_all`:
   bytes it wrote, so a second edit of the same file needs no new read.
 - A reserved place is never edited: `.git` at any depth, `.writfold/` and
   the KB, whether named directly or through a link. The proved
-  `native::run::attribute` calls a change there a violation, and `edit`
-  asks it before writing. Policy and Git's configuration change through
+  `native::run::violates` says no writer may change it, and `edit` asks it
+  before writing. Policy and Git's configuration change through
   `kb` verbs or a person.
 
 The new bytes go to a temporary file beside the target, synced, then
@@ -201,7 +201,12 @@ terminal the call is refused with that line. An
 approved open run is not contained: it runs as the operator in the work
 tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not
-observed, and so is never complete.
+observed, and so is never complete. Nothing observed tells its writes from
+another program's ([#1311](https://github.com/writfold-dev/writfold/issues/1311)),
+so no change is blamed on it or counted as its own, a reserved place's
+included: the result lists them as `changed while it ran, by it or by another
+program: .git/refs/heads/main (it was not contained)`, the status is no error
+on that account and the receipt says `changes not attributed`.
 
 `outside` is for what no sandbox can give: a service, a container engine, a
 desktop, a program of another system. The `run` description says so, and
@@ -413,8 +418,8 @@ sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
 fail, the result says so and names the variable that points them elsewhere.
 
 The tree is inventoried before and after; what changed is listed and
-attributed by the proved `native::run::attribute`, and a change the call
-had no right to make is a violation. A change its sandbox rules out (any
+attributed by the proved `native::run::attribute`, and a change a contained
+call had no right to make is a violation. A change its sandbox rules out (any
 change, for a contained command that may write nowhere; `.git`, `.writfold/`
 and the KB as the sandbox bound them, for one that may) is someone else's: it
 is listed on its own line, `meanwhile 1 path changed that this command could
@@ -431,6 +436,54 @@ left the command's group and keeps its output open, the result says output may
 be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
+
+## The web
+
+`web` fetches one page by its URL. There is no web until you say which sites:
+list them in your own file, `~/.config/writfold/harness.toml`.
+
+```toml
+schema = "writfold-harness/1"
+
+[web]
+allow = ["https://docs.rs", "https://buck2.build"]
+```
+
+The `schema` line is needed once in the file. The next session reads the list.
+
+- **An entry is one origin**: the scheme, the host and, if it is not the
+  usual one, the port. No path, no wildcard. `https://docs.rs` does not cover
+  `https://static.docs.rs`.
+- **Without a list, or for a site that is not on it,** the call is refused
+  before anything is sent and nobody is asked. The refusal says `the
+  operator's harness file lists no web origin, so there is no web`, or that
+  the origin is not in the allowlist. `open` does not change this in this
+  version.
+- **For a listed site** you are asked: the box shows the URL, and an answer
+  for the session covers exactly that origin. `[effects]` with `web = "held"`
+  in your file stops the question for every listed site, and `web = "off"`
+  turns the tool off. `open` asks nothing.
+- **A project can only remove.** `.writfold/harness.toml` may hold its own
+  `[web] allow`; the session then has the origins that both lists name. It
+  cannot add one.
+- **A redirect** is judged against the list again. One that leads to a site
+  not on it ends the fetch.
+- **This machine and private networks** are not treated apart. An origin such
+  as `http://localhost:8000` or a host of your network is fetched only if you
+  list it, and then from this machine, outside the sandbox.
+- **What is sent:** a `GET` of the URL and of the site's `robots.txt`, which
+  is obeyed, with the user agent `writfold-crawl/VERSION`. No cookie, no
+  credential and no header the model chose; a URL with a credential in it is
+  refused. The URL itself leaves this machine, so read it in the box. A page
+  may be at most 5 MiB and take 30 seconds.
+- **What comes back** is the page's text, marked as untrusted data, and up to
+  50 of its links. Reading a link is a new call, judged the same way.
+- **What is kept:** a snapshot of the page under `writfold/web` in the
+  repository's Git directory, with a citation the model can quote. With
+  exactly one attached [store](stores.md) cloned on this machine, the copy is
+  committed there instead, and never pushed.
+- **Children** have no web unless their profile or spawn lists `web`, `fetch`
+  or `network`. Their questions name them.
 
 ## Committing
 
@@ -586,27 +639,79 @@ The deny list is a `writfold-deny/1` file with `audience = "report"` and `rules 
 
 ## Modes and the two harness files
 
-How much the operator is asked is a mode. **Auto** is the default: what a
-standing holds proceeds, and nothing else does. **Confirm** also asks before
-every change. `Shift+Tab` switches between them; the status line names the
-mode when it is not auto, and the switch is journaled, so a resumed session
-keeps it. A mode can only add questions.
+How much you are asked is a **mode**. The status line names it first, with
+what it asks.
 
-| Call | Auto | Confirm |
+| Status line | What it means |
+| --- | --- |
+| `confirm · asks before every change` | every edit and every writing command is asked |
+| `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
+| `flow · asks to leave the sandbox` | for now it asks what `auto` asks; fewer questions follow |
+| `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
+
+`Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
+`writfold --mode NAME` name one. A switch is journaled, answers no waiting
+request and stops no running call: the next call is judged in the new mode. A
+resume keeps confirm, auto and flow.
+
+| Call | confirm | auto and flow |
 | --- | --- | --- |
 | Reading, `kb`, skills, mail, `ask` | held | held |
 | A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
-| An edit, or a contained `run` with `write` | held | asks |
+| An edit, or a contained `run` with `write` | asks | held |
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
 | [`commit`](#committing) | asks | asks |
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
-| `run` with `outside` (no sandbox) | asks, never held | asks |
+| `run` with `outside` (no sandbox) | asks | asks, never held |
 
-A rule's deny is never a question, in either mode. With no operator (a
-script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`.
+### Open
+
+In **open** there is no sandbox and no question: every command runs as you,
+with your files, the network and your sign-ins. **No way back:** changes to
+files stay, what was sent stays sent, and rewind takes back the conversation
+only. A command there can push by itself, so publishing is not asked either.
+Still refused: what a rule denies, what a harness file turns `off`, a command
+under `[outside] never`, and `edit` or `create` in the reserved places. A child
+that may not write or has no network stays contained.
+
+Only you can turn it on, in one of three ways:
+
+- `writfold --open` starts in it, and puts it into `Shift+Tab` for that run.
+- `/mode open` shows a box that says what open means. It starts on No. **Yes,
+  for this session** turns it on and makes it a fourth stop of `Shift+Tab`
+  until the session ends.
+- **Yes, and keep it in Shift+Tab from now on** also writes
+  `[mode] open_in_cycle = true` into your own file.
+
+No model, tool, child, project file or message can turn it on. A resume starts
+in auto and says `was open; now auto`. It is refused where a ceiling is lower,
+and with `--prompt` or `--script`. While it is on, the status line stands on
+the warning colour and the prompt's frame names it; without colour the words
+stand in square brackets.
+
+### Modes in the files
+
+Your own file, `~/.config/writfold/harness.toml`:
+
+```toml
+[mode]
+start = "flow"          # confirm | auto | flow; "open" starts in auto
+open_in_cycle = true    # written by the box's "keep it"
+
+[[mode.under]]          # a ceiling for sessions below a folder
+path = "~/clients"
+most = "auto"
+```
+
+A project's file may only set a ceiling, `[mode] most = "auto"`. A project
+file with another key of these refuses the session start.
+
+With no operator (a script or a pipe) a session is never looser than auto, a
+question is a refusal, and its `next:` line says `none without an operator`.
+
+A rule's deny is never a question, in any mode.
 
 A session approval is of one of two kinds. The network and `outside` are
 approved by a command prefix of at least two words, for one plain argv.
@@ -689,12 +794,13 @@ When an agent needs you, the box takes the prompt's place. Each waiting request 
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed.
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
 | ← →, Tab, Shift+Tab | the request to the left or right, or Review |
-| ↑ ↓, j k | the choices; on a long command or Review, scroll first |
+| ↑ ↓, j k | the choices; on Review, scroll first |
+| PgDn PgUp, Space, the wheel | page a command that is longer than its window |
 | Enter | what the last row says |
 | 1 to 9, Space | pick a choice, or tick a checkbox |
 | y, n, o | Yes, No, Other (type the words, then Enter) |
@@ -1004,7 +1110,7 @@ A session that cannot be opened is listed with the reason: it is open in another
 
 The conversation, the mode and the model you chose come back. Session approvals do not. If the branch, `HEAD` or the policy changed while the session was closed, the start says so, and the model is told to read files again.
 
-`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode.
+`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode; it does not carry open.
 
 ### The status box
 

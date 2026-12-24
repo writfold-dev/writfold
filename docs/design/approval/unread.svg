@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="498" viewBox="0 0 876 498" role="img" aria-label="A long command, not all of it read: The window is as tall as the screen allows. The Yes row says why it is off. ↑ and ↓ move between the choices; PgDn, PgUp, Space and the wheel page the command, and y, 1 and Enter on Yes show the next rows too. The row that brings the last one answers nothing.">
+<title>A long command, not all of it read: The window is as tall as the screen allows. The Yes row says why it is off. ↑ and ↓ move between the choices; PgDn, PgUp, Space and the wheel page the command, and y, 1 and Enter on Yes show the next rows too. The row that brings the last one answers nothing.</title>
+<rect width="876" height="498" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="18" width="168.0" height="22" fill="#D97757"/>
+<rect x="12.0" y="392" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! main · outside  </tspan><tspan x="782.4" fill="#918D84">1 request</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">main wants to run outside the sandbox</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cd site &amp;&amp; python3 - &lt;&lt;&#x27;PY&#x27;</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">from pathlib import Path</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">page = Path(&#x27;index.html&#x27;)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">text = page.read_text()</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">assert &#x27;Besley&#x27; in text</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">text = text.replace(&#x27;Besley&#x27;, &#x27;Inter&#x27;)</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">page.write_text(text)</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">print(&#x27;one page changed&#x27;)</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">rows 1-8 of 42</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">reaches  </tspan><tspan x="118.8" fill="#E8E4DA">everything this account can</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#E5B454">Yes     </tspan><tspan x="152.4" fill="#E5B454">after the last row · PgDn shows 8 more of 42</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#FAF8F2">do not run it</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Other   </tspan><tspan x="152.4" fill="#918D84">do not run it, and say what to do instead</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no</tspan></text>
+</g>
+</svg>

@@ -11,6 +11,9 @@ pub(super) fn typed(key: Key) -> Key {
         Key::Digit(n) => (char::from_digit(u32::from(n), 10)).map_or(Key::Digit(n), Key::Char),
         Key::Up
         | Key::Down
+        | Key::PageDown
+        | Key::PageUp
+        | Key::Wheel(_)
         | Key::Left
         | Key::Right
         | Key::Next
@@ -38,6 +41,9 @@ pub(super) fn meant(key: Key) -> Key {
         Key::Char(_)
         | Key::Up
         | Key::Down
+        | Key::PageDown
+        | Key::PageUp
+        | Key::Wheel(_)
         | Key::Left
         | Key::Right
         | Key::Next

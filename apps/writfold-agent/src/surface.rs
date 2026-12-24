@@ -216,9 +216,19 @@ impl Surface {
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
-        let rule = Line::new(Tone::Faint, "─".repeat(width));
+        // In open the prompt's frame is in the warning colour and names it.
+        let open = status[1].runs().any(|(tone, _)| tone == Tone::ModeOpen);
+        let tone = if open { Tone::Warn } else { Tone::Faint };
+        let rule = Line::new(tone, "─".repeat(width));
         let mut out = self.working.clone();
-        out.push(rule.clone());
+        out.push(match open {
+            true => Line::parts(&[
+                (Tone::Warn, "──"),
+                (Tone::ModeOpen, " OPEN "),
+                (Tone::Warn, &"─".repeat(width.saturating_sub(8))),
+            ]),
+            false => rule.clone(),
+        });
         let top = out.len();
         let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {

@@ -18,7 +18,8 @@ When an agent needs you, the box takes the prompt's place: a permission, a commi
 | Key | What it does |
 |---|---|
 | `←` `→`, `Tab` `Shift+Tab` | Open the request to the left or right, or Review. Nothing is answered. While you type they do nothing |
-| `↑` `↓` `j` `k` | Move between the choices and the checkboxes |
+| `↑` `↓` `j` `k` | Move between the choices and the checkboxes, on a long command too |
+| `PgDn` `PgUp`, `Space`, the wheel | Page a command that is longer than its window |
 | `Space` | Tick or untick the focused checkbox. On any other row it does nothing |
 | `Enter` | What the last row says. On a choice: send it, or keep it and open the next request. On a wider checkbox: tick it, never approve. On a question with checkboxes: send the ticked ones; with none ticked it does nothing. On Submit: send all kept answers |
 | `1` to `9` | On a choice: pick it, as Enter would. On a checkbox: tick it. On Other: start typing |
@@ -205,7 +206,7 @@ x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no}
 
 ## long | A long command | built | The look: #966. A command is never cut: #551.
-The command wraps inside the box and is never cut. The faint ┆ marks a row that goes on from the one above; it is not part of the command. If the command is taller than the terminal it scrolls, and Yes stays off until its last row has been shown.
+The command wraps inside the box and is never cut. The faint ┆ marks a row that goes on from the one above; it is not part of the command. If the command is taller than the terminal it is paged, and Yes stays off until its last row has been shown.
 x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command with the network}
@@ -228,6 +229,54 @@ x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent on
 x {f:│}    {dim:4}  {dim:[ ]} {b:This command  }{dim:starts with `docker run`, with the same reach}
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no}
+
+## unread | A long command, not all of it read | built | A key means the same on every box, and one that cannot act says why: #1309.
+The window is as tall as the screen allows. The Yes row says why it is off. ↑ and ↓ move between the choices; PgDn, PgUp, Space and the wheel page the command, and y, 1 and Enter on Yes show the next rows too. The row that brings the last one answers nothing.
+x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run outside the sandbox}
+x {f:│}
+x {f:│}  {dim:$} {b:cd site && python3 - <<'PY'}
+x {f:│}    {b:from pathlib import Path}
+x {f:│}    {b:page = Path('index.html')}
+x {f:│}    {b:text = page.read_text()}
+x {f:│}    {b:assert 'Besley' in text}
+x {f:│}    {b:text = text.replace('Besley', 'Inter')}
+x {f:│}    {b:page.write_text(text)}
+x {f:│}    {b:print('one page changed')}
+x {f:│}    {dim:rows 1-8 of 42}
+x {f:│}
+x {f:│}  {dim:reaches  }everything this account can
+x {f:│}
+x {f:│}    {dim:1}  {warn:Yes     }{warn:after the last row · PgDn shows 8 more of 42}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no}
+
+## unreadnarrow | A long command at sixty columns | built | #1309. | 60
+The same box where the terminal is narrow.
+x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run outside the sandbox}
+x {f:│}
+x {f:│}  {dim:$} {b:cd site && python3 - <<'PY'}
+x {f:│}    {b:from pathlib import Path}
+x {f:│}    {b:page = Path('index.html')}
+x {f:│}    {b:text = page.read_text()}
+x {f:│}    {b:assert 'Besley' in text}
+x {f:│}    {b:text = text.replace('Besley', 'Inter')}
+x {f:│}    {b:page.write_text(text)}
+x {f:│}    {b:print('one page changed')}
+x {f:│}    {dim:rows 1-8 of 42}
+x {f:│}
+x {f:│}  {dim:reaches  }everything this account can
+x {f:│}
+x {f:│}    {dim:1}  {warn:Yes     }{warn:after the last row · PgDn shows 8 more of 42}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other}
 
 ## arrival | A request arrives while the box is open | built | Focus by request, not by place: #966.
 The first screen again, one second later. A grey tab with the word "new" stands at the right and the count says 2. The open tab and the focused row are the same, and Enter still sends No, for this call only. The last row only gains the arrows at its end. The new request opens next, on its own No.

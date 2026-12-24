@@ -1,8 +1,8 @@
 # How much the agent asks
 
-A proposal of 24 December 2026, not built: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
+A proposal of 24 December 2026, built in part (the modes, `Shift+Tab` and <<m4>>): how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
 
-**The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: <<m1>>, <<m2>>, <<m3>>, <<m4>>. The first three are one key apart; <<m4>> needs a start flag.
+**The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: <<m1>>, <<m2>>, <<m3>>, <<m4>>. The first three are one key apart. <<m4>> is turned on on purpose, by a start flag or a box, and is then a fourth stop.
 
 **The reasons**
 
@@ -16,7 +16,7 @@ A proposal of 24 December 2026, not built: how you see and change how much the a
 
 **Rules accepted with this page** (24 December 2026, planned as the screens are): the order in [language.md](language.md#widths), and the yellow fill for <<m4^>> alone in [palette.md](palette.md#one-fill-for-the-open-mode).
 
-**Accepted for a later slice**: a question that waits while the work goes on, and the record of what ran unasked with its undo. Their frames say "not in the behaviour design yet" until that slice is written.
+**Accepted for a later slice**: a question that waits while the work goes on, and the record of what ran unasked. Nothing here undoes a change to a file: rewind takes back the conversation only. Their frames say "not in the behaviour design yet" until that slice is written.
 
 **Names.** The names of the modes stand once, in `MODES` of [`render.py`](render.py). The sources hold a mark for each, so a rename is one change and the columns follow. A longer name that no longer fits a status line stops the renderer, which names the row.
 
@@ -145,7 +145,7 @@ x +- > idle - esc esc rewind
 
 ## switch120 | Shift+Tab | planned | One row for a switch, however often you press. | 120
 The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
-~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> is not in the cycle
+~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> joins the cycle once you allow it, and until then the row for <<m3>> names `/mode <<m4>>`
 x {ho:◆} mode: {b:<<m1>>}. Waiting requests still wait.
 =
 p ❯ Restore the 5 ms default█
@@ -172,7 +172,7 @@ x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: �
 
 ## switch80 | Shift+Tab | planned | One row for a switch, however often you press. | 80
 The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.
-~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> is not in the cycle
+~ <<m1>>, <<m2>>, <<m3>>, and <<m1>> again; <<m4>> joins the cycle once you allow it, and until then the row for <<m3>> names `/mode <<m4>>`
 x {ho:◆} mode: {b:<<m1>>}. Waiting requests still wait.
 =
 p ❯ Restore the 5 ms default█
@@ -205,7 +205,7 @@ x {f:─────────────────────────
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:start with --open}  
+x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:/mode <<m4>>}  
 
 x   {b:In <<m3>>}             {dim:now}                                                             {dim:set by}
 x   change              {ok:✓} runs                                                          {dim:the mode}
@@ -227,7 +227,7 @@ x {f:─────────────────────────
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:start with --open}  
+x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:/mode <<m4>>}  
 
 x   {b:In <<m3>>}       {dim:now}                                          {dim:set by}
 x   change        {ok:✓} runs                                       {dim:the mode}
@@ -300,7 +300,7 @@ x {f:│}
 x {f:│}  {dim:folder     }{b:~/src/harbor-docs}
 x {f:│}  {dim:leads to   }/data/repos/harbor-docs  {dim:a link, followed}
 x {f:│}  {dim:gives      }commands may write there, as in the work tree
-x {f:│}  {dim:           }what they change is listed, and rewind undoes it
+x {f:│}  {dim:           }what they change is listed; no rewind undoes it
 x {f:│}  {dim:not        }its .git stays read-only; no other folder is opened
 x {f:│}  {dim:why        }"the guide lives in that repository"  {dim:the agent's words}
 x {f:│}  {dim:until      }{dim:the session ends, or you drop it in /work}
@@ -324,7 +324,7 @@ x {f:│}
 x {f:│}  {dim:folder     }{b:~/src/harbor-docs}
 x {f:│}  {dim:leads to   }/data/repos/harbor-docs  {dim:a link, followed}
 x {f:│}  {dim:gives      }commands may write there, as in the work tree
-x {f:│}  {dim:           }what they change is listed, and rewind undoes it
+x {f:│}  {dim:           }what they change is listed; no rewind undoes it
 x {f:│}  {dim:not        }its .git stays read-only; no other folder is opened
 x {f:│}  {dim:why        }"the guide lives in that repository"  {dim:the agent's words}
 x {f:│}  {dim:until      }{dim:the session ends, or you drop it in /work}
@@ -397,7 +397,7 @@ x   1  ~/src/harbor                      fix/timeout-default           2 changed
 x {focus}{ac:❯} 2  ~/src/harbor-docs                 main                          1 changed         {dim:14:06}
 x   3  ~/src/harbor-retry                fix/retry-budget              clean             {dim:14:11}
 
-x   {dim:Commands may write here. Each .git stays read-only; rewind covers them all.}
+x   {dim:Commands may write here. Each .git stays read-only; rewind leaves files alone.}
 
 x {dim:work · ↑↓ move · a add · d then y drop · esc or q back}
 
@@ -421,7 +421,7 @@ x   1  ~/src/harbor            fix/timeout-default   2 changed   {dim:work tree}
 x {focus}{ac:❯} 2  ~/src/harbor-docs       main                  1 changed   {dim:14:06}
 x   3  ~/src/harbor-retry      fix/retry-budget      clean       {dim:14:11}
 
-x   {dim:Commands may write here. Each .git stays read-only; rewind covers them all.}
+x   {dim:Commands may write here. Each .git stays read-only; rewind leaves files alone.}
 
 x {dim:work · ↑↓ move · a add · d then y drop · esc or q back}
 
@@ -699,14 +699,42 @@ x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed
 x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting for you}{dim: · 4 requests}{dim: · ctrl+o the whole request}
 
-## open120 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 120 | light
-One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+## openbox120 | The box of <<m4>> | planned | `/mode <<m4>>` asks before it turns <<m4>> on. It starts on No. | 120
+The box says what <<m4>> gives up. A yes for the session also puts it into `Shift+Tab` until the session ends; "keep it" writes `[mode] open_in_cycle = true` into your own file.
+
+x {warn:●} {b:Open: no sandbox, nothing is asked}
+x {f:│}  commands run as you: your files, the network, your sign-ins
+x {f:│}  {b:no way back}: changes to files stay; rewind takes back the conversation only
+x {f:│}  what a rule denies, and what a harness file turns off, is still refused
+x {f:│}
+x {f:│}    {dim:1}  Yes, for this session
+x {f:│}    {dim:2}  Yes, and keep it in Shift+Tab from now on
+x {focus}{f:│}  {ac:❯} {dim:3}  No
+x {f:╰─}
+x   {dim:↑↓ choose · enter answers · esc says no}
+
+## openbox80 | The box of <<m4>> | planned | `/mode <<m4>>` asks before it turns <<m4>> on. It starts on No. | 80
+The box says what <<m4>> gives up. A yes for the session also puts it into `Shift+Tab` until the session ends; "keep it" writes `[mode] open_in_cycle = true` into your own file.
+
+x {warn:●} {b:Open: no sandbox, nothing is asked}
+x {f:│}  commands run as you: your files, the network, your sign-ins
+x {f:│}  {b:no way back}: changes to files stay; rewind takes back the conversation only
+x {f:│}  what a rule denies, and what a harness file turns off, is still refused
+x {f:│}
+x {f:│}    {dim:1}  Yes, for this session
+x {f:│}    {dim:2}  Yes, and keep it in Shift+Tab from now on
+x {focus}{f:│}  {ac:❯} {dim:3}  No
+x {f:╰─}
+x   {dim:↑↓ choose · enter answers · esc says no}
+
+## open120 | An <<m4>> session starts | planned | From `--open`, with no box: the flag is the answer. | 120 | light
+One notice: what is not contained, and that nothing takes a change back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
 d $ writfold --open
 
 x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
 
 x   {dim:not contained  }commands run as you: your files, the network, your sign-ins
-x   {dim:no way back    }rewind cannot undo a change outside the work tree, or what was sent
+x   {dim:no way back    }changes to files stay; rewind takes back the conversation only
 x   {dim:still refused  }what a rule denies, and what a harness file turns off
 x   {dim:until          }you leave; a resume starts in <<m2>>
 
@@ -717,14 +745,14 @@ x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed
 x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
 
-## open80 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 80 | light
-One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
+## open80 | An <<m4>> session starts | planned | From `--open`, with no box: the flag is the answer. | 80 | light
+One notice: what is not contained, and that nothing takes a change back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
 d $ writfold --open
 
 x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
 
 x   {dim:not contained  }commands run as you: your files, the network, your sign-ins
-x   {dim:no way back    }rewind cannot undo changes elsewhere, or what was sent
+x   {dim:no way back    }changes to files stay; rewind takes back the conversation only
 x   {dim:still refused  }what a rule denies, and what a harness file turns off
 x   {dim:until          }you leave; a resume starts in <<m2>>
 
@@ -740,7 +768,7 @@ One row says what changed and how to get it back.
 d $ writfold --resume s-20261224-a41c
 
 x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
-x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
+x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · /mode <<m4>> asks for it again}
 
 =
 p ❯ █
@@ -754,7 +782,7 @@ One row says what changed and how to get it back.
 d $ writfold --resume s-20261224-a41c
 
 x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
-x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
+x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · /mode <<m4>> asks for it again}
 
 =
 p ❯ █
@@ -834,49 +862,47 @@ x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ## ranlist120 | What ran unasked: the list | planned | Not in the behaviour design yet. It would be a second tab of `/mode`. | 120
-What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
+What changed or reached something, oldest first. It is a list only: undoing from it is a design of its own.
 x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 8}{>}{dim:since 14:01}  
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
 
-x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                                                   {dim:result}      {dim:undo}
-x   14:02   {b:main      }change     src/config.rs · L92                                    {dim:+1 −1       }{ok:by rewind}
-x   14:03   {b:main      }change     tests/slow.rs · L8–L9                                  {dim:+2 −1       }{ok:by rewind}
-x   14:03   {b:main      }network    cargo fetch --locked                                   {dim:exit 0      }{f:–}
-x   14:05   {am:tester    }network    curl -sSO https://fixtures.example.org/slow.json       {dim:exit 0      }{f:–}
-x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default                               {dim:2 files     }{ok:new commit}
-x   14:09   {am:docs      }change     docs/config.md · L14                                   {dim:+1 −1       }{ok:by rewind}
-x   14:09   {am:docs      }change     docs/changelog.md · L3                                 {dim:+2          }{ok:by rewind}
-x   14:10   {am:docs      }network    npm view harbor-docs version                           {dim:exit 0      }{f:–}
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                                                   {dim:result}
+x   14:02   {b:main      }change     src/config.rs · L92                                    {dim:+1 −1       }
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9                                  {dim:+2 −1       }
+x   14:03   {b:main      }network    cargo fetch --locked                                   {dim:exit 0      }
+x   14:05   {am:tester    }network    curl -sSO https://fixtures.example.org/slow.json       {dim:exit 0      }
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default                               {dim:2 files     }
+x   14:09   {am:docs      }change     docs/config.md · L14                                   {dim:+1 −1       }
+x   14:09   {am:docs      }change     docs/changelog.md · L3                                 {dim:+2          }
+x   14:10   {am:docs      }network    npm view harbor-docs version                           {dim:exit 0      }
 
 x   {b:Restore the 5 ms default}
 x   {dim:changed  }src/config.rs, tests/slow.rs
 x   {dim:reached  }this repository only; nothing left this machine
-x   {dim:undo     }a new commit that takes it back; history is not rewritten
 
 x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
 
-x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}
+x {dim:ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back}
 
 ## ranlist80 | What ran unasked: the list | planned | Not in the behaviour design yet. It would be a second tab of `/mode`. | 80
-What changed or reached something, oldest first, with the way to undo it. What went over the network cannot be taken back, and the row has a dash.
+What changed or reached something, oldest first. It is a list only: undoing from it is a design of its own.
 x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 8}{>}{dim:since 14:01}  
 x {f:────────────────────────────────────────────────────────────────────────────────}
 
-x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                      {dim:undo}
-x   14:02   {b:main      }change     src/config.rs · L92       {ok:by rewind}
-x   14:03   {b:main      }change     tests/slow.rs · L8–L9     {ok:by rewind}
-x   14:03   {b:main      }network    cargo fetch --locked      {f:–}
-x   14:05   {am:tester    }network    curl -sSO https://fixtu…  {f:–}
-x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default  {ok:new commit}
-x   14:09   {am:docs      }change     docs/config.md · L14      {ok:by rewind}
-x   14:09   {am:docs      }change     docs/changelog.md · L3    {ok:by rewind}
-x   14:10   {am:docs      }network    npm view harbor-docs ve…  {f:–}
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}
+x   14:02   {b:main      }change     src/config.rs · L92
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9
+x   14:03   {b:main      }network    cargo fetch --locked
+x   14:05   {am:tester    }network    curl -sSO https://fixtu…
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default
+x   14:09   {am:docs      }change     docs/config.md · L14
+x   14:09   {am:docs      }change     docs/changelog.md · L3
+x   14:10   {am:docs      }network    npm view harbor-docs ve…
 
 x   {b:Restore the 5 ms default}
 x   {dim:changed  }src/config.rs, tests/slow.rs
 x   {dim:reached  }this repository only; nothing left this machine
-x   {dim:undo     }a new commit that takes it back; history is not rewritten
 
 x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
 
-x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}
+x {dim:ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back}

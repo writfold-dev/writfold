@@ -28,6 +28,9 @@ pub enum Did {
     Unknown,
     /// It ran where changes are not observed.
     Unobserved,
+    /// Files changed while it ran, and nothing tells whether it changed
+    /// them: it was not contained.
+    Unattributed,
     /// The operator answered the question.
     Answered,
     Unanswered,
@@ -50,6 +53,7 @@ impl Did {
             Did::Changed { files } => format!("changed {}", count(files, "file")),
             Did::Unknown => "changes unknown".to_owned(),
             Did::Unobserved => "changes not observed".to_owned(),
+            Did::Unattributed => "changes not attributed".to_owned(),
             Did::Answered => "answered".to_owned(),
             Did::Unanswered => "unanswered".to_owned(),
         }
@@ -86,6 +90,7 @@ impl Did {
                 Did::Edited { places: 1 },
                 Did::Unknown,
                 Did::Unobserved,
+                Did::Unattributed,
                 Did::Answered,
                 Did::Unanswered,
             ]
@@ -106,6 +111,7 @@ impl Did {
             | Did::Changed { .. }
             | Did::Unknown
             | Did::Unobserved
+            | Did::Unattributed
             | Did::Answered
             | Did::Unanswered => false,
         }
@@ -124,6 +130,7 @@ mod tests {
             Did::Stopped,
             Did::Unknown,
             Did::Unobserved,
+            Did::Unattributed,
             Did::Answered,
             Did::Unanswered,
         ];

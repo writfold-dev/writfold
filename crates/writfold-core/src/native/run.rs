@@ -19,13 +19,20 @@
 //! - `contained_when_not_asked`: a call that did not ask for `outside` runs
 //!   contained or not at all; missing containment never becomes an open
 //!   run by itself.
-//! - `violation_survives_gap`: a change the command could have made to a
-//!   reserved place, outside the granted tree, or without write access, is
-//!   a violation even if the inventory is incomplete.
+//! - `violation_survives_gap`: a change a contained command could have made
+//!   to a reserved place, outside the granted tree, or without write access,
+//!   is a violation even if the inventory is incomplete.
+//! - `uncontained_never_violates`, `uncontained_never_owns`,
+//!   `uncontained_sets_nothing_aside`: beside a command that was not
+//!   contained nothing tells its writes from another program's, so every
+//!   change is reported and none is blamed on it or counted as its own;
+//!   `contained_is_judged`: a contained command is judged as before;
+//!   `barred_for_every_writer`: what no writer may write does not depend on
+//!   how a command ran.
 //! - `contained_readonly_never_violates`, `contained_reserved_set_aside`,
 //!   `elsewhere_never_counted`: what containment rules out is counted apart,
-//!   never as the command's; `unguarded_never_set_aside`,
-//!   `uncontained_as_before`: and nothing else is.
+//!   never as the command's; `unguarded_never_set_aside`: and nothing else
+//!   is.
 //! - `clean_needs_complete`: a command is reported as having changed
 //!   nothing only from a complete inventory.
 //! - `agent_never_open`, `open_only_for_the_command_line`,
@@ -180,6 +187,17 @@ pub enum Attribution {
     Changed(usize),
     Violation,
     Unknown,
+    /// Changed while a command that was not contained ran: by it or by
+    /// another program.
+    Beside(usize),
+}
+
+/// How a command ran. A type of its own, so that no caller says "not
+/// contained" by passing a `false` it did not think about.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Ran {
+    Contained,
+    Open,
 }
 
 /// What a command is told of the changes observed around it.
@@ -204,8 +222,9 @@ pub fn could(contained: bool, write: bool, landed: Landed) -> bool {
     }
 }
 
-/// Whether a command was entitled to a change there.
-fn violates(write: bool, landed: Landed) -> bool {
+/// Whether a command was entitled to a change there. With `write`, what no
+/// writer may write, however anything ran: the file tools refuse by it.
+pub fn violates(write: bool, landed: Landed) -> bool {
     match landed {
         Landed::Granted => !write,
         Landed::Outside | Landed::Reserved | Landed::Unguarded => true,
@@ -213,8 +232,13 @@ fn violates(write: bool, landed: Landed) -> bool {
 }
 
 /// Attribute the changes observed around one command. `complete` says
-/// the before and after inventories were both whole.
-pub fn attribute(changes: &[Landed], complete: bool, write: bool, contained: bool) -> Attributed {
+/// the before and after inventories were both whole. Only a contained
+/// command is judged: the others' changes may be anybody's.
+pub fn attribute(changes: &[Landed], complete: bool, write: bool, ran: Ran) -> Attributed {
+    let contained = match ran {
+        Ran::Contained => true,
+        Ran::Open => false,
+    };
     let mut i = 0;
     let mut mine = 0;
     let mut bad = false;
@@ -228,14 +252,16 @@ pub fn attribute(changes: &[Landed], complete: bool, write: bool, contained: boo
         }
         i += 1;
     }
-    let own = if bad {
+    let own = if contained && bad {
         Attribution::Violation
     } else if !complete {
         Attribution::Unknown
     } else if mine == 0 {
         Attribution::Clean
-    } else {
+    } else if contained {
         Attribution::Changed(mine)
+    } else {
+        Attribution::Beside(mine)
     };
     Attributed {
         own,

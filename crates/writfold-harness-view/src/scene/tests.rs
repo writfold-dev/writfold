@@ -262,7 +262,13 @@ fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
     scene.output(call, "one\n");
     scene.output(call, "\ttwo\n\nfour\n");
     let block = scene.blocks.last().map(|b| (b.body.as_str(), b.lines));
-    assert_eq!(block, Some(("one\n    two\n\nfour\n", 4)));
+    assert_eq!(
+        block,
+        Some((
+            format!("one\n{}two\n\nfour\n", crate::tab::CELLS).as_str(),
+            4
+        ))
+    );
     let status = |scene: &Scene| scene.agents.first().map(|row| row.status.clone());
     assert_eq!(status(&scene).as_deref(), Some("Run(make)"));
     scene.finished(call, Status::Ok, "", &[Did::Exit(Some(0))]);
