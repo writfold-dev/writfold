@@ -162,7 +162,7 @@ fn stores(base: &Path, url: &str, revs: &mut Vec<String>) -> TestResult {
         let from = base.join(format!("{name}-origin"));
         std::fs::create_dir_all(&from)?;
         git(
-            &base,
+            base,
             &["clone", "-q", "--mirror", url, &format!("{name}-origin")],
         )?;
         git(&from, &["config", "uploadpack.allowFilter", "true"])?;
