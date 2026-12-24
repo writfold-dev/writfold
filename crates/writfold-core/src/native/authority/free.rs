@@ -3,25 +3,38 @@
 //! left out: every session says `reserved()`, which is about Writfold's own
 //! writers, and git writes `.git` from a free shell; were they implied,
 //! nothing would ever run free.
-use super::{Act, At, By, Far, Name, Said, Scope, Word, far, number, rank};
+use super::{Act, At, By, Far, Said, Scope, Word, far, number, rank};
 
-/// What a free run implies.
-const IMPLIED: [(Act, At); 15] = [
+/// What a free run implies: nine acts at every place that is not reserved, for
+/// a command with no sandbox can do each of them anywhere.
+const IMPLIED: [(Act, At); 27] = [
     (Act::Read, At::Tree),
     (Act::Read, At::Beyond),
     (Act::Read, At::Guarded),
     (Act::Write, At::Tree),
     (Act::Write, At::Beyond),
     (Act::Write, At::Guarded),
+    (Act::Reach, At::Tree),
     (Act::Reach, At::Beyond),
     (Act::Reach, At::Guarded),
+    (Act::Commit, At::Tree),
+    (Act::Commit, At::Beyond),
+    (Act::Commit, At::Guarded),
+    (Act::Push, At::Tree),
     (Act::Push, At::Beyond),
     (Act::Push, At::Guarded),
-    (Act::Commit, At::Tree),
-    (Act::Gate, At::Tree),
-    (Act::Plan, At::Tree),
+    (Act::Publish, At::Tree),
     (Act::Publish, At::Beyond),
+    (Act::Publish, At::Guarded),
+    (Act::Deliver, At::Tree),
     (Act::Deliver, At::Beyond),
+    (Act::Deliver, At::Guarded),
+    (Act::Gate, At::Tree),
+    (Act::Gate, At::Beyond),
+    (Act::Gate, At::Guarded),
+    (Act::Plan, At::Tree),
+    (Act::Plan, At::Beyond),
+    (Act::Plan, At::Guarded),
 ];
 
 /// Whether an act on a place is a run past the sandbox to what is guarded.
@@ -37,11 +50,11 @@ pub fn might(scope: &Scope, act: Act, at: At, call: u64) -> bool {
         Some(of) => number(of) == number(act),
         None => true,
     };
-    let named = match &scope.name {
-        Name::Any | Name::Under(_) | Name::But(_) => true,
-        Name::Call(of) => *of == call,
+    let here = match scope.call {
+        Some(of) => of == call,
+        None => true,
     };
-    about && rank(scope.lo) <= reach && reach <= rank(scope.hi) && named
+    about && rank(scope.lo) <= reach && reach <= rank(scope.hi) && here
 }
 
 /// Whether a scope might be about anything a free run implies.

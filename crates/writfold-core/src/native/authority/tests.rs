@@ -19,6 +19,7 @@ fn scope(act: Act, lo: Far, hi: Far, name: Name) -> Scope {
         lo,
         hi,
         name,
+        call: None,
     }
 }
 
@@ -122,15 +123,32 @@ fn a_call_asks_about_what_it_must_and_names_the_first_refusal() {
 fn a_guarded_effect_is_passed_by_the_answer_to_its_own_call() {
     let push = effect(Act::Push, At::Guarded, &[1], 4);
     let wide = scope(Act::Push, Far::Within, Far::Reserved, Name::Any);
-    let held = [
-        own_file(Word::Hold, wide.clone()),
-        answer(1, &push, Some(wide)),
-    ];
+    assert_eq!(answer(1, &push, Some(0)), None);
+    let held = [own_file(Word::Hold, wide)];
     assert_eq!(word(&session(Mode::Flow, &held), &push).0, Decision::Ask);
-    let said = session(Mode::Flow, &[answer(2, &push, None)]);
+    let yes: Vec<Said> = answer(2, &push, None).into_iter().collect();
+    let said = session(Mode::Flow, &yes);
     assert_eq!(word(&said, &push), (Decision::Pass, By::Answer(2)));
     let later = effect(Act::Push, At::Guarded, &[1], 5);
     assert_eq!(word(&said, &later).0, Decision::Ask);
+}
+
+#[test]
+fn an_answer_covers_neither_another_target_nor_another_rung() {
+    let page = effect(Act::Fetch, At::Beyond, &[7], 1);
+    let yes: Vec<Said> = answer(1, &page, None).into_iter().collect();
+    let said = session(Mode::Auto, &yes);
+    assert_eq!(word(&said, &page).0, Decision::Pass);
+    let redirected = effect(Act::Fetch, At::Beyond, &[8], 1);
+    assert_eq!(word(&said, &redirected).0, Decision::Ask);
+    let inward = effect(Act::Fetch, At::Guarded, &[7], 1);
+    assert_eq!(word(&said, &inward).0, Decision::Ask);
+    let under = effect(Act::Fetch, At::Beyond, &[7, 2], 9);
+    assert_eq!(word(&said, &under).0, Decision::Ask);
+    let wide: Vec<Said> = answer(2, &page, Some(1)).into_iter().collect();
+    let session_of = session(Mode::Auto, &wide);
+    assert_eq!(word(&session_of, &under).0, Decision::Pass);
+    assert_eq!(word(&session_of, &redirected).0, Decision::Ask);
 }
 
 #[test]
@@ -160,7 +178,8 @@ fn a_prefix_of_no_word_covers_nothing() {
     let run = effect(Act::Run, At::Tree, &[1], 1);
     let none = scope(Act::Run, Far::Within, Far::Within, Name::Under(Vec::new()));
     assert!(!covers(&none, &run));
-    let call = scope(Act::Run, Far::Within, Far::Within, Name::Call(2));
+    let mut call = scope(Act::Run, Far::Within, Far::Within, Name::Any);
+    call.call = Some(2);
     assert!(!covers(&call, &run));
     assert_eq!(act_of(grants::Effect::Network), Act::Reach);
     assert_eq!(rule(1, false, 1).word(), Word::Ask);

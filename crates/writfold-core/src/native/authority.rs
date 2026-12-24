@@ -42,7 +42,9 @@ use alloc::vec::Vec;
 
 mod decide;
 pub use decide::{Decided, Named, Permitted, covers, decide, permit, strength};
+mod answer;
 mod free;
+pub use answer::answer;
 pub use free::{bars, free_run, might};
 
 /// What a call does.
@@ -198,18 +200,17 @@ pub enum Name {
     Under(Vec<u64>),
     /// Those whose name lies under none of these.
     But(Vec<Vec<u64>>),
-    /// The one call.
-    Call(u64),
 }
 
 /// Which effects a statement is about: its act, or every act, between two
-/// fars, and its targets.
+/// fars, its targets, and the one call it is restricted to, if it is.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Scope {
     pub act: Option<Act>,
     pub lo: Far,
     pub hi: Far,
     pub name: Name,
+    pub call: Option<u64>,
 }
 
 /// What is said.
@@ -273,6 +274,7 @@ fn across(act: Option<Act>, lo: Far, hi: Far) -> Scope {
         lo,
         hi,
         name: Name::Any,
+        call: None,
     }
 }
 
@@ -311,7 +313,8 @@ pub fn rule(id: u64, deny: bool, call: u64) -> Said {
             act: None,
             lo: Far::Within,
             hi: Far::Reserved,
-            name: Name::Call(call),
+            name: Name::Any,
+            call: Some(call),
         },
     }
 }
@@ -348,26 +351,6 @@ pub fn mode(mode: Mode) -> Vec<Said> {
         Mode::Auto | Mode::Flow | Mode::Open => {}
     }
     said
-}
-
-/// The operator's yes to the question `request` about `effect`: for this
-/// very call, or for a scope of the session that stops short of what is
-/// guarded.
-pub fn answer(request: u64, effect: &Effect, session: Option<Scope>) -> Said {
-    let scope = match session {
-        Some(scope) => clip(scope, Far::Beyond),
-        None => Scope {
-            act: Some(effect.act),
-            lo: Far::Within,
-            hi: Far::Guarded,
-            name: Name::Call(effect.call),
-        },
-    };
-    Said {
-        word: Word::Hold,
-        by: By::Answer(request),
-        scope,
-    }
 }
 
 /// A child's missing rights: a `no` for each. A free run is kept from it by

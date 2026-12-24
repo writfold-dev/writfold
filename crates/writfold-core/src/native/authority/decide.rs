@@ -47,9 +47,16 @@ pub fn covers(scope: &Scope, effect: &Effect) -> bool {
         Name::Any => true,
         Name::Under(words) => under(words, &effect.name),
         Name::But(list) => none_of(list, &effect.name),
-        Name::Call(call) => *call == effect.call,
     };
-    about(scope.act, effect.act) && rank(scope.lo) <= reach && reach <= rank(scope.hi) && named
+    let here = match scope.call {
+        Some(call) => call == effect.call,
+        None => true,
+    };
+    about(scope.act, effect.act)
+        && rank(scope.lo) <= reach
+        && reach <= rank(scope.hi)
+        && here
+        && named
 }
 
 /// Where a statement stands against another: the stronger decides.

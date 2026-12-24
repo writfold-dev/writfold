@@ -58,6 +58,7 @@ def claims : List Name := [
   ``Calculus.Authority.open_runs_free,
   ``Calculus.Authority.child_free_needs_all,
   ``Calculus.Authority.send_is_goes,
+  ``Calculus.Authority.answer_is_exact,
   ``Writfold.Core.Conform.authority_rank_implements,
   ``Writfold.Core.Conform.authority_far_implements,
   ``Writfold.Core.Conform.authority_number_implements,
