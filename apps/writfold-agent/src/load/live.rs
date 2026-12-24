@@ -165,7 +165,7 @@ fn raise(scene: &mut Scene) {
                 adds: "everything you can do: your files, your network, your credentials".into(),
                 without: "a read-only system, a hidden home folder, no network".into(),
                 instead: match place {
-                    1 => "make ~/src/harbor-sdk a work folder".into(),
+                    2 => "make ~/src/harbor-sdk a work folder".into(),
                     _ => String::new(),
                 },
                 ..Detail::default()
