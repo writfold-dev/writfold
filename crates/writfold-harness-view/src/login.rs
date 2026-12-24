@@ -111,7 +111,10 @@ pub fn screen(page: &Page, focus: usize, room: Room, height: usize) -> Laid {
     // Scrolled so that the focused rows show.
     let of_focus = |(_, hit): &(Line, Option<usize>)| *hit == Some(focus);
     let first = body.iter().position(of_focus).unwrap_or(0);
-    let end = body.iter().rposition(of_focus).map_or(0, |at| at + 1);
+    let end = body
+        .iter()
+        .rposition(of_focus)
+        .map_or(0, |at| at.saturating_add(1));
     let top = end.saturating_sub(avail).min(first);
 
     let mut laid = Laid::default();

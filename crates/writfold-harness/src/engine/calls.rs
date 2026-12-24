@@ -332,16 +332,13 @@ impl Engine {
         }
         // A call whose effect the agent does not hold is denied whatever
         // the site said (`call_within_grants`).
-        let narrowed = match (phase, self.agents.get(&agent)) {
-            (Phase::Judging(..), Some(state)) => state.calls.get(pos).map(|held| {
-                let effect = super::effect::of(&held.call);
-                (
-                    grants::within(verdict.decision, self.held_for(agent, effect), effect),
-                    effect,
-                )
-            }),
-            _ => None,
-        };
+        let judging = matches!(phase, Phase::Judging(..));
+        let asking = self.agents.get(&agent).filter(|_| judging);
+        let narrowed = asking.and_then(|state| state.calls.get(pos)).map(|held| {
+            let effect = super::effect::of(&held.call);
+            let held = self.held_for(agent, effect);
+            (grants::within(verdict.decision, held, effect), effect)
+        });
         let denied;
         let verdict = match narrowed {
             Some((decision, effect)) if decision != verdict.decision => {

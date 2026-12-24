@@ -129,7 +129,18 @@ impl Offer {
                 self.reading.typing = true;
                 self.reading.focus = Some(1);
             }
-            _ => {}
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Digit(_)
+            | Key::Enter
+            | Key::Esc
+            | Key::Yes
+            | Key::No
+            | Key::Other
+            | Key::Shorter
+            | Key::Longer => {}
         }
         match key {
             Key::Enter => return self.chosen(self.at()),
