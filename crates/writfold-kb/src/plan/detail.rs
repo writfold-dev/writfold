@@ -82,18 +82,20 @@ pub fn add(answer: &mut Answer, graph: &Graph, judged: Option<&[Vec<Gate>]>) {
     }
 }
 
+/// `pr=13 lang=en`: the text values of a subject, by name.
+pub(super) fn words(values: &crate::gate::about::Values) -> String {
+    (values.iter())
+        .filter_map(|(name, value)| match value {
+            crate::gate::about::Value::Text(text) => Some(format!("{name}={text}")),
+            crate::gate::about::Value::File { .. } => None,
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// `plan status --gates` on a done step that named a subject: what it was
 /// about, and what was not met then (#1215).
 fn named(step: &Step) -> impl Iterator<Item = More> + '_ {
-    let words = |v: &crate::gate::about::Values| {
-        (v.iter())
-            .filter_map(|(name, value)| match value {
-                crate::gate::about::Value::Text(text) => Some(format!("{name}={text}")),
-                crate::gate::about::Value::File { .. } => None,
-            })
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
     let gates = step.done.iter().flat_map(|(_, done)| &done.gates);
     gates.map(move |a| {
         let mut text = format!("{} was about {}", a.gate, words(&a.about));

@@ -224,6 +224,17 @@ fn sandboxed(
         .map(std::fs::canonicalize)
         .transpose()
         .map_err(|e| e.to_string())?;
+    // The read-only copies of `--about` files are beside the artifacts, in
+    // the KB's Git directory: bound by name, for that directory is not
+    // under the KB when the KB is a linked work tree (#1215).
+    let copies = (artifacts.as_deref())
+        .and_then(Path::parent)
+        .map(|local| local.join(super::about_given::COPIES))
+        .filter(|dir| dir.is_dir());
+    let more = writfold_runtime::contain::Folders {
+        read: copies.into_iter().collect(),
+        ..Default::default()
+    };
     writable.extend(artifacts);
     let argv: Vec<String> = std::iter::once(program.display().to_string())
         .chain(args.iter().cloned())
@@ -239,7 +250,7 @@ fn sandboxed(
             kb: guard.kb,
             write: false,
             network: guard.network,
-            more: &Default::default(),
+            more: &more,
             outputs: &writable,
             tools: guard.tools,
             cwd: dir,

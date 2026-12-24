@@ -4,7 +4,7 @@ mod gate_about_support;
 mod support;
 
 use gate_about_support::{
-    RUN, brief, call, done_event, flags, has, lines, review, rows, run, said, say, status,
+    RUN, brief, call, define, done_event, flags, has, lines, review, rows, run, said, say, status,
 };
 use support::{TestResult, world};
 use writfold_kb::Verb;
@@ -216,7 +216,15 @@ fn a_plan_step_names_the_subject_that_is_owed_and_records_a_named_advance() -> T
     let (text, _) = advance(&["pr=13"], 100)?;
     has(&text, "recorded runs/")?;
     // Readers that name nothing still owe the subject that was left.
-    has(&text, "no longer holds: review about pr=12-bad [failed]")?;
+    has(
+        &text,
+        "no longer holds: review about pr=12-bad [failed]; the step was advanced with review about pr=13 named, and a reader that names nothing asks about every subject",
+    )?;
+    has(
+        &text,
+        "next: writfold kb gate run review --about pr=12-bad --about brief=FILE",
+    )?;
+    has(&text, "writfold kb gate withdraw review --about pr=12-bad")?;
     let done = done_event(&w)?;
     assert_eq!(done["gates"][0]["about"]["pr"]["text"], "13", "{done}");
     assert_eq!(
@@ -236,5 +244,58 @@ fn a_plan_step_names_the_subject_that_is_owed_and_records_a_named_advance() -> T
         &text,
         "review was about pr=13; not met then: pr=12-bad [failed]",
     )?;
+    Ok(())
+}
+
+/// A reader that names part of a subject is refused: what it gave would be
+/// taken and then not used. A gate that declares none of the names is
+/// judged as for a reader that names nothing.
+#[test]
+fn a_reader_that_names_part_of_a_subject_is_told_what_is_missing() -> TestResult {
+    let w = world(&[])?;
+    define(
+        &w,
+        "review",
+        "about = [\"pr\", \"lang\"]\nabout_files = [\"brief\"]\n",
+        &["true", "{about.pr}", "{about.lang}", "{about.brief}"],
+    )?;
+    define(
+        &w,
+        "issues",
+        "about = [\"issue\"]\n",
+        &["true", "{about.issue}"],
+    )?;
+    let file = brief(&w, "brief.md", "ok\n")?;
+    let missing = "gate review is about pr and lang: name lang too";
+    has(&said(status(&w, &["pr=1"], 10)), missing)?;
+    has(&said(lines(&w, &["pr=1"], 20)), missing)?;
+    has(
+        &said(status(&w, &[&format!("brief={file}")], 30)),
+        "name pr and lang too",
+    )?;
+    // Another gate's name alone leaves this one with every subject.
+    let (text, exit) = status(&w, &["issue=3"], 35)?;
+    assert_eq!(exit, 2, "{text}");
+    has(&text, "gate review [open]")?;
+    has(&text, "about issue=3")?;
+    let plans = w.kb.join(".writfold/plans");
+    std::fs::create_dir_all(&plans)?;
+    std::fs::write(
+        plans.join("check.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"check\"\nsteps = [\"review: review\"]\n",
+    )?;
+    let set = PlanVerb::Set {
+        template: Some("check".into()),
+        from: None,
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+    };
+    call(&w, Verb::Plan(set), 40)?;
+    let advance = PlanVerb::Advance {
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        about: flags(&["pr=1"]),
+    };
+    has(&said(call(&w, Verb::Plan(advance), 50)), missing)?;
     Ok(())
 }

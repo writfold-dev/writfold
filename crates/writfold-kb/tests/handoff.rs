@@ -350,3 +350,30 @@ fn a_gate_about_several_subjects_is_accepted_only_when_each_passed() -> TestResu
     assert_eq!(exit, 0, "{text}");
     Ok(())
 }
+
+/// #1215: the same refusal from `handoff check`.
+#[test]
+fn a_check_that_names_part_of_a_subject_is_refused() -> TestResult {
+    let (w, _) = policy("[\"unit\"]")?;
+    let about = gate("unit", "[\"true\", \"{about.pr}\", \"{about.lang}\"]")
+        .replace("argv =", "about = [\"pr\", \"lang\"]\nargv =");
+    let rev = commit(&w, &[(".writfold/gates/unit.toml", &about)], "about")?;
+    let mut request = w.request(Verb::Handoff {
+        about: vec!["pr=13".into()],
+        policy: rev,
+        candidate: "HEAD".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        base: None,
+    });
+    request.cwd = w.code.clone();
+    let text = match w.run(&request) {
+        Ok((text, _)) => text,
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        text.contains("gate unit is about pr and lang: name lang too"),
+        "{text}"
+    );
+    Ok(())
+}

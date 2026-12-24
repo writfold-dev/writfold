@@ -65,16 +65,36 @@ pub struct Named {
 #[derive(Clone, Debug, Default)]
 pub struct Asked(BTreeMap<String, Named>);
 
-/// The flags as `d` takes them: `None` when a text name of `d` is not
-/// given, or nothing of a gate of files alone.
+/// `a`, `a and b`, `a, b and c`.
+fn listed(words: &[&String]) -> String {
+    let mut words: Vec<&str> = words.iter().map(|w| w.as_str()).collect();
+    let last = words.pop().unwrap_or_default();
+    match words.is_empty() {
+        true => last.to_owned(),
+        false => format!("{} and {last}", words.join(", ")),
+    }
+}
+
+/// The flags as `d` takes them: `None` when none of its names is given. A
+/// reader that names some of a subject names all of it: otherwise what it
+/// gave would be taken and then not used.
 fn named_by(
     d: &Definition,
     given: &Flags,
     loaded: &BTreeMap<String, Loaded>,
 ) -> Result<Option<Named>> {
     let value = |name: &String| given.iter().find(|(n, _)| n == name).map(|(_, v)| v);
-    if !d.declares_about() || d.about.iter().any(|n| value(n).is_none()) {
+    if !names(d).any(|n| value(n).is_some()) {
         return Ok(None);
+    }
+    let missing: Vec<&String> = d.about.iter().filter(|n| value(n).is_none()).collect();
+    if !missing.is_empty() {
+        return Err(refused(format!(
+            "gate {} is about {}: name {} too",
+            d.id,
+            listed(&d.about.iter().collect::<Vec<_>>()),
+            listed(&missing)
+        )));
     }
     let mut named = Named::default();
     for name in &d.about {
@@ -86,8 +106,7 @@ fn named_by(
             named.offered.push((name.clone(), file.digest.clone()));
         }
     }
-    let nothing = d.about.is_empty() && named.offered.is_empty();
-    Ok((!nothing).then_some(named))
+    Ok(Some(named))
 }
 
 impl Asked {
