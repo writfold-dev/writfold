@@ -30,6 +30,10 @@ PAL = {
 # A light terminal: the harness paints the same tones and fills, and leaves the ground and the plain
 # text to the terminal (palette.md, "Themes"). Only those change here.
 LIGHT = {'bg': '#FDFBF6', 'line': '#D8D3C7', 'fg': '#1D2320', 'hi': '#1D2320'}
+# The tones of the light table (palette.md, "A light terminal"; planned with #1380): the same hues, darkened until
+# each has 4.5:1 on white. A scene with the flag `paper` is drawn with them as well.
+PAPER = {'dim': '#77736B', 'f': '#A39E94', 'ac': '#C2512C', 'am': '#A66421', 'ok': '#378349', 'err': '#D3233F',
+         'warn': '#986D17', 'ho': '#5369E9', 'code': '#327E8B', 'h1': '#E3C3A4', 'h2': '#CF9C6C', 'h3': '#BA7C40'}
 FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328', 'leaf': '#262420', 'leafsel': '#3B3832'}
 # Tabs of the operator's box: a fill behind words, not behind a row, as (background, text, bold).
 TAB = {
@@ -403,10 +407,11 @@ def svg(lines, width=WIDTH, title=''):
             + '\n'.join(back + text) + '\n</g>\n</svg>\n')
 
 
-def light(lines, width, title):
-    """The same frame as a light terminal shows it."""
+def light(lines, width, title, tones=None):
+    """The same frame as a light terminal shows it; with `tones`, in the light table."""
     dark = dict(PAL)
     PAL.update(LIGHT)
+    PAL.update(tones or {})
     try:
         return svg(lines, width, title)
     finally:
@@ -415,7 +420,7 @@ def light(lines, width, title):
 
 def overview(source, scenes):
     """`src/NAME.overview.txt` as one picture: a title and an introduction, then `## Heading`, a
-    sentence and rows of frames by id (`@ mode120 mode80`, `@ mode120:light`), side by side."""
+    sentence and rows of frames by id (`@ mode120 mode80`, `@ mode120:light`, `@ mode120:paper` in the light table), side by side."""
     top, *parts_ = read(source).split('\n## ')
     title, says = [line for line in top.split('\n') if line][:2]
     title, scenes = title.removeprefix('# '), {s['id']: s for s in scenes}
@@ -432,7 +437,8 @@ def overview(source, scenes):
             for name in line.removeprefix('@ ').split():
                 id_, _, ground = name.partition(':')
                 s = scenes[id_]
-                frame = (light if ground else svg)(s['rows'], s['width'], s['title']).rstrip('\n')
+                draw = {'': svg, 'light': light, 'paper': lambda *a: light(*a, PAPER)}[ground]
+                frame = draw(s['rows'], s['width'], s['title']).rstrip('\n')
                 w, h = map(int, re.search(r'width="(\d+)" height="(\d+)"', frame).groups())
                 parts.append(label(x, y + 14, 13, 'dim', f'{s["title"]} · {s["width"]} columns'))
                 parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + 24}" ', 1))
@@ -499,7 +505,7 @@ def linked(text):
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet] [| light]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet] [| light] [| paper]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', read(path), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -509,7 +515,7 @@ def parse_screens(path):
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
                         width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags,
-                        sheet='sheet' in flags, light='light' in flags))
+                        sheet='sheet' in flags, light='light' in flags, paper='paper' in flags))
     return out
 
 
@@ -566,7 +572,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -635,6 +641,9 @@ def build():
             if s['light']:
                 write(files, f'{name}/{s["id"]}-light.svg', light(s['rows'], s['width'], f'{s["title"]}, on a light terminal'))
                 page += ['On a light terminal:', '', f'![{s["title"]}, on a light terminal]({name}/{s["id"]}-light.svg)', '']
+            if s['paper']:
+                write(files, f'{name}/{s["id"]}-paper.svg', light(s['rows'], s['width'], f'{s["title"]}, on a light terminal with the light table', PAPER))
+                page += ['On a light terminal with the light table of tones (planned):', '', f'![{s["title"]}, on a light terminal with the light table]({name}/{s["id"]}-paper.svg)', '']
         if (whole := HERE / f'src/{name}.overview.txt').exists():
             write(files, f'{name}/overview.svg', overview(whole, scenes))
         if (moments := HERE / f'src/{name}.story.txt').exists():

@@ -40,6 +40,11 @@ fn examples() -> Vec<(&'static str, Value)> {
             json!({"message": "Say two", "paths": ["a.rs"], "branch": "fix/two"}),
         ),
         (
+            "worktree",
+            json!({"repository": "/r/docs", "branch": "topic", "base": "main",
+                   "path": "../docs-topic"}),
+        ),
+        (
             "ask",
             json!({"question": "Which?", "many": false, "typed": true,
                    "options": [{"label": "a", "says": "first"}, {"label": "b", "says": "second"}]}),

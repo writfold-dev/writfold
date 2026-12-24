@@ -5,8 +5,12 @@
 //! The line is split into words as a shell would for plain quoting: text
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
+mod note;
+mod words;
+
 use super::failed;
 use std::path::PathBuf;
+pub use words::words;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 use writfold_kb::Request;
 
@@ -66,39 +70,6 @@ pub fn core_coverage(text: &str) -> Coverage {
         Some("coverage=complete") => Coverage::Whole,
         _ => Coverage::Unknown,
     }
-}
-
-/// The words of one verb line: split at blanks, except inside single or
-/// double quotes, which are removed. No escapes and no expansion.
-pub fn words(line: &str) -> Result<Vec<String>, String> {
-    let (mut out, mut word, mut open, mut quote) = (Vec::new(), String::new(), false, None);
-    for ch in line.chars() {
-        match quote {
-            Some(mark) if ch == mark => quote = None,
-            Some(_) => word.push(ch),
-            None if ch == '"' || ch == '\'' => {
-                quote = Some(ch);
-                open = true;
-            }
-            None if ch.is_whitespace() => {
-                if open {
-                    out.push(std::mem::take(&mut word));
-                }
-                open = false;
-            }
-            None => {
-                word.push(ch);
-                open = true;
-            }
-        }
-    }
-    if quote.is_some() {
-        return Err("kb: a quote is left open; close it and send the line again".into());
-    }
-    if open {
-        out.push(word);
-    }
-    Ok(out)
 }
 
 /// A reading verb that also writes a file at a path the line names: the
@@ -240,7 +211,7 @@ impl Tool for Kb {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let mut request = match self.request(&call.subject, (call.agent, call.id.0)) {
             Ok(request) => request,
             Err(why) => return failed(why),
@@ -252,6 +223,11 @@ impl Tool for Kb {
             Ok(out) => out,
             Err(error) => return failed(format!("kb: {error}")),
         };
+        if out.exit == 0
+            && let Some(row) = note::written(&call.subject, &out.text)
+        {
+            progress(&row);
+        }
         let mut text = out.text;
         for report in out.report.iter().chain(&out.shown) {
             for entry in &report.diagnostics {
