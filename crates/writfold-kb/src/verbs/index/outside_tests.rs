@@ -18,6 +18,7 @@ fn a_comparison_leaves_no_scratch_directory_and_calls_do_not_share_one() -> Test
         &mut current,
         crate::index::inputs(kb.path(), Vec::new()),
         &[],
+        true,
     )?;
     for _ in 0..2 {
         outside_git_in(base.path(), kb.path(), &current)?;

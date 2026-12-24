@@ -3,15 +3,16 @@
 //! the two full-text indexes ([`fulltext`]). Each table's
 //! canonical digest is SHA-256 over its rows' typed values. Both sides are
 //! streamed: two ordered cursors, one row each at a time (#58).
+pub mod derived;
 pub mod fulltext;
 
 use super::place::Place;
-use super::schema::CANONICAL;
+use super::schema::{CANONICAL, TRI_AT, TRI_EQUAL, TRI_SINCE};
 use super::{Snapshot, build_file, hex, inputs, listed, lock};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
-use rusqlite::Connection;
 use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::publish::{Publish, Repair, repair};
@@ -149,14 +150,20 @@ fn table(
     })
 }
 
+/// Every derived table of `index` against that of `other`.
+fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
+    let each = CANONICAL.into_iter();
+    each.map(|spec| table(index, other, spec)).collect()
+}
+
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
 /// full-text indexes, through a scratch database at `aside`. `index` is a
 /// copy of the live index, or a private one: `fts`'s check writes to it.
 pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
-    let mut report = Report::default();
-    for spec in CANONICAL {
-        report.tables.push(table(index, rebuilt, spec)?);
-    }
+    let mut report = Report {
+        tables: tables(index, rebuilt)?,
+        ..Report::default()
+    };
     let into = fulltext::scratch(aside)?;
     report.integrity = fulltext::checked(index, "fts")?;
     report.trigram = fulltext::trigram(index, rebuilt, &into)?;
@@ -197,6 +204,62 @@ fn builder(place: &Place, held: Option<&lock::Held>) -> Result<Option<lock::Held
     Ok(taken)
 }
 
+/// Note that a verify found the index equal at `pin`: what `index check`
+/// says of the trigram entries. A write only when the note would change,
+/// and only if the index is still the one compared. It is no part of the
+/// comparison: a busy index, or one replaced meanwhile (which SQLite
+/// refuses to write), is left with its older note.
+fn confirmed(index: &Connection, compared: &(String, i64), label: &str) -> Result<()> {
+    let notes = [(TRI_EQUAL, label), (TRI_SINCE, "0"), (TRI_AT, &compared.0)];
+    let mut said = true;
+    for (key, value) in notes {
+        said &= note(index, key)?.as_deref() == Some(value);
+    }
+    if said {
+        return Ok(());
+    }
+    index.busy_timeout(super::busy::BRIEF_WAIT)?;
+    let written = (|| -> Result<()> {
+        index.execute_batch("BEGIN IMMEDIATE")?;
+        if generation(index)? == *compared {
+            for (key, value) in notes {
+                index.execute(
+                    "INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)",
+                    (key, value),
+                )?;
+            }
+        }
+        Ok(index.execute_batch("COMMIT")?)
+    })();
+    if written.is_err() && !index.is_autocommit() {
+        index.execute_batch("ROLLBACK")?;
+    }
+    Ok(())
+}
+
+/// Carry the count of re-derived files over a refresh to the pin `now`,
+/// inside its transaction and before the stored pin is replaced. A count
+/// that does not hold for the stored pin was passed by a refresh that does
+/// not count, an older version's, and is removed.
+pub fn refreshed(index: &Connection, now: &str, count: usize) -> Result<()> {
+    let counted = note(index, TRI_AT)?;
+    if counted.is_none() || counted != note(index, "pin")? {
+        index.execute("DELETE FROM meta WHERE key = ?1", [TRI_SINCE])?;
+        return Ok(());
+    }
+    let add = "UPDATE meta SET value = CAST(value AS INTEGER) + ?1 WHERE key = ?2";
+    index.prepare_cached(add)?.execute((count, TRI_SINCE))?;
+    let at = "UPDATE meta SET value = ?1 WHERE key = ?2";
+    index.prepare_cached(at)?.execute((now, TRI_AT))?;
+    Ok(())
+}
+
+/// A `meta` value.
+pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
+    let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
+    Ok(found.optional()?)
+}
+
 /// Copy the live index, which must be at the snapshot's pin, and compare
 /// the copy with a rebuild of the snapshot in a temporary file beside
 /// `file`. The live index is read-locked for the copy only, so other
@@ -229,6 +292,7 @@ pub fn against_rebuild(
         return Ok(void());
     }
     let temporary = place.temporary("verify");
+    let _partial = super::partial::Partial(&temporary);
     // Its own connection: the repair's write lock ends with it, whatever
     // the caller's connection holds, and SQLite's data version is per
     // connection, which is what the generation check needs.
@@ -286,7 +350,12 @@ pub fn against_rebuild(
             Some(_) => report.replaced = true,
             None => report.moved = true,
         }),
-        Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
+        Publish::Keep => {
+            if !mismatch && !source_moved {
+                confirmed(index, &live, &snapshot.pin.label())?;
+            }
+            std::fs::remove_file(&temporary).map_err(Into::into)
+        }
         Publish::Retry => {
             report.moved = true;
             std::fs::remove_file(&temporary).map_err(Into::into)

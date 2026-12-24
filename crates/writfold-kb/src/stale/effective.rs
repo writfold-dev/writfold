@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn prefix_seeks_by_path_and_charges_raw_rows_without_decoding_lookahead() -> Result<()> {
         let db = Connection::open_in_memory()?;
-        db.execute_batch(crate::index::schema::DDL)?;
+        db.execute_batch(&crate::index::schema::ddl(true))?;
         let plan = format!("EXPLAIN QUERY PLAN {}", prefix_sql());
         let steps = db
             .prepare(&plan)?

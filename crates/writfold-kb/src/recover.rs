@@ -86,14 +86,15 @@ pub(crate) fn recover(
         )),
         false => second,
     };
-    if reads && !matches!(request.verb, Verb::IndexVerify) {
+    if reads && !matches!(request.verb, Verb::IndexVerify | Verb::IndexCheck) {
         // The rebuild is this command's own open: its trailer says rebuilt.
         return read(ws, request, now, Some(&why)).map_err(again);
     }
     let tool = GitTool::locate()?;
     drop(Session::open(ws, Some(&tool), true, now).map_err(again)?);
-    // For a verify the damage is the finding: it fails, as on a difference.
-    if matches!(request.verb, Verb::IndexVerify) {
+    // For a verify or a check the damage is the finding: it fails, as on
+    // a difference.
+    if matches!(request.verb, Verb::IndexVerify | Verb::IndexCheck) {
         return Err(KbError::Mismatch(why));
     }
     match asks {

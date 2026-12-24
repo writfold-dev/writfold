@@ -255,6 +255,9 @@ pub fn judge(
         .collect();
     let who = require::Who::of(input);
     let evaluated = require::evaluate_at(ws, now, &pairs, &who);
+    if let Some(passed) = super::unbuilt::passed(input, &evaluated) {
+        return passed;
+    }
     let session = input
         .get("session_id")
         .and_then(Value::as_str)

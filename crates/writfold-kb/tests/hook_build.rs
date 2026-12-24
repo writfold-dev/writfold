@@ -161,7 +161,7 @@ fn a_hook_rebuilds_no_damaged_index() -> TestResult {
     let (text, exit) = brief(&w)?;
     assert!(matches!(exit, 0 | 2), "{exit}: {text}");
     let file = w.index()?;
-    damage(&file, "fts_data")?;
+    damage(&file, "records")?;
     let looked = lookup(&w)?;
     assert!(
         looked.contains("not looked up: HBR-101, the index could not be read"),

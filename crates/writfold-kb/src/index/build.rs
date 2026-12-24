@@ -1,7 +1,7 @@
 //! Phase A (facts per file) and the full build: every file's facts, then
 //! Phase B, in one transaction, inserted in path order.
 use super::derive;
-use super::schema::{DDL, DELETE_FILE, EXTRACTOR, SCHEMA};
+use super::schema::{DELETE_FILE, EXTRACTOR, SCHEMA, ddl};
 use crate::layout::Kind;
 use crate::model::{Facts, Record};
 use crate::parse;
@@ -17,12 +17,15 @@ pub struct Input {
 }
 
 /// Create the schema and derive every table from `inputs` (sorted by path).
+/// Without `full_text`, `fts` and `tri` are plain tables of the same
+/// columns.
 pub fn build(
     conn: &mut Connection,
     inputs: impl IntoIterator<Item = Input>,
     meta: &[(&str, String)],
+    full_text: bool,
 ) -> rusqlite::Result<()> {
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(full_text))?;
     let tx = conn.transaction()?;
     for input in inputs {
         insert_file(&tx, input)?;

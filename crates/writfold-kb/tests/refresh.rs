@@ -141,12 +141,18 @@ fn change(
         (3, Some(path)) => {
             let mut text = std::fs::read_to_string(kb.join(&path))?;
             if path.ends_with(".md") {
-                text.push_str(&format!("\nEdited {n}, see {mention}.\n"));
+                text.push_str(&format!(
+                    "\nEdited {n}, see {mention}. Überprüfung ΣΊΓΜΑ İstanbul ﬁle 日本語テキスト MiXeD\n"
+                ));
             } else {
                 text = text.replace("active", "deprecated");
             }
             std::fs::write(kb.join(&path), text)?;
             "edit"
+        }
+        (4, Some(path)) if n.is_multiple_of(2) => {
+            std::fs::write(kb.join(&path), "")?;
+            "empty"
         }
         (4, Some(path)) => {
             std::fs::remove_file(kb.join(&path))?;
@@ -205,6 +211,10 @@ fn index_equals_rebuild_across_random_edit_sequences() -> TestResult {
             let (verified, exit) = w.run(&w.request(Verb::IndexVerify))?;
             if exit == 1 || verified.contains("[differs]") || verified.contains("[failed]") {
                 return Err(format!("seed {seed} after {history:?}:\n{verified}").into());
+            }
+            let (checked, exit) = w.run(&w.request(Verb::IndexCheck))?;
+            if exit == 1 || checked.contains("[differs]") || checked.contains("[failed]") {
+                return Err(format!("seed {seed} after {history:?}:\n{checked}").into());
             }
         }
     }

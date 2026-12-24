@@ -11,6 +11,7 @@ pub mod busy;
 pub mod derive;
 pub mod lock;
 mod open;
+mod partial;
 pub mod place;
 pub mod query;
 mod refresh;
@@ -211,7 +212,11 @@ pub fn build_file(
     }
     let mut conn = Connection::open(target)?;
     conn.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
-    build::build(&mut conn, inputs, &snapshot_meta(snapshot))?;
+    let mut meta = snapshot_meta(snapshot).to_vec();
+    meta.push((schema::TRI_EQUAL, snapshot.pin.label()));
+    meta.push((schema::TRI_SINCE, "0".into()));
+    meta.push((schema::TRI_AT, snapshot.pin.digest.clone()));
+    build::build(&mut conn, inputs, &meta, true)?;
     conn.execute_batch("PRAGMA journal_mode = DELETE;")?;
     Ok(())
 }

@@ -32,7 +32,7 @@ pub fn open_probed(
 ) -> Result<Opened> {
     let (Some(repo), Some(git)) = (&ws.repo, git) else {
         let mut conn = Connection::open_in_memory()?;
-        build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[])?;
+        build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[], true)?;
         return Ok(Opened {
             conn,
             pin: unpinned(),
@@ -252,6 +252,7 @@ fn attempt(
         place.sweep();
     }
     let temporary = place.temporary("rebuild");
+    let _partial = super::partial::Partial(&temporary);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
     let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
     if !matches!(derived(moved), Publish::Replace) {

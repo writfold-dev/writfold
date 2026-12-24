@@ -402,6 +402,7 @@ Targets: rebuild under 2 s at five thousand records; refresh of fifty changed fi
 
 - **By construction.** Deterministic derivation, sorted insertion, no clocks, and Phase B recomputed in full.
 - **`writfold kb index verify`.** Rebuilds from the same snapshot into a temporary database and compares a canonical digest: SHA-256 over every derived table selected in primary-key order, plus the two full-text indexes: `integrity-check` of a copy of `fts`, and for `tri` an `integrity-check` of a contentless copy (its structure) and a comparison of each document's entries with the rebuild's ([#1209](https://github.com/writfold-dev/writfold/issues/1209)). A mismatch prints the first differing key, replaces the index with the rebuild, and exits 1.
+- **`writfold kb index check`.** Derives every file with the code a rebuild uses, into a scratch database whose `fts` and `tri` are plain tables, and compares the 12 tables with a copy of the live index, then checks that copy's `fts`. It does not compare the entries of `tri`, repairs nothing and says both ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
 - **Property test** (section 8.3). Random edit sequences applied incrementally must give the same canonical digest as a rebuild after every step.
 - **Shadow check.** With `WRITFOLD_KB_VERIFY=1`, every refresh runs the comparison. CI and the kill tests set it.
 
@@ -1871,19 +1872,23 @@ writfold kb check [<project>|<path>]
 `check` runs, each as its own invocation at the default budget:
 
 1. `stale [<project>|<path>]` (the scope given, else the whole KB);
-2. `index verify`;
+2. `index check` (12.1; `index verify` before v0.6.0-dev.90.2), and on a row of its own `trigram-index [skipped]`, which says when the trigram entries were last compared and names `index verify`; it is not counted in `checks=`;
 3. `gate status --run <current>` when the current-run pointer is set (the subject repository is the working directory, as for `gate status`), else a `skipped` row;
 4. `plan status --run <current>` when the current run holds a plan (added by the run graph, 21.5); otherwise no row.
 
-It prints one row per area, `check <area> [clean|attention|refused|error|skipped] <that verb's own trailer, or its error>`, with a `next:` line naming the command that shows the detail whenever the area is not clean, then its own trailer (`checks=<ran> not_clean=<n>`). The exit code is the worst of the parts, in the order 0, 2, 3, 1 (an error is worst). Nothing is written beyond what `index verify` already writes. From `tests/golden/check.txt`:
+It prints one row per area, `check <area> [clean|attention|refused|error|skipped] <that verb's own trailer, or its error>`, with a `next:` line naming the command that shows the detail whenever the area is not clean, then its own trailer (`checks=<ran> not_clean=<n>`). The exit code is the worst of the parts, in the order 0, 2, 3, 1 (an error is worst). Nothing is written but the scratch files of `index check`. From `tests/golden/check.txt`:
 
 ```text
 check stale [attention] # coverage=complete records=28/28 shown=8 omitted=0 checked=9 stale=8 unverifiable=0 kb=d5db758bda80 index=rebuilt cursor=none q=4b50c68a7933 !attention
   next: writfold kb stale
-check index [clean] # coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=a5a6a505dff3
+check index [clean] # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=5c170da7a1f6
+check trigram-index [skipped] its entries are compared by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
+  next: writfold kb index verify
 check gates [skipped] no current run
   next: writfold kb gate status
-# coverage=complete records=28/28 shown=3 omitted=0 checks=2 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
+check definitions [clean] # coverage=complete files=0 clean=0 invalid=0 errors=0 warnings=0
+check use [clean] # coverage=complete records=28/28 shown=2 omitted=0 definitions=2 unreferenced=0 no_record=2 record_unknown=0 sources=whole kb=d5db758bda80 index=fresh cursor=none q=774feb5936cd
+# coverage=complete records=28/28 shown=6 omitted=0 checks=4 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
 ```
 
 Delivery candidates are not part of `check`: `deliver status` already reports them per run.

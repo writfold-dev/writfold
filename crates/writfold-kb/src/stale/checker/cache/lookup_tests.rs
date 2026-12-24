@@ -3,7 +3,7 @@ use rusqlite::{Params, StatementStatus};
 
 fn database() -> Result<Connection> {
     let db = Connection::open_in_memory()?;
-    db.execute_batch(crate::index::schema::DDL)?;
+    db.execute_batch(&crate::index::schema::ddl(true))?;
     Ok(db)
 }
 

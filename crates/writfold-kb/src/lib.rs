@@ -27,7 +27,7 @@ pub mod error;
 pub mod gate;
 pub mod guard;
 pub mod handoff;
-pub use verbs::index::index_verify_with;
+pub use verbs::index::{index_check_with, index_verify_with};
 pub mod history;
 pub mod hook;
 pub mod index;
@@ -353,6 +353,11 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             verbs::timeline::timeline(session, target)?,
             "timeline",
             vec![target.clone()],
+        ),
+        Verb::IndexCheck => (
+            verbs::index::check(session, &|| {})?,
+            "index-check",
+            Vec::new(),
         ),
         Verb::IndexVerify => (
             verbs::index::verify(session, (&|| {}, &|| {}))?,
