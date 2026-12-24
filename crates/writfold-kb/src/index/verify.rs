@@ -3,14 +3,16 @@
 //! the two full-text indexes ([`fulltext`]). Each table's
 //! canonical digest is SHA-256 over its rows' typed values. Both sides are
 //! streamed: two ordered cursors, one row each at a time (#58).
+pub mod derived;
 pub mod fulltext;
+pub mod probes;
 
-use super::schema::CANONICAL;
+use super::schema::{CANONICAL, TRI_AT, TRI_EQUAL, TRI_SINCE};
 use super::{Snapshot, build_file, hex, inputs, listed, replace_held};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
-use rusqlite::Connection;
 use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::publish::{Publish, Repair, repair};
@@ -41,6 +43,8 @@ pub struct Report {
     pub integrity: Option<String>,
     /// The live `tri` index against the rebuild's.
     pub trigram: fulltext::Trigram,
+    /// Texts searched plainly and asked of `tri`.
+    pub probes: probes::Probes,
     /// The rebuild replaced the index.
     pub replaced: bool,
     /// The KB or the live index moved during the comparison: nothing was
@@ -59,6 +63,10 @@ impl Report {
             .or_else(|| {
                 let difference = self.trigram.difference.as_ref();
                 difference.map(|d| format!("tri index {d}"))
+            })
+            .or_else(|| {
+                let difference = self.probes.difference.as_ref();
+                difference.map(|d| format!("substring probe {d}"))
             })
     }
 }
@@ -148,17 +156,23 @@ fn table(
     })
 }
 
+/// Every derived table of `index` against that of `other`.
+fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
+    let each = CANONICAL.into_iter();
+    each.map(|spec| table(index, other, spec)).collect()
+}
+
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
-/// full-text indexes, through a scratch database at `aside`. `index` is a
-/// copy of the live index, or a private one: `fts`'s check writes to it.
-pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
-    let mut report = Report::default();
-    for spec in CANONICAL {
-        report.tables.push(table(index, rebuilt, spec)?);
-    }
-    let into = fulltext::scratch(aside)?;
+/// full-text indexes. `index` is a copy of the live index, or a private one:
+/// the `integrity-check` of each writes to it.
+pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<Report> {
+    let mut report = Report {
+        tables: tables(index, rebuilt)?,
+        ..Report::default()
+    };
     report.integrity = fulltext::checked(index, "fts")?;
-    report.trigram = fulltext::trigram(index, rebuilt, &into)?;
+    report.trigram = fulltext::trigram(index, rebuilt)?;
+    report.probes = probes::run(index)?;
     Ok(report)
 }
 
@@ -180,6 +194,62 @@ fn lock_for_repair(index: &Connection) -> Result<bool> {
     }
 }
 
+/// Note that a verify found the index equal at `pin`: what `index check`
+/// says of the trigram entries. A write only when the note would change,
+/// and only if the index is still the one compared. It is no part of the
+/// comparison: a busy index, or one replaced meanwhile (which SQLite
+/// refuses to write), is left with its older note.
+fn confirmed(index: &Connection, compared: &(String, i64), label: &str) -> Result<()> {
+    let notes = [(TRI_EQUAL, label), (TRI_SINCE, "0"), (TRI_AT, &compared.0)];
+    let mut said = true;
+    for (key, value) in notes {
+        said &= note(index, key)?.as_deref() == Some(value);
+    }
+    if said {
+        return Ok(());
+    }
+    index.busy_timeout(super::busy::BRIEF_WAIT)?;
+    let written = (|| -> Result<()> {
+        index.execute_batch("BEGIN IMMEDIATE")?;
+        if generation(index)? == *compared {
+            for (key, value) in notes {
+                index.execute(
+                    "INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)",
+                    (key, value),
+                )?;
+            }
+        }
+        Ok(index.execute_batch("COMMIT")?)
+    })();
+    if written.is_err() && !index.is_autocommit() {
+        index.execute_batch("ROLLBACK")?;
+    }
+    Ok(())
+}
+
+/// Carry the count of re-derived files over a refresh to the pin `now`,
+/// inside its transaction and before the stored pin is replaced. A count
+/// that does not hold for the stored pin was passed by a refresh that does
+/// not count, an older version's, and is removed.
+pub fn refreshed(index: &Connection, now: &str, count: usize) -> Result<()> {
+    let counted = note(index, TRI_AT)?;
+    if counted.is_none() || counted != note(index, "pin")? {
+        index.execute("DELETE FROM meta WHERE key = ?1", [TRI_SINCE])?;
+        return Ok(());
+    }
+    let add = "UPDATE meta SET value = CAST(value AS INTEGER) + ?1 WHERE key = ?2";
+    index.prepare_cached(add)?.execute((count, TRI_SINCE))?;
+    let at = "UPDATE meta SET value = ?1 WHERE key = ?2";
+    index.prepare_cached(at)?.execute((now, TRI_AT))?;
+    Ok(())
+}
+
+/// A `meta` value.
+pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
+    let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
+    Ok(found.optional()?)
+}
+
 /// Copy the live index, which must be at the snapshot's pin, and compare
 /// the copy with a rebuild of the snapshot in a temporary file beside
 /// `file`. The live index is read-locked for the copy only, so other
@@ -199,6 +269,7 @@ pub fn against_rebuild(
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let temporary = super::temporary(file, "verify");
+    let _partial = super::partial::Partial(&temporary);
     super::sweep(file);
     // Its own connection: the repair's write lock ends with it, whatever
     // the caller's connection holds, and SQLite's data version is per
@@ -220,8 +291,7 @@ pub fn against_rebuild(
         Some((copy, live)) => {
             meanwhile();
             build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
-            let aside = super::temporary(file, "shape");
-            let report = compare(&copy, &Connection::open(&temporary)?, &aside)?;
+            let report = compare(&copy, &Connection::open(&temporary)?)?;
             Some((report, live))
         }
     };
@@ -251,7 +321,12 @@ pub fn against_rebuild(
         // `locked` holds here: a repair is decided on a mismatch only, and
         // a mismatch takes the write lock above (#1221).
         Publish::Replace => replace_held(file, &temporary).map(|()| report.replaced = true),
-        Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
+        Publish::Keep => {
+            if !mismatch && !source_moved {
+                confirmed(index, &live, &snapshot.pin.label())?;
+            }
+            std::fs::remove_file(&temporary).map_err(Into::into)
+        }
         Publish::Retry => {
             report.moved = true;
             std::fs::remove_file(&temporary).map_err(Into::into)

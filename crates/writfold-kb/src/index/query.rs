@@ -172,8 +172,8 @@ pub fn match_expression(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" OR "))
 }
 
-/// Up to `limit` full-text hits (ID, title, path), best first, optionally
-/// only records of the given kinds.
+/// Up to `limit` full-text hits (ID, title, path), best first, ties by ID
+/// and path, optionally only records of the given kinds.
 pub fn nearest(
     conn: &Connection,
     text: &str,
@@ -183,9 +183,8 @@ pub fn nearest(
     let Some(expression) = match_expression(text) else {
         return Ok(Vec::new());
     };
-    let found = super::search::snapshot(conn, || {
-        super::search::best(conn, &expression, kinds, limit)
-    })?;
+    let _snapshot = super::search::snapshot(conn)?;
+    let found = super::search::best(conn, &expression, kinds, limit)?;
     Ok(found
         .into_iter()
         .map(|(_, hit)| (hit.id, hit.title, hit.path))

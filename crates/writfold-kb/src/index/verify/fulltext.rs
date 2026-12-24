@@ -1,15 +1,12 @@
 //! The two full-text tables (#1209), without a write to the live index.
 //!
 //! Both are read from a copy of the live index ([`copy_of`]), so nothing
-//! here holds or writes the live one. `fts` is checked there by FTS5's
-//! `integrity-check`. `tri`'s shadow rows are copied on into a contentless
-//! table of the same DDL in a scratch database: the check there walks the index's structure (segments, pages, the term index, the
-//! doclist indexes) and tokenizes nothing, which for a `detail=none` table
-//! is what cost most of a verify. Its entries are compared with the
-//! rebuild's instead, document by document.
+//! here holds or writes the live one. Each is checked there by FTS5's
+//! `integrity-check`. `tri` keeps no text, so its check walks the index's
+//! structure alone; its entries are compared with the rebuild's, document
+//! by document.
 use crate::error::Result;
 use rusqlite::backup::{Backup, StepResult};
-use rusqlite::types::ToSqlOutput;
 use rusqlite::{Connection, ErrorCode, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
@@ -62,37 +59,6 @@ pub fn copy_of(index: &Connection, path: &Path) -> Result<Connection> {
     }
 }
 
-/// The statement that made `table` in `index`, with no content of its own.
-fn contentless_ddl(index: &Connection, table: &str) -> Result<String> {
-    let sql: String = index.query_row(
-        "SELECT sql FROM sqlite_schema WHERE name = ?1",
-        [table],
-        |r| r.get(0),
-    )?;
-    match sql.trim_end().strip_suffix(')') {
-        Some(open) if !sql.contains("content = ''") => Ok(format!("{open}, content = '')")),
-        _ => Ok(sql),
-    }
-}
-
-/// Copy every row of one shadow table, one at a time.
-fn copy(index: &Connection, into: &Connection, shadow: &str) -> rusqlite::Result<()> {
-    into.execute(&format!("DELETE FROM {shadow}"), [])?;
-    let mut read = index.prepare(&format!("SELECT * FROM {shadow}"))?;
-    let columns = read.column_count();
-    let marks = vec!["?"; columns].join(", ");
-    let mut write = into.prepare(&format!("INSERT INTO {shadow} VALUES ({marks})"))?;
-    let mut rows = read.query([])?;
-    while let Some(row) = rows.next()? {
-        // Borrowed, not decoded: damaged bytes are copied as they are.
-        let values = (0..columns)
-            .map(|i| row.get_ref(i).map(ToSqlOutput::Borrowed))
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        write.execute(rusqlite::params_from_iter(values))?;
-    }
-    Ok(())
-}
-
 /// FTS5's `integrity-check` of `table` in `conn`, a copy of the index.
 /// `Some` says what is damaged.
 pub fn checked(conn: &Connection, table: &str) -> Result<Option<String>> {
@@ -101,27 +67,6 @@ pub fn checked(conn: &Connection, table: &str) -> Result<Option<String>> {
         Ok(()) => Ok(None),
         Err(error) => damage(error).map(Some),
     }
-}
-
-/// [`checked`] of the index of `table` alone, its shadow rows copied from
-/// `index` into a contentless table in `into`: nothing is tokenized.
-fn structure(index: &Connection, into: &Connection, table: &str) -> Result<Option<String>> {
-    into.execute_batch(&format!(
-        "DROP TABLE IF EXISTS {table}; {}",
-        contentless_ddl(index, table)?
-    ))?;
-    into.execute_batch("BEGIN")?;
-    for suffix in ["data", "idx", "docsize", "config"] {
-        if let Err(error) = copy(index, into, &format!("{table}_{suffix}")) {
-            // A full disk has already rolled back by itself.
-            if !into.is_autocommit() {
-                into.execute_batch("ROLLBACK")?;
-            }
-            return damage(error).map(Some);
-        }
-    }
-    into.execute_batch("COMMIT")?;
-    checked(into, table)
 }
 
 /// A document's entries and size in `tri`.
@@ -191,7 +136,7 @@ fn bytes(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<Vec<u8>> {
 fn entries(conn: &Connection) -> rusqlite::Result<Entries> {
     let mut paths = HashMap::<i64, String>::new();
     let mut documents = BTreeMap::<String, Document>::new();
-    let mut statement = conn.prepare("SELECT row, path FROM text_rows")?;
+    let mut statement = conn.prepare("SELECT row, path FROM names")?;
     let mut rows = statement.query([])?;
     while let Some(row) = rows.next()? {
         let path: String = row.get(1)?;
@@ -241,10 +186,11 @@ fn first_difference(ours: &Entries, theirs: &Entries) -> Option<String> {
         .or_else(|| (ours.totals != theirs.totals).then(|| "the totals record".to_owned()))
 }
 
-/// Check the structure of the live `tri` (in `into`, a scratch database),
+/// Check the structure of `tri` in `index`, a copy of the live index (the
+/// check is an `INSERT`, and it tokenizes nothing: `tri` keeps no text),
 /// then compare its entries with the rebuild's.
-pub fn trigram(index: &Connection, rebuilt: &Connection, into: &Connection) -> Result<Trigram> {
-    if let Some(damage) = structure(index, into, "tri")? {
+pub fn trigram(index: &Connection, rebuilt: &Connection) -> Result<Trigram> {
+    if let Some(damage) = checked(index, "tri")? {
         return Ok(Trigram {
             difference: Some(damage),
             ..Trigram::default()

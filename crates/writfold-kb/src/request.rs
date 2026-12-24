@@ -110,6 +110,8 @@ pub enum Verb {
     IndexStatus,
     IndexRebuild,
     IndexVerify,
+    /// `index check` (#1209): compare with a derivation, tokenizing nothing.
+    IndexCheck,
     Runs {
         open: bool,
         project: Option<String>,

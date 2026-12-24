@@ -10,7 +10,7 @@ It doesn't call a model or edit files yet.
 decisions as plain files in Git. A fresh session can see what changed,
 why you chose that approach and which checks still apply.
 
-> **Pre-release (`v0.6.0-dev.90`).** Built in public, for one person and their
+> **Pre-release (`v0.6.0-dev.90.1`).** Built in public, for one person and their
 > agents; formats and commands may still change. Linux x86_64 or WSL2.
 
 No server, no account, no model: Core writes files and reports what they
@@ -29,7 +29,7 @@ The installer provides **Core** (`writfold`), not the native terminal.
 curl -fsSL https://writfold.dev/install.sh | sh
 ```
 
-Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.90/writfold-x86_64-linux-musl)
+Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.90.1/writfold-x86_64-linux-musl)
 and its checksum by hand; [Installing](docs/guide/install.md) has the steps,
 the Claude Code plugin and building from source.
 

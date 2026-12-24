@@ -1,17 +1,20 @@
 //! Full-text tiers over the index: BM25 over the word table, substring and
 //! typo-tolerant matches over the trigram table.
 //!
-//! The trigram table uses `detail = none`, under which FTS5 refuses phrase
-//! queries, so a multi-trigram `MATCH` is not available. Substrings use
-//! `LIKE`, which the trigram tokenizer answers from its index for three or
-//! more characters. Typo candidates are every indexed file's ID and title
+//! The trigram table (`tri`) records which trigrams a file holds and keeps
+//! no text: substrings are asked of it and tested on the stored text
+//! (`substring`). Typo candidates are every indexed file's ID and title
 //! (never its body, which a typo is never judged on), compared here by edit
 //! distance; an option whose length alone puts it beyond the tolerance is
 //! never compared.
 use super::query::match_expression;
 use crate::error::Result;
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, Transaction};
 use std::collections::BTreeSet;
+
+mod substring;
+pub use substring::substring;
+pub(crate) use substring::{holds, named};
 
 /// One full-text hit: the indexed ID (a record ID or `doc:<path>`), its
 /// title and path.
@@ -25,11 +28,7 @@ pub struct Hit {
 /// A body line a full-text hit matched: its 1-based number and its text.
 pub type Marked = Option<(u32, String)>;
 
-/// The files a `MATCH` finds, best first, without their lines.
-const RANK: &str = "SELECT rowid, id, title, path FROM fts WHERE fts MATCH ?1 \
-     ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id, path LIMIT ?2";
-
-/// The body of one of them, its matches marked.
+/// The body of one matching row, its matches marked.
 const LINE: &str =
     "SELECT highlight(fts, 3, char(2), char(3)) FROM fts WHERE fts MATCH ?1 AND rowid = ?2";
 
@@ -64,20 +63,13 @@ fn ranked_between(
     limit: usize,
     between: &dyn Fn(),
 ) -> Result<Vec<(Hit, Marked)>> {
-    // Both statements read one snapshot: a refresh between them would give
-    // a line of another generation, or none. A caller already inside a
-    // transaction has its snapshot; otherwise the one begun here ends when
-    // dropped, on an error too.
-    let _snapshot = match conn.is_autocommit() {
-        true => Some(conn.unchecked_transaction()?),
-        false => None,
-    };
+    // The statements read one snapshot: a refresh between them would give
+    // the row or the line of another generation, or none.
+    let _snapshot = snapshot(conn)?;
     let hits = best(conn, expression, &[], limit)?;
     between();
     // `highlight()` tokenizes a whole body again and copies its output once
-    // for every match, so it is asked only for the rows returned. Beside the
-    // sort it also ran for every row that was among the best when scanned,
-    // returned or not (#1219).
+    // for every match, so it is asked only for the rows returned (#1219).
     let mut line = conn.prepare_cached(LINE)?;
     let mut found = Vec::with_capacity(hits.len());
     for (row, hit) in hits {
@@ -90,19 +82,15 @@ fn ranked_between(
     Ok(found)
 }
 
-/// Run `read` on one snapshot of the index: its statements see one
-/// generation even when a refresh commits between them. A caller already
-/// inside a transaction has its snapshot.
-pub(crate) fn snapshot<T>(conn: &Connection, read: impl FnOnce() -> Result<T>) -> Result<T> {
-    let own = conn.is_autocommit();
-    if own {
-        conn.execute_batch("BEGIN DEFERRED")?;
-    }
-    let found = read();
-    if own {
-        conn.execute_batch("COMMIT")?;
-    }
-    found
+/// One snapshot of the index for as long as this is held: the statements
+/// see one generation even when a refresh commits between them. A caller
+/// already inside a transaction has its snapshot; one begun here ends when
+/// dropped, on an error too.
+pub(crate) fn snapshot(conn: &Connection) -> Result<Option<Transaction<'_>>> {
+    Ok(match conn.is_autocommit() {
+        true => Some(conn.unchecked_transaction()?),
+        false => None,
+    })
 }
 
 /// The rows of `fts` that match `expression`, each with its rowid, exactly
@@ -149,10 +137,10 @@ pub(crate) fn best(
         .query_map([expression], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     if let Some(ids) = of_kind {
-        let mut id = conn.prepare_cached("SELECT id FROM names WHERE row = ?1")?;
+        let mut id = conn.prepare_cached("SELECT c0 FROM fts_content WHERE id = ?1")?;
         let mut kept = Vec::new();
         for (row, score) in scored {
-            let found: Option<String> = id.query_row([row], |r| r.get(0)).optional()?.flatten();
+            let found: Option<String> = id.query_row([row], |r| r.get(0)).map_err(missing)?;
             if found.is_some_and(|found| ids.contains(&found)) {
                 kept.push((row, score));
             }
@@ -174,7 +162,8 @@ pub(crate) fn best(
                 title: r.get(1)?,
                 path: r.get(2)?,
             })
-        })?;
+        });
+        let hit = hit.map_err(missing)?;
         rows.push((score, row, hit));
     }
     // Text in byte order, as SQLite's BINARY collation sorts it.
@@ -185,6 +174,19 @@ pub(crate) fn best(
     });
     rows.truncate(limit);
     Ok(rows.into_iter().map(|(_, row, hit)| (row, hit)).collect())
+}
+
+/// A row the match names and the stored rows do not hold: the index is
+/// damaged. FTS5 says so when it reads such a row for a `MATCH`; a read by
+/// rowid only finds nothing, which would leave a damaged file in place.
+pub(crate) fn missing(error: rusqlite::Error) -> rusqlite::Error {
+    match error {
+        rusqlite::Error::QueryReturnedNoRows => rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
+            Some("a matched row is missing from the full-text table".into()),
+        ),
+        other => other,
+    }
 }
 
 /// The line holding the first `highlight()` marker, markers removed.
@@ -204,90 +206,6 @@ pub fn contains(haystack: &str, needle: &str) -> bool {
     haystack
         .to_ascii_lowercase()
         .contains(&needle.to_ascii_lowercase())
-}
-
-/// Files whose ID, title or body contains `text` (three characters or
-/// more): ID and title hits first, then body hits, each by ID and path.
-/// Containment is [`contains`] (ASCII case folded, other characters
-/// compared as they are), which is what the escaped `LIKE` decided.
-///
-/// `tri LIKE` did this in three statements, and for each the index named
-/// every file with the text's trigrams anywhere (`detail=none` keeps no
-/// column), loaded that file's whole row and tested one column: the body of
-/// every candidate was read to test its ID, again for its title, and again
-/// for its body (#1234). Here the index is asked once, for rowids alone,
-/// which loads no row. A file that contains the text holds each of its
-/// trigrams, so no hit is outside those rows. The ID and title of each are
-/// read from the stored row (`tri_content`: `c0` the ID, `c1` the title,
-/// `c2` the body, `c3` the path) without its body. Bodies are read in ID
-/// order and only until the rows are full.
-pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>> {
-    if text.chars().count() < 3 {
-        return Ok(Vec::new());
-    }
-    let Some(expression) = super::grams::expression(text) else {
-        return Ok(Vec::new());
-    };
-    snapshot(conn, || {
-        let rows: Vec<i64> = conn
-            .prepare_cached("SELECT rowid FROM tri WHERE tri MATCH ?1")?
-            .query_map([&expression], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
-        let mut named = conn.prepare_cached("SELECT id, title FROM names WHERE row = ?1")?;
-        // The body is the word table's stored one (`fts_content.c3`).
-        let mut stored = conn.prepare_cached(
-            "SELECT c.c3, n.path FROM fts_content c JOIN names n ON n.row = c.id WHERE c.id = ?1",
-        )?;
-        let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
-        // (ID, rowid, title), by ID in byte order as SQLite's BINARY
-        // collation sorts it.
-        let mut candidates: Vec<(String, i64, Option<String>)> = Vec::with_capacity(rows.len());
-        for row in rows {
-            let (id, title) = named.query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))?;
-            candidates.push((id, row, title));
-        }
-        candidates.sort();
-        let mut found: Vec<Hit> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for tier in 0..3 {
-            for same in candidates.chunk_by(|a, b| a.0 == b.0) {
-                if found.len() >= limit {
-                    break;
-                }
-                // Rows of one ID are ordered by path.
-                let mut hits = Vec::new();
-                for (id, row, title) in same {
-                    let path = match tier {
-                        0 if contains(id, text) => path.query_row([row], |r| r.get(0))?,
-                        1 if title.as_deref().is_some_and(|t| contains(t, text)) => {
-                            path.query_row([row], |r| r.get(0))?
-                        }
-                        2 => {
-                            let (body, path): (Option<String>, String) =
-                                stored.query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))?;
-                            if !body.is_some_and(|b| contains(&b, text)) {
-                                continue;
-                            }
-                            path
-                        }
-                        _ => continue,
-                    };
-                    hits.push(Hit {
-                        id: id.clone(),
-                        title: title.clone(),
-                        path,
-                    });
-                }
-                hits.sort_by(|a, b| a.path.cmp(&b.path));
-                for hit in hits {
-                    if found.len() < limit && seen.insert(hit.path.clone()) {
-                        found.push(hit);
-                    }
-                }
-            }
-        }
-        Ok(found)
-    })
 }
 
 /// The query's distinct lower-case trigrams.
@@ -383,46 +301,40 @@ pub fn typo(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Near>> {
         return Ok(Vec::new());
     }
     // Rows are read in batches by rowid and only the near ones kept, so
-    // memory is one batch however large the KB (#70). The ID and title come
-    // from the trigram table's stored rows (`tri_content`: `c0` the ID, `c1`
-    // the title, `c3` the path): a row read through `tri` itself loads its
-    // body with it, the whole text of the KB for one scan (#1231). The path
-    // lies behind the body in the stored row, so it is read for the near
-    // rows only.
+    // memory is one batch however large the KB (#70). They come from
+    // `names`, so no body is loaded for one scan (#1231), and a path is read
+    // for the near rows only.
     let allowed = tolerance(text);
-    let found = snapshot(conn, || {
-        let mut statement = conn.prepare_cached(
-            "SELECT row, id, title FROM names WHERE row > ?1 ORDER BY row LIMIT 4096",
-        )?;
-        let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
-        let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
-        loop {
-            let batch: Vec<(i64, Hit)> = statement
-                .query_map([after], |r| {
-                    Ok((
-                        r.get(0)?,
-                        Hit {
-                            id: r.get(1)?,
-                            title: r.get(2)?,
-                            path: String::new(),
-                        },
-                    ))
-                })?
-                .collect::<rusqlite::Result<_>>()?;
-            let Some((last, _)) = batch.last() else {
-                break;
-            };
-            after = *last;
-            for (row, hit) in batch {
-                if let Some(mut near) = closest(text, hit, allowed) {
-                    near.0.path = path.query_row([row], |r| r.get(0))?;
-                    found.push(near);
-                }
+    let _snapshot = snapshot(conn)?;
+    let mut statement = conn.prepare_cached(
+        "SELECT row, id, title FROM names WHERE row > ?1 ORDER BY row LIMIT 4096",
+    )?;
+    let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
+    let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
+    loop {
+        let batch: Vec<(i64, Hit)> = statement
+            .query_map([after], |r| {
+                Ok((
+                    r.get(0)?,
+                    Hit {
+                        id: r.get(1)?,
+                        title: r.get(2)?,
+                        path: String::new(),
+                    },
+                ))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let Some((last, _)) = batch.last() else {
+            break;
+        };
+        after = *last;
+        for (row, hit) in batch {
+            if let Some(mut near) = closest(text, hit, allowed) {
+                near.0.path = path.query_row([row], |r| r.get(0))?;
+                found.push(near);
             }
         }
-        Ok(found)
-    });
-    let mut found = found?;
+    }
     found.sort_by(|a, b| (a.1, a.2, &a.0.id, &a.0.path).cmp(&(b.1, b.2, &b.0.id, &b.0.path)));
     found.truncate(limit);
     Ok(found)

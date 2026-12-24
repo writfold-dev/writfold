@@ -1,13 +1,14 @@
 //! `writfold kb check [<project>|<path>]`: one command over the checks that
 //! already exist. It runs `stale` (citations, for the scope given),
-//! `index verify`, `gate status` for the current run when there is one,
+//! `index check`, `gate status` for the current run when there is one,
 //! the plan's status when a plan exists ([`plan`]), `lint` over the
 //! definition files, and the guard rule files when any apply
 //! ([`guards`]), and prints one
 //! `check` row per area carrying that verb's own trailer. The exit code is
 //! the worst of theirs (1 error, then 3 refused, then 2, then 0). Nothing
-//! is written beyond what `index verify` already writes (the rebuilt
-//! comparison index).
+//! is written but the scratch files of `index check`. The entries of the
+//! trigram index are compared by `index verify` only, and a `trigram-index`
+//! row says so (#1209).
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;
@@ -29,12 +30,13 @@ pub struct Part {
 
 /// Run every part, then answer at the KB's snapshot.
 pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64) -> Result<Output> {
-    let parts = parts(ws, request, scope);
+    let mut parts = parts(ws, request, scope);
     let tool = match &ws.repo {
         Some(_) => Some(GitTool::locate()?),
         None => None,
     };
     let session = Session::open(ws, tool.as_ref(), false, now)?;
+    parts.insert(2, trigram(&session)?);
     let worst = parts
         .iter()
         .filter_map(|p| p.outcome.as_ref().map(|(_, code)| *code))
@@ -64,7 +66,19 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     Ok(output)
 }
 
-/// `stale`, `index verify`, the current run's `gate status`, the plan.
+/// What `index check` leaves out, on a row of its own: never counted as a
+/// check that ran, and never under a clean one.
+fn trigram(session: &Session<'_>) -> Result<Part> {
+    Ok(Part {
+        area: "trigram-index",
+        command: "writfold kb index verify".into(),
+        outcome: None,
+        skipped: Some(crate::verbs::index::unchecked_trigram(&session.conn)?),
+        flags: Vec::new(),
+    })
+}
+
+/// `stale`, `index check`, the current run's `gate status`, the plan.
 fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     let stale = Verb::Stale {
         scope: scope.map(str::to_owned),
@@ -76,8 +90,8 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         sub(
             request,
             "index",
-            "writfold kb index verify".into(),
-            Verb::IndexVerify,
+            "writfold kb index check".into(),
+            Verb::IndexCheck,
         ),
     ];
     let current = runs::current_in(ws);

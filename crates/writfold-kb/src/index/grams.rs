@@ -57,7 +57,8 @@ fn distinct(fields: &[&str]) -> Vec<u32> {
     })
 }
 
-/// The words given to `tri` for one file.
+/// The words given to `tri` for one file, and given again to remove it: a
+/// change to what this returns is a change of the format ([`super::schema::SCHEMA`]).
 pub fn words(fields: &[&str]) -> String {
     let keys = distinct(fields);
     let mut out = String::with_capacity(keys.len().saturating_mul(7));
@@ -161,6 +162,30 @@ mod tests {
             assert_eq!(ours, theirs, "length {length}");
         }
         Ok(())
+    }
+
+    /// `contains` and `words` fold alike: two characters of one or two
+    /// bytes are the same to the one exactly when they are to the other.
+    #[test]
+    fn contains_and_the_trigrams_fold_alike() {
+        let texts: Vec<String> = ('\0'..='\u{ff}').map(|c| format!("xx{c}")).collect();
+        let grams: Vec<String> = texts.iter().map(|t| words(&[t])).collect();
+        for (a, ga) in texts.iter().zip(&grams) {
+            for (b, gb) in texts.iter().zip(&grams) {
+                assert_eq!(contains(a, b), ga == gb, "{a:?} {b:?}");
+            }
+        }
+    }
+
+    /// The words are part of the format: a row is removed by giving them
+    /// again. A change here needs a new `SCHEMA`.
+    #[test]
+    fn the_words_of_a_fixed_text_are_these() {
+        assert_eq!(
+            words(&["AbC-1", "é日", "abc\n"]),
+            "616263 62632d 632d31 c3a9e6 a9e697 e697a5 62630a "
+        );
+        assert_eq!(crate::index::schema::SCHEMA, "9");
     }
 
     /// Fields are not joined: no trigram spans two of them.

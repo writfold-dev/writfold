@@ -4,7 +4,8 @@ use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::{
     self, build,
-    verify::{self, Report},
+    schema::{TRI_AT, TRI_EQUAL, TRI_SINCE},
+    verify::{self, Report, derived},
 };
 use crate::session::Session;
 use crate::tmpdir::Tmp;
@@ -206,11 +207,73 @@ fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Repo
     let dir = Tmp::create_in(base, "verify")?;
     let mut rebuilt = Connection::open(dir.path().join("rebuild.sqlite"))?;
     rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
-    build::build(&mut rebuilt, index::inputs(root, index::walk(root)?), &[])?;
-    verify::compare(current, &rebuilt, &dir.path().join("shape.sqlite"))
+    build::build(
+        &mut rebuilt,
+        index::inputs(root, index::walk(root)?),
+        &[],
+        true,
+    )?;
+    verify::compare(current, &rebuilt)
 }
 
-fn render(report: &Report) -> Answer {
+/// Compare the index with a derivation of every file, the full-text
+/// indexes left unbuilt: what `kb check` runs. It repairs nothing.
+pub fn check(session: &Session<'_>, meanwhile: &dyn Fn()) -> Result<Answer> {
+    let report = match (&session.ws.repo, &session.git, &session.file) {
+        (Some(repo), Some(git), Some(file)) => {
+            let snapshot = index::observe(session.ws, repo, git)?;
+            derived::against_files(session.ws, repo, git, file, &snapshot, meanwhile)?
+        }
+        _ => {
+            let dir = Tmp::create_in(&std::env::temp_dir(), "check")?;
+            let files = index::inputs(&session.ws.root, index::walk(&session.ws.root)?);
+            derived::compare(&session.conn, files, &[], &dir.path().join("derived"))?
+        }
+    };
+    let mut answer = tables(&report, "derived");
+    let mut skipped = Row {
+        kind: "check",
+        id: "trigram-index".into(),
+        status: Some("skipped".into()),
+        text: unchecked_trigram(&session.conn)?,
+        ..Row::default()
+    };
+    skipped.more.push(More {
+        label: "next",
+        text: "writfold kb index verify".into(),
+        ..More::default()
+    });
+    answer.rows.push(skipped);
+    if moved(report.moved, &mut answer) {
+        return Ok(answer);
+    }
+    if let Some(difference) = report.first_difference() {
+        answer.failed = true;
+        answer.notes.push(format!(
+            "the index differs from a derivation of the files at {difference}; nothing was replaced, next: writfold kb index verify"
+        ));
+    }
+    Ok(answer)
+}
+
+/// What is said of the trigram entries where they are not compared.
+pub fn unchecked_trigram(index: &Connection) -> Result<String> {
+    let mut text =
+        "its entries are compared, and substring probes run, by index verify only".to_owned();
+    if let Some(equal) = verify::note(index, TRI_EQUAL)? {
+        let counted = verify::note(index, TRI_AT)? == verify::note(index, "pin")?;
+        let since = match verify::note(index, TRI_SINCE)? {
+            Some(files) if counted => format!("{files} files re-derived since"),
+            _ => "files re-derived since are not counted (an older version refreshed this index)"
+                .to_owned(),
+        };
+        text = format!("{text}; last equal to a rebuild at kb={equal}, {since}");
+    }
+    Ok(text)
+}
+
+/// The table rows and the `fts` check, with the other side named `other`.
+fn tables(report: &Report, other: &'static str) -> Answer {
     let mut answer = Answer::default();
     for table in &report.tables {
         let equal = table.difference.is_none() && table.digest == table.rebuilt_digest;
@@ -228,7 +291,7 @@ fn render(report: &Report) -> Answer {
                 ..More::default()
             });
             row.more.push(More {
-                label: "rebuilt",
+                label: other,
                 text: format!("sha256={}", &table.rebuilt_digest[..12]),
                 ..More::default()
             });
@@ -250,12 +313,25 @@ fn render(report: &Report) -> Answer {
         ..Row::default()
     };
     answer.rows.push(integrity);
-    answer.rows.push(trigram(&report.trigram));
-    if report.moved {
+    answer
+}
+
+/// Say that a comparison claims nothing, if it moved.
+fn moved(moved: bool, answer: &mut Answer) -> bool {
+    if moved {
         answer.partial = true;
         answer.notes.push(
             "the KB or the index moved while it was compared: nothing was replaced and nothing is claimed about the index; run it again".into(),
         );
+    }
+    moved
+}
+
+fn render(report: &Report) -> Answer {
+    let mut answer = tables(report, "rebuilt");
+    answer.rows.push(trigram(&report.trigram));
+    answer.rows.push(probes(&report.probes));
+    if moved(report.moved, &mut answer) {
         return answer;
     }
     if let Some(difference) = report.first_difference() {
@@ -276,14 +352,29 @@ fn trigram(found: &verify::fulltext::Trigram) -> Row {
         None => "equal",
         Some(_) => "differs",
     };
+    let text = format!("documents={} entries={}", found.documents, found.entries);
+    checked("trigram-index", status, text, found.difference.as_ref())
+}
+
+/// The row of the substring probes.
+fn probes(found: &verify::probes::Probes) -> Row {
+    let status = match found.difference {
+        None => "equal",
+        Some(_) => "differs",
+    };
+    let text = format!("texts={}", found.asked);
+    checked("substring-probes", status, text, found.difference.as_ref())
+}
+
+fn checked(id: &str, status: &str, text: String, difference: Option<&String>) -> Row {
     let mut row = Row {
         kind: "check",
-        id: "trigram-index".into(),
+        id: id.into(),
         status: Some(status.to_owned()),
-        text: format!("documents={} entries={}", found.documents, found.entries),
+        text,
         ..Row::default()
     };
-    if let Some(difference) = &found.difference {
+    if let Some(difference) = difference {
         row.more.push(More {
             label: "first-difference",
             text: difference.clone(),
@@ -309,14 +400,40 @@ pub fn index_verify_with(
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
     let answer = verify(&session, (meanwhile, after_build))?;
+    framed(&session, request, "index-verify", &answer)
+}
+
+/// [`index_verify_with`] for `index check`: `meanwhile` runs once the
+/// live index is copied and before the KB is observed again.
+pub fn index_check_with(
+    request: &crate::Request,
+    meanwhile: &dyn Fn(),
+) -> Result<crate::emit::Output> {
+    let ws = crate::workspace::discover(request.kb.as_deref(), &request.cwd)?;
+    let now = request.now.unwrap_or_else(crate::time::now);
+    let tool = match &ws.repo {
+        Some(_) => Some(crate::workspace::GitTool::locate()?),
+        None => None,
+    };
+    let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
+    let answer = check(&session, meanwhile)?;
+    framed(&session, request, "index-check", &answer)
+}
+
+fn framed(
+    session: &Session<'_>,
+    request: &crate::Request,
+    verb: &str,
+    answer: &Answer,
+) -> Result<crate::emit::Output> {
     let frame = crate::emit::Frame {
-        verb: "index-verify".into(),
+        verb: verb.into(),
         args: Vec::new(),
         budget: request.budget,
         cursor: request.cursor.clone(),
         json: request.json,
     };
-    session.emit(&answer, &frame)
+    session.emit(answer, &frame)
 }
 
 #[cfg(test)]
