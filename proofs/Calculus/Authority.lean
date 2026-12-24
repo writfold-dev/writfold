@@ -922,9 +922,9 @@ theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
       · rename_i low
         cases h'
         simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc
-        obtain ⟨⟨⟨⟨_, hlo⟩, _⟩, _⟩, _⟩ := hc
-        rw [hf] at hlo
-        cases he : e'.far <;> simp [he, Far.rank] at hlo low
+        obtain ⟨⟨⟨_, hhi⟩, _⟩, _⟩ := hc
+        rw [hf] at hhi
+        cases he : e'.far <;> simp [he, Far.rank] at hhi low
     | none =>
       simp only [Authority.answer, Option.some.injEq] at h'
       subst h'
@@ -935,6 +935,8 @@ theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
         rw [hf] at hlo hhi
         cases he : e'.far <;> simp [he, Far.rank] at hlo hhi ⊢
       exact ⟨r, rfl, _, hs, rfl, by simp [hact], far', far', by simp [hcall], hc⟩
+  | attenuate lacks s h' =>
+    rw [attenuate_noes lacks s h'] at hw; cases hw
 
 /-! ## What an answer covers -/
 
@@ -1005,7 +1007,7 @@ theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
 theorem no_operator_never_asks (l : List Said) (e : Effect) (m : Bool) :
     (decide' l e false m).word ≠ .ask := by
   rw [decide_word]
-  cases wordAt (top e l) <;> simp
+  cases heard l e <;> simp
 
 /-- What a call would use leaves its word, questions and refusal. -/
 theorem would_keeps (l : List Said) (p : Permitted) (xs : List (Effect × Nat)) :
@@ -1097,7 +1099,8 @@ theorem decide_is_standing (md : Mode) (d : Option Standing) (e : Effect)
   have free := filed_never_bars md d e
   rw [decide_word]
   unfold heard
-  rw [free, if_neg (by simp), top_append, top_mode, top_filed d e h]
+  simp only [free, Bool.false_eq_true, ↓reduceIte]
+  rw [top_append, top_mode, top_filed d e h]
   revert h
   generalize e.far = f
   intro h
@@ -1147,7 +1150,8 @@ theorem decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decisi
       Approval.hold (Decision.join site (standingAt (top e l)).decision) p := by
   rw [decide_word]
   unfold heard
-  rw [free, if_neg (by simp), top_append, top_sited, standingAt_decision]
+  simp only [free, Bool.false_eq_true, ↓reduceIte]
+  rw [top_append, top_sited, standingAt_decision]
   have h4 := top_le e l
   generalize top e l = t at h4 h ⊢
   have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
@@ -1280,7 +1284,7 @@ theorem attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Gr
       obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hs
       have : a = e.act := by
         simp only [covers, across, Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact hc.1.1.1
+        exact hc.1.1.1.1
       rcases (hl a).1 ha with ⟨x, hx, hf⟩ | ⟨hfetch, _⟩
       · have := actOf_injective x g (by rw [hx, this, hg])
         rw [this, hh] at hf; cases hf
@@ -1374,7 +1378,8 @@ theorem listed_is_allowed (md : Mode) (hm : md ≠ .open) (ops : List Nat)
     simp [stopped, freeRun, e]
   rw [decide_word]
   unfold heard
-  rw [free, if_neg (by simp), top_append, top_append, hmode, hlisted, hproj]
+  simp only [free, Bool.false_eq_true, ↓reduceIte]
+  rw [top_append, top_append, hmode, hlisted, hproj]
   rcases proj with _ | ps
   · by_cases h : o ∈ ops <;> simp [h, wordAt, Web.allowed]
   · by_cases h : o ∈ ops <;> by_cases h' : o ∈ ps <;> simp [h, h', wordAt, Web.allowed]
@@ -1386,7 +1391,7 @@ theorem free_only_without_no (l : List Said) (e : Effect) (p m : Bool)
     (free : freeRun e.act e.place = true) (h : (decide' l e p m).word ≠ .deny) :
     ∀ s ∈ l, s.word = .no → implies s.scope e.call = false := by
   intro s hs hn
-  by_contra hc
+  refine Classical.byContradiction fun hc => ?_
   have some' : (bars l e.call).isSome = true := by
     unfold bars
     rw [Option.isSome_map, List.find?_isSome]
@@ -1438,7 +1443,7 @@ theorem child_free_needs_all (l : List Said) (lacks : List Act) (e : Effect) (p 
     (a : Act) (t : At) (ha : a ∈ lacks) (hi : (a, t) ∈ implied)
     (free : freeRun e.act e.place = true) :
     (decide' (l ++ attenuate lacks) e p m).word = .deny := by
-  by_contra h
+  refine Classical.byContradiction fun h => ?_
   have no := free_only_without_no _ e p m free h
     ⟨.no, .parent, across (some a) .within .reserved⟩
     (List.mem_append_right _ (List.mem_map.mpr ⟨a, ha, rfl⟩)) rfl
@@ -1488,7 +1493,8 @@ theorem send_is_goes (md : Mode) (hm : md ≠ .open) (allowed : List Nat) (to se
     simp [stopped, freeRun]
   rw [decide_word]
   unfold heard
-  rw [free, if_neg (by simp), top_append, hmode, top_sends]
+  simp only [free, Bool.false_eq_true, ↓reduceIte]
+  rw [top_append, hmode, top_sends]
   by_cases h : to ∈ allowed <;> cases operator <;>
     simp [h, other, wordAt, verdict, Provider.goes]
 
