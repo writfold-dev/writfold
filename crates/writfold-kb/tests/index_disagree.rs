@@ -2,9 +2,9 @@
 //! (#1223). A row that a match names and the stored text does not hold
 //! fails the read; the same error from a second read of the current
 //! index is the evidence, whatever SQLite's check of the file says, and
-//! one process rebuilds, however many met it. (The rule for a clean
-//! check is tested in `recover.rs`: the SQLite built in here does find
-//! this damage, so no file made here shows it.)
+//! one process rebuilds, however many met it. SQLite's check does find a
+//! row missing from a full-text table; it does not find one missing from
+//! the table of paths, which is the case that needs the rule.
 mod support;
 
 use rusqlite::Connection;
@@ -94,6 +94,40 @@ fn a_row_missing_from_the_stored_text_costs_one_rebuild_and_the_answer_is_right(
         );
         assert_eq!(w.index()?, after, "{verb:?}");
     }
+    Ok(())
+}
+
+/// A row of the table of paths is lost. Every b-tree is sound and FTS5's
+/// own check does not look at that table, so SQLite's check says `ok`;
+/// `kb context` reads the paths of the runs that mention a record from it
+/// and meets a match without a row. The same error twice on the current
+/// index is the evidence: one rebuild, and the right answer.
+#[test]
+fn a_lost_row_of_paths_is_rebuilt_though_sqlites_check_is_clean() -> TestResult {
+    let context = verbs()[2].clone();
+    let w = world(&[])?;
+    let (right, right_exit) = w.run(&w.request(context.clone()))?;
+    let before = w.index()?;
+    let mentions = "path = (SELECT min(path) FROM text_rows WHERE path LIKE 'runs/%' AND row IN \
+                    (SELECT rowid FROM fts WHERE fts MATCH '\"HBR-101\"'))";
+    drop_row(&w, "text_rows", mentions)?;
+    assert_eq!(check(&w)?, "ok");
+    let (text, exit) = w.run(&w.request(context.clone()))?;
+    assert_eq!(exit, right_exit, "{text}");
+    assert!(rebuilt(&text) && text.contains("index=rebuilt"), "{text}");
+    assert!(
+        text.contains("a matched row is missing from the table of paths"),
+        "{text}"
+    );
+    assert_eq!(answer(&text), answer(&right));
+    assert_ne!(w.index()?, before);
+    assert_eq!(index_files(&w)?.len(), 1);
+    let (text, exit) = w.run(&w.request(context))?;
+    assert_eq!(exit, right_exit, "{text}");
+    assert!(
+        !text.contains("damaged") && text.contains("index=fresh"),
+        "{text}"
+    );
     Ok(())
 }
 

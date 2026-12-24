@@ -58,7 +58,12 @@ pub fn against_files(
     if place.current().as_deref() != Some(file) {
         return Ok(void());
     }
-    let index = super::super::connect(file)?;
+    // A rebuild unlinked the file between the pointer's read and here.
+    let index = match super::super::connect(file) {
+        Ok(index) => index,
+        Err(_) if !file.exists() => return Ok(void()),
+        Err(error) => return Err(error),
+    };
     index.execute_batch("BEGIN DEFERRED")?;
     let taken = (|| -> Result<Option<Connection>> {
         // The first read takes the lock the copy is made under.

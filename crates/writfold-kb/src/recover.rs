@@ -136,7 +136,7 @@ mod tests {
     use super::{checked, only_reads};
     use crate::Verb;
     use crate::error::KbError;
-    use crate::index::busy::MISSING_ROW;
+    use crate::index::busy::missing_row;
 
     /// `kb check` has a runner of its own and only reads: it is run once
     /// more and never refused. A verb that is not listed is taken to
@@ -163,13 +163,14 @@ mod tests {
     #[test]
     fn sqlites_check_does_not_decide_when_a_read_met_tables_that_disagree() {
         use rusqlite::ffi::{SQLITE_CORRUPT, SQLITE_CORRUPT_VTAB};
-        let ours = corrupt(SQLITE_CORRUPT, MISSING_ROW);
+        let ours = KbError::Sqlite(missing_row("the full-text table"));
+        let paths = KbError::Sqlite(missing_row("the table of paths"));
         let fts5 = corrupt(
             SQLITE_CORRUPT_VTAB,
             "fts5: missing row 18 from content table",
         );
         let other = corrupt(SQLITE_CORRUPT, "database disk image is malformed");
-        for error in [&ours, &fts5] {
+        for error in [&ours, &paths, &fts5] {
             assert!(!checked(true, false, error), "{error}");
             assert!(checked(false, false, error), "a verb that may have written");
             assert!(checked(true, true, error), "index verify, index check");

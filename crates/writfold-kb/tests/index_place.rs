@@ -344,3 +344,23 @@ fn a_rebuild_while_index_check_compares_claims_nothing() -> TestResult {
     assert!(!text.contains("[differs]"), "{text}");
     Ok(())
 }
+
+/// A rebuild unlinks the index between `index check`'s read of the pointer
+/// and its open of the file: the check says that the index moved, as a
+/// verify does, and not that a file cannot be opened.
+#[test]
+fn an_index_check_whose_file_was_unlinked_says_that_it_moved() -> TestResult {
+    let (w, file, _place) = built()?;
+    let ws = writfold_kb::workspace::discover(None, &w.kb)?;
+    let tool = writfold_kb::workspace::GitTool::locate()?;
+    let git = tool.admit()?;
+    let repo = ws.repo.as_ref().ok_or("no repository")?;
+    let snapshot = index::observe(&ws, repo, &git)?;
+    // The pointer still names the file: the moment after a rebuild's
+    // unlink and before its pointer is seen cannot be held open, so the
+    // file is taken away under the pointer.
+    std::fs::remove_file(&file)?;
+    let report = index::verify::derived::against_files(&ws, repo, &git, &file, &snapshot, &|| {})?;
+    assert!(report.moved && report.tables.is_empty());
+    Ok(())
+}

@@ -66,12 +66,22 @@ pub fn damaged(error: &rusqlite::Error) -> bool {
     }
 }
 
-/// What [`disagrees`] is told when a row that a match names is not among
-/// the stored rows (`search`).
-pub const MISSING_ROW: &str = "a matched row is missing from the full-text table";
+/// How every [`missing_row`] error begins: what [`disagrees`] tells it by.
+const MISSING_ROW: &str = "a matched row is missing from ";
+
+/// The error for a row that a match names and `table` does not hold
+/// (`the full-text table`, `the table of paths`): the tables of the index
+/// disagree. Every read that finds this says it with this one error, so
+/// that the recovery knows it (#1223).
+pub fn missing_row(table: &str) -> rusqlite::Error {
+    rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
+        Some(format!("{MISSING_ROW}{table}")),
+    )
+}
 
 /// Whether the error says that tables of the index disagree with each
-/// other: a row that a match names is missing ([`MISSING_ROW`], raised by
+/// other: a row that a match names is missing ([`missing_row`], raised by
 /// us), or FTS5 found its own tables at odds (`SQLITE_CORRUPT_VTAB`).
 /// Each table can be sound in itself then, so SQLite's check of the file
 /// may pass over it.
@@ -79,7 +89,7 @@ pub fn disagrees(error: &rusqlite::Error) -> bool {
     matches!(error, rusqlite::Error::SqliteFailure(failure, said)
         if failure.extended_code == rusqlite::ffi::SQLITE_CORRUPT_VTAB
             || (failure.code == ErrorCode::DatabaseCorrupt
-                && said.as_deref() == Some(MISSING_ROW)))
+                && said.as_deref().is_some_and(|said| said.starts_with(MISSING_ROW))))
 }
 
 fn absent(message: &str) -> bool {

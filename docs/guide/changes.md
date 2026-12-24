@@ -10,6 +10,16 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.90.3
 
+The third small release for KBs that many agents share. A rebuild of the index no longer disturbs a command that is reading it, agents that start together build the index once, and a damaged index is rebuilt once by whoever meets it.
+
+### If many agents share one KB
+
+- **Update every machine, then run `writfold kb brief` once in each work tree before the agents start.** Each work tree builds its index once after this update, and a hook no longer builds it: until it is built, the session-start hook has no brief to give and guarded calls are refused.
+- **From this version on `writfold kb index rebuild` and `kb index verify` are safe while agents work.** This holds for every process of this version. A process of an older version on the same KB keeps an index file of its own: it is not disturbed by this version's rebuilds and does not disturb them, and it keeps the faults of its version, so a rebuild run by an older version can still give that version's readers a wrong answer. Update them all to be rid of it.
+- **`writfold kb index rebuild` always builds.** To get an index, run a reading command (`writfold kb brief`): twenty agents that each run `index rebuild` build twenty times, one after the other.
+
+### Changed
+
 - **fix** **A command that kept the index open across a rebuild could answer wrong without an error, and could remove the journal of a process that was writing the new index** ([#1226](https://github.com/writfold-dev/writfold/issues/1226)). The rebuild was renamed over the old file; SQLite finds a journal by path, so the old file's reader took the new file's journal for its own. Each rebuild is now a file of its own, found through a pointer file, and the old file is removed at once: a process that holds it reads it whole and cannot write it. `writfold kb index rebuild` and `kb index verify` are safe while agents work.
 - **The index files have new names** under `<git dir>/writfold/`: `kb-index-<root>-<build>.current` (one line, the current file), `kb-index-<root>-<build>.<gen>.sqlite`, `kb-index-<root>.build.lock`. A tool that opened `kb-index-<root>.sqlite` itself reads the pointer first. `kb index status` prints the current file and lists the others.
 - **Every work tree builds its index once after this update,** because the old file is not taken over. The old `kb-index-<root>.sqlite` stays for processes of older versions and is removed by a rebuild once nothing has written it for 7 days; versions with another schema or extractor keep an index of their own and no longer rebuild each other's.
