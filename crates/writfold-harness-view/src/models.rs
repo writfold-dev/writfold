@@ -5,13 +5,23 @@ use crate::list::Row;
 use writfold_harness::event::ModelChoice;
 
 /// The efforts of a model, as far as they are known.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Efforts {
     /// Nothing is known of the model.
-    #[default]
     Unknown,
     /// Exactly these, in order; empty: the model takes none.
     Takes(&'static [&'static str]),
+}
+
+// Written out: the quality gate reads no `#[default]` attribute.
+impl Efforts {
+    const UNTOLD: Efforts = Efforts::Unknown;
+}
+
+impl Default for Efforts {
+    fn default() -> Self {
+        Efforts::UNTOLD
+    }
 }
 
 impl Efforts {
