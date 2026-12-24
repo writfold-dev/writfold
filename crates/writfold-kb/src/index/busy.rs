@@ -49,6 +49,22 @@ pub fn unusable(error: &rusqlite::Error) -> bool {
     }
 }
 
+/// Whether the error says the index file is damaged: SQLite found it
+/// malformed, or a row does not read as the type its column has. Unlike
+/// [`unusable`], a missing table is not damage once the index is open
+/// (#1223): a query of ours that names no table is ours to fix.
+pub fn damaged(error: &rusqlite::Error) -> bool {
+    use rusqlite::Error;
+    match error {
+        Error::InvalidColumnType(..) | Error::FromSqlConversionFailure(..) => true,
+        Error::SqliteFailure(failure, _) => matches!(
+            failure.code,
+            ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase
+        ),
+        _ => false,
+    }
+}
+
 fn absent(message: &str) -> bool {
     ["no such table", "no such column", "unsupported file format"]
         .iter()

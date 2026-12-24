@@ -42,6 +42,7 @@ pub mod proposal;
 mod request;
 pub use request::{Request, Verb};
 pub mod published;
+mod recover;
 pub mod report;
 pub mod revision;
 pub mod runs;
@@ -87,37 +88,63 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
     let mut ws = workspace::discover(request.kb.as_deref(), &request.cwd)?;
     ws.seat.session = seat::session_id(session);
     let now = request.now.unwrap_or_else(time::now);
-    match &request.verb {
-        Verb::At { commit, verb } => return at::run(&ws, request, commit, verb, now),
-        Verb::Write(v) => return write::execute(&ws, request, v, now),
-        Verb::Gate(v) => return gate::execute(&ws, request, v, now),
-        Verb::Guard(guard::GuardVerb::Status) => return guard::status::execute(&ws, request, now),
-        Verb::Guard(guard::GuardVerb::Ways) => return Ok(guard::status::ways(request.json)),
-        Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
-            return guard::log_report(&ws, request, (rule.as_deref(), *since), now);
+    let (first, reads) = match routed(&ws, request, now) {
+        Some(done) => (done, false),
+        None => (read(&ws, request, now, None), true),
+    };
+    match first {
+        Err(error) if recover::damaged(&ws, &error) => {
+            recover::recover(&ws, request, now, (error, reads))
         }
-        Verb::Deliver(v) => return deliver::execute(&ws, request, v, now),
-        Verb::Plan(v) => return plan::execute(&ws, request, v, now),
-        Verb::Proposal(v) => return proposal::execute(&ws, request, v, now),
-        Verb::Report(v) => return report::execute(&ws, request, v, now),
-        Verb::Checker(v) => return stale::checker::verb::execute(&ws, request, v, now),
-        Verb::StaleRecord { scope } => {
-            return stale::checker::record::execute(&ws, request, scope.as_deref(), now);
-        }
-        Verb::Delta(v) => return delta::execute(&ws, request, v, now),
-        Verb::Agent(v) => return agents::execute(&ws, request, v, now),
-        Verb::Lint { .. } => return defs::lint::run(&ws.root, request),
-        Verb::Catalog(v) => return catalog::execute(&ws, request, v, now),
-        Verb::Check { scope } => return check::execute(&ws, request, scope.as_deref(), now),
-        Verb::HandoffReceive(r) => return handoff::receive::execute(&ws, request, r, now),
-        _ => {}
+        done => done,
     }
+}
+
+/// The verbs with a runner of their own; `None` for the reading verbs
+/// that [`read`] answers.
+fn routed(ws: &workspace::Workspace, request: &Request, now: i64) -> Option<Result<Output>> {
+    Some(match &request.verb {
+        Verb::At { commit, verb } => at::run(ws, request, commit, verb, now),
+        Verb::Write(v) => write::execute(ws, request, v, now),
+        Verb::Gate(v) => gate::execute(ws, request, v, now),
+        Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, request, now),
+        Verb::Guard(guard::GuardVerb::Ways) => Ok(guard::status::ways(request.json)),
+        Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
+            guard::log_report(ws, request, (rule.as_deref(), *since), now)
+        }
+        Verb::Deliver(v) => deliver::execute(ws, request, v, now),
+        Verb::Plan(v) => plan::execute(ws, request, v, now),
+        Verb::Proposal(v) => proposal::execute(ws, request, v, now),
+        Verb::Report(v) => report::execute(ws, request, v, now),
+        Verb::Checker(v) => stale::checker::verb::execute(ws, request, v, now),
+        Verb::StaleRecord { scope } => {
+            stale::checker::record::execute(ws, request, scope.as_deref(), now)
+        }
+        Verb::Delta(v) => delta::execute(ws, request, v, now),
+        Verb::Agent(v) => agents::execute(ws, request, v, now),
+        Verb::Lint { .. } => defs::lint::run(&ws.root, request),
+        Verb::Catalog(v) => catalog::execute(ws, request, v, now),
+        Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
+        Verb::HandoffReceive(r) => handoff::receive::execute(ws, request, r, now),
+        _ => return None,
+    })
+}
+
+/// Open the index and answer a reading verb. With `recovered` (why the
+/// stored index was given up, #1223) the index is rebuilt first and the
+/// answer says so.
+fn read(
+    ws: &workspace::Workspace,
+    request: &Request,
+    now: i64,
+    recovered: Option<&str>,
+) -> Result<Output> {
     let tool = match &ws.repo {
         Some(_) => Some(workspace::GitTool::locate()?),
         None => None,
     };
-    let rebuild = matches!(request.verb, Verb::IndexRebuild);
-    let session = Session::open(&ws, tool.as_ref(), rebuild, now)?;
+    let rebuild = matches!(request.verb, Verb::IndexRebuild) || recovered.is_some();
+    let session = Session::open(ws, tool.as_ref(), rebuild, now)?;
     if let Verb::Repos {
         need_blobs: true, ..
     } = request.verb
@@ -130,7 +157,8 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
             drawn: None,
         });
     }
-    let (answer, name, args) = answer(&session, request)?;
+    let (mut answer, name, args) = answer(&session, request)?;
+    answer.notes.extend(recovered.map(str::to_owned));
     let frame = Frame {
         verb: name.to_owned(),
         args,

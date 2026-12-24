@@ -297,3 +297,23 @@ fn existing(file: &Path) -> Result<Existing> {
         Err(error) => Err(error.into()),
     }
 }
+
+/// SQLite's own check of the index the pointer names (#1223): `false`
+/// when it finds the file damaged. With no index there is nothing stored
+/// to be damaged. It reads the whole file, about a second for each
+/// 100 MiB, so it is asked only once a command has failed twice.
+pub fn sound(repo: &Repo) -> Result<bool> {
+    let Some(file) = Place::of(repo)?.current() else {
+        return Ok(true);
+    };
+    let conn = match connect(&file) {
+        Ok(conn) => conn,
+        Err(_) if !file.exists() => return Ok(true),
+        Err(error) => return Err(error),
+    };
+    match conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get::<_, String>(0)) {
+        Ok(said) => Ok(said == "ok"),
+        Err(error) if busy::damaged(&error) => Ok(false),
+        Err(error) => Err(error.into()),
+    }
+}
