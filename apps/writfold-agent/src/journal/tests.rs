@@ -6,8 +6,10 @@ mod stated;
 use super::*;
 use children::chose;
 use stated::{stated, usage};
+use writfold_core::native::approval::Standing;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
+use writfold_harness::standings::Reach;
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -103,6 +105,8 @@ fn answers() -> Vec<Event> {
     ]
 }
 
+const NETWORK_OFF: (Reach, Standing) = (Reach::Network, Standing::Off);
+
 fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: writfold_harness::standings::Standings {
@@ -115,10 +119,7 @@ fn configured() -> Event {
             never_outside: vec![vec!["git".into(), "push".into()]],
             modes: Default::default(),
             ask_wait_s: Some(30),
-            ..writfold_harness::standings::Standings::default().says(&[(
-                writfold_harness::standings::Reach::Network,
-                writfold_core::native::approval::Standing::Off,
-            )])
+            ..writfold_harness::standings::Standings::default().says(&[NETWORK_OFF])
         },
         own_trees: true,
         no_operator: true,
