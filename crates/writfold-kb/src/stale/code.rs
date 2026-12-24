@@ -1,30 +1,77 @@
-//! Code and gate citations, three or four Git spawns per cited repository:
-//! the target commit, one `--batch-check` for every cited path, one
-//! `--batch` for the files whose blob differs, and one tree listing when a
-//! path is missing (to find an exact rename by blob). A missing path whose
-//! blob is not in the tree is followed as a rename with edits ([`rename`]).
-//! A partial clone's code citations are decided by blob id (`partial`): its
-//! blobs may need a fetch. A Git failure in one repository makes that
-//! repository's citations unverifiable (`git-error: …`), not the run fail.
+//! Code and gate citations. Repositories are read side by side, at most
+//! [`super::checker::at_once`] at a time, and their results taken in
+//! repository order. A full clone whose citations all sit on the target takes
+//! two Git processes: one `--batch-check` for the commits and cited paths
+//! ([`super::ahead`]), and one `--batch` for the files whose blob differs;
+//! verdicts that claim a change add one `rev-list` for how the cited commits
+//! relate to the target. A missing path adds one tree listing (an exact
+//! rename by blob), and a rename with edits one `diff-tree` per cited commit
+//! ([`rename`]). A partial clone's code citations are decided by blob id
+//! (`partial`): its blobs may need a fetch. A Git failure in one repository
+//! makes that repository's citations unverifiable (`git-error: …`), not the
+//! run fail.
+use super::ahead::{Ahead, peeled};
 use super::failed::per_repo_or;
+use super::side::{self, Turn};
 use super::span::{Located, locate};
 use super::target::{self as resolver, Asked as Ask};
-use super::{Checked, Cite, Verdict, pin_receipt, pinned, rename, repos};
+use super::{Checked, Cite, Verdict, behind, checker, pin_receipt, pinned, rename, repos};
 use crate::error::Result;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, budgets};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use writfold_core::verdict::{Verdict as Kernel, other_blob};
 use writfold_domain::GitObjectId;
-use writfold_runtime::git::{
-    GitExecutable, KbRepository, kb_batch_check, pinned_blobs, pinned_tree,
-};
+use writfold_runtime::git::{GitExecutable, pinned_blobs, resolved_tree};
 
 pub fn check(
     session: &Session<'_>,
     cites: &[Cite],
     indices: &[usize],
+) -> Result<Vec<(usize, Checked)>> {
+    let way = Way {
+        together: true,
+        at_once: checker::at_once(),
+    };
+    check_in(session, cites, indices, way)
+}
+
+/// How the questions are asked. The verdicts do not depend on it.
+#[derive(Clone, Copy)]
+struct Way {
+    together: bool,
+    at_once: usize,
+}
+
+/// One repository to read: everything the KB says about it, taken before
+/// the Git processes start.
+struct Job<'a> {
+    repo: String,
+    dir: PathBuf,
+    members: Vec<usize>,
+    url: Option<String>,
+    named: bool,
+    pin: Option<String>,
+    declared: Option<&'a crate::declared::Declared>,
+    pinned: Option<(String, Vec<usize>)>,
+}
+
+/// One repository's verdicts as Git gave them: the pinned citations of an
+/// attached store, the rest, and a partial clone's code citations.
+struct Read {
+    pinned: Option<Verdicts>,
+    others: Verdicts,
+    code: Option<Verdicts>,
+}
+
+type Verdicts = Result<Vec<(usize, Checked)>>;
+
+fn check_in(
+    session: &Session<'_>,
+    cites: &[Cite],
+    indices: &[usize],
+    way: Way,
 ) -> Result<Vec<(usize, Checked)>> {
     let mut out = Vec::new();
     let groups = by_repo(cites, indices, &mut out);
@@ -39,66 +86,158 @@ pub fn check(
     };
     let stores = crate::store::read(&session.ws.root)?;
     let declared = crate::declared::read(&session.ws.root)?;
-    let mut remaining = rename::REV_CAP;
+    let mut jobs = Vec::new();
+    // What an attached store answers without Git, in its place in the order.
+    let mut before: Vec<(usize, Vec<(usize, Checked)>)> = Vec::new();
     for (repo, members) in groups {
-        let (dir, members, url, named) = match stores.get(&repo) {
-            Some(store) => {
-                // A pinned citation this machine cannot judge may read a
-                // recorded verdict instead (#4).
-                let stand_in = |(i, c): (usize, Checked)| {
-                    let root = &session.ws.root;
-                    (
-                        i,
-                        pin_receipt::stand_in(root, store, &cites[i], c, session.now),
-                    )
-                };
-                match pinned::split(session, store, cites, members) {
-                    pinned::Split::Answered(found) => {
-                        out.extend(found.into_iter().map(stand_in));
-                        continue;
-                    }
-                    pinned::Split::Read { dir, head, pinned } => {
-                        let found = pinned::check(git, &dir, cites, &pinned);
-                        out.extend(per_repo_or(found, &pinned)?.into_iter().map(stand_in));
-                        (dir, head, Some(store.url.clone()), true)
-                    }
+        let (dir, members, url, named, pinned) = match stores.get(&repo) {
+            Some(store) => match pinned::split(session, store, cites, members) {
+                pinned::Split::Answered(found) => {
+                    let found = stand_in(session, store, cites, found);
+                    before.push((jobs.len(), found));
+                    continue;
                 }
-            }
+                pinned::Split::Read { dir, head, pinned } => {
+                    let read = Some((repo.clone(), pinned));
+                    (dir, head, Some(store.url.clone()), true, read)
+                }
+            },
             None => {
                 let url = members.iter().find_map(|&i| cites[i].field("url"));
                 let Some((dir, via)) = repos::resolve_via(Some(session.ws), &repo, url.as_deref())
                 else {
-                    out.extend(members.iter().map(|&i| (i, missing("repo-not-local"))));
+                    let found = members.iter().map(|&i| (i, missing("repo-not-local")));
+                    before.push((jobs.len(), found.collect()));
                     continue;
                 };
                 let named = matches!(via, repos::Via::Map | repos::Via::Path);
-                (dir, members, url, named)
+                (dir, members, url, named, None)
             }
         };
-        let pin = repos::mapped_ref(Some(session.ws), &repo);
-        let ask = Ask {
-            repo: &repo,
-            url: url.as_deref(),
-            pin: pin.as_deref(),
-            named,
+        jobs.push(Job {
+            pin: repos::mapped_ref(Some(session.ws), &repo),
             declared: crate::declared::find(&declared, &repo),
+            repo,
+            dir,
+            members,
+            url,
+            named,
+            pinned,
+        });
+    }
+    let found = side::run(&jobs, way.at_once, rename::REV_CAP, |job, turn| {
+        let ask = Ask {
+            repo: &job.repo,
+            url: job.url.as_deref(),
+            pin: job.pin.as_deref(),
+            named: job.named,
+            declared: job.declared,
         };
-        let (gates, members): (Vec<usize>, Vec<usize>) = members
-            .into_iter()
-            .partition(|&i| cites[i].kind.as_deref() == Some("gate"));
-        // A partial clone's code citations are decided by blob id (#182).
-        let (code, members) = match repos::partial(&dir) {
-            true => (members, gates),
-            false => (Vec::new(), [gates, members].concat()),
-        };
-        let found = check_repo(git, (&dir, &ask), cites, &members, &mut remaining);
-        out.extend(per_repo_or(found, &members)?);
-        if !code.is_empty() {
-            let found = super::partial::resolved(git, (&dir, &ask), cites, &code);
+        read_repo(git, job, &ask, cites, way, turn)
+    });
+    let mut before = before.into_iter().peekable();
+    for (at, (job, read)) in jobs.iter().zip(found).enumerate() {
+        while let Some((_, found)) = before.next_if(|(n, _)| *n <= at) {
+            out.extend(found);
+        }
+        if let (Some((store, members)), Some(found)) = (&job.pinned, read.pinned)
+            && let Some(store) = stores.get(store)
+        {
+            out.extend(stand_in(
+                session,
+                store,
+                cites,
+                per_repo_or(found, members)?,
+            ));
+        }
+        let (code, members) = split(&job.dir, cites, &job.members);
+        out.extend(per_repo_or(read.others, &members)?);
+        if let Some(found) = read.code {
             out.extend(per_repo_or(found, &code)?);
         }
     }
+    out.extend(before.flat_map(|(_, found)| found));
     Ok(out)
+}
+
+/// A pinned citation this machine cannot judge may read a recorded verdict
+/// instead (#4).
+fn stand_in(
+    session: &Session<'_>,
+    store: &crate::store::Store,
+    cites: &[Cite],
+    found: Vec<(usize, Checked)>,
+) -> Vec<(usize, Checked)> {
+    let root = &session.ws.root;
+    found
+        .into_iter()
+        .map(|(i, c)| {
+            let stood = pin_receipt::stand_in(root, store, &cites[i], c, session.now);
+            (i, stood)
+        })
+        .collect()
+}
+
+/// A partial clone's code citations, which are decided by blob id (#182),
+/// and the rest.
+fn split(dir: &Path, cites: &[Cite], members: &[usize]) -> (Vec<usize>, Vec<usize>) {
+    let (gates, members): (Vec<usize>, Vec<usize>) = members
+        .iter()
+        .partition(|&&i| cites[i].kind.as_deref() == Some("gate"));
+    match repos::partial(dir) {
+        true => (members, gates),
+        false => (Vec::new(), [gates, members].concat()),
+    }
+}
+
+/// The Git processes of one repository.
+fn read_repo(
+    git: &GitExecutable<'_>,
+    job: &Job<'_>,
+    ask: &Ask<'_>,
+    cites: &[Cite],
+    way: Way,
+    turn: &Turn<'_>,
+) -> Read {
+    let pinned = (job.pinned.as_ref())
+        .map(|(_, members)| pinned::check(git, &job.dir, cites, members, way.together));
+    let (code, members) = split(&job.dir, cites, &job.members);
+    let mut ahead = match way.together {
+        true => ahead(git, job, ask, cites),
+        false => Ahead::none(false),
+    };
+    let others = check_repo(git, (&job.dir, ask), cites, &members, &mut ahead, turn);
+    let code = (!code.is_empty())
+        .then(|| super::partial::resolved((git, &ahead), (&job.dir, ask), cites, &code));
+    Read {
+        pinned,
+        others,
+        code,
+    }
+}
+
+/// What can be asked before the target is known: every commit that may be
+/// the target, the cited commits, and, in a full clone, what each cited path
+/// holds at each. A partial clone is asked about commits only: one blob it
+/// lacks would fail the whole batch.
+fn ahead(git: &GitExecutable<'_>, job: &Job<'_>, ask: &Ask<'_>, cites: &[Cite]) -> Ahead {
+    let specs = resolver::candidates(&job.dir, ask);
+    let mut names: Vec<String> = specs.iter().map(|s| peeled(s)).collect();
+    let cited = job.members.iter().map(|&i| &cites[i]);
+    names.extend(cited.clone().filter_map(behind::cited_rev).map(peeled));
+    if !repos::partial(&job.dir) {
+        for cite in cited.filter(|c| c.kind.as_deref() != Some("gate")) {
+            let Some(path) = cite.cpath.as_deref().filter(|p| valid_path(p)) else {
+                continue;
+            };
+            names.extend(specs.iter().map(|spec| format!("{spec}:{path}")));
+            if let Some(rev) = cite.rev.as_deref().filter(|_| cite.blob.is_none()) {
+                names.push(format!("{rev}:{path}"));
+            }
+        }
+        names.push("0".repeat(40));
+    }
+    Ahead::ask(git, &job.dir, names)
 }
 
 /// The citations grouped by the repository they name (a gate citation by
@@ -151,13 +290,10 @@ fn check_repo(
     (dir, ask): (&Path, &Ask<'_>),
     cites: &[Cite],
     members: &[usize],
-    remaining: &mut usize,
+    ahead: &mut Ahead,
+    turn: &Turn<'_>,
 ) -> Result<Vec<(usize, Checked)>> {
-    let reads = KbRepository {
-        git_dir: dir,
-        work_tree: None,
-    };
-    let resolved = resolver::resolve(git, dir, ask)?;
+    let resolved = resolver::resolve_with(git, dir, ask, ahead)?;
     let Some(target) = resolved.commit.clone() else {
         let why = resolved
             .why
@@ -165,6 +301,10 @@ fn check_repo(
             .unwrap_or("repository has no commit");
         return Ok(members.iter().map(|&i| (i, missing(why))).collect());
     };
+    let paths: Vec<&str> = (members.iter())
+        .filter_map(|&i| cites[i].cpath.as_deref().filter(|p| valid_path(p)))
+        .collect();
+    ahead.alias(&target, &resolver::candidates(dir, ask), &paths);
     let named = &resolved.rule;
     let head = format!("{}:{named}", target.as_str());
     let mut out = Vec::new();
@@ -205,7 +345,7 @@ fn check_repo(
         names.push(pinned.map_or_else(|| "0".repeat(40), |rev| format!("{rev}^{{commit}}")));
         asked.push(index);
     }
-    let answers = kb_batch_check(git, reads, &names, budgets()?, &CANCELLED)?;
+    let answers = ahead.check(git, dir, &names)?;
     let asked = Asked {
         indices: &asked,
         answers: &answers,
@@ -214,7 +354,7 @@ fn check_repo(
         dir,
         shallow: repos::shallow(dir),
     };
-    let verdicts = settle(git, clone, &target, cites, asked, remaining)?;
+    let verdicts = settle(git, clone, &target, cites, asked, turn)?;
     out.extend(verdicts.into_iter().map(|(i, verdict)| {
         (
             i,
@@ -225,7 +365,7 @@ fn check_repo(
             },
         )
     }));
-    super::behind::behind(git, dir, &resolved, cites, out)
+    behind::behind((git, ahead), dir, &resolved, cites, out)
 }
 
 type Answer = Option<(GitObjectId, String)>;
@@ -246,7 +386,7 @@ fn settle(
     target: &GitObjectId,
     cites: &[Cite],
     asked: Asked<'_>,
-    remaining: &mut usize,
+    turn: &Turn<'_>,
 ) -> Result<Vec<(usize, Verdict)>> {
     let answers = asked.answers;
     let dir = clone.dir;
@@ -287,7 +427,7 @@ fn settle(
         decided.push((*index, by_span(&cites[*index], &text, unknown.as_deref())));
     }
     if !absent.is_empty() {
-        let tree = pinned_tree(git, dir, target, budgets()?, &CANCELLED)?;
+        let tree = resolved_tree(git, dir, target, budgets()?, &CANCELLED)?;
         let mut edited = Vec::new();
         for index in absent {
             let cite = &cites[index];
@@ -319,7 +459,7 @@ fn settle(
             }
         }
         if !edited.is_empty() {
-            let followed = rename::follow(git, clone, target, &tree, cites, &edited, remaining)?;
+            let followed = rename::follow(git, clone, target, &tree, cites, &edited, turn)?;
             decided.extend(followed);
         }
     }
@@ -384,3 +524,7 @@ fn by_span(cite: &Cite, text: &str, unknown: Option<&str>) -> Verdict {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "ways_tests.rs"]
+mod ways;

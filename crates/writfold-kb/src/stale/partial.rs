@@ -9,6 +9,7 @@
 //! Tested, not proved: listing the tree, asking which blobs are local
 //! (`cat-file --batch-check` on blob ids with lazy fetch disabled) and the
 //! strings.
+use super::ahead::Ahead;
 use super::span::locate;
 use super::{Checked, Cite, Verdict};
 use crate::error::Result;
@@ -17,7 +18,7 @@ use std::path::Path;
 use writfold_core::verdict::{Absence, Located, Verdict as Kernel, missing, other_blob};
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::{
-    GitError, GitExecutable, KbRepository, kb_batch_check, pinned_blobs, pinned_tree,
+    GitError, GitExecutable, KbRepository, kb_batch_check, pinned_blobs, resolved_tree,
 };
 use writfold_runtime::process::ProcessError;
 
@@ -38,14 +39,25 @@ fn word(k: Kernel, why: &str) -> Verdict {
 }
 
 /// Which of `ids` are in the clone (not merely promised). With lazy
-/// fetch disabled Git refuses a promised object outright, so each id is
-/// asked on its own and a refusal reads "not here"; any other failure is
-/// an error.
-fn local(git: &GitExecutable<'_>, git_dir: &Path, ids: &[GitObjectId]) -> Result<Vec<bool>> {
+/// fetch disabled Git refuses a promised object outright, so when asking all
+/// at once fails, each id is asked on its own and a refusal reads "not
+/// here"; any other failure is an error.
+fn local(
+    git: &GitExecutable<'_>,
+    git_dir: &Path,
+    ids: &[GitObjectId],
+    together: bool,
+) -> Result<Vec<bool>> {
     let reads = KbRepository {
         git_dir,
         work_tree: None,
     };
+    if together && ids.len() > 1 {
+        let names: Vec<String> = ids.iter().map(|id| id.as_str().to_owned()).collect();
+        if let Ok(answers) = kb_batch_check(git, reads, &names, budgets()?, &CANCELLED) {
+            return Ok(answers.iter().map(Option::is_some).collect());
+        }
+    }
     let mut out = Vec::new();
     for id in ids {
         let names = [id.as_str().to_owned()];
@@ -75,8 +87,9 @@ pub fn check(
     target: &GitObjectId,
     cites: &[Cite],
     members: &[usize],
+    together: bool,
 ) -> Result<Decided> {
-    let tree = match pinned_tree(git, git_dir, target, budgets()?, &CANCELLED) {
+    let tree = match resolved_tree(git, git_dir, target, budgets()?, &CANCELLED) {
         Ok(tree) => tree,
         Err(_) => {
             let why = "tree-not-local: this partial clone lacks the target's tree";
@@ -92,7 +105,7 @@ pub fn check(
     let mut verdicts = Vec::new();
     let other = by_id(&tree, cites, members, &mut verdicts);
     let ids: Vec<GitObjectId> = other.iter().map(|(_, id)| id.clone()).collect();
-    let here = local(git, git_dir, &ids)?;
+    let here = local(git, git_dir, &ids, together)?;
     let readable: Vec<GitObjectId> = (ids.iter().zip(&here))
         .filter(|(_, h)| **h)
         .map(|(id, _)| id.clone())
@@ -172,13 +185,13 @@ fn from_bytes(cite: &Cite, text: &str) -> Verdict {
 
 /// A partial clone's code citations: the target as `stale` chooses it,
 /// then [`check`], then what a target behind the cited commit supports.
-pub fn resolved(
-    git: &GitExecutable<'_>,
+pub(super) fn resolved(
+    (git, ahead): (&GitExecutable<'_>, &Ahead),
     (git_dir, ask): (&Path, &super::target::Asked<'_>),
     cites: &[Cite],
     members: &[usize],
 ) -> Result<Vec<(usize, Checked)>> {
-    let target = super::target::resolve(git, git_dir, ask)?;
+    let target = super::target::resolve_with(git, git_dir, ask, ahead)?;
     let Some(commit) = target.commit.clone() else {
         let why = target
             .why
@@ -199,21 +212,22 @@ pub fn resolved(
             .collect());
     };
     let head = format!("{}:{}", commit.as_str(), target.rule);
-    let found: Vec<(usize, Checked)> = check(git, git_dir, &commit, cites, members)?
-        .verdicts
-        .into_iter()
-        .map(|(i, verdict)| {
-            (
-                i,
-                Checked {
-                    verdict,
-                    head: head.clone(),
-                    recorded: None,
-                },
-            )
-        })
-        .collect();
-    super::behind::behind(git, git_dir, &target, cites, found)
+    let found: Vec<(usize, Checked)> =
+        check(git, git_dir, &commit, cites, members, ahead.together)?
+            .verdicts
+            .into_iter()
+            .map(|(i, verdict)| {
+                (
+                    i,
+                    Checked {
+                        verdict,
+                        head: head.clone(),
+                        recorded: None,
+                    },
+                )
+            })
+            .collect();
+    super::behind::behind((git, ahead), git_dir, &target, cites, found)
 }
 
 /// A partial clone's code citations decided at the target `stale` chooses,
@@ -228,5 +242,5 @@ pub fn decided(
         return Ok(None);
     };
     let members: Vec<usize> = (0..cites.len()).collect();
-    check(git, git_dir, &commit, cites, &members).map(Some)
+    check(git, git_dir, &commit, cites, &members, true).map(Some)
 }

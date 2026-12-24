@@ -17,6 +17,7 @@ pub mod proto;
 pub mod receipt;
 pub mod record;
 mod side;
+pub(super) use spawn::at_once;
 pub mod spawn;
 pub mod verb;
 
