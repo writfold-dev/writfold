@@ -15,6 +15,8 @@ structure WorkPlace where
   holdsTree : Bool
   signIn : Bool
   toolRoot : Bool
+  reserved : Bool
+  unlooked : Bool
   deriving DecidableEq
 
 /-- Who says a folder is to be a work folder. -/
@@ -24,7 +26,7 @@ inductive WorkBy where
 
 /-- Whether a folder may be a work folder at all. -/
 def workable (p : WorkPlace) : Bool :=
-  !p.holdsHome && !p.holdsTree && !p.signIn && !p.toolRoot
+  !p.holdsHome && !p.holdsTree && !p.signIn && !p.toolRoot && !p.reserved && !p.unlooked
 
 /-- Whether a folder becomes a work folder. -/
 def grantsWork (by_ : WorkBy) (answer : Option Answer) (p : WorkPlace) : Bool :=
@@ -42,8 +44,15 @@ both), and a tool root are never work folders, whoever asks. -/
 theorem work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace)
     (h : p.holdsHome = true ∨ p.holdsTree = true ∨ p.toolRoot = true) :
     workable p = false ∧ grantsWork by_ a p = false := by
-  rcases p with ⟨home, tree, sign, root⟩
+  rcases p with ⟨home, tree, sign, root, kept, unlooked⟩
   rcases h with h | h | h <;> simp_all [grantsWork, workable]
+
+/-- A place no tool may write (Git's state, `.writfold/`, the KB), or one the
+host could not look through, is never a work folder, whoever asks. -/
+theorem work_never_kept (by_ : WorkBy) (a : Option Answer) (p : WorkPlace)
+    (h : p.reserved = true ∨ p.unlooked = true) :
+    workable p = false ∧ grantsWork by_ a p = false := by
+  rcases h with h | h <;> simp [grantsWork, workable, h]
 
 /-- A folder that may hold a sign-in is never made a work folder and is
 never covered by one. -/

@@ -13,6 +13,7 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn plan(branch: &str) -> PlannedCommit {
     PlannedCommit {
+        folder: None,
         branch: Some(branch.into()),
         fresh: None,
         parent: Some("4f2a91c0".into()),

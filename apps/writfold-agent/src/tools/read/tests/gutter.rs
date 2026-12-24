@@ -7,6 +7,7 @@ fn holding(name: &str, bytes: &[u8]) -> Result<(Dir, Read), String> {
     let (guard, tree) = dir(&format!("gutter-{name}"))?;
     std::fs::write(tree.join("f"), bytes).map_err(|e| e.to_string())?;
     let read = Read {
+        work: Default::default(),
         trees: Default::default(),
         tree,
         seen: crate::seen::Seen::default(),
