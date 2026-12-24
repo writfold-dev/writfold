@@ -112,7 +112,10 @@ pub fn screen(page: &Page, focus: usize, room: Room, height: usize) -> Laid {
     let of_focus = |(_, hit): &(Line, Option<usize>)| *hit == Some(focus);
     let first = body.iter().position(of_focus).unwrap_or(0);
     // An index of a list in memory, plus one: nothing saturates.
-    let end = body.iter().rposition(of_focus).map_or(0, |at| at.saturating_add(1));
+    let end = body
+        .iter()
+        .rposition(of_focus)
+        .map_or(0, |at| at.saturating_add(1));
     let top = end.saturating_sub(avail).min(first);
 
     let mut laid = Laid::default();
