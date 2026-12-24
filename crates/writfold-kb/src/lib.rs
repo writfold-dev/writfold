@@ -84,7 +84,7 @@ pub fn run(request: &Request) -> Result<Output> {
 /// own current-run pointer is read first and written with the others.
 pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
     let look = match only_reads(&request.verb) {
-        true => look::Look::shared(),
+        true => look::Look::for_reading_command(),
         false => look::Look::default(),
     };
     seated(request, session, (false, look))

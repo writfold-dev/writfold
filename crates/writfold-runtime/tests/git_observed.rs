@@ -28,8 +28,8 @@ fn a_replaced_executable_starts_nothing_more() -> Result<(), Box<dyn std::error:
 
     let file = ContainedRoot::open(&base)?.pin(&RelativePath::new("git")?)?;
     let supervisor = ProcessSupervisor::enable()?;
-    let held = GitExecutable::observed(&file, ByteCount::new(1 << 30)?, &supervisor)?;
-    let git = held.again()?;
+    let held = GitExecutable::admit_for_process(&file, ByteCount::new(1 << 30)?, &supervisor)?;
+    let git = held.hand_out_again()?;
     let git_dir = tree.join(".git");
     let reads = KbRepository {
         git_dir: &git_dir,
@@ -43,6 +43,6 @@ fn a_replaced_executable_starts_nothing_more() -> Result<(), Box<dyn std::error:
     std::fs::copy(&found, base.join("other"))?;
     std::fs::rename(base.join("other"), &path)?;
     assert!(kb_status(&git, reads, ".", budgets, &going).is_err());
-    assert!(held.again().is_err());
+    assert!(held.hand_out_again().is_err());
     Ok(())
 }

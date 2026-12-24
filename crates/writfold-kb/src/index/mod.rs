@@ -112,21 +112,21 @@ fn unpinned() -> Pin {
 /// HEAD and the digest of every dirty KB input, from one `status` spawn,
 /// asked now: what a recheck observes.
 pub fn observe(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
-    let status = ws.look.asked(git, repo.reads(), repo.pathspec())?;
-    Ok(snapshot_of(ws, repo, status))
+    let status = ws.look.tree_state_now(git, repo.reads(), repo.pathspec())?;
+    Ok(pin_from_status(ws, repo, status))
 }
 
 /// The observation a command starts from: the one it has already made, when
 /// it only reads ([`crate::look`]), else [`observe`].
 pub(crate) fn first_look(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
-    if let Some(seen) = ws.look.snapshot(repo.reads(), repo.pathspec()) {
+    if let Some(seen) = ws.look.pin_held(repo.reads(), repo.pathspec()) {
         return Ok(seen);
     }
-    let status = ws.look.status(git, repo.reads(), repo.pathspec())?;
-    Ok(snapshot_of(ws, repo, status))
+    let status = ws.look.tree_state(git, repo.reads(), repo.pathspec())?;
+    Ok(pin_from_status(ws, repo, status))
 }
 
-fn snapshot_of(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
+fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
     let mut dirty = Vec::new();
     for entry in &status.dirty {
         let Some(path) = entry.path.strip_prefix(repo.prefix.as_str()) else {
@@ -150,7 +150,7 @@ fn snapshot_of(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
         digest: hex(&Sha256::digest(material.as_bytes())),
     };
     let snapshot = Snapshot { pin, dirty };
-    ws.look.derived(repo.reads(), repo.pathspec(), &snapshot);
+    ws.look.hold_pin(repo.reads(), repo.pathspec(), &snapshot);
     snapshot
 }
 

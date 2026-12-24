@@ -72,7 +72,7 @@ impl PinnedFile {
 
 impl OpenedFile<'_> {
     /// The same open file through a descriptor of its own, unchanged.
-    pub(crate) fn duplicate(&self) -> Result<Self, FsError> {
+    pub(crate) fn duplicate_unchanged(&self) -> Result<Self, FsError> {
         self.ensure_unchanged()?;
         Ok(Self {
             target: self.target,

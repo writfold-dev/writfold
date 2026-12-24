@@ -49,8 +49,8 @@ pub(crate) fn read(repo: &Repo, look: &Look) -> Publication {
     let Ok(tool) = GitTool::locate() else {
         return Publication::unreadable();
     };
-    let status =
-        (tool.admit().ok()).and_then(|git| look.status(&git, repo.reads(), repo.pathspec()).ok());
+    let status = (tool.admit().ok())
+        .and_then(|git| look.tree_state(&git, repo.reads(), repo.pathspec()).ok());
     status.map_or_else(Publication::unreadable, |s| of_status(&s, &repo.prefix))
 }
 

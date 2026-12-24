@@ -42,59 +42,59 @@ impl Tree {
     }
 }
 
-fn put<T>(known: &mut Vec<(Tree, T)>, tree: Tree, value: T) {
+fn replace_held<T>(known: &mut Vec<(Tree, T)>, tree: Tree, value: T) {
     known.retain(|(at, _)| *at != tree);
     known.push((tree, value));
 }
 
 impl Look {
     /// For a command that writes nothing into a tree it looks at.
-    pub(crate) fn shared() -> Self {
+    pub(crate) fn for_reading_command() -> Self {
         Self(Some(Arc::default()))
     }
 
     /// The session-start and pre-tool-use hooks write nothing into the
     /// tree: one observation serves all their parts.
-    pub(crate) fn of_hook(event: &str) -> Self {
+    pub(crate) fn for_hook_event(event: &str) -> Self {
         match event {
-            "session-start" | "pre-tool-use" => Self::shared(),
+            "session-start" | "pre-tool-use" => Self::for_reading_command(),
             _ => Self::default(),
         }
     }
 
-    fn seen(&self) -> Option<MutexGuard<'_, Seen>> {
+    fn held_state(&self) -> Option<MutexGuard<'_, Seen>> {
         let seen = self.0.as_ref()?;
         Some(seen.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// The state of the tree: as already seen by this command, else asked.
-    pub(crate) fn status(
+    pub(crate) fn tree_state(
         &self,
         git: &GitExecutable<'_>,
         reads: KbRepository<'_>,
         pathspec: &str,
     ) -> Result<KbStatus> {
         let tree = Tree::of(reads, pathspec);
-        let known = self.seen().and_then(|seen| {
+        let known = self.held_state().and_then(|seen| {
             let found = seen.statuses.iter().find(|(at, _)| *at == tree);
             found.map(|(_, status)| status.clone())
         });
         match known {
             Some(status) => Ok(status),
-            None => self.asked(git, reads, pathspec),
+            None => self.tree_state_now(git, reads, pathspec),
         }
     }
 
     /// The state of the tree, asked of Git now.
-    pub(crate) fn asked(
+    pub(crate) fn tree_state_now(
         &self,
         git: &GitExecutable<'_>,
         reads: KbRepository<'_>,
         pathspec: &str,
     ) -> Result<KbStatus> {
         let status = kb_status(git, reads, pathspec, budgets()?, &CANCELLED)?;
-        if let Some(mut seen) = self.seen() {
-            put(
+        if let Some(mut seen) = self.held_state() {
+            replace_held(
                 &mut seen.statuses,
                 Tree::of(reads, pathspec),
                 status.clone(),
@@ -104,16 +104,16 @@ impl Look {
     }
 
     /// The KB snapshot this command already derived from that state.
-    pub(crate) fn snapshot(&self, reads: KbRepository<'_>, pathspec: &str) -> Option<Snapshot> {
+    pub(crate) fn pin_held(&self, reads: KbRepository<'_>, pathspec: &str) -> Option<Snapshot> {
         let tree = Tree::of(reads, pathspec);
-        let seen = self.seen()?;
+        let seen = self.held_state()?;
         let found = seen.snapshots.iter().find(|(at, _)| *at == tree);
         found.map(|(_, snapshot)| snapshot.clone())
     }
 
-    pub(crate) fn derived(&self, reads: KbRepository<'_>, pathspec: &str, snapshot: &Snapshot) {
-        if let Some(mut seen) = self.seen() {
-            put(
+    pub(crate) fn hold_pin(&self, reads: KbRepository<'_>, pathspec: &str, snapshot: &Snapshot) {
+        if let Some(mut seen) = self.held_state() {
+            replace_held(
                 &mut seen.snapshots,
                 Tree::of(reads, pathspec),
                 snapshot.clone(),

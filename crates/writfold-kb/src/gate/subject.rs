@@ -149,23 +149,23 @@ pub fn snapshot(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Snapshot> {
     let status = kb_status(git, subject.reads(), ".", budgets()?, &CANCELLED)?;
-    of_status(git, subject, wanted, status)
+    from_tree_state(git, subject, wanted, status)
 }
 
 /// [`snapshot`] for a command that only reads: the state it has already seen,
 /// if it has ([`crate::look`]). A gate's run and verification use
 /// [`snapshot`], which shows that the tree moved.
-pub(crate) fn snapshot_seen(
+pub(crate) fn snapshot_held(
     look: &Look,
     git: &GitExecutable<'_>,
     subject: &Subject,
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Snapshot> {
-    let status = look.status(git, subject.reads(), ".")?;
-    of_status(git, subject, wanted, status)
+    let status = look.tree_state(git, subject.reads(), ".")?;
+    from_tree_state(git, subject, wanted, status)
 }
 
-fn of_status(
+fn from_tree_state(
     git: &GitExecutable<'_>,
     subject: &Subject,
     wanted: &dyn Fn(&str) -> bool,

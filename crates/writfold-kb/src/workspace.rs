@@ -180,31 +180,31 @@ impl GitTool {
         let path = std::fs::canonicalize(path)?;
         let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
         let known = (held.iter())
-            .find(|(at, git)| *at == path && git.again().is_ok())
+            .find(|(at, git)| *at == path && git.hand_out_again().is_ok())
             .map(|(_, git)| *git);
         if let Some(held) = known {
             return Ok(Self { held });
         }
-        let git = admitted(&path)?;
+        let git = admit_held(&path)?;
         held.retain(|(at, _)| *at != path);
         held.push((path, git));
         Ok(Self { held: git })
     }
 
     pub fn admit(&self) -> Result<GitExecutable<'_>> {
-        Ok(self.held.again()?)
+        Ok(self.held.hand_out_again()?)
     }
 }
 
 /// Admit the executable at `path`, to be held for the life of the process.
-fn admitted(path: &Path) -> Result<&'static GitExecutable<'static>> {
+fn admit_held(path: &Path) -> Result<&'static GitExecutable<'static>> {
     let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
         return Err(KbError::Usage("unusable git path".into()));
     };
     let name = RelativePath::new(name).map_err(FsError::from)?;
     let file: &'static PinnedFile = Box::leak(Box::new(ContainedRoot::open(dir)?.pin(&name)?));
     let limit = ByteCount::new(EXECUTABLE_LIMIT)?;
-    let git = GitExecutable::observed(file, limit, supervisor()?)?;
+    let git = GitExecutable::admit_for_process(file, limit, supervisor()?)?;
     Ok(Box::leak(Box::new(git)))
 }
 

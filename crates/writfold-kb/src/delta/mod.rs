@@ -54,7 +54,7 @@ fn reads(subject: &Subject) -> KbRepository<'_> {
 pub fn take(ws: &Workspace, git: &GitExecutable<'_>, name: &str, now: i64) -> Result<Mark> {
     let (subject, prefix) = kb_subject(ws)?;
     let wanted = |p: &str| p.starts_with(&prefix);
-    let snap = subject::snapshot_seen(&ws.look, git, &subject, &wanted)?;
+    let snap = subject::snapshot_held(&ws.look, git, &subject, &wanted)?;
     Ok(Mark {
         name: name.to_owned(),
         head: snap.commit.as_str().to_owned(),

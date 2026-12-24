@@ -58,9 +58,9 @@ impl<'a> GitExecutable<'a> {
     /// An executable admitted once for a process (#1228): opened, its header
     /// checked and all its bytes read and hashed in that one look, which is
     /// what a process that only compares the digest with its own would do
-    /// twice with [`Self::observe`] and [`Self::admit`]. [`Self::again`]
+    /// twice with [`Self::observe`] and [`Self::admit`]. [`Self::hand_out_again`]
     /// hands the same descriptor to each user.
-    pub fn observed(
+    pub fn admit_for_process(
         file: &'a PinnedFile,
         byte_limit: ByteCount,
         supervisor: &'a ProcessSupervisor,
@@ -81,10 +81,10 @@ impl<'a> GitExecutable<'a> {
 
     /// The same opened file, once more: refused when it, or what its name
     /// holds, has changed since it was opened.
-    pub fn again(&self) -> Result<Self, GitError> {
+    pub fn hand_out_again(&self) -> Result<Self, GitError> {
         self.supervisor.ensure_current()?;
         Ok(Self {
-            opened: self.opened.duplicate()?,
+            opened: self.opened.duplicate_unchanged()?,
             supervisor: self.supervisor,
         })
     }
