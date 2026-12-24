@@ -21,7 +21,6 @@ use writfold_harness_view::{
     layout::Measure,
     scene::Scene,
     slash::Command,
-    status,
     usage::{self, About, Cells, Key, Reading, SignIn},
 };
 

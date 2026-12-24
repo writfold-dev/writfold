@@ -4,7 +4,7 @@ use super::states::{self, IDLE, State, at, counted, share};
 use writfold_harness::event::Mode;
 use writfold_harness_view::{
     layout::Room,
-    line::Line,
+    line::{Line, Tone},
     markdown::Draw,
     status::{self, Fields, Held, News, Pay},
     tape::cells,
@@ -20,7 +20,9 @@ fn room(width: usize) -> Room {
 
 fn three(fields: &Fields, held: Held, asked: Option<&str>, width: usize) -> [Line; 3] {
     let lines = status::lines(fields, held, asked, room(width), 40);
-    [0, 1, 2].map(|at| lines.get(at).cloned().expect("three rows"))
+    assert_eq!(lines.len(), 3, "{width}");
+    let row = |at: usize| lines.get(at).cloned();
+    [0, 1, 2].map(|at| row(at).unwrap_or_else(|| Line::new(Tone::Plain, "")))
 }
 
 fn drawn(state: &State, width: usize) -> [Line; 3] {

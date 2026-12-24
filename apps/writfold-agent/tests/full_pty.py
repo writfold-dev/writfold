@@ -310,15 +310,15 @@ expect('the next ctrl+c is the prompt\'s', lambda rows: not any('half a thought'
 print('ok   ctrl+c copies a selection first')
 
 key('C-o')
-expect('the pager opens', lambda rows: any('output · rows' in r for r in rows))
+expect('the pager opens', lambda rows: any('esc back' in r and 'rows ' in r for r in rows))
 row, column = row_of('row 50')
 mouse(0, row, column)
 mouse(32, row + 1, column + 5)
 expect('the pager counts too', lambda rows: any('selecting · 2 lines' in r for r in rows))
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
-expect('the pager says it before its row count',
-       lambda rows: any('✓ copied 2 lines, 32 characters · output · rows' in r for r in rows))
+expect('the pager says it where its row count was',
+       lambda rows: any('esc back' in r and '✓ copied 2 lines' in r for r in rows))
 key('q')
 expect('and closes', prompt_at_the_bottom)
 tmux('resize-window', '-t', 'one', '-x', '70', '-y', '24')
