@@ -10,7 +10,7 @@ const HELD: &str = "Stopped after";
 /// The line's first words for a turn that ended `how` after `time`, the
 /// last request having failed where `broke`; and whether more facts follow.
 /// `how` is none for a start that was slow.
-pub(super) fn begins(how: Option<Ended>, broke: bool, time: &str) -> (String, bool) {
+pub(crate) fn begins(how: Option<Ended>, broke: bool, time: &str) -> (String, bool) {
     match how {
         _ if broke => (format!("{FAILED} after {time}"), true),
         Some(Ended::Interrupted) => (format!("Stopped by you after {time}"), true),

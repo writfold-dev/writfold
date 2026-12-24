@@ -198,7 +198,7 @@ impl Turn {
         let main = scene.agents.iter().find(|row| row.agent == AgentId::MAIN);
         let how = main.and_then(|row| row.ended);
         let broke = main.is_some_and(|row| row.status == "failed");
-        let (mut out, facts) = closing::begins(how, broke, &time);
+        let (mut out, facts) = crate::closing::begins(how, broke, &time);
         if !facts {
             return out;
         }
@@ -214,7 +214,5 @@ impl Turn {
     }
 }
 
-mod closing;
-pub(crate) use closing::{ill, stressed};
 #[cfg(test)]
 mod tests;

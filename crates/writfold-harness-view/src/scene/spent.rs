@@ -106,7 +106,7 @@ impl Scene {
     pub fn closing_note(&mut self, words: &str) {
         self.note(words);
         if let Some(block) = self.blocks.last_mut() {
-            block.failed = crate::working::ill(words);
+            block.failed = crate::closing::ill(words);
         }
     }
 

@@ -400,7 +400,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
                 room,
             );
             if block.failed {
-                crate::working::stressed(&mut out, &block.head);
+                crate::closing::stressed(&mut out, &block.head);
             }
         }
         BlockKind::Report => crate::report::lines(&mut out, block, room),
