@@ -1121,6 +1121,18 @@ before = "scope: across(None, Far::Change, Far::Commit),"
 after = "scope: across(None, Far::Change, Far::Beyond),"
 
 [[mutant]]
+name = "authority-confirm-asks-every-write"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(Some(Act::Write), Far::Beyond, Far::Beyond),"
+after = "scope: across(None, Far::Beyond, Far::Beyond),"
+
+[[mutant]]
+name = "authority-confirm-beyond-empty"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(Some(Act::Write), Far::Beyond, Far::Beyond),"
+after = "scope: across(Some(Act::Write), Far::Beyond, Far::Commit),"
+
+[[mutant]]
 name = "authority-answer-every-act"
 file = "crates/writfold-core/src/native/authority/answer.rs"
 before = "act: Some(effect.act),"
@@ -1158,15 +1170,63 @@ after = "if !words.is_empty() {"
 
 [[mutant]]
 name = "authority-child-lacks-less"
-file = "crates/writfold-core/src/native/authority.rs"
-before = "scope: across(Some(lacks[index]), Far::Within, Far::Reserved),"
-after = "scope: across(Some(lacks[index]), Far::Within, Far::Commit),"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+after = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Commit),"
 
 [[mutant]]
 name = "authority-parent-holds"
-file = "crates/writfold-core/src/native/authority.rs"
-before = "word: Word::No,\n            by: By::Parent,\n            scope: across(Some(lacks[index])"
-after = "word: Word::Hold,\n            by: By::Parent,\n            scope: across(Some(lacks[index])"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+after = "} else {\n            said.push(Said {\n                word: Word::Hold,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+
+[[mutant]]
+name = "authority-lend-mode-inverted"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "Mode::Open => false,\n        Mode::Confirm | Mode::Auto | Mode::Flow => true,"
+after = "Mode::Open => true,\n        Mode::Confirm | Mode::Auto | Mode::Flow => false,"
+
+[[mutant]]
+name = "authority-lend-any-act"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if lends && among(askable, act) {"
+after = "if lends {"
+
+[[mutant]]
+name = "authority-lend-never"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "among(askable, act)"
+after = "among(&[], act)"
+
+[[mutant]]
+name = "authority-lend-unbarred"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if implied_act(act) {"
+after = "if implied_act(act) && lacks.is_empty() {"
+
+[[mutant]]
+name = "authority-lend-bars-any-act"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if implied_act(act) {"
+after = "if implied_act(act) || !lacks.is_empty() {"
+
+[[mutant]]
+name = "authority-lend-holds"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "word: Word::Ask,"
+after = "word: Word::Hold,"
+
+[[mutant]]
+name = "authority-lend-among-other"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if number(acts[index]) == number(act) {"
+after = "if number(acts[index]) != number(act) {"
+
+[[mutant]]
+name = "authority-lend-implied-other"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "if number(implied) == number(act) {"
+after = "if number(implied) != number(act) {"
 
 [[mutant]]
 name = "authority-call-covers-others"
@@ -1273,8 +1333,8 @@ after = "(Act::Write, At::Reserved),"
 [[mutant]]
 name = "authority-implies-nothing"
 file = "crates/writfold-core/src/native/authority/free.rs"
-before = "found = true;"
-after = "found = false;"
+before = "if might(scope, act, at, call) {\n            found = true;"
+after = "if might(scope, act, at, call) {\n            found = false;"
 
 [[mutant]]
 name = "authority-a-hold-bars"
@@ -8447,7 +8507,7 @@ function = "mode"
 lean = "writfold_core.native.authority.mode"
 theorems = ["Writfold.Core.Conform.authority_mode_implements"]
 total = "Writfold.Core.Conform.authority_mode_implements"
-mutants = ["authority-open-stops-at-beyond", "authority-flow-stops-at-change", "authority-confirm-asks-beyond"]
+mutants = ["authority-open-stops-at-beyond", "authority-flow-stops-at-change", "authority-confirm-asks-beyond", "authority-confirm-asks-every-write", "authority-confirm-beyond-empty"]
 
 [[claim]]
 crate = "writfold-core"
@@ -8460,12 +8520,30 @@ mutants = ["authority-answer-every-act", "authority-answer-every-rung", "authori
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/authority.rs"
+file = "crates/writfold-core/src/native/authority/child.rs"
 function = "attenuate"
-lean = "writfold_core.native.authority.attenuate"
-theorems = ["Writfold.Core.Conform.authority_attenuate_implements", "Writfold.Core.Conform.authority_attenuate_loop_spec"]
+lean = "writfold_core.native.authority.child.attenuate"
+theorems = ["Writfold.Core.Conform.authority_attenuate_implements", "Writfold.Core.Conform.authority_attenuate_loop_spec", "Writfold.Core.Conform.childSaid_length"]
 total = "Writfold.Core.Conform.authority_attenuate_implements"
-mutants = ["authority-child-lacks-less", "authority-parent-holds"]
+mutants = ["authority-child-lacks-less", "authority-parent-holds", "authority-lend-mode-inverted", "authority-lend-any-act", "authority-lend-never", "authority-lend-unbarred", "authority-lend-bars-any-act", "authority-lend-holds"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/child.rs"
+function = "among"
+lean = "writfold_core.native.authority.child.among"
+theorems = ["Writfold.Core.Conform.authority_among_implements", "Writfold.Core.Conform.authority_among_loop_spec"]
+total = "Writfold.Core.Conform.authority_among_implements"
+mutants = ["authority-lend-among-other"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "implied_act"
+lean = "writfold_core.native.authority.free.implied_act"
+theorems = ["Writfold.Core.Conform.authority_implied_act_implements", "Writfold.Core.Conform.authority_implied_act_loop_spec"]
+total = "Writfold.Core.Conform.authority_implied_act_implements"
+mutants = ["authority-lend-implied-other"]
 
 [[claim]]
 crate = "writfold-core"

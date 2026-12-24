@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=422 declared_out=310 remainder=0 of 732`
+`LAW_COVERAGE judged=422 declared_out=312 remainder=0 of 734`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -6626,12 +6626,39 @@ noes_only_narrow (l ns : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true
 
 - Derived: strength_four and top_le: authority-law-answer-over-no breaks what they stand on
 
-### `Calculus.Authority.attenuate_noes`
+### `Calculus.Authority.no_holds_only_narrow`
 
-A child's statements are all noes.
+Statements none of which holds only take away.
 
 ```lean
-attenuate_noes (lacks : List Act) : ∀ s ∈ attenuate lacks, s.word = .no
+no_holds_only_narrow (l ps : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) (hp : ∀ s ∈ ps, s.word ≠ .hold) : loose (decide' (l ++ ps) e p m').word ≤ loose (decide' l e p m).word
+```
+
+
+### `Calculus.Authority.attenuate_none`
+
+With nothing to lend, each missing right is a no.
+
+```lean
+attenuate_none (lacks : List Act) (md : Mode) : attenuate lacks [] md = lacks.map lack
+```
+
+
+### `Calculus.Authority.attenuate_mem`
+
+What a child's missing rights say.
+
+```lean
+attenuate_mem (lacks askable : List Act) (md : Mode) (s : Said) (h : s ∈ attenuate lacks askable md) : ∃ a ∈ lacks, (md ≠ .open ∧ a ∈ askable ∧ (s = asked a ∨ (s = unfree ∧ impliedAct a = true))) ∨ (¬ (md ≠ .open ∧ a ∈ askable) ∧ s = lack a)
+```
+
+
+### `Calculus.Authority.attenuate_never_holds`
+
+A child's statements hold nothing.
+
+```lean
+attenuate_never_holds (lacks askable : List Act) (md : Mode) : ∀ s ∈ attenuate lacks askable md, s.word ≠ .hold
 ```
 
 
@@ -6640,42 +6667,33 @@ attenuate_noes (lacks : List Act) : ∀ s ∈ attenuate lacks, s.word = .no
 A child's missing rights only take away.
 
 ```lean
-attenuate_narrows (l : List Said) (lacks : List Act) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) : loose (decide' (l ++ attenuate lacks) e p m').word ≤ loose (decide' l e p m).word
+attenuate_narrows (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) : loose (decide' (l ++ attenuate lacks askable md) e p m').word ≤ loose (decide' l e p m).word
 ```
 
-- Implemented by: `native.authority.attenuate`
-- Derived: noes_only_narrow over attenuate_noes: authority-law-answer-over-no
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-lend-holds`
 
 ### `Calculus.Authority.attenuate_trans`
 
 A child's child has no more than the child.
 
 ```lean
-attenuate_trans (l : List Said) (a b : List Act) (e : Effect) (p m : Bool) : loose (decide' (l ++ attenuate a ++ attenuate b) e p m).word ≤ loose (decide' (l ++ attenuate a) e p m).word
+attenuate_trans (l : List Said) (a x b y : List Act) (md : Mode) (e : Effect) (p m : Bool) : loose (decide' (l ++ attenuate a x md ++ attenuate b y md) e p m).word ≤ loose (decide' (l ++ attenuate a x md) e p m).word
 ```
 
-- Implemented by: `native.authority.attenuate`
-- Derived: attenuate_narrows of a longer list: authority-law-answer-over-no
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-lend-holds`
 
 ### `Calculus.Authority.lacking_is_denied`
 
-What a child lacks it is refused.
+What a child lacks and may not be lent it is refused; in open nothing is lent.
 
 ```lean
-lacking_is_denied (l : List Said) (lacks : List Act) (e : Effect) (p m : Bool) (h : e.act ∈ lacks) : (decide' (l ++ attenuate lacks) e p m).word = .deny
+lacking_is_denied (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (h : e.act ∈ lacks) (hf : e.act ∉ askable ∨ md = .open) : (decide' (l ++ attenuate lacks askable md) e p m).word = .deny
 ```
 
-- Implemented by: `native.authority.attenuate`
-- Caught by: `authority-law-child-lacks-less`
-
-### `Calculus.Authority.no_holds_only_narrow`
-
-Statements none of which holds only take away.
-
-```lean
-no_holds_only_narrow (l ps : List Said) (e : Effect) (p m : Bool) (hp : ∀ s ∈ ps, s.word ≠ .hold) : loose (decide' (l ++ ps) e p m).word ≤ loose (decide' l e p m).word
-```
-
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-child-lacks-less`, `authority-law-lend-in-open`, `authority-law-lend-any-act`
 
 ### `Calculus.Authority.project_only_narrows`
 
@@ -6752,7 +6770,7 @@ only_operator_widens (a b : List Said) (x : Said) (e : Effect) (p m : Bool) (hx 
 What each mode reaches on each rung.
 
 ```lean
-top_mode (md : Mode) (e : Effect) : top e (mode md) = modeTop md e.far
+top_mode (md : Mode) (e : Effect) : top e (mode md) = modeTop md e.act e.far
 ```
 
 - Caught by: `authority-law-open-yields`, `authority-law-confirm-beyond`, `authority-law-flow-stops`
@@ -6875,10 +6893,32 @@ filed_never_bars (md : Mode) (d : Option Standing) (e : Effect) : stopped (mode 
 A mode's statements with a file's word decide what `standing` decides, on every rung short of a reserved place.
 
 ```lean
-decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) : (decide' (mode md ++ filed e.act d) e true true).word = (Approval.standing md (classOf e.far) d).decision
+decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) (hb : ¬ (e.act = .write ∧ e.far = .beyond)) : (decide' (mode md ++ filed e.act d) e true true).word = (Approval.standing md (classOf e.far) d).decision
 ```
 
-- Derived: top_mode and top_filed: authority-law-flow-stops and authority-law-file-unclipped break them
+- Caught by: `authority-law-confirm-asks-all-beyond`
+
+### `Calculus.Authority.confirm_asks_before_a_change`
+
+Confirm asks before a change, a commit, and a write beyond the tree: only an answer, or open, passes one.
+
+```lean
+confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool) (h : (Far.change.rank ≤ e.far.rank ∧ e.far.rank ≤ Far.commit.rank) ∨ (e.act = .write ∧ e.far = .beyond)) (hp : (decide' (mode .confirm ++ l) e p m).word = .pass) : ∃ s ∈ l, covers s.scope e = true ∧ strength s = 3
+```
+
+- Implemented by: `native.authority.mode`
+- Caught by: `authority-law-confirm-skips-beyond`
+
+### `Calculus.Authority.write_beyond_is_reach_and_change`
+
+A write beyond the tree is a reach beyond it and a change: the statements give the stricter of the two standings.
+
+```lean
+write_beyond_is_reach_and_change (md : Mode) (d : Option Standing) (e : Effect) (ha : e.act = .write) (hf : e.far = .beyond) : (decide' (mode md ++ filed e.act d) e true true).word = Decision.join (Approval.standing md .reach d).decision (Approval.standing md .change none).decision
+```
+
+- Implemented by: `native.authority.mode`
+- Caught by: `authority-law-confirm-skips-beyond`
 
 ### `Calculus.Authority.standingAt_decision`
 
@@ -6969,7 +7009,7 @@ no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect) (hm : md �
 A child's statements refuse what its grants do not allow and change nothing else, for every effect but a free run of a child that lacks an act it implies.
 
 ```lean
-attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨ (a = .fetch ∧ held .network = false)) (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) : (decide' (l ++ attenuate lacks) e p m).word = Grants.within (decide' l e p m).word held g
+attenuate_is_within (l : List Said) (lacks : List Act) (md : Mode) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨ (a = .fetch ∧ held .network = false)) (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) : (decide' (l ++ attenuate lacks [] md) e p m).word = Grants.within (decide' l e p m).word held g
 ```
 
 - Implemented by: `native.authority.act_of`
@@ -7036,13 +7076,36 @@ open_runs_free (l : List Said) (e : Effect) (p m : Bool) (hm : ∀ s ∈ mode .o
 
 ### `Calculus.Authority.child_free_needs_all`
 
-A child that lacks an act a free run implies has no free run.
+A child that lacks an act a free run implies has no free run, lent or not.
 
 ```lean
-child_free_needs_all (l : List Said) (lacks : List Act) (e : Effect) (p m : Bool) (a : Act) (t : At) (ha : a ∈ lacks) (hi : (a, t) ∈ implied) (free : freeRun e.act e.place = true) : (decide' (l ++ attenuate lacks) e p m).word = .deny
+child_free_needs_all (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (a : Act) (t : At) (ha : a ∈ lacks) (hi : (a, t) ∈ implied) (free : freeRun e.act e.place = true) : (decide' (l ++ attenuate lacks askable md) e p m).word = .deny
 ```
 
-- Caught by: `authority-law-child-lacks-less`
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-child-lacks-less`, `authority-law-lend-unbarred`
+
+### `Calculus.Authority.lent_only_by_answer`
+
+What a child lacks passes only by an answer: no file and no mode gives it back.
+
+```lean
+lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hno : ∀ s ∈ l, ∀ x, s.by_ ≠ .mode x) (h : e.act ∈ lacks) (hp : (decide' (mode md ++ l ++ attenuate lacks askable md) e p m).word = .pass) : ∃ s ∈ l, ∃ r, s.word = .hold ∧ s.by_ = .answer r ∧ covers s.scope e = true
+```
+
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-lend-in-open`, `authority-law-lend-unsaid`, `authority-law-lend-holds`
+
+### `Calculus.Authority.lent_is_asked`
+
+Outside open a right the child may be lent is asked about, where nothing stronger than a question covers the call.
+
+```lean
+lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hm : md ≠ .open) (h : e.act ∈ lacks) (ha : e.act ∈ askable) (hq : ∀ s ∈ l, covers s.scope e = true → strength s ≤ 2) (hf : freeRun e.act e.place = false) : (decide' (l ++ attenuate lacks askable md) e p m).word = if p && m then .ask else .deny
+```
+
+- Implemented by: `native.authority.child.attenuate`
+- Caught by: `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
 
 ### `Calculus.Authority.top_sends`
 
@@ -11929,7 +11992,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
 | `native.authority.act_of` | `Calculus.Authority.actOf` | `Writfold.Core.Conform.authority_act_of_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
-| `native.authority.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
+| `native.authority.child.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
 | `native.authority.decide.permit` | `Calculus.Authority.permit` | `Writfold.Core.Conform.authority_permit_implements` |
 | `native.authority.decide.word_of` | `Calculus.Authority.wordOf` | `Writfold.Core.Conform.authority_word_of_implements` |
@@ -12338,6 +12401,7 @@ and the theorem that says what the absent key does.
 | `native.authority.across` | a scope over every target, used inside the constructors; authority_across_implements proves it |
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
+| `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
 | `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |
@@ -12350,6 +12414,7 @@ and the theorem that says what the absent key does.
 | `native.authority.decide.under` | whole leading words, used inside covers; authority_under_implements proves it is Calculus.Authority.under |
 | `native.authority.free.IMPLIED` | what a free run implies, a table read inside implies; authority_implied_implements proves it is Calculus.Authority.implied |
 | `native.authority.free.free_run` | whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun |
+| `native.authority.free.implied_act` | whether a free run implies an act, used inside attenuate; authority_implied_act_implements proves it is Calculus.Authority.impliedAct |
 | `native.authority.free.implies` | whether a scope might be about anything a free run implies, used inside bars; authority_implies_implements proves it is Calculus.Authority.implies |
 | `native.authority.free.might` | whether a scope could be about an act on a place, used inside implies; authority_might_implements proves it is Calculus.Authority.might |
 | `native.authority.number` | an act's number, compared inside about and might; authority_number_implements proves it is one per act |

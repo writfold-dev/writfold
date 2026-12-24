@@ -19,8 +19,13 @@
 //!   refuses it, whatever else was said.
 //! - `open_refuses_only_by_no`: in open nothing asks, and only a `no`
 //!   refuses.
-//! - `attenuate_narrows`, `attenuate_trans`, `lacking_is_denied`: a child's
-//!   missing rights only take away.
+//! - `attenuate_narrows`, `attenuate_trans`: a child's missing rights only
+//!   take away.
+//! - `lacking_is_denied`, `lent_is_asked`, `lent_only_by_answer`: what a
+//!   child lacks it is refused, except that outside open a right it may be
+//!   lent is asked about, and only an answer passes it.
+//! - `confirm_asks_before_a_change`, `write_beyond_is_reach_and_change`:
+//!   confirm asks before a write beyond the tree as before one in it.
 //! - `project_only_narrows`: a project's statements only take away.
 //! - `only_operator_widens`: what a decision would be stricter without is a
 //!   hold by the operator's own file, an answer or a mode. Who may produce
@@ -43,8 +48,10 @@ use alloc::vec::Vec;
 mod decide;
 pub use decide::{Decided, Named, Permitted, covers, decide, permit, strength};
 mod answer;
+mod child;
 mod free;
 pub use answer::answer;
+pub use child::attenuate;
 pub use free::{bars, free_run, might};
 
 /// What a call does.
@@ -343,28 +350,20 @@ pub fn mode(mode: Mode) -> Vec<Said> {
         scope: across(None, Far::Within, hi),
     });
     match mode {
-        Mode::Confirm => said.push(Said {
-            word: Word::Ask,
-            by: By::Mode(mode),
-            scope: across(None, Far::Change, Far::Commit),
-        }),
+        Mode::Confirm => {
+            said.push(Said {
+                word: Word::Ask,
+                by: By::Mode(mode),
+                scope: across(None, Far::Change, Far::Commit),
+            });
+            // A write beyond the tree is a change too, one farther off.
+            said.push(Said {
+                word: Word::Ask,
+                by: By::Mode(mode),
+                scope: across(Some(Act::Write), Far::Beyond, Far::Beyond),
+            });
+        }
         Mode::Auto | Mode::Flow | Mode::Open => {}
-    }
-    said
-}
-
-/// A child's missing rights: a `no` for each. A free run is kept from it by
-/// `bars`, as from anybody a `no` speaks of.
-pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
-    let mut said = Vec::new();
-    let mut index = 0;
-    while index < lacks.len() {
-        said.push(Said {
-            word: Word::No,
-            by: By::Parent,
-            scope: across(Some(lacks[index]), Far::Within, Far::Reserved),
-        });
-        index += 1;
     }
     said
 }

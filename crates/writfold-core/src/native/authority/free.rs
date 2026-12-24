@@ -71,6 +71,20 @@ fn implies(scope: &Scope, call: u64) -> bool {
     found
 }
 
+/// Whether a free run implies the act, at any place.
+pub(super) fn implied_act(act: Act) -> bool {
+    let mut found = false;
+    let mut index = 0;
+    while index < IMPLIED.len() {
+        let (implied, _) = IMPLIED[index];
+        if number(implied) == number(act) {
+            found = true;
+        }
+        index += 1;
+    }
+    found
+}
+
 /// Whose `no` keeps a free run of this call in the sandbox: the first `no`
 /// that might be about something it implies.
 pub fn bars(said: &[Said], call: u64) -> Option<By> {
