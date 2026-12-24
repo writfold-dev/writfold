@@ -8,7 +8,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready, world};
 use writfold_kb::Verb;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
@@ -98,7 +98,10 @@ fn index_files(w: &World) -> usize {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with("kb-index"))
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.starts_with("kb-index") && name.ends_with(".sqlite")
+        })
         .count()
 }
 
@@ -131,21 +134,22 @@ fn say(w: &World, kind: Kind, id: &str) -> TestResult<u8> {
 
 #[test]
 fn silent_without_rules_and_nothing_opened_until_one_matches() -> TestResult {
+    // A KB without an index: a call that asks for one says so (#1226),
+    // so silence shows that nothing was opened.
     let w = world(&[])?;
     assert_eq!(bash(&w, "git commit -m x"), HookOutput::default());
-    assert_eq!(index_files(&w), 0, "the fast path opened the index");
     rule(&w.kb, "commit", COMMIT)?;
     assert!(decided(&bash(&w, "git status && ls"))?.is_none());
     assert!(decided(&hook_at(&w, &w.code, "Read", json!({})))?.is_none());
-    assert_eq!(index_files(&w), 0, "an unmatched call opened the index");
-    denied(&bash(&w, "git commit -m x"))?;
-    assert_eq!(index_files(&w), 1);
+    let reason = denied(&bash(&w, "git commit -m x"))?;
+    assert!(reason.contains("there is no index yet"), "{reason}");
+    assert_eq!(index_files(&w), 0, "a hook built the index");
     Ok(())
 }
 
 #[test]
 fn matching_reads_simple_commands_and_exact_tools() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", COMMIT)?;
     for line in [
         "git commit -m x",
@@ -177,7 +181,7 @@ fn matching_reads_simple_commands_and_exact_tools() -> TestResult {
 
 #[test]
 fn gates_are_named_until_met() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", COMMIT)?;
     current(&w)?;
     gate_def(&w, "unit", UNIT)?;
@@ -211,7 +215,7 @@ fn gates_are_named_until_met() -> TestResult {
 
 #[test]
 fn failed_and_unknown_gates_take_the_rules_action() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     current(&w)?;
     let fail = UNIT
         .replace("unit", "fail")
@@ -236,7 +240,7 @@ fn failed_and_unknown_gates_take_the_rules_action() -> TestResult {
 
 #[test]
 fn repos_exclusions_and_repository_placement() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let excluded = COMMIT.replace("require =", "repos = [\"*\", \"!demo-service\"]\nrequire =");
     rule(&w.kb, "commit", &excluded)?;
     assert!(decided(&bash(&w, "git commit -m x"))?.is_none());
@@ -258,7 +262,7 @@ fn repos_exclusions_and_repository_placement() -> TestResult {
 
 #[test]
 fn an_unreadable_kb_after_a_match_takes_the_rules_action() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", COMMIT)?;
     // The local state directory is a file: the index cannot be opened.
     std::fs::remove_dir_all(w.kb.join(".git/writfold"))?;
@@ -273,7 +277,7 @@ fn an_unreadable_kb_after_a_match_takes_the_rules_action() -> TestResult {
 
 #[test]
 fn a_malformed_rule_is_skipped_and_check_reports_it() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", &COMMIT.replace("\"deny\"", "\"warn\""))?;
     let out = bash(&w, "git commit -m x");
     assert!(out.stdout.is_empty(), "{out:?}");
@@ -316,7 +320,7 @@ fn nudged(w: &World) -> TestResult<bool> {
 
 #[test]
 fn the_stop_nudge_comes_once_and_never_while_active() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     current(&w)?;
     gate_def(&w, "unit", UNIT)?;
     put(

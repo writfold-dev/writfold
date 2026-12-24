@@ -6,7 +6,7 @@
 //! met a locked index.
 use super::stale::detail;
 use crate::error::Result;
-use crate::index::busy::{BRIEF_WAIT, READ_WAIT, is_busy};
+use crate::index::busy::{BRIEF_WAIT, READ_WAIT, is_busy, moved};
 use crate::session::Session;
 use crate::stale::{Checked, Cite, Verdict};
 use crate::time;
@@ -36,6 +36,8 @@ pub(super) fn save(
         Ok(true) => return Ok(None),
         Ok(false) => "the index moved to another snapshot meanwhile",
         Err(error) if is_busy(&error) => "another process is writing the index",
+        // SQLite refuses a write to a file that left its path.
+        Err(error) if moved(&error) => "a rebuild replaced the index meanwhile",
         Err(error) => return Err(error.into()),
     };
     Ok(Some(format!(

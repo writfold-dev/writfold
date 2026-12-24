@@ -28,7 +28,10 @@ fn guard_toml(policy: Option<&str>) -> String {
 }
 
 fn world(policy: Option<&str>) -> TestResult<World> {
-    helpers::kb(&[("guard.toml", &guard_toml(policy)), ("pr-comment.toml", PR)])
+    let w = helpers::kb(&[("guard.toml", &guard_toml(policy)), ("pr-comment.toml", PR)])?;
+    // The guard asks from a hook, and a hook builds no index (#1226).
+    support::indexed(&w)?;
+    Ok(w)
 }
 
 /// The decision (`allow` when silent) and the reason.

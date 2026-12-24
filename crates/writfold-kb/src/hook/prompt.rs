@@ -87,16 +87,17 @@ pub struct Looked {
     pub done: Vec<String>,
 }
 
-/// Why nothing can be looked up, when another process holds the index:
-/// the read waits [`crate::index::busy::BRIEF_WAIT`] at most.
-fn locked(ws: &Workspace) -> Option<&'static str> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
+/// Why nothing can be looked up, when another process holds the index or
+/// builds it, or there is none: the read waits
+/// [`crate::index::busy::BRIEF_WAIT`] at most, and a hook builds none.
+fn locked(ws: &Workspace) -> Option<String> {
+    use crate::error::KbError;
+    use crate::index::busy::{unread, why};
+    match crate::index::peek(ws.repo.as_ref()?) {
+        Ok(Some(_)) => None,
+        Ok(None) => Some(why(&KbError::NoIndex { again: false })),
+        Err(error) => unread(&error).then(|| why(&error)),
     }
-    let error = crate::index::busy::peek(&file).err()?;
-    crate::index::busy::is_busy(&error)
-        .then(|| crate::index::busy::why(&crate::error::KbError::from(error)))
 }
 
 /// The context for one prompt: at most `limit` rows with their citations.

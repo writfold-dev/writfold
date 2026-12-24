@@ -226,6 +226,7 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
     fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(WRITFOLD, bin.join("writfold"))?;
     let kb = kb(&r.0)?.display().to_string();
+    built(&r.0, &kb)?;
     let start = format!("{{\"session_id\": \"s\", \"cwd\": \"{kb}\"}}");
     let empty = r.0.join("empty-path").display().to_string();
     let with = format!("{}:/usr/bin:/bin", bin.display());
@@ -263,6 +264,14 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
     Ok(())
 }
 
+/// Build the index with the command a hook names: a hook builds none
+/// (#1226).
+fn built(dir: &Path, kb: &str) -> Result {
+    let out = run(dir, WRITFOLD, &["kb", "brief", "--kb", kb], &[], "")?;
+    assert!(matches!(out.status.code(), Some(0 | 2)), "{out:?}");
+    Ok(())
+}
+
 /// Guard rules through the binary: the plugin's widened PreToolUse
 /// matcher, a denial naming what is owed, and the Stop nudge once.
 #[test]
@@ -277,6 +286,7 @@ fn guard_rules_through_the_binary() -> Result {
     );
     let kb = kb(&r.0)?;
     let option = kb.display().to_string();
+    built(&r.0, &option)?;
     let env = [("CLAUDE_PLUGIN_OPTION_KB_ROOT", option.as_str())];
     let hook = |event: &str, stdin: &str| run(&r.0, WRITFOLD, &["kb", "hook", event], &env, stdin);
     let edit = format!(
@@ -319,8 +329,7 @@ fn session_start_past_its_deadline_says_the_index_is_not_built_yet() -> Result {
     let r = root("deadline")?;
     let kb = kb(&r.0)?.display().to_string();
     let start = format!("{{\"session_id\": \"s\", \"cwd\": \"{kb}\"}}");
-    // No index exists yet, so the brief would build it: a zero deadline
-    // stands in for a build slower than the hook may wait.
+    // A zero deadline stands in for a brief slower than the hook may wait.
     let env = [
         ("CLAUDE_PLUGIN_OPTION_KB_ROOT", kb.as_str()),
         ("WRITFOLD_HOOK_DEADLINE_MS", "0"),
@@ -335,22 +344,41 @@ fn session_start_past_its_deadline_says_the_index_is_not_built_yet() -> Result {
     assert_eq!(out.status.code(), Some(0));
     let said = context(&out)?;
     assert!(
-        said.contains("index not built yet: run writfold kb index rebuild, then writfold kb brief"),
+        said.contains("the brief was not read in time: run writfold kb brief"),
         "{said}"
     );
     assert!(!said.contains("Writfold KB brief"), "{said}");
-    // With time to build, the brief is injected as before.
+    // With time, and no index: a hook builds none (#1226) and says so.
     let env = [("CLAUDE_PLUGIN_OPTION_KB_ROOT", kb.as_str())];
-    let out = run(
+    let hook = || {
+        run(
+            &r.0,
+            WRITFOLD,
+            &["kb", "hook", "session-start"],
+            &env,
+            &start,
+        )
+    };
+    let said = context(&hook()?)?;
+    assert!(
+        said.contains(
+            "Writfold KB brief: not read, there is no index yet, and a hook builds none: \
+             `writfold kb brief` to look"
+        ),
+        "{said}"
+    );
+    // The command it names builds the index, and the brief is injected.
+    let built = run(
         &r.0,
         WRITFOLD,
-        &["kb", "hook", "session-start"],
-        &env,
-        &start,
+        &["kb", "brief", "--kb", kb.as_str()],
+        &[],
+        "",
     )?;
-    let said = context(&out)?;
+    assert!(matches!(built.status.code(), Some(0 | 2)), "{built:?}");
+    let said = context(&hook()?)?;
     assert!(
-        said.contains("Writfold KB brief") && !said.contains("not built yet"),
+        said.contains("Writfold KB brief (`writfold kb brief`)") && !said.contains("not read"),
         "{said}"
     );
     Ok(())

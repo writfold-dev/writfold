@@ -274,21 +274,24 @@ fn startup_parts(
         project: None,
         all: false,
     };
-    // The brief is the first read of the index and may build it: past the
-    // deadline, only what needs no index is injected (#69).
+    // The brief is the first read of the index and may refresh it: past
+    // the deadline, only what needs no index is injected (#69).
     let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), deadline()) else {
-        parts.push((Part::Stale, format!("\n{NOT_BUILT}\n")));
+        parts.push((Part::Stale, format!("\n{NOT_IN_TIME}\n")));
         if let Some(local) = local {
             parts = with_inbox(parts, &ws.root, local);
         }
         return trimmed(parts);
     };
-    // A busy index keeps every verb here out: each would wait as long again,
-    // past the hook's own timeout, so the run and its plan are not asked.
-    let busy = matches!(brief, Err(KbError::Busy(_)));
+    // An index that is busy, being built or not built yet keeps every
+    // verb here out: each would wait as long again, past the hook's own
+    // timeout, so the run and its plan are not asked.
+    let busy = matches!(&brief, Err(error) if busy::unread(error));
     match brief {
         Ok(Some(found)) => parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}"))),
-        Err(error @ KbError::Busy(_)) => parts.push((Part::Brief, unread_brief(&error, current))),
+        Err(error) if busy::unread(&error) => {
+            parts.push((Part::Brief, unread_brief(&error, current)));
+        }
         Ok(None) | Err(_) => {}
     }
     if let Some(block) = named::block(ws, cwd, current) {
@@ -334,7 +337,8 @@ fn startup_parts(
     trimmed(parts)
 }
 
-/// The line in place of a brief a busy index kept out.
+/// The line in place of a brief that an index kept out: busy, being
+/// built, or not built yet (a hook builds none).
 fn unread_brief(error: &KbError, run: Option<&str>) -> String {
     let (what, also) = match run {
         Some(_) => ("brief, current run and plan", " and `writfold kb resume`"),
@@ -354,9 +358,11 @@ fn trimmed(mut parts: Vec<(Part, String)>) -> Vec<(Part, String)> {
     parts
 }
 
-/// The line past the deadline (#69).
-pub const NOT_BUILT: &str =
-    "index not built yet: run writfold kb index rebuild, then writfold kb brief";
+/// The line past the deadline (#69). It names the command that reads
+/// the brief, and builds the index when there is none: a hook builds
+/// none, and `index rebuild` run by each of many agents would build as
+/// many times (#1226).
+pub const NOT_IN_TIME: &str = "the brief was not read in time: run writfold kb brief";
 
 /// How long session start waits for the brief: 20 s, below the plugin's
 /// 30 s hook timeout; `WRITFOLD_HOOK_DEADLINE_MS` overrides it.
@@ -370,15 +376,14 @@ fn deadline() -> std::time::Duration {
 /// receipt's where that is newer and usable, as the gates see them
 /// ([`crate::stale::effective`], #35). `None` when all are fresh or never
 /// checked, or there is no index file (a KB outside Git). An index that is
-/// busy or cannot be read is one line saying so. Starts no checker.
+/// busy, being built or unreadable is one line saying so. Starts no
+/// checker.
 pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
-    }
-    busy::peek(&file)
-        .map_err(KbError::from)
-        .and_then(|conn| counted(ws, &conn, now))
+    crate::index::peek(ws.repo.as_ref()?)
+        .and_then(|conn| match conn {
+            Some(conn) => counted(ws, &conn, now),
+            None => Ok(None),
+        })
         .unwrap_or_else(|error| {
             Some(format!(
                 "\nCitations: not looked at, {}: `writfold kb stale --cached` to look\n",

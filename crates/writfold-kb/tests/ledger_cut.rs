@@ -13,7 +13,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"pushed\"\nevent = \"pre-tool-use\"\ntools = [\"Write\"]\nrequire = [\"saw:shell:git push\"]\naction = \"deny\"\n";
@@ -79,7 +79,7 @@ fn after(w: &World, session: &str, command: &str) -> TestResult<Option<String>> 
 }
 
 fn rule() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     let path = w.kb.join(".writfold/guards/pushed.toml");
     std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
     std::fs::write(path, RULE)?;

@@ -37,11 +37,7 @@ pub(super) fn mentioning(conn: &Connection, phrase: &str) -> Result<Vec<String>>
         }
     }
     if found != matching.len() {
-        return Err(rusqlite::Error::SqliteFailure(
-            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
-            Some("a matched row is missing from the table of paths".into()),
-        )
-        .into());
+        return Err(crate::index::busy::missing_row("the table of paths").into());
     }
     paths.sort();
     Ok(paths)

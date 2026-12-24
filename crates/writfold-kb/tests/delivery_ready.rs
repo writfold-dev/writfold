@@ -7,7 +7,7 @@ mod helpers;
 mod support;
 
 use helpers::*;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::Verb;
 use writfold_kb::deliver::DeliverVerb;
 use writfold_kb::deliver::candidate::Prepare;
@@ -58,7 +58,7 @@ fn check(w: &World, id: &str, at: i64) -> TestResult<u8> {
 }
 
 fn setup() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/deliveries/slack-summary.toml"), MODE)?;
     rule(&w.kb, "finish", BLOCK)?;
     current(&w)?;
