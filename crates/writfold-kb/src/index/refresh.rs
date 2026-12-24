@@ -6,6 +6,15 @@
 //! alone. The rest have their Phase A rows replaced (or removed, when the
 //! path is no longer an input), then Phase B is recomputed in full, all in
 //! one `BEGIN IMMEDIATE` transaction that also moves the stored snapshot.
+//!
+//! Readers go on reading while that transaction derives (#1246): it keeps the
+//! pages it changed in memory ([`WRITE_CACHE_KIB`]) and writes the file
+//! only in its commit. With SQLite's default cache of 2 MiB, a changed
+//! file of some megabytes filled the cache at once; each time, SQLite
+//! synced the journal and wrote pages into the database file, and from
+//! the first such write the refresher held the exclusive lock until its
+//! commit: readers were shut out for the whole refresh, and the refresh
+//! made a hundred syncs where it needs four.
 use super::build::{delete_file, digest, insert_file};
 use super::busy::{BRIEF_WAIT, is_busy};
 use super::{Pin, Snapshot, derive, input, listed, snapshot_meta};
@@ -17,6 +26,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::graph::{Plan, affected, plan};
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_diff_tree};
+
+/// The page cache of a connection while it holds a refresh's write
+/// transaction: 256 MiB. Measured on a 960 MB index, a 12.7 MB file
+/// changed: 4 syncs and 282 MB written, where the default made 154 and
+/// 2,486 MB; the process peaked at 384 MB against 232 MB. 64 MiB was not
+/// enough for that file. Past the bound SQLite writes ahead of the commit
+/// as before. Readers and the connection after the refresh keep the
+/// default.
+const WRITE_CACHE_KIB: i64 = 256 * 1024;
 
 pub enum Outcome {
     /// The stored index is at the snapshot already.
@@ -100,12 +118,14 @@ fn changed(
     Ok(Some(paths))
 }
 
+/// Bring the index on `conn` to the snapshot `now`. `probe` is called
+/// with `derived` when every change is made and nothing is committed yet
+/// (a test reads the index there, as another process would).
 pub fn refresh(
     conn: &mut Connection,
-    ws: &Workspace,
-    repo: &Repo,
-    git: &GitExecutable<'_>,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
     now: &Snapshot,
+    probe: &dyn Fn(&str),
 ) -> Result<Outcome> {
     let Some(old) = stored(conn)? else {
         return Ok(Outcome::Rebuild);
@@ -133,11 +153,29 @@ pub fn refresh(
     if stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
         return Ok(Outcome::Current);
     }
+    // The changed pages stay in memory until the commit, so that readers
+    // are not shut out while this derives.
+    let cache: i64 = tx.query_row("PRAGMA cache_size", [], |r| r.get(0))?;
+    tx.pragma_update(None, "cache_size", -WRITE_CACHE_KIB)?;
+    let outcome = write(tx, (ws, repo, git), (&old, now), (&paths, &members), probe);
+    conn.pragma_update(None, "cache_size", cache)?;
+    outcome
+}
+
+/// The write of a refresh, in the transaction `tx`: derive the changed
+/// paths, recompute the graph, and commit if the snapshot still holds.
+fn write(
+    tx: rusqlite::Transaction<'_>,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    (old, now): (&Stored, &Snapshot),
+    (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
+    probe: &dyn Fn(&str),
+) -> Result<Outcome> {
     let mut rederived: Vec<String> = Vec::new();
     let mut changed: Vec<bool> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     let mut count = 0;
-    for path in &paths {
+    for path in paths {
         let fresh = members
             .contains(path)
             .then(|| input(&ws.root, path.clone()))
@@ -184,9 +222,10 @@ pub fn refresh(
     let since = "UPDATE meta SET value = CAST(value AS INTEGER) + ?1 WHERE key = ?2";
     tx.prepare_cached(since)?
         .execute((count, super::schema::TRI_SINCE))?;
+    probe("derived");
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),
-        Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin, paths.len())),
+        Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin.clone(), paths.len())),
         Err(error) => Err(error.into()),
     }
 }
