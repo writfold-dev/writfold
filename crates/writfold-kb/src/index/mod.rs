@@ -239,7 +239,7 @@ fn shadow(
     file: &Path,
     snapshot: &Snapshot,
 ) -> Result<()> {
-    let report = verify::against_rebuild(ws, repo, git, file, snapshot, &|| {})?;
+    let report = verify::against_rebuild(ws, repo, git, file, snapshot, (&|| {}, &|| {}))?;
     match (report.replaced, report.first_difference()) {
         (true, Some(difference)) => Err(KbError::Mismatch(format!(
             "refresh differs from a rebuild at {difference}; the index was rebuilt"
@@ -358,8 +358,9 @@ fn owner(rest: &str) -> Option<&str> {
 }
 
 /// Remove the temporary index files a killed rebuild or verify left
-/// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`)
-/// whose process is gone. Best effort: a file that cannot be removed is
+/// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`,
+/// `.kb-shape-<pid>-<n>.tmp`, `.kb-copy-<pid>-<n>.tmp`) whose process is
+/// gone. Best effort: a file that cannot be removed is
 /// left.
 pub fn sweep(file: &Path) {
     let Some(dir) = file.parent() else {
@@ -369,7 +370,9 @@ pub fn sweep(file: &Path) {
         let name = entry.file_name().to_string_lossy().into_owned();
         let pid = (name
             .strip_prefix(".kb-rebuild-")
-            .or_else(|| name.strip_prefix(".kb-verify-")))
+            .or_else(|| name.strip_prefix(".kb-verify-"))
+            .or_else(|| name.strip_prefix(".kb-shape-"))
+            .or_else(|| name.strip_prefix(".kb-copy-")))
         .and_then(|rest| rest.strip_suffix(".tmp"))
         .and_then(owner);
         let Some(pid) = pid else {

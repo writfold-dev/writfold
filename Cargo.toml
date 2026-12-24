@@ -42,7 +42,7 @@ thiserror = "=2.0.20"
 regex = { version = "=1.11.1", default-features = false, features = ["std", "perf", "unicode"] }
 # Derived, rebuildable KB index (KB v1). `bundled` compiles the SQLite
 # amalgamation (with FTS5) into the static musl binary; no system library.
-rusqlite = { version = "=0.37.0", features = ["bundled"] }
+rusqlite = { version = "=0.37.0", features = ["backup", "bundled"] }
 # The harness terminal's input and raw-mode backend (`writfold-agent`);
 # Core's `writfold` binary does not link it (#487).
 crossterm = "=0.28.1"

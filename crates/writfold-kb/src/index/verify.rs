@@ -1,8 +1,10 @@
 //! The index equals a rebuild: every derived table, selected in primary-key
 //! order, compared row by row with a rebuild from the same snapshot, plus
-//! the FTS5 `integrity-check` of both full-text tables. Each table's
+//! the two full-text indexes ([`fulltext`]). Each table's
 //! canonical digest is SHA-256 over its rows' typed values. Both sides are
 //! streamed: two ordered cursors, one row each at a time (#58).
+pub mod fulltext;
+
 use super::schema::CANONICAL;
 use super::{Snapshot, build_file, hex, inputs, listed, replace};
 use crate::error::Result;
@@ -35,8 +37,10 @@ pub struct Table {
 #[derive(Clone, Debug, Default)]
 pub struct Report {
     pub tables: Vec<Table>,
-    /// FTS5 integrity-check failures, as `<index>.<table>: <error>`.
-    pub integrity: Vec<String>,
+    /// What FTS5's `integrity-check` said of the live `fts`, if it failed.
+    pub integrity: Option<String>,
+    /// The live `tri` index against the rebuild's.
+    pub trigram: fulltext::Trigram,
     /// The rebuild replaced the index.
     pub replaced: bool,
     /// The KB or the live index moved during the comparison: nothing was
@@ -45,12 +49,17 @@ pub struct Report {
 }
 
 impl Report {
-    /// `<table> <key>` of the first difference, or an integrity failure.
+    /// `<table> <key>` of the first difference, or what a full-text check
+    /// found.
     pub fn first_difference(&self) -> Option<String> {
         self.tables
             .iter()
             .find_map(|t| t.difference.as_ref().map(|key| format!("{} {key}", t.name)))
-            .or_else(|| self.integrity.first().cloned())
+            .or_else(|| self.integrity.as_ref().map(|e| format!("fts: {e}")))
+            .or_else(|| {
+                let difference = self.trigram.difference.as_ref();
+                difference.map(|d| format!("tri index {d}"))
+            })
     }
 }
 
@@ -139,23 +148,17 @@ fn table(
     })
 }
 
-fn integrity(conn: &Connection, label: &str, out: &mut Vec<String>) {
-    for table in ["fts", "tri"] {
-        let check = format!("INSERT INTO {table}({table}) VALUES ('integrity-check')");
-        if let Err(error) = conn.execute_batch(&check) {
-            out.push(format!("{label}.{table}: {error}"));
-        }
-    }
-}
-
-/// Compare the derived tables of `index` with those of `rebuilt`.
-pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<Report> {
+/// Compare the derived tables of `index` with those of `rebuilt`, and the
+/// full-text indexes, through a scratch database at `aside`. `index` is a
+/// copy of the live index, or a private one: `fts`'s check writes to it.
+pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
     let mut report = Report::default();
     for spec in CANONICAL {
         report.tables.push(table(index, rebuilt, spec)?);
     }
-    integrity(index, "index", &mut report.integrity);
-    integrity(rebuilt, "rebuild", &mut report.integrity);
+    let into = fulltext::scratch(aside)?;
+    report.integrity = fulltext::checked(index, "fts")?;
+    report.trigram = fulltext::trigram(index, rebuilt, &into)?;
     Ok(report)
 }
 
@@ -167,46 +170,63 @@ fn generation(conn: &Connection) -> Result<(String, i64)> {
     Ok((pin, version))
 }
 
-/// Rebuild the snapshot into a temporary file beside `file` and compare it
-/// with the live index, inside one read transaction, so every live table
-/// is one generation; the live index must be at the snapshot's pin. On a
+/// Take the write lock a repair is made under; `false` when another
+/// writer keeps it past the wait, and then nothing is replaced.
+fn lock_for_repair(index: &Connection) -> Result<bool> {
+    match index.execute_batch("BEGIN IMMEDIATE") {
+        Ok(()) => Ok(true),
+        Err(error) if super::busy::is_busy(&error) => Ok(false),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Copy the live index, which must be at the snapshot's pin, and compare
+/// the copy with a rebuild of the snapshot in a temporary file beside
+/// `file`. The live index is read-locked for the copy only, so other
+/// processes refresh it while the rebuild is made and compared. On a
 /// mismatch the rebuild replaces the index only as
 /// [`writfold_core::publish::repair`] decides: the KB still at the pin and
-/// the live index still the generation compared, confirmed under the write
-/// lock (spec/KbRepair.tla). `after_build` runs once the shadow is built
-/// and compared, before anything is re-checked (tests interleave a second
-/// writer there: an edit to the KB, or a commit to the live index, which
-/// the comparison's read transaction kept out until then).
+/// the live index still the generation copied, confirmed under the write
+/// lock (spec/KbRepair.tla). `meanwhile` runs once the copy is taken and
+/// `after_build` once it is compared, before anything is re-checked (tests
+/// interleave a second writer there).
 pub fn against_rebuild(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
     file: &Path,
     snapshot: &Snapshot,
-    after_build: &dyn Fn(),
+    (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let temporary = super::temporary(file, "verify");
     super::sweep(file);
-    // Its own connection: the comparison's read transaction and the
-    // repair's write lock end with it, whatever the caller's connection
-    // holds; SQLite's data version is per connection, which is what the
-    // generation check needs.
+    // Its own connection: the repair's write lock ends with it, whatever
+    // the caller's connection holds, and SQLite's data version is per
+    // connection, which is what the generation check needs.
     let index = &super::connect(file)?;
     index.execute_batch("BEGIN DEFERRED")?;
-    let compared = (|| -> Result<Option<(Report, (String, i64))>> {
+    let taken = (|| -> Result<Option<(Connection, (String, i64))>> {
+        // The first read takes the lock the copy is made under.
         let live = generation(index)?;
         if live.0 != snapshot.pin.digest {
             return Ok(None);
         }
-        build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
-        Ok(Some((
-            compare(index, &Connection::open(&temporary)?)?,
-            live,
-        )))
+        let copy = fulltext::copy_of(index, &super::temporary(file, "copy"))?;
+        Ok(Some((copy, live)))
     })();
     index.execute_batch("COMMIT")?;
+    let compared = match taken? {
+        None => None,
+        Some((copy, live)) => {
+            meanwhile();
+            build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
+            let aside = super::temporary(file, "shape");
+            let report = compare(&copy, &Connection::open(&temporary)?, &aside)?;
+            Some((report, live))
+        }
+    };
     after_build();
-    let Some((mut report, live)) = compared? else {
+    let Some((mut report, live)) = compared else {
         return Ok(Report {
             moved: true,
             ..Report::default()
@@ -218,9 +238,8 @@ pub fn against_rebuild(
     let live_moved = match mismatch {
         false => false,
         true => {
-            index.execute_batch("BEGIN IMMEDIATE")?;
-            locked = true;
-            generation(index)? != live
+            locked = lock_for_repair(index)?;
+            !locked || generation(index)? != live
         }
     };
     let found = Repair {

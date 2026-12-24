@@ -314,7 +314,7 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             vec![target.clone()],
         ),
         Verb::IndexVerify => (
-            verbs::index::verify(session, &|| {})?,
+            verbs::index::verify(session, (&|| {}, &|| {}))?,
             "index-verify",
             Vec::new(),
         ),
