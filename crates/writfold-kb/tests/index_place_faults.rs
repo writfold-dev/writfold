@@ -210,7 +210,9 @@ fn a_second_builder_waits_and_uses_what_the_first_built() -> TestResult {
         let new = place.install(None, &temporary)?;
         // The index is there: the waiter answers while the lock is still
         // held, and does not queue behind whoever builds next.
-        let (text, exit) = waiter.join().map_err(|_| "the waiter panicked")??;
+        let (text, exit) = waiter
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
         drop(held);
         Ok((text, exit, new))
     })?;
@@ -316,7 +318,12 @@ fn two_rebuilds_without_the_build_lock_replace_one_after_the_other() -> TestResu
             }
         })?;
         let second = second.into_inner().ok_or("the second ran")?;
-        Ok((first, second.join().map_err(|_| "the second panicked")??))
+        Ok((
+            first,
+            second
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic))?,
+        ))
     })?;
     assert_eq!(current(&w)?, second);
     assert!(!first.exists() && !file.exists());
