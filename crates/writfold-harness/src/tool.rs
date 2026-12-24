@@ -20,6 +20,9 @@ pub enum Kind {
     Mail,
     Deliver,
     Publish,
+    /// One local commit, made by the host (`commit`, #853). Its subject is
+    /// the message's first line.
+    Commit,
     /// A web page fetched by the host through the crawler's fetch path (#677).
     Web,
     /// A question to the operator (`ask`, #549). It has no adapter: the
@@ -37,7 +40,7 @@ impl Kind {
         match self {
             Kind::Read => "file.read",
             Kind::Write => "file.write",
-            Kind::Shell | Kind::Kb | Kind::Publish => "shell",
+            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
             Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web | Kind::Report => "tool",
@@ -60,6 +63,8 @@ pub struct Call {
     pub net: bool,
     /// The folders it asks for, resolved ([`crate::event::Wanted::shows`]).
     pub shows: Vec<crate::event::Shown>,
+    /// The commit it would make ([`crate::event::Wanted::commit`]).
+    pub commit: Option<Box<crate::event::PlannedCommit>>,
 }
 
 /// How a call ended. `Lost` is neither success nor failure: the call may

@@ -150,6 +150,7 @@ impl Engine {
                 | Reach::Folders
                 | Reach::Deliver
                 | Reach::Publish
+                | Reach::Commit
                 | Reach::Web => {
                     let why = if confirm(reach) {
                         "confirm mode is on"

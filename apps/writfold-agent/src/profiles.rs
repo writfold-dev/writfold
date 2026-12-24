@@ -34,6 +34,7 @@ pub fn effect_of(tool: &str) -> Option<&'static str> {
         "mail" => "mail",
         "deliver" => "deliver",
         "publish" => "publish",
+        "commit" => "commit",
         "ask" => "ask",
         _ => return None,
     })

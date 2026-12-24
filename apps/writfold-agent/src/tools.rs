@@ -6,6 +6,7 @@
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
+mod commit;
 mod deliver;
 mod edit;
 mod ignored;
@@ -19,6 +20,7 @@ mod skill;
 mod web;
 
 pub use adopt::Adopt;
+pub use commit::Commit;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
@@ -67,7 +69,7 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `web` and `report`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `web` and `report`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -77,6 +79,7 @@ pub struct CoreTools {
     pub skill: Skill,
     pub deliver: Deliver,
     pub publish: Publish,
+    pub commit: Commit,
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
@@ -95,6 +98,7 @@ impl Tools for CoreTools {
             "skill" => Some(&self.skill),
             "deliver" => Some(&self.deliver),
             "publish" => Some(&self.publish),
+            "commit" => Some(&self.commit),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
@@ -126,6 +130,15 @@ impl Tools for CoreTools {
         }
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
         run::folders::shown(args, home.as_deref(), &self.run.roots.now())
+    }
+
+    fn plans(
+        &self,
+        agent: writfold_harness::id::AgentId,
+        tool: &str,
+        args: &str,
+    ) -> Option<writfold_harness::event::PlannedCommit> {
+        (tool == "commit").then(|| self.commit.planned(agent, args))?
     }
 
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {

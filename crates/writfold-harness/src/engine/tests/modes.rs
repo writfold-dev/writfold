@@ -24,6 +24,7 @@ fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: tool.into(),
         kind,
         subject: subject.into(),

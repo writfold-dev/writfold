@@ -86,6 +86,7 @@ impl Tally {
             | Kind::Mail
             | Kind::Deliver
             | Kind::Publish
+            | Kind::Commit
             | Kind::Web
             | Kind::Ask
             | Kind::Report => {}

@@ -1,0 +1,196 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (22 rows)
+ |╭─   ! tester · commit                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ |│
+ :f
+ |│  tester wants to make one local commit on fix/timeout-default
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    Restore the 5 ms default
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    
+ :fffff
+ |│    The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  one commit on this branch, made by the harness as you; nothing leaves this machine
+ :fffddddddddd
+ |│  files    src/config.rs +1 -1 · tests/slow.rs +2 -1
+ :fffddddddddd
+ |│  parent   4f2a91c
+ :fffddddddddd
+ |│  hooks    not run: pre-commit
+ :fffddddddddd
+ |│  without  the changes stay in the work tree, uncommitted
+ :fffddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSS
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · enter unticks · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== replies (1 rows)
+ |request 1: Session, 2 words, said None, chose None
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(Restore the 5 ms default)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  0s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (27 rows)
+ |╭─   ! tester · commit                             1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
+ |│
+ :f
+ |│  tester wants to make one local commit on
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  fix/timeout-default
+ :fffSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    Restore the 5 ms default
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    
+ :fffff
+ |│    The loader rewrite (a41c9e2) changed the fallback to 50
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  ┆ . D-014 says 5 ms.
+ :fffffSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  one commit on this branch, made by the harness
+ :fffddddddddd
+ |│           as you; nothing leaves this machine
+ :fffddddddddd
+ |│  files    src/config.rs +1 -1 · tests/slow.rs +2 -1
+ :fffddddddddd
+ |│  parent   4f2a91c
+ :fffddddddddd
+ |│  hooks    not run: pre-commit
+ :fffddddddddd
+ |│  without  the changes stay in the work tree, uncommitted
+ :fffddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below
+ :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│               until the session ends
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSS
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · enter unticks · y yes · n no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== replies (1 rows)
+ |request 1: Session, 2 words, said None, chose None
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(Restore the 5 ms default)
+ :fffffffffmmSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (22 rows)
+ |+-   ! tester - commit                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ ||
+ :f
+ ||  tester wants to make one local commit on fix/timeout-default
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    Restore the 5 ms default
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSS
+ ||    
+ :fffff
+ ||    The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  reaches  one commit on this branch, made by the harness as you; nothing leaves this machine
+ :fffddddddddd
+ ||  files    src/config.rs +1 -1 - tests/slow.rs +2 -1
+ :fffddddddddd
+ ||  parent   4f2a91c
+ :fffddddddddd
+ ||  hooks    not run: pre-commit
+ :fffddddddddd
+ ||  without  the changes stay in the work tree, uncommitted
+ :fffddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F||  > 4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSS
+ ||
+ :f
+ |+- up/down move - space untick - enter unticks - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== replies (1 rows)
+ |request 1: Session, 2 words, said None, chose None
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Run(Restore the 5 ms default)
+ :fffffffffmmSSS

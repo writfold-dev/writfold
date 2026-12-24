@@ -373,6 +373,7 @@ mod network_tests {
             let call = Call {
                 net: false,
                 shows: Vec::new(),
+                commit: None,
                 id: writfold_harness::id::CallId(1),
                 agent: AgentId::MAIN,
                 tool: "kb".into(),
@@ -422,6 +423,7 @@ mod network_tests {
             args: String::new(),
             net: true,
             shows: Vec::new(),
+            commit: None,
         };
         let asked = |kb: &Kb| -> Result<bool, String> {
             Ok(kb

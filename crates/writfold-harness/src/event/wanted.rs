@@ -1,5 +1,5 @@
 //! A call as it was asked for.
-use super::Shown;
+use super::{PlannedCommit, Shown};
 use crate::tool::Kind;
 
 /// One call a model asked for, before the engine gave it an identity.
@@ -19,4 +19,7 @@ pub struct Wanted {
     /// whether each holds a sign-in. Journaled with the call, as `net` is.
     /// Empty when it asks none, or when one cannot be resolved.
     pub shows: Vec<Shown>,
+    /// What a `commit` call would make, as the host planned it (#853);
+    /// journaled with the call. `None` for every other call.
+    pub commit: Option<Box<PlannedCommit>>,
 }

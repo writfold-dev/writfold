@@ -121,6 +121,7 @@ impl Driver {
                     wanted.push(Wanted {
                         net: tools.needs_network(agent, &tool, &subject),
                         shows: tools.shows(agent, &tool, &args),
+                        commit: tools.plans(agent, &tool, &args).map(Box::new),
                         tool,
                         kind,
                         subject,

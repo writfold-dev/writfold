@@ -247,6 +247,7 @@ impl Engine {
             args: question.encode(),
             net: false,
             shows: Vec::new(),
+            commit: None,
         };
         self.asks.insert(
             at,
@@ -318,6 +319,16 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
+        if call.kind == crate::tool::Kind::Commit {
+            return self.commit_needed(call, verdict);
+        }
+        if call.kind == crate::tool::Kind::Shell && crate::standings::commits_by_hand(&call.subject)
+        {
+            return Some(Verdict::deny(
+                "a contained command cannot write `.git`: a commit is made by the `commit` tool",
+                "use the commit tool",
+            ));
+        }
         let reaches = self.reaching(call);
         if reaches.contains(&Reach::Outside)
             && let Some(prefix) = self.standings.forbidden_outside(&call.subject)

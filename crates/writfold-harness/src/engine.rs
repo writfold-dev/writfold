@@ -285,6 +285,8 @@ pub struct Engine {
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
     pub(crate) approvals: Vec<ask::Approval>,
+    /// Commits approved for one branch until the session ends (#853).
+    pub(crate) commits: Vec<approvals::commits::Branch>,
     /// Folders kept shown for the session (#981).
     pub(crate) kept: Vec<approvals::folders::Kept>,
     /// What was approved once, for the record (`/approvals`).
@@ -393,6 +395,7 @@ impl Engine {
                 let one = Wanted {
                     net: false,
                     shows: Vec::new(),
+                    commit: None,
                     tool,
                     kind,
                     subject,

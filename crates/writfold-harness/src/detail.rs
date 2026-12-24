@@ -39,6 +39,17 @@ pub struct Detail {
     pub offered: Vec<String>,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
+    /// What a `commit` call would make (#853).
+    pub commit: Option<CommitFacts>,
+}
+
+/// A commit as the box shows it, beside its message.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct CommitFacts {
+    /// The branch a session answer would cover.
+    pub branch: Option<String>,
+    /// The files, the parent and the hooks, a name and a value each.
+    pub rows: Vec<(&'static str, String)>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
@@ -60,7 +71,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
     let every = |part: fn(&Rung) -> &'static str| -> String {
         rungs.iter().map(part).collect::<Vec<_>>().join("; ")
     };
-    Detail {
+    let mut detail = Detail {
         rung: named(|rung| rung.name).join(" and "),
         does: listed(&rungs),
         why: string(&call.args, "why"),
@@ -75,7 +86,44 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         once: Vec::new(),
         offered: Vec::new(),
         shown: Vec::new(),
+        commit: None,
+    };
+    committing(&mut detail, call);
+    detail
+}
+
+/// A commit's box: the message whole, the branch, each file, the parent and
+/// the hooks that will not run.
+fn committing(detail: &mut Detail, call: &Call) {
+    let Some(plan) = (call.commit.as_deref()).filter(|_| call.kind == crate::tool::Kind::Commit)
+    else {
+        return;
+    };
+    detail.does = match &plan.branch {
+        Some(branch) => format!("make one local commit on {branch}"),
+        None => "make one local commit on a detached HEAD".to_owned(),
+    };
+    let message = string(&call.args, "message").unwrap_or_default();
+    detail.change = message.lines().skip(1).map(str::to_owned).collect();
+    let files: Vec<String> = (plan.files.iter())
+        .map(|(path, lines)| format!("{path} {lines}"))
+        .collect();
+    let mut rows = vec![("files", files.join(" · "))];
+    if plan.fresh.is_some() {
+        let made = "new, made at the parent and switched to".to_owned();
+        rows.push(("branch", made));
     }
+    let parent = (plan.parent.as_deref()).map_or("none: the first commit".to_owned(), |id| {
+        id.chars().take(7).collect()
+    });
+    rows.push(("parent", parent));
+    if !plan.hooks.is_empty() {
+        rows.push(("hooks", format!("not run: {}", plan.hooks.join(", "))));
+    }
+    detail.commit = Some(CommitFacts {
+        branch: plan.branch.clone(),
+        rows,
+    });
 }
 
 /// The folders the box names for `key`: as the host resolved them, else as
@@ -152,6 +200,12 @@ fn rung(reach: Reach, call: &Call) -> Option<Rung> {
             "publish",
             "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",
             "nothing is sent",
+        ),
+        Reach::Commit => said(
+            "a commit",
+            "make one local commit",
+            "one commit on this branch, made by the harness as you; nothing leaves this machine",
+            "the changes stay in the work tree, uncommitted",
         ),
         Reach::Deliver => said(
             "delivery",
@@ -308,6 +362,7 @@ mod tests {
         Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

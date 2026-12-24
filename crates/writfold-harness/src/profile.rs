@@ -37,7 +37,7 @@ pub struct Profile {
 
 type Pick = (&'static str, fn(&Grants) -> bool, fn(&mut Grants));
 
-const EFFECTS: [Pick; 13] = [
+const EFFECTS: [Pick; 14] = [
     ("read", |g| g.read, |g| g.read = true),
     ("write", |g| g.write, |g| g.write = true),
     ("shell", |g| g.shell, |g| g.shell = true),
@@ -50,6 +50,7 @@ const EFFECTS: [Pick; 13] = [
     ("mail", |g| g.mail, |g| g.mail = true),
     ("deliver", |g| g.deliver, |g| g.deliver = true),
     ("publish", |g| g.publish, |g| g.publish = true),
+    ("commit", |g| g.commit, |g| g.commit = true),
     ("ask", |g| g.ask, |g| g.ask = true),
 ];
 
@@ -94,7 +95,7 @@ mod tests {
     #[test]
     fn names_and_grants_are_each_others_inverse() {
         let all = grants_named(EFFECTS.iter().map(|(name, ..)| *name));
-        assert_eq!(all.map(effect_names).map(|n| n.len()), Some(13));
+        assert_eq!(all.map(effect_names).map(|n| n.len()), Some(14));
         let some = grants_named(["read", "shell"]);
         assert_eq!(some.map(effect_names), Some(vec!["read", "shell"]));
         assert_eq!(grants_named(["read", "fly"]), None);

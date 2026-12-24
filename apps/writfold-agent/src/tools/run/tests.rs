@@ -51,6 +51,7 @@ fn call(line: &str, args: serde_json::Value) -> Call {
     Call {
         net: false,
         shows: folders::judged(&args.to_string()),
+        commit: None,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "run".into(),

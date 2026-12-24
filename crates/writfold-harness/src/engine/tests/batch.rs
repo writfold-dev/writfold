@@ -14,6 +14,7 @@ pub(super) fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
     Wanted {
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: tool.into(),
         kind,
         subject: subject.into(),
