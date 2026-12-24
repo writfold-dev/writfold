@@ -13,6 +13,9 @@ use crate::error::Result;
 use rusqlite::{Connection, OptionalExtension, Transaction};
 use std::collections::BTreeSet;
 
+mod substring;
+pub use substring::substring;
+
 /// One full-text hit: the indexed ID (a record ID or `doc:<path>`), its
 /// title and path.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -203,62 +206,6 @@ pub fn contains(haystack: &str, needle: &str) -> bool {
     haystack
         .to_ascii_lowercase()
         .contains(&needle.to_ascii_lowercase())
-}
-
-/// `text` as a `LIKE` pattern that matches it literally, and whether it
-/// needs `ESCAPE '\\'`: only when `text` holds `%`, `_` or the escape
-/// character, since FTS5's trigram index does not serve a `LIKE` with an
-/// `ESCAPE` clause (it scans instead).
-fn literal(text: &str) -> (String, bool) {
-    let escaped = text.contains(['%', '_', '\\']);
-    let mut out = String::from("%");
-    for c in text.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push('%');
-    (out, escaped)
-}
-
-/// Files whose ID, title or body contains `text` (three characters or
-/// more): ID and title hits first, then body hits, each by ID and path.
-/// The escaped `LIKE` is exactly [`contains`] (ASCII case folded, other
-/// characters compared as they are), so no column value is loaded, and
-/// reading stops at `limit` rows (#70).
-pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>> {
-    if text.chars().count() < 3 {
-        return Ok(Vec::new());
-    }
-    let (pattern, escaped) = literal(text);
-    let escape = if escaped { " ESCAPE '\\'" } else { "" };
-    let mut found = Vec::new();
-    let mut seen = BTreeSet::new();
-    for column in ["id", "title", "body"] {
-        if found.len() >= limit {
-            break;
-        }
-        let sql = format!(
-            "SELECT id, title, path FROM tri WHERE {column} LIKE ?1{escape} ORDER BY id, path"
-        );
-        let mut statement = conn.prepare_cached(&sql)?;
-        let mut rows = statement.query([&pattern])?;
-        while let Some(r) = rows.next()? {
-            let hit = Hit {
-                id: r.get(0)?,
-                title: r.get(1)?,
-                path: r.get(2)?,
-            };
-            if seen.insert(hit.path.clone()) {
-                found.push(hit);
-                if found.len() >= limit {
-                    break;
-                }
-            }
-        }
-    }
-    Ok(found)
 }
 
 /// The query's distinct lower-case trigrams.
