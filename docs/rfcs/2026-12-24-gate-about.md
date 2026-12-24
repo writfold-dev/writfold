@@ -64,14 +64,20 @@ Nothing changes for a gate without the keys.
   recorded none.
 - `about::fresh(recorded, given) -> bool`: every file a reader gave has
   the digest the receipt recorded for that name.
-- `about::withdrawn(upto, newest) -> bool`: a withdrawal covers a subject
-  while no receipt about it is newer than the withdrawal saw.
-- `about::answer(named, subjects) -> Met | Unmet(i) | NoSubject`: over the
+- `about::withdrawn(same_run, same_subject, recorded, wanted, intact,
+  seen, receipts) -> bool`: the withdrawal is bound to the subject as a
+  waiver is, and `seen`, the digests of the receipts it names, holds the
+  digest of every valid receipt about the subject now. Numbers play no
+  part: a receipt it did not name spends it.
+- `about::answer(named, subjects) -> Met | Unmet(i) | NoneYet |
+  AllWithdrawn`: over the
   subjects' standings (each met or not under the gate's `accept`, by the
   proved `policy::met`, and withdrawn or not). With a name: that subject's
   own standing. With none: `Met` when at least one subject is not
   withdrawn and every subject that is not withdrawn is met; else the
-  newest one that is not.
+  newest one that is not; else `NoneYet` when there is no subject and
+  `AllWithdrawn` when every one is withdrawn. A named subject that is not
+  there is `NoneYet`. All but `Met` are owed.
 
 **Theorems.**
 
@@ -93,22 +99,34 @@ Nothing changes for a gate without the keys.
 - `no_about_unchanged`: with none declared and none recorded,
   `about::bound` is `gate::bound`, and `answer` over the one subject is its
   standing.
-- `file_is_state`: two receipts whose text values agree are about the same
-  subject whatever files they recorded, so the newer decides.
+- `file_is_state`: `bound` takes no file digest, so two receipts whose
+  text values agree are about the same subject whatever files they
+  recorded. The theorem states the other half: a reader that gives no file
+  takes any recorded state (`fresh(recorded, []) = true`).
 - `other_file_never_fresh`: a reader that gives a file with another digest
   never reads that receipt as current.
 - `unnamed_met_needs_every_subject`: `answer(none, s) = Met` implies that
   every subject of `s` that is not withdrawn is met, and that one exists.
   With no withdrawal: every subject is met.
 - `unmet_is_named`: `answer(none, s) = Unmet(i)` implies that subject `i`
-  is not withdrawn and not met, and no newer one is so.
+  is not withdrawn and not met, and no newer one is so. It is about a
+  reader that names none: a named subject that is withdrawn and not met is
+  `Unmet(i)` too.
 - `named_judges_one`: `answer(i, s) = Met` exactly when subject `i` is met,
   whatever the others are.
 - `withdrawal_never_meets`: when every subject is withdrawn the answer is
   not `Met`. A withdrawal takes a subject out of the question and adds no
   met one.
-- `newer_receipt_spends_withdrawal`: `withdrawn(upto, newest)` is false
-  when `newest > upto`.
+- `withdrawal_needs_another_met`: if the answer is `Met` after subject `i`
+  is withdrawn, some other subject is not withdrawn and is met on its own
+  (under an `accept` with `waived`, a waiver counts).
+- `nothing_asked_says_why`: with every subject withdrawn the answer is
+  `NoneYet` when there is none and `AllWithdrawn` when there are some.
+- `unseen_receipt_spends_withdrawal`: a valid receipt whose digest the
+  withdrawal does not name makes `withdrawn` false, whatever its number and
+  however many it names.
+- `unbound_withdrawal_covers_nothing`: a statement that is not intact, or
+  of another run or subject, makes `withdrawn` false.
 - `record_and_about`: for a record subject, bound needs the same record
   (`bound_record`) and the same subject.
 
@@ -124,7 +142,9 @@ Nothing changes for a gate without the keys.
 | `newest-stands-for-all` | `unnamed_met_needs_every_subject` |
 | `named-about-ignored` | `named_judges_one` |
 | `withdrawal-meets` | `withdrawal_never_meets` |
-| `spent-withdrawal-holds` | `newer_receipt_spends_withdrawal` |
+| `withdrawal-by-number` | `unseen_receipt_spends_withdrawal` |
+| `withdrawal-unchecked` | `unbound_withdrawal_covers_nothing` |
+| `all-withdrawn-reads-none` | `nothing_asked_says_why` |
 
 **Law.** The law `Calculus.recordBound` states for a KB record: a receipt
 is bound only to the subject it names. `about` is expected to be a second
@@ -358,16 +378,19 @@ gate review [failed] observed fail exit=1 at api@… about pr=org/repo#21 … @r
 ```
 
 - It is a statement, `runs/<run>/statements/withdrawn-<time>-<hex>.json`
-  (`kind: "withdrawn"`: the gate, the text values, the highest `seq` among
-  that subject's receipts then, the reason, who, when).
+  (`kind: "withdrawn"`: the gate, the text values, the digests of the
+  subject's valid receipts then, the reason, who, when). A subject that has
+  only a waiver is withdrawn with an empty list.
 - A withdrawn subject is not asked about by a reader that names none. Its
   receipts are still read and judged: the row keeps its standing, flagged
   `!withdrawn` with who and why. A reader that names it gets its standing.
 - It meets nothing. A gate whose subjects are all withdrawn is owed, under
   every `accept`.
 - It is about the subject, not the bytes in scope, so it does not go stale
-  when the tree moves. A later `gate run` about that subject spends it
-  (`[spent]`), and the subject is asked about again.
+  when the tree moves. A receipt about the subject that it does not name,
+  as a later `gate run` writes, spends it (`[spent]`), and the subject is
+  asked about again. `seq` is not used: two runs at once can give two
+  receipts one `seq`, and the second would then stay hidden.
 - Refused, exit 3, nothing written: a subject the run holds no receipt or
   waiver about; a gate that declares no text name; no `--about`.
   `gate waive --about` for a subject that is withdrawn is refused too: run
@@ -410,7 +433,10 @@ keys.
 - `judged::judge_gate_for` groups the gate's receipts and waivers by
   subject, judges each group as a gate is judged today (`about::bound`,
   then `gate::state` and `policy::met`), reads the withdrawals
-  (`about::withdrawn`) and asks `about::answer`. There is one call site.
+  (`about::withdrawn`, over the digests of every valid receipt of the
+  subject) and asks `about::answer`. There is one call site. A gate with
+  only files still needs a subject digest that is not empty (the digest of
+  no text values), or `bound` binds none of its receipts.
   `seq` keeps counting over all of a gate's receipts on a repository, so
   "newest" is defined across subjects.
 - No run-level state, no index table and no new schema name:
@@ -482,7 +508,8 @@ Kernel property tests beside `bound_record`'s. Integration tests:
 - a reader that gives a file with other bytes reads `stale`;
 - a withdrawal: the subject leaves the unnamed answer and keeps its row;
   it does not go stale when the tree moves; a later run about the subject
-  spends it; every subject withdrawn is owed; each refusal;
+  spends it, and so does a receipt with the same `seq` as one it names;
+  every subject withdrawn is owed and says so; each refusal;
 - under `accept = ["satisfied"]`: a waiver of a subject is refused, a
   withdrawal is taken, and the gate still needs a pass;
 - `gate waive` with no `--about` on a gate with a text name is refused;
@@ -540,3 +567,10 @@ None.
   withdraw --about`, a statement that takes a subject out of the question
   and meets nothing. Also: a rerun about the same subject with another
   file is shown, on the run and on the subject's row.
+- 2026-12-24: changed while the kernel was built (#1214), status
+  unchanged. A withdrawal names the receipts it saw by their digests and
+  no longer the highest `seq`, because two writers can give two receipts
+  one `seq`. `withdrawn` takes whether the statement is intact and bound,
+  as `bound` does. `NoSubject` became `NoneYet` and `AllWithdrawn`.
+  `unmet_is_named` is stated for a reader that names none, and
+  `withdrawal_needs_another_met` was added.
