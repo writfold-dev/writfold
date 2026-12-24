@@ -97,7 +97,7 @@ impl<'a> Session<'a> {
             return Ok(None);
         }
         let git = tool.admit()?;
-        let opened = index::lens::open(ws, &git, listed, &|_| {})?;
+        let opened = index::lens::open(ws, &git, (listed, index::lens::BYTES), &|_| {})?;
         Ok(opened.map(|opened| Self::over(ws, Some(git), opened, now)))
     }
 

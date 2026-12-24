@@ -55,7 +55,7 @@ fn view_within(w: &World, time: Duration, probe: &dyn Fn(&str)) -> TestResult<Op
     let tool = GitTool::locate()?;
     let git = tool.admit()?;
     let hook = Whole::begin(Some(time));
-    let opened = index::lens::open(&ws, &git, true, probe)?;
+    let opened = index::lens::open(&ws, &git, (true, index::lens::BYTES), probe)?;
     drop(hook);
     Ok(opened)
 }
@@ -252,23 +252,29 @@ fn an_index_written_meanwhile_is_looked_at_again() -> TestResult {
     equal(&w, &plain(&w)?, "the index as stored")
 }
 
-/// More than 8 MiB of changed files are not derived for a view, and a
-/// reader with a fact that was not tested through the view gets none.
+/// More bytes of changed files than the bound are not derived for a
+/// view, and a reader with a fact that was not tested through the view
+/// gets none.
 #[test]
 fn a_change_of_more_than_the_bound_or_an_unlisted_reader_gets_no_view() -> TestResult {
     let (w, _file, _place) = built()?;
-    write(&w.kb, "notes/small.md", "# Small\n\nharbor-api\n")?;
-    assert!(view(&w, &|_| {})?.is_some());
+    let (small, more) = ("# Small\n\nharbor-api\n", "# More\n\nharbor-db\n");
+    write(&w.kb, "notes/small.md", small)?;
+    write(&w.kb, "notes/more.md", more)?;
     let ws = discover(Some(&w.kb), &w.base)?;
     let tool = GitTool::locate()?;
+    let git = tool.admit()?;
+    let bytes = u64::try_from(small.len() + more.len())?;
     let hook = Whole::begin(Some(LONG));
-    let unlisted = index::lens::open(&ws, &tool.admit()?, false, &|_| {})?;
+    let open = |listed, bound| index::lens::open(&ws, &git, (listed, bound), &|_| {});
+    assert!(open(true, bytes)?.is_some(), "no view at the bound");
+    assert!(open(true, bytes - 1)?.is_none(), "a view past the bound");
+    assert!(
+        open(false, bytes)?.is_none(),
+        "a view for an unlisted reader"
+    );
     drop(hook);
-    assert!(unlisted.is_none(), "a view for an unlisted reader");
-    let line = "A line of plain text that names nothing at all, again.\n";
-    let large = line.repeat(8 * 1024 * 1024 / line.len() + 1);
-    write(&w.kb, "notes/large.md", &large)?;
-    assert!(view(&w, &|_| {})?.is_none(), "a view of more than 8 MiB");
+    assert_eq!(index::lens::BYTES, 64 * 1024 * 1024);
     Ok(())
 }
 

@@ -44,11 +44,14 @@ mod views;
 
 pub use admit::{Admit, admit};
 
-/// How many bytes of changed files a hook derives for its view: 8 MiB.
-/// Every hook derives them again for as long as the index is behind, at
-/// 20 to 28 MB a second, so the bound keeps that under half a second.
+/// How many bytes of changed files a hook derives for its view: 64 MiB,
+/// what a refresh holds in memory. Every hook reads and derives them
+/// again for as long as the index is behind. Without references and
+/// text that costs about 3 ms a MiB whatever is in the files (measured
+/// with prose and with files of 70,000 references each, beside other
+/// work), so the bound keeps a hook's own work near a fifth of a second.
 /// Past it the hook does as it did before.
-const BYTES: u64 = 8 * 1024 * 1024;
+pub const BYTES: u64 = 64 * 1024 * 1024;
 
 /// How often the hook looks again when its read met an edit or the index
 /// was written meanwhile.
@@ -89,7 +92,7 @@ fn read(
     conn: &Connection,
     ws: &Workspace,
     (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
-    probe: &dyn Fn(&str),
+    (bound, probe): (u64, &dyn Fn(&str)),
 ) -> Result<Option<Apart>> {
     let mut apart = Apart::default();
     let mut bytes = 0_u64;
@@ -112,7 +115,7 @@ fn read(
         let size = fresh.as_ref().and_then(|input| input.bytes.as_ref().ok());
         let size = size.map_or(0, |bytes| u64::try_from(bytes.len()).unwrap_or(u64::MAX));
         bytes = bytes.saturating_add(size);
-        if admit(true, bytes, BYTES) == Admit::Refresh {
+        if admit(true, bytes, bound) == Admit::Refresh {
             return Ok(None);
         }
         apart.gone.push(path.clone());
@@ -158,26 +161,27 @@ impl Apart {
 
 /// The stored index of `ws` behind a view of the KB as this hook observes
 /// it, in a read transaction, for a reader whose facts are all `listed`
-/// as tested through the view; `probe` is called with `path` before each
+/// as tested through the view and who derives `bound` bytes of changed
+/// files at most ([`BYTES`]); `probe` is called with `path` before each
 /// path is read, and with `viewed` when the files that differ are read
 /// and the KB is not yet observed again.
 ///
 /// `None` when the reader is not admitted ([`admit`]), or there is nothing
 /// to put a view in front of or no need for one: the KB is not under Git, there is no index this build reads, the
 /// index is at the KB, Git cannot compare the stored commit with this
-/// one, the files that differ are more than [`BYTES`], or the read met an
+/// one, the files that differ are more than `bound`, or the read met an
 /// edit in each of its rounds. The caller then opens the index as it did
 /// before.
 pub fn open(
     ws: &Workspace,
     git: &GitExecutable<'_>,
-    listed: bool,
+    (listed, bound): (bool, u64),
     probe: &dyn Fn(&str),
 ) -> Result<Option<Opened>> {
     let Some(repo) = &ws.repo else {
         return Ok(None);
     };
-    if admit(listed, 0, BYTES) == Admit::Refresh {
+    if admit(listed, 0, bound) == Admit::Refresh {
         return Ok(None);
     }
     let place = Place::of(repo)?;
@@ -202,7 +206,7 @@ pub fn open(
             return Ok(None);
         };
         let seen = stat::take(&ws.root, &paths);
-        let Some(mut apart) = read(&conn, ws, (&paths, &members), probe)? else {
+        let Some(mut apart) = read(&conn, ws, (&paths, &members), (bound, probe))? else {
             return Ok(None);
         };
         probe("viewed");
