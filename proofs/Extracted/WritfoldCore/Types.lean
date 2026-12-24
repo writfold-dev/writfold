@@ -549,7 +549,7 @@ inductive native.report.Verdict where
 | Refuse : native.report.Why → native.report.Verdict
 
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 63:0-72:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 70:0-79:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -557,7 +557,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 250:0-259:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 276:0-285:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where
