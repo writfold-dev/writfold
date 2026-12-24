@@ -241,8 +241,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             continue;
         }
         if line == "[[mode.under]]" {
-            declared.mode.another(n + 1);
-            table = "mode.under";
+            table = declared.mode.another(n + 1);
             continue;
         }
         if let Some(name) = line
@@ -304,9 +303,8 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 (declared.switch(key, value, n + 1)).map_err(|why| at(&why))?
             }
             ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
-            ("mode", key) => (declared.mode.line(key, value, n + 1)).map_err(|why| at(&why))?,
-            ("mode.under", key) => {
-                (declared.mode.under_line(key, value)).map_err(|why| at(&why))?;
+            ("mode" | "mode.under", key) => {
+                (declared.mode.said(table, (key, value), n + 1)).map_err(|why| at(&why))?;
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),

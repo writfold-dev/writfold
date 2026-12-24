@@ -358,9 +358,7 @@ impl Engine {
             }
             _ => verdict,
         };
-        if matches!(phase, Phase::Judging(..)) {
-            self.judged_in(agent, pos);
-        }
+        self.judged_in(agent, pos, phase);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);

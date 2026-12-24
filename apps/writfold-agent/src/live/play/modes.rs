@@ -1,16 +1,21 @@
 //! `/mode` and the box of open (#1297, #1298): the two ways, beside
 //! Shift+Tab and the start flags, by which the operator switches. Only they
 //! make these events.
-use super::{Live, Present, Scene, send};
+use super::{Command, Live, Present, Scene, Step, send};
 use writfold_harness::event::{Event, Mode, mode_within};
 use writfold_harness_view::{open_box::Opened, scene::mode::word};
 
+/// The operator's `/mode` or an answer of the box.
+pub(super) fn step(step: Step, present: &mut Present, to: (&mut Scene, &Live)) {
+    match step {
+        Step::Slash(Command::Mode(wanted)) => command(wanted, present, to),
+        Step::Opened(choice) => opened(choice, present, to),
+        _ => {}
+    }
+}
+
 /// `/mode NAME`, or `/mode` for what is in force.
-pub(super) fn command(
-    wanted: Option<Mode>,
-    present: &mut Present,
-    (scene, live): (&mut Scene, &Live),
-) {
+fn command(wanted: Option<Mode>, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
     let ceiling = scene.mode_ceiling();
     match wanted {
         None => {
@@ -37,7 +42,7 @@ pub(super) fn command(
 }
 
 /// The box was answered.
-pub(super) fn opened(choice: Opened, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
+fn opened(choice: Opened, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
     present.close_open_box();
     let keep = match choice {
         Opened::No => return scene.note("open stays off"),

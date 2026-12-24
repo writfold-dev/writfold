@@ -167,8 +167,7 @@ pub fn applied(event: &Event) -> Value {
         | Event::Model(_)
         | Event::OperatorChose { .. }
         | Event::SessionEnd { .. } => hosted(event),
-        Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
-        Event::AllowOpen { keep } => json!({"allow_open": keep}),
+        Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
         Event::Uncertain(count) => {
@@ -237,6 +236,15 @@ fn choice_json(choice: &writfold_harness::question::Choice) -> Value {
         Choice::Picks(picks) => json!({"picks": picks}),
         Choice::Typed(text) => json!({"typed": text}),
         Choice::Dismissed => json!({"dismissed": true}),
+    }
+}
+
+/// The line of the two events of the mode.
+fn moded(event: &Event) -> Value {
+    match event {
+        Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
+        Event::AllowOpen { keep } => json!({"allow_open": keep}),
+        _ => Value::Null,
     }
 }
 

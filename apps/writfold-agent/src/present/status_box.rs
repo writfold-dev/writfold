@@ -79,6 +79,39 @@ impl Present {
         }
     }
 
+    /// The box's last row: what the session is doing and the keys that act
+    /// now.
+    fn last_row(
+        &self,
+        scene: &Scene,
+        (doing, copying): (&str, Option<status::Copying>),
+        rows: bool,
+        room: Room,
+    ) -> Line {
+        let held = self.held(scene, rows);
+        // A box says its own keys on its last row: here, only where the
+        // whole request is, and how many wait.
+        let mut doing = doing.to_owned();
+        let hints = if matches!(held, Held::Decide(_)) {
+            if scene.asks.len() > 1 {
+                doing = format!("{doing} · {} requests", scene.asks.len());
+                Vec::new()
+            } else {
+                vec![status::whole_request()]
+            }
+        } else {
+            status::hints(held)
+        };
+        match copying {
+            // An opened agent's row count stays after the word.
+            Some(copying) => {
+                let then = self.opened().map(|_| doing.as_str());
+                status::copy_row(&copying, ("╰─ ", then), &hints, room)
+            }
+            None => status::doing(&doing, scene.owes(AgentId::MAIN).is_some(), &hints, room),
+        }
+    }
+
     /// The status box: its fields as the scene says, then what the
     /// session is doing and the keys that act now.
     pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 3] {
@@ -122,28 +155,7 @@ impl Present {
             left: self.standing(scene).or_else(|| self.fields.left.clone()),
             ..self.fields.clone()
         };
-        let held = self.held(scene, rows > 0);
-        // A box says its own keys on its last row: here, only where the
-        // whole request is, and how many wait.
-        let mut doing = doing;
-        let hints = if matches!(held, Held::Decide(_)) {
-            if scene.asks.len() > 1 {
-                doing = format!("{doing} · {} requests", scene.asks.len());
-                Vec::new()
-            } else {
-                vec![status::whole_request()]
-            }
-        } else {
-            status::hints(held)
-        };
-        let last = match &copying {
-            // An opened agent's row count stays after the word.
-            Some(copying) => {
-                let then = self.opened().map(|_| doing.as_str());
-                status::copy_row(copying, ("╰─ ", then), &hints, room)
-            }
-            None => status::doing(&doing, owes.is_some(), &hints, room),
-        };
+        let last = self.last_row(scene, (&doing, copying), rows > 0, room);
         [
             status::place(&fields, room),
             status::facts(&fields, room),

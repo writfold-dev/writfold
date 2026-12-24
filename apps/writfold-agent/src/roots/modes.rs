@@ -55,8 +55,20 @@ fn mode(value: &str) -> Result<Mode, String> {
 }
 
 impl ModeSaid {
-    /// One line of `[mode]`.
-    pub fn line(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
+    /// One line of `table`, `[mode]` or `[[mode.under]]`.
+    pub fn said(
+        &mut self,
+        table: &str,
+        (key, value): (&str, &str),
+        line: usize,
+    ) -> Result<(), String> {
+        match table {
+            "mode" => self.line(key, value, line),
+            _ => self.under_line(key, value),
+        }
+    }
+
+    fn line(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
         match key {
             "start" => self.start = Some((mode(value)?, line)),
             "most" => self.most = Some((mode(value)?, line)),
@@ -73,16 +85,17 @@ impl ModeSaid {
         Ok(())
     }
 
-    /// A `[[mode.under]]` line: a new ceiling begins.
-    pub fn another(&mut self, line: usize) {
+    /// A `[[mode.under]]` line: a new ceiling begins, and its table.
+    pub fn another(&mut self, line: usize) -> &'static str {
         self.under.push(Under {
             line,
             ..Under::default()
         });
+        "mode.under"
     }
 
     /// One line of the last `[[mode.under]]`.
-    pub fn under_line(&mut self, key: &str, value: &str) -> Result<(), String> {
+    fn under_line(&mut self, key: &str, value: &str) -> Result<(), String> {
         let Some(last) = self.under.last_mut() else {
             return Err("no `[[mode.under]]` above".into());
         };

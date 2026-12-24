@@ -281,10 +281,9 @@ impl Table<'_> {
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
-                Step::Slash(Command::Mode(wanted)) => {
-                    modes::command(wanted, present, (&mut scene, live));
+                step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
+                    modes::step(step, present, (&mut scene, live));
                 }
-                Step::Opened(choice) => modes::opened(choice, present, (&mut scene, live)),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }

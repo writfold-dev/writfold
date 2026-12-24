@@ -6,8 +6,6 @@ use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use writfold_core::native::mode;
-use writfold_harness::standings::ModeSet;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -19,8 +17,11 @@ use writfold_harness::{
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
+mod moded;
 mod opened;
 pub mod usage;
+pub(crate) use moded::mode_refused;
+use moded::sitting;
 pub(crate) use opened::journaled;
 
 /// Where a session runs.
@@ -232,42 +233,6 @@ fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> 
         writeln!(out, "status: {}", theme.text(&row.status))?;
     }
     Ok(())
-}
-
-/// What the harness files say of this folder's mode.
-pub(crate) fn mode_files(at: &Where) -> io::Result<crate::standings::ModeFiles> {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    let files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    crate::standings::modes(&files, home.as_deref(), &at.cwd).map_err(io::Error::other)
-}
-
-/// This sitting's word on the mode (#1297).
-fn sitting(at: &Where, present: bool, resumed: bool) -> io::Result<ModeSet> {
-    let files = mode_files(at)?;
-    Ok(ModeSet {
-        flag: at.mode,
-        file: files.start,
-        ceiling: mode::ceiling(files.folder, files.project, present),
-        kept: files.kept,
-        resumed,
-    })
-}
-
-/// Why a session with this flag may not start here, if it may not.
-pub(crate) fn mode_refused(at: &Where, present: bool) -> io::Result<Option<String>> {
-    let set = sitting(at, present, false)?;
-    if mode::start(set.flag, set.file, set.ceiling).is_some() {
-        return Ok(None);
-    }
-    let asked = set.flag.map_or("that mode", crate::journal::mode_name);
-    let most = crate::journal::mode_name(set.ceiling);
-    Ok(Some(match present {
-        true => format!("{asked} is refused: this folder or project allows at most {most}"),
-        false => format!("{asked} is refused: it needs a person at the terminal"),
-    }))
 }
 
 /// Tell the engine how this session is configured (#456): its standings, and

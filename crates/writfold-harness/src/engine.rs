@@ -432,17 +432,7 @@ impl Engine {
             Event::Profiles(list) => self.told_profiles(list),
             Event::Children(told) => self.told_children(*told),
             Event::Instructions(told) => self.told_instructions(told, &mut out),
-            Event::Configure(setup) => {
-                let was = self.mode();
-                self.configure(*setup);
-                out.push(Command::Show(View::Mode(self.mode_shown())));
-                if let Some(why) = self.not_open(was) {
-                    out.push(Command::Show(View::Notice {
-                        agent: crate::id::AgentId::MAIN,
-                        text: why.to_owned(),
-                    }));
-                }
-            }
+            Event::Configure(setup) => self.configured(*setup, &mut out),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
             given @ Event::OperatorAnswer { .. } => self.operator_answer(given, &mut out),
@@ -453,8 +443,7 @@ impl Engine {
             | Event::Settled { .. }
             | Event::Loaded { .. }
             | Event::Uncertain(_)) => self.hosted(way, &mut out),
-            Event::Mode(mode) => self.set_mode(mode, &mut out),
-            Event::AllowOpen { keep } => self.allow_open(keep, &mut out),
+            given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),

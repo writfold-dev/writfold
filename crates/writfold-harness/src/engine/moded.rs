@@ -8,7 +8,8 @@
 //! switch. A switch answers no waiting request and stops no running call:
 //! a call keeps the mode it was judged in.
 use super::Engine;
-use crate::event::{Command, ModeShown, View};
+use crate::event::{Command, Event, ModeShown, View};
+use crate::turn::Phase;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::mode::{self, Asker, Turned};
 
@@ -58,7 +59,7 @@ impl Engine {
 
     /// Why a sitting that looks as if it should be open is not: a file may
     /// not start one, and a resume never keeps it.
-    pub(super) fn not_open(&self, was: Mode) -> Option<&'static str> {
+    fn not_open(&self, was: Mode) -> Option<&'static str> {
         let set = self.standings.modes;
         if self.mode() == Mode::Open || set.flag.is_some() {
             return None;
@@ -72,8 +73,33 @@ impl Engine {
         )
     }
 
+    /// The host's configuration of this sitting.
+    pub(super) fn configured(&mut self, setup: crate::event::Setup, out: &mut Vec<Command>) {
+        let was = self.mode();
+        self.configure(setup);
+        out.push(Command::Show(View::Mode(self.mode_shown())));
+        if let Some(why) = self.not_open(was) {
+            out.push(Command::Show(View::Notice {
+                agent: crate::id::AgentId::MAIN,
+                text: why.to_owned(),
+            }));
+        }
+    }
+
+    /// One of the operator's two events of the mode.
+    pub(super) fn switched(&mut self, event: Event, out: &mut Vec<Command>) {
+        match event {
+            Event::Mode(mode) => self.set_mode(mode, out),
+            Event::AllowOpen { keep } => self.allow_open(keep, out),
+            _ => {}
+        }
+    }
+
     /// The call at `pos` of `agent`'s batch is judged now, in this mode.
-    pub(super) fn judged_in(&mut self, agent: crate::id::AgentId, pos: usize) {
+    pub(super) fn judged_in(&mut self, agent: crate::id::AgentId, pos: usize, phase: Phase) {
+        if !matches!(phase, Phase::Judging(..)) {
+            return;
+        }
         let open = self.mode() == Mode::Open;
         let held = self
             .agents
@@ -85,7 +111,7 @@ impl Engine {
     }
 
     /// The operator's switch.
-    pub(crate) fn set_mode(&mut self, wanted: Mode, out: &mut Vec<Command>) {
+    fn set_mode(&mut self, wanted: Mode, out: &mut Vec<Command>) {
         let ceiling = self.standings.modes.ceiling;
         let unlocked = self.open_unlocked();
         match mode::switch(wanted, Asker::Command, unlocked, None, ceiling) {
@@ -102,7 +128,7 @@ impl Engine {
     }
 
     /// The operator said yes in the box that says what open means.
-    pub(crate) fn allow_open(&mut self, keep: bool, out: &mut Vec<Command>) {
+    fn allow_open(&mut self, keep: bool, out: &mut Vec<Command>) {
         self.open_allowed = true;
         self.standings.modes.kept |= keep;
         out.push(Command::Show(View::Mode(self.mode_shown())));
