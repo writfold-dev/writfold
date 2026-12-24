@@ -1,5 +1,6 @@
 //! How long a read or a write of the index waits for another process,
-//! and the one wait that a hook of the guard has for all of them (#1270).
+//! and the one wait that a hook of the guard has for all of them (#1270);
+//! and how long such a hook works on the index at all (#1272).
 use super::busy::{BRIEF_WAIT, READ_WAIT};
 use rusqlite::Connection;
 use std::sync::{Mutex, PoisonError};
@@ -20,7 +21,15 @@ use std::time::{Duration, Instant};
 /// was measured to keep readers out for up to 1.6 s.
 pub const GUARD_WAIT: Duration = Duration::from_secs(2);
 
-/// What is left of [`GUARD_WAIT`] for the guard's hook each thread runs;
+/// A hook of the guard on one thread: what is left of [`GUARD_WAIT`],
+/// and when its time for work is over ([`Whole::begin`]; `None`: never).
+#[derive(Clone, Copy)]
+struct Hook {
+    left: Duration,
+    until: Option<Instant>,
+}
+
+/// The guard's hook each thread runs;
 /// a thread that runs none has no entry. A hook is one thread, and a host
 /// that runs hooks in its own process runs several at once, so this is
 /// kept by thread. It is a list and not a `thread_local!`, whose body the
@@ -30,40 +39,70 @@ pub const GUARD_WAIT: Duration = Duration::from_secs(2);
 /// entry away. A lock that a panic poisoned is used as it is: nothing
 /// here can stop half way through a change to the list, so what is left
 /// is still counted, and no wait is without a bound.
-struct Left(Mutex<Vec<(ThreadId, Duration)>>);
+struct Left(Mutex<Vec<(ThreadId, Hook)>>);
 
 static LEFT: Left = Left(Mutex::new(Vec::new()));
 
 impl Left {
-    fn get(&self) -> Option<Duration> {
+    fn hook(&self) -> Option<Hook> {
         let me = std::thread::current().id();
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.iter().find(|(id, _)| *id == me).map(|(_, left)| *left)
+        all.iter().find(|(id, _)| *id == me).map(|(_, hook)| *hook)
     }
 
-    fn set(&self, left: Option<Duration>) {
+    fn get(&self) -> Option<Duration> {
+        self.hook().map(|hook| hook.left)
+    }
+
+    fn set(&self, hook: Option<Hook>) {
         let me = std::thread::current().id();
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         all.retain(|(id, _)| *id != me);
-        if let Some(left) = left {
-            all.push((me, left));
+        if let Some(hook) = hook {
+            all.push((me, hook));
         }
     }
 }
 
 /// One hook of the guard on this thread, from [`Whole::begin`] until it is
-/// dropped: its waits for the index come out of one [`GUARD_WAIT`].
+/// dropped: its waits for the index come out of one [`GUARD_WAIT`], and
+/// its work on the index and its reads of Git end with its time.
 pub struct Whole(Option<Duration>);
 
 impl Whole {
-    /// Begin, when `hook`; inside another one, go on with what it has left.
-    pub fn begin(hook: bool) -> Self {
+    /// Begin a hook of the guard that has `work` for its work (`None`:
+    /// this is no such hook); inside another one, go on with what that
+    /// one has left.
+    ///
+    /// A harness ends a hook at its timeout and then lets the call
+    /// through, so a hook that refreshes a far-behind index or waits for
+    /// a Git that does not answer lets through what its rule refuses
+    /// (#1272). Past `work` a refresh stores nothing and stops
+    /// ([`overdue`]), and a read of Git has what is left ([`work_left`]):
+    /// the rule's fact is unread, which takes the rule's action.
+    pub fn begin(work: Option<Duration>) -> Self {
         let before = LEFT.get();
-        if hook && before.is_none() {
-            LEFT.set(Some(GUARD_WAIT));
+        if let (Some(work), None) = (work, before) {
+            LEFT.set(Some(Hook {
+                left: GUARD_WAIT,
+                until: Instant::now().checked_add(work),
+            }));
         }
         Self(before)
     }
+}
+
+/// Whether the hook of the guard on this thread has used its time for
+/// work. Never outside such a hook: a command has no such time.
+pub fn overdue() -> bool {
+    work_left().is_some_and(|left| left.is_zero())
+}
+
+/// What the hook of the guard on this thread has left for work; `None`
+/// outside one.
+pub fn work_left() -> Option<Duration> {
+    let until = LEFT.hook()?.until?;
+    Some(until.saturating_duration_since(Instant::now()))
 }
 
 impl Drop for Whole {
@@ -99,8 +138,11 @@ fn nap_briefly(tries: i32) -> bool {
 
 /// Count `waited` against the wait of the guard's hook on this thread.
 pub fn spend(waited: Duration) {
-    if let Some(left) = LEFT.get() {
-        LEFT.set(Some(left.saturating_sub(waited)));
+    if let Some(hook) = LEFT.hook() {
+        LEFT.set(Some(Hook {
+            left: hook.left.saturating_sub(waited),
+            ..hook
+        }));
     }
 }
 
@@ -150,12 +192,38 @@ pub fn reads_wait_again(conn: &Connection, before: Duration) -> rusqlite::Result
 
 #[cfg(test)]
 mod tests {
-    use super::{BRIEF_WAIT, GUARD_WAIT, Whole, brief, reads_wait, spend, write_waits};
+    use super::write_waits;
+    use super::{BRIEF_WAIT, GUARD_WAIT, Whole, brief, overdue, reads_wait, spend, work_left};
     use crate::index::busy::is_busy;
     use rusqlite::Connection;
     use std::time::{Duration, Instant};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    /// A hook of the guard with time for work that no test uses up.
+    const LONG: Option<Duration> = Some(Duration::from_secs(3600));
+
+    /// A command has no time that ends; a hook of the guard has, a hook
+    /// inside it shares it, and the next hook on the thread begins anew.
+    #[test]
+    fn the_work_of_a_guard_hook_ends_with_its_time() {
+        assert!(!overdue());
+        assert_eq!(work_left(), None);
+        let none = Whole::begin(None);
+        assert!(!overdue());
+        drop(none);
+        let outer = Whole::begin(Some(Duration::ZERO));
+        assert!(overdue());
+        let inner = Whole::begin(LONG);
+        assert!(overdue(), "a hook inside another one has that one's time");
+        drop(inner);
+        assert!(overdue());
+        drop(outer);
+        assert!(!overdue());
+        let _next = Whole::begin(LONG);
+        assert!(!overdue());
+        assert!(work_left().is_some_and(|left| left > Duration::from_secs(3000)));
+    }
 
     fn count(conn: &Connection) -> rusqlite::Result<i64> {
         conn.query_row("SELECT count(*) FROM meta", [], |r| r.get(0))
@@ -173,7 +241,7 @@ mod tests {
         let file = dir.path().join("index.sqlite");
         let holder = Connection::open(&file)?;
         holder.execute_batch("CREATE TABLE meta(key, value); BEGIN EXCLUSIVE")?;
-        let whole = Whole::begin(true);
+        let whole = Whole::begin(LONG);
         assert_eq!(brief(), BRIEF_WAIT);
         let (first, second) = (Connection::open(&file)?, Connection::open(&file)?);
         reads_wait(&first, true)?;
@@ -194,7 +262,7 @@ mod tests {
         assert!(began.elapsed() < Duration::from_millis(500), "waited again");
         // The next hook on this thread has its own wait.
         drop(whole);
-        let _next = Whole::begin(true);
+        let _next = Whole::begin(LONG);
         assert_eq!(brief(), BRIEF_WAIT);
         Ok(())
     }
@@ -207,7 +275,7 @@ mod tests {
         let file = dir.path().join("index.sqlite");
         let holder = Connection::open(&file)?;
         holder.execute_batch("CREATE TABLE meta(key, value); BEGIN EXCLUSIVE")?;
-        let _whole = Whole::begin(true);
+        let _whole = Whole::begin(LONG);
         let conn = Connection::open(&file)?;
         write_waits(&conn)?;
         let began = Instant::now();
@@ -229,7 +297,7 @@ mod tests {
             all.iter().any(|(thread, _)| *thread == id)
         };
         let hook = std::thread::spawn(|| {
-            let _whole = Whole::begin(true);
+            let _whole = Whole::begin(LONG);
             assert!(brief() > Duration::ZERO);
             std::panic::resume_unwind(Box::new(std::thread::current().id()));
         });
@@ -244,7 +312,7 @@ mod tests {
         });
         assert!(poison.join().is_err());
         assert!(super::LEFT.0.is_poisoned());
-        let _whole = Whole::begin(true);
+        let _whole = Whole::begin(LONG);
         assert_eq!(brief(), BRIEF_WAIT);
         spend(GUARD_WAIT);
         assert_eq!(
@@ -268,13 +336,13 @@ mod tests {
         write_waits(&conn)?;
         assert_eq!(set(&conn)?, 500);
         // No hook: nothing is counted.
-        let none = Whole::begin(false);
+        let none = Whole::begin(None);
         spend(GUARD_WAIT);
         assert_eq!(brief(), BRIEF_WAIT);
         drop(none);
-        let outer = Whole::begin(true);
+        let outer = Whole::begin(LONG);
         spend(GUARD_WAIT - Duration::from_millis(300));
-        let inner = Whole::begin(true);
+        let inner = Whole::begin(LONG);
         assert_eq!(brief(), Duration::from_millis(300));
         spend(Duration::from_millis(200));
         drop(inner);

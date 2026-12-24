@@ -227,13 +227,13 @@ fn first_matches(
 /// cannot be written changes no decision.
 fn write_log(
     ws: &Workspace,
-    (mut entries, first): (Vec<Value>, &[(&Rule, Decision)]),
+    (mut entries, first): Kept<'_>,
     (session, via): (&str, &str),
     now: i64,
     out: &mut Decided,
 ) {
     let Some(path) = log::path(ws) else { return };
-    entries.extend(first_matches(ws, &path, (session, via), first, now));
+    entries.extend(first_matches(ws, &path, (session, via), &first, now));
     if let Err(why) = log::append(&path, &entries) {
         out.stderr.push_str(&format!(
             "writfold kb hook: {why}; the decision is unchanged\n"
@@ -249,26 +249,57 @@ pub fn judge(
     (groups, commands): (&[Group<'_>], &[Command]),
     now: i64,
 ) -> Decided {
-    let pairs: Vec<(Place, Vec<&Rule>)> = groups
-        .iter()
-        .map(|g| (g.place.clone(), g.rules.clone()))
-        .collect();
     let who = require::Who::of(input);
-    let evaluated = require::evaluate_at(ws, now, &pairs, &who);
+    let evaluated = require::evaluate_at(ws, now, &pairs(groups), &who);
     match super::unbuilt::passed(input, &evaluated) {
         Some(passed) => passed,
-        None => ruled(ws, input, (groups, commands), (evaluated, &who), now),
+        None => {
+            let (mut out, kept) = ruled(ws, input, (groups, commands), (evaluated, &who), now);
+            let session = input
+                .get("session_id")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            write_log(ws, kept, (session, super::event::via(input)), now, &mut out);
+            out
+        }
     }
 }
 
-/// [`judge`], once every group's facts are read.
-fn ruled(
+/// [`judge`] with no fact read, for `why` (#1272): what the rules decide
+/// for a hook whose time is over before the KB is read. Every matched
+/// rule takes its action, and nothing is written to the guard log.
+pub fn unread(
     ws: &Workspace,
     input: &Map<String, Value>,
     (groups, commands): (&[Group<'_>], &[Command]),
+    now: i64,
+    why: &str,
+) -> Decided {
+    let who = require::Who::of(input);
+    let evaluated = require::unknown(&pairs(groups), why, false);
+    ruled(ws, input, (groups, commands), (evaluated, &who), now).0
+}
+
+/// Each group's place with its rules.
+fn pairs<'a>(groups: &[Group<'a>]) -> Vec<(Place, Vec<&'a Rule>)> {
+    groups
+        .iter()
+        .map(|g| (g.place.clone(), g.rules.clone()))
+        .collect()
+}
+
+/// What the guard log keeps of one decision: its entries, and the rules
+/// that met the call, each with its decision.
+type Kept<'a> = (Vec<Value>, Vec<(&'a Rule, Decision)>);
+
+/// [`judge`], once every group's facts are read; with what the log keeps.
+fn ruled<'a>(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (groups, commands): (&'a [Group<'_>], &[Command]),
     (evaluated, who): (Vec<(require::Evaluated, Context)>, &require::Who),
     now: i64,
-) -> Decided {
+) -> (Decided, Kept<'a>) {
     let session = input
         .get("session_id")
         .and_then(Value::as_str)
@@ -332,12 +363,5 @@ fn ruled(
     }
     out.decision = call::decide_all(&ruled);
     settle(&mut out, commands, tool, &owns);
-    write_log(
-        ws,
-        (entries, &first),
-        (session, super::event::via(input)),
-        now,
-        &mut out,
-    );
-    out
+    (out, (entries, first))
 }

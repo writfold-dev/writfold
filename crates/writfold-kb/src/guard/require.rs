@@ -142,8 +142,8 @@ pub struct Context {
     /// The run the pointers name, with the pointer that chose it, and
     /// whether another run is open (asked only when a rule owes something).
     pub read: super::refusal::Read,
-    /// Nothing was read, because the KB has no index yet or one is being
-    /// built ([`super::unbuilt`]).
+    /// Nothing was read, because the KB has no index yet, one is being
+    /// built, or it is too far behind for a hook ([`super::unbuilt`]).
     pub unbuilt: bool,
 }
 
@@ -199,6 +199,39 @@ pub fn evaluate_read_for(
         .unwrap_or_default()
 }
 
+/// Every requirement of every group unknown, for `why`: nothing was read.
+/// `unbuilt` when the way out is the command that builds the index or
+/// brings it up to date ([`super::unbuilt`]).
+pub fn unknown(
+    groups: &[(Place, Vec<&Rule>)],
+    why: &str,
+    unbuilt: bool,
+) -> Vec<(Evaluated, Context)> {
+    let all = |rules: &[&Rule]| -> Evaluated {
+        rules
+            .iter()
+            .map(|r| {
+                Some(
+                    r.require
+                        .iter()
+                        .map(|_| Owed::of(Fact::Unknown, why.to_owned()))
+                        .collect(),
+                )
+            })
+            .collect()
+    };
+    groups
+        .iter()
+        .map(|(_, rules)| {
+            let context = Context {
+                unbuilt,
+                ..Context::default()
+            };
+            (all(rules), context)
+        })
+        .collect()
+}
+
 /// Evaluate each group of rules at its place, opening the KB once.
 pub fn evaluate_at(
     ws: &Workspace,
@@ -206,31 +239,7 @@ pub fn evaluate_at(
     groups: &[(Place, Vec<&Rule>)],
     who: &Who,
 ) -> Vec<(Evaluated, Context)> {
-    let unknown = |why: String, unbuilt: bool| -> Vec<(Evaluated, Context)> {
-        let all = |rules: &[&Rule]| -> Evaluated {
-            rules
-                .iter()
-                .map(|r| {
-                    Some(
-                        r.require
-                            .iter()
-                            .map(|_| Owed::of(Fact::Unknown, why.clone()))
-                            .collect(),
-                    )
-                })
-                .collect()
-        };
-        groups
-            .iter()
-            .map(|(_, rules)| {
-                let context = Context {
-                    unbuilt,
-                    ..Context::default()
-                };
-                (all(rules), context)
-            })
-            .collect()
-    };
+    let unknown = |why: String, unbuilt: bool| unknown(groups, &why, unbuilt);
     let tool = match GitTool::locate() {
         Ok(tool) => tool,
         Err(e) => return unknown(format!("cannot read the KB ({e})"), false),

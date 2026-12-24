@@ -8,6 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.5
+
+- **fix** **A call that a guard rule refuses no longer passes because its hook ran into the harness's timeout** ([#1272](https://github.com/writfold-dev/writfold/issues/1272)). A harness ends a hook at its timeout, 10 seconds as the plugin registers the guard's hooks, and then lets the call through. After a change to thousands of files the hook's refresh of the index took longer than that, and so could a Git that did not answer. The guard's hooks now end their own work first, under every posture and not only under `ask` and `deny`:
+  - **After 5 seconds a hook stops working on the index and waiting for Git.** A refresh that is not done stores nothing. A rule that matched then takes its action, and the reason says what was not read.
+  - **After a large pull a guarded call is refused until the index is up to date,** with `cannot read the KB: its index is N files behind, more than a hook brings up to date in its time. Run \`writfold kb brief\` by itself, then try again`. That one command passes then, as it does when there is no index, so an agent can do it itself. **Run `writfold kb brief` after a large pull or a branch switch,** and no call is refused for it.
+  - **At 8 seconds `kb hook pre-tool-use` answers with what it has** (`WRITFOLD_HOOK_DEADLINE_MS`): a rule that matched and has not decided takes its action; a call no rule matches passes. Setting the posture at the registration is no longer needed for this, and `posture` in `.writfold/guards.toml` alone is now enough for an undecided event to be asked about or refused at the deadline.
+  - **fix** **A rule no longer decides from an index that is behind the KB.** While another process was writing the index, or after three refreshes that each met an edit, a guard hook judged from the index as it was, a few edits old, and did not say so: a rule could pass on a fact that had just changed. Now the hook goes on trying for its 5 seconds, and if the index is still behind, the rule counts as not decided and takes its action; `writfold kb brief` passes then as well. On a KB that many agents edit at once a guarded call can therefore be refused for this where it was decided before; the reason says so, and the call can be made again.
+  - **A call that no rule matches is not held up:** it reads nothing from the KB.
+  - If your rules refuse and Git or the disk is slow, calls that passed before are now asked about or refused, with the reason. That is the rule's action for a fact it could not read; before, the timeout hid it.
+
 ## v0.6.0-dev.90.4
 
 The index holds each file's trigrams once, so it is smaller and takes less time to build and to refresh.

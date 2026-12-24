@@ -6,7 +6,7 @@ use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
     refresh, schema, stat, unpinned, verify, wait, walk,
 };
-use crate::error::{KbError, Result};
+use crate::error::{KbError, Kept, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::path::{Path, PathBuf};
@@ -34,6 +34,11 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 /// [`CATCH_UPS`] refreshes of it. A refresh of the stored index that finds
 /// the KB changed in every round answers from the stored index as it is,
 /// [`IndexState::Behind`].
+///
+/// In a hook of the guard ([`wait::Whole`]) no index that is behind is an
+/// answer (#1272): the hook goes on, round after round, until its time
+/// for work is over, and then fails with [`KbError::FarBehind`], which
+/// says what kept the index behind.
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -51,22 +56,49 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
+    // A rule of the guard decides from no index that is behind: its hook
+    // goes on for its time, where a command gives up after three rounds
+    // and says that its answer is older (#1272).
+    let guard = wait::work_left().is_some();
     let mut behind = None;
-    for _ in 0..ATTEMPTS {
+    let mut rounds = 0;
+    loop {
         match attempt(ws, repo, git, (&place, probe), force)? {
+            Round::Done(opened) if guard && matches!(opened.state, IndexState::Behind(_)) => {
+                behind = Some((opened, Kept::Busy));
+                // Another process is writing the index: leave it time.
+                std::thread::sleep(AGAIN);
+            }
             Round::Done(opened) => return Ok(*opened),
-            Round::Again(stored) => behind = stored.or(behind),
+            Round::Again(Some(stored)) => behind = Some((stored, Kept::Moving)),
+            Round::Again(None) => {}
+        }
+        rounds += 1;
+        if if guard { wait::overdue() } else { rounds >= ATTEMPTS } {
+            break;
         }
     }
-    // A refresh lost to edits of the KB: the stored index is the
-    // derivation of the pin it names, and the answer says it is behind.
-    behind.map(|stored| *stored).ok_or_else(|| {
-        KbError::Refused(
+    match behind {
+        Some((stored, kept)) if guard => {
+            let changed = match stored.state {
+                IndexState::Behind(changed) => changed,
+                _ => 0,
+            };
+            Err(KbError::FarBehind { changed, kept })
+        }
+        // A refresh lost to edits of the KB: the stored index is the
+        // derivation of the pin it names, and the answer says it is behind.
+        Some((stored, _)) => Ok(*stored),
+        None => Err(KbError::Refused(
             "the KB or its index kept changing while the index was opened; run the command again"
                 .into(),
-        )
-    })
+        )),
+    }
 }
+
+/// How long a hook of the guard leaves another process that is writing
+/// the index before it looks again.
+const AGAIN: Duration = Duration::from_millis(50);
 
 /// What one round gave.
 enum Round {
@@ -214,6 +246,10 @@ fn stored(
                 Stored::Moved(opened(conn, pin, IndexState::Behind(n)))
             }
             refresh::Outcome::Rebuild => Stored::Build,
+            refresh::Outcome::Late(changed) => {
+                let kept = Kept::Slow;
+                return Err(KbError::FarBehind { changed, kept });
+            }
         });
     }
     Ok(Stored::Build)
@@ -372,7 +408,10 @@ fn caught_up(
             refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
             // Git cannot compare the two states: build again. Nobody else
             // has this file, so its write lock is never busy.
-            refresh::Outcome::Rebuild | refresh::Outcome::Behind(..) => return Ok(None),
+            // A hook builds no index, so its time does not end here.
+            refresh::Outcome::Rebuild
+            | refresh::Outcome::Behind(..)
+            | refresh::Outcome::Late(_) => return Ok(None),
         }
     }
     Err(KbError::Refused(format!(

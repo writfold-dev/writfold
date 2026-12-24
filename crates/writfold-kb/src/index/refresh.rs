@@ -50,6 +50,10 @@ pub enum Outcome {
     /// observe again. The stored pin and the changed-path count, for an
     /// answer from the index as it is when no round is left (#1238).
     Moved(Pin, usize),
+    /// A hook of the guard used up its time before the refresh was done
+    /// ([`super::wait::overdue`], #1272): nothing was stored. The
+    /// changed-path count.
+    Late(usize),
 }
 
 /// The snapshot an index was derived at, from its `meta` rows.
@@ -121,10 +125,15 @@ fn changed(
 }
 
 /// Bring the index on `conn` to the snapshot `now`. `probe` is called
-/// with `read` when the changed files are read and the KB is not yet
-/// observed again (a test puts a file back there), and with `derived`
-/// when every change is made and nothing is committed yet (a test reads
-/// the index there, as another process would).
+/// with `file` before each changed file is read, with `read` when the
+/// changed files are read and the KB is not yet observed again (a test
+/// puts a file back there), and with `derived` when every change is made
+/// and nothing is committed yet (a test reads the index there, as
+/// another process would).
+///
+/// In a hook of the guard the refresh ends with the hook's time for work
+/// ([`super::wait::overdue`], #1272), looked at at each of these three:
+/// nothing is stored then ([`Outcome::Late`]).
 pub fn refresh(
     conn: &mut Connection,
     kb: (&Workspace, &Repo, &GitExecutable<'_>),
@@ -195,6 +204,11 @@ fn write(
     let mut keyed: Vec<bool> = Vec::new();
     let mut count = 0;
     for path in paths {
+        probe("file");
+        // Dropping the transaction undoes what was derived so far.
+        if super::wait::overdue() {
+            return Ok(Outcome::Late(paths.len()));
+        }
         let fresh = members
             .contains(path)
             .then(|| input(&ws.root, path.clone()))
@@ -229,6 +243,9 @@ fn write(
         graph(&tx, count, (&rederived, &changed), &keyed)?;
     }
     probe("read");
+    if super::wait::overdue() {
+        return Ok(Outcome::Late(paths.len()));
+    }
     // The files were read after the snapshot was observed. Store the
     // derivation only if the snapshot still holds, so a reader that reports
     // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin),
@@ -245,6 +262,10 @@ fn write(
             .execute((&key, &value))?;
     }
     probe("derived");
+    // The last look: a commit is not stopped half way.
+    if super::wait::overdue() {
+        return Ok(Outcome::Late(paths.len()));
+    }
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),
         Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin.clone(), paths.len())),
