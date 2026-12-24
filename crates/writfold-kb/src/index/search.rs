@@ -10,7 +10,7 @@
 //! never compared.
 use super::query::match_expression;
 use crate::error::Result;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
 
 /// One full-text hit: the indexed ID (a record ID or `doc:<path>`), its
@@ -45,24 +45,50 @@ pub fn ranked(
     } else {
         expression
     };
-    let mut statement = conn.prepare_cached(
-        "SELECT id, title, path, highlight(fts, 3, char(2), char(3)) FROM fts \
+    // `highlight()` tokenizes a whole body again and copies its output once
+    // for every match, so it is asked only for the rows returned, not for
+    // every row that matched before the sort (#1219). Both statements read
+    // one snapshot: a refresh between them would give a line of another
+    // generation, or none.
+    // A caller already inside a transaction has its snapshot.
+    let own = conn.is_autocommit();
+    if own {
+        conn.execute_batch("BEGIN DEFERRED")?;
+    }
+    let read = (|| -> Result<Vec<(Hit, Marked)>> {
+        let mut statement = conn.prepare_cached(
+            "SELECT rowid, id, title, path FROM fts \
          WHERE fts MATCH ?1 ORDER BY bm25(fts, 10.0, 5.0, 2.0, 1.0), id, path LIMIT ?2",
-    )?;
-    let found = statement
-        .query_map((&expression, &limit), |r| {
-            let body: Option<String> = r.get(3)?;
-            Ok((
-                Hit {
-                    id: r.get(0)?,
-                    title: r.get(1)?,
-                    path: r.get(2)?,
-                },
-                body.as_deref().and_then(marked),
-            ))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(found)
+        )?;
+        let hits = statement
+            .query_map((&expression, &limit), |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    Hit {
+                        id: r.get(1)?,
+                        title: r.get(2)?,
+                        path: r.get(3)?,
+                    },
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut line = conn.prepare_cached(
+            "SELECT highlight(fts, 3, char(2), char(3)) FROM fts WHERE fts MATCH ?1 AND rowid = ?2",
+        )?;
+        let mut found = Vec::with_capacity(hits.len());
+        for (row, hit) in hits {
+            let body: Option<String> = line
+                .query_row((&expression, row), |r| r.get(0))
+                .optional()?
+                .flatten();
+            found.push((hit, body.as_deref().and_then(marked)));
+        }
+        Ok(found)
+    })();
+    if own {
+        conn.execute_batch("COMMIT")?;
+    }
+    read
 }
 
 /// The line holding the first `highlight()` marker, markers removed.
