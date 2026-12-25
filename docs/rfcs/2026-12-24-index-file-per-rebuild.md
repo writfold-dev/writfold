@@ -304,9 +304,13 @@ no check of a copy is owed. A rule that needs another fact is told there is
 no index, as before.
 
 The try has one second. One that outlasts it leaves
-`sibling-view-slow`, naming the sibling's file, in this work tree's
-`<git dir>/writfold/`; no later hook tries that file, a new file of the
-sibling is tried once, and an index put in place here removes the note.
+`sibling-view-slow` in this work tree's `<git dir>/writfold/`: the sibling's
+file, the tries of it that failed in a row and when. The next try waits five
+seconds, twice as long after each further failure, a minute at most, since
+what made it slow (a cold disk, many processes at once) passes. Another file
+of the sibling is tried at once, and a try that succeeds or an index put in
+place here removes the note. The clock decides only whether the work is
+tried, never what is answered.
 
 **What a hook says.** When a hook cannot decide and there is a sibling to
 take, its "there is no index yet" also says that `writfold kb brief` takes

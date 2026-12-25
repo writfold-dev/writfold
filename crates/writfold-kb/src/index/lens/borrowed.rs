@@ -13,36 +13,21 @@
 //! and the rows it did not derive again, and the pointer: a file that is
 //! no longer the sibling's index is not decided from.
 //!
-//! The try has [`TIME`]. One that outlasts it leaves a note in this work
-//! tree's Git directory that names the sibling's file, and no later hook
-//! tries that file again; a command that builds or takes over an index
-//! here removes the note ([`super::super::place`]).
+//! The try has [`TIME`]. One that outlasts it is noted in this work
+//! tree's Git directory, and the next try waits ([`super::backoff`]).
 use super::super::compare::{self, Held};
-use super::super::place::{Place, SLOW_VIEW};
-use super::super::sibling::{self, Sibling};
+use super::super::place::Place;
+use super::super::sibling;
 use super::super::{IndexState, Opened, listed, observe, refresh, stat, wait};
-use super::{Probe, Tried, Unseen, read, views};
+use super::{Probe, Tried, Unseen, backoff, read, views};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
 use std::collections::BTreeSet;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use writfold_runtime::git::GitExecutable;
 
 /// What a hook has for a view over a sibling's index.
 pub const TIME: Duration = Duration::from_secs(1);
-
-/// Note that the file `sibling` took too long here. A note that cannot be
-/// written costs the next hook one more try.
-fn note(place: &Place, sibling: &Sibling) {
-    let dir = place.dir();
-    let _ = std::fs::create_dir_all(dir)
-        .and_then(|()| std::fs::write(dir.join(SLOW_VIEW), sibling.name()));
-}
-
-/// Whether this sibling's file was noted as too slow.
-fn noted(place: &Place, sibling: &Sibling) -> bool {
-    std::fs::read(place.dir().join(SLOW_VIEW)).is_ok_and(|held| held == sibling.name().as_bytes())
-}
 
 /// One try for a view over a sibling's index at the observation `now`,
 /// which has to end before `until`.
@@ -56,12 +41,12 @@ pub(super) fn once(
     let Some(from) = sibling::choose(place, &repo.git_dir, None) else {
         return none;
     };
-    if noted(place, &from) {
+    if backoff::waits(place.dir(), &from.name(), SystemTime::now()) {
         return Ok(Tried::No(Unseen::Tried));
     }
     let late = || Instant::now() >= until || wait::overdue();
     let slow = || {
-        note(place, &from);
+        backoff::failed(place.dir(), &from.name(), SystemTime::now());
         Ok(Tried::No(Unseen::Slow))
     };
     if late() {
@@ -111,6 +96,7 @@ pub(super) fn once(
     {
         return Ok(Tried::Again(now));
     }
+    backoff::succeeded(place.dir());
     Ok(Tried::View(Opened {
         conn,
         pin: now.pin,

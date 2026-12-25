@@ -27,7 +27,8 @@ pub enum Unseen {
     /// Another work tree's index could not be read in the time a hook has
     /// for that (#1357).
     Slow,
-    /// An earlier hook here found the same, of the same file.
+    /// An earlier hook here found the same, of the same file, and the wait
+    /// after that is not over.
     Tried,
     /// An error on the way, after every try that the hook had.
     Failed(String),
@@ -49,13 +50,13 @@ impl Unseen {
                 Some("the KB or its index changed during each of the hook's reads".into())
             }
             Self::Slow => Some(
-                "reading another work tree's index took more than a second; no hook tries that \
-                 again"
+                "reading another work tree's index took more than a second; a hook tries it \
+                 again in a few seconds"
                     .into(),
             ),
             Self::Tried => Some(
-                "reading another work tree's index took more than a second before, and is not \
-                 tried again"
+                "reading another work tree's index took more than a second just now; a hook \
+                 tries it again shortly"
                     .into(),
             ),
             Self::Failed(error) => Some(error.clone()),

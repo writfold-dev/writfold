@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use rusqlite::types::Value;
 use std::cell::Cell;
 use std::time::Duration;
-use support::sibling::{Two, append, commit, main_only};
+use support::sibling::{Two, append, main_only};
 use support::{NOW, TestResult, git};
 use writfold_kb::Verb;
 use writfold_kb::hook::{HookEnv, run as hook};
@@ -172,10 +172,10 @@ fn a_sibling_that_changes_meanwhile_is_read_again() -> TestResult {
     Ok(())
 }
 
-/// A try that outlasts its time is noted for this sibling's file, and not
-/// made again; a new file is tried, and an index here removes the note.
+/// A try that outlasts its time is noted, and the next one waits; when
+/// the wait is over it decides and removes the note, as an index here does.
 #[test]
-fn a_slow_try_is_made_once_for_each_file() -> TestResult {
+fn a_slow_try_is_made_again_after_a_wait() -> TestResult {
     let two = main_only()?;
     two.add("HEAD")?;
     let slow = |step: &str| {
@@ -187,8 +187,9 @@ fn a_slow_try_is_made_once_for_each_file() -> TestResult {
     assert_eq!(sight(&two, &slow)?.err(), Some(Unseen::Slow));
     assert_eq!(two.names(), ["sibling-view-slow"]);
     assert_eq!(sight(&two, &|_| Ok(()))?.err(), Some(Unseen::Tried));
-    two.w.run(&two.w.request(Verb::IndexRebuild))?;
-    assert!(sight(&two, &|_| Ok(()))?.is_ok(), "a new file is tried");
+    std::thread::sleep(Duration::from_millis(5100));
+    assert!(sight(&two, &|_| Ok(()))?.is_ok(), "the wait is over");
+    assert_eq!(two.names(), Vec::<String>::new());
     assert_eq!(sight(&two, &slow)?.err(), Some(Unseen::Slow));
     let (text, exit) = two.run(Verb::IndexStatus)?;
     assert_eq!(exit, 0, "{text}");
@@ -197,7 +198,6 @@ fn a_slow_try_is_made_once_for_each_file() -> TestResult {
         "{:?}",
         two.names()
     );
-    commit(&two.tree, "nothing to say").ok();
     two.equal()
 }
 
