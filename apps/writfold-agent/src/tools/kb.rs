@@ -133,6 +133,7 @@ impl Kb {
             approved,
             by: Some(format!("{}:{call}", self.session)),
             stop: None,
+            undeclared: Default::default(),
         };
         Ok(request)
     }
