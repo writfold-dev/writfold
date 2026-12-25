@@ -1216,7 +1216,7 @@ markdown = false # the model's answers are shown as it wrote them
 
 `WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session.
 
-A paste is one edit and never sends the prompt. The demo's model is scripted, so a prompt typed into it is shown as not sent.
+A paste is one edit and never sends the prompt. The prompt holds 256 KiB; a paste that does not fit is refused as a whole, with a line that says so. A prompt of more than 8 KiB is recalled with Up until the session ends and is not written to the history file. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 
 The terminal is given back on every exit path, including a panic on any thread: a panic hook restores the alternate screen, mouse and paste reporting, the cursor and raw mode before the panic message prints ([#453](https://github.com/writfold-dev/writfold/issues/453)). The check is not in the shipped binary: `apps/writfold-agent/examples/panic_restore.rs` builds the real `terminal.rs` into a probe (examples are not part of a release), a worker thread of which panics on an out-of-range index while `tests/panic_restore.py` holds it in a pseudo-terminal; the check reads the bytes written and the tty's mode while the process is still alive, so only the hook can have restored it. `cargo test -p writfold-agent` runs it (`tests/panic_restore.rs`); removing the hook from `terminal.rs` fails it.
 

@@ -19,6 +19,10 @@ pub fn clean(text: &str) -> String {
         .collect()
 }
 
+/// The most bytes one draft holds: about 64,000 tokens, a quarter of a
+/// large context. A paste past it is refused whole and said so.
+pub const MOST: usize = 256 * 1024;
+
 #[derive(Default)]
 pub struct Draft {
     text: String,
@@ -55,14 +59,15 @@ impl Draft {
             .map_or(0, |(i, _)| i)
     }
 
-    /// Put text no key typed at the cursor.
+    /// Put text no key typed at the cursor; false when it does not fit, and
+    /// nothing is put then.
     pub fn insert(&mut self, input: &str) -> bool {
         self.put(input, true)
     }
 
     fn put(&mut self, input: &str, pasted: bool) -> bool {
         let text = clean(&input.replace("\r\n", "\n").replace('\r', "\n"));
-        if self.text.len().saturating_add(text.len()) > 8192 {
+        if self.text.len().saturating_add(text.len()) > MOST {
             return false;
         }
         let start = self.cursor;
@@ -165,7 +170,7 @@ mod tests {
         for code in [KeyCode::Left, KeyCode::Backspace, KeyCode::Backspace] {
             assert!(draft.key(KeyEvent::new(code, KeyModifiers::NONE)));
         }
-        assert!(!draft.insert(&"x".repeat(8192)));
+        assert!(!draft.insert(&"x".repeat(MOST)));
         assert_eq!(draft.before(), "é");
         assert_eq!(draft.text(), "é界");
     }

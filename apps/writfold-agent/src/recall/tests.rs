@@ -156,3 +156,19 @@ fn sending_a_prompt_does_not_wait_for_the_disk_and_the_order_is_kept() -> std::i
     assert!(pending.wait(WRITTEN));
     Ok(())
 }
+
+#[test]
+fn a_prompt_with_a_long_paste_is_recalled_now_and_not_written() -> std::io::Result<()> {
+    let dir = home("long")?;
+    let long = "x".repeat(LONGEST + 1);
+    let mut recall = Recall::open(dir.path());
+    recall.remember("short");
+    recall.remember(&long);
+    assert_eq!(recall.older("").as_deref(), Some(long.as_str()));
+    if let Some(pending) = recall.pending() {
+        assert!(pending.wait(WRITTEN));
+    }
+    let mut next = Recall::open(dir.path());
+    assert_eq!(next.older("").as_deref(), Some("short"));
+    Ok(())
+}

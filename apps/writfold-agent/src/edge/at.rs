@@ -35,6 +35,8 @@ pub enum Said {
     },
     /// A ninth path was asked for.
     Full,
+    /// A paste of so many bytes did not fit in the prompt.
+    TooLong(usize),
     /// Where the draft names its picked paths, each time that changes.
     Marks(Vec<(usize, usize)>),
 }
