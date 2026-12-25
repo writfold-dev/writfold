@@ -22,6 +22,8 @@ pub const WORD: &str = "/effort ";
 pub const DEFAULT: &str = "default";
 /// What the right cell of the row in use says.
 const IN_USE: &str = "in use";
+/// What it says of the level a model that is not in use starts on.
+const STARTS: &str = "starts here";
 
 /// The narrowest terminal the track is drawn on.
 pub const TRACK_WIDTH: usize = 60;
@@ -87,19 +89,26 @@ pub fn rows(models: &Models, typed: &str) -> Option<(String, Vec<Row>)> {
     let own = (!words.is_empty()).then_some(DEFAULT);
     let in_use =
         (models.used.id == model.id).then(|| models.used.effort.as_deref().unwrap_or(DEFAULT));
+    let starts = (models.starts.get(&model.id)).filter(|_| in_use.is_none());
+    let right = |word: &str| match starts {
+        _ if in_use == Some(word) => IN_USE,
+        Some(start) if start == word => STARTS,
+        _ => "",
+    };
     let row = |word: &str| Row {
         id: format!("{head}{word}"),
         label: word.to_owned(),
-        right: (if in_use == Some(word) { IN_USE } else { "" }).to_owned(),
+        right: right(word).to_owned(),
         ..Row::default()
     };
     let all = own.into_iter().chain(words.iter().copied()).map(row);
     Some((format!("effort of {}", model.id), all.collect()))
 }
 
-/// The word of the row in use, when the model of these rows is in use.
+/// The word of the row in use, or of the one its model starts on.
 pub(crate) fn used_word(rows: &[Row]) -> Option<&str> {
-    let row = rows.iter().find(|row| row.right == IN_USE)?;
+    let marked = |row: &&Row| row.right == IN_USE || row.right == STARTS;
+    let row = rows.iter().find(marked)?;
     Some(&row.label)
 }
 

@@ -87,6 +87,8 @@ fn plural(count: usize, one: &str) -> String {
 pub struct Stands {
     pub signed_in: String,
     pub model: Option<ModelChoice>,
+    /// Where the effort is from, when it is not the model's own (#1382).
+    pub effort_from: Option<String>,
     pub known: Known,
     pub session: String,
     pub resumed: bool,
@@ -172,7 +174,10 @@ fn owes(scene: &Scene) -> impl Iterator<Item = Fact> + '_ {
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
     if let Some(model) = &stands.model {
-        let effort = (model.effort.iter()).map(|word| format!("effort {word}"));
+        let effort = (model.effort.iter()).map(|word| match &stands.effort_from {
+            Some(from) => format!("effort {word} ({from})"),
+            None => format!("effort {word}"),
+        });
         let window = (stands.known.window).map(|size| format!("{} window", tokens(size)));
         let parts: Vec<String> = (std::iter::once(model.id.clone()))
             .chain(effort)

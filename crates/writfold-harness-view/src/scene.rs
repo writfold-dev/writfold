@@ -169,6 +169,9 @@ pub struct Scene {
     pub work: Vec<String>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
+    /// What the row of a choice that was sent ends with, until the session
+    /// says the choice (#1382).
+    pub kept: Option<(ModelChoice, String)>,
     /// The model the session's first rows named; empty for a resumed one.
     opened_with: String,
     /// The model each agent's requests name, and who named it (#976).

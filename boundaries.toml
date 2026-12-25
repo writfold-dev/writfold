@@ -93,7 +93,7 @@ order = [
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
   "theme", "inline", "full", "trees", "work", "tools", "instructions", "core_policy", "look",
   "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage",
-  "provider", "session", "child_models", "present", "live", "demo", "load", "launch",
+  "provider", "efforts", "session", "child_models", "present", "live", "demo", "load", "launch",
 ]
 against = [
   { from = "auth", to = "provider", sites = 3 },

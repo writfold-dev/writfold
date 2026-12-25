@@ -255,16 +255,21 @@ pub fn screen(home: Option<&Path>) -> crate::roots::Screen {
 
 /// The model of a new session (#848), and the operator's own list for
 /// `/model`: the one `asked` for on the command line, else the operator's
-/// `[model]`, else the default. The effort is the operator's when the model
-/// is.
+/// `[model]`, else the default. It has no effort here: that is
+/// `efforts`' word, which also remembers.
 pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
     use crate::providers::short;
     let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
     let (asked, named) = (asked.map(|id| short(&id)), set.id.map(|id| short(&id)));
-    let effort = set.effort.filter(|_| asked.is_none() || asked == named);
     let id = (asked.or(named)).unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
     let ids = set.ids.iter().map(|id| short(id)).collect();
-    (ModelChoice { id, effort }, ids)
+    (ModelChoice { id, effort: None }, ids)
+}
+
+/// The `id` and the `effort` of the operator's `[model]`.
+pub fn declared_model(home: Option<&Path>) -> (Option<String>, Option<String>) {
+    let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
+    (set.id.map(|id| crate::providers::short(&id)), set.effort)
 }
 
 /// What the operator's own file says of reports (#892). A list that cannot

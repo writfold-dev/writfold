@@ -32,6 +32,7 @@ fn scene() -> Scene {
 fn stands() -> Stands {
     Stands {
         signed_in: "Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage".into(),
+        effort_from: None,
         model: Some(ModelChoice {
             id: "gpt-6.3-astra".into(),
             effort: Some("high".into()),

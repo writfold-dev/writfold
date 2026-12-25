@@ -26,6 +26,7 @@ mod demo;
 mod digest;
 mod edge;
 mod editor;
+mod efforts;
 mod faults;
 mod full;
 #[cfg(test)]

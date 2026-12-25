@@ -6,7 +6,8 @@ The slider opens, moves, sets a level and closes with Esc. While a turn
 runs it opens and closes without interrupting, and the turn's next request,
 to the loopback provider, names the level set. On a short terminal the words
 stand in the track's place. `--show` prints the screens at 119x42 and at 60
-columns. Exits 1 on the first failure.
+columns. A second session then starts on the effort last set (#1382).
+Exits 1 on the first failure.
 """
 
 import http.server
@@ -267,6 +268,20 @@ until('◆ effort medium · gpt-6.3-astra · from the next request')
 gone('Effort of')
 if KEY in screen():
     fail('the key is on the screen')
+
+with open(f'{ROOT}/home/.config/writfold/efforts') as kept:
+    if kept.read() != 'openai/gpt-6.3-astra medium\n':
+        fail('the effort last set is not the one remembered')
+# The server with it: a new one does not race the old one's end.
+own_home.kill_server(SOCK)
+time.sleep(0.5)
+tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '42', '-c', KB, 'sh', '-c',
+     command + '; echo "exit=$?"; sleep 120')
+until('esc esc rewind')
+if 'gpt-6.3-astra medium' not in facts():
+    fail(f'a new session does not start on the remembered effort: {facts()}')
+line('/status')
+until('effort medium (remembered)')
 
 own_home.kill_server(SOCK)
 print('ok: /effort opens, moves, sets and closes; /model is one screen')
