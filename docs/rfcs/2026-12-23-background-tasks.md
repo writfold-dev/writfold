@@ -5,7 +5,7 @@ status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 issue: "https://github.com/writfold-dev/writfold/issues/951"
 milestone: "v0.6.0-dev.92"
 supersedes: []
@@ -426,6 +426,302 @@ Each has a default, taken.
 4. **Whether sixteen ignored folders are enough**, and whether nested
    ones are needed, is measured in #989 on three real projects.
 
+## Amendment, 25 December 2026: waiting for an outside job, and being woken
+
+Field experience: an agent opened two pull requests and had nothing left
+to do but wait for their checks. The operator could not tell whether it
+worked, waited or had finished, and had to ask. The agent said it would
+watch; nothing was watching. What it asked for: register the checks as
+something it waits for, go on with other work, and be resumed when they
+end.
+
+**Decided: no new kind of thing.** A wait is a background task whose
+command watches (`gh pr checks 41 --watch`) and which the agent marked,
+at its start, as one whose end wakes it. There is no `watch` tool, no
+roster of waits, and no code in the engine that knows a forge. This
+changes three things the RFC said above, and adds five small ones:
+
+- **Only a marked task wakes** (it was: every task of the main agent).
+- **A wake for a wait the operator was there for is not counted**; the
+  bound of three is on waits started while they were away.
+- **In `open` a task is not contained**, as no command is there.
+- `wait` can wait for the end alone; the call's `why` is kept; five
+  words say whose move it is; a title and a bell; a switch that is a
+  setting.
+
+Two of these are in the kernel and ride the proof run this RFC's laws
+already have. The pictures are
+[docs/design/waiting.md](../design/waiting.md) (#1488); each thing they
+assume is [answered below](#the-pictures).
+
+### 1. The watching command, step by step
+
+Read against this RFC and the code built for it (`native::task`,
+`engine/tasks`, `tools/run/tasks.rs`, `tools/run/leave.rs`).
+
+| Step | As built | What breaks | The smallest change |
+|---|---|---|---|
+| Sign-in, in `confirm`, `auto`, `flow` | A task is contained: the home folder is hidden and no sign-in is inside | `gh` finds no token. A token in the system keyring cannot be reached from a sandbox at all, and `outside` with `background` is refused | None in the engine. The refusal's `next:` names the three ways that work: the sign-in's folder as a `read` folder with `GH_CONFIG_DIR` (asked every time, as any sign-in place); `GH_TOKEN` through `[run] env`, the operator's own choice; or the same command in the foreground with `outside` and `timeout_s` up to 3600 |
+| The network, same modes | Asked with the lasting box; an answer for a foreground call does not cover a lasting one | Nothing. One box for each watcher, when the wait is registered and the operator is there | None. That box now also says `its end wakes the agent`: it is the yes the later wake stands on |
+| `open` | The task is still contained, or refused where the free run makes the call `outside` | In the one mode where every other command has the operator's sign-ins the watcher has none, and `open` refuses for a missing setting, which it promises not to | **Kernel.** In `open` a task starts as a command does there: not contained, nothing asked (`task_contained_or_open`) |
+| Eight hours | The clock counts the time the machine sleeps | A check still queued the next morning | None. `[tasks] hours` goes to 24, and a watcher started again costs nothing, because the outside service keeps the truth |
+| Three wakes | Counted from the operator's last prompt | One pass, one failure and one repair use them up, before a second pull request is merged | **Kernel.** A wake is counted only for a wait that was started in a woken turn (2, below). `[tasks] wakes` in the operator's own file, at most 12 |
+| Who pays, what stops a loop | The operator's plan; a woken turn has a turn's bound of requests | A loop needs a woken turn to start the next wait, and those are the counted ones | None beyond the line above. A prompt site may refuse a woken turn; then nothing wakes until the operator speaks |
+| Exit codes | The note says `exit 1` and holds no output | `gh` exits 1 for failed checks, for a lost connection and, at once, for a branch whose checks have not appeared yet | None in the engine: the turn reads the last lines. The guide names the three |
+| A flaky network, a laptop that slept | The watcher exits, or goes on at its next poll; past eight hours it is `stopped at the 8 hour limit` | A wake is spent to start it again | None. A watcher that tries again is the command's business |
+| Output | The first part and the last 48 KiB are kept; a watcher that prints its table every ten seconds writes some 40,000 lines in eight hours | `task wait` returns at the first new line, so a model that waits on a talking watcher asks every ten seconds | `wait` takes `"until": "end"`: only the end, its time or Esc returns it |
+| A session closed and resumed while the outside job ran on | The task ended with the session; the resume says once that it was running and is not | After a cut or a resume the agent no longer knows what it meant to do next | The task keeps the call's `why` (3, below). The agent starts the watcher again, and it reports the state the job has now |
+| A child that waits | A child's tasks end with the child and never wake | A child can only call `wait`, 600 s at a time | None. A child reports "opened, checks pending" and the main agent holds the wait; or it waits with `"until": "end"`, one request each ten minutes |
+
+### 2. The mark, and the bound
+
+```json
+{"command": "gh pr checks 41 --watch --interval 60", "background": true, "wake": true,
+ "network": true, "why": "the checks of pull request 41; then merge it and rebase 42"}
+```
+
+- **`wake` is said at the start and not later**, by the agent, as an
+  argument of the call that is judged and shown. Left out, the task is
+  not waited for: a dev server that dies is a row and a note with the
+  next prompt, and wakes nobody. (The RFC above woke for every task of
+  the main agent. A server would then make every idle session say
+  `waiting`.)
+- The mark is the engine's from then on: it is in the start line of the
+  journal, and whether a session waits is read from it and from nothing
+  the model writes.
+- Where a box is shown for the start it says so: `run, leave it running,
+  and wake the agent when it ends`.
+- `"wake": true` without `background`, from a child, or in a sitting
+  with no operator is refused with its reason.
+
+**The bound.** Three wakes after the last prompt stop a loop and also
+stop honest work: a pass, a failure and a repair are three. What makes a
+loop is a woken turn that starts the next wait. So:
+
+- A task remembers how it was started: in a turn the operator's prompt
+  began (**attended**), or in a woken turn.
+- **The end of an attended wait always wakes** (when a wake is allowed
+  at all: a terminal, nothing running, the last turn ended by itself,
+  nothing of the operator's in the prompt). The operator was there when
+  it was registered, and each can end only once.
+- **The end of a wait started in a woken turn wakes while fewer than
+  `wakes` such wakes happened since the operator's last prompt.** Three
+  by default.
+- An operator who says "open these four and merge each when its checks
+  pass" gets four free wakes for the four waits registered then, and
+  three more for what a woken turn had to wait for again after a rebase
+  or a repair.
+- It still ends: attended waits are started only while an operator's
+  turn runs, which has a bound of requests, and the others are counted.
+
+**All and any** are the shell's: `gh pr checks 41 --watch && gh pr checks
+42 --watch` ends when both passed or one failed; `wait -n` ends at the
+first. One task, one wake. An agent has two tasks.
+
+No polling by the model: the process polls; the model is told once.
+
+### 3. No declared wait: the call's `why` is the label
+
+A declared wait, with what the agent waits for and what it will do then,
+would be a second roster with its own ends, telling and resume. What it
+would hold is here already:
+
+- **What it waits for** is the command, on the row.
+- **What it will do then** is the call's `why`, in the agent's own words.
+- The task keeps its `why`: in the start line of the journal, on the
+  opened row, in the end note (`[task 2 ended: exit 0 after 14 m · 96
+  lines · you said: the checks of pull request 41; then merge it and
+  rebase 42 · read: …]`), in the digest of a context cut and in the
+  resume's note. It is the model's text, shown and returned as such; the
+  engine decides nothing by it.
+
+So the plan survives a cut and a resume and the operator can read it.
+
+### 4. What the turn does, and how the result is given
+
+- **The turn goes on or ends, as the agent chooses.** It is never held
+  open. With work left it goes on, and an end is told with its next
+  request, after every result in it. With none left it ends (`settled ·
+  1 task still running`), and the end of a marked task starts a turn
+  whose whole prompt is the note.
+- **Several ends are one note** with a row each, in the order of their
+  end lines, and at idle one wake. It is counted if any of them is a
+  counted one.
+- **The operator types at the same moment.** A draft in the prompt box,
+  an open box, list or screen: the wake waits, and what the operator
+  sends carries the note. A message sent or queued is their prompt and
+  sets the count back to none.
+- **Esc** in a woken turn stops it as any turn, and nothing wakes until
+  the operator sends a prompt. Esc at the idle prompt ends no task. `x`
+  then `y` on the row ends the watcher only: the outside job goes on,
+  and the operator's own stop wakes nobody.
+- **`/new` and `/clear`** end the session's tasks (`ended with the
+  session`); nothing is told to a conversation that is gone.
+- **Exactly once.** `told_once` and `ToldOnce` hold it. An end is told
+  when the note or the result that says it is released into the
+  conversation, which the journal keeps; a request that fails is sent
+  again with it.
+- **A crash between the end of the job and the wake.** If the end line
+  was written, the resume tells it with the first request. If not, the
+  task is `Lost` and the resume says that it was running and is not. A
+  resume never wakes. For an outside job nothing is lost: the watcher
+  run again gives the job's state.
+
+### 5. What the operator sees
+
+Five words, each a function of the engine's state and of nothing the
+model said. Exactly one holds, or none.
+
+| Word | Exactly when | Whose move |
+|---|---|---|
+| `asking` | A permission request or a question is open for the operator | Yours |
+| `working` | Not asking, and a turn runs, while something runs beside the main turn (a child, a task) | Nobody's |
+| `waiting` | No turn runs, a marked task of the main agent runs, and its end would start a turn if it came now | Nobody's: it goes on by itself |
+| `held` | No turn runs, and something waits that will **not** go on by itself: an end that is not yet told, or a marked task whose end would not wake. It says why and what to do: `held · 3 wakes used · send a prompt to go on`; `you stopped the last turn`; `waking is off`; `a draft is in the prompt` | Yours |
+| `idle` | No turn runs, a task that is not marked runs, and nothing is owed: `idle · 1 running` | Yours |
+| no word | Nothing beside the main turn. The working line and the box say the rest, as today | |
+
+- **A plain turn with nothing in the background has no word**, as drawn.
+- **`held` is the case that must be plain.** After the last counted
+  wake, or after a stop, a job may still run while nothing will resume.
+  That is not `idle`: it has the tone of what is owed, and the bell.
+- `waiting` says the count once a counted wake was used: `waiting · 2
+  of 3 wakes left`.
+- **Of the six states that were suggested**: local commands and outside
+  jobs are one thing, a task, with a row each; child agents have their
+  rows; "waiting for a dependency" is `waiting`; "finished, not looked
+  at" can exist only while nothing wakes, and is `held`; idle is `idle`
+  or no word. No count of a kind stands on the line: the rows are the
+  count.
+- **A row** says `running` or how the task ended, then the last line it
+  wrote, which for a watcher is its newest report. The engine does not
+  read that line.
+- **A woken turn** starts with the host's row: `◆ task 2 ended: exit 0`,
+  and for a counted wake `· woken, 1 of 3`.
+- **The terminal's title** is `<folder> · <word>` while a word stands,
+  `<folder>` else; set when it changes, given back at exit.
+- **One bell** (`BEL`) when the session comes to `asking` or `held`
+  after a minute without a key. Never when a wake starts. `[screen]
+  bell = false` turns it off. No desktop notification: terminals take
+  three different forms, and a bell marks the tab in all of them.
+
+<a id="the-pictures"></a>
+**What the pictures assume**, by their numbers. Where one is changed,
+this text holds.
+
+| # | They assume | Here |
+|---|---|---|
+| 1 | A call named `Watch`; watches numbered apart from tasks | **Changed.** `run` with `background` and `wake`. One kind, one numbering, a task's limits. The rows are agents, then tasks |
+| 2 | A watch knows its parts (`9 of 16`) and how it ended (`passed`, `2 failed`) | **Changed.** That needs code for each forge. The state is `running` or the exit; the last line of output stands where the count was |
+| 3 | An end wakes only when no turn runs, three times at most, never after a stop; several ends are one wake | **Kept**, with the count of section 2: attended waits are free |
+| 4 | The harness knows which tasks are waited for; the agent may say it at the start | **Kept**: `wake`, at the start, not waited for when left out |
+| 5 | The first row of a woken turn is the host's; a dim row counts the wakes | **Kept.** The count is shown for counted wakes only |
+| 6 | A job that ends while you type wakes all the same; sending resets the count and ends no watch | **Changed in its first half.** A draft is the operator speaking: the wake waits and the word is `held · a draft is in the prompt`. The second half is kept |
+| 7 | After the last wake nothing starts by itself; what ends is told once with the next prompt | **Kept.** The word there is `held`, not `idle` |
+| 8 | An ended row stays until the next prompt | Kept |
+| 9 | `x` then `y` ends the watching only, and wakes nobody | Kept |
+| 10 | `esc` while it waits ends no watch | Kept |
+| 11, 12, 13 | Eight rows before the fold on a tall terminal; ages in whole minutes; a short terminal shows the list on `↓` | Kept. They are the look's |
+
+### 6. Authority after a wake
+
+A woken turn is a turn. It holds what the session holds and no more, and
+nothing is given because it was woken.
+
+| Mode | A merge or a push in a woken turn |
+|---|---|
+| `confirm`, `auto` | Asked. The box waits for the operator as long as it takes: the word is `asking`, the bell rings once, nothing wakes while it is open |
+| `flow` | A push of a branch the session made is covered if the operator answered for that branch in this session. A push to a default or protected branch and `gh pr merge` are asked, as above |
+| `open` | Runs, nothing asked: that is the mode, and it is on the screen. Bounded by the count, each turn by a turn's requests |
+
+- **A yes given earlier is still good, exactly as far as it reached.** A
+  session answer names a command's words, a folder, a host or a branch,
+  and was given for the session, not for a turn. A wake widens none and
+  withdraws none. An operator who wants every unattended step asked uses
+  `confirm`.
+- **An unanswered question is never a yes**, by time or by a wake.
+- The wake's prompt is the host's note and holds no output, so nothing a
+  job printed arrives as an instruction. What the turn then reads of the
+  task is a command's output, as always.
+- With no operator there is no wake.
+
+### 7. Evidence by layer
+
+| Layer | Holds already | New |
+|---|---|---|
+| `native::task`, `Calculus.Task` | `no_wake_after_stop`, `operator_stop_never_wakes`, `wake_needs_operator`, `wake_needs_untold`, `wake_only_main`, `not_started_never_wakes`, `told_once` | **`wake_only_marked`**: never a wake for a task started without `wake`. **`wake_bounded`, restated**: a wake for a task started in a woken turn only while the counted wakes are below the limit; **`free_wake_was_attended`**: a wake that is not counted is for a task started in a turn the operator's prompt began. **`task_contained_or_open`** in place of `task_always_contained`: a start that is not contained only where the session holds the free run, never by an answer or a cover; `task_tree_read_only` for contained starts. Mutants: an unmarked task wakes; a task of a woken turn wakes uncounted; an answer starts a task outside |
+| `spec/HarnessTask.tla` | `NoWakeAfterStop`, `ToldOnce`, `ToldAtBoundary`, `ResumeNoneLive`, a crash and a resume | A task carries `marked` and `attended`; a start in a woken turn is a step. `WakeBounded` is restated over counted wakes; `WakeOnlyMarked`; and that the wakes after one prompt are at most the attended waits plus the limit. Mutants `WakeUnmarked`, `FreeWakeFromWoken` |
+| Tests only | | The words: over generated engine states at most one holds; `waiting` holds if and only if ending a marked task then starts a turn, and `held` if and only if it does not or an end is untold (the engine is asked, not a copy of the rule). `wait` with `until`. The `why` in its five places. Title and bell from a recorded screen. In `open` a task ends with its process group; a program that leaves its group does not, and the guide says so |
+
+`crates/writfold-core` changes: two fields of a task and the laws above,
+in a kernel that is not merged yet. That needs **no proof run of its
+own**; it is part of the run that takes this RFC's laws, and the model
+is checked again there, which it is owed anyway.
+
+### 8. What others do
+
+Read from their public pages and repositories on 25 December 2026.
+
+| Tool | What it has | What goes wrong there |
+|---|---|---|
+| Claude Code | Background shell commands with a task number; a `Monitor` tool that gives the model each line a script writes (5 minutes by default, 30 at most); wakeups the model schedules for itself, 1 minute to 1 hour; one footer count over shells, monitors, agents and schedules; a desktop notification in three terminals. A resume does not start commands or monitors again [1][2][3][4] | Its tracker holds reports of an end that never starts a turn, of the model waiting in a loop of short sleeps, of notices that cancel a permission prompt, and of notices that arrive after `/clear` [5] |
+| Codex CLI | Background terminals, listed by `/ps`, with a footer count. The model polls them; nothing wakes it at idle. A `notify` program and terminal notifications for a turn's end and an approval [6][7] | Polling spends requests and the plan; requests for a wake at an end are open [8] |
+| opencode | Its shell tool takes `background`, and such a call tells the session when it ends, with no time limit unless one is given [9] | Reports of a job that wakes a session its operator had interrupted or archived, and of a state that stays "running" [10] |
+| pi | None, on purpose: its author's post says to use tmux. An extension can send a message that starts a turn [11][12] | The wake, its bound and what is shown are each user's own code |
+
+Taken: the wake (Claude Code, opencode). Not repeated: a wake after a
+stop or over the operator, a wake without a bound, output put into the
+conversation line by line, polling by the model, and a state on the
+screen that the engine does not hold.
+
+[1]: https://code.claude.com/docs/en/interactive-mode
+[2]: https://code.claude.com/docs/en/tools-reference
+[3]: https://code.claude.com/docs/en/scheduled-tasks
+[4]: https://code.claude.com/docs/en/terminal-config
+[5]: https://github.com/anthropics/claude-code/issues
+[6]: https://developers.openai.com/codex/config-advanced
+[7]: https://github.com/openai/codex/blob/main/codex-rs/tui/src/bottom_pane/unified_exec_footer.rs
+[8]: https://github.com/openai/codex/issues
+[9]: https://opencode.ai/docs/tools/
+[10]: https://github.com/anomalyco/opencode/issues
+[11]: https://mariozechner.at/posts/2025-11-30-pi-coding-agent/
+[12]: https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md
+
+### 9. The order, and what is left before tasks can be switched on
+
+The stack (#1183, #1185, #1186, #1188, #1195) is built and switched off
+by a constant. What is left:
+
+1. **Its own owed list**: the model checked again with its three later
+   invariants, all fourteen model mutants (two were never run), and the
+   calibration of 74 kernel and core mutants.
+2. **It is a day behind `main` and conflicts in 46 files**, among them
+   the approval kernel, the extracted proofs, the journal's codec and
+   the status line, which is three columns now and has no counts.
+3. **The re-architecture removes what its kernel stands on.** dev.91.8
+   replaces `run::admit`, `Approved`, the grants and the four cover
+   functions; `task::start` and the `lasting` bit are written over the
+   permit there and proved in that run. dev.91.6 and 91.7 move the view
+   and the modules the rows and the tool live in.
+4. **This amendment**: the mark and the count; the law for `open`;
+   `wait` with `until`; the kept `why`; the words, the title and the
+   bell; `next:` on the refusal; and a switch that is a setting,
+   `[tasks] on`, in the operator's own file.
+5. A second review of the sandbox part, and the measure of ignored
+   folders on three projects that #989 owes.
+
+| When | What | Cost and risk |
+|---|---|---|
+| dev.91.5 | **Honest words, no engine change** (#1489). The session's instructions say that nothing runs once a turn has ended and nothing resumes it but the operator; and that to wait for an outside job the agent runs the watching command in the foreground with `timeout_s` up to 3600. The turn stays, the working line shows the command and its time, and the agent goes on when it ends | Two sentences and a section of the guide. No kernel, no proof |
+| dev.91.8 | The kernel and the model with the laws of section 7, in that release's proof run | As planned: #951 is there already. The laws add mutants, not a run |
+| dev.92 | The engine, the tool, the rows and the words, behind `[tasks] on`, off unless the operator sets it. One rebase, after the last move of dev.91.9 | A session that starts no task sends the same requests and writes the same journal; the test exists. The cost is the rebase, done once |
+| dev.93 | On by default | After use by its first operator |
+
+**Not earlier.** In dev.91.4 or 91.5 the stack would put a change of the
+approval kernel into a proof run planned without it, and the code would
+be written again over the permit two releases later. A rebase before the
+moves is a rebase done twice.
+
 ## Decision log
 
 - 2026-12-23: accepted under the owner's standing approval. A flag on
@@ -436,3 +732,14 @@ Each has a default, taken.
   with its owner and the session; a bounded wake when idle; Esc does not
   end the main agent's tasks. Limits: 4 a session, 2 an agent, 8 hours,
   3 wakes. Laws and the model before the engine.
+- 2026-12-25: amended from field experience. Waiting for an outside job
+  is a background task that watches: no declared wait, no watch tool,
+  nothing in the engine that knows a forge. Only a task started with
+  `wake` wakes. A wake for a wait started in an operator's turn is not
+  counted; three for waits started in woken turns. In `open` a task runs
+  as a command does there. The call's `why` is kept as the label. `wait`
+  can wait for the end only. Five words from the engine's state
+  (`asking`, `working`, `waiting`, `held`, `idle`), a title and one bell.
+  `[tasks] wakes` at most 12; `[tasks] on`. Order: honest words in
+  dev.91.5, the kernel in dev.91.8, the rest in dev.92 switched off, on
+  in dev.93.
