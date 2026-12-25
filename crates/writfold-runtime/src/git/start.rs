@@ -11,6 +11,7 @@ mod programs;
 mod table;
 
 pub use environment::{Env, KEPT};
+pub use programs::may_name;
 pub use table::{Does, Programs};
 
 use super::{GitError, GitExecutable};

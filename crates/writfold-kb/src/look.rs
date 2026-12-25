@@ -12,7 +12,7 @@ use crate::index::Snapshot;
 use crate::workspace::{CANCELLED, budgets};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use writfold_runtime::git::start::Programs;
+use writfold_runtime::git::start::{Programs, may_name};
 use writfold_runtime::git::{GitExecutable, KbRepository, KbStatus, kb_status};
 
 /// What one command has seen; [`SharedLook::default`] shares nothing.
@@ -41,7 +41,11 @@ impl LookedTree {
             git_dir: reads.git_dir.to_path_buf(),
             work_tree: reads.work_tree.map(std::path::Path::to_path_buf),
             pathspec: pathspec.to_owned(),
-            programs: reads.programs,
+            // With nothing to switch off, both answers are the same one.
+            programs: match may_name(reads.git_dir) {
+                true => reads.programs,
+                false => Programs::Off,
+            },
         }
     }
 }

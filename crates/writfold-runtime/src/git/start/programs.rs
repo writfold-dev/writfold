@@ -15,7 +15,7 @@ const MOST: u64 = 1 << 20;
 /// Whether the repository's own configuration files can name a filter or a
 /// hook. In the closed environment no other file is read, so where none of
 /// these words stands there is nothing to list, and no process is started.
-fn may_name(git_dir: &Path) -> bool {
+pub fn may_name(git_dir: &Path) -> bool {
     let shared = std::fs::read_to_string(git_dir.join("commondir"))
         .map_or_else(|_| git_dir.to_owned(), |named| git_dir.join(named.trim()));
     [shared.join("config"), git_dir.join("config.worktree")]
