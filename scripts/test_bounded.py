@@ -838,6 +838,14 @@ class Words(unittest.TestCase):
         self.assertEqual(reach.read(COVER + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M)["unshown"], [])
         self.assertEqual(reach.read(gone + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M)["unshown"],
                          ["Other: x > 100 => y = 9 (TLC printed no part of it)"])
+        # A list of implications is not one implication: what the second evaluates shows nothing of the first.
+        listed = "---- MODULE M ----\nVARIABLES x, y\nBoth ==\n  /\\ x > 100 => y = 9\n  /\\ x > 1 => y = 0\n====\n"
+        printed = ("The coverage statistics at 2026-01-01 00:00:00\n<Both line 3, col 1 to line 3, col 4 of module KbWrite>\n"
+                   "  line 4, col 3 to line 5, col 19 of module KbWrite: 4\n  |line 4, col 6 to line 4, col 21 of module KbWrite: 4\n"
+                   "  |line 5, col 6 to line 5, col 19 of module KbWrite: 4\n  ||line 5, col 6 to line 5, col 10 of module KbWrite: 4\n"
+                   "  ||line 5, col 15 to line 5, col 19 of module KbWrite: 2\nEnd of statistics.\n")
+        both = reach.read(printed, {M: listed}, M)
+        self.assertEqual((both["shown"], both["unshown"]), (["Both: x > 1 => y = 0"], ["Both: x > 100 => y = 9"]))
         self.assertEqual(reach.premises("A == x => y \\* a => b\nB == (* c => d *) A /\\ (p <=> q)\nC == r => s\n", ["B"]), {(1, 8): "A"})
         self.assertEqual(reach.arrow("(a => b) /\\ c <=> d"), -1)
         self.assertEqual(reach.arrow("[a => b] /\\ c => d"), 14)
