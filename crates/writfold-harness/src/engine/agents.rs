@@ -241,10 +241,7 @@ impl Engine {
             Some(why) => Err(format!("not started: {why}")),
             // A call that got here was held or answered, so a model on no
             // list is this child's (#1350).
-            None => {
-                let more = self.unlisted(call).map(|model| model.id);
-                self.pick_model(&options, profile.as_ref(), more)
-            }
+            None => self.pick_model(&options, profile.as_ref(), self.added(call)),
         };
         let picked = match picked {
             Ok(picked) => picked,

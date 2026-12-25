@@ -258,18 +258,12 @@ impl Tool for Read {
             .saturating_add(lines.returned)
             .saturating_sub(1)
             .max(lines.first);
-        let source = match &file {
-            Some(_) => format!(
-                "{}@{}#L{}-L{last}",
-                call.subject,
-                match apart {
-                    true => "worktree".to_owned(),
-                    false => self.pins.at(&tree, &call.subject),
-                },
-                lines.first
-            ),
-            None => format!("{}#L{}-L{last}", call.subject, lines.first),
+        let pin = match (&file, apart) {
+            (Some(_), true) => Some("worktree".to_owned()),
+            (Some(_), false) => Some(self.pins.at(&tree, &call.subject)),
+            (None, _) => None,
         };
+        let source = source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
             && let Some(canonical) = file
@@ -304,5 +298,13 @@ impl Tool for Read {
                 lines: Some(lines),
             },
         }
+    }
+}
+
+/// The receipt's source: the subject, at its pin when it is a file.
+fn source_of(subject: &str, pin: Option<String>, (first, last): (u64, u64)) -> String {
+    match pin {
+        Some(pin) => format!("{subject}@{pin}#L{first}-L{last}"),
+        None => format!("{subject}#L{first}-L{last}"),
     }
 }

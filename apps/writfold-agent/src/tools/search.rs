@@ -275,25 +275,9 @@ impl Search {
                 listing("*")
             ));
         };
-        let matcher = match (want.paths_only, want.pattern.is_empty()) {
-            (true, _) => Matcher::Literal(String::new()),
-            (false, true) => {
-                return failed(format!(
-                    "error: search needs a pattern; next: {}",
-                    listing("*")
-                ));
-            }
-            (false, false) if want.regex => match regex::Regex::new(&want.pattern) {
-                Ok(re) => Matcher::Regex(re),
-                Err(why) => {
-                    return failed(format!(
-                        "error: {:?} is not a regular expression ({why}); next: search {}",
-                        want.pattern,
-                        serde_json::json!({"pattern": want.pattern})
-                    ));
-                }
-            },
-            (false, false) => Matcher::Literal(want.pattern.clone()),
+        let matcher = match matcher(&want) {
+            Ok(matcher) => matcher,
+            Err(why) => return failed(why),
         };
         let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());
         let bounds = walk::Bounds::standard(stop);
@@ -341,5 +325,25 @@ impl Search {
             scan,
             (cut, files.is_empty()),
         )
+    }
+}
+
+/// How the lines are matched; the words of a pattern that cannot be.
+fn matcher(want: &Asked) -> Result<Matcher, String> {
+    match (want.paths_only, want.pattern.is_empty()) {
+        (true, _) => Ok(Matcher::Literal(String::new())),
+        (false, true) => Err(format!(
+            "error: search needs a pattern; next: {}",
+            listing("*")
+        )),
+        (false, false) if want.regex => match regex::Regex::new(&want.pattern) {
+            Ok(re) => Ok(Matcher::Regex(re)),
+            Err(why) => Err(format!(
+                "error: {:?} is not a regular expression ({why}); next: search {}",
+                want.pattern,
+                serde_json::json!({"pattern": want.pattern})
+            )),
+        },
+        (false, false) => Ok(Matcher::Literal(want.pattern.clone())),
     }
 }

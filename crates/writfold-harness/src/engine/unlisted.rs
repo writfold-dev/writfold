@@ -39,6 +39,11 @@ impl Engine {
         (with.pick(session, spawn, declared).ok()).map(|picked| picked.choice)
     }
 
+    /// The model a yes to such a box, or open, lets this spawn have.
+    pub(super) fn added(&self, call: &Call) -> Option<String> {
+        self.unlisted(call).map(|model| model.id)
+    }
+
     /// Put `call`'s unlisted model on the session's copy of the operator's
     /// list; the host writes it into their file.
     pub(super) fn list_model(&mut self, call: &Call) {
