@@ -20,10 +20,13 @@ pub fn phase_b(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 }
 
 /// Records, aliases, duplicates and synthesized projects: what every
-/// reference resolves against.
+/// reference resolves against; and the names of the records that changed,
+/// in the form `find` compares them in.
 pub fn keys(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    super::forms::before(tx)?;
     tx.execute_batch(PHASE_B_RECORDS)?;
-    synthesize_projects(tx)
+    synthesize_projects(tx)?;
+    super::forms::after(tx)
 }
 
 /// Every edge resolved again: the rows deleted and written.

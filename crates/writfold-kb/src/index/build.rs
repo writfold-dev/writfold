@@ -45,6 +45,7 @@ pub fn build(
 /// Remove the Phase A rows of `path`, those of `refs` aside.
 pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
     delete_trigrams(tx, path)?;
+    super::forms::heads_drop(tx, path)?;
     for sql in DELETE_FILE {
         tx.prepare_cached(sql)?.execute([path])?;
     }
@@ -168,6 +169,11 @@ fn insert_facts(
     for (ord, section) in facts.sections.iter().enumerate() {
         tx.prepare_cached("INSERT INTO sections VALUES (?1, ?2, ?3, ?4, ?5)")?
             .execute((&path, &ord, &section.name, &section.first, &section.last))?;
+    }
+    // A hook's view covers the sections and not what `find` reads of them.
+    if text.is_some() {
+        let names = facts.sections.iter().map(|section| section.name.as_str());
+        super::forms::heads_put(tx, path, names)?;
     }
     for (ord, c) in facts.citations.iter().enumerate() {
         tx.prepare_cached(

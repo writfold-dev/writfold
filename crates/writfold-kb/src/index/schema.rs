@@ -1,23 +1,24 @@
 //! The derived index schema. No derived table holds a clock value or an
 //! auto-assigned row ID, so equal inputs give equal rows.
 //!
-//! Phase A tables (`files`, `claims`, `claim_aliases`, `sections`,
+//! Phase A tables (`files`, `claims`, `claim_aliases`, `sections`, `heads`,
 //! `citations`, `refs`, `fts`, `tri`) are a pure function of one file and are
 //! replaced per file on refresh. Phase B tables (`records`, `aliases`,
-//! `dups`, `edges`) are a pure function of all Phase A rows and are
-//! recomputed in full whenever any file changed. `meta` and `cite_checks`
+//! `dups`, `forms`, `edges`) are a pure function of all Phase A rows and are
+//! recomputed in full whenever any file changed. `words` is a function of
+//! `forms` and `heads` ([`super::forms`]). `meta` and `cite_checks`
 //! are outside the equality claim, and so are the row numbers of `names`, an access path
 //! that records the full-text row of each file so a refresh deletes it by
 //! row ID (an FTS5 delete by an unindexed column scans the whole table).
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "9";
+pub const SCHEMA: &str = "10";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 /// Every table but the two full-text ones.
 const TABLES: &str = "
-PRAGMA user_version = 9;
+PRAGMA user_version = 10;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -38,6 +39,18 @@ CREATE TABLE dups(path TEXT PRIMARY KEY, id TEXT NOT NULL);
 CREATE TABLE sections(path TEXT NOT NULL, ord INTEGER NOT NULL, name TEXT NOT NULL,
                       line_first INTEGER NOT NULL, line_last INTEGER NOT NULL,
                       PRIMARY KEY(path, ord));
+-- The names `find` compares a question with, in the form it compares
+-- them in (`writfold_core::find::norm`), so that a question reads the
+-- names it could match and normalizes none (#1242). `forms`: a record's
+-- ID, its ID after the typed prefix, its last segment and its title
+-- (ranks 0 to 3) and its aliases (4). `heads`: a section's name. `words`:
+-- each part of each form of the two.
+CREATE TABLE forms(norm TEXT NOT NULL, rank INTEGER NOT NULL, id TEXT NOT NULL,
+                   form TEXT NOT NULL, PRIMARY KEY(norm, rank, id, form)) WITHOUT ROWID;
+CREATE TABLE heads(norm TEXT NOT NULL, path TEXT NOT NULL, ord INTEGER NOT NULL,
+                   PRIMARY KEY(norm, path, ord)) WITHOUT ROWID;
+CREATE TABLE words(word TEXT NOT NULL, norm TEXT NOT NULL,
+                   PRIMARY KEY(word, norm)) WITHOUT ROWID;
 CREATE TABLE citations(path TEXT NOT NULL, ord INTEGER NOT NULL, line INTEGER NOT NULL,
                        kind TEXT, repo TEXT, rev TEXT, cpath TEXT, l_first INTEGER, l_last INTEGER,
                        blob TEXT, span TEXT, seen TEXT, ttl TEXT, state TEXT, marked TEXT,
@@ -227,7 +240,7 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
 /// Every derived table in canonical order, as `(name, select, key
 /// columns)`: the index equals a rebuild when these selects return equal
 /// rows. The key columns name a row in a mismatch report.
-pub const CANONICAL: [(&str, &str, usize); 12] = [
+pub const CANONICAL: [(&str, &str, usize); 15] = [
     ("files", "SELECT * FROM files ORDER BY path", 1),
     ("claims", "SELECT * FROM claims ORDER BY path", 1),
     (
@@ -243,6 +256,13 @@ pub const CANONICAL: [(&str, &str, usize); 12] = [
     ),
     ("dups", "SELECT * FROM dups ORDER BY path", 1),
     ("sections", "SELECT * FROM sections ORDER BY path, ord", 2),
+    (
+        "forms",
+        "SELECT * FROM forms ORDER BY norm, rank, id, form",
+        4,
+    ),
+    ("heads", "SELECT * FROM heads ORDER BY norm, path, ord", 3),
+    ("words", "SELECT * FROM words ORDER BY word, norm", 2),
     ("citations", "SELECT * FROM citations ORDER BY path, ord", 2),
     ("refs", "SELECT * FROM refs ORDER BY path, ord", 3),
     (

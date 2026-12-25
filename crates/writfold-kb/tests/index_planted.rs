@@ -40,7 +40,7 @@ const fn planter(table: &'static str, change: &'static str, added: &'static str)
 
 /// One per table of [`CANONICAL`]; a full-text table is planted in its
 /// stored text.
-const PLANTERS: [Planter; 12] = [
+const PLANTERS: [Planter; 15] = [
     planter("files", "heading", "path"),
     planter("claims", "title", "path"),
     planter("claim_aliases", "source", "path"),
@@ -48,6 +48,9 @@ const PLANTERS: [Planter; 12] = [
     planter("aliases", "source", "alias"),
     planter("dups", "id", "path"),
     planter("sections", "name", "path"),
+    planter("forms", "form", "norm"),
+    planter("heads", "path", "norm"),
+    planter("words", "norm", "word"),
     planter("citations", "raw", "path"),
     planter("refs", "status", "path"),
     planter("edges", "status", "src"),
