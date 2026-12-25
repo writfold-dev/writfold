@@ -305,7 +305,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == web, an address of this machine on no list
-effects        | Fetch Beyond http://127.0.0.1:8000
+effects        | Fetch Guarded http://127.0.0.1:8000
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
