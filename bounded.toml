@@ -1,0 +1,417 @@
+# The bounded checks of this repository and what each must say (#1390).
+#
+# `scripts/bounded run` runs what is stale and writes proofs/bounded.json;
+# `scripts/bounded check` (in the quality gate, no tool needed) fails when a
+# file under spec/ or a Kani or loom site is declared nowhere, or when a run
+# has no record of its current inputs. A run's inputs are its model and its
+# configuration, or the sources listed here with the locked crates they use,
+# and the pinned tool of toolchains.lock.json.
+#
+# A model: `pass` are the configurations that must end with no error, and
+# [model.violates] gives for each mutant and probe the invariant or property
+# it must violate. `slow` are those left to `scripts/bounded run --slow`:
+# a configuration that takes more than two minutes on one worker.
+# `never_ended` names a configuration no run of which has ended, with what
+# is known of it: it has no record, nothing is claimed of it, and a document
+# that cites it says that it did not finish.
+#
+# These are checks up to a bound, and the record says no more than that.
+# The shape follows the declaration that Tauten will read (tauten #159).
+version = 1
+
+[limits]   # seconds for one run
+fast = 300
+slow = 14400
+kani = 1800
+loom = 3600
+
+[spec]
+# What else lies in spec/: a counterexample kept as text.
+other = ["Invocation.probe-MergeAfterDone.trace.txt"]
+
+[cited]
+# Models that documents name and nobody has written. A document says
+# "planned" where it cites one.
+planned = ["AgentInvocation.tla", "HarnessInbox.tla", "HarnessTask.tla", "NativeEffect.tla"]
+
+[[kani]]
+package = "writfold-harness"
+harnesses = ["intake_one_push"]
+slow = ["intake_one_push"]
+bound = "one push, queue limit 1, lossless or one of 2 stream keys"
+sources = ["crates/writfold-harness/src/intake.rs", "crates/writfold-harness/src/intake/bounded.rs"]
+
+[[kani]]
+package = "writfold-harness-view"
+harnesses = [
+  "diff_apply_empty_to_one", "diff_apply_one_to_empty",
+  "diff_apply_a_to_a", "diff_apply_a_to_b", "diff_apply_b_to_a", "diff_apply_b_to_b",
+]
+bound = "frames of up to 1 row of 2 kinds, every pair"
+sources = [
+  "crates/writfold-harness-view/src/damage.rs",
+  "crates/writfold-harness-view/src/damage/bounded.rs",
+  "crates/writfold-harness-view/src/line.rs",
+]
+
+[[kani]]
+package = "writfold-syntax"
+harnesses = ["a_step_goes_forward_to_a_boundary"]
+bound = "one step of the lexer from any place of any valid text of up to 6 bytes, any length"
+sources = ["crates/writfold-syntax/src/bounded.rs", "crates/writfold-syntax/src/engine.rs"]
+
+[[kani]]
+package = "writfold-agent"
+harnesses = ["spans_moved", "spans_settle", "spans_widen"]
+bound = "the ranges under a prompt's pastes, every value of the machine's integers, no loop; two blocks for spans_moved"
+sources = ["apps/writfold-agent/src/editor/spans.rs"]
+
+[[loom]]
+package = "writfold-agent"
+test = "queue::interleavings"
+scenarios = 4
+bound = "the four scenarios of the queue, including a timed wait racing a push, every interleaving"
+crates = ["loom"]
+sources = [
+  "apps/writfold-agent/src/queue.rs",
+  "crates/writfold-harness/src/intake.rs",
+  "crates/writfold-harness/src/intake/bounded.rs",
+  "rust-toolchain.toml",
+]
+
+[[model]]
+name = "ExitBinding"
+pass = ["ExitBinding.cfg"]
+[model.violates]
+"ExitBinding.mutant-Backfill.cfg" = "NoSubstitution"
+"ExitBinding.mutant-Fallback.cfg" = "NoSubstitution"
+"ExitBinding.mutant-IgnoreConflict.cfg" = "ConflictsWithholdBoth"
+"ExitBinding.mutant-IgnoreRepo.cfg" = "SameRead"
+"ExitBinding.mutant-IgnoreRetained.cfg" = "IntactSource"
+"ExitBinding.mutant-PathOnly.cfg" = "NoSubstitution"
+"ExitBinding.mutant-RequireWitness.cfg" = "CanPublish"
+"ExitBinding.mutant-SecondRead.cfg" = "SameRead"
+"ExitBinding.mutant-SplitWitness.cfg" = "SameRead"
+"ExitBinding.probe-ReuseAfterCrash.cfg" = "NoReuseAfterCrash"
+
+[[model]]
+name = "HarnessAsk"
+pass = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
+slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
+[model.violates]
+"HarnessAsk.mutant-AnswerByPlace.cfg" = "AnswerIsNamed"
+"HarnessAsk.mutant-AskOnDeny.cfg" = "DenyStays"
+"HarnessAsk.mutant-KeepOnResume.cfg" = "ResumeHoldsNothing"
+"HarnessAsk.mutant-KeepOnStop.cfg" = "NoOrphanBox"
+"HarnessAsk.mutant-Preempt.cfg" = "FrontStable"
+"HarnessAsk.mutant-ReopenOnResume.cfg" = "NeverReasked"
+"HarnessAsk.mutant-ReuseApproval.cfg" = "ApprovalOnce"
+"HarnessAsk.mutant-SwitchAnswers.cfg" = "SwitchAnswersNothing"
+"HarnessAsk.mutant-TakeAhead.cfg" = "OnlyNamedLeaves"
+"HarnessAsk.probe-ClosedByResume.cfg" = "NoClosedByResume"
+"HarnessAsk.probe-LateAnswer.cfg" = "NoLateAnswer"
+"HarnessAsk.probe-OutOfOrder.cfg" = "NoOutOfOrder"
+"HarnessAsk.probe-SessionApproved.cfg" = "NoSessionApproval"
+"HarnessAsk.probe-StopWhileOpen.cfg" = "NoStopWhileOpen"
+"HarnessAsk.probe-SwitchWhileOpen.cfg" = "NoSwitchWhileOpen"
+
+[[model]]
+name = "HarnessBatch"
+pass = ["HarnessBatch.cfg", "HarnessBatch.live.cfg"]
+[model.violates]
+"HarnessBatch.mutant-BindBySite.cfg" = "DispatchNeedsPass"
+"HarnessBatch.mutant-ReleaseAsFinished.cfg" = "ReleaseInOrder"
+
+[[model]]
+name = "HarnessEdit"
+pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
+[model.violates]
+"HarnessEdit.mutant-InPlace.cfg" = "NeverTorn"
+"HarnessEdit.mutant-InPlaceCreate.cfg" = "CreateNeverTorn"
+"HarnessEdit.mutant-NoRecheck.cfg" = "ReplacedWhatItRead"
+"HarnessEdit.mutant-Rename.cfg" = "CreateNeverOverwrites"
+"HarnessEdit.mutant-SecondRead.cfg" = "SpliceOnSeen"
+"HarnessEdit.mutant-SharedSeen.cfg" = "OwnRead"
+"HarnessEdit.probe-WindowLoss.cfg" = "NoLostEdit"
+
+[[model]]
+name = "HarnessFleet"
+pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
+[model.violates]
+"HarnessFleet.mutant-AskAny.cfg" = "AskWithin"
+"HarnessFleet.mutant-KeepBox.cfg" = "NoOrphanBox"
+"HarnessFleet.mutant-OrphanOnInterrupt.cfg" = "NoOrphan"
+"HarnessFleet.mutant-RefundTwice.cfg" = "BudgetConserved"
+"HarnessFleet.mutant-ReleaseOnArrival.cfg" = "JoinOrder"
+"HarnessFleet.mutant-ReportTwice.cfg" = "OneResult"
+"HarnessFleet.mutant-ResumeChildren.cfg" = "AfterCrash"
+"HarnessFleet.mutant-StopSiblings.cfg" = "StopIsLocal"
+"HarnessFleet.mutant-TwoWriters.cfg" = "OneWriter"
+"HarnessFleet.probe-FinishWhileInterrupt.cfg" = "ProbeFinishWhileInterrupt"
+"HarnessFleet.probe-MailBounces.cfg" = "ProbeBounce"
+
+[[model]]
+name = "HarnessGate"
+pass = ["HarnessGate.cfg"]
+[model.violates]
+"HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.probe-Reconciles.cfg" = "NoReconcile"
+
+[[model]]
+name = "HarnessJournal"
+pass = ["HarnessJournal.cfg"]
+[model.violates]
+"HarnessJournal.mutant-DispatchFirst.cfg" = "IntentBeforeDispatch"
+"HarnessJournal.mutant-DispatchFirstHarm.cfg" = "ResumeHonest"
+"HarnessJournal.mutant-KeepTorn.cfg" = "OnlyLastTorn"
+"HarnessJournal.mutant-MissingIsClean.cfg" = "MissingIsUnknown"
+"HarnessJournal.mutant-NoLock.cfg" = "OneAppender"
+"HarnessJournal.mutant-NoLockHarm.cfg" = "OnlyLastTorn"
+"HarnessJournal.mutant-Restart.cfg" = "NoAutoRetry"
+"HarnessJournal.mutant-RetryUncertain.cfg" = "NoAutoRetry"
+"HarnessJournal.probe-SecondAfterCrash.cfg" = "NeverSecond"
+"HarnessJournal.probe-UncertainAfterCrash.cfg" = "NoUncertain"
+
+[[model]]
+name = "HarnessMail"
+pass = ["HarnessMail.cfg", "HarnessMail.wide.cfg"]
+[model.violates]
+"HarnessMail.mutant-DropOnFull.cfg" = "NothingDropped"
+"HarnessMail.mutant-MidCall.cfg" = "NeverMidCall"
+"HarnessMail.mutant-OperatorMidCall.cfg" = "NeverMidCall"
+"HarnessMail.mutant-Twice.cfg" = "AtMostOnce"
+"HarnessMail.mutant-WidenGrants.cfg" = "GrantsNarrow"
+"HarnessMail.probe-WaitsForSpawn.cfg" = "NoMailDuringSpawn"
+
+[[model]]
+name = "HarnessMailRoute"
+pass = ["HarnessMailRoute.cfg"]
+[model.violates]
+"HarnessMailRoute.mutant-ByName.cfg" = "RightBox"
+
+[[model]]
+name = "HarnessSite"
+pass = ["HarnessSite.cfg", "HarnessSite.late.cfg", "HarnessSite.live-calls.cfg", "HarnessSite.live.cfg"]
+slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
+[model.violates]
+"HarnessSite.probe-LateResult.cfg" = "NoLateResult"
+"HarnessSite.mutant-AcceptStale.cfg" = "StaleChangesNothing"
+"HarnessSite.mutant-AcceptStaleHarm.cfg" = "UndecidedNeverPasses"
+"HarnessSite.mutant-AsShipped.cfg" = "StaleChangesNothing"
+"HarnessSite.mutant-AsShippedHarm.cfg" = "UndecidedNeverPasses"
+"HarnessSite.mutant-NoCancel.cfg" = "QuietAfterCancel"
+"HarnessSite.mutant-NoDeadline.cfg" = "TurnsEnd"
+"HarnessSite.mutant-RedispatchLate.cfg" = "AtMostOnce"
+"HarnessSite.mutant-ReleaseFirst.cfg" = "ReleaseNeedsRecord"
+"HarnessSite.probe-LateAfterInterrupt.cfg" = "NoLateResult"
+
+[[model]]
+name = "HarnessSteer"
+pass = ["HarnessSteer.cfg"]
+[model.violates]
+"HarnessSteer.mutant-DropBusy.cfg" = "NothingLost"
+"HarnessSteer.mutant-ForgetOnCrash.cfg" = "NothingLost"
+"HarnessSteer.mutant-MidCall.cfg" = "NeverMidCall"
+"HarnessSteer.mutant-RunAfterStop.cfg" = "StopHolds"
+"HarnessSteer.mutant-Twice.cfg" = "AtMostOnce"
+"HarnessSteer.probe-Steered.cfg" = "NeverSteered"
+
+[[model]]
+name = "Invocation"
+pass = ["Invocation.cfg"]
+slow = ["Invocation.cfg"]
+[model.violates]
+"Invocation.mutant-AdvanceOnDeliver.cfg" = "DeliveryDoesNotAdvance"
+"Invocation.mutant-BindAcrossSteps.cfg" = "OtherStepNeverBinds"
+"Invocation.mutant-CurrentStep.cfg" = "CheckIsStable"
+"Invocation.mutant-NoClosureRecheck.cfg" = "DoneOnlyWhenReady"
+"Invocation.mutant-NoSingle.cfg" = "ConflictNeverReady"
+"Invocation.probe-MergeAfterDone.cfg" = "NoStaleDone"
+
+[[model]]
+name = "KbCopy"
+pass = ["KbCopy.cfg"]
+[model.violates]
+"KbCopy.mutant-NoCompare.cfg" = "InPlaceIsDerivation"
+"KbCopy.mutant-NoReadLock.cfg" = "CopyIsCommitted"
+"KbCopy.mutant-PointEarly.cfg" = "InPlaceIsDerivation"
+
+[[model]]
+name = "KbHookRead"
+pass = ["KbHookRead.cfg", "KbHookRead.view.cfg"]
+slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.view.cfg"]
+[model.violates]
+"KbHookRead.mutant-CountAcrossFiles.cfg" = "AfterBegin"
+"KbHookRead.mutant-NoPinInTxn.cfg" = "OneState"
+"KbHookRead.mutant-NoReadTxn.cfg" = "OneState"
+"KbHookRead.mutant-NoViewPinInTxn.cfg" = "OneState"
+"KbHookRead.mutant-OneChange.cfg" = "AfterBegin"
+"KbHookRead.mutant-PutBeforeTxn.cfg" = "OneState"
+"KbHookRead.mutant-StoredRows.cfg" = "AfterBegin"
+
+[[model]]
+name = "KbRefresh"
+pass = ["KbRefresh.cfg"]
+[model.violates]
+"KbRefresh.mutant-DirtyRound.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-LastDifference.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-NoRecheck.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-NoStat.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-StaleBase.cfg" = "IndexIsDerivation"
+
+[[model]]
+name = "KbRepair"
+pass = ["KbRepair.cfg"]
+[model.violates]
+"KbRepair.mutant-NoLiveCheck.cfg" = "RepairOnlyWhenBroken"
+"KbRepair.mutant-NoRepairRecheck.cfg" = "HealthyIsDerivation"
+
+[[model]]
+name = "KbSiblingView"
+pass = ["KbSiblingView.cfg"]
+slow = ["KbSiblingView.cfg"]
+[model.violates]
+"KbSiblingView.mutant-NoCompare.cfg" = "OwnTree"
+"KbSiblingView.mutant-NoPointer.cfg" = "FromTheIndex"
+"KbSiblingView.mutant-NoRecheck.cfg" = "OwnTree"
+"KbSiblingView.mutant-PinOnly.cfg" = "OwnTree"
+
+[[model]]
+name = "KbWrite"
+pass = ["KbWrite.cfg"]
+slow = ["KbWrite.cfg"]
+[model.violates]
+"KbWrite.mutant-NoLock.cfg" = "AckedSurvive"
+"KbWrite.mutant-NoPinRecheck.cfg" = "FreshIsDerivation"
+"KbWrite.mutant-NoRecheck.cfg" = "AckedSurvive"
+"KbWrite.mutant-PublishBeforeSync.cfg" = "PublishedComplete"
+"KbWrite.mutant-SkipPhaseB.cfg" = "IndexIsDerivation"
+
+[[model]]
+name = "KbWriteGated"
+pass = ["KbWriteGated.cfg"]
+slow = ["KbWriteGated.cfg", "KbWriteGated.mutant-SecondRead.cfg"]
+[model.violates]
+"KbWriteGated.mutant-GateNotRechecked.cfg" = "ReplacedIsBase"
+"KbWriteGated.mutant-NoPremisePin.cfg" = "GatedPremiseHeld"
+"KbWriteGated.mutant-NoPremiseRecheck.cfg" = "ObservedInput"
+"KbWriteGated.mutant-ReceiptNotBound.cfg" = "GatedBound"
+"KbWriteGated.mutant-SecondRead.cfg" = "GatedBound"
+"KbWriteGated.probe-CheckerRead.cfg" = "CheckerReadRecorded"
+"KbWriteGated.probe-OutsideEdit.cfg" = "NoLostEdit"
+
+[[model]]
+name = "Loop"
+pass = ["Loop.adopt-same.cfg", "Loop.adopt.cfg", "Loop.cfg", "Loop.probe-NoRecheck.cfg", "Loop.same.cfg"]
+slow = ["Loop.adopt.cfg"]
+[model.violates]
+"Loop.mutant-AdoptLatest.cfg" = "AdoptedAsNamed"
+"Loop.mutant-AgainIgnoresMax.cfg" = "RoundsWithinMaxLocal"
+"Loop.mutant-EraseOldPin.cfg" = "HistoryKept"
+"Loop.mutant-StatusAdopts.cfg" = "ReadsHonest"
+"Loop.probe-EditAfterRead.cfg" = "InForceIsPresent"
+
+[[model]]
+name = "NativePacket"
+pass = ["NativePacket.cfg"]
+[model.violates]
+"NativePacket.mutant-AcceptForeign.cfg" = "ExactReceipt"
+"NativePacket.mutant-Duplicate.cfg" = "FirstOnly"
+"NativePacket.mutant-ErrorAsText.cfg" = "TextOnly"
+"NativePacket.mutant-IgnoreConflict.cfg" = "ConflictFences"
+"NativePacket.mutant-IgnoreSource.cfg" = "ExactReceipt"
+"NativePacket.mutant-LastOnly.cfg" = "NoLatePublication"
+"NativePacket.mutant-LoseLate.cfg" = "FirstOnly"
+"NativePacket.mutant-Overwrite.cfg" = "FirstOnly"
+"NativePacket.mutant-Partial.cfg" = "WholePacket"
+"NativePacket.mutant-ResumePublish.cfg" = "SilentRecovery"
+"NativePacket.mutant-Swap.cfg" = "Ordered"
+"NativePacket.probe-NoFrozenPair.cfg" = "NoFrozenPair"
+"NativePacket.probe-NoIdempotentPair.cfg" = "NoIdempotentPair"
+"NativePacket.probe-NoLatePair.cfg" = "NoLatePair"
+"NativePacket.probe-NoRecoveredPair.cfg" = "NoRecoveredPair"
+
+[[model]]
+name = "NativeRead"
+pass = ["NativeRead.cfg"]
+[model.violates]
+"NativeRead.mutant-AcceptOther.cfg" = "OnlyMatching"
+"NativeRead.mutant-BeforeCommit.cfg" = "OnlyCommitted"
+"NativeRead.mutant-DropGap.cfg" = "NoFalseNegative"
+"NativeRead.mutant-LatePublish.cfg" = "CancelFences"
+"NativeRead.mutant-Replay.cfg" = "NoReplay"
+"NativeRead.mutant-SkipRecheck.cfg" = "Authority"
+"NativeRead.probe-NoLateResult.cfg" = "NoLateResult"
+"NativeRead.probe-NoSuccess.cfg" = "NoSuccess"
+"NativeRead.probe-NoUncertainStart.cfg" = "NoUncertainStart"
+"NativeRead.probe-NoUnstartedIntent.cfg" = "NoUnstartedIntent"
+
+[[model]]
+name = "RunGraph"
+pass = ["RunGraph.cfg", "RunGraph.narrow.cfg", "RunGraph.same.cfg"]
+slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.mutant-TimeNamedDone.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg"]
+never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minutes with 32 million still queued (docs/writfold/kb-v1-design.md); 24.9 million in 20 minutes with 10.9 million queued on 2026-12-25, stopped; no violation either time" }
+[model.violates]
+"RunGraph.mutant-AdvanceIgnoresGates.cfg" = "AdvanceOnlyWhenMet"
+"RunGraph.mutant-CurrentAfterLastDone.cfg" = "CurrentIsFirstOpen"
+"RunGraph.mutant-CurrentMovesBack.cfg" = "CurrentNeverBack"
+"RunGraph.mutant-DoneWithoutEvidence.cfg" = "EvidenceNamed"
+"RunGraph.mutant-FoldByListingOrder.cfg" = "FoldOrderIndependent"
+"RunGraph.mutant-FoldFromLiveTemplate.cfg" = "SplicePreserves"
+"RunGraph.mutant-LastEventWins.cfg" = "DoneOnlyGrows"
+"RunGraph.mutant-NoIdempotence.cfg" = "SpliceIdempotentLocal"
+"RunGraph.mutant-SkipLocked.cfg" = "LockedNeverSkipped"
+"RunGraph.mutant-SpliceBeforeSnapshot.cfg" = "SnapshotsExist"
+"RunGraph.mutant-TimeNamedDone.cfg" = "OneDonePerNode"
+"RunGraph.probe-LateSplice.cfg" = "DonePrefixOneRoot"
+"RunGraph.probe-MergeAgrees.cfg" = "NoMergeEverAgrees"
+"RunGraph.probe-MergeDisorder.cfg" = "DonePrefix"
+"RunGraph.probe-MergeRepeatsSplice.cfg" = "SpliceIdempotent"
+"RunGraph.probe-NestedDone.cfg" = "NoNestedDone"
+"RunGraph.probe-RecheckCurrentOnly.cfg" = "SplicePreserves"
+"RunGraph.probe-SameCloneAsBuilt.cfg" = "DonePrefix"
+"RunGraph.probe-SameCloneAsBuiltPreserves.cfg" = "SplicePreserves"
+
+[[model]]
+name = "RunGraphRevision"
+pass = ["RunGraphRevision.cfg"]
+[model.violates]
+"RunGraphRevision.mutant-CloseByStep.cfg" = "ExactParent"
+"RunGraphRevision.mutant-CrossRoot.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-CurrentOnly.cfg" = "ExactParent"
+"RunGraphRevision.mutant-Duplicate.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-FinalCut.cfg" = "HealthyReplay"
+"RunGraphRevision.mutant-IgnoreEvents.cfg" = "ExactParent"
+"RunGraphRevision.mutant-IgnoreOldClose.cfg" = "NoWinner"
+"RunGraphRevision.mutant-IgnorePin.cfg" = "ExactParent"
+"RunGraphRevision.mutant-MoveClosed.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-MoveLocked.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-PickSibling.cfg" = "NoWinner"
+"RunGraphRevision.mutant-Split.cfg" = "CrashCut"
+"RunGraphRevision.probe-Chain.cfg" = "NoChain"
+"RunGraphRevision.probe-LaterClose.cfg" = "NoLaterClose"
+"RunGraphRevision.probe-LostAck.cfg" = "NoLostAck"
+"RunGraphRevision.probe-MergedFork.cfg" = "NoMergedFork"
+"RunGraphRevision.probe-MergedOldClose.cfg" = "NoMergedOldClose"
+"RunGraphRevision.probe-PriorClose.cfg" = "NoPriorClose"
+"RunGraphRevision.probe-Retry.cfg" = "NoRetry"
+"RunGraphRevision.probe-SameCurrentRefusal.cfg" = "NoSameCurrentRefusal"
+"RunGraphRevision.probe-StaleCloseRefusal.cfg" = "NoStaleCloseRefusal"
+
+[[model]]
+name = "RunKey"
+pass = ["RunKey.cfg"]
+[model.violates]
+"RunKey.mutant-NoRecheck.cfg" = "OneOpenPerKeyPerClone"
+"RunKey.mutant-ReopenNoRecheck.cfg" = "OneOpenPerKeyPerClone"
+"RunKey.probe-MergeTwoReopened.cfg" = "NotMergeTwoReopened"
+
+[[model]]
+name = "SessionLedger"
+pass = ["SessionLedger.cfg"]
+slow = ["SessionLedger.cfg"]
+[model.violates]
+"SessionLedger.mutant-AdmitAfterCall.cfg" = "LeftOutIsTrue"
+"SessionLedger.mutant-IgnoreCut.cfg" = "MetIsTrue"
+"SessionLedger.mutant-TornIsWhole.cfg" = "UnmetIsTrue"
