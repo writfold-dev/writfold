@@ -9,20 +9,34 @@ order it does not change.
 
 Counted on `origin/main` at `f325a510d`, 25 December 2026; the three rows
 of bounded checks were counted again with #1390, which also made 25 runs
-that a script generated into configuration files. The commands are at the
-end; count again before quoting a number.
+that a script generated into configuration files, and again when the
+lexer's harness and one more mutant of `KbHookRead` came in. The commands
+are at the end; count again before quoting a number.
 
 ## What exists
 
 | Evidence | Count | About | Runs |
 |---|---|---|---|
 | Lean claims over extracted Rust | 673, all proved, with 1,253 mutants | `writfold-core` only; 206 of them the harness's decisions (`native`) | in a release whose core, `proofs/` or mutants changed, about five hours; reused otherwise |
-| TLA+ models | 26, with 235 configurations (148 mutants, 47 probes) | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `proofs/bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
-| Kani | 3 harness sites, 7 runs: `intake` one push; `damage` six pairs of frames of one row | `writfold-harness`, `writfold-harness-view` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
+| TLA+ models | 26, with 236 configurations (149 mutants, 47 probes) | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `proofs/bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
+| Kani | 4 harness sites, 8 runs: `intake` one push; `damage` six pairs of frames of one row; one step of the lexer on a text of up to 6 bytes | `writfold-harness`, `writfold-harness-view`, `writfold-syntax` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
 | loom | 1 test, 4 scenarios | the queue between the input thread and the loop | `scripts/bounded run --tool loom`, recorded with the models |
 | Module order inside a crate | 13 crates checked; 97 listed edges against the order, which may only fall | every crate | every quality gate ([#1389](https://github.com/writfold-dev/writfold/issues/1389), done) |
 | Wiring tests (a proved kernel is called with the right facts) | 0; `laws/wiring.toml` does not exist | — | — |
 | Tests | 805 in the agent, 337 in the harness, 263 in the view, 1,742 in `writfold-kb`, 482 in the core; 39 terminal scripts, 24 of them in a pseudo-terminal | | the unit gate |
+
+**A record says that a model was checked, not that the code is the
+model.** `proofs/bounded.json` shows that each configuration said what it
+must for the model and the configuration as they are in the tree. It does
+not show that the code takes its steps in the model's order:
+`KbHookRead.tla` found no error while the code made a hook's view before
+the read transaction the model had it in
+([#1479](https://github.com/writfold-dev/writfold/issues/1479)). A test
+that compares the order of named steps finds only an order somebody
+already suspected ([#1498](https://github.com/writfold-dev/writfold/issues/1498),
+a pilot); giving every statement on the hook's connection to a step of
+the model is not built
+([#1505](https://github.com/writfold-dev/writfold/issues/1505)).
 
 **Drawing has no proof.** The layout kernel is an accepted RFC
 ([#1397](https://github.com/writfold-dev/writfold/issues/1397)) whose
