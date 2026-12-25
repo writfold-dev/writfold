@@ -854,7 +854,8 @@ Some things no file tool does, in any mode:
   `$XDG_CONFIG_HOME`, and a command may not name it, or something in it, as a
   folder to write. A command in the sandbox that may write a folder holding it,
   such as `~/.config`, finds it read-only there, and the box says so; its
-  `auth.json` reads as empty in the sandbox. Naming a folder to write that holds
+  `auth.json` reads as empty in the sandbox, unless the sign-in is renewed
+  while the command runs. Naming a folder to write that holds
   it deeper than one level, or holds a link to it, is refused, since it could
   not be kept. That is not checked for the work tree itself: do not keep
   Writfold's folder inside a project you let a model change. Reading your `harness.toml` is asked like any sign-in place.
