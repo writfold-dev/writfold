@@ -92,8 +92,8 @@ impl Engine {
             return;
         };
         if !self.may_ask(agent, super::effect::of(&held)) {
-            let reason = "this agent may not ask the operator for that effect";
-            self.refuse_call(agent, pos, reason, "name it in the spawn's askable", out);
+            let (reason, fix) = self.may_not_ask(&held);
+            self.refuse_call(agent, pos, &reason, &fix, out);
             self.settle_call(agent, pos, consult, false, out);
             return;
         }
@@ -113,6 +113,7 @@ impl Engine {
             return;
         }
         self.note_asks(agent, pos, &held);
+        let lent = self.lent(agent, pos);
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
         let at = asked::raise_at(self.asks.len()).min(self.asks.len());
@@ -141,25 +142,10 @@ impl Engine {
             // at all; anything else is approved once.
             argv: self
                 .held_reach(&held)
-                .filter(|_| owed.is_none())
+                .filter(|_| owed.is_none() && lent.is_none())
                 .and_then(|_| session_words(&held)),
             question: None,
-            detail: Box::new({
-                let reaching = self.reaching(&held);
-                let mut detail =
-                    crate::detail::of_reaching(&held, self.digest.of(&held), &reaching);
-                crate::detail::publishing(&mut detail, &held, &self.standings);
-                if owed.is_none() {
-                    detail.asks = self.why_asked(&held);
-                    detail.once = self.why_once(&held);
-                    detail.offered = self.offered(&held);
-                    (detail.work, detail.work_repos) = self.work_offer(&held);
-                    detail.shown = self.already_shown(&held);
-                    self.worked_already(&held, &mut detail.instead);
-                }
-                detail.owed = owed;
-                detail
-            }),
+            detail: Box::new(self.boxed(agent, &held, owed, lent)),
         }));
     }
 
@@ -198,12 +184,14 @@ impl Engine {
         let owed = (self.agents.get(&open.agent))
             .and_then(|state| state.calls.get(pos))
             .is_some_and(|held| held.owed.is_some());
-        // There is no session form of an owed step.
-        if answer == Answer::Session && !owed {
+        // There is no session form of an owed step, nor of what the agent
+        // was not given.
+        let once = owed || self.lent(open.agent, pos).is_some();
+        if answer == Answer::Session && !once {
             self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);
         }
-        if folders && allowed && !owed {
+        if folders && allowed && !once {
             self.keep_work(&open.call, out);
             self.keep(&open.call, out);
         }

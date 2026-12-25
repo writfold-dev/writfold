@@ -10,7 +10,7 @@ use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
-use writfold_core::native::authority::{self, Act, By, Effect, Far, Name, Said, Scope, Word};
+use writfold_core::native::authority::{self, Act, By, Effect, Said};
 use writfold_core::native::grants;
 
 fn effect(reach: Reach) -> Effect {
@@ -26,32 +26,26 @@ fn effect(reach: Reach) -> Effect {
 impl Engine {
     /// Everything said about what the session may do.
     pub(super) fn authority(&self) -> Vec<Said> {
+        self.authority_in(self.mode())
+    }
+
+    fn authority_in(&self, mode: Mode) -> Vec<Said> {
         let mut all = vec![authority::reserved()];
         all.extend(self.standings.statements());
-        all.extend(authority::mode(self.mode()));
-        // Writing beyond the tree changes something, and confirm asks before
-        // every change, whatever a file holds.
-        if self.mode() == Mode::Confirm {
-            let beyond = Scope {
-                act: Some(Act::Write),
-                lo: Far::Beyond,
-                hi: Far::Beyond,
-                name: Name::Any,
-                call: None,
-            };
-            all.push(authority::own_file(Word::Ask, beyond));
-        }
+        all.extend(authority::mode(mode));
         all
     }
 
-    /// Everything said about what `agent` may do: a child's missing grants
-    /// are a `no` each.
+    /// Everything said about what `agent` may do: what a child was not given
+    /// it is asked for, that call only, and in open refused. The mode is read
+    /// once, since the kernel's laws are over one mode's statements.
     pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
-        let mut all = self.authority();
+        let mode = self.mode();
+        let mut all = self.authority_in(mode);
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        all.extend(authority::attenuate(&lacks, &[], self.mode()));
+        all.extend(authority::attenuate(&lacks, &lacks, mode));
         all
     }
 

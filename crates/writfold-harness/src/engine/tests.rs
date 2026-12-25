@@ -25,6 +25,7 @@ mod failures;
 mod fleet;
 mod gate_reach;
 mod grants;
+mod lent;
 mod mail;
 mod modes;
 mod modes_left;

@@ -2,6 +2,7 @@
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
 use super::{Engine, Held};
+use crate::detail::Detail;
 use crate::event::{Command, View, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::site::Verdict;
@@ -99,6 +100,42 @@ impl Engine {
         }
     }
 
+    /// The box of `call`. One about what the agent was not given says so,
+    /// and offers nothing that lasts.
+    pub(super) fn boxed(
+        &self,
+        agent: AgentId,
+        call: &Call,
+        owed: Option<(String, Option<String>)>,
+        lent: Option<&str>,
+    ) -> Detail {
+        let reaching = self.reaching(call);
+        let mut detail = crate::detail::of_reaching(call, self.digest.of(call), &reaching);
+        crate::detail::publishing(&mut detail, call, &self.standings);
+        if owed.is_none() {
+            detail.asks = self.why_asked(call);
+            detail.once = self.why_once(call);
+            detail.offered = self.offered(call);
+            (detail.work, detail.work_repos) = self.work_offer(call);
+            detail.shown = self.already_shown(call);
+            self.worked_already(call, &mut detail.instead);
+        }
+        detail.owed = owed;
+        if let Some(what) = lent {
+            detail.once = vec![format!(
+                "agent {} was started without {what}: a yes gives it for this call only",
+                agent.0
+            )];
+            detail.offered.clear();
+            detail.work.clear();
+            detail.work_repos = 0;
+            if let Some(commit) = &mut detail.commit {
+                commit.branch = None;
+            }
+        }
+        detail
+    }
+
     /// A session approval by words answers only what it is held for: the
     /// network, or the free run, which has the network; and the publish its
     /// words name. Whether that is all the call would be asked is `permit`'s
@@ -110,7 +147,11 @@ impl Engine {
             Act::Run => outside && effect.at == At::Guarded,
             _ => false,
         };
-        let answers = self.asks_of(call).into_iter().filter(named).collect();
+        let lacks = self.lacks(agent);
+        let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
+        let answers = (self.asks_of(call).into_iter())
+            .filter(|effect| named(effect) && given(effect))
+            .collect();
         if let Some(record) = self.record_at(agent, pos) {
             record.answers = answers;
         }
@@ -118,6 +159,16 @@ impl Engine {
             return false;
         };
         self.permitted(call, &wants).1.word == Decision::Pass
+    }
+
+    /// The first thing the box of the call at `pos` asks that its agent was
+    /// not given, in words.
+    pub(super) fn lent(&self, agent: AgentId, pos: usize) -> Option<&'static str> {
+        let lacks = self.lacks(agent);
+        let asked = &self.agents.get(&agent)?.calls.get(pos)?.asked;
+        (lacks.into_iter())
+            .find(|(act, _)| asked.iter().any(|effect| effect.act == *act))
+            .map(|(_, what)| what)
     }
 
     fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
@@ -241,7 +292,7 @@ impl Engine {
 
     /// What of `call` a session approval of folders or of a branch covers:
     /// those live as statements while the approval is in force.
-    fn covered_now(&self, call: &Call) -> Vec<Effect> {
+    pub(super) fn covered_now(&self, call: &Call) -> Vec<Effect> {
         // A session approval never answers a rule that asks.
         if self.record(call).is_some_and(|held| held.ruled) {
             return Vec::new();
@@ -252,7 +303,10 @@ impl Engine {
             return Vec::new();
         }
         let wants = self.wants(call).unwrap_or_default();
+        // Nor what the agent was not given: that yes is for one call.
+        let lacks = self.lacks(call.agent);
         (wants.must.iter())
+            .filter(|want| lacks.iter().all(|(act, _)| *act != want.act))
             .filter(|want| match reach_of(want) {
                 Some(Reach::Folders) => folders && want.act == Act::Read,
                 Some(Reach::Commit) => branch,

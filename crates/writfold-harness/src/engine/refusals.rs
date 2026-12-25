@@ -7,9 +7,17 @@ use crate::tool::Call;
 use crate::wants::{Act, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::{
-    approval::Standing,
+    approval::{Mode, Standing},
     authority::{By, Permitted},
 };
+
+/// A child that was not given `what` and may not ask for it.
+fn unasked(what: &str) -> (String, String) {
+    (
+        format!("this agent holds no {what} grant and may not ask the operator for one"),
+        "do without it, or say so in your report: your parent can do this itself or name it in the spawn's `askable`".into(),
+    )
+}
 
 impl Engine {
     /// The files that turn off the first of `reaches` that is off.
@@ -89,12 +97,48 @@ impl Engine {
     }
 
     /// The line for a child that was started without the right.
+    /// Why an agent that may not ask is refused a call it would be asked
+    /// about.
+    pub(super) fn may_not_ask(&self, call: &Call) -> (String, String) {
+        let asks = self.asks_of(call);
+        let lacked = (self.lacks(call.agent).into_iter())
+            .find(|(act, _)| asks.iter().any(|effect| effect.act == *act));
+        match lacked {
+            Some((_, what)) => unasked(what.trim_start_matches("the ")),
+            None => (
+                "this agent may not ask the operator for that effect".into(),
+                "name it in the spawn's askable".into(),
+            ),
+        }
+    }
+
+    /// What no operator means for a right the agent was not given: whether
+    /// it could have asked, had there been one.
+    fn nobody_lends(&self, call: &Call, want: &Want) -> Option<(String, String)> {
+        let lacks = self.lacks(call.agent);
+        let (_, what) = lacks.into_iter().find(|(act, _)| *act == want.act)?;
+        let what = what.trim_start_matches("the ");
+        if !self.may_ask(call.agent, super::effect::of(call)) {
+            return Some(unasked(what));
+        }
+        Some((
+            format!("this agent holds no {what} grant and there is no operator to ask"),
+            "do without it, or say so in your report".into(),
+        ))
+    }
+
     fn not_given(&self, call: &Call, want: &Want, words: &str) -> (String, String) {
         let what = (self.lacks(call.agent).into_iter())
             .find(|(act, _)| *act == want.act)
             .map_or(words, |(_, what)| what.trim_start_matches("the "));
+        // In open nothing is asked, which is why no question came.
+        let who = if self.mode() == Mode::Open {
+            "it was started without it, and in open nothing is asked"
+        } else {
+            "only the agent that started it can give it"
+        };
         (
-            format!("this agent holds no {what} grant: only the agent that started it can give it"),
+            format!("this agent holds no {what} grant: {who}"),
             format!(
                 "do without it, or say so in your report: your parent can run this itself or start a child with `{what}`"
             ),
@@ -112,10 +156,10 @@ impl Engine {
                 ),
                 "name another path".into(),
             ),
-            By::NoOperator => (
-                format!("{words} needs the operator's approval and there is no operator"),
-                "none without an operator".into(),
-            ),
+            By::NoOperator => self.nobody_lends(call, want).unwrap_or_else(|| {
+                let why = format!("{words} needs the operator's approval and there is no operator");
+                (why, "none without an operator".into())
+            }),
             By::Parent => self.not_given(call, want, words),
             By::Rule(_) | By::OwnFile | By::Project | By::Mode(_) | By::Answer(_) | By::Nobody => {
                 // A command outside the sandbox is also refused by a `no` on
