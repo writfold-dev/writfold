@@ -270,6 +270,9 @@ pub struct ModeShown {
     pub cycle: bool,
     /// The loosest mode this sitting may be in.
     pub ceiling: Mode,
+    /// In open, commands stay in the sandbox all the same: a file turns off
+    /// something a free command could do.
+    pub open_kept: bool,
 }
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};

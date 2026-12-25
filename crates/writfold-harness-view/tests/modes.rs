@@ -11,6 +11,7 @@ use writfold_harness_view::{
     layout::Room,
     markdown::Draw,
     modes::{self, Choosing, Here},
+    status::{self, Fields, Held},
     tape::{ascii_cells, cells},
     usage::Key,
 };
@@ -148,4 +149,39 @@ fn a_short_screen_lists_the_modes_in_a_row_and_scrolls() -> Result<(), Box<dyn s
         &frame(&shown, (HERE, &[Key::Bottom]), (80, 12, false)),
     )?;
     check("short60", &frame(&shown, (HERE, &[]), (60, 10, false)))
+}
+
+/// Where a file keeps commands in the sandbox, no row of the status line says
+/// there is none, at any width.
+#[test]
+fn the_status_line_says_sandboxed_where_commands_are() {
+    for kept in [false, true] {
+        for width in [119, 80, 60, 40] {
+            let room = Room {
+                width: width - 1,
+                measure: cells,
+                draw: Draw::Full,
+            };
+            let fields = Fields {
+                mode: Mode::Open,
+                open_kept: kept,
+                ..Fields::default()
+            };
+            let idle = Held::Prompt {
+                working: false,
+                rows: false,
+            };
+            for height in [40, 8] {
+                let lines = status::lines(&fields, idle, None, room, height);
+                let said: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
+                let said = said.join("\n");
+                assert_eq!(said.contains("sandboxed"), kept, "{width}x{height}: {said}");
+                assert_eq!(
+                    said.contains("no sandbox"),
+                    !kept,
+                    "{width}x{height}: {said}"
+                );
+            }
+        }
+    }
 }

@@ -27,11 +27,23 @@ fn of(row: Row) -> (Act, At, Option<Reach>) {
     }
 }
 
-/// How long a yes to `row` lasts. A sign-in folder and a folder to write are
-/// never kept for the session (Core's `grantable`).
+/// Whether Core keeps a folder asked for so for the session.
+fn folder_kept(write: bool, secret: bool) -> bool {
+    let path = Vec::new();
+    approval::grantable(&approval::Folder {
+        path,
+        write,
+        secret,
+    })
+}
+
+/// How long a yes to `row` lasts. What a sign-in folder or a folder to write
+/// gets is what `grantable` says, which the box's offer asks too.
 fn kept_for(row: Row) -> Lasts {
+    let once = |kept: bool| if kept { Lasts::Folder } else { Lasts::Once };
     match row {
-        Row::SignIn | Row::WriteOutside => Lasts::Once,
+        Row::SignIn => once(folder_kept(false, true)),
+        Row::WriteOutside => once(folder_kept(true, false)),
         Row::Web => Lasts::Site,
         Row::Change
         | Row::Commit
@@ -81,6 +93,12 @@ impl Engine {
             by,
             lasts: kept_for(row),
         }
+    }
+
+    /// Whether a command in open stays in the sandbox whatever it is: the
+    /// row `/mode` shows for a command outside, asked of the same decision.
+    pub(super) fn open_kept(&self) -> bool {
+        self.says(Mode::Open, Row::Outside).now == Now::Refused
     }
 
     /// The yeses of this session that still count, per row.

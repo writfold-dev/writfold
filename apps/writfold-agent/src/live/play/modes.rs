@@ -29,7 +29,7 @@ fn command(wanted: Option<Mode>, present: &mut Present, (scene, live): (&mut Sce
                 && scene.mode_in_force() != Mode::Open
                 && mode_within(Mode::Open, ceiling) =>
         {
-            present.show_open_box();
+            present.show_open_box(scene.open_kept());
         }
         Some(mode) => send(live, Event::Mode(mode)),
     }

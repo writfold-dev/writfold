@@ -7,7 +7,7 @@ use crate::{
     status::{self, Copying, Held, Hint, Pressed},
     usage::Key,
 };
-use writfold_harness::event::{Mode, ModesShown, mode_within};
+use writfold_harness::event::{Mode, ModesShown, Now, Row as MRow, mode_within};
 
 mod rows;
 #[cfg(test)]
@@ -106,12 +106,21 @@ fn name(mode: Mode) -> &'static str {
     crate::scene::mode::word(mode)
 }
 
+/// Whether the engine's row for a command in open says it stays inside.
+fn kept(shown: &ModesShown) -> bool {
+    let mut open = shown.modes.iter().filter(|(mode, _)| *mode == Mode::Open);
+    open.any(|(_, rows)| {
+        (rows.iter()).any(|says| says.row == MRow::Outside && says.now == Now::Refused)
+    })
+}
+
 /// What a mode asks, as the list says it.
-fn asks(mode: Mode) -> &'static str {
+fn asks(mode: Mode, kept: bool) -> &'static str {
     match mode {
         Mode::Confirm => "asks before every change",
         Mode::Auto => "asks beyond the work tree",
         Mode::Flow => "asks to leave the sandbox",
+        Mode::Open if kept => "sandboxed",
         Mode::Open => "no sandbox",
     }
 }
@@ -128,7 +137,7 @@ fn set(line: &mut Line, at: usize, (tone, text): (Tone, &str), room: Room) {
 }
 
 /// One row of the list of modes.
-fn listed(mode: Mode, focus: Mode, here: Here, room: Room) -> Line {
+fn listed(mode: Mode, focus: Mode, (here, kept): (Here, bool), room: Room) -> Line {
     let open = mode_within(mode, here.ceiling);
     let mut line = match mode == focus {
         true => Line::new(Tone::Accent, "❯ "),
@@ -140,7 +149,7 @@ fn listed(mode: Mode, focus: Mode, here: Here, room: Room) -> Line {
     } else {
         Tone::Dim
     };
-    set(&mut line, 12, (tone, asks(mode)), room);
+    set(&mut line, 12, (tone, asks(mode, kept)), room);
     let right = match () {
         () if !open => Some((Tone::Dim, "not here".to_owned())),
         () if mode == here.mode => Some((Tone::Good, "● now".to_owned())),
@@ -227,7 +236,7 @@ pub fn screen(
 ) -> Screen {
     let focus = choosing.mode();
     let body = rows::table(shown, focus, here, room);
-    let full = order().map(|mode| listed(mode, focus, here, room));
+    let full = order().map(|mode| listed(mode, focus, (here, kept(shown)), room));
     let blank = || Line::new(Tone::Plain, "");
     let mut head = vec![title(room), rule(room), blank()];
     head.extend(full);

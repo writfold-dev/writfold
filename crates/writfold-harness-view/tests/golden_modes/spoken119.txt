@@ -4,7 +4,7 @@
   confirm   asks before every change
   auto      asks beyond the work tree
 ❯ flow      asks to leave the sandbox                                                                           ● now
-  open      no sandbox                                                                                     /mode open
+  open      sandboxed                                                                                      /mode open
 
   In flow        now                                                         set by
   change         ✓ runs                                                      the mode

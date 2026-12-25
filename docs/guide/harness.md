@@ -766,6 +766,7 @@ what it asks.
 | `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
 | `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds |
 | `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
+| `OPEN · sandboxed · nothing is asked` | open, where a harness file keeps commands in the sandbox |
 
 `Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
 `writfold --mode NAME` name one. A switch is journaled, answers no waiting
@@ -811,6 +812,11 @@ only. A command there can push by itself, so publishing is not asked either.
 Still refused: what a rule denies, what a harness file turns `off`, a command
 under `[outside] never`, and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
+
+**Where a file turns something off** that a command with no sandbox could do
+anyway (`publish`, `network`, `folders` or `outside`, among others), every
+command stays in the sandbox, and the status line, the box of open and `/mode`
+say `sandboxed` instead. Nothing is asked there either.
 
 Nothing else is asked about or missing a setting there. `read`, `search`,
 `edit` and `create` reach any folder, but for

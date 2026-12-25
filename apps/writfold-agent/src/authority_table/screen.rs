@@ -109,3 +109,28 @@ fn a_yes_for_the_session_is_counted_on_its_row() -> TestResult {
     }
     Ok(())
 }
+
+/// What the status line says of open is what a command does there: under
+/// every word of the session's, it is said to stay in the sandbox exactly
+/// when a plain one does.
+#[test]
+fn open_is_said_to_be_sandboxed_exactly_where_a_command_is() -> TestResult {
+    let place = admission::Place::new()?;
+    let calls = rows::rows(&place);
+    let plain = (calls.iter())
+        .find(|call| call.name == "run plain")
+        .ok_or("run plain")?;
+    let mut kept = 0;
+    for said in SESSION {
+        let engine = judged::started(&place, plain, (said, Mode::Open))?;
+        let cell = judged::cell(&place, plain, (said, Mode::Open))?;
+        if engine.mode() != Mode::Open {
+            continue;
+        }
+        let inside = !cell.starts_with("held free");
+        assert_eq!(engine.mode_shown().open_kept, inside, "{cell}");
+        kept += usize::from(inside);
+    }
+    assert!(kept >= 4, "{kept}");
+    Ok(())
+}

@@ -5,7 +5,7 @@ use crate::{
     decide::{Key, Painted},
     layout::{self, Room},
     line::{Fill, Line, Tone},
-    scene::mode::OPEN_MEANS,
+    scene::mode::{open_head, open_means},
 };
 
 /// What the operator answered.
@@ -33,9 +33,19 @@ pub struct OpenBox {
     /// Something was typed that is no answer: a prompt, maybe, so Enter does
     /// not answer until an arrow says the box is meant.
     typing: bool,
+    /// Commands would stay in the sandbox: the box says so.
+    kept: bool,
 }
 
 impl OpenBox {
+    /// The box as the engine's word on open has it.
+    pub fn new(kept: bool) -> Self {
+        OpenBox {
+            kept,
+            ..OpenBox::default()
+        }
+    }
+
     fn at(&self) -> usize {
         self.focus.unwrap_or(NO)
     }
@@ -99,9 +109,9 @@ impl OpenBox {
         let width = room.width.saturating_sub(3).max(1);
         let push = |out: &mut Painted, line: Line| out.lines.push(layout::fit_line(line, room));
         let mut head = Line::new(Tone::Warn, "● ");
-        head.push(Tone::Strong, "Open: no sandbox, nothing is asked");
+        head.push(Tone::Strong, &format!("Open: {}", open_head(self.kept)));
         push(&mut out, head);
-        for row in layout::wrap(OPEN_MEANS, width, room.measure) {
+        for row in layout::wrap(open_means(self.kept), width, room.measure) {
             let mut line = Line::new(Tone::Faint, "│  ");
             line.push(Tone::Plain, &row);
             push(&mut out, line);
