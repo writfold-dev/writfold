@@ -793,6 +793,96 @@ esac
 """
 
 
+class SiteStanding(unittest.TestCase):
+    """The site checkout against a bare origin on this machine."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self.tmp.name)
+        self.release = load_release()
+        origin = tmp / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+        self.site, self.other = tmp / "site", tmp / "other"
+        for clone in (self.site, self.other):
+            subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True,
+                           stderr=subprocess.DEVNULL)
+            git(clone, "config", "user.email", "t@example.invalid")
+            git(clone, "config", "user.name", "t")
+            git(clone, "symbolic-ref", "HEAD", "refs/heads/main")
+        self.commit(self.other, "index.html", "one")
+        git(self.other, "push", "-q", "origin", "HEAD")
+        git(self.site, "pull", "-q", "origin", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def commit(self, clone: Path, name: str, text: str) -> None:
+        (clone / name).write_text(text + "\n")
+        git(clone, "add", "-A")
+        git(clone, "commit", "-q", "-m", name)
+
+    def merged_on_github(self, name: str = "about.html") -> None:
+        self.commit(self.other, name, "two")
+        git(self.other, "push", "-q", "origin", "HEAD")
+
+    def check(self):
+        return pre.check_site(pre.Context(self.site, "1.0.0", self.site))
+
+    def test_level_with_origin_passes(self):
+        self.assertEqual(pre.site_standing(self.site), ("main", 0, 0))
+        self.assertNotIn("origin/main", self.check().detail.replace("level with origin", ""))
+        self.assertFalse(self.release.catch_up(self.site))
+
+    def test_behind_is_refused_with_the_command(self):
+        self.merged_on_github()
+        check = self.check()
+        self.assertFalse(check.ok)
+        self.assertIn("1 behind origin/main", check.detail)
+        self.assertIn(f"git -C {self.site} merge --ff-only origin/main", check.detail)
+
+    def test_diverged_is_refused_and_never_rewritten(self):
+        self.commit(self.site, "local.html", "mine")
+        mine = git(self.site, "rev-parse", "HEAD")
+        self.merged_on_github()
+        check = self.check()
+        self.assertFalse(check.ok)
+        self.assertIn(f"git -C {self.site} rebase origin/main", check.detail)
+        with self.assertRaises(SystemExit) as raised:
+            self.release.catch_up(self.site)
+        self.assertIn("diverged", str(raised.exception))
+        self.assertEqual(git(self.site, "rev-parse", "HEAD"), mine)
+
+    def test_a_move_after_the_preflight_is_taken_before_the_commit(self):
+        self.assertEqual(pre.site_standing(self.site), ("main", 0, 0))
+        builds = []
+
+        def build():
+            (self.site / "install.sh").write_text("stamped\n")
+            builds.append((self.site / "about.html").exists())
+            if len(builds) == 1:
+                self.merged_on_github()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.release.land(self.site, "v1.0.0", build)
+        # Built again over what came in, and pushed on top of it.
+        self.assertEqual(builds, [False, True])
+        git(self.other, "pull", "-q", "origin", "main")
+        self.assertEqual((self.other / "install.sh").read_text(), "stamped\n")
+        self.assertTrue((self.other / "about.html").exists())
+
+    def test_a_move_that_meets_the_stamped_files_stops_before_the_commit(self):
+        def build():
+            (self.site / "about.html").write_text("stamped\n")
+            self.merged_on_github()
+
+        before = git(self.site, "rev-parse", "HEAD")
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            self.release.land(self.site, "v1.0.0", build)
+        self.assertIn("stash", str(raised.exception))
+        self.assertEqual(git(self.site, "rev-parse", "HEAD"), before)
+        self.assertEqual((self.site / "about.html").read_text(), "stamped\n")
+
+
 class Publish(unittest.TestCase):
     """`publish` reads the gates through `writfold kb gate status` (#367)."""
 

@@ -549,6 +549,38 @@ def check_storage(c: Context) -> Check:
         return Check("storage", False, f"{detail}; / {root_free}")
 
 
+def site_default(site: Path) -> str:
+    named = run(["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], site)[1]
+    return named.removeprefix("origin/") or "main"
+
+
+def site_standing(site: Path) -> tuple[str, int, int]:
+    """The site's default branch, and how many commits HEAD is behind and
+    ahead of it on origin, fetched now: a merge on GitHub that was not pulled
+    fails the site step's push, after the programs are published. The fetch
+    moves only the remote-tracking branch."""
+    default = site_default(site)
+    code, said = run(["git", "fetch", "-q", "origin", default], site)
+    if code != 0:
+        raise ValueError(f"git -C {site} fetch origin {default} failed: {tail(said)}")
+    code, said = run(["git", "rev-list", "--left-right", "--count", f"origin/{default}...HEAD"], site,
+                     only_stdout=True)
+    if code != 0:
+        raise ValueError(f"git -C {site} cannot compare HEAD with origin/{default}: {tail(said)}")
+    behind, ahead = (int(word) for word in said.split())
+    return default, behind, ahead
+
+
+def site_stale(site: Path, default: str, behind: int, ahead: int) -> str | None:
+    """Why the site's push would be refused, with the command that fixes it."""
+    if not behind:
+        return None
+    if ahead:
+        return (f"{default} has diverged from origin/{default} ({ahead} ahead, {behind} behind): "
+                f"git -C {site} rebase origin/{default}")
+    return f"{default} is {behind} behind origin/{default}: git -C {site} merge --ff-only origin/{default}"
+
+
 def check_site(c: Context) -> Check:
     if not (c.site / ".git").exists():
         return Check("site", False, f"no site checkout at {c.site}")
@@ -556,13 +588,19 @@ def check_site(c: Context) -> Check:
     if run(["git", "status", "--porcelain"], c.site)[1]:
         problems.append("not clean")
     branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"], c.site)[1]
-    default = run(["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], c.site)[1].removeprefix("origin/") or "main"
+    default = site_default(c.site)
     if branch != default:
         problems.append(f"on {branch or 'a detached HEAD'}, not {default}")
+    else:
+        try:
+            if stale := site_stale(c.site, *site_standing(c.site)):
+                problems.append(stale)
+        except ValueError as error:
+            problems.append(str(error))
     python = pil_python([sys.executable, *PYTHONS], imports_pil)
     if not python:
         problems.append("no python3 that imports PIL (the og-image redraw)")
-    return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}; site runs with {python}")
+    return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}, level with origin; site runs with {python}")
 
 
 def check_speed(c: Context) -> Check:
