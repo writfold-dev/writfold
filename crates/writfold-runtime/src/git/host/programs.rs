@@ -24,8 +24,20 @@ pub fn names_a_program(key: &str) -> bool {
 /// Refuse when the configuration of the work tree at `top`, as `git config
 /// --list --show-origin -z` gives it in `fields`, would run a program that
 /// a session can write: it would run outside the sandbox. `search` is the
-/// `PATH` Git has.
-pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), String> {
+/// `PATH` Git has. `after_sandbox` says that open does not run them either,
+/// for a command of the session has written from the sandbox.
+pub fn configured(
+    top: &Path,
+    fields: &[String],
+    search: &OsStr,
+    after_sandbox: bool,
+) -> Result<(), String> {
+    let next = match after_sandbox {
+        false => "or run this in open mode (`/mode open`)",
+        true => {
+            "or do this with your own git: open runs it only while no command of the session ran in the sandbox, and one has"
+        }
+    };
     own_files(top, fields)?;
     for pair in fields.chunks(2) {
         let [_, entry] = pair else { continue };
@@ -35,8 +47,13 @@ pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), S
         if !names_a_program(key) || LFS.contains(&(key, value)) {
             continue;
         }
-        for (word, how) in may_run(value) {
+        for (word, how) in may_run(value).words {
             let word = word.as_str();
+            if how == How::Unread {
+                return Err(format!(
+                    "`{key}` holds `{word}`, which cannot be read for the file it runs; next: put it in a script outside the work tree and name that, {next}"
+                ));
+            }
             let on_path = || {
                 std::env::split_paths(search)
                     .map(|dir| top.join(dir).join(word))
@@ -49,12 +66,23 @@ pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), S
                 .or_else(|| (!word.contains('/')).then(on_path).flatten());
             if found.is_some_and(|path| writable(top, &path)) {
                 return Err(format!(
-                    "`{key}` runs `{word}`, a file inside the work tree; next: keep the program outside the work tree and name it there, or run this in open mode (`/mode open`)"
+                    "`{key}` runs `{word}`, a file inside the work tree; next: keep the program outside the work tree and name it there, {next}"
                 ));
             }
         }
     }
     Ok(())
+}
+
+/// Whether a configured program is a Python run with `-m` or `-c`, and
+/// neither `-I` nor `-P`.
+pub(crate) fn wants_safe_path(fields: &[String]) -> bool {
+    let mut entries = fields.iter().skip(1).step_by(2);
+    entries.any(|entry| {
+        entry
+            .split_once('\n')
+            .is_some_and(|(key, value)| names_a_program(key) && may_run(value).unsafe_python)
+    })
 }
 
 /// Whether `path` is a file of the tree at `top` that a session can write.

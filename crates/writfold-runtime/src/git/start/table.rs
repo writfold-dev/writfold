@@ -15,6 +15,10 @@ pub enum Programs {
     /// Filters run as the configuration has them, wherever their files
     /// lie: for a caller whose authority has nothing contained.
     Unchecked,
+    /// As [`Programs::Checked`], where open would have run them but a
+    /// command of the session has written from the sandbox: the refusal
+    /// says so.
+    CheckedAfterSandbox,
 }
 
 /// What a call does. It decides what may run.

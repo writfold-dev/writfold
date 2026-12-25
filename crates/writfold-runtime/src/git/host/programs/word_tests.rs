@@ -13,7 +13,7 @@ fn tree(name: &str, files: &[&str]) -> std::io::Result<(Dir, std::path::PathBuf)
 
 fn refused(top: &std::path::Path, key: &str, value: &str, search: &str) -> bool {
     let fields = ["command line:".to_owned(), format!("{key}\n{value}")];
-    configured(top, &fields, search.as_ref()).is_err()
+    configured(top, &fields, search.as_ref(), false).is_err()
 }
 
 #[test]
@@ -89,4 +89,71 @@ fn the_usual_tools_are_not_refused() -> std::io::Result<()> {
         assert!(!refused(&top, key, value, search), "{key} {value}");
     }
     Ok(())
+}
+
+#[test]
+fn options_that_take_a_value_hide_nothing() -> std::io::Result<()> {
+    let (_dir, top) = tree("options", &["r", "run", "script"])?;
+    std::fs::create_dir(top.join("sub"))?;
+    std::fs::write(top.join("sub/tool"), "")?;
+    for value in [
+        "bash -o pipefail -c './run'",
+        "bash -eo pipefail script",
+        "bash -O extglob script",
+        "env -u NAME ./run",
+        "env -C sub sh tool",
+        "env -C sub ./tool",
+        "env -S './run x'",
+        "exec -a name ./run",
+        "bash -c 'source r'",
+        "python3 -Werror script",
+    ] {
+        let at = refused(&top, "filter.a.clean", value, "");
+        assert!(at, "{value}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_word_that_is_only_known_when_it_runs_is_refused() -> std::io::Result<()> {
+    let (_dir, top) = tree("unread", &[])?;
+    for value in [
+        "$TOOL clean",
+        "\"$HOME/bin/tool\" %f",
+        "tool `which x`",
+        "sh -c 'exec \"$0\"'",
+        "cat $(echo x)",
+    ] {
+        assert!(refused(&top, "filter.a.clean", value, ""), "{value}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_python_by_module_or_text_wants_the_safe_path_unless_it_is_apart() {
+    let wants = |value: &str| {
+        let fields = [
+            "command line:".to_owned(),
+            format!("filter.a.clean\n{value}"),
+        ];
+        super::wants_safe_path(&fields)
+    };
+    for value in [
+        "python3 -m tool",
+        "\"/v/bin/python\" -um tool",
+        "python3.12 -c 'import x'",
+        "python -W error -mtool",
+    ] {
+        assert!(wants(value), "{value}");
+    }
+    for value in [
+        "python3 -I -m tool",
+        "python3 -Pm tool",
+        "python3 -IBm tool",
+        "python3 tool.py -m x",
+        "tool -m x",
+        "perl -c x",
+    ] {
+        assert!(!wants(value), "{value}");
+    }
 }

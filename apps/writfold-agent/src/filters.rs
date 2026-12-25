@@ -1,8 +1,10 @@
-//! What a Git filter gets to do in the host's own Git calls, from the mode
-//! in force. In `open` with nothing contained it runs as configured;
-//! elsewhere a filter program inside the work tree refuses the call.
+//! What a Git filter gets to do in the host's own Git calls. In `open`, as
+//! long as no command of the session ran in the sandbox, it runs as
+//! configured; elsewhere a filter program inside the work tree refuses the
+//! call.
 use std::sync::atomic::{AtomicBool, Ordering};
 use writfold_harness::event::{Mode, ModeShown};
+use writfold_runtime::git::host::sandbox_has_written;
 use writfold_runtime::git::start::Programs;
 
 /// One process is one session, and its mode is the session's.
@@ -20,15 +22,29 @@ fn uncontained(shown: &ModeShown) -> bool {
 
 /// What a call of the host's passes to Git.
 pub(crate) fn programs() -> Programs {
-    match OPEN.load(Ordering::Relaxed) {
-        true => Programs::Unchecked,
-        false => Programs::Checked,
+    pick(OPEN.load(Ordering::Relaxed), sandbox_has_written())
+}
+
+fn pick(open: bool, written: bool) -> Programs {
+    match (written, open) {
+        (true, _) => Programs::CheckedAfterSandbox,
+        (false, true) => Programs::Unchecked,
+        (false, false) => Programs::Checked,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_runs_them_only_while_the_sandbox_has_written_nothing() {
+        assert_eq!(pick(true, false), Programs::Unchecked);
+        assert_eq!(pick(false, false), Programs::Checked);
+        for open in [true, false] {
+            assert_eq!(pick(open, true), Programs::CheckedAfterSandbox);
+        }
+    }
 
     #[test]
     fn only_open_with_nothing_contained_runs_them_unchecked() {

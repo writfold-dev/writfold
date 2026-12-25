@@ -244,6 +244,10 @@ fn a_filter_of_the_tree_runs_only_unchecked() -> TestResult {
         "{said}"
     );
     assert!(!mark.exists());
+    let said = add(Programs::CheckedAfterSandbox).err();
+    let said = said.map(|why| why.to_string()).unwrap_or_default();
+    assert!(said.contains("ran in the sandbox"), "{said}");
+    assert!(!said.contains("/mode open") && !mark.exists(), "{said}");
     assert!(add(Programs::Unchecked)?.status.success());
     assert!(mark.exists());
     Ok(())
