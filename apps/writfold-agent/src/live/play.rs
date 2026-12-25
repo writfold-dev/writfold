@@ -188,15 +188,9 @@ impl Table<'_> {
 
     fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
         let home = std::env::home_dir();
-        // The network held by a file: the line says so beside `flow`.
-        let network = crate::session::standings(at).is_ok_and(|standings| {
-            use writfold_harness::{event::Mode, standings::Reach};
-            standings.word(Reach::Network, Mode::Flow) == "held"
-        });
         Fields {
             model: Some(model.id.clone()),
             effort: model.effort.clone(),
-            network,
             news: News {
                 pay: self.source.plan().then_some(Pay::Plan),
                 ..News::default()

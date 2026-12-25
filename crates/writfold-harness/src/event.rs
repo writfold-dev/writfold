@@ -273,6 +273,9 @@ pub struct ModeShown {
     /// In open, commands stay in the sandbox all the same: a file turns off
     /// something a free command could do.
     pub open_kept: bool,
+    /// Commands have the network while the mode asks to leave the sandbox:
+    /// the operator said yes to it for the session, or their file holds it.
+    pub network: bool,
 }
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};

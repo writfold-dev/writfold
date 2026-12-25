@@ -38,7 +38,11 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
     }
     let mut wider = Vec::new();
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
-    if reply.answer == Answer::Session
+    if reply.answer == Answer::Session && ask.detail.network {
+        wider.push(
+            "and wider: the network, for every contained command until the session ends".to_owned(),
+        );
+    } else if reply.answer == Answer::Session
         && let Some(branch) = branch
     {
         wider.push(format!(

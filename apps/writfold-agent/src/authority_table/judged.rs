@@ -213,6 +213,58 @@ fn first_words(text: &str) -> String {
     words.join(" ")
 }
 
+/// The call asked, a yes for the session as its box sends one, the call's
+/// return, and the same call once more.
+pub(super) fn again(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String, String> {
+    let mut engine = started(place, row, at)?;
+    let rule = ruled(at.0);
+    let digest = match judged((&mut engine, place), (AgentId::MAIN, row), &rule)? {
+        Judged::Asks(request, digest) => (request, digest),
+        Judged::Held(_) | Judged::Engine => return Ok("not asked".into()),
+        Judged::Refused(_) => return Ok("refused".into()),
+    };
+    // The box of the network names no words; an ordinary one names two.
+    let network = at.0 == Said::Nothing && at.1 == Mode::Flow && row.name != "commit";
+    let first = engine.step(Event::OperatorAnswer {
+        request: digest.0,
+        answer: Answer::Session,
+        words: if network { 0 } else { 2 },
+        said: None,
+        folders: false,
+        digest: digest.1,
+    });
+    for command in settle(&mut engine, first, &rule) {
+        if let Command::Dispatch { permit } = command {
+            let done = engine.step(Event::ToolReturned {
+                call: permit.call().id,
+                outcome: writfold_harness::tool::Outcome {
+                    status: writfold_harness::tool::Status::Ok,
+                    text: String::new(),
+                    receipt: writfold_harness::tool::Receipt {
+                        record: None,
+                        source: None,
+                        coverage: writfold_harness::tool::Coverage::Unknown,
+                        lines: None,
+                    },
+                    did: Vec::new(),
+                },
+            });
+            settle(&mut engine, done, &Verdict::pass());
+        }
+    }
+    // A child makes the call again: the session's yes is not its own.
+    let agent = match at.0 {
+        Said::Child => child(&mut engine, rows::plain_spawn()).ok_or("no child was started")?,
+        Said::Writer => child(&mut engine, rows::writing_spawn()).ok_or("no writer was started")?,
+        _ => AgentId::MAIN,
+    };
+    Ok(match judged((&mut engine, place), (agent, row), &rule)? {
+        Judged::Held(_) | Judged::Engine => "held".into(),
+        Judged::Asks(..) => "asks again".into(),
+        Judged::Refused(_) => "refused".into(),
+    })
+}
+
 /// The engine after the agent's call was asked and answered for the session.
 pub(super) fn yes_for_the_session(
     place: &Place,

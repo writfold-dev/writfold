@@ -318,7 +318,7 @@ impl Driver {
         // No call runs before its intent is durable (#470,
         // `spec/HarnessJournal.tla`, mutant DispatchFirst).
         if let Some(journal) = ports.journal.as_deref_mut()
-            && let Err(why) = journal.intent(call)
+            && let Err(why) = journal.intent(call, allowed)
         {
             let text = format!("not run: its intent could not be journaled: {why}");
             self.push(Event::ToolReturned {

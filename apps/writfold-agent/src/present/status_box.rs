@@ -3,7 +3,7 @@
 use super::Present;
 use crate::providers::models;
 use writfold_core::native::compact;
-use writfold_harness::{event::Mode as Asked, id::AgentId};
+use writfold_harness::id::AgentId;
 use writfold_harness_view::{
     clock::Cause,
     layout::Room,
@@ -139,7 +139,7 @@ impl Present {
                 ..place.clone()
             },
             mode: scene.mode_in_force(),
-            network: self.fields.network && scene.mode_in_force() == Asked::Flow,
+            network: scene.network_on(),
             open_kept: scene.open_kept(),
             context: (self.context(scene, model.as_deref()))
                 .or_else(|| self.fields.context.clone()),
