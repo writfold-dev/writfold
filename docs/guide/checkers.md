@@ -41,12 +41,22 @@ description = "files in the acme-src depot"
 | `fields` | the fields the checker's `make` may write; `kind`, `seen`, `ttl`, `stale` and `v` belong to Writfold and cannot be listed |
 | `required` | as for any kind: a token without one is `unverifiable` and is not sent |
 | `max_age` | optional, `<N>d` or `<N>h` (built in v0.5.0-dev.3): the oldest cached verdict a reader may use; [below](#how-old-a-cached-verdict-may-be-max_age) |
+| `network` | optional, `"allowed"`: the checker may need the network, which an [agent's call](#in-the-harness) has to hold. An earlier binary refuses a declaration that writes it |
 
 The checker is found the way Git finds credential helpers: by name on `PATH`. The KB holds no command line, no URL and no secret; the checker brings its own configuration and credentials.
 
 ## Who runs it
 
 Only `writfold kb stale` (without `--offline` or `--cached`) runs the citation checks: one process per kind per run, with every token of that kind in one batch ([side by side](#how-long-checking-takes)). This includes the stale part of `kb check`. Readers such as `gate status`, `gate cover`, `guard status`, guard rules, `why`, `brief`, the hooks and `proposals accept` use the verdict `stale` cached, or a newer usable committed receipt. A token `stale` has not checked yet reads `unverifiable: not-checked` there (unless a committed [check receipt](#sharing-verdicts-check-receipts) holds its verdict), so a gate cannot be covered by a citation nobody checked. The explicit `checker list` and `cite make --kind` operations start their checker for describe/make, not to refresh this verdict cache.
+
+### In the harness
+
+An agent's `kb stale` and `kb check` are reading verbs, and what they start depends on what the call holds ([#1280](https://github.com/writfold-dev/writfold/issues/1280)). Your own `writfold kb stale` in a terminal and `/kb` are not changed.
+
+- **In `open`** each checker runs with no sandbox. Where a `no` keeps commands contained, such as `network = "off"`, it runs as below.
+- **Otherwise** it runs in the sandbox a command gets: the KB read-only, your home folder hidden apart from the session's tool roots and the checker itself, and no network. A checker that needs files of its own needs them in a tool root.
+- **The network** is given only to a checker whose kind declares `network = "allowed"`, and only where the call holds it: `network = "held"` in your own file, or the session's yes to the network in `flow`. The call asks nothing for it. Without it that checker is not started.
+- **A checker that is not started** leaves the verdicts stored earlier, and the answer names it: `writfold-check-links: from the stored verdicts, it needs the network and nothing holds it`. One that fails in the sandbox is shown failing and does not overwrite them. Where the sandbox is not available, none is started.
 
 `stale --cached` still checks Git-backed citations, but never starts an external checker or writes the `cite_checks` cache. It cannot be combined with `--offline`.
 

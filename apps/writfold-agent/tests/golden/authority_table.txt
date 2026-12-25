@@ -361,7 +361,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb stale
-effects        | Kb Tree
+effects        | Kb Tree | would Run Tree links, Reach Beyond links, Run Tree src, Run Guarded links src
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -375,7 +375,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb check
-effects        | Kb Tree
+effects        | Kb Tree | would Run Tree links, Reach Beyond links, Run Tree src, Run Guarded links src
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held

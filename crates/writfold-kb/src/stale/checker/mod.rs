@@ -13,6 +13,7 @@
 //! unverifiable with the reason (decided by the kernel,
 //! [`writfold_core::verdict::exchange`]).
 pub(crate) mod cache;
+mod held;
 pub mod proto;
 pub mod receipt;
 pub mod record;
@@ -25,6 +26,7 @@ use super::kinds::{self, Kinds};
 use super::{Checked, Cite, Verdict, unverifiable};
 use crate::error::Result;
 use crate::session::Session;
+pub use held::{Checkers, Stored, installed};
 use proto::{Description, Reply};
 pub use receipt::Receipts;
 use serde_json::Value;
@@ -82,13 +84,13 @@ pub fn exchange(
 ) -> Option<Exchange> {
     let program = spawn::find(name)?;
     let deadline = spawn::Deadline::own();
-    Some(speak(&program, root, kind, op, requests, &deadline))
+    Some(speak(&program, (root, None), kind, op, requests, &deadline))
 }
 
 /// [`exchange`] with a checker already found, within `deadline`.
 fn speak(
     program: &Path,
-    root: &Path,
+    (root, boxed): (&Path, Option<&held::Boxed>),
     kind: &str,
     op: &str,
     requests: &[(String, Value)],
@@ -99,7 +101,7 @@ fn speak(
         input.push_str(&proto::request(op, id, kind, fields));
         input.push('\n');
     }
-    let ran = spawn::run(program, root, &input, deadline);
+    let ran = spawn::run(program, (root, boxed), &input, deadline);
     let mut lines = ran.lines.iter();
     let description = lines.next().and_then(|l| proto::description(l));
     let handshake = kernel::handshake(description.as_ref().map(|d| d.described(kind, op)));
@@ -197,8 +199,14 @@ fn absent(kind: &str) -> String {
 /// process per kind, side by side ([`side`]). Malformed tokens and tokens
 /// missing a required field are not sent (they are judged without the
 /// checker). The answers do not depend on the order in which the checkers
-/// finish: each token's verdict comes from its own kind's exchange.
-pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) {
+/// finish: each token's verdict comes from its own kind's exchange. A
+/// checker that `how` does not let start is left out, and named.
+pub fn ask(
+    root: &Path,
+    kinds: &Kinds,
+    cites: &[Cite],
+    how: &Checkers,
+) -> (Answers, Vec<Asked>, Vec<Stored>) {
     let mut by_kind: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (index, cite) in cites.iter().enumerate() {
         let Some(kind) = cite.kind.as_deref().filter(|_| cite.malformed.is_none()) else {
@@ -208,6 +216,7 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) 
             by_kind.entry(kind).or_default().push(index);
         }
     }
+    let mut stored = Vec::new();
     let jobs: Vec<side::Job<'_>> = by_kind
         .into_iter()
         .filter_map(|(kind, indexes)| {
@@ -219,10 +228,23 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) 
                 })
                 .collect();
             let name = kinds.checker(kind)?;
+            let boxed = match held::start(how, root, kinds, kind) {
+                held::Start::Free => None,
+                held::Start::Sandbox(boxed) => Some(boxed),
+                held::Start::Stored(why) => {
+                    stored.push(Stored {
+                        kind: kind.to_owned(),
+                        checker: name.to_owned(),
+                        why: Some(why),
+                    });
+                    return None;
+                }
+            };
             Some(side::Job {
                 kind,
                 name,
                 requests,
+                boxed,
             })
         })
         .collect();
@@ -249,9 +271,17 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) 
             };
             answers.insert((cite.path.clone(), cite.ord), checked);
         }
-        asked.push(done.asked(job));
+        let run = done.asked(job);
+        if job.boxed.is_some() && matches!(run.ended, Ended::Failed | Ended::Timeout) {
+            stored.push(Stored {
+                kind: job.kind.to_owned(),
+                checker: job.name.to_owned(),
+                why: None,
+            });
+        }
+        asked.push(run);
     }
-    (answers, asked)
+    (answers, asked, stored)
 }
 
 /// The verdict of a token of the checked `kind`: this run's answer when

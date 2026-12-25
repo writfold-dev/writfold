@@ -27,6 +27,8 @@ pub struct Part {
     pub skipped: Option<String>,
     /// Extra flags for its row (the plan's merge disorder).
     pub flags: Vec<String>,
+    /// The checkers its run did not start (#1280).
+    pub notes: Vec<String>,
 }
 
 /// Run every part, then answer at the KB's snapshot.
@@ -48,7 +50,10 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
         .iter()
         .filter(|p| p.outcome.as_ref().is_some_and(|(_, c)| *c != 0))
         .count();
+    // A checker that was not started is named here too (#1280).
+    let notes = parts.iter().flat_map(|p| p.notes.clone()).collect();
     let answer = Answer {
+        notes,
         counts: vec![("checks", ran), ("not_clean", not_clean)],
         rows: parts.iter().map(row).collect(),
         ..Answer::default()
@@ -76,6 +81,7 @@ fn trigram(session: &Session<'_>) -> Result<Part> {
         outcome: None,
         skipped: Some(crate::verbs::index::unchecked_trigram(&session.conn)?),
         flags: Vec::new(),
+        notes: Vec::new(),
     })
 }
 
@@ -112,6 +118,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
             outcome: None,
             skipped: Some("no current run".into()),
             flags: Vec::new(),
+            notes: Vec::new(),
         },
     });
     parts.extend(plan(ws, request));
@@ -182,6 +189,7 @@ pub fn guards(ws: &Workspace, request: &Request) -> Option<Part> {
         outcome: Some((text, code)),
         skipped: None,
         flags: Vec::new(),
+        notes: Vec::new(),
     })
 }
 
@@ -204,6 +212,7 @@ pub fn unseen(ws: &Workspace) -> Option<Part> {
         outcome: Some((text, code)),
         skipped: None,
         flags: Vec::new(),
+        notes: Vec::new(),
     })
 }
 
@@ -216,6 +225,7 @@ pub fn census(ws: &Workspace, now: i64) -> Vec<Part> {
         outcome: Some((text, code)),
         skipped: None,
         flags: Vec::new(),
+        notes: Vec::new(),
     };
     let mut out: Vec<Part> = crate::guard::after::read::check(ws, now)
         .into_iter()
@@ -318,8 +328,15 @@ pub(crate) fn sub(
         budget: crate::DEFAULT_BUDGET,
         ..request.clone()
     };
+    let mut notes = Vec::new();
     let outcome = match crate::run_seeing(&inner, look) {
         Ok(output) => {
+            let named = output
+                .text
+                .lines()
+                .filter_map(|line| line.strip_prefix("# note: "));
+            let checkers = named.filter(|note| note.starts_with("writfold-check-"));
+            notes.extend(checkers.map(str::to_owned));
             let trailer = output.text.lines().last().unwrap_or_default().to_owned();
             (trailer, output.exit)
         }
@@ -331,6 +348,7 @@ pub(crate) fn sub(
         outcome: Some(outcome),
         skipped: None,
         flags: Vec::new(),
+        notes,
     }
 }
 

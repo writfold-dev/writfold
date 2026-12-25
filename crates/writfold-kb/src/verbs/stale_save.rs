@@ -17,13 +17,14 @@ use rusqlite::{OptionalExtension, Transaction, TransactionBehavior};
 /// another snapshot since, nothing is saved and the note says so.
 pub(super) fn save(
     session: &Session<'_>,
-    cites: &[Cite],
-    checked: &[Checked],
+    (cites, checked): (&[Cite], &[Checked]),
+    unkept: &dyn Fn(&str) -> bool,
 ) -> Result<Option<String>> {
     // A verdict read from a check receipt is never cached here: that would
     // stamp it with this machine's time and restart its lifetime.
     let ours: Vec<(&Cite, &Checked)> = (cites.iter().zip(checked))
         .filter(|(_, checked)| checked.recorded.is_none())
+        .filter(|(cite, _)| !cite.kind.as_deref().is_some_and(unkept))
         .collect();
     if ours.is_empty() {
         return Ok(None);

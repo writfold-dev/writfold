@@ -1,0 +1,109 @@
+//! How the checkers of one run start (#1280): with no sandbox, as for a
+//! person at a terminal and for an agent in open; or, for any other call of
+//! an agent, in the sandbox a command gets, with the network only for a
+//! checker whose kind declares it and whose call holds it. One that may not
+//! start that way is not started: its tokens keep the stored verdict, and
+//! the answer says why.
+use super::super::kinds::{self, Freshness, Kinds};
+use super::spawn;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use writfold_runtime::contain::{self, Tools};
+
+/// What the caller's call holds for its checkers.
+#[derive(Clone, Debug)]
+pub enum Checkers {
+    /// No sandbox.
+    Free,
+    /// The sandbox with the session's tool roots, and the network for those
+    /// of `network` that declare it.
+    Sandboxed { network: Vec<String>, tools: Tools },
+}
+
+/// The sandbox one checker starts in.
+#[derive(Clone, Debug)]
+pub(super) struct Boxed {
+    pub kb: PathBuf,
+    pub tools: Tools,
+    pub network: bool,
+}
+
+/// What becomes of one kind's checker.
+pub(super) enum Start {
+    Free,
+    Sandbox(Boxed),
+    /// Not started, and why.
+    Stored(&'static str),
+}
+
+pub(super) const NEEDS_NETWORK: &str = "it needs the network and nothing holds it";
+pub(super) const UNCONTAINED: &str = "containment is not available here";
+
+pub(super) fn start(how: &Checkers, root: &Path, kinds: &Kinds, kind: &str) -> Start {
+    let Checkers::Sandboxed { network, tools } = how else {
+        return Start::Free;
+    };
+    let declared = kinds.get(kind).is_some_and(|kind| kind.network);
+    let name = kinds.checker(kind).unwrap_or_default();
+    if declared && !network.iter().any(|one| one == name) {
+        return Start::Stored(NEEDS_NETWORK);
+    }
+    if !contain::available() {
+        return Start::Stored(UNCONTAINED);
+    }
+    Start::Sandbox(Boxed {
+        kb: root.to_owned(),
+        tools: tools.clone(),
+        network: declared,
+    })
+}
+
+/// A kind whose checker was not started, or ran in the sandbox and did not
+/// answer: its verdicts of this run are not kept over earlier ones.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Stored {
+    pub kind: String,
+    pub checker: String,
+    /// Why it was not started; `None` when it was and failed.
+    pub why: Option<&'static str>,
+}
+
+impl Stored {
+    /// The line of an answer.
+    pub fn line(&self) -> String {
+        let program = spawn::program(&self.checker);
+        match self.why {
+            Some(why) => format!("{program}: from the stored verdicts, {why}"),
+            None => format!(
+                "{program}: it failed in the sandbox, so the verdicts stored earlier are kept; a checker that needs the network declares `network = \"allowed\"` in its kind"
+            ),
+        }
+    }
+}
+
+/// The checkers that a run over the KB at `root` would start: each one's
+/// name, and whether a kind of it declares the network. None where the
+/// declarations cannot be read: the verb says why.
+pub fn installed(root: &Path) -> Vec<(String, bool)> {
+    let Ok(kinds) = kinds::read(root) else {
+        return Vec::new();
+    };
+    let checked = kinds
+        .iter()
+        .filter(|kind| kind.freshness == Freshness::Checked);
+    let declared: BTreeSet<(&str, bool)> = checked
+        .filter_map(|kind| Some((kind.checker.as_deref()?, kind.network)))
+        .collect();
+    let mut all: Vec<(String, bool)> = Vec::new();
+    for (name, network) in declared {
+        if spawn::find(name).is_none() {
+            continue;
+        }
+        // Sorted, so the one that declares it comes after.
+        match all.last_mut().filter(|(last, _)| last == name) {
+            Some(last) => last.1 |= network,
+            None => all.push((name.to_owned(), network)),
+        }
+    }
+    all
+}

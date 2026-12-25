@@ -126,14 +126,45 @@ fn gate(want: &Call, gate: String) -> Wants {
     }
 }
 
-/// `stale` and `check` start their checkers as they did, and are reading
-/// verbs here, until the checkers are contained (#1280).
-pub(crate) fn kb(want: &Call) -> Result<Wants, String> {
+/// `stale` and `check`: a read of the KB, which the stored verdicts always
+/// answer, and what each of `checkers` would use: the sandbox, the network
+/// for one that declares it, and no sandbox where that is held (#1280).
+fn checked(checkers: &[(String, bool)]) -> Wants {
+    let mut would = Vec::new();
+    for (name, network) in checkers {
+        would.push(Want::new(Act::Run, At::Tree, vec![name.clone()]));
+        if *network {
+            would.push(Want::new(Act::Reach, At::Beyond, vec![name.clone()]));
+        }
+    }
+    if !checkers.is_empty() {
+        would.push(free(
+            checkers.iter().map(|(name, _)| name.clone()).collect(),
+        ));
+    }
+    Wants {
+        must: vec![Want::tree(Act::Kb)],
+        would,
+    }
+}
+
+/// Whether the verb line starts the checkers.
+pub(crate) fn asks_checkers(words: &[String]) -> bool {
+    let first = words.first().map(String::as_str);
+    let cached = words
+        .iter()
+        .any(|word| word == "--offline" || word == "--cached");
+    first == Some("check") || (first == Some("stale") && !cached)
+}
+
+/// What a `kb` verb line does, with `checkers` those its KB would start.
+pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
     let words = crate::tools::kb_words(&want.subject)?;
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
         (Some("gate"), Some("run" | "verify")) => gate(want, word(2).unwrap_or("").to_owned()),
         (Some("plan" | "checkpoint"), _) => Wants::one(Act::Plan),
+        _ if asks_checkers(&words) => checked(checkers),
         _ => Wants::one(Act::Kb),
     })
 }

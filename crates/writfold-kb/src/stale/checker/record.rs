@@ -199,7 +199,8 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     let tool = GitTool::locate()?;
     let state = repo.git_dir.join("writfold");
     let session = Session::open(ws, Some(&tool), false, now)?;
-    let (mut answer, cites, judged) = crate::verbs::stale::report(&session, scope, false, false)?;
+    let (mut answer, cites, judged) =
+        crate::verbs::stale::report(&session, scope, false, (false, &request.contain.checkers))?;
     let declared = kinds::read(&ws.root)?;
     let plan = plan(&declared, &cites, &judged.answers, now);
     answer.notes.extend(plan.notes);
