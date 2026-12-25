@@ -2,6 +2,7 @@
 //! the modules of every crate; a reference against that order is refused
 //! unless listed with its count, and a listed count may only fall.
 mod command;
+mod git;
 mod graph;
 mod judge;
 mod list;
@@ -100,6 +101,16 @@ pub fn check(root: &Path, members: &[Member], whole: bool) -> Result<Outcome, St
             measured: &measured,
         }
         .judge(&mut outcome);
+        for (path, line) in &measured.git {
+            let path = path
+                .strip_prefix(root)
+                .unwrap_or(path)
+                .display()
+                .to_string();
+            let what = "starts or looks for a `git`: every Git start goes through \
+                        `writfold_runtime::git::start`";
+            outcome.say("git-start", &path, *line, what.to_owned());
+        }
     }
     if whole {
         for (name, plan) in &plans {
