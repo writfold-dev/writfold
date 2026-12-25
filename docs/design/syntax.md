@@ -59,8 +59,9 @@ blocks, runes and preprocessor lines. SQL, Lean and Markdown have no grammar to 
 
 ## A light terminal
 
-There is no light table in code yet ([#1380](https://github.com/writfold-dev/writfold/issues/1380)),
-so a light terminal gets the dark hues. In a diff they stand on the dark red and green and read as
-they do anywhere. Outside one, in a fenced block, yellow, green and cyan have under 2:1 against
-white and are hard to read; `NO_COLOR` gives the plain text. The light values above are for that
-table.
+There is no light table in code yet ([#1433](https://github.com/writfold-dev/writfold/issues/1433),
+with [#1380](https://github.com/writfold-dev/writfold/issues/1380)). Where `COLORFGBG` says the
+ground is light, a fenced block stays in the terminal's own colour, and a diff is coloured on its
+dark red and green as anywhere. The terminal is asked nothing. On a light terminal that does not
+say so, code blocks can be hard to read until then (yellow, green and cyan are under 2:1 on white);
+`NO_COLOR` turns colours off. The light values above are for that table.

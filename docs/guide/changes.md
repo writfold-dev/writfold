@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.4
 
-- **Code is coloured** ([#1457](https://github.com/writfold-dev/writfold/issues/1457)): the rows of an edit, a fenced block that names its language, and the change in the box that asks about it. Only the colour differs: the text, the widths, the wrapping and what a copy gives are the same, and `NO_COLOR` draws none. In sixteen colours diffs are not coloured. See [the colours of code](../design/syntax.md).
+- **Code is coloured** ([#1457](https://github.com/writfold-dev/writfold/issues/1457)): the rows of an edit, a fenced block that names its language, and the change in the box that asks about it. Only the colour differs: the text, the widths, the wrapping and what a copy gives are the same, and `NO_COLOR` draws none. In sixteen colours diffs are not coloured. On a light terminal that does not say so (`COLORFGBG`), code blocks can be hard to read until a light theme ([#1433](https://github.com/writfold-dev/writfold/issues/1433)); `NO_COLOR` turns colours off. See [the colours of code](../design/syntax.md).
 
 ## v0.6.0-dev.91.3
 

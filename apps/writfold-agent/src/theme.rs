@@ -240,6 +240,13 @@ fn color(depth: Depth, ground: u8, (r, g, b): (u8, u8, u8)) -> String {
     }
 }
 
+/// Whether `COLORFGBG` (`fg;bg`, or `fg;other;bg`) names a light ground: white
+/// or one of the bright colours but the grey of 8.
+fn light_ground(value: &str) -> bool {
+    let ground = value.rsplit(';').next().unwrap_or_default();
+    matches!(ground.parse::<u8>(), Ok(7 | 9..=15))
+}
+
 /// The escape sequences for one terminal, built once.
 #[derive(Clone, Debug)]
 pub struct Theme {
@@ -249,6 +256,9 @@ pub struct Theme {
     pub ascii: bool,
     depth: Depth,
     comment_on_fill: String,
+    /// The environment says the ground is light: code outside a diff's fill
+    /// keeps the terminal's own colour, because the hues are a dark ground's.
+    light: bool,
 }
 
 impl Theme {
@@ -304,11 +314,13 @@ impl Theme {
             ascii,
             depth,
             comment_on_fill,
+            light: false,
         }
     }
 
     /// The theme the environment asks for: `NO_COLOR`, `COLORTERM`,
-    /// `TERM`, the locale, and `WRITFOLD_ASCII=1` to force plain glyphs.
+    /// `TERM`, the locale, `WRITFOLD_ASCII=1` to force plain glyphs, and
+    /// `COLORFGBG` where a terminal says its ground is light.
     pub fn detect() -> Self {
         let var = |name: &str| std::env::var(name).unwrap_or_default();
         let term = var("TERM");
@@ -329,7 +341,11 @@ impl Theme {
             let value = value.to_ascii_lowercase();
             value.contains("utf-8") || value.contains("utf8")
         });
-        Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8)
+        let theme = Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8);
+        Theme {
+            light: light_ground(&var("COLORFGBG")),
+            ..theme
+        }
     }
 
     /// How the model's markdown is drawn: without attributes the marks a
@@ -405,6 +421,17 @@ impl Theme {
             // Outside a diff the rest of a row keeps the terminal's own
             // foreground, which a light terminal can read.
             Tone::SynText if !diff => (self.tone(Tone::Plain), ""),
+            Tone::SynComment
+            | Tone::SynKeyword
+            | Tone::SynFunction
+            | Tone::SynVariable
+            | Tone::SynString
+            | Tone::SynNumber
+            | Tone::SynType
+                if !diff && self.light =>
+            {
+                (self.tone(Tone::Plain), "")
+            }
             _ => (self.tone(tone), ""),
         }
     }
@@ -432,6 +459,21 @@ pub fn ascii_cells(letter: char) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_light_ground_keeps_code_outside_a_diff_in_its_own_colour() {
+        for (value, light) in [("0;15", true), ("0;default;7", true), ("15;0", false)] {
+            assert_eq!(light_ground(value), light, "{value}");
+        }
+        assert!(!light_ground("") && !light_ground("12;8"));
+        let theme = Theme {
+            light: true,
+            ..Theme::new(Depth::True, false)
+        };
+        let plain = theme.tone(Tone::Plain);
+        assert_eq!(theme.run(Tone::SynKeyword, Fill::None).0, plain);
+        assert_ne!(theme.run(Tone::SynKeyword, Fill::Added).0, plain);
+    }
 
     #[test]
     fn the_nearest_256_colour_is_the_cube_or_the_grey() {
