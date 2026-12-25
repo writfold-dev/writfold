@@ -177,6 +177,7 @@ impl Scene {
             | View::TurnEnded { .. }
             | View::Owes { .. }
             | View::Mode { .. }
+            | View::Modes(_)
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

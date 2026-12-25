@@ -117,7 +117,7 @@ order = [
   "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
-  "working", "result", "rows", "openview", "tape", "usage", "crate",
+  "working", "result", "rows", "openview", "tape", "usage", "modes", "crate",
 ]
 against = [
   { from = "decide", to = "scene", sites = 12 },

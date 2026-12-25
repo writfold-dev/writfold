@@ -64,7 +64,11 @@ fn settle(engine: &mut Engine, mut all: Vec<Command>, rule: &Verdict) -> Vec<Com
     all
 }
 
-fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engine, String> {
+pub(super) fn started(
+    place: &Place,
+    row: &Row,
+    (said, mode): (Said, Mode),
+) -> Result<Engine, String> {
     let (engine, _) = Engine::new();
     let mut engine = engine.with_standings(place.standings(said, row.never)?);
     if said == Said::NoOperator {
@@ -207,6 +211,30 @@ fn first_words(text: &str) -> String {
     let line = text.lines().next().unwrap_or_default();
     let words: Vec<&str> = line.split_whitespace().take(9).collect();
     words.join(" ")
+}
+
+/// The engine after the agent's call was asked and answered for the session.
+pub(super) fn yes_for_the_session(
+    place: &Place,
+    row: &Row,
+    (mode, folders): (Mode, bool),
+) -> Result<Engine, String> {
+    let mut engine = started(place, row, (Said::Nothing, mode))?;
+    let rule = ruled(Said::Nothing);
+    let asked = judged((&mut engine, place), (AgentId::MAIN, row), &rule)?;
+    let Judged::Asks(request, digest) = asked else {
+        return Err(format!("{}: nothing was asked", row.name));
+    };
+    let first = engine.step(Event::OperatorAnswer {
+        request,
+        answer: Answer::Session,
+        words: 2,
+        said: None,
+        folders,
+        digest,
+    });
+    settle(&mut engine, first, &rule);
+    Ok(engine)
 }
 
 pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String, String> {

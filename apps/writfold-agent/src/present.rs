@@ -32,6 +32,7 @@ mod boxed;
 mod effort;
 mod files;
 mod menu;
+mod modes;
 mod offer;
 mod open;
 mod paint;
@@ -145,6 +146,8 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/mode` screen, from the command until it is left (#1435).
+    modes: Option<modes::Open>,
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
@@ -219,6 +222,7 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            modes: None,
             keyed: false,
             record: Default::default(),
             codex: Default::default(),
@@ -311,7 +315,10 @@ impl Present {
                 Ok(Step::Continue)
             }
             Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
-            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
+            Outcome::Screen(key) if self.usage.is_some() => {
+                self.usage_key(key, screen, scene, size)
+            }
+            Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -340,7 +347,7 @@ impl Present {
 
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        let screens = self.login.is_some() || self.usage.is_some();
+        let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }

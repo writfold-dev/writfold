@@ -280,17 +280,7 @@ impl Engine {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {
-            // An origin the operator lists is held; a project's list is a
-            // no on every other one; nobody speaks of the rest, whatever
-            // `web = "held"` says of the reach as a whole.
-            said.retain(|one| {
-                (one.word(), one.by()) != (Word::Hold, By::OwnFile)
-                    || one.scope().act != Some(Act::Fetch)
-            });
-            let listed = self.standings.web_operator.iter();
-            said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
-            let theirs = self.standings.web_project.as_deref();
-            said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
+            self.web_said(&mut said);
         }
         if call.kind == Kind::Shell && self.standings.forbidden_outside(&call.subject).is_some() {
             let never = Scope {
@@ -308,6 +298,20 @@ impl Engine {
             (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
         );
         said
+    }
+
+    /// The web lists as statements: an origin the operator lists is held; a
+    /// project's list is a no on every other one; nobody speaks of the rest,
+    /// whatever `web = "held"` says of the reach as a whole.
+    pub(super) fn web_said(&self, said: &mut Vec<Said>) {
+        said.retain(|one| {
+            (one.word(), one.by()) != (Word::Hold, By::OwnFile)
+                || one.scope().act != Some(Act::Fetch)
+        });
+        let listed = self.standings.web_operator.iter();
+        said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
+        let theirs = self.standings.web_project.as_deref();
+        said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
     }
 
     /// Whether a rule of this project asks about `call`.

@@ -1,0 +1,30 @@
+  Mode                                        this session
+------------------------------------------------------------
+
+  confirm   asks before every change
+  auto      asks beyond the work tree
+> flow      asks to leave the sandbox                * now
+  open      no sandbox                          /mode open
+
+  In flow        now                    set by
+  change         v runs                 the mode
+  commit         v runs                 the mode
+  network        ! asks once a command  the mode
+  web, new site  ! asks once a site     the mode
+  read outside   ! asks once a folder   the mode
+  read a sign-in ! asks every time      the mode
+  write outside  ! asks every time      the mode
+  push           ! asks every time      the mode
+  publish        ! asks every time      the mode
+  delivery       ! asks every time      the mode
+  outside        ! asks once a command  the mode
+  .git, the KB   x never                a reserved place
+
+
+
+
+
+
+
+
+  esc back         up/down move   enter use it

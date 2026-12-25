@@ -55,6 +55,8 @@ pub struct Fields {
     pub mode: Asked,
     /// The network was allowed while the mode asks to leave the sandbox.
     pub network: bool,
+    /// In open, commands stay in the sandbox all the same.
+    pub open_kept: bool,
     pub model: Option<String>,
     /// The effort asked of the model, when it is not the model's own.
     pub effort: Option<String>,
@@ -71,6 +73,7 @@ impl Default for Fields {
             place: Place::default(),
             mode: Asked::Auto,
             network: false,
+            open_kept: false,
             model: None,
             effort: None,
             plan: None,
@@ -95,7 +98,8 @@ fn above(fields: &Fields, columns: Columns, room: Room) -> [Row; 2] {
     };
     mode::name(middle, fields.mode, columns, room);
     if columns.middle.is_some() {
-        mode::words(&mut first, fields.mode, fields.network, columns);
+        let said = (fields.mode, fields.network, fields.open_kept);
+        mode::words(&mut first, said, columns);
     }
     if let Some(model) = &fields.model {
         let said = (model.as_str(), fields.effort.as_deref());
@@ -162,6 +166,7 @@ fn told(row: &mut Row, fields: &Fields, columns: Columns, room: Room) {
     let besides = news::Besides {
         mode: fields.mode,
         network: fields.network,
+        open_kept: fields.open_kept,
         shares: [fields.plan.as_ref(), fields.context.as_ref()],
     };
     let entry = news::entry(&fields.news, &besides, columns, room);
@@ -326,6 +331,8 @@ pub enum Held {
     Pager,
     /// The `/usage` screen (#961).
     Usage,
+    /// The `/mode` screen.
+    Modes,
 }
 
 /// The picker mode a held state is.
@@ -341,7 +348,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Paths { .. }
         | Held::Editing
         | Held::Pager
-        | Held::Usage => Mode::Off,
+        | Held::Usage
+        | Held::Modes => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }

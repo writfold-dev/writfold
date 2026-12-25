@@ -36,6 +36,7 @@ pub mod live;
 pub mod login;
 pub mod markdown;
 pub mod models;
+pub mod modes;
 pub mod offer_box;
 pub mod open_box;
 pub mod openview;

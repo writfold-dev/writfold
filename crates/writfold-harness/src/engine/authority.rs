@@ -52,7 +52,7 @@ impl Engine {
         self.authority_in(self.mode())
     }
 
-    fn authority_in(&self, mode: Mode) -> Vec<Said> {
+    pub(super) fn authority_in(&self, mode: Mode) -> Vec<Said> {
         let mut all = vec![authority::reserved()];
         all.extend(self.standings.statements());
         all.extend(authority::mode(mode));
