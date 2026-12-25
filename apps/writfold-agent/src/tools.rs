@@ -156,6 +156,10 @@ impl Tools for CoreTools {
         }
     }
 
+    fn mode(&self, shown: &writfold_harness::event::ModeShown) {
+        crate::filters::follow(shown);
+    }
+
     fn work(&self, folders: &[String]) {
         self.run.work.set(folders);
     }

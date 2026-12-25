@@ -15,7 +15,7 @@ use writfold_harness::{
     id::{AgentId, CallId},
 };
 use writfold_runtime::git::host;
-use writfold_runtime::git::start::{self, Does, GitCommand, Programs};
+use writfold_runtime::git::start::{self, Does, GitCommand};
 
 /// How long Git may take before the tree is said not to be counted.
 const LIMIT: Duration = Duration::from_secs(2);
@@ -96,7 +96,7 @@ fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
 }
 
 pub(crate) fn command(cwd: &Path) -> Result<GitCommand, String> {
-    let does = Does::Tree(Programs::Checked);
+    let does = Does::Tree(crate::filters::programs());
     let mut git = start::operator(cwd, does, "status")?;
     git.args(["--porcelain=v2", "--branch", "-z"])
         .arg("--untracked-files=normal");

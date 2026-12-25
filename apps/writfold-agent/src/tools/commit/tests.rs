@@ -196,7 +196,7 @@ fn a_program_of_the_configuration_inside_the_tree_refuses_and_nothing_is_staged(
     let settings = [
         ("filter.mark.clean", "./mark.sh"),
         ("filter.mark.process", "sh mark.sh"),
-        ("gpg.program", "mark.sh"),
+        ("gpg.program", "./mark.sh"),
         ("diff.external", "./mark.sh"),
         ("merge.mine.driver", "sh ./mark.sh %A"),
     ];
