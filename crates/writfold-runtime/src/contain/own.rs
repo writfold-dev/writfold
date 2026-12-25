@@ -1,6 +1,11 @@
-//! Writfold's own folder inside a sandbox (#1350, #1450): whatever folder a
-//! contained command is given, this one is an empty read-only folder to it,
-//! and no folder above it that the command may write can be renamed.
+//! The places a contained command is not to change although it may write a
+//! folder they lie in, and what holds them (#1350, #1450, #1337, #1477).
+//! What must hold: what is at such a place when the command starts is what
+//! is there when it ends, however deep it lies. So the place is covered or
+//! bound read-only, and every folder between a folder the command may write
+//! and the place is held where it is, so that nothing else can be put at its
+//! path. Writfold's own folder is such a place and is an empty read-only
+//! folder to the command; the `.git` of a repository is another.
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -55,12 +60,28 @@ fn part(component: Component<'_>) -> PathBuf {
 }
 
 /// Where `folder` lies, links followed; a folder that is not there yet is
-/// where its parent is.
+/// where the nearest one above it is.
 fn lies(folder: &Path) -> Option<PathBuf> {
-    std::fs::canonicalize(folder).ok().or_else(|| {
-        let parent = std::fs::canonicalize(folder.parent()?).ok()?;
-        Some(parent.join(folder.file_name()?))
+    folder.ancestors().find_map(|at| {
+        let real = std::fs::canonicalize(at).ok()?;
+        let rest = folder.strip_prefix(at).ok()?;
+        Some(match rest.as_os_str().is_empty() {
+            true => real,
+            false => real.join(rest),
+        })
     })
+}
+
+/// Make each of `folders` that is not there yet and lies in a folder of
+/// `written`, before anything is bound: a folder that is there can be held,
+/// and the command cannot make it. A link that leads nowhere stays, which
+/// the judge refused.
+pub(super) fn make(folders: &[PathBuf], written: &[PathBuf]) {
+    for at in folders.iter().filter_map(|folder| lies(folder)) {
+        if written.iter().any(|holder| at.starts_with(holder)) {
+            drop(std::fs::create_dir_all(&at));
+        }
+    }
 }
 
 /// The folders strictly between `holder` and `own`, the outermost first:
@@ -127,24 +148,12 @@ impl Shown<'_> {
 
 /// Cover each of `folders` with an empty read-only folder in the sandbox
 /// `cmd` builds, after every bind: nothing in it is read, nothing that
-/// appears there later either, and nothing is made in it. One that is not
-/// there yet and lies in a folder of `written` is made first, so that the
-/// command cannot make it. One the sandbox does not show at all needs no
+/// appears there later either, and nothing is made in it. One the sandbox does not show at all needs no
 /// cover, which would only make it appear in the empty home. A command that
 /// starts inside one starts in an empty folder of that name.
-pub(super) fn cover(
-    cmd: &mut Command,
-    folders: &[PathBuf],
-    written: &[PathBuf],
-    shown: &Shown<'_>,
-) {
+pub(super) fn cover(cmd: &mut Command, folders: &[PathBuf], shown: &Shown<'_>) {
     let found = folders.iter().filter_map(|folder| lies(folder));
     for at in found.filter(|at| shown.any_of(at)) {
-        if written.iter().any(|holder| at.starts_with(holder)) {
-            // Made already, or a link that leads nowhere, which the judge
-            // refused.
-            drop(std::fs::create_dir(&at));
-        }
         if at.is_dir() {
             cmd.arg("--tmpfs").arg(&at);
             if let Some(cwd) = lies(shown.cwd).filter(|cwd| *cwd != at && cwd.starts_with(&at)) {

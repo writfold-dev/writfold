@@ -130,8 +130,9 @@ fn writfolds_own_folder_and_process_are_kept() -> TestResult {
     Ok(())
 }
 
-/// A folder that holds the operator's folder where no sandbox can keep it:
-/// deeper than its own entries, or by a link the command could replace.
+/// A folder is refused for a link to the operator's folder that lies in it,
+/// which the command could replace, and not for how deep the folder lies
+/// (#1477).
 #[test]
 fn a_folder_that_cannot_keep_writfolds_own_is_not_written() -> TestResult {
     let said = |why: std::io::Error| why.to_string();
@@ -153,7 +154,7 @@ fn a_folder_that_cannot_keep_writfolds_own_is_not_written() -> TestResult {
     };
     let at = |path: &std::path::Path| paths.path(AgentId::MAIN, &path.display().to_string()).0;
     assert_eq!(at(&config), At::Reserved, "the link could be replaced");
-    assert_eq!(at(&dotfiles), At::Reserved, "it lies deeper");
+    assert_eq!(at(&dotfiles), At::Guarded, "two levels up, and held");
     assert_eq!(
         at(&dotfiles.join("deep")),
         At::Guarded,
@@ -177,7 +178,7 @@ fn a_link_on_the_way_to_writfolds_own_is_not_written_and_is_said() -> TestResult
     symlink(a.join("config"), &config).map_err(said)?;
     let home = Some(own.home.as_path());
     assert!(crate::roots::own::written(&a, home), "a middle link");
-    assert!(!crate::roots::own::taken(&a, home), "as a work folder");
+    assert!(!crate::roots::own::inside(&a, home), "as a work folder");
     let line = crate::roots::own::linked(std::slice::from_ref(&a), home).ok_or("no line")?;
     assert!(
         line.ends_with(&a.join("config").display().to_string()),
@@ -228,16 +229,14 @@ fn no_session_starts_with_its_tree_in_writfolds_own_unless_commands_run_free() -
     let folder = own.home.join(".config/writfold");
     let inside = folder.join("project");
     std::fs::create_dir_all(&inside).map_err(|why| why.to_string())?;
-    let start = |tree: &PathBuf, words| crate::start::own_tree(tree, &own.home, words);
+    let start = |tree: &PathBuf, contained| crate::start::own_tree(tree, &own.home, contained);
     for tree in [&folder, &inside] {
-        for words in [(false, false), (false, true), (true, true)] {
-            let why = start(tree, words).err().ok_or("it started")?;
-            assert!(why.contains("Writfold's own folder") && why.lines().count() == 1);
-        }
-        start(tree, (true, false))?;
+        let why = start(tree, true).err().ok_or("it started")?;
+        assert!(why.contains("Writfold's own folder") && why.lines().count() == 1);
+        start(tree, false)?;
     }
     for tree in [&own.tree, &own.home.join(".config")] {
-        start(tree, (false, false))?;
+        start(tree, true)?;
     }
     Ok(())
 }

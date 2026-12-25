@@ -126,7 +126,7 @@ pub fn place(folder: &Path, session: Session<'_>) -> WorkPlace {
         sign_in: roots.problem.is_some() || signin::holds_signin(folder, &places),
         tool_root: (roots.tools().bind.iter())
             .any(|root| folder.starts_with(root) || root.starts_with(folder)),
-        reserved: reserved(folder, &tree, &kb) || crate::roots::own::taken(folder, home),
+        reserved: reserved(folder, &tree, &kb) || crate::roots::own::inside(folder, home),
         unlooked: false,
     }
 }

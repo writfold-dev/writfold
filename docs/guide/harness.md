@@ -243,6 +243,8 @@ this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
+**A repository nested in the work tree** ([#1337](https://github.com/writfold-dev/writfold/issues/1337)). Its hooks and configuration name programs that your next `git` there runs, so for a command that may write, each repository below the tree that Git does not ignore is read-only, as the tree's own `.git` is: its `.git`, a bare repository, and the Git directory a `.git` file names inside the tree. What is there when the session starts, and what was kept read-only since, stays so while it exists, whatever the ignore rules say later. To commit in one of them, type `/work DIR` with its folder: the commit tool then takes the full paths of its files, one repository to a commit. Each folder between the tree and one of them stays in place: it cannot be renamed or removed, and no file is renamed or hard-linked into or out of it (`mv` says `Device or resource busy`, `ln` says `Invalid cross-device link`, and a line under the result says why). `git add` and `git commit` in such a repository fail in the sandbox, and so does a build or a test that removes or re-clones one; let Git ignore the folder, or ask for `outside`. `git status` and `git diff` work there, in a submodule and in a linked work tree too. The rule is what was there when a command started: a repository a command makes (`git init`, `git clone`) is writable to that command, and to a later one only under a folder Git ignores. Elsewhere the later command reads `Read-only file system` from Git, and under its result a line that names the `.git` and says what to do next. Under a folder Git ignores, a repository stays writable, and a command that leaves a new or a different hook, `config`, `config.worktree` or `commondir` in one is told `violation`. Only the ignored folder and its direct children are looked at for that. A repository a command itself makes under such a folder is neither kept nor told, and neither is one inside a folder a command was given by name, outside the tree and the work folders. In a tree of more than 200,000 entries the repositories are looked for by a walk of their own, of at most 1,000,000 entries; past that a line under the result says that not all of them are kept. A command that would have more than 500 places to keep read-only does not run.
+
 **An owed step.** When a site itself says `ask` (the question after two refusals for the same owed thing, #483), the request is of kind `owed`: the box says so, shows what is owed and the one next step, and offers once or no. There is no session form, a session approval of anything else does not pass it, and passing it meets nothing: the rule still refuses the next call it matches and the turn does not end settled until it is met (`approval_meets_nothing`, `passed_owed_not_settled`).
 
 Containment is bubblewrap with every namespace unshared: the root file
@@ -978,18 +980,21 @@ Some things no file tool does, in any mode:
   read-only there: nothing in it is shown, not your settings, not the stored
   sign-in, and not a file that appears while the command runs. Where the command
   may write that folder, the box says so. Naming a folder to
-  write, or adding a work folder, that holds it deeper than one level is
-  refused; so is a folder to write that holds a link on the way to it, since a
-  link cannot be kept. Where it lies inside the work tree, as in a dotfiles
-  repository that `~/.config` links into, a command finds it empty and read-only
-  too, and each folder between the tree and it stays in place: it cannot be
-  renamed or removed, and a file cannot be renamed into or out of it
+  write, or adding a work folder, is not refused for holding it, however deep;
+  a folder to write that holds a link on the way to it is, since a link cannot
+  be kept. Wherever it lies in a folder a command may write, as in a dotfiles
+  repository that `~/.config` links into, the command finds it empty and
+  read-only there too, and each folder between the two stays in place: it cannot
+  be renamed or removed, and a file cannot be renamed into or out of it
   (`mv` copies instead; a plain rename fails with `Invalid cross-device link`).
+  Folders of it that are not there yet are made before the command starts, so
+  that the command cannot make them. A command that starts inside it is told
+  under its result that it saw none of the files there.
   A link to it inside the work tree or a work folder is not kept, and where a
   command can run in the sandbox the session says so at its start, or at
   `/work`: do not keep such a link in a project you let a model change. A
   session does not start with its work tree in Writfold's folder, except in open
-  with `outside` not off. Reading your `harness.toml` by a file tool is asked
+  where nothing keeps a command in the sandbox. Reading your `harness.toml` by a file tool is asked
   like any sign-in place.
 - `auth.json` there, by any name, is opened by no file tool: a sign-in token
   has no place in a model's context.

@@ -156,10 +156,8 @@ fn own_tree(options: &Options, kb: &Path, (cwd, home): (&Path, &Path)) -> Result
     use writfold_core::native::approval::Mode;
     let files = [cwd, kb].map(|at| at.join(".writfold/harness.toml"));
     let said = standings::for_session(&files, Some(home))?;
-    let outside = writfold_harness::standings::Reach::Outside;
-    let outside_off = said.turned_off_by(outside).is_some();
     let open = options.asked_mode() == Some(Mode::Open);
-    start::own_tree(cwd, home, (open, outside_off))
+    start::own_tree(cwd, home, !open || said.may_contain(Mode::Open))
 }
 
 /// The folder this was started in, and the home folder.

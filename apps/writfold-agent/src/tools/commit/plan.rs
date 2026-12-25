@@ -95,6 +95,9 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
     let mut files = Vec::new();
     if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
         files = changed(git, parent.is_some(), &asked.paths)?;
+        if let Some(why) = elsewhere(&tree, &asked.paths, &files) {
+            return Err(why);
+        }
         if files.is_empty() {
             return Err("nothing to commit under these paths".to_owned());
         }
@@ -122,6 +125,40 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         barred: None,
         made: None,
     })
+}
+
+/// Why a commit that names a file of a repository of its own, inside this
+/// one, is not made here: it is committed there, and the step is named
+/// (#1337).
+fn elsewhere(tree: &Path, paths: &[String], files: &[(String, String)]) -> Option<String> {
+    // The nearest repository above a path, below the tree.
+    let holder = |path: &String| {
+        let at = flat(tree, path);
+        let above = at.ancestors().skip(1);
+        let inside = above.take_while(|above| *above != tree && above.starts_with(tree));
+        let held = inside
+            .into_iter()
+            .find(|above| above.join(".git").exists())?;
+        let held = std::fs::canonicalize(held).ok()?;
+        Some((held, at))
+    };
+    let kept_here = |at: &Path| {
+        files
+            .iter()
+            .any(|(file, _)| tree.join(file).starts_with(at))
+    };
+    let mut theirs = (paths.iter().filter_map(holder)).filter(|(_, at)| !kept_here(at));
+    let (nested, first) = theirs.next()?;
+    let full: Vec<String> = std::iter::once(first)
+        .chain(theirs.filter(|(held, _)| *held == nested).map(|(_, at)| at))
+        .map(|at| at.display().to_string())
+        .collect();
+    let named = nested.strip_prefix(tree).unwrap_or(&nested).display();
+    Some(format!(
+        "{named} is a repository of its own, committed apart; next: the operator types /work {}, then call commit with these full paths and no others: {}",
+        nested.display(),
+        full.join(", ")
+    ))
 }
 
 /// Whether `path` itself is recorded as a submodule.

@@ -46,7 +46,9 @@ use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{
+    Allowed, Call, Coverage, Dropped, Kind, Outcome, Receipt, Status, Tool,
+};
 use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
 use writfold_runtime::git::host;
@@ -75,6 +77,17 @@ pub struct Run {
 }
 
 impl Run {
+    /// Before any tool of the session runs: the look at its start is done.
+    pub(crate) fn settled(&self) {
+        repos::settled(&self.known.kept);
+    }
+
+    /// At the session's start: the repositories in the tree as they are now.
+    pub(crate) fn remember(self) -> Self {
+        repos::remember(&self.tree, &self.kb, &self.known.kept);
+        self
+    }
+
     /// What the proved admission gives this call: write, network, and
     /// whether it runs open; else why it does not run.
     pub(crate) fn admitted(
@@ -152,8 +165,8 @@ fn containment() -> Fact {
 }
 
 /// What a `no` took from a command judged in open is said first.
-fn say_first(kept: Option<&Kept>, text: &mut String) {
-    if let Some(why) = kept {
+fn say_first(dropped: Option<&Dropped>, text: &mut String) {
+    if let Some(Dropped { why, .. }) = dropped {
         text.insert_str(0, &format!("{}\n", why.line()));
     }
 }
@@ -221,7 +234,6 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let kept = allowed.dropped.first().map(|dropped| &dropped.why);
         let (write, network, open) =
             match self.admitted(&want, (allowed, containment(), &call.args)) {
                 Ok(admitted) => admitted,
@@ -237,25 +249,18 @@ impl Tool for Run {
             Ok(placed) => placed,
             Err(why) => return failed(why),
         };
-        // One plain argv runs without a shell, so what an approval's prefix
-        // names is what runs; anything else is read by `sh -c`.
+        // One plain argv runs without a shell: an approval's prefix names it.
         let words = writfold_harness::argv::words(&call.subject);
         let program = sandbox::Program::of(&call.subject, words.as_deref());
         let roots = self.roots.now();
-        if !open && let Some(name) = program.missing(&roots) {
-            let mut text = barred::missing(call.id, name, &self.roots);
-            self.roots_note(false, &mut text);
+        if let Some(text) = self.unshown(call.id, &program, (&roots, open)) {
             return failed(text);
         }
         more.work = self.work_now(home.as_deref(), &roots);
-        // Only a command with nowhere to write can stand on the last walk.
-        let reads = !write && more.write.is_empty();
-        let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
-        if write || open || !more.write.is_empty() {
-            self.known.digests.before(&tree, &before);
-        }
-        // A work folder can change only under a command that writes.
-        let beside = self.folders_before(&mut more, &kb, write || open);
+        let looked = match self.looked(&mut more, (&tree, &kb), (write, open)) {
+            Ok(looked) => looked,
+            Err(why) => return failed(why),
+        };
         let stop = self.stops.flag(call.id, call.agent);
         let written = written(write, &tree, &more);
         let guards = host_guards(open, &written);
@@ -278,19 +283,20 @@ impl Tool for Run {
         );
         self.stops.done(call.id);
         drop(guards);
-        let mounts = blame::Mounts {
-            tree: &tree,
-            kb: &kb,
-            contained: !open,
-            write,
-            folders: &more.write,
-        };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
+        let ran_in = (tree.as_path(), kb.as_path());
+        let watched_cut = looked.watched.cut;
+        let observed = self.observed(ran_in, (open, write), (&more, looked), (cut, call.id));
         let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
-        let ran = (words.as_deref(), &roots, written.as_slice());
-        self.under(call, (open, failed), ran, &mut text);
-        say_first(kept, &mut text);
+        let ran = (words.as_deref(), &roots);
+        self.under(
+            call,
+            (open, failed),
+            ran,
+            (&tree, &written, (&more.keep, watched_cut)),
+            &mut text,
+        );
+        say_first(allowed.dropped.first(), &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
@@ -317,7 +323,29 @@ fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
         .collect()
 }
 
+/// What was there before a command ran.
+struct Looked {
+    before: Arc<inventory::Inventory>,
+    cached: bool,
+    beside: Vec<blame::Before>,
+    watched: repos::Watched,
+}
+
 impl Run {
+    /// Why a contained command cannot run: the sandbox does not show its
+    /// program.
+    fn unshown(
+        &self,
+        call: CallId,
+        program: &sandbox::Program<'_>,
+        (roots, open): (&crate::roots::Roots, bool),
+    ) -> Option<String> {
+        let name = program.missing(roots).filter(|_| !open)?;
+        let mut text = barred::missing(call, name, &self.roots);
+        self.roots_note(false, &mut text);
+        Some(text)
+    }
+
     /// The work tree the call's agent runs in, and its KB, resolved.
     fn placed(&self, call: &Call) -> Result<(PathBuf, PathBuf), String> {
         let root = self.trees.root(call.agent, &self.tree)?;
@@ -328,19 +356,52 @@ impl Run {
         }
     }
 
+    /// The tree and the work folders as they are before the command, and
+    /// what in them it is kept from (#1293, #1337).
+    fn looked(
+        &self,
+        more: &mut sandbox::Folders,
+        (tree, kb): (&Path, &Path),
+        (write, open): (bool, bool),
+    ) -> Result<Looked, String> {
+        // Only a command with nowhere to write can stand on the last walk.
+        let reads = !write && more.write.is_empty();
+        let (before, cached) = self.known.before((tree, kb), self.seen.writes(), reads);
+        if write || open || !more.write.is_empty() {
+            self.known.digests.before(tree, &before);
+        }
+        // A work folder can change only under a command that writes.
+        let beside = self.folders_before(more, kb, write || open);
+        let watched = match !open && (write || !more.write.is_empty()) {
+            true => repos::protect(more, tree, &before, &self.known.kept),
+            false => repos::Watched::default(),
+        };
+        match repos::too_many(&more.keep).filter(|_| !open) {
+            Some(why) => Err(why),
+            None => Ok(Looked {
+                before,
+                cached,
+                beside,
+                watched,
+            }),
+        }
+    }
+
     /// The notes that go under what the command printed.
     fn under(
         &self,
         call: &Call,
         (open, failed): (bool, bool),
-        (words, roots, written): (Option<&[String]>, &crate::roots::Roots, &[PathBuf]),
+        (words, roots): (Option<&[String]>, &crate::roots::Roots),
+        (tree, written, kept): (&Path, &[PathBuf], (&[PathBuf], bool)),
         text: &mut String,
     ) {
         if !open {
             if failed {
                 self.failure_notes(call, (words, roots), text);
             }
-            own::notes(failed, written, text);
+            own::notes(failed, (tree, written), text);
+            repos::note(failed, tree, kept, text);
         }
         self.roots_note(open, text);
         self.lost_note(text);
