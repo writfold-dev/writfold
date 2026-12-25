@@ -37,8 +37,8 @@ B|❯ push it
  :fffddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
+ |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 F|│  ❯ 2  No      do not run it
  :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
@@ -47,8 +47,8 @@ F|│  ❯ 2  No      do not run it
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This branch  commits on fix/timeout-default
- :fffaadddddddSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |│    4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
  |│
  :f
  |╰─ esc no           enter sends No   ↑↓ move   y yes   n no   o other
@@ -68,7 +68,7 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (26 rows)
+== box (27 rows)
  |╭─   ! tester · commit                             1 request
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
  |│
@@ -103,8 +103,10 @@ B|❯ push it
  :fffddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
+ |│    1  Yes     run this call, and grant the 1 ticked below
+ :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│               until the session ends
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 F|│  ❯ 2  No      do not run it
  :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
@@ -115,8 +117,8 @@ F|│  ❯ 2  No      do not run it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This branch  commits on fix/timeout-default
- :fffaadddddddSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |│    4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
  |│
  :f
  |╰─ esc no           enter sends No   ↑↓ move   y yes   n no
@@ -165,8 +167,8 @@ B|> push it
  :fffddddddddd
  ||
  :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
+ ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 F||  > 2  No      do not run it
  :fffaadddbbbbbbbb
  ||    3  Other   do not run it, and say what to do instead
@@ -175,8 +177,8 @@ F||  > 2  No      do not run it
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [ ] This branch  commits on fix/timeout-default
- :fffaadddddddSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ ||    4  [x] This branch  commits on fix/timeout-default
+ :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
  ||
  :f
  |+- esc no           enter sends No   up/down move   y yes   n no   o other

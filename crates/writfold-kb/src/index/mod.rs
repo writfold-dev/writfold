@@ -42,6 +42,7 @@ pub use refresh::hold_at_most;
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use writfold_runtime::git::stale::kb_index_stale;
 use writfold_runtime::git::{GitExecutable, KbStatus, kb_ls_files, kb_ls_ignored};
 
 /// The observed snapshot: HEAD (if any), the number of dirty KB inputs, and
@@ -195,6 +196,19 @@ pub fn snapshot_meta(snapshot: &Snapshot) -> [(&'static str, String); 4] {
         ("dirty", snapshot.pin.dirty.to_string()),
         ("dirty_set", dirty_set),
     ]
+}
+
+/// Whether Git's stored data is stale for the KB's files as a whole.
+pub fn stat_data_stale(repo: &Repo, git: &GitExecutable<'_>) -> Result<bool> {
+    let pathspec = repo.pathspec();
+    let limits = budgets()?;
+    Ok(kb_index_stale(
+        git,
+        repo.reads(),
+        pathspec,
+        limits,
+        &CANCELLED,
+    )?)
 }
 
 /// Every KB input path Git lists (tracked, or untracked and not ignored),

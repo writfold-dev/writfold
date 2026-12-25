@@ -172,3 +172,21 @@ fn a_prompt_with_a_long_paste_is_recalled_now_and_not_written() -> std::io::Resu
     assert_eq!(next.older("").as_deref(), Some("short"));
     Ok(())
 }
+
+#[test]
+fn a_prompt_is_kept_as_one_and_an_older_line_is_read_as_before() -> std::io::Result<()> {
+    let dir = home("prompts")?;
+    let file = dir.join(".config/writfold/history");
+    std::fs::create_dir_all(file.parent().unwrap_or(&dir))?;
+    std::fs::write(&file, "\"/old line\"\n{\"other\":1}\n")?;
+    let mut first = Recall::open(&dir);
+    first.note_prompt("/quit\nnot a command");
+    first.remember("/quit\nnot a command");
+    assert!(first.pending().is_some_and(|p| p.wait(WRITTEN)));
+    let mut next = Recall::open(&dir);
+    assert_eq!(next.older("").as_deref(), Some("/quit\nnot a command"));
+    assert!(next.was_prompt("/quit\nnot a command"));
+    assert_eq!(next.older("").as_deref(), Some("/old line"));
+    assert!(!next.was_prompt("/old line"));
+    Ok(())
+}

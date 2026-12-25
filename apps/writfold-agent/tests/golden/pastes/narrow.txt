@@ -1,0 +1,15 @@
+== 40 columns - cursor at row 2, column 24 (7 rows)
+ |────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffff
+ |❯ Why does the run stop at the second 
+ :aa
+ |  batch?  paste 1 · 180 
+ :aa       WWWWWWWWWWWWWWW
+ |────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches
+ :  SSSSSS
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   ✓ pasted 180 lines
+ :         ddddddd   gggggggggggggggggg

@@ -64,6 +64,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Decide(boxed) => decide(boxed),
         Held::Files { folder } => files(folder),
         Held::Paths { working, .. } => paths(working),
+        Held::Paste { open } => paste(open),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Slider { levels } => slider(levels),
         Held::Models { levels } => models(levels),
@@ -181,6 +182,9 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
     if boxed.no {
         out.push(press("n", "no"));
     }
+    if boxed.back {
+        out.push(press("ctrl+g", "to the prompt"));
+    }
     if boxed.other {
         out.push(press("o", "other"));
     }
@@ -244,6 +248,7 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Decide(_)
         | Held::Files { .. }
         | Held::Paths { .. }
+        | Held::Paste { .. }
         | Held::Slider { .. }
         | Held::Models { .. }
         | Held::Usage
@@ -319,6 +324,20 @@ fn files(folder: bool) -> Vec<Hint> {
 
 /// The keys of a prompt that names picked paths; how many go with it is said
 /// in the place for news.
+fn paste(open: bool) -> Vec<Hint> {
+    if open {
+        return vec![
+            hint(&[Pressed::Pick(Key::Tab)], "tab", "fold"),
+            hint(&[Pressed::Close], "esc", "fold"),
+        ];
+    }
+    vec![
+        hint(&[Pressed::Close], "esc", "leave it"),
+        hint(&[Pressed::Pick(Key::Tab)], "tab", "unfold"),
+        hint(&[Pressed::Remove], "backspace", "remove"),
+    ]
+}
+
 fn paths(working: bool) -> Vec<Hint> {
     let mut out = Vec::new();
     if working {

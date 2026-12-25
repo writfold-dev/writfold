@@ -167,3 +167,48 @@ fn a_work_folder_swapped_for_a_link_is_not_bound() -> Result<(), Box<dyn std::er
     std::fs::remove_dir_all(&root)?;
     Ok(())
 }
+
+/// A KB that is a linked work tree keeps its repository's Git directories
+/// read-only where a command writes the folder they lie in (#1440). The
+/// arguments are looked at, so this runs where there is no sandbox too.
+#[test]
+fn a_linked_kbs_repository_stays_read_only_where_it_lies() -> Result<(), Box<dyn std::error::Error>>
+{
+    let held = crate::testdir::Dir::new("sandbox-linked-kb")?;
+    let top = std::fs::canonicalize(&held)?;
+    let (tree, main, kb) = (top.join("tree"), top.join("approved/main"), top.join("kb"));
+    for folder in [&tree, &main, &kb] {
+        std::fs::create_dir_all(folder)?;
+    }
+    let common = main.join(".git");
+    let own = common.join("worktrees/kb");
+    for folder in [&own, &common.join("objects"), &common.join("refs")] {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(common.join("HEAD"), "ref: refs/heads/main\n")?;
+    std::fs::write(own.join("HEAD"), "ref: refs/heads/kb\n")?;
+    std::fs::write(own.join("commondir"), "../..\n")?;
+    std::fs::write(
+        own.join("gitdir"),
+        format!("{}\n", kb.join(".git").display()),
+    )?;
+    std::fs::write(kb.join(".git"), format!("gitdir: {}\n", own.display()))?;
+    let more = Folders {
+        work: Vec::new(),
+        keep: Vec::new(),
+        read: Vec::new(),
+        write: vec![top.join("approved")],
+    };
+    let tools = Tools::default();
+    let argv = ["true".to_owned()];
+    let mut spec = spec_of(&tree, &more, &tools, &argv);
+    spec.kb = &kb;
+    let made = command(&spec);
+    let args: Vec<_> = made.get_args().collect();
+    let at = |flag: &str, path: &Path| args.windows(3).position(|a| a[0] == flag && a[2] == path);
+    let written =
+        at("--bind", &top.join("approved")).or_else(|| at("--bind-fd", &top.join("approved")));
+    let kept = at("--ro-bind", &common);
+    assert!(written.is_some() && kept > written, "{args:?}");
+    Ok(())
+}

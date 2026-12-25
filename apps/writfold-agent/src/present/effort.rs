@@ -12,6 +12,11 @@ use writfold_harness_view::{
     status::Held,
 };
 
+/// What the row of a change of model with no effort word ends with: the
+/// model is never remembered, and no effort was said.
+const NOTHING_KEPT: &str =
+    "nothing is remembered: the model is this session's and no effort was named";
+
 impl Present {
     /// The slider under the prompt, with the empty row under it.
     pub(super) fn slider_rows(
@@ -51,6 +56,16 @@ impl Present {
         }
     }
 
+    /// Where the effort of `choice` is from, when it is not the model's
+    /// own.
+    pub fn effort_from(&self, choice: &ModelChoice) -> Option<&'static str> {
+        let effort = choice.effort.as_ref()?;
+        match self.kept.start(&choice.id) {
+            Some((word, from)) if word == *effort && !self.set_here => Some(from),
+            _ => Some("this session"),
+        }
+    }
+
     /// The keys' state while the slider or its sentence shows.
     pub(super) fn sliding(&self, scene: &Scene) -> Option<Held> {
         let typed = self.surface.typed();
@@ -79,6 +94,12 @@ impl Present {
     /// choice that changes nothing asks for nothing.
     pub(super) fn chooses(&mut self, command: Command, scene: &Scene) -> Step {
         let used = self.in_use(scene).clone();
+        // Whether the line names an effort: that one is remembered (#1382).
+        let named = match &command {
+            Command::Effort { .. } => true,
+            Command::Model(choice, _) => choice.effort.is_some(),
+            _ => false,
+        };
         let same = |id: &str| providers::full(id) == providers::full(&used.id);
         let (mut choice, force) = match command {
             Command::Effort { word, force } => {
@@ -86,8 +107,14 @@ impl Present {
                 (ModelChoice { id, effort: word }, force)
             }
             Command::Model(mut choice, force) => {
-                if choice.effort.is_none() && same(&choice.id) {
-                    choice.effort.clone_from(&used.effort);
+                if choice.effort.is_none() {
+                    // A word is never carried from one model to another.
+                    match same(&choice.id) {
+                        true => choice.effort.clone_from(&used.effort),
+                        false => {
+                            choice.effort = self.kept.start(&choice.id).map(|(word, _)| word);
+                        }
+                    }
                 }
                 (choice, force)
             }
@@ -101,14 +128,32 @@ impl Present {
                 Some(word) => format!("effort {word}"),
                 None => "the default effort".to_owned(),
             };
+            // A choice said out loud is a choice, whatever is in use: the
+            // default may change (#1382).
+            let end = match named && self.refusal(&choice).is_none() {
+                true => self.kept.set(&choice.id, choice.effort.as_deref()),
+                false => None,
+            };
+            let end = end.map_or_else(String::new, |end| format!(" · {end}"));
             // The empty row under the line, as under the slider.
-            self.note = Some(format!("{id} is already at {at}\n"));
+            self.note = Some(format!("{id} is already at {at}{end}\n"));
             return Step::Continue;
         }
         // What the loop refuses is never in use, so it is not waited for.
-        if force || self.refusal(&choice).is_none() {
+        // A word sent with `--force` is not remembered.
+        let refused = self.refusal(&choice).is_some();
+        if force || !refused {
             self.chosen.push(choice.clone());
+            self.set_here = true;
         }
+        self.row_end = match named {
+            true if !refused => self.kept.set(&choice.id, choice.effort.as_deref()),
+            true => None,
+            false => Some(NOTHING_KEPT.to_owned()),
+        };
         Step::Slash(Command::Model(choice, force))
     }
 }
+
+#[cfg(test)]
+mod tests;

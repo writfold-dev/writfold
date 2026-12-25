@@ -59,6 +59,7 @@ fn prompt_rows(text: &str) -> Vec<Line> {
     surface.take(Input::Draft {
         text: text.into(),
         cursor: text.len(),
+        pastes: Default::default(),
     });
     surface.chrome(room(80), Vec::new(), Vec::new(), None).0
 }
@@ -169,6 +170,7 @@ fn the_cursor_stands_right_on_a_row_with_a_tab_and_with_a_name() {
         surface.take(Input::Draft {
             text: text.into(),
             cursor,
+            pastes: Default::default(),
         });
         let frame = surface.frame(Frame::default(), room(40), Vec::new(), Vec::new(), None);
         let (row, column) = frame.cursor.unwrap_or_default();

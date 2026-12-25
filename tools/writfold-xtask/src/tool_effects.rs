@@ -3,6 +3,10 @@
 //! no call that writes a file, connects or starts a process, except in the
 //! functions listed here with their reason. A call imported by its bare
 //! name, and a write made by a crate outside `tools/`, are not seen.
+//!
+//! A Git in a tool is held by two rules: it is built only by
+//! `writfold_runtime::git::start` (the boundary check's `git-start`, #1440),
+//! and what starts it, `.output()` or `.spawn()` here, takes the claim.
 use crate::rust_syntax::is_test;
 use serde_json::{Value, json};
 use syn::visit::{self, Visit};
@@ -53,6 +57,8 @@ fn effect(owner: &str, name: &str) -> bool {
         "File" => name == "create" || name == "create_new",
         "Command" | "OpenOptions" => name == "new",
         "TcpStream" | "UnixStream" => name.starts_with("connect"),
+        // Writes what Git's index stores of each file (#1475).
+        "stale" => name == "refresh_stale",
         _ => false,
     }
 }
@@ -195,6 +201,9 @@ mod tests {
             let source = format!("fn f(c: &mut C) {{ c.{start}().ok(); }}");
             assert_eq!(found(at, &source), 1, "{start}");
         }
+        let git = "fn f(d: &Path) { start::operator(d, x, \"add\").map(|mut g| g.output()); }";
+        assert_eq!(found(at, git), 1);
+        assert_eq!(found(at, "fn f(d: &Path) { stale::refresh_stale(d); }"), 1);
         let thread = "fn f(s: &S) { s.spawn(|| 1); }";
         assert_eq!(found(at, thread), 0);
         assert_eq!(found(at, "fn f() { std::fs::read(\"a\").ok(); }"), 0);

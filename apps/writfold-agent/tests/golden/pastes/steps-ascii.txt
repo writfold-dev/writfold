@@ -1,0 +1,110 @@
+== 119 columns, ascii - cursor at row 1, column 66 (6 rows)
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? [paste 1 - 180 lines]
+ :aa                                           WWWWWWWWWWWWWWWWWWWWW
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     v pasted 180 lines
+ :         ddddddd            ddddd         ddddddd                                     gggggggggggggggggg
+== 119 columns, ascii - no cursor: on a paste (6 rows)
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? >paste 1 - 180 lines<
+ :aa                                           OOOOOOOOOOOOOOOOOOOOO
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc leave it     tab unfold   backspace remove                                      Using ChatGPT plan
+ :     ddddddddd        ddddddd            ddddddd                                      dddddddddddddddddd
+== 119 columns, ascii - cursor at row 1, column 45 (6 rows)
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? [paste 1 - 180 lines]
+ :aa                                           WWWWWWWWWWWWWWWWWWWWW
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+== 119 columns, ascii - cursor at row 1, column 45 (6 rows)
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? 
+ :aa
+ |-----------------------------------------------------------------------------------------------------------------------
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     removed paste 1  ctrl+y undoes
+ :         ddddddd            ddddd         ddddddd                                                    ddddddddddddddd
+== 60 columns, ascii - cursor at row 2, column 23 (7 rows)
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? 
+ :aa
+ |  [paste 1 - 180 lines]
+ :aaWWWWWWWWWWWWWWWWWWWWW
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      v pasted 180 lines
+ :         ddddddd            ddddd      gggggggggggggggggg
+== 60 columns, ascii - no cursor: on a paste (7 rows)
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? 
+ :aa
+ |  >paste 1 - 180 lines<
+ :aaOOOOOOOOOOOOOOOOOOOOO
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc leave it     tab unfold          Using ChatGPT plan
+ :     ddddddddd        ddddddd          dddddddddddddddddd
+== 60 columns, ascii - cursor at row 2, column 2 (7 rows)
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? 
+ :aa
+ |  [paste 1 - 180 lines]
+ :aaWWWWWWWWWWWWWWWWWWWWW
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+== 60 columns, ascii - cursor at row 1, column 45 (6 rows)
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> Why does the run stop at the second batch? 
+ :aa
+ |------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      removed paste 1
+ :         ddddddd            ddddd

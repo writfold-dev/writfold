@@ -121,7 +121,8 @@ The check refuses:
 - a row with more references than the code has: lower it with `--lower`, which never raises or adds a row;
 - a module no component claims, a claimed module that does not exist, a crate without a table;
 - a glob import or a new name for the crate root (`use super::*` at a top-level module, `use crate as x`), which would hide which modules are used;
-- a file under `src/` that no `mod` declaration reaches.
+- a file under `src/` that no `mod` declaration reaches;
+- outside test code and `writfold_runtime::git::start`, `Command::new` of a `git` and `.join("git")`: a Git is started, and looked for, in that one place ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). Not seen: either inside a macro's arguments, a name held in a variable or built from pieces, a `git` that a shell or another program starts, and what a dependency starts.
 
 **Adding a module:** name it in one component of its crate, or, where there are no components, in `order` after everything it uses and before everything that uses it. A new crate gets its own table. A row in `against` is not how a new dependency is admitted: move what is needed down, or move the caller up.
 

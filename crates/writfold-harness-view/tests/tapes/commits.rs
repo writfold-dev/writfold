@@ -43,7 +43,7 @@ fn committing() -> Vec<Step> {
 
 pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     let mut ticked = committing();
-    ticked.extend([ask(Key::Digit(4)), ask(Key::Digit(1))]);
+    ticked.extend([ask(Key::Digit(4)), ask(Key::Digit(4)), ask(Key::Digit(1))]);
     let result = vec![
         prompt("commit it"),
         start(MAIN, 1, "commit", "Restore the 5 ms default"),

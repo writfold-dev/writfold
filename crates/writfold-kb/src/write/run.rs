@@ -17,6 +17,7 @@ use crate::time;
 use crate::workspace::{CANCELLED, budgets, find_repo};
 use sha2::{Digest, Sha256};
 use std::path::Path;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_status};
 
 pub const MODES: [&str; 3] = ["advice", "authoring", "review"];
@@ -363,6 +364,7 @@ pub fn observe_place(git: &GitExecutable<'_>, cwd: &Path) -> Result<Option<Place
     let reads = KbRepository {
         git_dir: &repo.git_dir,
         work_tree: Some(&repo.work_tree),
+        programs: Programs::Checked,
     };
     let status = kb_status(git, reads, ".", budgets()?, &CANCELLED)?;
     let name = crate::declared::remote_name(&repo.git_dir)

@@ -256,3 +256,14 @@ fn a_model_without_a_slider_says_which_it_is() {
         assert!(rows(&models, "/effort ").is_some_and(|(_, rows)| rows.is_empty()));
     }
 }
+
+#[test]
+fn a_model_not_in_use_starts_on_the_effort_it_starts_on() {
+    let mut other = models("another", SCALES[3], Some("low"));
+    other
+        .starts
+        .insert("gpt-6.3-astra".to_owned(), "high".to_owned());
+    let (_, rows) = rows(&other, "/model gpt-6.3-astra ").unwrap_or_default();
+    let at = start(&rows, used_word(&rows), "");
+    assert_eq!(at.map(|at| rows[at].label.as_str()), Some("high"));
+}

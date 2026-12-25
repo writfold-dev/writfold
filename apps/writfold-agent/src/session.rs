@@ -2,7 +2,10 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
+mod lines;
 use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
+use lines::programs_line;
+pub(crate) use lines::refreshed;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -108,7 +111,11 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
-    remotes.chain(linked).collect()
+    let named = [&at.cwd, &at.kb]
+        .iter()
+        .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
+        .collect::<std::collections::BTreeSet<_>>();
+    remotes.chain(linked).chain(programs_line(named)).collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -289,8 +296,8 @@ fn one_prompt(
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
-    for line in exposed(at, &engine) {
-        writeln!(out, "{line}")?;
+    for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
+        crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
     let mut scene = Scene::default();
     for command in first {
@@ -359,7 +366,7 @@ fn one_prompt(
 /// How many report drafts wait for the operator, when any does (#889).
 fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
     match tools::report::waits(&at.kb, &at.cwd) {
-        Some(line) => writeln!(out, "{line}"),
+        Some(line) => crate::theme::write_line(out, &Theme::detect(), &line),
         None => Ok(()),
     }
 }
@@ -381,7 +388,7 @@ fn close(
                 ..
             } = view
             {
-                writeln!(out, "✗ {reason}")?;
+                crate::theme::write_line(out, &Theme::detect(), &format!("✗ {reason}"))?;
             }
         }
     }
@@ -413,6 +420,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
 
 #[cfg(test)]
 mod tests {
+    /// Keys are named, the first eight of them, and nothing for none.
     #[test]
     fn harness_files_that_cannot_be_read_leave_reports_off() {
         assert!(super::off(Err(std::io::Error::other("unreadable"))));

@@ -45,7 +45,11 @@ impl Reader {
             slash::{self, Key as Slash},
         };
         let text = self.draft.text();
-        let begun = text.starts_with('/') && !text.contains('\n') && slash::commandlike(text);
+        // A prompt that begins with a paste is a prompt, never a command.
+        let begun = text.starts_with('/')
+            && !self.draft.leads_as_prompt()
+            && !text.contains('\n')
+            && slash::commandlike(text);
         if self.menu_closed || !begun {
             return None;
         }

@@ -8,6 +8,7 @@
 //! work tree as their directory, so pathspecs and paths are relative to the
 //! top of the work tree. Nothing here writes, fetches or grants authority.
 pub(super) use super::kb_spawn::{read, write};
+use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process;
 use std::path::Path;
@@ -28,6 +29,10 @@ pub fn statuses_run() -> u64 {
 pub struct KbRepository<'a> {
     pub git_dir: &'a Path,
     pub work_tree: Option<&'a Path>,
+    /// What the filters the configuration names get to do where the work
+    /// tree is read: [`Programs::Off`] for the KB's own files,
+    /// [`Programs::Checked`] where code is hashed as Git would store it.
+    pub programs: Programs,
 }
 
 /// One `status --porcelain=v2` entry under the pathspec: a path that differs

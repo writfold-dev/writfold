@@ -6,6 +6,7 @@ use crate::error::{KbError, Result};
 use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_batch_check, pinned_blobs};
 use writfold_sources::citations::{Lines, Spanned, span_of};
 
@@ -30,6 +31,7 @@ pub fn blobs(
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let names: Vec<String> = paths.iter().map(|p| format!("{commit}:{p}")).collect();
     let found = kb_batch_check(git, reads, &names, budgets()?, &CANCELLED)?;

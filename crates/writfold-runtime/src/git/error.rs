@@ -12,6 +12,9 @@ pub enum GitError {
     ExecutableMismatch,
     #[error("unsupported managed repository profile: {0}")]
     UnsupportedProfile(&'static str),
+    /// Why [`super::start`] started no Git.
+    #[error("{0}")]
+    Refused(String),
     #[error("Git object format differs from the admitted repository format")]
     ObjectFormat,
     #[error("Git object type differs from the required type")]

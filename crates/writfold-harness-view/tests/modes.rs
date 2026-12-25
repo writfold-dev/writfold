@@ -165,6 +165,7 @@ fn the_status_line_says_sandboxed_where_commands_are() {
             let fields = Fields {
                 mode: Mode::Open,
                 open_kept: kept,
+                network: false,
                 ..Fields::default()
             };
             let idle = Held::Prompt {

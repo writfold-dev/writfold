@@ -7,6 +7,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use writfold_domain::ByteCount;
 use writfold_runtime::fs::{ContainedRoot, FsError, PinnedFile, RelativePath};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitBudgets, GitExecutable, KbRepository};
 use writfold_runtime::process::{ProcessError, ProcessSupervisor};
 
@@ -36,6 +37,7 @@ impl Repo {
         KbRepository {
             git_dir: &self.git_dir,
             work_tree: Some(&self.work_tree),
+            programs: Programs::Off,
         }
     }
 
@@ -169,12 +171,9 @@ impl GitTool {
             None => {
                 let search = std::env::var_os("PATH")
                     .ok_or_else(|| KbError::Usage("PATH is not set; cannot find git".into()))?;
-                std::env::split_paths(&search)
-                    .map(|dir| dir.join("git"))
-                    .find(|candidate| candidate.is_file())
-                    .ok_or_else(|| {
-                        KbError::Usage("git was not found on PATH (or set WRITFOLD_GIT)".into())
-                    })?
+                writfold_runtime::git::start::find(&search, |_| false).ok_or_else(|| {
+                    KbError::Usage("git was not found on PATH (or set WRITFOLD_GIT)".into())
+                })?
             }
         };
         let path = std::fs::canonicalize(path)?;

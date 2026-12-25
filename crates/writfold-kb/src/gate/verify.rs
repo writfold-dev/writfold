@@ -15,6 +15,7 @@ use crate::time;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use std::path::{Path, PathBuf};
 use writfold_core::gate::Outcome;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_commit};
 
 /// The receipt file: as given (relative to the KB root, else to the
@@ -217,6 +218,7 @@ fn check(
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let Some(commit) = kb_commit(git, reads, &r.commit, budgets()?, &CANCELLED)? else {
         return unverifiable(format!("commit {} is not in this clone", r.commit));

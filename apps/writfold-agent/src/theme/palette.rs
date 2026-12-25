@@ -83,6 +83,64 @@ pub(super) fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
     }
 }
 
+/// The light table (docs/design/palette.md, "A light terminal"): the same
+/// tones in the same hues, darkened until they have 4.5:1 on white. `Faint`
+/// stays lighter than `Dim`, as chrome, and the calendar's steps run the
+/// other way. A tone not listed is the same in both.
+pub(super) fn paper_rgb(tone: Tone) -> Option<Rgb> {
+    match tone {
+        Tone::Dim | Tone::Subhead | Tone::SynComment => Some((0x77, 0x73, 0x6B)),
+        Tone::Faint => Some((0xA3, 0x9E, 0x94)),
+        Tone::Accent => Some((0xC2, 0x51, 0x2C)),
+        Tone::Good => Some((0x37, 0x83, 0x49)),
+        Tone::Bad => Some((0xD3, 0x23, 0x3F)),
+        Tone::Warn => Some((0x98, 0x6D, 0x17)),
+        Tone::Host => Some((0x53, 0x69, 0xE9)),
+        Tone::Amber => Some((0xA6, 0x64, 0x21)),
+        Tone::Code => Some((0x32, 0x7E, 0x8B)),
+        Tone::Heat1 => Some((0xE3, 0xC3, 0xA4)),
+        Tone::Heat2 => Some((0xCF, 0x9C, 0x6C)),
+        Tone::Heat3 => Some((0xBA, 0x7C, 0x40)),
+        Tone::SynKeyword => Some((0xC4, 0x16, 0x5C)),
+        Tone::SynFunction => Some((0x4F, 0x7A, 0x10)),
+        Tone::SynVariable => Some((0xA0, 0x5A, 0x00)),
+        Tone::SynString => Some((0x7A, 0x6A, 0x00)),
+        Tone::SynNumber => Some((0x7A, 0x3F, 0xD0)),
+        Tone::SynType => Some((0x1F, 0x7A, 0x8C)),
+        Tone::Plain
+        | Tone::Strong
+        | Tone::Slant
+        | Tone::TabOpen
+        | Tone::TabWait
+        | Tone::TabYes
+        | Tone::TabNo
+        | Tone::ModeOpen
+        | Tone::SynText => rgb(tone),
+    }
+}
+
+/// Where the 256-colour step nearest to a light value is under 4.5:1 on
+/// white: the darker step of the same hue.
+pub(super) fn paper_step(tone: Tone) -> Option<u8> {
+    match tone {
+        Tone::Good => Some(28),
+        Tone::Code | Tone::SynType => Some(24),
+        Tone::SynFunction => Some(58),
+        _ => None,
+    }
+}
+
+/// Sixteen colours on a light ground: the bright ones are lost on white.
+pub(super) fn paper_ansi16(tone: Tone) -> &'static str {
+    match ansi16(tone) {
+        "91" => "31",
+        "93" => "33",
+        "94" => "34",
+        "95" => "35",
+        other => other,
+    }
+}
+
 /// A tab's background and its text, or none for a tone that is not a tab's
 /// (docs/design/palette.md).
 pub(super) fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {

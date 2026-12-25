@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use writfold_core::verdict::{Absence, Verdict as Kernel, missing};
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitExecutable, KbRepository, Renames, TreeBlob, kb_renames, pinned_blobs,
 };
@@ -123,6 +124,7 @@ pub(super) fn follow(
     let reads = KbRepository {
         git_dir: clone.dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let mut renamed: Vec<(usize, String, GitObjectId)> = Vec::new();
     for (rev, members) in by_rev {

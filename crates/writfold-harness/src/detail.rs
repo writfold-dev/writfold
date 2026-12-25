@@ -49,6 +49,8 @@ pub struct Detail {
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
     pub commit: Option<CommitFacts>,
+    /// A yes switches the network on for the session (#1297).
+    pub network: bool,
 }
 
 /// A commit as the box shows it, beside its message.
@@ -102,6 +104,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         own_kept: false,
         shown: Vec::new(),
         commit: None,
+        network: false,
     };
     planned::committing(&mut detail, call);
     planned::adding(&mut detail, call);

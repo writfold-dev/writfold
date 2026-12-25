@@ -7,7 +7,7 @@ asks about a change ([#1457](https://github.com/writfold-dev/writfold/issues/145
 
 The picture is drawn from the highlighter's own spans in a browser, not from a terminal.
 
-| Class | Dark | 16 colours | Light terminal (planned with the light table) |
+| Class | Dark | 16 colours | Light terminal |
 |---|---|---|---|
 | comment | `#75715E`, on a red or green row `#A59F85` | bright black | `#77736B` |
 | keyword, operator, tag | `#F92672` | magenta | `#C4165C` |
@@ -59,9 +59,9 @@ blocks, runes and preprocessor lines. SQL, Lean and Markdown have no grammar to 
 
 ## A light terminal
 
-There is no light table in code yet ([#1433](https://github.com/writfold-dev/writfold/issues/1433),
-with [#1380](https://github.com/writfold-dev/writfold/issues/1380)). Where `COLORFGBG` says the
-ground is light, a fenced block stays in the terminal's own colour, and a diff is coloured on its
-dark red and green as anywhere. The terminal is asked nothing. On a light terminal that does not
-say so, code blocks can be hard to read until then (yellow, green and cyan are under 2:1 on white);
-`NO_COLOR` turns colours off. The light values above are for that table.
+`[screen] theme = "light"` paints code from the light values above
+([#1433](https://github.com/writfold-dev/writfold/issues/1433)); a diff keeps the dark values on its
+dark red and green. In 256 colours, `function` and `type` take a darker step than the nearest, which
+is under 4.5:1 on white. With the dark theme, where `COLORFGBG` says the ground is light, a fenced
+block stays in the terminal's own colour. The terminal is asked nothing. `NO_COLOR` turns colours
+off.

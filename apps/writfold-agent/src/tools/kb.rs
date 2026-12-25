@@ -440,6 +440,7 @@ mod network_tests {
                 agent: grants,
                 answered,
                 open: false,
+                unasked: Vec::new(),
                 judge: Default::default(),
             })
         };

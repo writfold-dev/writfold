@@ -84,9 +84,10 @@ fn said(says: &Says, allowed: usize) -> (Tone, &'static str, Vec<String>) {
                 Lasts::Site => "asks once a site",
                 Lasts::Folder => "asks once a folder",
                 Lasts::Branch => "asks once a branch",
+                Lasts::Session => "asks once a session",
             };
             let mut all = vec![often.to_owned(), "asks".to_owned()];
-            if allowed > 0 {
+            if allowed > 0 && says.lasts != Lasts::Once {
                 let yes = format!("{allowed} allowed");
                 let with = |words: &String| format!("{words} · {yes}");
                 all = all

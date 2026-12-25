@@ -17,6 +17,7 @@ use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_core::verdict::{Absence, Located, Verdict as Kernel, missing, other_blob};
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitError, GitExecutable, KbRepository, kb_batch_check, pinned_blobs, resolved_tree,
 };
@@ -51,6 +52,7 @@ fn local(
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     if together && ids.len() > 1 {
         let names: Vec<String> = ids.iter().map(|id| id.as_str().to_owned()).collect();

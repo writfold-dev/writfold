@@ -75,6 +75,7 @@ impl Engine {
                 deadline,
                 question: Some(question.clone()),
                 detached: false,
+                network: false,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -254,6 +255,7 @@ impl Engine {
                 deadline: None,
                 question: Some(question.clone()),
                 detached: true,
+                network: false,
             },
         );
         out.push(Command::Show(View::Asked {

@@ -5,6 +5,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use writfold_domain::ByteCount;
 use writfold_runtime::fs::{ContainedRoot, RelativePath};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitBudgets, GitExecutable, KbRepository, kb_status};
 use writfold_runtime::process::ProcessSupervisor;
 use writfold_runtime::testdir::Dir;
@@ -34,6 +35,7 @@ fn a_replaced_executable_starts_nothing_more() -> Result<(), Box<dyn std::error:
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: Some(&tree),
+        programs: Programs::Off,
     };
     let bytes = ByteCount::new(1 << 20)?;
     let budgets = GitBudgets::new(bytes, bytes, bytes, Duration::from_secs(60));
