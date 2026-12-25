@@ -42,7 +42,8 @@ fn a_leading_slash_gives_the_arrows_enter_and_esc_to_the_command_menu() {
     assert!(
         run.contains(&Input::Draft {
             text: String::new(),
-            cursor: 0
+            cursor: 0,
+            pastes: Default::default(),
         }),
         "{run:?}"
     );

@@ -33,6 +33,7 @@ fn a_full_queue_waits_and_loses_nothing() {
             let draft = Input::Draft {
                 text: n.to_string(),
                 cursor: 0,
+                pastes: Default::default(),
             };
             if to.send(Class::Lossless, draft).is_err() {
                 return false;
@@ -71,7 +72,8 @@ fn typing_edits_the_draft_and_enter_sends_it_once() {
             Input::Submit("fix 界 q".into()),
             Input::Draft {
                 text: String::new(),
-                cursor: 0
+                cursor: 0,
+                pastes: Default::default(),
             }
         ]
     );
@@ -91,7 +93,8 @@ fn a_paste_is_one_edit_and_never_a_submission() {
         got,
         vec![Input::Draft {
             text: "one\ntwo".into(),
-            cursor: 7
+            cursor: 7,
+            pastes: Default::default(),
         }]
     );
 }
@@ -136,7 +139,8 @@ fn the_pager_takes_the_keys_until_it_closes() {
         reader.read(key(KeyCode::Char('!'))),
         vec![Input::Draft {
             text: "draft!".into(),
-            cursor: 6
+            cursor: 6,
+            pastes: Default::default(),
         }]
     );
 }

@@ -61,7 +61,11 @@ impl Scene {
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {
         if let Some(block) = self.call(call) {
             // Whole rows, with or without the last line end.
-            let rows = crate::drawn::output(chunk.strip_suffix('\n').unwrap_or(chunk));
+            let chunk = chunk.strip_suffix('\n').unwrap_or(chunk);
+            let rows = match block.head.starts_with("Edit(") {
+                true => crate::drawn::edit(chunk),
+                false => crate::drawn::output(chunk),
+            };
             block.body.push_str(&rows);
             block.body.push('\n');
             block.lines = block.lines.saturating_add(rows.split('\n').count());

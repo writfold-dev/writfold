@@ -1331,6 +1331,22 @@ markdown = false # the model's answers are shown as it wrote them
 
 A paste is one edit and never sends the prompt. It is kept as it came, tabs and control characters included, with every line end made one line feed, and the model gets it byte for byte: only its drawing is made safe. Where it is drawn a tab takes four cells, and a character that a terminal would act on or draws as nothing stands as text in the warning colour, such as `\x1b` or `\u{202e}`; the status line says how many of each kind a paste brought. Two rules decide what is named. **A command, why it is asked, a name, a path and a prompt** are shown whole: ESC and the other controls, the direction controls, and every code point that Unicode says may be left undrawn, zero-width characters and tags among them. Variation selectors are left, since they pick the form of the sign before them (U+FE0F makes an emoji of it). In a prompt, and only there, one joiner between two signs that are not ASCII, punctuation, a space or another joiner is left too, so that an emoji of several parts and a script that joins its letters read as written; a command names every joiner. **An agent's reply, a web page, a program's or a file's output** name the controls and direction marks only: a soft hyphen, a BOM, variation selectors, joiners and the other harmlessly invisible characters are left as the terminal has them. A paste that holds a NUL is not text and does not go in. In the mail line each line end is a space. The prompt holds 256 KiB; a paste that does not fit is refused as a whole, with a line that says so and stays until a key. A prompt of more than 8 KiB is recalled with Up until the session ends and is not written to the history file. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 
+A paste of more than 6 lines or 480 characters stands in the prompt as one word, such as `paste 1 · 180 lines`, on a fill, or in brackets where the terminal has no fill. It is still in the message byte for byte; only its drawing is folded. `!` in front of it says that it holds characters that are drawn as text.
+
+| Key | Next to the word | On it | In an unfolded paste |
+|---|---|---|---|
+| ← → | goes onto it | goes off it, before or after | moves by character |
+| word and line movement, ↑ ↓ | a move that would end inside it ends on it | as from its edge | as in any text |
+| `tab` | | unfolds it | folds it |
+| `esc` | | leaves the cursor after it | folds it; the next `esc` stops the turn |
+| Backspace after it, Delete before it | goes onto it | removes it | removes a character |
+| the keys that delete a word or more | take it whole when they reach it | take it | as in any text |
+| `ctrl+y` | puts back what was removed, folded | | |
+| a character, or another paste | goes where the cursor is | goes after it | goes into it |
+| Enter | sends the prompt | sends it | sends it |
+
+A prompt that begins with a long paste is never read as a command, folded or unfolded, also when blank space was typed before it. With the cursor at the very end of an unfolded paste, after it, `esc` is the turn's. A prompt recalled with Up is plain text.
+
 The terminal is given back on every exit path, including a panic on any thread: a panic hook restores the alternate screen, mouse and paste reporting, the cursor and raw mode before the panic message prints ([#453](https://github.com/writfold-dev/writfold/issues/453)). The check is not in the shipped binary: `apps/writfold-agent/examples/panic_restore.rs` builds the real `terminal.rs` into a probe (examples are not part of a release), a worker thread of which panics on an out-of-range index while `tests/panic_restore.py` holds it in a pseudo-terminal; the check reads the bytes written and the tty's mode while the process is still alive, so only the hook can have restored it. `cargo test -p writfold-agent` runs it (`tests/panic_restore.rs`); removing the hook from `terminal.rs` fails it.
 
 A session whose terminal closes leaves, as with Ctrl+C twice, also under `nohup`: the last journal lines are written, the command that runs is stopped and the process ends ([#1178](https://github.com/writfold-dev/writfold/issues/1178)). `SIGHUP` alone does the same and gives the terminal back.

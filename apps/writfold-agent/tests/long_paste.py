@@ -2,7 +2,9 @@
 
     python3 long_paste.py path/to/writfold-agent path/to/writfold
 
-A log of 180 lines is pasted and sent; tabs and an ESC reach the model as
+A log of 180 lines is pasted, stands as one word, is typed round and
+unfolded, and is sent with every byte after two resizes; a paste that
+begins with `/quit` is sent, not run; tabs and an ESC reach the model as
 they came and are drawn as text; a NUL is refused; a paste near the limit
 leaves the prompt usable; one past it is refused and said, and the draft
 stands, at 100 and at 60 columns.
@@ -155,10 +157,36 @@ LOG = ''.join(f'2026-12-25 09:14:{n % 60:02} INFO  loader: batch {n} of 180, twe
               for n in range(1, 181))
 assert len(LOG) > 8192
 paste(LOG)
+wait_for('paste 1 · 180 lines')
+wait_for('✓ pasted 180 lines')
 typed('AFTERLOG', 10)
-if LOG + 'AFTERLOG' not in said(sent()):
+if any('loader: batch' in line for line in screen()):
+    fail('the folded log shows its lines')
+# Back over the word in one step, onto it, and out the other side.
+tmux('send-keys', *['Left'] * 9)
+wait_for('tab unfold')
+tmux('send-keys', 'Tab')
+wait_for('tab fold')
+wait_for('loader: batch')
+tmux('send-keys', 'Tab')
+wait_for('paste 1 · 180 lines')
+tmux('send-keys', 'C-a')
+typed('BEFORELOG', 5)
+for width in ('40', '100'):
+    tmux('resize-window', '-x', width, '-y', '30')
+    wait_for('paste 1')
+if 'BEFORELOG' + LOG + 'AFTERLOG' not in said(sent()):
     fail('the log did not reach the model whole')
-print(f'ok   a log of 180 lines, {len(LOG)} bytes, is sent whole')
+print(f'ok   a log of 180 lines, {len(LOG)} bytes, is one word and is sent whole')
+time.sleep(1.5)
+
+# A paste that begins as a command does is a prompt: the provider gets it.
+QUIT = '/quit' + '\nnot a command' * 7
+paste(QUIT)
+wait_for('paste 2 · 8 lines')
+if QUIT not in said(sent()) or any('exit=0' in line for line in screen()):
+    fail('a pasted /quit was run as a command')
+print('ok   a paste that begins with /quit is sent as a prompt')
 time.sleep(1.5)
 
 RAW = '\tif x:\n\t\tfail \x1b[31mred\x1b[0m\x07 \u202eend\n'

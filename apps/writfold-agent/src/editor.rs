@@ -1,4 +1,6 @@
+pub use blocks::{Block, Blocks, Folded, Pastes};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::borrow::Cow;
 use unicode_segmentation::UnicodeSegmentation;
 use writfold_harness_view::{
     inert::{self, Unseen},
@@ -33,6 +35,14 @@ pub enum Refused {
     NotText,
 }
 
+/// What a paste that went in was.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Pasted {
+    pub unseen: Unseen,
+    /// The lines and characters of the block it folded to.
+    pub folded: Option<(usize, usize)>,
+}
+
 /// The most bytes one draft holds: about 64,000 tokens, a quarter of a
 /// large context. A paste past it is refused whole and said so.
 pub const MOST: usize = 256 * 1024;
@@ -49,6 +59,10 @@ pub struct Draft {
     closed: Option<usize>,
     /// What the last deletion took (#917).
     killed: keys::Killed,
+    /// The pastes that folded, and where the cursor stands to them (#1464).
+    blocks: Blocks,
+    /// The number of a folded paste a key has just deleted.
+    removed: Option<usize>,
 }
 
 impl Draft {
@@ -75,18 +89,111 @@ impl Draft {
         self.text.get(..self.cursor).unwrap_or_default()
     }
 
+    /// The text as the keys walk it: a folded paste is one unbroken word of
+    /// the same length, so every place in it is a place in the text, and
+    /// where a move ends inside one it is put on it. Its ends are a control
+    /// character, which no grapheme reaches over: a combining mark typed
+    /// after a paste is one of its own, and no key takes a byte of the paste
+    /// with it.
+    fn seen(&self) -> Cow<'_, str> {
+        let mut folded = self.blocks.ranges().peekable();
+        if folded.peek().is_none() {
+            return Cow::Borrowed(&self.text);
+        }
+        let mut seen = self.text.clone();
+        for (from, to) in folded {
+            let width = to.saturating_sub(from);
+            let mut word = "x".repeat(width.saturating_sub(2));
+            word.insert(0, '\u{1}');
+            if width > 1 {
+                word.push('\u{1}');
+            }
+            seen.replace_range(from..to, &word);
+        }
+        Cow::Owned(seen)
+    }
+
     fn next(&self) -> usize {
-        self.text
-            .grapheme_indices(true)
+        let seen = self.seen();
+        seen.grapheme_indices(true)
             .find(|(i, _)| *i > self.cursor)
-            .map_or(self.text.len(), |(i, _)| i)
+            .map_or(seen.len(), |(i, _)| i)
     }
 
     fn previous(&self) -> usize {
-        self.before()
+        let seen = self.seen();
+        seen.get(..self.cursor)
+            .unwrap_or_default()
             .grapheme_indices(true)
             .next_back()
             .map_or(0, |(i, _)| i)
+    }
+
+    /// A paste of the operator's: it goes in exactly, and folds when it is
+    /// long, but where it goes into an unfolded one and is part of it.
+    pub fn paste(&mut self, input: &str) -> Result<Pasted, Refused> {
+        self.blocks.leave(&mut self.cursor);
+        let inside = self.blocks.inside(self.cursor);
+        let (from, before) = (self.cursor, self.text.len());
+        let unseen = self.insert(input)?;
+        let to = from.saturating_add(self.text.len().saturating_sub(before));
+        let folded = (!inside)
+            .then(|| self.text.get(from..to))
+            .flatten()
+            .and_then(|text| {
+                let mut block = Block {
+                    from,
+                    to,
+                    number: 0,
+                    folded: true,
+                    lines: 0,
+                    characters: 0,
+                    unseen: false,
+                };
+                block.count(text);
+                spans::folds(block.lines, block.characters).then_some(block)
+            })
+            .map(|mut block| {
+                block.number = self.blocks.number();
+                self.blocks.add(block);
+                (block.lines, block.characters)
+            });
+        Ok(Pasted { unseen, folded })
+    }
+
+    /// `tab` on a paste or in an unfolded one; false anywhere else.
+    pub fn tab(&mut self) -> bool {
+        self.blocks.tab(&mut self.cursor)
+    }
+
+    /// `esc` closes the paste the cursor is at; false where there is none.
+    pub fn escape(&mut self) -> bool {
+        self.blocks.esc(&mut self.cursor)
+    }
+
+    /// The folded paste deleted since this was last asked, for the news.
+    pub fn take_removed(&mut self) -> Option<usize> {
+        self.removed.take()
+    }
+
+    /// The folded pastes and where the cursor is to them.
+    pub fn pastes(&self) -> Pastes {
+        Pastes {
+            leads: self.leads_with_paste(),
+            ..self.blocks.shown(self.cursor)
+        }
+    }
+
+    /// Whether what Enter would send begins with a paste, folded or not:
+    /// it is then a prompt, never a command. Blank space typed before the
+    /// paste does not count.
+    pub fn leads_with_paste(&self) -> bool {
+        let (_, start) = self.sent();
+        let blank = |to: usize| {
+            let typed = self.text.get(start..to);
+            typed.is_some_and(|typed| typed.trim().is_empty())
+        };
+        (self.blocks.list.iter()).any(|block| blank(block.from))
     }
 
     /// Put text no key typed at the cursor, as it came but with every line
@@ -126,6 +233,8 @@ impl Draft {
     }
 
     fn hold(&mut self, text: &str, pasted: bool) {
+        // What is typed or put on a paste goes after it.
+        self.blocks.leave(&mut self.cursor);
         let start = self.cursor;
         self.replace(start, start, text);
         if pasted && !text.is_empty() {
@@ -133,18 +242,18 @@ impl Draft {
         }
         let end = start.saturating_add(text.len());
         // Inserting a joiner can combine the graphemes on both sides.
-        self.cursor = self
-            .text
-            .grapheme_indices(true)
-            .find(|(i, _)| *i >= end)
-            .map_or(self.text.len(), |(i, _)| i);
+        let seen = self.seen();
+        let next = seen.grapheme_indices(true).find(|(i, _)| *i >= end);
+        let to = next.map_or(self.text.len(), |(i, _)| i);
+        drop(seen);
+        self.set_cursor(to);
     }
 
     /// Whether the cursor is on the draft's last row (its own lines, not
     /// the terminal's wrapping).
     pub fn on_last_row(&self) -> bool {
         !self
-            .text
+            .seen()
             .get(self.cursor..)
             .unwrap_or_default()
             .contains('\n')
@@ -153,35 +262,42 @@ impl Draft {
     /// Move the cursor one row up or down, to the same column in cells of
     /// characters; the first row has none above and the last none below.
     pub fn vertical(&mut self, down: bool) {
-        let before = self.before();
+        // From a paste it is on: from the edge the move leaves by.
+        let from = match self.blocks.held(self.cursor) {
+            Some(block) if down => block.to,
+            _ => self.cursor,
+        };
+        let seen = self.seen();
+        let before = seen.get(..from).unwrap_or_default();
         let column = before
             .rsplit('\n')
             .next()
             .map_or(0, |row| row.chars().count());
-        let row_start = |from: usize| self.text.get(..from).and_then(|t| t.rfind('\n'));
+        let row_start = |from: usize| seen.get(..from).and_then(|t| t.rfind('\n'));
         let (start, end) = if down {
-            let Some(newline) = self.text.get(self.cursor..).and_then(|t| t.find('\n')) else {
+            let Some(newline) = seen.get(from..).and_then(|t| t.find('\n')) else {
                 return;
             };
-            let start = self.cursor.saturating_add(newline).saturating_add(1);
-            let rest = self.text.get(start..).unwrap_or_default();
+            let start = from.saturating_add(newline).saturating_add(1);
+            let rest = seen.get(start..).unwrap_or_default();
             (
                 start,
                 start.saturating_add(rest.find('\n').unwrap_or(rest.len())),
             )
         } else {
-            let Some(here) = row_start(self.cursor) else {
+            let Some(here) = row_start(from) else {
                 return;
             };
             let start = row_start(here).map_or(0, |at| at.saturating_add(1));
             (start, here)
         };
-        let row = self.text.get(start..end).unwrap_or_default();
+        let row = seen.get(start..end).unwrap_or_default();
         let at = row
             .char_indices()
             .nth(column)
             .map_or(row.len(), |(at, _)| at);
-        self.cursor = start.saturating_add(at);
+        drop(seen);
+        self.blocks.go(start.saturating_add(at), &mut self.cursor);
     }
 
     pub fn key(&mut self, key: KeyEvent) -> bool {
@@ -199,22 +315,31 @@ impl Draft {
             KeyCode::Enter => return self.enter(key),
             KeyCode::Up => self.vertical(false),
             KeyCode::Down => self.vertical(true),
-            KeyCode::Backspace => {
-                let start = self.previous();
-                self.replace(start, self.cursor, "");
-                self.cursor = start;
+            KeyCode::Backspace => self.backspace(),
+            // The numbers of its pastes are not given again.
+            KeyCode::Esc => {
+                *self = Self {
+                    blocks: Blocks {
+                        given: self.blocks.given,
+                        ..Blocks::default()
+                    },
+                    ..Self::default()
+                }
             }
-            KeyCode::Esc => *self = Self::default(),
             _ => {}
         }
         true
     }
 }
 
+mod blocks;
+#[cfg(test)]
+mod blocks_tests;
 mod keys;
 #[cfg(test)]
 mod pasted_tests;
 mod places;
+pub mod spans;
 
 #[cfg(test)]
 mod tests {

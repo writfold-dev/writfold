@@ -38,6 +38,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Close => key(KeyCode::Esc),
         Pressed::Newline => Key::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT)),
         Pressed::Recall => key(KeyCode::Up),
+        Pressed::Remove => key(KeyCode::Backspace),
         Pressed::Page => key(KeyCode::PageUp),
         Pressed::Ends => key(KeyCode::Char('g')),
         Pressed::Turn => key(KeyCode::Right),
@@ -63,6 +64,14 @@ fn held(held: Held) -> Reader {
         Held::Models { .. } => typed(&mut reader, "/model "),
         Held::Editing => reader.recall.remember("sent before"),
         Held::Files { .. } => typed(&mut reader, "@"),
+        // Pasted, and the cursor put on it; `open` unfolds it first.
+        Held::Paste { open } => {
+            reader.read(Key::Paste("line\n".repeat(9)));
+            reader.read(key(KeyCode::Left));
+            if open {
+                reader.read(key(KeyCode::Tab));
+            }
+        }
         _ => {}
     }
     if held == Held::Open {
@@ -106,6 +115,8 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Pager,
         Held::Editing,
         Held::Usage,
+        Held::Paste { open: false },
+        Held::Paste { open: true },
     ];
     for state in states {
         for hint in [status::hints(state), status::help_only(state)].concat() {
@@ -113,7 +124,9 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
                 let inputs = held(state).read(pressed(*what));
                 let acted = inputs.iter().any(|input| match input {
                     // A line break and a recalled prompt change the text.
-                    Input::Draft { text, .. } => text.is_empty() || state == Held::Editing,
+                    Input::Draft { text, .. } => {
+                        text.is_empty() || matches!(state, Held::Editing | Held::Paste { .. })
+                    }
                     _ => true,
                 });
                 assert!(
