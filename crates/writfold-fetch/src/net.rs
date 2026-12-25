@@ -29,6 +29,11 @@ enum File {
     Failed,
 }
 
+/// What `host:port` resolves to.
+pub type Resolve = std::sync::Arc<
+    dyn Fn(&str) -> std::io::Result<Vec<std::net::SocketAddr>> + Send + Sync,
+>;
+
 pub struct Net<'a> {
     agent: ureq::Agent,
     allowed: &'a [String],
@@ -46,6 +51,19 @@ impl<'a> Net<'a> {
     pub fn new(allowed: &'a [String], max_bytes: u64, timeout_secs: u64) -> Self {
         let agent = Self::builder(timeout_secs).build();
         Self::with_agent(agent, allowed, max_bytes)
+    }
+
+    /// The same, with every host looked up by `resolve`: the client connects
+    /// to what it answers and to nothing else (#1355).
+    pub fn resolving(
+        allowed: &'a [String],
+        max_bytes: u64,
+        timeout_secs: u64,
+        resolve: Resolve,
+    ) -> Self {
+        let builder = Self::builder(timeout_secs);
+        let agent = builder.resolver(move |netloc: &str| resolve(netloc));
+        Self::with_agent(agent.build(), allowed, max_bytes)
     }
 
     /// The client's settings: no redirects, a user agent, the time caps.

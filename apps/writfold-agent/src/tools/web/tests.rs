@@ -47,6 +47,7 @@ fn tool(name: &str, allow: Vec<String>) -> Result<(Dir, Web), String> {
         clock: Some(1_800_000_000),
         timeout: 5,
         stops: Default::default(),
+        resolve: crate::tools::web::address::system(),
     };
     Ok((dir, web))
 }

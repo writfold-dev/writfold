@@ -24,6 +24,7 @@ pub(super) fn a_page_fetched_through_a_redirect() -> TestResult {
         clock: Some(1_800_000_000),
         timeout: 5,
         stops: Default::default(),
+        resolve: crate::tools::web::address::system(),
     };
     let claims = [
         format!("fetch beyond {here}"),
@@ -199,6 +200,7 @@ pub(super) fn page_and_store(without: &'static [Act]) -> TestResult {
         clock: Some(1_800_000_000),
         timeout: 5,
         stops: Default::default(),
+        resolve: crate::tools::web::address::system(),
     };
     let fetch = format!("fetch beyond {here}");
     let filed = ["kb tree", fetch.as_str()];

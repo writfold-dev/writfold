@@ -74,6 +74,11 @@ const GOLDEN: &str = concat!(
     "/tests/golden/authority_table.txt"
 );
 
+/// A resolver that knows no name: the table is one on every machine.
+fn no_names() -> crate::tools::web::address::Resolve {
+    std::sync::Arc::new(|_: &str| Err(std::io::Error::from(std::io::ErrorKind::NotFound)))
+}
+
 fn printed() -> Result<String, String> {
     let place = admission::Place::new()?;
     let mut out = String::from(

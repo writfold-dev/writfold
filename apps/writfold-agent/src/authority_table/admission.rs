@@ -209,7 +209,8 @@ impl Place {
         let one = |act| Ok(Wants::one(act));
         Some(match want.tool.as_str() {
             "run" => effects::run(agent, want, &paths),
-            "web" => effects::web(want),
+            // No name resolves in the table: it is one on every machine.
+            "web" => effects::web(want, &crate::authority_table::no_names()),
             "kb" => effects::kb(want),
             "edit" => effects::edit(agent, want, &paths),
             "read" => effects::read(agent, want, &paths),

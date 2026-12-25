@@ -62,6 +62,14 @@ pub fn is_local(origin: &str) -> bool {
     })
 }
 
+/// Whether `at` is this machine or a private network (#1355).
+pub fn is_local_address(at: std::net::IpAddr) -> bool {
+    match at {
+        std::net::IpAddr::V4(at) => local_v4(at),
+        std::net::IpAddr::V6(at) => local_v6(at),
+    }
+}
+
 fn local_v4(at: Ipv4Addr) -> bool {
     let [first, second, ..] = at.octets();
     // 0.0.0.0/8 is this host; 100.64.0.0/10 is shared between a provider's

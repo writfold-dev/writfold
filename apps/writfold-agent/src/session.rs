@@ -407,6 +407,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
         stops: Arc::default(),
+        resolve: tools::web::address::system(),
     }
 }
 

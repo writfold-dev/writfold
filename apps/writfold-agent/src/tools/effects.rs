@@ -4,6 +4,7 @@ pub(crate) mod places;
 #[cfg(test)]
 pub(crate) use places::Paths;
 
+use crate::tools::web::address;
 use crate::tools::run::args;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Call;
@@ -79,11 +80,17 @@ pub(crate) fn scripted(call: &Call) -> Vec<Want> {
     wants.map(|wants| wants.must).unwrap_or_default()
 }
 
-pub(crate) fn web(want: &Call) -> Result<Wants, String> {
+/// The fetch of one origin, guarded where it is this machine or a private
+/// network (#1355).
+pub(crate) fn web(want: &Call, resolve: &address::Resolve) -> Result<Wants, String> {
     let url = want.subject.trim();
     let origin = writfold_harness::web::origin_of(url)
         .ok_or_else(|| format!("web: {url} is not an http or https address"))?;
-    let fetch = Want::new(Act::Fetch, At::Beyond, vec![origin]);
+    let at = match address::guarded(&origin, resolve) {
+        true => At::Guarded,
+        false => At::Beyond,
+    };
+    let fetch = Want::new(Act::Fetch, at, vec![origin]);
     Ok(Wants::must(vec![fetch]))
 }
 
