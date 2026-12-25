@@ -60,6 +60,12 @@ harnesses = ["a_step_goes_forward_to_a_boundary"]
 bound = "one step of the lexer from any place of any valid text of up to 6 bytes, any length"
 sources = ["crates/writfold-syntax/src/bounded.rs", "crates/writfold-syntax/src/engine.rs"]
 
+[[kani]]
+package = "writfold-agent"
+harnesses = ["spans_moved", "spans_settle", "spans_widen"]
+bound = "the ranges under a prompt's pastes, every value of the machine's integers, no loop; two blocks for spans_moved"
+sources = ["apps/writfold-agent/src/editor/spans.rs"]
+
 [[loom]]
 package = "writfold-agent"
 test = "queue::interleavings"
