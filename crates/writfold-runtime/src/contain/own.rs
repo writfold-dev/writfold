@@ -102,13 +102,41 @@ pub(super) fn pin(cmd: &mut Command, folders: &[PathBuf], holders: &[PathBuf]) {
     }
 }
 
+/// What a sandbox binds back: `folders`, over the home folder `hidden`.
+pub(super) struct Shown<'a> {
+    pub folders: &'a [PathBuf],
+    pub hidden: Option<&'a Path>,
+}
+
+impl Shown<'_> {
+    /// Whether the sandbox shows anything at or in `at`. What lies in the
+    /// hidden home is shown only by a bind that holds it or lies in it.
+    fn any_of(&self, at: &Path) -> bool {
+        let hidden = self.hidden.and_then(lies);
+        let back = |folder: PathBuf| at.starts_with(&folder) || folder.starts_with(at);
+        !hidden.is_some_and(|home| at.starts_with(home))
+            || self
+                .folders
+                .iter()
+                .filter_map(|folder| lies(folder))
+                .any(back)
+    }
+}
+
 /// Cover each of `folders` with an empty read-only folder in the sandbox
 /// `cmd` builds, after every bind: nothing in it is read, nothing that
 /// appears there later either, and nothing is made in it. One that is not
 /// there yet and lies in a folder of `written` is made first, so that the
-/// command cannot make it.
-pub(super) fn cover(cmd: &mut Command, folders: &[PathBuf], written: &[PathBuf]) {
-    for at in folders.iter().filter_map(|folder| lies(folder)) {
+/// command cannot make it. One the sandbox does not show at all needs no
+/// cover, which would only make it appear in the empty home.
+pub(super) fn cover(
+    cmd: &mut Command,
+    folders: &[PathBuf],
+    written: &[PathBuf],
+    shown: &Shown<'_>,
+) {
+    let found = folders.iter().filter_map(|folder| lies(folder));
+    for at in found.filter(|at| shown.any_of(at)) {
         if written.iter().any(|holder| at.starts_with(holder)) {
             // Made already, or a link that leads nowhere, which the judge
             // refused.

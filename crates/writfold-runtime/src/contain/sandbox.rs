@@ -347,7 +347,12 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);
     }
     // Last, so nothing is bound over it.
-    super::own::cover(&mut cmd, own, &written(spec));
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let shown = super::own::Shown {
+        folders: &bound(spec),
+        hidden: home.as_deref(),
+    };
+    super::own::cover(&mut cmd, own, &written(spec), &shown);
     cmd.arg("--chdir").arg(spec.cwd);
     let mut path: Vec<String> = tools.path.iter().map(|p| p.display().to_string()).collect();
     path.push("/usr/local/bin:/usr/bin:/bin".into());

@@ -356,3 +356,28 @@ fn a_work_folder_in_a_held_folder_stays_read_only() -> TestResult {
     assert_eq!(made.printed(&script)?, "done\n");
     Ok(())
 }
+
+/// In the hidden home, Writfold's folder is covered only where a bind would
+/// show it, or something in it. Needs no bubblewrap.
+#[test]
+fn an_own_folder_that_is_not_shown_is_not_made_to_appear() -> TestResult {
+    let dir = crate::testdir::Dir::new("contain-unseen").map_err(said)?;
+    let home = std::fs::canonicalize(&dir).map_err(said)?;
+    let own = home.join(".config/writfold");
+    std::fs::create_dir_all(own.join("tool")).map_err(said)?;
+    let covered = |bound: &[&str]| {
+        let folders: Vec<PathBuf> = bound.iter().map(|name| home.join(name)).collect();
+        let mut cmd = Command::new("bwrap");
+        let shown = Shown {
+            folders: &folders,
+            hidden: Some(&home),
+        };
+        cover(&mut cmd, std::slice::from_ref(&own), &[], &shown);
+        cmd.get_args().count() > 0
+    };
+    assert!(!covered(&["tree"]));
+    for bound in [".config", ".config/writfold", ".config/writfold/tool", ""] {
+        assert!(covered(&[bound]), "{bound:?}");
+    }
+    Ok(())
+}
