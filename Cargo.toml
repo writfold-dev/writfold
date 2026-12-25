@@ -46,7 +46,10 @@ regex = { version = "=1.11.1", default-features = false, features = ["std", "per
 rusqlite = { version = "=0.37.0", features = ["backup", "bundled"] }
 # The harness terminal's input and raw-mode backend (`writfold-agent`);
 # Core's `writfold` binary does not link it (#487).
-crossterm = "=0.28.1"
+# The level-triggered input source (`use-dev-tty`): the default one is
+# edge-triggered and leaves typed bytes unread after a resize or a burst over
+# 1,024 bytes, until another key (#1500).
+crossterm = { version = "=0.28.1", features = ["use-dev-tty"] }
 # `writfold` and `writfold kb` argument parsing (#55): pure Rust, no C,
 # no TLS; default features off, only what help, suggestions and colour need.
 clap = { version = "=4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color", "derive", "string"] }
