@@ -133,7 +133,7 @@ def declared(root: Path) -> list[Run]:
     runs: list[Run] = []
     for model in data.get("model", []):
         name = model["name"]
-        unknown = set(model) - {"name", "pass", "violates", "slow"}
+        unknown = set(model) - {"name", "pass", "violates", "slow", "never_ended"}
         if unknown:
             raise Refused(f"{DECLARED}: model {name} has the unknown key {sorted(unknown)[0]}")
         slow = set(model.get("slow", []))
@@ -146,6 +146,11 @@ def declared(root: Path) -> list[Run]:
             raise Refused(f"{DECLARED}: model {name} declares no configuration that passes")
         for config in sorted(slow - set(expects)):
             raise Refused(f"{DECLARED}: {config} is in the slow set of {name} and is no run of it")
+        for config, why in model.get("never_ended", {}).items():
+            if config in expects:
+                raise Refused(f"{DECLARED}: {config} is declared as a run and as one that never ended")
+            if not config.startswith(name + ".") or not config.endswith(".cfg") or not str(why).strip():
+                raise Refused(f"{DECLARED}: never_ended of {name} takes a configuration of it and what is known of it")
         for config, expect in expects.items():
             if not config.startswith(name + ".") or not config.endswith(".cfg"):
                 raise Refused(f"{DECLARED}: {config} is not a configuration of {name}")
@@ -170,7 +175,9 @@ def declared(root: Path) -> list[Run]:
 
 def settings(root: Path) -> dict:
     data = tomllib.loads((root / DECLARED).read_text())
-    return {"limits": data.get("limits", {}), "spec": data.get("spec", {}), "cited": data.get("cited", {})}
+    never = {config: why for model in data.get("model", []) for config, why in model.get("never_ended", {}).items()}
+    return {"limits": data.get("limits", {}), "spec": data.get("spec", {}), "cited": data.get("cited", {}),
+            "never_ended": never}
 
 
 def seal(key: str, entry: dict) -> str:
@@ -219,7 +226,7 @@ def spec_faults(root: Path, runs: list[Run], extra: dict) -> list[str]:
                           f'  [[model]]\n  name = "{model}"\n  pass = ["{model}.cfg"]\n'
                           f'  [model.violates]\n  "{model}.mutant-X.cfg" = "TheInvariantItMustViolate"\n'
                           f'then `scripts/bounded run --only {model}.` and commit {RECORD}')
-        elif name.endswith(".cfg") and name not in configs:
+        elif name.endswith(".cfg") and name not in configs and name not in extra.get("never_ended", {}):
             where = f'the [[model]] named "{model}"' if model in models else f'a new [[model]] named "{model}"'
             faults.append(f'spec/{name} is a configuration that {DECLARED} does not declare. Add it to {where}: '
                           f'to `pass` if it must end with no error, or to [model.violates] as '
@@ -229,6 +236,9 @@ def spec_faults(root: Path, runs: list[Run], extra: dict) -> list[str]:
     for name in sorted(other):
         if not (root / "spec" / name).exists():
             faults.append(f"[spec] other lists {name}, which is not there")
+    for name in sorted(extra.get("never_ended", {})):
+        if not (root / "spec" / name).exists():
+            faults.append(f"never_ended lists {name}, which is not there")
     for run in runs:
         for path in run.inputs:
             if not (root / path).is_file():
@@ -450,6 +460,10 @@ def citations(root: Path) -> dict[str, list[tuple[str, str]]]:
     return found
 
 
+# What a paragraph says of a configuration no run of which has ended.
+UNENDED = ("did not finish", "not finished", "did not end", "never ended", "has not ended", "not done")
+
+
 def cite_faults(runs: list[Run], extra: dict, cited: dict[str, list[tuple[str, str]]]) -> list[str]:
     """A document or a source that names a model or a configuration which is
     not declared, or names a planned one without saying so."""
@@ -468,6 +482,10 @@ def cite_faults(runs: list[Run], extra: dict, cited: dict[str, list[tuple[str, s
                                   f"add \"{name}\" to [cited] planned in {DECLARED} and say `planned` where it is cited")
                 elif "planned" not in row.lower():
                     faults.append(f"{rel} cites {name}, which is not written: say `planned` in that paragraph or row")
+            elif name in extra.get("never_ended", {}):
+                if not any(words in row.lower() for words in UNENDED):
+                    faults.append(f"{rel} cites {name}, of which no run has ended: say `did not finish` in that "
+                                  f"paragraph or row, so that nothing is claimed of it")
             elif name.endswith(".cfg") and model in models and name not in configs:
                 faults.append(f"{rel} cites {name}, and no such configuration is declared")
     for name in sorted(planned):
@@ -516,6 +534,8 @@ def check(root: Path) -> int:
         if run.slow and entry:
             age = (today - datetime.date.fromisoformat(entry["on"])).days
             print(f"bounded: slow set: {run.key} was run on {entry['on']} ({age} days ago) and took {entry['seconds']} s")
+    for name, why in sorted(extra["never_ended"].items()):
+        print(f"bounded: no run of {name} has ended, so nothing is claimed of it: {why}")
     if faults or stale:
         if stale:
             slow = any(run.slow and any(fault.startswith(run.key + ":") for fault in stale) for run in runs)

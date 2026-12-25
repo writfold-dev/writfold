@@ -9,7 +9,11 @@
 #
 # A model: `pass` are the configurations that must end with no error, and
 # [model.violates] gives for each mutant and probe the invariant or property
-# it must violate. `slow` are those left to `scripts/bounded run --slow`.
+# it must violate. `slow` are those left to `scripts/bounded run --slow`:
+# a configuration that takes more than two minutes on one worker.
+# `never_ended` names a configuration no run of which has ended, with what
+# is known of it: it has no record, nothing is claimed of it, and a document
+# that cites it says that it did not finish.
 #
 # These are checks up to a bound, and the record says no more than that.
 # The shape follows the declaration that Tauten will read (tauten #159).
@@ -33,6 +37,7 @@ planned = ["AgentInvocation.tla", "HarnessInbox.tla", "HarnessTask.tla", "Native
 [[kani]]
 package = "writfold-harness"
 harnesses = ["intake_one_push"]
+slow = ["intake_one_push"]
 bound = "one push, queue limit 1, lossless or one of 2 stream keys"
 sources = ["crates/writfold-harness/src/intake.rs", "crates/writfold-harness/src/intake/bounded.rs"]
 
@@ -126,7 +131,6 @@ pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
 [[model]]
 name = "HarnessFleet"
 pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
-slow = ["HarnessFleet.live.cfg"]
 [model.violates]
 "HarnessFleet.mutant-AskAny.cfg" = "AskWithin"
 "HarnessFleet.mutant-KeepBox.cfg" = "NoOrphanBox"
@@ -182,9 +186,10 @@ pass = ["HarnessMailRoute.cfg"]
 
 [[model]]
 name = "HarnessSite"
-pass = ["HarnessSite.cfg", "HarnessSite.live-calls.cfg", "HarnessSite.live.cfg"]
-slow = ["HarnessSite.cfg", "HarnessSite.live.cfg", "HarnessSite.mutant-RedispatchLate.cfg"]
+pass = ["HarnessSite.cfg", "HarnessSite.late.cfg", "HarnessSite.live-calls.cfg", "HarnessSite.live.cfg"]
+slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
 [model.violates]
+"HarnessSite.probe-LateResult.cfg" = "NoLateResult"
 "HarnessSite.mutant-AcceptStale.cfg" = "StaleChangesNothing"
 "HarnessSite.mutant-AcceptStaleHarm.cfg" = "UndecidedNeverPasses"
 "HarnessSite.mutant-AsShipped.cfg" = "StaleChangesNothing"
@@ -338,8 +343,9 @@ pass = ["NativeRead.cfg"]
 
 [[model]]
 name = "RunGraph"
-pass = ["RunGraph.cfg", "RunGraph.same.cfg", "RunGraph.wide.cfg"]
-slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.mutant-TimeNamedDone.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg", "RunGraph.wide.cfg"]
+pass = ["RunGraph.cfg", "RunGraph.narrow.cfg", "RunGraph.same.cfg"]
+slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.mutant-TimeNamedDone.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg"]
+never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minutes with 32 million still queued (docs/writfold/kb-v1-design.md); 24.9 million in 20 minutes with 10.9 million queued on 2026-12-25, stopped; no violation either time" }
 [model.violates]
 "RunGraph.mutant-AdvanceIgnoresGates.cfg" = "AdvanceOnlyWhenMet"
 "RunGraph.mutant-CurrentAfterLastDone.cfg" = "CurrentIsFirstOpen"

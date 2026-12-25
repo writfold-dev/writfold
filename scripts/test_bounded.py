@@ -454,6 +454,23 @@ class Declared(Tree):
             self.assertIn(f"{tool} thing: crates/thing/src/intake.rs uses the crate serde", text)
         self.assertNotIn("lib.rs", text, "`super` inside an inline module is the file itself")
 
+    def test_a_configuration_that_never_ended_has_no_record_and_a_document_must_say_so(self) -> None:
+        self.all_runs()
+        self.write(f"spec/{M}.huge.cfg", "SPECIFICATION Spec\nINVARIANTS\n  Other\n")
+        self.assertIn(f"spec/{M}.huge.cfg is a configuration that bounded.toml does not declare", self.faults())
+        never = f'slow = ["{M}.wide.cfg"]\nnever_ended = {{ "{M}.huge.cfg" = "60 million states in an hour" }}'
+        self.write("bounded.toml", DECLARED.replace(f'slow = ["{M}.wide.cfg"]', never))
+        code, text = self.go("check")
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"no run of {M}.huge.cfg has ended, so nothing is claimed of it: 60 million states in an hour", text)
+        self.assertEqual(self.go("run", "--all", "--again", "--only", "huge")[1].count("as it must"), 0)
+        self.write("docs/guide.md", f"The write is modelled in `spec/{M}.tla`.\n\n`{M}.huge.cfg` checks more.\n\n{LATER} is planned.\n")
+        self.assertIn(f"docs/guide.md cites {M}.huge.cfg, of which no run has ended", self.faults())
+        self.write("docs/guide.md", f"The write is modelled in `spec/{M}.tla`.\n\n`{M}.huge.cfg` did not finish.\n\n{LATER} is planned.\n")
+        self.assertEqual(self.go("check")[0], 0)
+        self.write("bounded.toml", DECLARED.replace(f'slow = ["{M}.wide.cfg"]', never.replace("huge", "wide")))
+        self.assertIn("is declared as a run and as one that never ended", self.go("check")[1])
+
     def test_a_document_cites_only_what_is_declared_and_says_planned_of_what_is_not_written(self) -> None:
         self.all_runs()
         absent, later = "Absent" + ".tla", LATER

@@ -10,7 +10,8 @@ order it does not change.
 Counted on `origin/main` at `f325a510d`, 25 December 2026; the three rows
 of bounded checks were counted again with #1390, which also made 25 runs
 that a script generated into configuration files, and again when the
-lexer's harness and one more mutant of `KbHookRead` came in. The commands
+lexer's harness, one more mutant of `KbHookRead`, two small
+configurations of `HarnessSite` and one of `RunGraph` came in. The commands
 are at the end; count again before quoting a number.
 
 ## What exists
@@ -18,7 +19,7 @@ are at the end; count again before quoting a number.
 | Evidence | Count | About | Runs |
 |---|---|---|---|
 | Lean claims over extracted Rust | 673, all proved, with 1,253 mutants | `writfold-core` only; 206 of them the harness's decisions (`native`) | in a release whose core, `proofs/` or mutants changed, about five hours; reused otherwise |
-| TLA+ models | 26, with 236 configurations (149 mutants, 47 probes) | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `proofs/bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
+| TLA+ models | 26, with 239 configurations (149 mutants, 48 probes); 238 are runs, and one has never ended and is declared so | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `proofs/bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
 | Kani | 4 harness sites, 8 runs: `intake` one push; `damage` six pairs of frames of one row; one step of the lexer on a text of up to 6 bytes | `writfold-harness`, `writfold-harness-view`, `writfold-syntax` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
 | loom | 1 test, 4 scenarios | the queue between the input thread and the loop | `scripts/bounded run --tool loom`, recorded with the models |
 | Module order inside a crate | 13 crates checked; 97 listed edges against the order, which may only fall | every crate | every quality gate ([#1389](https://github.com/writfold-dev/writfold/issues/1389), done) |
@@ -65,7 +66,14 @@ tests that no row is too wide, each for its own screen.
    is declared with what it must say, run by one command and recorded, and
    the quality gate refuses a change of one without its run. It touched no
    product code, and every other row's bounded evidence lands in its
-   lanes. What ties a model to its code is #1473 and #1498.
+   lanes. The first full run found one mutant that had passed since
+   18 December (`HarnessSite.mutant-RedispatchLate`: with the cancel
+   obeyed no result is late, so it was the base model) and one
+   configuration no run of which has ever ended (`RunGraph.wide.cfg`,
+   which did not finish). Two passing configurations could not reach
+   what they were about, and have a small one beside them now; looking
+   for that in every run is #1530. What ties a model to its code is
+   #1473, #1498 and #1505.
 2. **#1399, the frame checker.** The cheapest evidence drawing can have,
    and the measurement that says whether the proofs of #1400 pay.
 3. **#1396, the first wiring tests.** Without them a claim says something
