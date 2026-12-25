@@ -33,6 +33,7 @@ fn shown(write: bool, place: WorkPlace) -> Shown {
         signin: false,
         place,
         repos: 0,
+        own: false,
     }
 }
 

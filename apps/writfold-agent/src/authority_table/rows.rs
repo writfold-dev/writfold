@@ -48,6 +48,7 @@ fn runs(place: &Place) -> Vec<Row> {
     let sign_in = place.home.join(".ssh").display().to_string();
     let another = place.beyond.join(".git").display().to_string();
     let own = place.home.join(".config/writfold").display().to_string();
+    let config = place.home.join(".config").display().to_string();
     let plain = |name, line, more| run(place, name, line, more);
     let mut never = plain(
         "run under a project's never",
@@ -103,6 +104,11 @@ fn runs(place: &Place) -> Vec<Row> {
             "run writing your writfold folder",
             "touch x",
             serde_json::json!({"write": [own], "why": why}),
+        ),
+        plain(
+            "run writing the folder above your writfold folder",
+            "touch x",
+            serde_json::json!({"write": [config], "why": why}),
         ),
         plain("git push typed into run", "git push", serde_json::json!({})),
         never,

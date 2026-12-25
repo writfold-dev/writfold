@@ -7,7 +7,8 @@ pub(super) fn encode(shows: &[Shown], call: &mut Value) {
     if let (false, Value::Object(map)) = (shows.is_empty(), call) {
         let each = (shows.iter()).map(|shown| {
             json!({"path": shown.path, "write": shown.write, "signin": shown.signin,
-                    "place": super::work::place(shown.place), "repos": shown.repos})
+                    "place": super::work::place(shown.place), "repos": shown.repos,
+                    "own": shown.own})
         });
         map.insert("shows".into(), Value::Array(each.collect()));
     }
@@ -30,6 +31,10 @@ fn one(value: &Value) -> Result<Shown, String> {
         signin: said("signin")?,
         place: super::work::found(value.get("place"))?,
         // A journal from before them names none.
+        own: value
+            .get("own")
+            .and_then(Value::as_bool)
+            .unwrap_or_default(),
         repos: (value.get("repos").and_then(Value::as_u64))
             .and_then(|count| u32::try_from(count).ok())
             .unwrap_or_default(),
@@ -55,6 +60,7 @@ mod tests {
                 unlooked: false,
             },
             repos: 2,
+            own: true,
         }];
         let mut call = json!({});
         encode(&shows, &mut call);

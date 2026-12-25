@@ -411,6 +411,7 @@ fn a_lent_box_offers_no_folder() {
                 unlooked: false,
             },
             repos: 0,
+            own: false,
         }];
         call
     };

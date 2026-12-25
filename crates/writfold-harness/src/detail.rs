@@ -43,6 +43,8 @@ pub struct Detail {
     pub work: Vec<String>,
     /// The repositories inside those folders.
     pub work_repos: u32,
+    /// A folder to write holds Writfold's own, which stays read-only.
+    pub own_kept: bool,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
@@ -97,6 +99,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         offered: Vec::new(),
         work: Vec::new(),
         work_repos: 0,
+        own_kept: false,
         shown: Vec::new(),
         commit: None,
     };

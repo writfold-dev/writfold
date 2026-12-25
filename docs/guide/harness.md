@@ -851,9 +851,12 @@ A read takes the first 4 MiB of a file there and says when it cut.
 Some things no file tool does, in any mode:
 
 - `edit` and `create` never write `~/.config/writfold`, or the one under
-  `$XDG_CONFIG_HOME`. A command may not name it, or a folder that holds it such
-  as `~/.config` or your home folder, as a folder to write. Reading your
-  `harness.toml` is asked like any sign-in place.
+  `$XDG_CONFIG_HOME`, and a command may not name it, or something in it, as a
+  folder to write. A command in the sandbox that may write a folder holding it,
+  such as `~/.config`, finds it read-only there, and the box says so; its
+  `auth.json` reads as empty in the sandbox. Writing a folder that holds it
+  deeper than one level, or holds a link to it, is refused, since it could not
+  be kept. Reading your `harness.toml` is asked like any sign-in place.
 - `auth.json` there, by any name, is opened by no file tool: a sign-in token
   has no place in a model's context.
 - The entries of Writfold's own process under `/proc` are opened by no file

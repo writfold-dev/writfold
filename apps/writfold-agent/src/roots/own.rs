@@ -30,12 +30,16 @@ pub fn followed(path: &Path) -> Option<PathBuf> {
 /// The operator's folders, links followed: `~/.config/writfold`, and the one
 /// under `$XDG_CONFIG_HOME`.
 fn folders(home: Option<&Path>) -> Vec<PathBuf> {
-    let under = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
-    let bases = [home.map(|home| home.join(".config")), under];
-    (bases.into_iter().flatten())
-        .filter(|base| base.is_absolute())
-        .filter_map(|base| followed(&base.join("writfold")))
+    names(home)
+        .iter()
+        .filter_map(|name| followed(name))
         .collect()
+}
+
+/// The same as they are named.
+fn names(home: Option<&Path>) -> Vec<PathBuf> {
+    let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    writfold_runtime::contain::own::named(home, xdg.as_deref())
 }
 
 /// Whether `path`, a followed one, is or lies in the operator's folder.
@@ -43,10 +47,33 @@ pub fn inside(path: &Path, home: Option<&Path>) -> bool {
     folders(home).iter().any(|own| path.starts_with(own))
 }
 
-/// Whether writing `path` could write the operator's folder: it lies in it,
-/// or is a folder that holds it.
+/// Whether writing `path` would write the operator's folder: it lies in it,
+/// or is a folder that no sandbox can keep it read-only in.
 pub fn written(path: &Path, home: Option<&Path>) -> bool {
-    (folders(home).iter()).any(|own| path.starts_with(own) || own.starts_with(path))
+    inside(path, home) || unkept(path, home)
+}
+
+/// Whether the folder `path` holds the operator's folder deeper than its own
+/// entries, or a link to it that could be replaced. The home folder and what
+/// holds it are bound by no sandbox, so they are judged as any folder is.
+fn unkept(path: &Path, home: Option<&Path>) -> bool {
+    if writfold_runtime::contain::holds_home(path, home) {
+        return false;
+    }
+    names(home).iter().any(|name| {
+        let deeper = followed(name).is_some_and(|real| {
+            real != path && real.starts_with(path) && real.parent() != Some(path)
+        });
+        let link = name.symlink_metadata().is_ok_and(|meta| meta.is_symlink())
+            && (name.parent().and_then(followed)).is_some_and(|at| at.starts_with(path));
+        deeper || link
+    })
+}
+
+/// Whether the folder `path` holds the operator's folder, which a command
+/// that writes it therefore finds read-only.
+pub fn held_in(path: &Path, home: Option<&Path>) -> bool {
+    (folders(home).iter()).any(|own| own != path && own.starts_with(path))
 }
 
 /// The device and file numbers of the stored credential, by any of its names.

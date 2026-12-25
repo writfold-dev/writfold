@@ -42,15 +42,11 @@ fn a_path_is_placed_where_its_links_lead() -> TestResult {
         ("~/.ssh", At::Guarded),
         ("dangling", At::Guarded),
         ("gone/../../out", At::Guarded),
-        // It holds the operator's folder, so no tool writes it.
-        ("/", At::Reserved),
+        ("/", At::Guarded),
     ] {
         assert_eq!(at(path), place, "{path}");
     }
-    assert_eq!(at(&home.display().to_string()), At::Reserved);
-    let read = |path: &str| paths.reading(AgentId::MAIN, path).0;
-    assert_eq!(read("/"), At::Guarded);
-    assert_eq!(read(&home.display().to_string()), At::Guarded);
+    assert_eq!(at(&home.display().to_string()), At::Guarded);
     // A child's tree lies under `.git`: only what is below it counts.
     assert_eq!(place(paths, &child, "a.rs").map(|at| at.0), Some(At::Tree));
     Ok(())
@@ -97,16 +93,18 @@ fn writfolds_own_folder_and_process_are_kept() -> TestResult {
         home: Some(&own.home),
     };
     let at = |path: &str| paths.path(AgentId::MAIN, path).0;
-    // No tool writes it, nor a folder that holds it; reading is asked.
+    // No tool writes it; reading it is asked.
     for path in [
         "~/.config/writfold/harness.toml",
         "~/.config/writfold/new",
         "~/.config/writfold",
-        "~/.config",
     ] {
         assert_eq!(at(path), At::Reserved, "{path}");
     }
-    assert_eq!(at(&own.home.display().to_string()), At::Reserved);
+    // A folder that holds it is judged as any such folder: a command that
+    // writes it finds the operator's folder read-only.
+    assert_eq!(at("~/.config"), At::Guarded);
+    assert_eq!(at(&own.home.display().to_string()), At::Guarded);
     let read = |path: &str| paths.reading(AgentId::MAIN, path).0;
     assert_eq!(read("~/.config/writfold/harness.toml"), At::Guarded);
     // The sign-in by any name, and this process, are opened by no file tool.
@@ -129,5 +127,37 @@ fn writfolds_own_folder_and_process_are_kept() -> TestResult {
     for path in ["/proc/cpuinfo", "/sys/kernel", "/dev/null"] {
         assert_eq!(read(path), At::Guarded, "{path}");
     }
+    Ok(())
+}
+
+/// A folder that holds the operator's folder where no sandbox can keep it:
+/// deeper than its own entries, or by a link the command could replace.
+#[test]
+fn a_folder_that_cannot_keep_writfolds_own_is_not_written() -> TestResult {
+    let said = |why: std::io::Error| why.to_string();
+    let own = own()?;
+    let root = own.home.parent().ok_or("no parent")?;
+    let config = own.home.join(".config");
+    let dotfiles = root.join("dotfiles");
+    std::fs::create_dir_all(dotfiles.join("deep")).map_err(said)?;
+    std::fs::rename(config.join("writfold"), dotfiles.join("deep/writfold")).map_err(said)?;
+    symlink(dotfiles.join("deep/writfold"), config.join("writfold")).map_err(said)?;
+    let (work, trees, roots) = (Folders::default(), Trees::default(), Shared::default());
+    let paths = Paths {
+        tree: &own.tree,
+        kb: &own.tree,
+        work: &work,
+        trees: &trees,
+        roots: &roots,
+        home: Some(&own.home),
+    };
+    let at = |path: &std::path::Path| paths.path(AgentId::MAIN, &path.display().to_string()).0;
+    assert_eq!(at(&config), At::Reserved, "the link could be replaced");
+    assert_eq!(at(&dotfiles), At::Reserved, "it lies deeper");
+    assert_eq!(
+        at(&dotfiles.join("deep")),
+        At::Guarded,
+        "kept read-only there"
+    );
     Ok(())
 }

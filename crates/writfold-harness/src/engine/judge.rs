@@ -133,6 +133,7 @@ impl Engine {
             detail.once = self.why_once(call);
             detail.offered = self.offered(call);
             (detail.work, detail.work_repos) = self.work_offer(call);
+            detail.own_kept = call.shows.iter().any(|shown| shown.own);
             detail.shown = self.already_shown(call);
             self.worked_already(call, &mut detail.instead);
         }

@@ -119,6 +119,7 @@ fn a_commands_read_folder_beyond_the_tree_is_judged_as_a_read() -> TestResult {
             },
         ),
         repos: 0,
+        own: false,
     }];
     let wants = crate::tools::effects::run(AgentId::MAIN, &wanted, &paths)?;
     let read = (wants.must.iter()).find(|want| want.act == Act::Read);

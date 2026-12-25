@@ -11,11 +11,29 @@ use crate::{
     line::{Line, Tone},
     scene::AskRow,
 };
+use writfold_harness::detail::Detail;
 
 /// The most rows one fact takes.
 const MOST: usize = 3;
 /// The cells of a fact's name.
 const NAME: usize = 9;
+
+/// What the box says of a work folder it offers.
+fn work_rows(detail: &Detail) -> Vec<(Tone, String)> {
+    let mut rows = Vec::new();
+    if !detail.work.is_empty() {
+        let says = "once ticked, commands may write there as in the work tree, and what they change is listed; its .git stays read-only";
+        rows.push((Tone::Dim, says.to_owned()));
+    }
+    if detail.work_repos > 0 {
+        let held = format!(
+            "it holds {} repositories of its own; each stays read-only too",
+            detail.work_repos
+        );
+        rows.push((Tone::Amber, held));
+    }
+    rows
+}
 
 fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     let detail = &ask.detail;
@@ -53,6 +71,13 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     put("reaches", tone, &detail.adds);
     put("reads", Tone::Plain, &detail.read.join(", "));
     put("writes", Tone::Plain, &detail.write.join(", "));
+    if detail.own_kept {
+        put(
+            "kept",
+            Tone::Dim,
+            "Writfold's own folder inside it stays read-only",
+        );
+    }
     for (name, value) in detail.commit.iter().flat_map(|commit| &commit.rows) {
         put(name, Tone::Plain, value);
     }
@@ -68,19 +93,8 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     for row in &detail.once {
         put("once", Tone::Dim, row);
     }
-    if !detail.work.is_empty() {
-        put(
-            "work folder",
-            Tone::Dim,
-            "once ticked, commands may write there as in the work tree, and what they change is listed; its .git stays read-only",
-        );
-    }
-    if detail.work_repos > 0 {
-        let held = format!(
-            "it holds {} repositories of its own; each stays read-only too",
-            detail.work_repos
-        );
-        put("work folder", Tone::Amber, &held);
+    for (tone, row) in work_rows(detail) {
+        put("work folder", tone, &row);
     }
     // Outside is asked each time unless the operator answers for the words.
     if detail.rung == "no sandbox" {
