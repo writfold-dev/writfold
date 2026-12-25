@@ -214,7 +214,7 @@ fn failed(error: &KbError) -> Unseen {
 
 /// One try: observe the KB (or go on from `look`), read the files that
 /// differ from the stored index between two observations that agree,
-/// put the view in front of it and begin the read transaction.
+/// begin the read transaction and put the view in front of it.
 fn once(
     ws: &Workspace,
     (repo, git): (&Repo, &GitExecutable<'_>),
@@ -264,13 +264,18 @@ fn once(
     if after.pin.digest != now.pin.digest || !stat::written(&ws.root, &seen).is_empty() {
         return Ok(Tried::Again(after));
     }
-    views::put(&conn, &apart.derived()?, &apart.gone, &now)?;
+    let rows = apart.derived()?;
+    probe("looked")?;
     conn.execute_batch("BEGIN")?;
     if !apart.holds(&conn, &base.pin.digest)? {
-        // The index was written since its pin was read. The views go
-        // with this connection; look at the index again on a new one.
+        // The index was written since its pin was read: look at it again
+        // on a new connection.
         return Ok(Tried::Again(now));
     }
+    // Inside the transaction: the view scans the stored rows too, for the
+    // projects no file claims (#1479; `spec/KbHookRead.tla`, PutInTxn).
+    views::put(&conn, &rows, &apart.gone, &now)?;
+    probe("scanned")?;
     Ok(Tried::View(Opened {
         conn,
         pin: now.pin,
@@ -284,8 +289,9 @@ fn once(
 /// it, in a read transaction, for a reader whose facts are all `listed`
 /// as tested through the view and who derives `bound` bytes of changed
 /// files at most ([`BYTES`]); `probe` is called with `path` before each
-/// path is read, and with `viewed` when the files that differ are read
-/// and the KB is not yet observed again.
+/// path is read, with `viewed` when the files that differ are read and
+/// the KB is not yet observed again, with `looked` when it was and the
+/// transaction has not begun, and with `scanned` when the view is made.
 ///
 /// No view, and why ([`Unseen`]), when the reader is not admitted
 /// ([`admit`]), there is nothing to put a view in front of or no need

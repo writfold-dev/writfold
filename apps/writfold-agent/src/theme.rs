@@ -19,6 +19,10 @@ use writfold_harness_view::{
     line::{Fill, Tone},
 };
 
+mod palette;
+
+use palette::{FILLS, TONES, ansi16, color, fill_rgb, rgb, tab, tab_rgb};
+
 /// How many colours the terminal shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Depth {
@@ -28,182 +32,11 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 21] = [
-    Tone::Plain,
-    Tone::Dim,
-    Tone::Faint,
-    Tone::Accent,
-    Tone::Good,
-    Tone::Bad,
-    Tone::Warn,
-    Tone::Host,
-    Tone::Amber,
-    Tone::Heat1,
-    Tone::Heat2,
-    Tone::Heat3,
-    Tone::Strong,
-    Tone::Code,
-    Tone::Subhead,
-    Tone::Slant,
-    Tone::TabOpen,
-    Tone::TabWait,
-    Tone::TabYes,
-    Tone::TabNo,
-    Tone::ModeOpen,
-];
-
-const FILLS: [Fill; 5] = [
-    Fill::None,
-    Fill::Band,
-    Fill::Added,
-    Fill::Removed,
-    Fill::Focus,
-];
-
-/// A colour as red, green and blue.
-type Rgb = (u8, u8, u8);
-
-/// A tone's colour, or `None` for the terminal's own foreground.
-fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
-    match tone {
-        Tone::Plain => None,
-        Tone::Dim => Some((0x91, 0x8D, 0x84)),
-        Tone::Faint => Some((0x66, 0x62, 0x5B)),
-        Tone::Accent => Some((0xD9, 0x77, 0x57)),
-        Tone::Good => Some((0x5D, 0xBB, 0x74)),
-        Tone::Bad => Some((0xFF, 0x6B, 0x80)),
-        Tone::Warn => Some((0xE5, 0xB4, 0x54)),
-        Tone::Host => Some((0xA9, 0xB4, 0xF4)),
-        Tone::Amber => Some((0xE8, 0xB9, 0x8A)),
-        Tone::Strong
-        | Tone::Slant
-        | Tone::TabOpen
-        | Tone::TabWait
-        | Tone::TabYes
-        | Tone::TabNo
-        | Tone::ModeOpen => None,
-        Tone::Code => Some((0x7C, 0xC4, 0xD0)),
-        Tone::Subhead => Some((0x91, 0x8D, 0x84)),
-        Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
-        Tone::Heat2 => Some((0xA0, 0x76, 0x53)),
-        Tone::Heat3 => Some((0xC9, 0x9A, 0x6E)),
-    }
-}
-
-/// A tab's background and its text, or none for a tone that is not a tab's
-/// (docs/design/palette.md).
-fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
-    match tone {
-        Tone::TabOpen => Some(((0xD9, 0x77, 0x57), (0x1A, 0x19, 0x17))),
-        Tone::TabWait => Some(((0x3B, 0x38, 0x32), (0xE8, 0xE4, 0xDA))),
-        Tone::TabYes => Some(((0x1E, 0x3B, 0x28), (0xC9, 0xEF, 0xD2))),
-        Tone::TabNo => Some(((0x4B, 0x23, 0x28), (0xFF, 0xD3, 0xD4))),
-        Tone::ModeOpen => Some(((0xE5, 0xB4, 0x54), (0x1A, 0x19, 0x17))),
-        Tone::Plain
-        | Tone::Dim
-        | Tone::Faint
-        | Tone::Accent
-        | Tone::Good
-        | Tone::Bad
-        | Tone::Warn
-        | Tone::Host
-        | Tone::Amber
-        | Tone::Heat1
-        | Tone::Heat2
-        | Tone::Heat3
-        | Tone::Code
-        | Tone::Subhead
-        | Tone::Slant
-        | Tone::Strong => None,
-    }
-}
-
-/// A tab's sequence: bold where it is open. Sixteen colours fill only the
-/// open one, black on yellow.
-fn tab(depth: Depth, tone: Tone, (ground, text): (Rgb, Rgb)) -> String {
-    let strong = matches!(tone, Tone::TabOpen | Tone::ModeOpen);
-    let bold = if strong { "1" } else { "22" };
-    match depth {
-        Depth::None => String::new(),
-        Depth::Ansi16 if tone == Tone::TabOpen => "\x1b[1;30;43m".to_owned(),
-        Depth::Ansi16 if tone == Tone::ModeOpen => "\x1b[1;30;103m".to_owned(),
-        Depth::Ansi16 => "\x1b[22;39m".to_owned(),
-        Depth::True | Depth::Ansi256 => format!(
-            "\x1b[{bold};{};{}m",
-            color(depth, 3, text),
-            color(depth, 4, ground)
-        ),
-    }
-}
-
-/// A fill's background, and the foreground plain text takes on it.
-fn fill_rgb(fill: Fill) -> Option<(Rgb, Rgb)> {
-    match fill {
-        Fill::None => None,
-        Fill::Band | Fill::Focus => Some(((0x30, 0x2E, 0x2A), (0xE8, 0xE4, 0xDA))),
-        Fill::Added => Some(((0x1E, 0x3B, 0x28), (0xC9, 0xEF, 0xD2))),
-        Fill::Removed => Some(((0x4B, 0x23, 0x28), (0xFF, 0xD3, 0xD4))),
-    }
-}
-
-fn ansi16(tone: Tone) -> &'static str {
-    match tone {
-        Tone::Plain => "39",
-        Tone::Dim | Tone::Faint => "90",
-        Tone::Accent | Tone::Amber | Tone::Heat1 | Tone::Heat2 | Tone::Heat3 => "33",
-        Tone::Good => "32",
-        Tone::Bad => "91",
-        Tone::Warn => "93",
-        Tone::Host => "94",
-        Tone::Strong
-        | Tone::Slant
-        | Tone::TabOpen
-        | Tone::TabWait
-        | Tone::TabYes
-        | Tone::TabNo
-        | Tone::ModeOpen => "39",
-        Tone::Code => "36",
-        Tone::Subhead => "90",
-    }
-}
-
-/// The xterm 256-colour index nearest to a colour: the 6×6×6 cube or the
-/// 24-step grey ramp, whichever is closer.
-pub fn nearest(color: (u8, u8, u8)) -> u8 {
-    const STEPS: [u8; 6] = [0, 95, 135, 175, 215, 255];
-    let level = |c: u8| {
-        (0..6_u8)
-            .min_by_key(|i| {
-                STEPS
-                    .get(usize::from(*i))
-                    .map_or(u16::MAX, |s| s.abs_diff(c).into())
-            })
-            .unwrap_or(0)
-    };
-    let (r, g, b) = color;
-    let (lr, lg, lb) = (level(r), level(g), level(b));
-    let at = |l: u8| i32::from(STEPS.get(usize::from(l)).copied().unwrap_or(0));
-    let cube = 16 + 36 * lr + 6 * lg + lb;
-    let mean = (u16::from(r) + u16::from(g) + u16::from(b)) / 3;
-    let grey_step = u8::try_from((mean.saturating_sub(3) / 10).min(23)).unwrap_or(23);
-    let grey = i32::from(8 + 10 * grey_step);
-    let distance = |x: i32, y: i32, z: i32| {
-        let d = |a: u8, b: i32| (i32::from(a) - b).pow(2);
-        d(r, x) + d(g, y) + d(b, z)
-    };
-    if distance(grey, grey, grey) < distance(at(lr), at(lg), at(lb)) {
-        232 + grey_step
-    } else {
-        cube
-    }
-}
-
-fn color(depth: Depth, ground: u8, (r, g, b): (u8, u8, u8)) -> String {
-    match depth {
-        Depth::True => format!("{ground}8;2;{r};{g};{b}"),
-        Depth::Ansi256 => format!("{ground}8;5;{}", nearest((r, g, b))),
-        Depth::Ansi16 | Depth::None => String::new(),
-    }
+/// Whether `COLORFGBG` (`fg;bg`, or `fg;other;bg`) names a light ground: white
+/// or one of the bright colours but the grey of 8.
+fn light_ground(value: &str) -> bool {
+    let ground = value.rsplit(';').next().unwrap_or_default();
+    matches!(ground.parse::<u8>(), Ok(7 | 9..=15))
 }
 
 /// The escape sequences for one terminal, built once.
@@ -214,6 +47,10 @@ pub struct Theme {
     fills: Vec<(String, String)>,
     pub ascii: bool,
     depth: Depth,
+    comment_on_fill: String,
+    /// The environment says the ground is light: code outside a diff's fill
+    /// keeps the terminal's own colour, because the hues are a dark ground's.
+    light: bool,
 }
 
 impl Theme {
@@ -257,16 +94,25 @@ impl Theme {
                 ),
             })
             .collect();
+        let comment_on_fill = match depth {
+            Depth::True | Depth::Ansi256 => {
+                format!("\x1b[{}m", color(depth, 3, (0xA5, 0x9F, 0x85)))
+            }
+            Depth::Ansi16 | Depth::None => String::new(),
+        };
         Theme {
             tones,
             fills,
             ascii,
             depth,
+            comment_on_fill,
+            light: false,
         }
     }
 
     /// The theme the environment asks for: `NO_COLOR`, `COLORTERM`,
-    /// `TERM`, the locale, and `WRITFOLD_ASCII=1` to force plain glyphs.
+    /// `TERM`, the locale, `WRITFOLD_ASCII=1` to force plain glyphs, and
+    /// `COLORFGBG` where a terminal says its ground is light.
     pub fn detect() -> Self {
         let var = |name: &str| std::env::var(name).unwrap_or_default();
         let term = var("TERM");
@@ -287,7 +133,11 @@ impl Theme {
             let value = value.to_ascii_lowercase();
             value.contains("utf-8") || value.contains("utf8")
         });
-        Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8)
+        let theme = Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8);
+        Theme {
+            light: light_ground(&var("COLORFGBG")),
+            ..theme
+        }
     }
 
     /// How the model's markdown is drawn: without attributes the marks a
@@ -335,6 +185,49 @@ impl Theme {
         self.tones.get(index).map_or("", String::as_str)
     }
 
+    /// The sequences of a run of `tone` on `fill`, after the fill's own
+    /// background: the tone's, and what goes over it.
+    pub fn run(&self, tone: Tone, fill: Fill) -> (&str, &str) {
+        let (_, on_fill) = self.fill(fill);
+        let diff = matches!(fill, Fill::Added | Fill::Removed);
+        match tone {
+            Tone::Plain | Tone::Strong | Tone::Slant => (self.tone(tone), on_fill),
+            // Sixteen colours have no fill for a diff: its red or green text
+            // is what says which it is, so code on it is not coloured.
+            Tone::SynText
+            | Tone::SynComment
+            | Tone::SynKeyword
+            | Tone::SynFunction
+            | Tone::SynVariable
+            | Tone::SynString
+            | Tone::SynNumber
+            | Tone::SynType
+                if diff && self.depth == Depth::Ansi16 =>
+            {
+                (self.tone(Tone::Plain), on_fill)
+            }
+            // A comment's grey is lost on the red and the green.
+            Tone::SynComment if diff && !self.comment_on_fill.is_empty() => {
+                (self.tone(tone), self.comment_on_fill.as_str())
+            }
+            // Outside a diff the rest of a row keeps the terminal's own
+            // foreground, which a light terminal can read.
+            Tone::SynText if !diff => (self.tone(Tone::Plain), ""),
+            Tone::SynComment
+            | Tone::SynKeyword
+            | Tone::SynFunction
+            | Tone::SynVariable
+            | Tone::SynString
+            | Tone::SynNumber
+            | Tone::SynType
+                if !diff && self.light =>
+            {
+                (self.tone(Tone::Plain), "")
+            }
+            _ => (self.tone(tone), ""),
+        }
+    }
+
     /// A fill's background, and plain text's foreground on it.
     pub fn fill(&self, fill: Fill) -> (&str, &str) {
         let index = FILLS.iter().position(|f| *f == fill).unwrap_or(0);
@@ -357,7 +250,22 @@ pub fn ascii_cells(letter: char) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{palette::nearest, *};
+
+    #[test]
+    fn a_light_ground_keeps_code_outside_a_diff_in_its_own_colour() {
+        for (value, light) in [("0;15", true), ("0;default;7", true), ("15;0", false)] {
+            assert_eq!(light_ground(value), light, "{value}");
+        }
+        assert!(!light_ground("") && !light_ground("12;8"));
+        let theme = Theme {
+            light: true,
+            ..Theme::new(Depth::True, false)
+        };
+        let plain = theme.tone(Tone::Plain);
+        assert_eq!(theme.run(Tone::SynKeyword, Fill::None).0, plain);
+        assert_ne!(theme.run(Tone::SynKeyword, Fill::Added).0, plain);
+    }
 
     #[test]
     fn the_nearest_256_colour_is_the_cube_or_the_grey() {

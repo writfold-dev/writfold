@@ -122,6 +122,8 @@ pub struct Block {
     /// Text painted from the wire (`View::Delta`) that the engine's own
     /// `View::Text` has not yet replaced.
     pub live: bool,
+    /// The colours of the code it holds.
+    pub colour: colour::Colouring,
 }
 
 /// One agent's status row.
@@ -248,6 +250,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 
@@ -482,6 +485,7 @@ impl Scene {
     }
 }
 
+pub mod colour;
 mod rewind;
 pub mod start;
 #[cfg(test)]

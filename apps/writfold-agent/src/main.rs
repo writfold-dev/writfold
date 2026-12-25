@@ -18,6 +18,7 @@ mod authority_table;
 mod cancels;
 mod child_models;
 mod clipboard;
+mod colours;
 mod core_policy;
 mod cursor;
 mod declared;

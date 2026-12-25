@@ -21,6 +21,7 @@
 pub mod cache;
 pub mod clock;
 mod closing;
+pub mod colour;
 pub mod damage;
 pub mod decide;
 pub mod declared;

@@ -22,6 +22,8 @@ pub struct AskRow {
     pub question: Option<writfold_harness::question::Question>,
     /// The rung, reason, folders and digest (#547).
     pub detail: writfold_harness::detail::Detail,
+    /// The colours of the change it asks about.
+    pub colour: super::colour::Colouring,
 }
 
 impl AskRow {
@@ -140,6 +142,7 @@ impl Scene {
                     argv: argv.clone(),
                     question: question.clone(),
                     detail: (**detail).clone(),
+                    colour: Default::default(),
                 };
                 let at = (*place).min(self.asks.len());
                 self.asks.insert(at, row);
