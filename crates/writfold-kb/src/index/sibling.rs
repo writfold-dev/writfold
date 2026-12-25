@@ -32,6 +32,10 @@ pub struct Sibling {
     pub tree: PathBuf,
     pub bytes: u64,
     written: SystemTime,
+    git_dir: PathBuf,
+    common: PathBuf,
+    /// The device and inode of the file when it was found.
+    node: (u64, u64),
 }
 
 /// The common Git directory of `git_dir`: itself, or for a linked work
@@ -88,6 +92,9 @@ fn in_git_dir(place: &Place, git_dir: &Path, common: &Path) -> Option<Sibling> {
         tree: tree_of(git_dir, common),
         bytes: meta.len(),
         written: meta.modified().ok()?,
+        git_dir: git_dir.to_path_buf(),
+        common: common.to_path_buf(),
+        node: (meta.dev(), meta.ino()),
         file,
     })
 }
@@ -129,12 +136,23 @@ fn meta(conn: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
         .optional()
 }
 
+/// Whether `conn` is on an index this build reads.
+fn ours(conn: &Connection) -> rusqlite::Result<bool> {
+    let is = |key, this| Ok::<_, rusqlite::Error>(meta(conn, key)?.as_deref() == Some(this));
+    if !is("schema", SCHEMA)? || !is("extractor", EXTRACTOR)? {
+        return Ok(false);
+    }
+    // A write-ahead log would hold part of the state in another file.
+    let mode: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
+    Ok(mode != "wal")
+}
+
 /// The sibling to take: the one whose index is at `head`, else the one
 /// written last. One that cannot be read now counts as at no head.
 pub fn choose(place: &Place, git_dir: &Path, head: Option<&str>) -> Option<Sibling> {
     let mut found = all(place, git_dir);
     found.sort_by(|a, b| b.written.cmp(&a.written).then(a.file.cmp(&b.file)));
-    if found.len() > 1 {
+    if found.len() > 1 && head.is_some() {
         let at_head = |s: &&Sibling| {
             let said = reader(&s.file, busy::BRIEF_WAIT).and_then(|c| meta(&c, "head"));
             matches!((said, head), (Ok(Some(said)), Some(head)) if said == head)
@@ -192,6 +210,26 @@ fn same_file(path: &Path, opened: &File) -> bool {
 }
 
 impl Sibling {
+    /// The name of the index file.
+    pub fn name(&self) -> String {
+        let name = self.file.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    }
+
+    /// Whether the pointer it was found by still names this file.
+    pub fn still(&self, place: &Place) -> bool {
+        in_git_dir(place, &self.git_dir, &self.common)
+            .is_some_and(|now| now.file == self.file && now.node == self.node)
+    }
+
+    /// A connection to the file, when it is an index this build reads.
+    /// `None` when it is something else; a sibling that stays busy for
+    /// `wait` is an error.
+    pub fn read(&self, wait: Duration) -> rusqlite::Result<Option<Connection>> {
+        let conn = reader(&self.file, wait)?;
+        Ok(ours(&conn)?.then_some(conn))
+    }
+
     /// Copy the file's bytes to the new file `to`, under a read
     /// transaction on it: in rollback-journal mode no writer changes the
     /// file while a reader holds it, so the bytes are one committed state.
@@ -208,21 +246,14 @@ impl Sibling {
         probe: &dyn Fn(&str),
     ) -> Result<(), NotCopied> {
         let unread = |e: rusqlite::Error| NotCopied::Sibling(e.to_string());
-        let conn = reader(&self.file, wait).map_err(unread)?;
+        let Some(conn) = self.read(wait).map_err(unread)? else {
+            return Err(NotCopied::Sibling("no index of this build".into()));
+        };
         conn.execute_batch("BEGIN").map_err(unread)?;
-        // The first read takes the lock the copy is made under.
-        let (schema, extractor) = (meta(&conn, "schema"), meta(&conn, "extractor"));
-        if schema.map_err(unread)?.as_deref() != Some(SCHEMA)
-            || extractor.map_err(unread)?.as_deref() != Some(EXTRACTOR)
-        {
-            return Err(NotCopied::Sibling("another schema or extractor".into()));
-        }
-        // A write-ahead log would hold part of the state in another file.
-        let mode: String = conn
-            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
-            .map_err(unread)?;
-        if mode == "wal" {
-            return Err(NotCopied::Sibling("a write-ahead log".into()));
+        // The first read takes the lock the copy is made under; what it
+        // is asked under that lock is what is copied.
+        if !ours(&conn).map_err(unread)? {
+            return Err(NotCopied::Sibling("no index of this build".into()));
         }
         // Closing a descriptor of a file drops this process's POSIX locks
         // on it, so this one is closed only when the copy is done.
