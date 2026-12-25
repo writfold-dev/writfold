@@ -15,6 +15,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - A session says in one line which keys of a repository's configuration name programs.
   - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
 
+- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
+
 ## v0.6.0-dev.91.4
 
 - **fix: a child that has no right to change the plan no longer changes it by loading a skill** ([#1487](https://github.com/writfold-dev/writfold/issues/1487)). A skill that names a plan template splices it into the session's plan. A child's load, its own or one the harness makes for it, now returns the text and leaves the plan, and says `not spliced`.

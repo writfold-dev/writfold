@@ -130,7 +130,7 @@ pub fn start(
     if let Some(programs) = does.programs() {
         programs::deal(git, env, at, programs, &mut built.command)?;
     }
-    if !matches!(does, Does::Writes(_)) {
+    if !matches!(does, Does::Writes(_) | Does::Refresh(_)) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
     }
     built.does = does;

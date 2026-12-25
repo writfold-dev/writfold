@@ -23,6 +23,9 @@ pub enum Does {
     Tree(Programs),
     /// Writes the index, a ref, an object or the work tree.
     Writes(Programs),
+    /// Writes what the index stores of each file and nothing else: the one
+    /// `update-index -q --refresh`.
+    Refresh(Programs),
 }
 
 impl Does {
@@ -40,7 +43,9 @@ impl Does {
     pub(super) fn programs(self) -> Option<Programs> {
         match self {
             Self::Reads => None,
-            Self::Tree(programs) | Self::Writes(programs) => Some(programs),
+            Self::Tree(programs) | Self::Writes(programs) | Self::Refresh(programs) => {
+                Some(programs)
+            }
         }
     }
 }
@@ -90,6 +95,7 @@ fn list(does: Does) -> &'static [&'static str] {
         Does::Reads => &READS,
         Does::Tree(_) => &TREE,
         Does::Writes(_) => &WRITES,
+        Does::Refresh(_) => &["update-index"],
     }
 }
 
@@ -114,6 +120,7 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         // Only bytes that were handed to it, as they are.
         (Does::Reads, "hash-object") => !has("--no-filters") || has("-w"),
         (Does::Tree(_), "hash-object") => has("-w"),
+        (Does::Refresh(_), _) => args != ["-q", "--refresh"],
         _ => false,
     };
     match writes {
@@ -171,5 +178,8 @@ mod tests {
         ));
         assert!(!ask(Does::Reads, "hash-object", &["--stdin-paths"]));
         assert!(!ask(Does::Tree(Programs::Off), "hash-object", &["-w", "f"]));
+        let refresh = Does::Refresh(Programs::Off);
+        assert!(ask(refresh, "update-index", &["-q", "--refresh"]));
+        assert!(!ask(refresh, "update-index", &["--add", "f"]));
     }
 }

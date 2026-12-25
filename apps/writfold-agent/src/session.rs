@@ -86,6 +86,17 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     }
 }
 
+/// Git's stored data is refreshed at a session's start when a copy or a
+/// restore made it stale, so that no command there reads every file
+/// (#1475). The line says so.
+pub(crate) fn refreshed(at: &Where) -> Option<String> {
+    let done = [&at.cwd, &at.kb].map(|dir| writfold_runtime::git::stale::refresh_stale(dir));
+    done.contains(&true).then(|| {
+        "refreshed Git's index: after a copy or a restore it made every status read all files"
+            .to_owned()
+    })
+}
+
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
 pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
@@ -306,7 +317,7 @@ fn one_prompt(
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
-    for line in exposed(at, &engine) {
+    for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
         writeln!(out, "{line}")?;
     }
     let mut scene = Scene::default();
