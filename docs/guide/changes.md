@@ -17,6 +17,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
 
+- **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
+
 **In the harness**
 
 - **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.
