@@ -59,6 +59,30 @@ pub fn check(metadata: &Value, diagnostics: &mut Vec<Value>) -> Result<(), Strin
     Ok(())
 }
 
+/// A `testing` feature lets a test make what only a claim or the engine
+/// otherwise makes (#1430), so no normal or build dependency turns one on,
+/// and no default does.
+fn testing_stays_out(name: &str, package: &Value, diagnostics: &mut Vec<Value>) {
+    let testing = |list: &Value| {
+        let mut words = list.as_array().into_iter().flatten();
+        words.any(|word| word.as_str().is_some_and(|word| word.ends_with("testing")))
+    };
+    if testing(&package["features"]["default"]) {
+        issue(
+            diagnostics,
+            "testing-feature",
+            name,
+            "a default turns on `testing`",
+        );
+    }
+    for dependency in package["dependencies"].as_array().into_iter().flatten() {
+        if dependency["kind"] != "dev" && testing(&dependency["features"]) {
+            let target = dependency["name"].as_str().unwrap_or("?");
+            issue(diagnostics, "testing-feature", name, target);
+        }
+    }
+}
+
 fn declarations(
     root: &Path,
     name: &str,
@@ -66,6 +90,7 @@ fn declarations(
     place: &rings::Place,
     diagnostics: &mut Vec<Value>,
 ) -> Result<(), String> {
+    testing_stays_out(name, package, diagnostics);
     let manifest = Path::new(
         package["manifest_path"]
             .as_str()

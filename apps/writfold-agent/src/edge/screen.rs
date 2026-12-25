@@ -12,6 +12,10 @@ use writfold_harness_view::usage::Key;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScreenKey {
     Move(Key),
+    /// The wheel: what scrolls, never what is chosen.
+    Wheel(Key),
+    /// `enter`, where the screen takes one.
+    Take,
     Close,
     /// `r`: ask what is left again.
     Again,
@@ -54,7 +58,7 @@ fn wheel(mouse: MouseEvent) -> Vec<Input> {
         MouseEventKind::ScrollDown => Key::Down,
         _ => return Vec::new(),
     };
-    vec![Input::Screen(ScreenKey::Move(key)); WHEEL]
+    vec![Input::Screen(ScreenKey::Wheel(key)); WHEEL]
 }
 
 impl Reader {
@@ -66,6 +70,9 @@ impl Reader {
         }
         if key.code == KeyCode::Char('r') && key.modifiers.is_empty() {
             return vec![Input::Screen(ScreenKey::Again)];
+        }
+        if key.code == KeyCode::Enter && key.modifiers.is_empty() {
+            return vec![Input::Screen(ScreenKey::Take)];
         }
         let moved = moved(key).map(|key| Input::Screen(ScreenKey::Move(key)));
         moved.into_iter().collect()

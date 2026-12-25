@@ -62,7 +62,7 @@ pub fn print(
     };
     let rows = usage::body(Tab::Session, &scene, about, room);
     for line in rows.iter().skip_while(|line| line.text.is_empty()) {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     Ok(())
 }

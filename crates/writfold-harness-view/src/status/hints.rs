@@ -68,6 +68,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Slider { levels } => slider(levels),
         Held::Models { levels } => models(levels),
         Held::Usage => usage(),
+        Held::Modes => modes(),
         Held::Open => vec![
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
@@ -82,7 +83,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 /// The keys of a state that `/help` names and the status line does not.
 pub fn help_only(held: Held) -> Vec<Hint> {
     let other = hint(&[Pressed::Close], "q", "back");
-    if held == Held::Usage {
+    if matches!(held, Held::Usage | Held::Modes) {
         return vec![other];
     }
     if held == Held::Pager {
@@ -245,7 +246,8 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Paths { .. }
         | Held::Slider { .. }
         | Held::Models { .. }
-        | Held::Usage => Vec::new(),
+        | Held::Usage
+        | Held::Modes => Vec::new(),
     }
 }
 
@@ -280,6 +282,15 @@ fn models(levels: bool) -> Vec<Hint> {
 }
 
 /// The keys of the `/usage` screen. Its key row shows those that act now.
+fn modes() -> Vec<Hint> {
+    vec![
+        hint(&[Pressed::Close], "esc", "back"),
+        hint(&[Pressed::Scroll], "↑↓", "move"),
+        hint(&[Pressed::Choose], "enter", "use it"),
+        hint(&[Pressed::Page], "pgup pgdn", "scroll"),
+    ]
+}
+
 fn usage() -> Vec<Hint> {
     vec![
         hint(&[Pressed::Close], "esc", "back"),

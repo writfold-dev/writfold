@@ -96,6 +96,7 @@ fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Err
         mode: Mode::Confirm,
         cycle: false,
         ceiling: Mode::Open,
+        open_kept: false,
     }));
     let bare = Stands {
         signed_in: "not signed in; type /login".into(),

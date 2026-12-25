@@ -2,8 +2,9 @@
 //! a later call is covered for, and why a box offers no answer for the
 //! session. Every cover is decided in `native::approval`; this only interns
 //! the paths.
-use super::super::{Engine, judge::numbers, questions::argv};
+use super::super::{Engine, questions::argv};
 use super::web_cover::session_words;
+use crate::wants::numbers;
 use crate::{
     event::{Command, Shown},
     standings::Reach,
@@ -45,7 +46,7 @@ impl Engine {
     /// Whether a session approval counts in this sitting: Core's proved
     /// `native::absent::counts` (#1071). No journal line says who gave one,
     /// and only an operator can give one here.
-    pub(super) fn approvals_count(&self) -> bool {
+    pub(in crate::engine) fn approvals_count(&self) -> bool {
         absent::counts(!self.no_operator, Giver::Unsaid)
     }
 

@@ -356,7 +356,8 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
             look.fill = Fill::Band;
             rows(&mut out, look, &block.head, room);
-            places::tone(&mut out, &block.head, &block.places);
+            places::tone(&mut out, &block.head, &block.places, Tone::Host);
+            places::tone(&mut out, &block.head, &block.named, Tone::Warn);
         }
         BlockKind::Text => {
             let body = block.body.trim_end();

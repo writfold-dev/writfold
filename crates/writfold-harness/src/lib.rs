@@ -37,6 +37,7 @@ pub mod rung;
 pub mod site;
 pub mod standings;
 pub mod tool;
+pub use tool::claim;
 pub mod turn;
 pub mod wants;
 pub mod web;
