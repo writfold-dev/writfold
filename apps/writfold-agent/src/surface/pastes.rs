@@ -26,27 +26,11 @@ pub(super) struct Room {
     pub(super) measure: Measure,
 }
 
-/// 14652 as `14,652`.
-fn grouped(count: usize) -> String {
-    let digits = count.to_string();
-    let mut out = String::new();
-    for (at, digit) in digits.chars().enumerate() {
-        if at > 0 && digits.len().saturating_sub(at).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
-}
-
 /// The word of `folded`: the fullest form that fits one row. What gives way,
 /// in order: what is counted in, the count, the name `paste`.
 fn word(folded: &Folded, room: Room) -> String {
     let block = folded.block;
-    let (count, unit) = match block.lines {
-        0 | 1 => (grouped(block.characters), "characters"),
-        lines => (grouped(lines), "lines"),
-    };
+    let (count, unit) = block.counted();
     let number = block.number;
     let mark = if block.unseen { "! " } else { "" };
     let dot = if room.fill { "·" } else { "-" };

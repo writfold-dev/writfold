@@ -286,10 +286,11 @@ impl Draft {
         };
         let seen = self.seen();
         let before = seen.get(..from).unwrap_or_default();
-        let column = before
-            .rsplit('\n')
-            .next()
-            .map_or(0, |row| row.chars().count());
+        let row = before.rsplit('\n').next().unwrap_or_default();
+        let column: usize = (self.blocks)
+            .across(row, from.saturating_sub(row.len()))
+            .map(|(_, cells)| cells)
+            .sum();
         let row_start = |from: usize| seen.get(..from).and_then(|t| t.rfind('\n'));
         let (start, end) = if down {
             let Some(newline) = seen.get(from..).and_then(|t| t.find('\n')) else {
@@ -309,10 +310,15 @@ impl Draft {
             (start, here)
         };
         let row = seen.get(start..end).unwrap_or_default();
-        let at = row
-            .char_indices()
-            .nth(column)
-            .map_or(row.len(), |(at, _)| at);
+        let mut reached = 0_usize;
+        // Inside a paste's word is on the paste: a byte into it.
+        let at = (self.blocks.across(row, start))
+            .find_map(|(at, cells)| {
+                let before = reached;
+                reached = reached.saturating_add(cells);
+                (reached > column).then(|| at.saturating_add(usize::from(column > before)))
+            })
+            .unwrap_or(row.len());
         drop(seen);
         self.blocks.go(start.saturating_add(at), &mut self.cursor);
     }
