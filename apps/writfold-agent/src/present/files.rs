@@ -90,6 +90,10 @@ impl Present {
                 places,
             } => self.files.brought = Some((paths, unlooked, places)),
             Said::Marks(places) => self.surface.set_paths(places),
+            Said::TooLong(bytes) => self.refused = Some(super::refused::too_large(bytes)),
+            Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
+            Said::Unseen(count) => self.fields.news.unseen = count,
+            Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }

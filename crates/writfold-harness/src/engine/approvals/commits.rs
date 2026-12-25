@@ -1,11 +1,13 @@
 //! What the engine makes of a `commit` call (#853): the proved
 //! `native::commit::admit` over what the host planned, and the session
 //! approval of commits on one branch.
-use super::super::{Engine, judge::numbers};
+use super::super::Engine;
+use crate::wants::numbers;
 use crate::{
     event::{Command, Granted},
     site::Verdict,
     tool::{Call, Kind},
+    wants::{Act, Want},
 };
 use writfold_core::guard::Decision;
 use writfold_core::native::{
@@ -160,9 +162,23 @@ impl Engine {
         }
     }
 
-    /// Whether a session approval covers the branch this call commits on.
+    /// Whether a box about `call` may offer its branch: nobody but the mode
+    /// speaks of committing, which in `auto` asks once a branch (#1297).
+    pub(in crate::engine) fn branch_offered(&self, call: &Call) -> bool {
+        let Some(wants) = self.wants(call).ok().filter(|_| !self.ruled(call)) else {
+            return false;
+        };
+        let id = call.id.0;
+        let commits = |want: &&Want| want.act == Act::Commit;
+        let mut own = wants.must.iter().filter(commits).peekable();
+        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(id)))
+    }
+
+    /// Whether a session approval covers the branch this call commits on. A
+    /// call that makes a branch is never covered: the branch named was
+    /// another.
     pub(in crate::engine) fn branch_covered(&self, call: &Call) -> bool {
-        let Some(plan) = call.commit.as_deref() else {
+        let Some(plan) = call.commit.as_deref().filter(|plan| plan.fresh.is_none()) else {
             return false;
         };
         let folder = plan.folder.as_deref();
@@ -174,7 +190,7 @@ impl Engine {
 
     /// The operator said yes to commits on this call's branch.
     pub(in crate::engine) fn remember_branch(&mut self, call: &Call, out: &mut Vec<Command>) {
-        if call.kind != Kind::Commit {
+        if call.kind != Kind::Commit || !self.branch_offered(call) {
             return;
         }
         let planned = call.commit.as_ref();

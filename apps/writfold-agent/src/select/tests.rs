@@ -34,6 +34,7 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         body: body.to_owned(),
         tail: String::new(),
         places: Vec::new(),
+        named: Vec::new(),
         did: Vec::new(),
         failed: false,
         refusal: None,
@@ -45,6 +46,7 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 

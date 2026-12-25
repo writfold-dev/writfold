@@ -9,7 +9,9 @@
 //! call that has not started is judged again in the mode it starts in.
 use super::Engine;
 use crate::event::{Command, Event, ModeShown, View};
+use crate::standings::Reach;
 use writfold_core::native::approval::Mode;
+use writfold_core::native::approval::Standing;
 use writfold_core::native::mode::{self, Asker, Turned};
 
 fn named(mode: Mode) -> &'static str {
@@ -34,6 +36,8 @@ impl Engine {
             cycle: self.open_unlocked(),
             ceiling: self.standings.modes.ceiling,
             open_kept: self.open_kept(),
+            network: self.mode() == Mode::Flow
+                && (self.network_kept() || self.stands(Reach::Network) == Standing::Held),
         }
     }
 

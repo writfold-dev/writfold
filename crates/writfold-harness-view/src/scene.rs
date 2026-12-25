@@ -99,6 +99,8 @@ pub struct Block {
     pub tail: String,
     /// Where a prompt names its picked paths (#1050).
     pub places: Vec<(usize, usize)>,
+    /// Where a prompt names a character as text (#1461).
+    pub named: Vec<(usize, usize)>,
     /// What a call did, as its tool stated it.
     pub did: Vec<Did>,
     pub failed: bool,
@@ -122,6 +124,8 @@ pub struct Block {
     /// Text painted from the wire (`View::Delta`) that the engine's own
     /// `View::Text` has not yet replaced.
     pub live: bool,
+    /// The colours of the code it holds.
+    pub colour: colour::Colouring,
 }
 
 /// One agent's status row.
@@ -228,6 +232,7 @@ fn ended(how: Ended) -> &'static str {
 fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
     Block {
         places: Vec::new(),
+        named: Vec::new(),
         agent,
         kind,
         call: None,
@@ -245,6 +250,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 
@@ -447,7 +453,10 @@ impl Scene {
                 places,
             } => self.prompted(*agent, text, places),
             View::Text { agent, text } => self.text(*agent, &reply(text)),
-            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
+            View::Waiting { texts } => {
+                let prompt = |text: &String| crate::inert::shown(text, "    ", &[]).text;
+                self.waiting = texts.iter().map(prompt).collect();
+            }
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {
@@ -481,6 +490,7 @@ impl Scene {
     }
 }
 
+pub mod colour;
 mod rewind;
 pub mod start;
 #[cfg(test)]

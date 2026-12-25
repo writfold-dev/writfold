@@ -4,7 +4,8 @@
 //! is an answer, said while it is in force ([`super::judge`]).
 use super::Engine;
 use crate::id::AgentId;
-use crate::standings::{DECLARED, Reach, done};
+use crate::standings::{DECLARED, Reach, Standings, done};
+use crate::tool::claim::Judge;
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
@@ -23,7 +24,29 @@ fn effect(reach: Reach) -> Effect {
     }
 }
 
+impl Standings {
+    /// Whether some command may run in the sandbox in `mode`: only in open
+    /// can every one run free, and there the authority says whether anything
+    /// keeps one in.
+    pub fn may_contain(&self, mode: Mode) -> bool {
+        if mode != Mode::Open || !self.never_outside.is_empty() {
+            return true;
+        }
+        let mut said = vec![authority::reserved()];
+        said.extend(self.statements());
+        said.extend(authority::mode(mode));
+        let free = effect(Reach::Outside);
+        let permitted = authority::permit(&said, &[], &[free], true, true);
+        !permitted.dropped.is_empty()
+    }
+}
+
 impl Engine {
+    /// [`Standings::may_contain`] as the session stands.
+    pub fn may_contain(&self) -> bool {
+        self.standings.may_contain(self.mode())
+    }
+
     /// Everything said about what the session may do.
     pub(super) fn authority(&self) -> Vec<Said> {
         self.authority_in(self.mode())
@@ -36,16 +59,23 @@ impl Engine {
         all
     }
 
-    /// Everything said about what `agent` may do: what a child was not given
-    /// it is asked for, that call only, and in open refused. The mode is read
-    /// once, since the kernel's laws are over one mode's statements.
+    /// Everything said about what `agent` may do: a right a child was not
+    /// given is asked for, that call only, when its `askable` names that
+    /// right, and is refused otherwise and in open. The mode is read once,
+    /// since the kernel's laws are over one mode's statements.
     pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
         let mode = self.mode();
         let mut all = self.authority_in(mode);
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        all.extend(authority::attenuate(&lacks, &lacks, mode));
+        // By the act, not the kind of the call: a child that may ask about
+        // commands is not thereby lent what a command needs (#1431).
+        let askable: Vec<Act> = (lacks.iter())
+            .copied()
+            .filter(|act| self.named(agent, *act))
+            .collect();
+        all.extend(authority::attenuate(&lacks, &askable, mode));
         all
     }
 
@@ -136,18 +166,25 @@ impl Engine {
             agent: self.held_for(agent, grants::Effect::Write),
             answered: false,
             open: self.mode() == Mode::Open,
+            judge: Judge::default(),
         }
     }
 
     pub(super) fn allowed_for(&self, call: &Call, answered: bool) -> Allowed {
         let mut allowed = Allowed {
             answered,
+            judge: Judge {
+                said: self.said_of(call),
+                present: !self.no_operator,
+                declared: Vec::new(),
+            },
             ..self.nothing(call.agent)
         };
         // A call whose effects were not read holds none.
         let Ok(wants) = self.wants(call) else {
             return allowed;
         };
+        allowed.judge.declared = [wants.must.clone(), wants.would.clone()].concat();
         let (musts, permitted) = self.permitted(call, &wants);
         for named in &permitted.held {
             let list = if named.would { &wants.would } else { &musts };
@@ -161,7 +198,8 @@ impl Engine {
                 allowed.dropped.push(Dropped { want, why });
             }
         }
-        if allowed.open && !allowed.dropped.is_empty() {
+        let kept_in = |one: &Dropped| (one.want.act, one.want.at) == (Act::Run, At::Guarded);
+        if allowed.open && allowed.dropped.iter().any(kept_in) {
             self.spare(call, &mut allowed);
         }
         allowed
@@ -201,9 +239,7 @@ impl Engine {
             Want::new(Act::Write, At::Tree, Vec::new()),
             Want::new(Act::Reach, At::Beyond, Vec::new()),
         ];
-        let would: Vec<Effect> = (more.iter())
-            .map(|want| super::judge::effect(call.id.0, want))
-            .collect();
+        let would: Vec<Effect> = (more.iter()).map(|want| want.effect(call.id.0)).collect();
         let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
         for named in &permitted.held {
             if let Some(want) = more.get(named.at)

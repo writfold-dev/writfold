@@ -99,7 +99,9 @@ tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
      f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-rewind --model openai; '
      'echo "exit=$?"; sleep 120')
-time.sleep(1.0)
+# Keys sent before the session reads them arrive as one paste, and its Enter
+# is then a line break: wait for the screen, however long the start takes.
+wait_for('gpt-6.3-astra')
 
 
 def say(words, answers):

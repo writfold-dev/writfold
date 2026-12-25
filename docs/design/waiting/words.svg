@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="300" viewBox="0 0 1036 300" role="img" aria-label="The four words: Each word says whose move it is. Working: a model is at work, nothing to do. Waiting: nobody is at work and it goes on by itself. Asking: it cannot go on without your answer. Idle: nothing happens until you type. The first three have a tone, idle is dim.">
+<title>The four words: Each word says whose move it is. Working: a model is at work, nothing to do. Waiting: nobody is at work and it goes on by itself. Asking: it cannot go on without your answer. Idle: nothing happens until you type. The first three have a tone, idle is dim.</title>
+<rect width="1036" height="300" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M245 29.0H1018" stroke="#3B3935"/>
+<path d="M18 73.0h17M572 73.0H1018" stroke="#3B3935"/>
+<path d="M18 139.0h17M362 139.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h17M900 183.0H1018" stroke="#3B3935"/>
+<path d="M18 249.0h17M455 249.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working: main or a child</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="77" fill="#918D84" font-style="italic">waiting: for several, and for one, which is named as its row is</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for watch 2</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="143" fill="#918D84" font-style="italic">asking: a box is open and has the keys</text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="396.0" fill="#E5B454">asking</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">idle: a server runs that nobody waits for; and something ended that the model is not told of by itself</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 to tell with your prompt</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">nothing runs: no word, and all the keys, as today</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

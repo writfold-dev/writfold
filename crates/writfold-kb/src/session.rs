@@ -85,9 +85,9 @@ impl<'a> Session<'a> {
     /// A session for one decision of the guard's rules that reads the
     /// stored index behind a view of the KB as this hook observes it
     /// ([`index::lens`], #1285): no write lock is taken and nothing is
-    /// stored. The view is made before its read transaction begins, in
-    /// which the stored pin is read again, so the facts of the decision
-    /// are of one state as in [`Self::for_decision`]. When there is no
+    /// stored. The view is put in place inside the read transaction in which
+    /// the stored pin is read again, so the facts of the decision are of
+    /// one state as in [`Self::for_decision`]. When there is no
     /// such view, why ([`Unseen`], #1441); the caller then opens the
     /// index as before. Only the tables the view covers can be read
     /// through it, so `listed` says whether every fact the decision

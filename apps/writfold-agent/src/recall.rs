@@ -13,6 +13,10 @@ pub use keep::Pending;
 /// The most prompts kept. The file is rewritten when it holds twice this.
 pub const CAP: usize = 500;
 
+/// The longest prompt the file keeps, in bytes. A longer one holds a paste;
+/// it is recalled until the session ends.
+pub const LONGEST: usize = 8 * 1024;
+
 /// Words that begin a credential, wherever they stand in a prompt.
 const MARKERS: [&str; 12] = [
     "sk-",
@@ -122,8 +126,11 @@ impl Recall {
     /// The file is written on the keeper's thread, never here (#1032).
     pub fn remember(&mut self, text: &str) {
         self.browsing = None;
-        let text = text.trim();
-        if text.is_empty() || secret_like(text) || self.entries.last().is_some_and(|l| l == text) {
+        // Kept as it was sent: a paste's own blank space is part of it.
+        if text.trim().is_empty()
+            || secret_like(text)
+            || self.entries.last().is_some_and(|l| l == text)
+        {
             return;
         }
         self.entries.push(text.to_owned());
@@ -132,10 +139,15 @@ impl Recall {
         let Some(keeper) = &self.keeper else {
             return;
         };
+        if text.len() > LONGEST {
+            return;
+        }
         self.lines += 1;
         if self.lines > CAP * 2 {
-            self.lines = self.entries.len();
-            keeper.tell(Change::Whole(self.entries.clone()));
+            let short = self.entries.iter().filter(|e| e.len() <= LONGEST);
+            let kept: Vec<String> = short.cloned().collect();
+            self.lines = kept.len();
+            keeper.tell(Change::Whole(kept));
         } else {
             keeper.tell(Change::Line(text.to_owned()));
         }

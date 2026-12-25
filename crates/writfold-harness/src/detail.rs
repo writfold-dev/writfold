@@ -43,12 +43,14 @@ pub struct Detail {
     pub work: Vec<String>,
     /// The repositories inside those folders.
     pub work_repos: u32,
-    /// A folder to write holds Writfold's own, which stays read-only.
+    /// A folder to write holds Writfold's own, which is shown empty.
     pub own_kept: bool,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
     pub commit: Option<CommitFacts>,
+    /// A yes switches the network on for the session (#1297).
+    pub network: bool,
 }
 
 /// A commit as the box shows it, beside its message.
@@ -102,6 +104,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         own_kept: false,
         shown: Vec::new(),
         commit: None,
+        network: false,
     };
     planned::committing(&mut detail, call);
     planned::adding(&mut detail, call);

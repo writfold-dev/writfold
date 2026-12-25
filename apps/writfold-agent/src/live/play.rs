@@ -188,15 +188,9 @@ impl Table<'_> {
 
     fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
         let home = std::env::home_dir();
-        // The network held by a file: the line says so beside `flow`.
-        let network = crate::session::standings(at).is_ok_and(|standings| {
-            use writfold_harness::{event::Mode, standings::Reach};
-            standings.word(Reach::Network, Mode::Flow) == "held"
-        });
         Fields {
             model: Some(model.id.clone()),
             effort: model.effort.clone(),
-            network,
             news: News {
                 pay: self.source.plan().then_some(Pay::Plan),
                 ..News::default()
@@ -240,6 +234,7 @@ impl Table<'_> {
         let mut signin = SignIn::new(self.source.clone());
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
+        let mut colours = crate::colours::Colours::new(at.cwd.clone());
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
         let mut first = FirstStart::look(live);
         let (started, mut starting) = (Instant::now(), Starting::default());
@@ -266,11 +261,12 @@ impl Table<'_> {
             first.poll(present, &scene, live);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
+            colours.show(&mut present.clock, &mut scene);
             let (width, height) = self.term.size();
             let size = Size { width, height };
             present.paint(now_ms, self.screen, &scene, size)?;
             let wait = if busy { BUSY } else { QUIET };
-            let Some(input) = edge::wait(keys, Some(wait)) else {
+            let Some(input) = edge::wait(keys, Some(colours.wait(wait))) else {
                 continue;
             };
             let step = present.input(input, self.screen, &scene, size)?;

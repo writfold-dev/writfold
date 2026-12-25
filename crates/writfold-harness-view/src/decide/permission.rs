@@ -25,6 +25,9 @@ fn question_of_kind(ask: &AskRow) -> String {
             ask.tool
         );
     }
+    if ask.detail.network {
+        return "wants the network for this session".to_owned();
+    }
     match ask.detail.does.as_str() {
         "" => "wants to change the work tree".to_owned(),
         does => format!("wants to {does}"),
@@ -62,6 +65,7 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
+    let mut drawn = Vec::new();
     for (index, row) in shown {
         let (tone, lead) = match row {
             _ if row.wrapped => (Tone::Faint, "┆ "),
@@ -74,6 +78,10 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
         if row.fill != Fill::None {
             line = line.filled(row.fill);
         }
+        drawn.push(line);
+    }
+    ask.colour.apply(&mut drawn);
+    for line in drawn {
         page.push(line);
     }
     if all.len() > window {
@@ -92,11 +100,14 @@ fn numbered(at: usize, label: &str) -> (String, String) {
 }
 
 /// The typed words of Other, wrapped under their column.
-fn other(draft: &Draft, on: bool, page: &mut Page) {
+fn other(draft: &Draft, ask: &AskRow, on: bool, page: &mut Page) {
     let (number, label) = numbered(2, "Other");
     if !on && draft.typed.is_empty() {
         let head = [(Tone::Dim, number.as_str()), (Tone::Strong, label.as_str())];
-        let says = "do not run it, and say what to do instead";
+        let says = match ask.detail.network {
+            true => "keep it off, and say what to do instead",
+            false => "do not run it, and say what to do instead",
+        };
         page.choice_text(2, on, &head, (Tone::Dim, says));
         return;
     }
@@ -151,6 +162,9 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
             draft.total
         );
         page.choice_text(0, on, &yes, (Tone::Warn, &says));
+    } else if ask.detail.network && ticked == 0 {
+        let says = "switch the network on for this session";
+        page.choice_text(0, on, &yes, (Tone::Warn, says));
     } else if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
     } else if both
@@ -165,8 +179,12 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let on = focused == Some(Row::No);
     let says = if on { Tone::Plain } else { Tone::Dim };
     let no = [(Tone::Dim, number.as_str()), (Tone::Bad, label.as_str())];
-    page.choice_text(1, on, &no, (says, "do not run it"));
-    other(draft, focused == Some(Row::Say), page);
+    let refused = match ask.detail.network {
+        true => "keep it off; this call does not run",
+        false => "do not run it",
+    };
+    page.choice_text(1, on, &no, (says, refused));
+    other(draft, ask, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
     if !wider(ask) && !offers_folders(ask) && branch.is_none() {

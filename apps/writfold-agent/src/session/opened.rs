@@ -119,6 +119,12 @@ fn resume(
             kept.join(" ")
         )?;
     }
+    if engine.mode_shown().network {
+        writeln!(
+            out,
+            "network still on for this session, as approved · /forget N drops an approval (/status lists them)"
+        )?;
+    }
     for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
         let (word, left) = if engine.may_have_changed(*call) {
             ("uncertain", "may have taken effect")

@@ -71,7 +71,7 @@ impl Composer {
         let mut dropped = 0_usize;
         let keep = rows.max(1).saturating_add(1);
         for (index, block) in main {
-            settled &= !block.open;
+            settled &= !block.open && !block.colour.pending();
             let laid = self.cache.rows(index, block, room);
             if settled {
                 frame.commit.extend_from_slice(laid);

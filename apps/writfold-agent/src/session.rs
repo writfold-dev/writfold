@@ -65,10 +65,14 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let done = writfold_harness::tool::Tool::run(
+    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
+    let done = writfold_harness::tool::perform(
         kb,
         &call,
-        &writfold_harness::tool::Allowed::none(),
+        (
+            &writfold_harness::tool::Allowed::host(vec![read]),
+            &writfold_harness::wants::Unread,
+        ),
         &mut |_| {},
     );
     // Core answers an unknown or closed run as a read with an exit trailer
@@ -88,13 +92,23 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
-pub(crate) fn exposed(tree: &Path) -> Vec<String> {
-    writfold_runtime::contain::gitdir::remotes_with_a_secret(tree)
-        .into_iter()
-        .map(|name| {
-            format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
-        })
-        .collect()
+pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
+    let remotes = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
+    let remotes = remotes.into_iter().map(|name| {
+        format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
+    });
+    // A session starts in open only by its flag. Where no command can be
+    // held in the sandbox there is nothing to say of a link.
+    let mode = at
+        .mode
+        .unwrap_or(writfold_core::native::approval::Mode::Auto);
+    let contained = standings(at).map_or(true, |said| said.may_contain(mode));
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let work = engine.work_folders().into_iter().chain(at.work.clone());
+    let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
+    let written: Vec<PathBuf> = written.filter(|_| contained).collect();
+    let linked = crate::roots::own::linked(&written, home.as_deref());
+    remotes.chain(linked).collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -157,7 +171,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
 /// it owes.
 fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", theme.text(&row.status))?;
+        crate::theme::write_line(out, theme, &format!("status: {}", row.status))?;
     }
     Ok(())
 }
@@ -275,7 +289,7 @@ fn one_prompt(
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
-    for line in exposed(&at.cwd) {
+    for line in exposed(at, &engine) {
         writeln!(out, "{line}")?;
     }
     let mut scene = Scene::default();
@@ -303,7 +317,7 @@ fn one_prompt(
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
-            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+            crate::theme::write_line(out, &theme, line.text.trim_end())?;
         }
         let mut ports = Ports {
             model: &mut *model,
@@ -328,7 +342,7 @@ fn one_prompt(
         }
     };
     for line in rest {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     footer(out, &scene, &theme)?;
     let mut ports = Ports {

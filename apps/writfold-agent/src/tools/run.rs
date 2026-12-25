@@ -19,6 +19,7 @@ pub mod folders;
 mod group;
 mod inventory;
 mod keep;
+mod own;
 mod repos;
 mod said;
 pub(crate) mod sandbox;
@@ -41,6 +42,7 @@ use writfold_core::native::run::{
     Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
     with_work,
 };
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
@@ -180,6 +182,22 @@ fn launch(
     }
 }
 
+/// The command is claimed just before it starts, and the run with no
+/// sandbox when it is taken. What it does inside is held by the sandbox,
+/// not claimed.
+fn claim_command<'c>(
+    claims: &'c Claims<'_>,
+    line: &str,
+    open: bool,
+) -> Result<Claimed<'c>, String> {
+    let words = crate::tools::effects::command(line);
+    let ran = claims.act(Want::new(Act::Run, At::Tree, words.clone()))?;
+    match open {
+        true => claims.act(Want::new(Act::Run, At::Guarded, words)),
+        false => Ok(ran),
+    }
+}
+
 impl Tool for Run {
     fn name(&self) -> &'static str {
         "run"
@@ -187,11 +205,6 @@ impl Tool for Run {
 
     fn kind(&self) -> Kind {
         Kind::Shell
-    }
-
-    /// A free run a `no` took is one it can do without: it runs contained.
-    fn does_without(&self, lost: &Want) -> bool {
-        lost.act == Act::Run && lost.at == At::Guarded
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
@@ -202,7 +215,8 @@ impl Tool for Run {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let allowed: &Allowed = claims;
         let want = match args::parse(&call.args) {
             Ok(want) => want,
             Err(why) => return failed(why),
@@ -219,15 +233,9 @@ impl Tool for Run {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
-        let root = match self.trees.root(call.agent, &self.tree) {
-            Ok(root) => root,
+        let (tree, kb) = match self.placed(call) {
+            Ok(placed) => placed,
             Err(why) => return failed(why),
-        };
-        let (Ok(tree), Ok(kb)) = (
-            std::fs::canonicalize(&root),
-            std::fs::canonicalize(self.trees.kb_for(call.agent, &self.tree, &self.kb)),
-        ) else {
-            return failed("the work tree or the KB cannot be resolved".into());
         };
         // One plain argv runs without a shell, so what an approval's prefix
         // names is what runs; anything else is read by `sh -c`.
@@ -249,14 +257,20 @@ impl Tool for Run {
         // A work folder can change only under a command that writes.
         let beside = self.folders_before(&mut more, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
-        let guards = host_guards((open, write), &tree, &more);
+        let written = written(write, &tree, &more);
+        let guards = host_guards(open, &written);
         let command = launch(
             (open, write, network),
             (&tree, &kb, program),
             (&more, &roots),
             &self.session,
         );
+        let claimed = match claim_command(claims, &call.subject, open) {
+            Ok(claimed) => claimed,
+            Err(why) => return failed(why),
+        };
         let (ended, mut text) = supervise(
+            &claimed,
             command,
             (want.timeout, &stop),
             Some((&self.retained, call.id)),
@@ -273,11 +287,9 @@ impl Tool for Run {
         };
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
-        if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            self.failure_notes(call, (words.as_deref(), &roots), &mut text);
-        }
-        self.roots_note(open, &mut text);
-        self.lost_note(&mut text);
+        let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
+        let ran = (words.as_deref(), &roots, written.as_slice());
+        self.under(call, (open, failed), ran, &mut text);
         say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
@@ -291,21 +303,49 @@ impl Tool for Run {
 /// What the host Git fence is told while a command runs
 /// (`writfold_runtime::git::host`): what can write where, or that it is
 /// outside and what it makes is the operator's.
-fn host_guards(
-    (open, write): (bool, bool),
-    tree: &Path,
-    more: &sandbox::Folders,
-) -> (Option<host::Writing>, Option<host::Outside>) {
+fn host_guards(open: bool, written: &[PathBuf]) -> (Option<host::Writing>, Option<host::Outside>) {
     let outside = open.then(host::outside);
+    ((!open).then(|| host::writing(written)), outside)
+}
+
+/// Every folder the contained command may write.
+fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
     let own = write.then(|| std::iter::once(tree).chain(more.work.iter().map(PathBuf::as_path)));
-    let writable: Vec<_> = (own.into_iter().flatten())
+    (own.into_iter().flatten())
         .map(Path::to_owned)
         .chain(more.write.iter().cloned())
-        .collect();
-    ((!open).then(|| host::writing(&writable)), outside)
+        .collect()
 }
 
 impl Run {
+    /// The work tree the call's agent runs in, and its KB, resolved.
+    fn placed(&self, call: &Call) -> Result<(PathBuf, PathBuf), String> {
+        let root = self.trees.root(call.agent, &self.tree)?;
+        let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        match (std::fs::canonicalize(&root), std::fs::canonicalize(kb)) {
+            (Ok(tree), Ok(kb)) => Ok((tree, kb)),
+            _ => Err("the work tree or the KB cannot be resolved".into()),
+        }
+    }
+
+    /// The notes that go under what the command printed.
+    fn under(
+        &self,
+        call: &Call,
+        (open, failed): (bool, bool),
+        (words, roots, written): (Option<&[String]>, &crate::roots::Roots, &[PathBuf]),
+        text: &mut String,
+    ) {
+        if !open {
+            if failed {
+                self.failure_notes(call, (words, roots), text);
+            }
+            own::notes(failed, written, text);
+        }
+        self.roots_note(open, text);
+        self.lost_note(text);
+    }
+
     /// What to add under a contained command that failed: why the sandbox
     /// or the shell may be the reason.
     fn failure_notes(

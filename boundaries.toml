@@ -88,7 +88,7 @@ surface = ["request", "check", "init", "report", "crate"]
 
 [crate.writfold-agent]
 order = [
-  "cancels", "cursor", "declared", "digest", "editor", "faults", "mcp", "pin", "profiles",
+  "cancels", "colours", "cursor", "declared", "digest", "editor", "faults", "mcp", "pin", "profiles",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
   "theme", "inline", "full", "trees", "work", "tools", "instructions", "core_policy", "look",
@@ -113,8 +113,9 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "closing", "damage", "layout", "decide", "list", "declared", "drafts", "login",
-  "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "scene",
+  "clock", "glyph", "line", "closing", "damage", "layout", "inert", "decide", "list", "declared", "drafts", "login",
+  "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "colour",
+  "scene",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
   "working", "result", "rows", "openview", "tape", "usage", "modes", "crate",
 ]
@@ -204,7 +205,10 @@ against = []
 [crate.writfold-xtask]
 order = [
   "claims", "boundaries", "macros", "rings", "graph", "rust_json_macro", "rust_matches_macro", "syntax",
-  "rust_safety", "tokens", "rust_attributes", "rust_macro_audit", "rust_syntax", "conventions",
+  "rust_safety", "tokens", "rust_attributes", "rust_macro_audit", "rust_syntax", "conventions", "tool_effects",
   "source", "crate",
 ]
 against = []
+
+[crate.writfold-syntax]
+order = ["engine", "language", "rules", "tables", "crate"]

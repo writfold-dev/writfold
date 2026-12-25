@@ -12,10 +12,10 @@ mod words;
 use super::failed;
 use std::path::PathBuf;
 pub use words::words;
-use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Act, At, Want};
+use writfold_harness::wants::{Act, At};
 use writfold_harness::wants::{Places, Wants};
+use writfold_harness::{claim::Claims, id::AgentId};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
@@ -225,11 +225,6 @@ impl Tool for Kb {
         Kind::Kb
     }
 
-    /// A free run a `no` took is one it can do without: it runs contained.
-    fn does_without(&self, lost: &Want) -> bool {
-        lost.act == Act::Run && lost.at == At::Guarded
-    }
-
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
         crate::tools::effects::kb(want)
     }
@@ -238,8 +233,19 @@ impl Tool for Kb {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
-        self.verb(call, (network_approved(allowed), allowed.free()), progress)
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let wants = match crate::tools::effects::kb(call) {
+            Ok(wants) => wants,
+            Err(why) => return failed(why),
+        };
+        // A gate run free is claimed as a command is, before it starts.
+        let free = wants.would.into_iter().filter(|_| claims.free());
+        for want in wants.must.into_iter().chain(free) {
+            if let Err(why) = claims.act(want) {
+                return failed(why);
+            }
+        }
+        self.verb(call, (network_approved(claims), claims.free()), progress)
     }
 }
 
@@ -282,6 +288,7 @@ mod network_tests {
     use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
+    use writfold_harness::wants::Want;
 
     fn kb_with_gate(network: bool) -> Result<(Kb, writfold_runtime::testdir::Dir), String> {
         let base = writfold_runtime::testdir::Dir::new(&format!("kbnet-{network}"))
@@ -350,15 +357,15 @@ mod network_tests {
             subject: "checkpoint --new-run --project p --task t --note go".into(),
             args: String::new(),
         };
-        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        let done = crate::tools::done(&kb, &call);
         assert_eq!(done.status, Status::Ok, "{}", done.text);
         call.subject = "gate run fetch".into();
-        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        let done = crate::tools::done(&kb, &call);
         assert!(done.text.contains("declares no `outputs`"), "{}", done.text);
         assert!(done.text.contains("next: declare"), "{}", done.text);
-        let mut free = Allowed::none();
+        let mut free = Allowed::host(Vec::new());
         free.held.push(Want::new(Act::Run, At::Guarded, Vec::new()));
-        let done = Tool::run(&kb, &call, &free, &mut |_| {});
+        let done = crate::tools::tried(&kb, &call, &free, &mut |_| {});
         assert!(done.text.contains(UNDECLARED), "{}", done.text);
         Ok(())
     }
@@ -390,7 +397,7 @@ mod network_tests {
                 subject: line.clone(),
                 args: String::new(),
             };
-            let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+            let done = crate::tools::done(&kb, &call);
             let now = std::fs::read_to_string(&out).map_err(|e| e.to_string())?;
             assert_eq!(now, "kept", "{line}: {}", done.text);
             assert!(done.text.contains("writes a file"), "{line}: {}", done.text);
@@ -433,6 +440,7 @@ mod network_tests {
                 agent: grants,
                 answered,
                 open: false,
+                judge: Default::default(),
             })
         };
         assert!(!held(false, true, true), "no network among its effects");

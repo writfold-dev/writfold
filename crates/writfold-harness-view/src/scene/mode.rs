@@ -44,6 +44,12 @@ impl Scene {
         self.mode.is_some_and(|shown| shown.open_kept)
     }
 
+    /// Whether commands have the network while the mode asks to leave the
+    /// sandbox.
+    pub fn network_on(&self) -> bool {
+        self.mode.is_some_and(|shown| shown.network)
+    }
+
     /// The engine's word on the mode. A switch that changes it says what a
     /// reader has to know: what open gives up, why Shift+Tab went round
     /// early, and how open is reached where no key does.
@@ -113,6 +119,7 @@ mod tests {
             ceiling: Mode::Open,
             cycle: false,
             open_kept: false,
+            network: false,
         }
     }
 

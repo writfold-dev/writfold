@@ -307,9 +307,8 @@ pub(super) fn find_within(
     // stops after the exact tier: the rows are then the first rows of the
     // full answer (`stop_is_prefix`).
     let stops = limit < LIMIT && writfold_core::find::exact_stops(own, exact);
-    let forms = names::forms(&session.conn)?;
     if !stops {
-        name_tiers(session, &forms, text, &mut found)?;
+        name_tiers(session, text, &mut found)?;
         text_tiers(session, text, &mut found)?;
     }
     let mut answer = Answer {
@@ -324,6 +323,7 @@ pub(super) fn find_within(
     if answer.rows.is_empty() {
         answer.unknown = Some("no-record");
         answer.notes.push(BOUNDARY.to_owned());
+        let forms = names::forms(&session.conn)?;
         answer.rows = names::suggested(session, &forms, text, node_row)?;
         if !answer.rows.is_empty() {
             answer
@@ -381,18 +381,15 @@ fn text_tiers(session: &Session<'_>, text: &str, found: &mut FoundRows<'_, '_>) 
 
 /// The `normalized`, `prefix` and `heading` tiers, in that order; each
 /// `match:` line names the form that matched.
-fn name_tiers(
-    session: &Session<'_>,
-    forms: &[names::Form],
-    text: &str,
-    found: &mut FoundRows<'_, '_>,
-) -> Result<()> {
-    let normalized = names::normalized(forms, text).into_iter().map(|named| {
+fn name_tiers(session: &Session<'_>, text: &str, found: &mut FoundRows<'_, '_>) -> Result<()> {
+    let normalized = names::normalized(&session.conn, text)?;
+    let normalized = normalized.into_iter().map(|named| {
         let more = tier_only(&format!("normalized {}", named.form));
         (named.id, "normalized", more)
     });
     found.tier(normalized.collect())?;
-    let prefixed = names::prefixed(forms, text).into_iter().map(|named| {
+    let prefixed = names::prefixed(&session.conn, text)?;
+    let prefixed = prefixed.into_iter().map(|named| {
         let more = tier_only(&format!("prefix {}", named.form));
         (named.id, "prefix", more)
     });

@@ -1,6 +1,6 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    flow     network on                                                                                  weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ |  ~/src/harbor                                                    flow     network on · asks to leave the sandbox                                                      weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
  :  ddddddSSSSSS                                                   WWWWWW                                                                                                dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
@@ -8,7 +8,7 @@
  :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    flow     network on                                          weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ |  ~/src/harbor                                                    flow     network on · asks to leave the sandbox              weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
  :  ddddddSSSSSS                                                   WWWWWW                                                        dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff

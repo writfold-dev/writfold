@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="938" viewBox="0 0 1036 938" role="img" aria-label="A short terminal: The paste in the sentence is the same at any height. The card gives way to one row with the size and the first line, and the window of an unfolded paste to three lines. `ctrl+o` has the whole screen.">
+<title>A short terminal: The paste in the sentence is the same at any height. The card gives way to one row with the size and the first line, and the window of an unfolded paste to three lines. `ctrl+o` has the whole screen.</title>
+<rect width="1036" height="938" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M262 29.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="238" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<path d="M18 337.0h17M337 337.0H1018" stroke="#3B3935"/>
+<path d="M18 513.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="524" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 557.0h1000" stroke="#3B3935"/>
+<path d="M18 645.0h17M304 645.0H1018" stroke="#3B3935"/>
+<path d="M18 733.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="744" width="226.8" height="22" fill="#3B3832"/>
+<rect x="93.6" y="767" width="8.4" height="20" fill="#E8E4DA"/>
+<path d="M18 887.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">folded, twelve rows in all</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The loader writes each batch in one transaction.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The unit tests load one batch, so nothing covers a second.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">the cursor on it: a card of one row</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The loader writes each batch in one transaction.</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The unit tests load one batch, so nothing covers a second.</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  12 KB  </tspan><tspan x="169.2" fill="#66625B">│</tspan><tspan x="177.6" fill="#E8E4DA"> 2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> close</tspan><tspan x="186.0" fill="#E8E4DA">        tab</tspan><tspan x="278.4" fill="#918D84"> unfold</tspan><tspan x="337.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="412.8" fill="#918D84"> the whole paste</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="649" fill="#918D84" font-style="italic">unfolded: three lines at a time</text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="781" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="93.6" fill="#1A1917">2</tspan><tspan x="102.0" fill="#E8E4DA">026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  177 more lines</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> fold</tspan><tspan x="177.6" fill="#E8E4DA">         ↑↓</tspan><tspan x="270.0" fill="#918D84"> move</tspan><tspan x="312.0" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="412.8" fill="#918D84"> a page</tspan><tspan x="740.4" fill="#918D84">line 1 of 180</tspan></text>
+</g>
+</svg>
