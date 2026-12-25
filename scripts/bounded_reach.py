@@ -414,3 +414,8 @@ def reach(root: Path, model: str) -> int:
         print(f"  {' '.join(f'{mark:5}' for mark in marks)}  premise of {implication}{'   [' + how + ']' if how else ''}")
     print(f"bounded: {RECORD} holds these lists; a line with no `taken`, `yes` or `shown` needs a word in {DECLARED}")
     return 0
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/bounded_reach.py is a module: run scripts/bounded")
