@@ -110,3 +110,6 @@ pub(crate) fn folder_of(real: &Path) -> Result<File, String> {
     }
     Ok(at)
 }
+
+#[cfg(test)]
+mod tests;
