@@ -193,9 +193,7 @@ impl Reader {
             return vec![Input::Page(Page::Open)];
         }
         if let Some(text) = self.shared.take_loaded() {
-            self.draft.clear();
-            self.draft.bring_back(&text);
-            self.menu_closed = false;
+            self.brought_back(&text);
         }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
@@ -287,6 +285,10 @@ impl Reader {
         }
         let text = match key.code {
             KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
+                // Down comes back to what was typed, as what it was.
+                if self.draft.leads_as_prompt() {
+                    self.recall.note_prompt(self.draft.text());
+                }
                 self.recall.older(self.draft.text())
             }
             KeyCode::Down if plain && self.recall.browsing() => self.recall.newer(),
@@ -296,10 +298,19 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft.clear();
-        self.draft.bring_back(&text);
-        self.menu_closed = false;
+        self.brought_back(&text);
         Some(vec![self.draft()])
+    }
+
+    /// A text the draft held, was sent or is in the history takes the
+    /// draft's place, still a prompt if it was sent as one (#1511).
+    fn brought_back(&mut self, text: &str) {
+        self.draft.clear();
+        self.draft.bring_back(text);
+        if self.recall.was_prompt(text) {
+            self.draft.as_prompt();
+        }
+        self.menu_closed = false;
     }
 
     /// What one terminal event means: the inputs, and the file list's word

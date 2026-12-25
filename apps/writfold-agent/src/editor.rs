@@ -49,6 +49,8 @@ pub const MOST: usize = 256 * 1024;
 
 #[derive(Default)]
 pub struct Draft {
+    /// The first word of a prompt that was brought back.
+    prompt: Option<String>,
     text: String,
     cursor: usize,
     /// The bytes no key typed: pasted, recalled or put there (#1043).
@@ -179,16 +181,27 @@ impl Draft {
     /// The folded pastes and where the cursor is to them.
     pub fn pastes(&self) -> Pastes {
         Pastes {
-            leads: self.leads_with_paste(),
+            leads: self.leads_as_prompt(),
             ..self.blocks.shown(self.cursor)
         }
     }
 
-    /// Whether what Enter would send begins with a paste, folded or not:
-    /// it is then a prompt, never a command. Blank space typed before the
-    /// paste does not count.
-    pub fn leads_with_paste(&self) -> bool {
-        let (_, start) = self.sent();
+    /// What the draft holds was brought back and had been sent as a prompt:
+    /// while it begins with the same word it is one still (#1511).
+    pub fn as_prompt(&mut self) {
+        let word = self.sent().0.split_whitespace().next();
+        self.prompt = word.map(str::to_owned);
+    }
+
+    /// Whether what Enter would send is a prompt, never a command: it begins
+    /// with a paste, folded or not, or was brought back as one. Blank space
+    /// typed before the paste does not count.
+    pub fn leads_as_prompt(&self) -> bool {
+        let (sent, start) = self.sent();
+        let sent = sent.trim_start();
+        if (self.prompt.as_deref()).is_some_and(|word| sent.starts_with(word)) {
+            return true;
+        }
         let blank = |to: usize| {
             let typed = self.text.get(start..to);
             typed.is_some_and(|typed| typed.trim().is_empty())
@@ -227,6 +240,10 @@ impl Draft {
     fn put(&mut self, text: &str, pasted: bool) -> bool {
         if self.text.len().saturating_add(text.len()) > MOST {
             return false;
+        }
+        // What is typed or pasted into an empty draft is new.
+        if self.text.is_empty() {
+            self.prompt = None;
         }
         self.hold(text, pasted);
         true

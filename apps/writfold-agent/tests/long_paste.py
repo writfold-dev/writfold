@@ -4,7 +4,7 @@
 
 A log of 180 lines is pasted, stands as one word, is typed round and
 unfolded, and is sent with every byte after two resizes; a paste that
-begins with `/quit` is sent, not run; tabs and an ESC reach the model as
+begins with `/quit` is sent, not run, also when recalled; tabs and an ESC reach the model as
 they came and are drawn as text; a NUL is refused; a paste near the limit
 leaves the prompt usable; one past it is refused and said, and the draft
 stands, at 100 and at 60 columns.
@@ -187,6 +187,19 @@ wait_for('paste 2 · 8 lines')
 if QUIT not in said(sent()) or any('exit=0' in line for line in screen()):
     fail('a pasted /quit was run as a command')
 print('ok   a paste that begins with /quit is sent as a prompt')
+time.sleep(1.5)
+# Recalled, it is the same prompt and still no command.
+before = len(REQUESTS)
+tmux('send-keys', 'Up')
+time.sleep(1)
+tmux('send-keys', 'Enter')
+for _ in range(100):
+    if len(REQUESTS) > before:
+        break
+    time.sleep(0.1)
+if len(REQUESTS) <= before or QUIT not in said(REQUESTS[-1][1]) or any('exit=0' in line for line in screen()):
+    fail('a recalled /quit was run as a command')
+print('ok   recalled, it is sent as a prompt again')
 time.sleep(1.5)
 
 RAW = '\tif x:\n\t\tfail \x1b[31mred\x1b[0m\x07 \u202eend\n'

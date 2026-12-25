@@ -46,7 +46,7 @@ fn a_short_paste_is_text_and_a_long_one_is_one_word() -> Result<(), Refused> {
     assert_eq!(folded(&draft), Vec::new());
     let draft = with_log()?;
     assert_eq!(folded(&draft), [(1, 4, 4 + LOG.len(), false)]);
-    assert!(!draft.leads_with_paste());
+    assert!(!draft.leads_as_prompt());
     Ok(())
 }
 
@@ -134,7 +134,7 @@ fn tab_unfolds_and_folds_and_esc_leaves() -> Result<(), Refused> {
 fn a_number_is_not_given_again_and_a_leading_paste_is_no_command() -> Result<(), Refused> {
     let mut draft = Draft::default();
     draft.paste(&format!("/quit\n{LOG}"))?;
-    assert!(draft.leads_with_paste());
+    assert!(draft.leads_as_prompt());
     plain(&mut draft, KeyCode::Esc);
     draft.paste(LOG)?;
     assert_eq!(folded(&draft).first().map(|f| f.0), Some(2));

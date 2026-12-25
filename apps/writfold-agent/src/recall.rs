@@ -4,7 +4,13 @@
 //! file only the operator can read. A prompt that looks like it holds a
 //! secret (a key, a token, a private key, the value of a secret in the
 //! environment) is never written, and is dropped if it is found there.
+//!
+//! A text that was sent as a prompt and not as a line, because it began with
+//! a paste, is written as `{"prompt": …}` (#1511): brought back, it is still
+//! never a command. A plain line is read as it always was.
 use keep::{Change, Keeper};
+use serde_json::Value;
+use std::collections::HashSet;
 use std::path::Path;
 
 mod keep;
@@ -57,6 +63,8 @@ pub fn secret_like(text: &str) -> bool {
 pub struct Recall {
     /// Oldest first.
     entries: Vec<String>,
+    /// The texts sent as prompts, this session's and the file's.
+    prompts: HashSet<String>,
     /// The entry on screen while browsing, and what was typed before.
     browsing: Option<(usize, String)>,
     keeper: Option<Keeper>,
@@ -73,19 +81,49 @@ impl Recall {
     pub fn open(home: &Path) -> Self {
         let file = home.join(".config/writfold/history");
         let text = std::fs::read_to_string(&file).unwrap_or_default();
+        let mut prompts = HashSet::new();
         let mut entries: Vec<String> = text
             .lines()
-            .filter_map(|line| serde_json::from_str::<String>(line).ok())
-            .filter(|entry| !entry.trim().is_empty() && !secret_like(entry))
+            .filter_map(read)
+            .filter(|(entry, _)| !entry.trim().is_empty() && !secret_like(entry))
+            .map(|(entry, prompt)| {
+                if prompt {
+                    prompts.insert(entry.clone());
+                }
+                entry
+            })
             .collect();
         let lines = text.lines().count();
         let extra = entries.len().saturating_sub(CAP);
         entries.drain(..extra);
         Recall {
             entries,
+            prompts,
             browsing: None,
             keeper: Some(Keeper::start(file)),
             lines,
+        }
+    }
+
+    /// `text` was sent, or stands, as a prompt and never a command.
+    pub fn note_prompt(&mut self, text: &str) {
+        self.prompts.insert(text.to_owned());
+    }
+
+    /// Whether `text` begins with what was sent as a prompt: that alone, or
+    /// that and what was taken back or typed after it.
+    pub fn was_prompt(&self, text: &str) -> bool {
+        self.prompts.iter().any(|prompt| {
+            let rest = text.strip_prefix(prompt.as_str());
+            rest.is_some_and(|rest| rest.is_empty() || rest.starts_with("\n\n"))
+        })
+    }
+
+    /// The history's line for `text`.
+    fn line(&self, text: &str) -> String {
+        match self.prompts.contains(text) {
+            true => serde_json::json!({ "prompt": text }).to_string(),
+            false => Value::from(text).to_string(),
         }
     }
 
@@ -145,17 +183,29 @@ impl Recall {
         self.lines += 1;
         if self.lines > CAP * 2 {
             let short = self.entries.iter().filter(|e| e.len() <= LONGEST);
-            let kept: Vec<String> = short.cloned().collect();
+            let kept: Vec<String> = short.map(|entry| self.line(entry)).collect();
             self.lines = kept.len();
             keeper.tell(Change::Whole(kept));
         } else {
-            keeper.tell(Change::Line(text.to_owned()));
+            keeper.tell(Change::Line(self.line(text)));
         }
     }
 
     /// What says when the file holds all that was sent.
     pub fn pending(&self) -> Option<Pending> {
         self.keeper.as_ref().map(|keeper| keeper.pending.clone())
+    }
+}
+
+/// One line of the file: the text, and whether it was sent as a prompt.
+fn read(line: &str) -> Option<(String, bool)> {
+    match serde_json::from_str(line).ok()? {
+        Value::String(text) => Some((text, false)),
+        Value::Object(mut entry) => match entry.remove("prompt")? {
+            Value::String(text) => Some((text, true)),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
