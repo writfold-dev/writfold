@@ -149,6 +149,7 @@ impl Driver {
             };
             return (asked || !shown.is_empty()).then_some(shown);
         };
+        let event = aside::told(event, ports.tools);
         self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {
             self.carry_out(command, ports, &mut shown);

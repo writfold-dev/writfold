@@ -29,15 +29,14 @@ fn opened(at: &Path) -> Result<(FileJournal, Option<Read>), String> {
 }
 
 fn batch(agent: AgentId) -> Event {
-    let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
-        wants: None,
-        net: false,
-        shows: Vec::new(),
-        commit: None,
-        tool: tool.into(),
-        kind,
-        subject: subject.into(),
-        args: args.into(),
+    let wanted = |tool: &str, kind, subject: &str, args: &str| {
+        let named = writfold_harness::event::Named {
+            tool: tool.into(),
+            kind,
+            subject: subject.into(),
+            args: args.into(),
+        };
+        Wanted::recorded(named, Default::default())
     };
     Event::ModelCalls {
         agent,
@@ -46,11 +45,10 @@ fn batch(agent: AgentId) -> Event {
             wanted("spawn", Kind::Spawn, "reviewer", "review it"),
             // The host found it needs the network: journaled, so a replay
             // classifies it as the live session did (#456).
-            Wanted {
-                net: true,
-                shows: Vec::new(),
-                commit: None,
-                ..wanted("kb", Kind::Kb, "gate run fetches", "")
+            {
+                let mut fetches = wanted("kb", Kind::Kb, "gate run fetches", "");
+                fetches.net = true;
+                fetches
             },
         ],
     }
