@@ -159,11 +159,7 @@ writfold guard (posture deny; a guard, not enforcement): could not decide: .writ
 
 A judged decision is the same under every posture: the posture only reads what the rules could not decide (`judged_unchanged`, `posture_only_narrows`, proved in `proofs/Writfold/Site.lean`). With `ask`, a person approves each call while a rule is broken; with `deny`, the session is wedged until the file is fixed outside it. That is the choice the key makes.
 
-The registration has a posture too, because a KB that cannot be found cannot say what its own is: `kb hook pre-tool-use --posture deny`, `guard check --posture deny`, or the plugin's **posture** option. The effective posture is the stricter of the two (`site::stricter`). With the plugin option set to `ask` or `deny`, the PreToolUse command exits 2 when `writfold` is not on `PATH`, and Claude Code blocks the call:
-
-```sh
-command -v writfold >/dev/null 2>&1 || { [ "${CLAUDE_PLUGIN_OPTION_POSTURE:-open}" = open ] && exit 0; echo "writfold is not on PATH and this plugin is set to posture=…" >&2; exit 2; }; exec writfold kb hook pre-tool-use
-```
+The registration has a posture too, because a KB that cannot be found cannot say what its own is: `kb hook pre-tool-use --posture deny`, `guard check --posture deny`, or the plugin's **posture** option. The effective posture is the stricter of the two (`site::stricter`). With the plugin option set to `ask` or `deny`, the PreToolUse command also answers for a `writfold` that could not ([below](#a-hook-that-died)).
 
 **A member nobody read** ([#715](https://github.com/writfold-dev/writfold/issues/715), proved as `guard::call::with_left`, `Calculus.Site.withLeft`). Where some rule in view names commands, a call with a member the reader left (`bash -c "$CMD"`, `eval "$X"`, a substitution it could not follow, `ssh host make`) is undecided under `ask` or `deny`, and gets the posture's decision with the member named: `not decided: bash -c $CMD runs its arguments, and rules here name commands; next: write the command out, or ask the operator`. Under `open` nothing changes, and a rule's own refusal is kept whatever was left. **The cost:** under a closed posture a command built from a variable is asked or refused wherever a rule names commands, so a team that closes the posture writes such commands out. A valued flag is a doubt, not a miss: `gh pr create --draft=false` under `command_lacks = ["--draft"]` keeps the rule (and the refusal says `"--draft=false" has a value`); a list entry may carry its value (`"--draft=true"`) and then names exactly that word.
 
@@ -171,7 +167,7 @@ command -v writfold >/dev/null 2>&1 || { [ "${CLAUDE_PLUGIN_OPTION_POSTURE:-open
 
 **A missing binary at session start.** The `SessionStart` registration prints one line, `{"systemMessage": …}`, when `writfold` is not on `PATH`: that the session is not guarded, and the install command. Claude Code shows `systemMessage` to the operator as a warning and does not add it to the model's context (plain stdout of `SessionStart` would be added to it, so the line is JSON). It exits 0 under every posture and blocks nothing; under `ask` or `deny` the PreToolUse command above still exits 2. Checked against https://code.claude.com/docs/en/hooks on 19 December 2026 (the `systemMessage` universal field; `additionalContext` is the field that reaches the model).
 
-What the binary cannot close: a hook that is killed or never scheduled, a harness that does not run hooks, and a call the harness does not show a hook. See the [limits](assurance.md#limits).
+What the binary cannot close: a hook that is killed or never scheduled (under a closed posture the plugin's command answers for a [hook that died](#a-hook-that-died)), a harness that does not run hooks, and a call the harness does not show a hook. See the [limits](assurance.md#limits).
 
 ## Checkpoint drafts
 
@@ -1018,7 +1014,7 @@ Core is whole without the harness: the same rule files apply under Claude Code's
 | | Writfold harness | Core under Claude Code hooks |
 |---|---|---|
 | Which calls are judged | Every call, by construction | The calls the harness shows a hook: the PreToolUse matcher above. A tool the matcher leaves out is not judged, and `kb check` names it ([below](#tools-no-guard-saw)) |
-| Undecided | Denied | Passes unless the posture is `ask` or `deny`; a hook that is killed is not seen |
+| Undecided | Denied | Passes unless the posture is `ask` or `deny`; a hook that is killed is seen only by the plugin's command, under the plugin's own posture ([a hook that died](#a-hook-that-died)) |
 | Prerequisite | The host can do it and retry | Refuse and tell the model; the model must act |
 | Shell | Contained, effects detected | The command line is read, not run: what a program does with its arguments is not seen |
 | Result before record | Withheld until recorded | The model has the result either way |
@@ -1070,7 +1066,30 @@ A session in which no hook ran at all leaves nothing a clone can see; `writfold 
 
 ### Failing closed under Claude Code
 
-The plugin's **posture** option is the way to fail closed. With `ask` or `deny`, a call the guard cannot decide, and every call when `writfold` is not on `PATH`, gets that decision. The wedge it can cause: with `deny`, a rule file that does not parse (or a required rule that did not load) refuses every call that reaches the hook, the call that would repair the file included. The way out is outside the session: edit `.writfold/guards/` or `.writfold/guards.toml` in another terminal, or set the plugin option back to `open`. `ask` leaves the person to approve each call meanwhile.
+The plugin's **posture** option is the way to fail closed. With `ask` or `deny`, a call the guard cannot decide, every call when `writfold` is not on `PATH`, and a call whose hook ended without a decision ([a hook that died](#a-hook-that-died)) get that decision. The wedge it can cause: with `deny`, a rule file that does not parse (or a required rule that did not load) refuses every call that reaches the hook, the call that would repair the file included. The way out is outside the session: edit `.writfold/guards/` or `.writfold/guards.toml` in another terminal, or set the plugin option back to `open`. `ask` leaves the person to approve each call meanwhile.
+
+#### A hook that died
+
+From v0.6.0-dev.91.3 ([#1344](https://github.com/writfold-dev/writfold/issues/1344)). Claude Code lets a call through when a `PreToolUse` hook is killed, crashes, is missing or passes its timeout. Under `ask` or `deny` the plugin's command therefore runs `writfold` under `timeout -s KILL 9` and looks at how it ended. Exit 0 and 2 are a decision and are passed on unchanged. Anything else becomes:
+
+| Posture | The hook ended without a decision, or `writfold` is not on `PATH` |
+|---|---|
+| `open` | as before: the call passes |
+| `ask` | exit 0 with `permissionDecision: "ask"`; where Claude Code has nobody to ask, it does what it does with any `ask` |
+| `deny`, or any other value of the option | exit 0 with `permissionDecision: "deny"`: the call is blocked |
+
+The reason says what happened (the status, or no answer in 9 s; a missing binary and how to install it) and how to go on. When `writfold` itself is broken, open `/plugin`, choose Configure options and set **Guard posture** to `open`, repair it, and set the posture back. Should the command fail to print that answer, it ends with exit 2, which blocks too.
+
+The three times are the hook's own deadline (8 s), the command's kill (9 s) and the timeout the plugin registers (10 s). A host without `timeout` runs `writfold` without it: a hang then ends at Claude Code's timeout and the call passes. It costs about 2.5 ms a call, and nothing under `open`.
+
+**Not covered:**
+
+- A posture set only in the KB's `.writfold/guards.toml`. The command reads the plugin's option, not the KB, so a hook that died passes unless the option is `ask` or `deny`.
+- The shell of the hook itself being killed, never started, or stalled past Claude Code's 10 s.
+- The other hooks. They add context or record what happened, and a dead one stops nobody. The `Stop` and `SubagentStop` hooks can hold a turn under a blocking rule, and one that dies lets the turn end: a session cannot repair a hook that will not run.
+- A registration you wrote yourself, and hosts other than Claude Code.
+
+Claude Code's own `"onFailure": "block"` is not used: it needs v2.1.295, cannot follow the posture, and its refusal does not say how to go on. `scripts/plugin_hooks_try.py` runs the plugin's command in real Claude Code binaries on this machine, with a stand-in for the API and a stand-in `writfold`; run it before a release that touches the plugin. Last run on 25 December 2026 with 2.1.358 and 2.1.294.
 
 ## Not built
 

@@ -60,6 +60,13 @@ fn ctrl(key: &KeyEvent, letter: char) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(letter)
 }
 
+/// What a paste of `bytes` gives: the draft as it stands, and the word that
+/// it did not fit.
+fn pasted(fits: bool, bytes: usize, draft: Input) -> Vec<Input> {
+    let refused = (!fits).then_some(Input::File(at::Said::TooLong(bytes)));
+    std::iter::once(draft).chain(refused).collect()
+}
+
 impl Reader {
     pub fn new(shared: Arc<Shared>) -> Self {
         Reader {
@@ -311,12 +318,12 @@ impl Reader {
             }
             Key::Paste(_) if self.shared.login() != 0 => Vec::new(),
             Key::Paste(text) if self.mailing => {
-                self.mail.insert(&text.replace(['\r', '\n'], " "));
-                vec![self.mail_draft()]
+                let fits = self.mail.insert(&text.replace(['\r', '\n'], " "));
+                pasted(fits, text.len(), self.mail_draft())
             }
             Key::Paste(text) if !self.paging => {
-                self.draft.insert(&text);
-                vec![self.draft()]
+                let fits = self.draft.insert(&text);
+                pasted(fits, text.len(), self.draft())
             }
             Key::Resize(..) => vec![Input::Resize],
             Key::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {

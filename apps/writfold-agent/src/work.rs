@@ -126,7 +126,7 @@ pub fn place(folder: &Path, session: Session<'_>) -> WorkPlace {
         sign_in: roots.problem.is_some() || signin::holds_signin(folder, &places),
         tool_root: (roots.tools().bind.iter())
             .any(|root| folder.starts_with(root) || root.starts_with(folder)),
-        reserved: reserved(folder, &tree, &kb) || crate::roots::own::written(folder, home),
+        reserved: reserved(folder, &tree, &kb) || crate::roots::own::taken(folder, home),
         unlooked: false,
     }
 }
@@ -184,6 +184,18 @@ pub fn used(ask: &WorkAsk, tree: &Path) -> (Option<String>, bool) {
     let asked = (tree || workable(*place)) && writfold_runtime::git::host::trust(Path::new(path));
     let text = asked.then(|| format!("Writfold uses Git in {path} from now on, as you asked"));
     (text, asked && tree)
+}
+
+/// What is said of a folder taken as a work folder that holds a link on the
+/// way to Writfold's own, as at a session's start: nothing when no command
+/// can be held in the sandbox.
+pub fn linked(ask: &WorkAsk, session: Session<'_>, contained: bool) -> Option<String> {
+    let WorkAsk::Add { path, place, .. } = ask else {
+        return None;
+    };
+    let held = workable(*place) && contained;
+    let folder = held.then(|| PathBuf::from(path))?;
+    crate::roots::own::linked(&[folder], session.home)
 }
 
 /// Whether a work folder is one no longer: gone, leading elsewhere, or a
