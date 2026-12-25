@@ -22,6 +22,34 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::guard::{impl core::fmt::Debug for writfold_core::guard::Fact}::fmt]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 29:22-29:27
+    Visibility: public -/
+def guard.Fact.Insts.CoreFmtDebug.fmt
+  (self : guard.Fact) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | guard.Fact.Met => core.fmt.Formatter.write_str f (toStr "Met")
+  | guard.Fact.Unmet => core.fmt.Formatter.write_str f (toStr "Unmet")
+  | guard.Fact.Unknown => core.fmt.Formatter.write_str f (toStr "Unknown")
+
+/-- Trait implementation: [writfold_core::guard::{impl core::fmt::Debug for writfold_core::guard::Fact}]
+    Source: 'crates/writfold-core/src/guard.rs', lines 29:22-29:27 -/
+@[reducible]
+def guard.Fact.Insts.CoreFmtDebug : core.fmt.Debug guard.Fact := {
+  fmt := guard.Fact.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::guard::{impl core::cmp::PartialEq<writfold_core::guard::Fact> for writfold_core::guard::Fact}::eq]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 29:33-29:42
+    Visibility: public -/
+def guard.Fact.Insts.CoreCmpPartialEqFact.eq
+  (self : guard.Fact) (other : guard.Fact) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
 /-- [writfold_core::guard::met]:
     Source: 'crates/writfold-core/src/guard.rs', lines 70:0-72:1
     Visibility: public -/

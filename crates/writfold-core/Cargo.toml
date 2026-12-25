@@ -303,6 +303,7 @@ start_from = [
     "writfold_core::native::asked",
     "writfold_core::native::tool_root",
     "writfold_core::native::stopped",
+    "writfold_core::native::task",
     "writfold_core::native::budget::share",
     "writfold_core::native::budget::child",
     "writfold_core::native::budget::spend",

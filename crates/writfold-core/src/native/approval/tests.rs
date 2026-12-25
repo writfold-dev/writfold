@@ -91,19 +91,114 @@ fn an_answer_passes_only_an_ask_and_only_by_once_or_session() {
 #[test]
 fn a_session_approval_covers_a_word_prefix_of_the_same_reach() {
     let argv: &[u64] = &[1, 2, 3];
-    assert!(covers(Reach::Network, &[1, 2], Reach::Network, Some(argv)));
-    assert!(covers(Reach::Network, argv, Reach::Network, Some(argv)));
-    assert!(!covers(
+    assert!(covers(
         Reach::Network,
-        &[1, 2, 3, 4],
+        false,
+        &[1, 2],
         Reach::Network,
+        false,
         Some(argv)
     ));
-    assert!(!covers(Reach::Network, &[2, 3], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[1, 2], Reach::Outside, Some(argv)));
-    assert!(!covers(Reach::Outside, &[1, 2], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[1, 2], Reach::Network, None));
+    assert!(covers(
+        Reach::Network,
+        false,
+        argv,
+        Reach::Network,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Network,
+        false,
+        &[1, 2, 3, 4],
+        Reach::Network,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Network,
+        false,
+        &[2, 3],
+        Reach::Network,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Network,
+        false,
+        &[],
+        Reach::Network,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Network,
+        false,
+        &[1, 2],
+        Reach::Outside,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Outside,
+        false,
+        &[1, 2],
+        Reach::Network,
+        false,
+        Some(argv)
+    ));
+    assert!(!covers(
+        Reach::Network,
+        false,
+        &[1, 2],
+        Reach::Network,
+        false,
+        None
+    ));
+}
+
+#[test]
+fn a_command_approval_never_passes_between_a_call_that_stays_and_one_that_does_not() {
+    let argv: &[u64] = &[1, 2, 3];
+    for (granted, call) in [(false, true), (true, false)] {
+        let covered = covers(
+            Reach::Network,
+            granted,
+            argv,
+            Reach::Network,
+            call,
+            Some(argv),
+        );
+        assert!(!covered, "across a call that stays and one that does not");
+    }
+    assert!(covers(
+        Reach::Network,
+        true,
+        argv,
+        Reach::Network,
+        true,
+        Some(argv)
+    ));
+}
+
+/// Left running, a yes is met by the same words and by no longer command;
+/// for a call that ends it stays a prefix.
+#[test]
+fn a_lasting_approval_covers_only_the_same_words() {
+    let covered = |words: &[u64], lasting: bool| {
+        covers(
+            Reach::Network,
+            lasting,
+            words,
+            Reach::Network,
+            lasting,
+            Some(&[1, 2, 3]),
+        )
+    };
+    assert!(covered(&[1, 2], false));
+    assert!(!covered(&[1, 2], true));
+    assert!(covered(&[1, 2, 3], true));
+    assert!(!covered(&[1, 2, 4], true));
 }
 
 #[test]
@@ -167,7 +262,7 @@ fn folder(path: &[u64]) -> Folder {
 #[test]
 fn approved_folders_cover_what_lies_under_them_read_only() {
     let granted = [alloc::vec![1, 2], alloc::vec![3]];
-    let covers = |asked: &[Folder]| covers_folders(&granted, asked);
+    let covers = |asked: &[Folder]| covers_folders(&granted, &[], asked, false);
     assert!(covers(&[folder(&[1, 2])]));
     assert!(covers(&[folder(&[1, 2, 9]), folder(&[3, 4])]));
     assert!(!covers(&[folder(&[1])]), "a parent");
@@ -184,17 +279,25 @@ fn approved_folders_cover_what_lies_under_them_read_only() {
         assert!(!covers(&[asked]));
     }
     assert!(
-        !covers_folders(&[Vec::new()], &[folder(&[1])]),
+        !covers_folders(&[Vec::new()], &[], &[folder(&[1])], false),
         "no root grant"
     );
 }
 
 #[test]
 fn hosts_are_covered_by_equality() {
-    assert!(covers_hosts(&[1, 2], &[2, 1, 2]));
-    assert!(!covers_hosts(&[1, 2], &[3]));
-    assert!(!covers_hosts(&[2], &[1]));
-    assert!(!covers_hosts(&[1], &[]));
+    assert!(covers_hosts(&[1, 2], &[], &[2, 1, 2], false));
+    assert!(!covers_hosts(&[1, 2], &[], &[3], false));
+    assert!(!covers_hosts(&[2], &[], &[1], false));
+    assert!(!covers_hosts(&[1], &[], &[], false));
+    assert!(
+        covers_hosts(&[], &[1], &[1], false),
+        "a yes to what stays covers"
+    );
+    assert!(
+        !covers_hosts(&[1], &[], &[1], true),
+        "and not the other way"
+    );
 }
 
 #[test]

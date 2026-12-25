@@ -25,6 +25,81 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Worker}::fmt]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 41:22-41:27
+    Visibility: public -/
+def native.run.Worker.Insts.CoreFmtDebug.fmt
+  (self : native.run.Worker) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.run.Worker.ReadOnly =>
+    core.fmt.Formatter.write_str f (toStr "ReadOnly")
+  | native.run.Worker.Writer => core.fmt.Formatter.write_str f (toStr "Writer")
+
+/-- Trait implementation: [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Worker}]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 41:22-41:27 -/
+@[reducible]
+def native.run.Worker.Insts.CoreFmtDebug : core.fmt.Debug native.run.Worker
+  := {
+  fmt := native.run.Worker.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::run::{impl core::cmp::PartialEq<writfold_core::native::run::Worker> for writfold_core::native::run::Worker}::eq]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 41:33-41:42
+    Visibility: public -/
+def native.run.Worker.Insts.CoreCmpPartialEqWorker.eq
+  (self : native.run.Worker) (other : native.run.Worker) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Barred}::fmt]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 48:22-48:27
+    Visibility: public -/
+def native.run.Barred.Insts.CoreFmtDebug.fmt
+  (self : native.run.Barred) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.run.Barred.ReadOnly =>
+    core.fmt.Formatter.write_str f (toStr "ReadOnly")
+  | native.run.Barred.NoShell =>
+    core.fmt.Formatter.write_str f (toStr "NoShell")
+  | native.run.Barred.Write => core.fmt.Formatter.write_str f (toStr "Write")
+  | native.run.Barred.Network =>
+    core.fmt.Formatter.write_str f (toStr "Network")
+  | native.run.Barred.Folder => core.fmt.Formatter.write_str f (toStr "Folder")
+  | native.run.Barred.Outside =>
+    core.fmt.Formatter.write_str f (toStr "Outside")
+  | native.run.Barred.Uncontained =>
+    core.fmt.Formatter.write_str f (toStr "Uncontained")
+
+/-- Trait implementation: [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Barred}]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 48:22-48:27 -/
+@[reducible]
+def native.run.Barred.Insts.CoreFmtDebug : core.fmt.Debug native.run.Barred
+  := {
+  fmt := native.run.Barred.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::run::{impl core::cmp::PartialEq<writfold_core::native::run::Barred> for writfold_core::native::run::Barred}::eq]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 48:33-48:42
+    Visibility: public -/
+def native.run.Barred.Insts.CoreCmpPartialEqBarred.eq
+  (self : native.run.Barred) (other : native.run.Barred) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::native::run::{impl core::cmp::PartialEq<writfold_core::native::run::Barred> for writfold_core::native::run::Barred}]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 48:33-48:42 -/
+@[reducible]
+def native.run.Barred.Insts.CoreCmpPartialEqBarred : core.cmp.PartialEq
+  native.run.Barred native.run.Barred := {
+  eq := native.run.Barred.Insts.CoreCmpPartialEqBarred.eq
+}
+
 /-- [writfold_core::native::run::Reach]
     Source: 'crates/writfold-core/src/native/run.rs', lines 78:0-83:1
     Visibility: public -/
@@ -34,6 +109,43 @@ structure native.run.Reach where
   folders : Bool
   outside : Bool
 
+/-- [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Reach}::fmt]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 77:22-77:27
+    Visibility: public -/
+def native.run.Reach.Insts.CoreFmtDebug.fmt
+  (self : native.run.Reach) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.write
+  let dyn1 := Dyn.mk _ core.fmt.DebugBool self.network
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.folders
+  let dyn3 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.outside
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr "Reach") (toStr
+    "write") dyn (toStr "network") dyn1 (toStr "folders") dyn2 (toStr
+    "outside") dyn3
+
+/-- Trait implementation: [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Reach}]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 77:22-77:27 -/
+@[reducible]
+def native.run.Reach.Insts.CoreFmtDebug : core.fmt.Debug native.run.Reach := {
+  fmt := native.run.Reach.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::run::{impl core::cmp::PartialEq<writfold_core::native::run::Reach> for writfold_core::native::run::Reach}::eq]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 77:33-77:42
+    Visibility: public -/
+def native.run.Reach.Insts.CoreCmpPartialEqReach.eq
+  (self : native.run.Reach) (other : native.run.Reach) : Result Bool := do
+  if self.write = other.write
+  then
+    if self.network = other.network
+    then
+      if self.folders = other.folders
+      then ok (self.outside = other.outside)
+      else ok false
+    else ok false
+  else ok false
+
 /-- [writfold_core::native::run::Approved]
     Source: 'crates/writfold-core/src/native/run.rs', lines 88:0-93:1
     Visibility: public -/
@@ -42,6 +154,46 @@ structure native.run.Approved where
   network : Bool
   folders : Bool
   outside : Bool
+
+/-- [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Approved}::fmt]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 87:22-87:27
+    Visibility: public -/
+def native.run.Approved.Insts.CoreFmtDebug.fmt
+  (self : native.run.Approved) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.write
+  let dyn1 := Dyn.mk _ core.fmt.DebugBool self.network
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.folders
+  let dyn3 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.outside
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr "Approved") (toStr
+    "write") dyn (toStr "network") dyn1 (toStr "folders") dyn2 (toStr
+    "outside") dyn3
+
+/-- Trait implementation: [writfold_core::native::run::{impl core::fmt::Debug for writfold_core::native::run::Approved}]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 87:22-87:27 -/
+@[reducible]
+def native.run.Approved.Insts.CoreFmtDebug : core.fmt.Debug native.run.Approved
+  := {
+  fmt := native.run.Approved.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::run::{impl core::cmp::PartialEq<writfold_core::native::run::Approved> for writfold_core::native::run::Approved}::eq]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 87:33-87:42
+    Visibility: public -/
+def native.run.Approved.Insts.CoreCmpPartialEqApproved.eq
+  (self : native.run.Approved) (other : native.run.Approved) :
+  Result Bool
+  := do
+  if self.write = other.write
+  then
+    if self.network = other.network
+    then
+      if self.folders = other.folders
+      then ok (self.outside = other.outside)
+      else ok false
+    else ok false
+  else ok false
 
 /-- [writfold_core::native::run::admit]:
     Source: 'crates/writfold-core/src/native/run.rs', lines 98:0-141:1

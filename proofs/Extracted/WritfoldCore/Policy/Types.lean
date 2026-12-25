@@ -20,15 +20,6 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::policy::How]
-    Source: 'crates/writfold-core/src/policy.rs', lines 109:0-113:1
-    Visibility: public -/
-@[discriminant isize]
-inductive policy.How where
-| Passed : policy.How
-| Attested : policy.How
-| Waived : policy.How
-
 /-- [writfold_core::policy::Close]
     Source: 'crates/writfold-core/src/policy.rs', lines 116:0-125:1
     Visibility: public -/

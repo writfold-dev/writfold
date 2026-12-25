@@ -33,10 +33,12 @@ theorem attempt_may_continue_total (o : U64) (ledger : Bool × U64) (journal : U
   exact WP.spec_mono (attempt_may_continue_implements o a i r p) (fun _ _ => trivial)
 
 /-- `approval::covers` never fails. -/
-theorem approval_covers_total (granted : native.approval.Reach) (words : Slice U64)
-    (call : native.approval.Reach) (argv : Option (Slice U64)) :
-    native.approval.covers granted words call argv ⦃ _ => True ⦄ :=
-  WP.spec_mono (approval_covers_implements granted call words argv) (fun _ _ => trivial)
+theorem approval_covers_total (granted : native.approval.Reach) (grantedLasting : Bool)
+    (words : Slice U64) (call : native.approval.Reach) (lasting : Bool)
+    (argv : Option (Slice U64)) :
+    native.approval.covers granted grantedLasting words call lasting argv ⦃ _ => True ⦄ :=
+  WP.spec_mono (approval_covers_implements granted call grantedLasting lasting words argv)
+    (fun _ _ => trivial)
 
 /-- `fleet::taking` never fails. -/
 theorem fleet_taking_total (t t1 : Bool × Bool × Bool) :

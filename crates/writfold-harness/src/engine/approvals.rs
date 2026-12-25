@@ -81,7 +81,16 @@ impl Engine {
         self.approvals
             .iter()
             .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))
-            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
+            .any(|held| {
+                approval::covers(
+                    held.reach,
+                    false,
+                    &numbers(&held.words),
+                    reach,
+                    false,
+                    Some(&command),
+                )
+            })
     }
 
     /// Every approval given: those in force, then those spent.

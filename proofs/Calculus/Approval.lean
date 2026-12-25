@@ -96,11 +96,16 @@ def isPrefix : List Nat → List Nat → Bool
   | x :: xs, y :: ys => x == y && isPrefix xs ys
 
 /-- Whether a session approval (given for a reach and some words) covers a
-call of a reach whose command is `argv`, or is not one plain argv. -/
-def covers (granted : Reach) (words : List Nat) (call : Reach) (argv : Option (List Nat)) : Bool :=
+call of a reach whose command is `argv`, or is not one plain argv. `lasting`
+says each leaves its command running: such a yes covers its own words and no
+longer command. -/
+def covers (granted : Reach) (grantedLasting : Bool) (words : List Nat) (call : Reach)
+    (lasting : Bool) (argv : Option (List Nat)) : Bool :=
   match argv with
   | none => false
-  | some a => !words.isEmpty && decide (granted = call) && isPrefix words a
+  | some a =>
+    !words.isEmpty && decide (granted = call) && decide (grantedLasting = lasting)
+      && (!lasting || decide (words.length = a.length)) && isPrefix words a
 
 /-- A folder a call asks to be shown: its path as components, whether it is
 asked for writing, and whether it may hold a sign-in. -/
@@ -117,13 +122,17 @@ def grantable (f : Folder) : Bool := !f.write && !f.secret
 def within (granted : List (List Nat)) (path : List Nat) : Bool :=
   granted.any fun g => !g.isEmpty && isPrefix g path
 
-/-- Whether the approved folders cover every folder asked for. -/
-def coversFolders (granted : List (List Nat)) (asked : List Folder) : Bool :=
-  !asked.isEmpty && asked.all fun f => grantable f && within granted f.path
+/-- Whether the approved folders cover every folder asked for: `granted` by
+a yes to a foreground call, `stays` by a yes to one left running. -/
+def coversFolders (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool) : Bool :=
+  !asked.isEmpty && asked.all fun f => grantable f &&
+    (if lasting then within stays f.path else within granted f.path || within stays f.path)
 
-/-- Whether the approved hosts cover every host asked for. -/
-def coversHosts (granted asked : List Nat) : Bool :=
-  !asked.isEmpty && asked.all fun h => decide (h ∈ granted)
+/-- Whether the approved hosts cover every host asked for, `granted` and
+`stays` as for folders. -/
+def coversHosts (granted stays asked : List Nat) (lasting : Bool) : Bool :=
+  !asked.isEmpty && asked.all fun h =>
+    if lasting then decide (h ∈ stays) else decide (h ∈ granted) || decide (h ∈ stays)
 
 /-- Whether a prefix the operator declared passes this command. -/
 def declared (words : List Nat) (argv : Option (List Nat)) : Bool :=
@@ -267,12 +276,12 @@ theorem settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : s
 /-! ## What a session approval covers -/
 
 /-- A command that is not one plain argv is covered by no approval. -/
-theorem compound_never_covered (g c : Reach) (words : List Nat) :
-    covers g words c none = false := rfl
+theorem compound_never_covered (g c : Reach) (gl l : Bool) (words : List Nat) :
+    covers g gl words c l none = false := rfl
 
 /-- With no session approval's words, nothing is covered. -/
-theorem empty_covers_nothing (g c : Reach) (a : Option (List Nat)) :
-    covers g [] c a = false := by
+theorem empty_covers_nothing (g c : Reach) (gl l : Bool) (a : Option (List Nat)) :
+    covers g gl [] c l a = false := by
   cases a <;> simp [covers]
 
 /-- `isPrefix` says the first list is the front of the second. -/
@@ -290,22 +299,33 @@ theorem isPrefix_iff (a b : List Nat) : isPrefix a b = true ↔ ∃ rest, b = a 
 
 /-- An approval covers an argv only if its words are a non-empty prefix of it,
 word for word. -/
-theorem cover_is_prefix (g c : Reach) (words argv : List Nat)
-    (h : covers g words c (some argv) = true) :
+theorem cover_is_prefix (g c : Reach) (gl l : Bool) (words argv : List Nat)
+    (h : covers g gl words c l (some argv) = true) :
     words ≠ [] ∧ ∃ rest, argv = words ++ rest := by
-  simp only [covers, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff,
-    decide_eq_true_eq] at h
-  exact ⟨h.1.1, (isPrefix_iff _ _).1 h.2⟩
+  refine ⟨fun e => ?_, (isPrefix_iff _ _).1 ?_⟩
+  · simp [covers, e] at h
+  · simp [covers] at h
+    simp [h]
 
 /-- An approval covers only a call of the reach it was given for: network
 does not cover outside. -/
-theorem cover_same_reach (g c : Reach) (words : List Nat) (argv : Option (List Nat))
-    (h : covers g words c argv = true) : g = c := by
+theorem cover_same_reach (g c : Reach) (gl l : Bool) (words : List Nat) (argv : Option (List Nat))
+    (h : covers g gl words c l argv = true) : g = c := by
   cases argv with
   | none => simp [covers] at h
   | some a =>
-    simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.1.2
+    simp [covers] at h
+    simp [h]
+
+/-- A command's approval never passes between a call that leaves it running
+and one that does not, either way. -/
+theorem lasting_needs_its_own_yes (g c : Reach) (gl l : Bool) (words : List Nat)
+    (argv : Option (List Nat)) (h : covers g gl words c l argv = true) : gl = l := by
+  cases argv with
+  | none => simp [covers] at h
+  | some a =>
+    simp [covers] at h
+    simp [h]
 
 /-- The first `n` words of a command are a prefix of it. -/
 theorem isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true := by
@@ -317,33 +337,74 @@ theorem isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true :=
     | succ n => simp [isPrefix, ih]
 
 /-- The approval recorded from an answer on a call, its first `n ≥ 1` words,
-covers that call. -/
-theorem cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n)
-    (hn : argv ≠ []) : covers g (argv.take n) g (some argv) = true := by
+covers that call: for a command left running, all of them. -/
+theorem cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Nat) (h : 0 < n)
+    (hn : argv ≠ []) (hw : l = true → argv.length ≤ n) :
+    covers g l (argv.take n) g l (some argv) = true := by
   cases argv with
   | nil => exact absurd rfl hn
   | cons x xs =>
     cases n with
     | zero => omega
-    | succ n => simp [covers, isPrefix, isPrefix_take]
+    | succ n =>
+      cases l with
+      | false => simp [covers, isPrefix, isPrefix_take]
+      | true =>
+        have hx : xs.length ≤ n := by simpa using hw rfl
+        simp [covers, isPrefix, isPrefix_take, hx, Nat.min_eq_right hx]
+
+/-- A prefix as long as the whole is the whole. -/
+theorem isPrefix_same_length (a b : List Nat) (h : isPrefix a b = true)
+    (n : a.length = b.length) : a = b := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => rfl
+    | cons y ys => simp at n
+  | cons x xs ih =>
+    cases b with
+    | nil => simp [isPrefix] at h
+    | cons y ys =>
+      simp [isPrefix] at h
+      simp at n
+      rw [h.1, ih ys h.2 n]
+
+/-- A yes to a command left running is met only by the same words. -/
+theorem lasting_cover_same_words (g c : Reach) (gl : Bool) (words a : List Nat)
+    (h : covers g gl words c true (some a) = true) : words = a := by
+  simp only [covers, Bool.and_eq_true, decide_eq_true_eq, Bool.not_true, Bool.false_or] at h
+  exact isPrefix_same_length words a h.2 h.1.2
 
 /-! ## What a session approval reaches -/
 
-/-- Covered folders each lie under a granted one, by whole components. -/
-theorem folders_cover_subset (granted : List (List Nat)) (asked : List Folder)
-    (h : coversFolders granted asked = true) :
-    ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest := by
+/-- Covered folders each lie under an approved one, by whole components. -/
+theorem folders_cover_subset (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool)
+    (h : coversFolders granted stays asked lasting = true) :
+    ∀ f ∈ asked, ∃ g ∈ granted ++ stays, g ≠ [] ∧ ∃ rest, f.path = g ++ rest := by
   intro f hf
   simp only [coversFolders, Bool.and_eq_true, List.all_eq_true] at h
   obtain ⟨_, hw⟩ := h.2 f hf
-  obtain ⟨g, hg, hp⟩ := List.any_eq_true.mp hw
-  simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff] at hp
-  exact ⟨g, hg, hp.1, (isPrefix_iff _ _).1 hp.2⟩
+  have under : ∀ l : List (List Nat), within l f.path = true →
+      ∃ g ∈ l, g ≠ [] ∧ ∃ rest, f.path = g ++ rest := by
+    intro l hl
+    obtain ⟨g, hg, hp⟩ := List.any_eq_true.mp hl
+    simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff] at hp
+    exact ⟨g, hg, hp.1, (isPrefix_iff _ _).1 hp.2⟩
+  have either : within granted f.path = true ∨ within stays f.path = true := by
+    cases lasting
+    · simpa using hw
+    · exact Or.inr (by simpa using hw)
+  rcases either with hl | hl
+  · obtain ⟨g, hg, rest⟩ := under granted hl
+    exact ⟨g, List.mem_append_left _ hg, rest⟩
+  · obtain ⟨g, hg, rest⟩ := under stays hl
+    exact ⟨g, List.mem_append_right _ hg, rest⟩
 
 /-- A call that asks to write any folder is never covered. -/
-theorem folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : Folder)
-    (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted asked = false := by
-  cases h : coversFolders granted asked with
+theorem folders_cover_read_only (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool)
+    (f : Folder) (hf : f ∈ asked) (hw : f.write = true) :
+    coversFolders granted stays asked lasting = false := by
+  cases h : coversFolders granted stays asked lasting with
   | false => rfl
   | true =>
     simp only [coversFolders, Bool.and_eq_true, List.all_eq_true] at h
@@ -351,23 +412,44 @@ theorem folders_cover_read_only (granted : List (List Nat)) (asked : List Folder
     simp [grantable, hw] at this
 
 /-- A folder that holds a sign-in is never granted and never covered. -/
-theorem secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Folder)
-    (hf : f ∈ asked) (hs : f.secret = true) :
-    grantable f = false ∧ coversFolders granted asked = false := by
+theorem secret_never_covered (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool)
+    (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) :
+    grantable f = false ∧ coversFolders granted stays asked lasting = false := by
   refine ⟨by simp [grantable, hs], ?_⟩
-  cases h : coversFolders granted asked with
+  cases h : coversFolders granted stays asked lasting with
   | false => rfl
   | true =>
     simp only [coversFolders, Bool.and_eq_true, List.all_eq_true] at h
     have := (h.2 f hf).1
     simp [grantable, hs] at this
 
-/-- Every covered host is a granted host, by equality. -/
-theorem hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) :
-    ∀ x ∈ asked, x ∈ granted := by
+/-- A yes to a foreground call never covers a folder for one left running. -/
+theorem folders_foreground_never_stays (granted stays : List (List Nat)) (asked : List Folder) :
+    coversFolders granted stays asked true = coversFolders [] stays asked true := rfl
+
+/-- A yes to a call left running covers its folders for a foreground one. -/
+theorem folders_stays_covers_brief (granted stays : List (List Nat)) (asked : List Folder)
+    (h : coversFolders granted stays asked true = true) :
+    coversFolders granted stays asked false = true := by
+  simp only [coversFolders, Bool.and_eq_true, List.all_eq_true] at h ⊢
+  refine ⟨h.1, fun f hf => ?_⟩
+  obtain ⟨hg, hw⟩ := h.2 f hf
+  simp only [↓reduceIte] at hw
+  exact ⟨hg, by simp [hw]⟩
+
+/-- Every covered host is an approved host, by equality. -/
+theorem hosts_cover_subset (granted stays asked : List Nat) (lasting : Bool)
+    (h : coversHosts granted stays asked lasting = true) : ∀ x ∈ asked, x ∈ granted ∨ x ∈ stays := by
   intro x hx
-  simp only [coversHosts, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
-  exact h.2 x hx
+  simp only [coversHosts, Bool.and_eq_true, List.all_eq_true] at h
+  have hw := h.2 x hx
+  cases lasting
+  · simpa using hw
+  · exact Or.inr (by simpa using hw)
+
+/-- A yes to a foreground call never covers a host for one left running. -/
+theorem hosts_foreground_never_stays (granted stays asked : List Nat) :
+    coversHosts granted stays asked true = coversHosts [] stays asked true := rfl
 
 /-- A declared prefix passes only one plain argv that begins with it. -/
 theorem declared_prefix_plain_only (words : List Nat) (argv : Option (List Nat))
