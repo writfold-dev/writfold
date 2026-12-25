@@ -19,7 +19,8 @@ use crate::error::Result;
 use crate::index::forms::{ALIAS, written};
 use crate::index::search::{self, tolerance, trigrams};
 use crate::session::Session;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use writfold_core::find::{norm, prefix_match, prefix_query, tokens};
 
@@ -33,6 +34,14 @@ pub struct Named {
     pub form: String,
     pub path: Option<String>,
     pub line: Option<u32>,
+}
+
+/// A section whose name matched, before its row is asked for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Section {
+    pub id: String,
+    path: String,
+    ord: i64,
 }
 
 /// Every record's name forms, as written: (record ID, form, rank), for
@@ -75,9 +84,8 @@ fn named(id: &str, form: &str) -> Named {
 const STORED: &str = "SELECT id, form, rank FROM forms WHERE norm = ?1 ORDER BY rank, id, form";
 const BEGINNING: &str = "SELECT norm FROM words WHERE word >= ?1 AND word < ?2";
 const HEADS: &str = "SELECT path, ord FROM heads WHERE norm = ?1";
-const SECTION: &str = "SELECT s.name, s.line_first, \
-     (SELECT r.id FROM records r WHERE r.path = s.path ORDER BY r.id LIMIT 1) \
-     FROM sections s WHERE s.path = ?1 AND s.ord = ?2";
+const SECTION: &str = "SELECT name, line_first FROM sections WHERE path = ?1 AND ord = ?2";
+const RECORD_OF: &str = "SELECT id FROM records WHERE path = ?1 ORDER BY id LIMIT 1";
 
 /// The stored forms of `normed`, in the order of (rank, ID, form).
 fn stored(conn: &Connection, normed: &str) -> Result<Vec<Form>> {
@@ -152,9 +160,11 @@ fn best(hits: impl Iterator<Item = ((u8, u8), Named)>) -> Vec<Named> {
 }
 
 /// Sections whose name equals the query once normalized (first), or
-/// matches it by prefix; each row names the file's record, or
-/// `doc:<path>`, and the section's first line.
-pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Named>> {
+/// matches it by prefix; each hit names the file's record, or `doc:<path>`.
+/// A common word matches tens of thousands of sections and a `find` shows
+/// few, so what a row shows of one is asked of [`heading`] for that row
+/// alone (#1533).
+pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Section>> {
     let query = norm(text);
     if query.chars().count() < 3 {
         return Ok(Vec::new());
@@ -181,19 +191,35 @@ pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Named>> {
             }
         }
     }
-    let mut statement = conn.prepare_cached(SECTION)?;
-    let mut out = Vec::new();
+    let mut record = conn.prepare_cached(RECORD_OF)?;
+    let mut out: Vec<Section> = Vec::new();
+    let mut ids: BTreeMap<String, String> = BTreeMap::new();
     for (_, path, ord) in found {
-        let (name, line, record): (String, u32, Option<String>) =
-            statement.query_row((&path, ord), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-        out.push(Named {
-            id: record.unwrap_or_else(|| format!("doc:{path}")),
-            form: name,
-            path: Some(path),
-            line: Some(line),
-        });
+        let id = match ids.get(&path) {
+            Some(id) => id.clone(),
+            None => {
+                let held: Option<String> = record.query_row([&path], |r| r.get(0)).optional()?;
+                let id = held.unwrap_or_else(|| format!("doc:{path}"));
+                ids.insert(path.clone(), id.clone());
+                id
+            }
+        };
+        out.push(Section { id, path, ord });
     }
     Ok(out)
+}
+
+/// The name and first line of a section [`headings`] found.
+pub fn heading(conn: &Connection, section: &Section) -> Result<Named> {
+    let mut statement = conn.prepare_cached(SECTION)?;
+    let (form, line): (String, u32) =
+        statement.query_row((&section.path, section.ord), |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(Named {
+        id: section.id.clone(),
+        form,
+        path: Some(section.path.clone()),
+        line: Some(line),
+    })
 }
 
 /// Up to three nearest names for a query no tier answered: record forms
@@ -209,30 +235,42 @@ pub fn suggestions(conn: &Connection, forms: &[Form], text: &str) -> Result<Vec<
     if length < 4 || grams.is_empty() {
         return Ok(Vec::new());
     }
-    let mut names: Vec<(String, String)> = (forms.iter())
-        .map(|(id, form, _)| (id.clone(), form.clone()))
-        .collect();
-    let mut statement = conn.prepare_cached(
-        "SELECT s.name, COALESCE((SELECT r.id FROM records r WHERE r.path = s.path \
-         ORDER BY r.id LIMIT 1), 'doc:' || s.path) FROM sections s ORDER BY s.path, s.ord",
-    )?;
-    let rows = statement.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(0)?)))?;
-    for row in rows {
-        names.push(row?);
-    }
     let allowed = tolerance(&query);
-    let mut near: Vec<(usize, Named)> = Vec::new();
-    for (id, form) in names {
+    let distance = |form: &str| {
         let lower = form.to_lowercase();
         if !grams.iter().any(|g| lower.contains(g.as_str())) {
-            continue;
+            return None;
         }
-        let Some((d, _, _)) = search::near(&query, &form, length / 2) else {
-            continue;
-        };
-        if d <= allowed {
-            continue;
+        search::near(&query, form, length / 2)
+            .map(|(d, _, _)| d)
+            .filter(|d| *d > allowed)
+    };
+    // The section names that are near, from one reading of the table as it
+    // lies: its file's record is asked for those alone, since asked for every
+    // heading it was most of the time of an answer that found nothing.
+    let mut sections = conn.prepare_cached("SELECT path, ord, name FROM sections")?;
+    let mut rows = sections.query([])?;
+    let mut headings: Vec<(String, i64, String, usize)> = Vec::new();
+    while let Some(row) = rows.next()? {
+        let name = row.get_ref(2)?.as_str().map_err(rusqlite::Error::from)?;
+        if let Some(d) = distance(name) {
+            headings.push((row.get(0)?, row.get(1)?, name.to_owned(), d));
         }
+    }
+    // Of two forms of a record as near, the first in the order of the files
+    // and their sections is said, after the record's own.
+    headings.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+    let mut record =
+        conn.prepare_cached("SELECT id FROM records WHERE path = ?1 ORDER BY id LIMIT 1")?;
+    let mut names: Vec<(String, String, usize)> = (forms.iter())
+        .filter_map(|(id, form, _)| Some((id.clone(), form.clone(), distance(form)?)))
+        .collect();
+    for (path, _, name, d) in headings {
+        let id: Option<String> = record.query_row([&path], |r| r.get(0)).optional()?;
+        names.push((id.unwrap_or_else(|| format!("doc:{path}")), name, d));
+    }
+    let mut near: Vec<(usize, Named)> = Vec::new();
+    for (id, form, d) in names {
         match near.iter_mut().find(|(_, n)| n.id == id) {
             Some(slot) if d < slot.0 => *slot = (d, named(&id, &form)),
             Some(_) => {}

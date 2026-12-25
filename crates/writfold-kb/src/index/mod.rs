@@ -25,6 +25,7 @@ mod rounds;
 pub mod schema;
 pub mod search;
 pub mod sibling;
+mod sound;
 mod space;
 mod stat;
 pub mod sweep;

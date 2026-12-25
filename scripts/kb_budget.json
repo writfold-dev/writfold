@@ -15,7 +15,7 @@
     },
     "find miss": {
       "processes": 1,
-      "pages": 677
+      "pages": 575
     },
     "why": {
       "processes": 1,
@@ -52,6 +52,10 @@
     "guard hook, no rule matches": {
       "processes": 0,
       "pages": 0
+    },
+    "brief, a new work tree": {
+      "processes": 4,
+      "pages": 474
     }
   }
 }
