@@ -9,6 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 use writfold_harness_view::{
+    clock::{Cause, FrameClock},
     colour::{MAX_BYTES, Painted},
     scene::{Scene, colour::Job},
 };
@@ -89,6 +90,13 @@ impl Colours {
             arrived = true;
         }
         arrived
+    }
+
+    /// [`Self::poll`], and a new frame when something arrived.
+    pub(crate) fn show(&mut self, clock: &mut FrameClock, scene: &mut Scene) {
+        if self.poll(scene) {
+            clock.mark(Cause::Stream);
+        }
     }
 
     /// How long the loop may sleep: less than `wait` while work is out.

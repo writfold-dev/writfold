@@ -21,19 +21,14 @@ const ALL: [Language; 18] = [
     Language::Lean,
 ];
 
-fn holds(text: &str, language: Language) {
+/// What [`highlight`] promises of its spans, for any text.
+fn holds(text: &str, language: Language) -> bool {
     let mut end = 0;
-    for span in highlight(text, language) {
-        assert!(
-            span.start >= end && span.start < span.end,
-            "{language:?} {text:?}"
-        );
-        assert!(
-            text.get(span.start..span.end).is_some(),
-            "{language:?} {text:?}"
-        );
+    highlight(text, language).iter().all(|span| {
+        let sorted = span.start >= end && span.start < span.end;
         end = span.end;
-    }
+        sorted && text.get(span.start..span.end).is_some()
+    })
 }
 
 /// A sample of each language: a comment, a string or a keyword of its own
@@ -161,7 +156,7 @@ fn any_text_keeps_the_boundary() {
             .filter_map(|_| PIECES.get(next(PIECES.len())).copied())
             .collect();
         if let Some(language) = ALL.get(round % ALL.len()) {
-            holds(&text, *language);
+            assert!(holds(&text, *language), "{:?}", language);
         }
     }
 }
@@ -203,13 +198,17 @@ fn broken_source_keeps_the_boundary_in_every_language() {
                     cut -= 1;
                 }
                 let (head, tail) = text.split_at(cut);
-                holds(head, language);
-                holds(tail, language);
+                assert!(holds(head, language), "{:?}", language);
+                assert!(holds(tail, language), "{:?}", language);
             }
         }
         for opener in OPENERS {
-            holds(&opener.repeat(400), language);
-            holds(&format!("{}x", opener.repeat(4_000)), language);
+            assert!(holds(&opener.repeat(400), language), "{:?}", language);
+            assert!(
+                holds(&format!("{}x", opener.repeat(4_000)), language),
+                "{:?}",
+                language
+            );
         }
         // A rule that runs slow stops the test rather than the minute.
         assert!(
@@ -230,12 +229,12 @@ fn past_a_bound_there_are_no_spans_and_it_is_said_at_once() {
     ] {
         let text = opener.repeat(100_000 / opener.len());
         for language in ALL {
-            holds(&text, language);
+            assert!(holds(&text, language), "{:?}", language);
         }
     }
     assert!(started.elapsed().as_secs() < 30);
     let row = format!("let a = \"{}\";", "界".repeat(100_000));
-    holds(&row, Language::Rust);
+    assert!(holds(&row, Language::Rust), "{:?}", Language::Rust);
 }
 
 #[test]

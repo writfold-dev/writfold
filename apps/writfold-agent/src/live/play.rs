@@ -267,9 +267,7 @@ impl Table<'_> {
             first.poll(present, &scene, live);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
-            if colours.poll(&mut scene) {
-                present.clock.mark(Cause::Stream);
-            }
+            colours.show(&mut present.clock, &mut scene);
             let (width, height) = self.term.size();
             let size = Size { width, height };
             present.paint(now_ms, self.screen, &scene, size)?;
