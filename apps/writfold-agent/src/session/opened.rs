@@ -89,12 +89,13 @@ fn resume(
     driver: &mut Driver,
     (model, out): (&mut dyn Model, &mut impl Write),
 ) -> io::Result<(Engine, Vec<Command>)> {
-    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
-    let open = writfold_harness::replay::uncertain(&calls, &read.events);
+    // A call an earlier resume reconciled is not asked about again (#1539).
+    let open = read.uncertain();
+    let mut settled = read.settled();
     // Configured as the live session was: the digest is the host's, and
     // everything else it said is in the journal as `Configure` events.
     let (fresh, first) = Engine::new();
-    let (engine, commands) = writfold_harness::replay::replay_in(
+    let (engine, mut commands) = writfold_harness::replay::replay_in(
         fresh.with_digest(crate::digest::of),
         first,
         read.events,
@@ -145,7 +146,12 @@ fn resume(
             "reconciled: call {} filed {}; it is not run again",
             done.call.0, done.receipt
         )?;
+        settled.push((done.call, done.receipt));
     }
+    // For the view: none of them counts as uncertain, whenever it is closed.
+    commands.extend(settled.into_iter().map(|(call, receipt)| {
+        Command::Show(writfold_harness::event::View::Reconciled { call, receipt })
+    }));
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }

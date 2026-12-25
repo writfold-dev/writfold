@@ -85,6 +85,103 @@ fn a_gate_call_is_counted_by_core_and_a_kill_after_the_receipt_reconciles_on_res
     Ok(())
 }
 
+/// How often `needle` stands in `text`.
+fn times(text: &str, needle: &str) -> usize {
+    text.matches(needle).count()
+}
+
+#[test]
+fn a_call_one_resume_reconciled_is_settled_for_the_next_resume() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    let (_dir, kb, run) = gate_world("attempts-twice")?;
+    let (said, code) = agent(&kb, &run, "s-two")?;
+    assert_eq!(code, 0, "{said}");
+    // The kill, as above: the journal ends right after the call's intent.
+    let at = journal_of(&kb, "s-two");
+    let whole = std::fs::read_to_string(&at)?;
+    let cut = whole
+        .lines()
+        .position(|line| line.contains("\"intent\""))
+        .ok_or("no intent line")?;
+    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
+    std::fs::write(&at, kept.join("\n") + "\n")?;
+    put(
+        &script_of(&kb),
+        r#"{"prompt": "Go on.", "turns": [["done"]]}"#,
+    )?;
+    let (first, code) = agent(&kb, &run, "s-two")?;
+    assert_eq!(code, 0, "{first}");
+    assert_eq!(times(&first, "reconciled: call "), 1, "{first}");
+    // Its block says what its gate filed, not that its changes are unknown.
+    let block = "interrupted · its gate filed";
+    assert_eq!(
+        (times(&first, block), times(&first, "changes unknown")),
+        (1, 0),
+        "{first}"
+    );
+    // The second resume: the call was settled by the first.
+    let (second, code) = agent(&kb, &run, "s-two")?;
+    assert_eq!(code, 0, "{second}");
+    let journal = std::fs::read_to_string(&at)?;
+    assert_eq!(
+        (
+            times(&second, "uncertain: call "),
+            times(&second, "reconciled: call "),
+            times(&journal, "{\"reconciled\""),
+        ),
+        (0, 0, 1),
+        "the first resume said:\n{first}\nthe second resume said:\n{second}\nand the journal holds:\n{journal}"
+    );
+    // What the first resume found is still read: the same receipt.
+    assert_eq!(
+        (times(&second, block), times(&second, "changes unknown")),
+        (1, 0),
+        "{second}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_call_no_resume_could_settle_is_said_at_every_resume() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    let (_dir, kb, run) = gate_world("attempts-open")?;
+    let (said, code) = agent(&kb, &run, "s-open")?;
+    assert_eq!(code, 0, "{said}");
+    // The kill, and Core's ledger is gone with it: nothing names a receipt.
+    let at = journal_of(&kb, "s-open");
+    let whole = std::fs::read_to_string(&at)?;
+    let cut = whole
+        .lines()
+        .position(|line| line.contains("\"intent\""))
+        .ok_or("no intent line")?;
+    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
+    std::fs::write(&at, kept.join("\n") + "\n")?;
+    std::fs::remove_file(ledger_of(&kb, &run))?;
+    put(
+        &script_of(&kb),
+        r#"{"prompt": "Go on.", "turns": [["done"]]}"#,
+    )?;
+    for sitting in ["the first resume", "the second resume"] {
+        let (said, _) = agent(&kb, &run, "s-open")?;
+        assert_eq!(
+            (
+                times(&said, "uncertain: call "),
+                times(&said, "reconciled: call "),
+                times(&said, "interrupted · changes unknown"),
+            ),
+            (1, 0, 1),
+            "{sitting} said:\n{said}"
+        );
+    }
+    let journal = std::fs::read_to_string(&at)?;
+    assert_eq!(times(&journal, "{\"reconciled\""), 0, "{journal}");
+    Ok(())
+}
+
 const CHANGE_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
  "turns": [
   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],

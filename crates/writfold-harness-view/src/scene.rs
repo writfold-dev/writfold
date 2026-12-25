@@ -16,6 +16,7 @@ mod agents;
 mod asks;
 mod calls;
 mod heads;
+pub use calls::RECONCILED;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 use heads::{called, host_head};
@@ -211,6 +212,9 @@ pub struct Scene {
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls running when a stop or a resume ended them: intent, no outcome.
     uncertain: Vec<Unsure>,
+    /// The calls a resume reconciled, each with the receipt its gate filed:
+    /// none of them is uncertain (#1539).
+    settled: BTreeMap<CallId, String>,
     /// The calls asked about, by request, and the answers not yet on a block.
     answers: asks::Answers,
     /// The sitting's permission requests by number: the rung each asked for.
@@ -445,6 +449,7 @@ impl Scene {
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(escape),
+            View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }

@@ -190,6 +190,15 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         }
         return;
     }
+    if let Some(receipt) = block.tail.strip_prefix(crate::scene::RECONCILED) {
+        let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
+        let words = format!("interrupted · its gate filed {receipt}");
+        layout::rows(out, look, &words, room);
+        if trailer {
+            raw(out, &block.tail, room);
+        }
+        return;
+    }
     let Some((tone, words)) = receipt(&block.tail, &block.did, block.failed, edit) else {
         let tone = if block.failed { Tone::Bad } else { Tone::Dim };
         layout::rows(
