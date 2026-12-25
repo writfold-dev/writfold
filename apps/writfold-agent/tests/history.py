@@ -104,7 +104,7 @@ def start(session):
          f'HOME={HOME} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai; '
          'echo "exit=$?"; sleep 120')
-    time.sleep(1.0)
+    wait_for('❯')
 
 
 def say(words, answers):
@@ -144,23 +144,22 @@ if KEY in text or 'sk-' in text:
     fail('a key reached the history file')
 print('ok   a private history file holds the prompts and no key')
 
+def recalls(key, ok, what):
+    """`key` brings the prompt to where `ok` holds of it."""
+    tmux('send-keys', key)
+    for _ in range(60):
+        time.sleep(0.25)
+        if ok(prompt_line()):
+            return
+    fail(f'{what}: {prompt_line()!r}')
+
+
 start('s-h2')
-tmux('send-keys', 'Up')
-time.sleep(0.5)
-if 'beta question' not in prompt_line():
-    fail(f'Up did not recall the newest prompt: {prompt_line()!r}')
-tmux('send-keys', 'Up')
-time.sleep(0.5)
-if 'alpha question' not in prompt_line():
-    fail(f'a second Up did not recall the one before: {prompt_line()!r}')
-tmux('send-keys', 'Down')
-time.sleep(0.5)
-if 'beta question' not in prompt_line():
-    fail('Down did not come back')
-tmux('send-keys', 'Down')
-time.sleep(0.5)
-if 'question' in prompt_line():
-    fail('Down past the newest did not restore the empty prompt')
+recalls('Up', lambda line: 'beta question' in line, 'Up did not recall the newest prompt')
+recalls('Up', lambda line: 'alpha question' in line, 'a second Up did not recall the one before')
+recalls('Down', lambda line: 'beta question' in line, 'Down did not come back')
+recalls('Down', lambda line: 'question' not in line,
+        'Down past the newest did not restore the empty prompt')
 print('ok   a new session recalls the prompts with Up and Down')
 leave()
 print('history: all ok')
