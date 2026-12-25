@@ -93,6 +93,9 @@ fn a_child_is_asked_and_the_yes_is_for_that_call() {
     let child = without_network(&mut engine, MAIN, 1, true);
     let out = judged(&mut engine, child, network());
     assert!(lent(&out) && !ran(&out), "{out:?}");
+    // The session holds the network, so nobody but the parent asks.
+    let rows = boxed(&out).map(|(detail, _)| detail.asks);
+    assert_eq!(rows, Some(Vec::new()), "{out:?}");
     let given = answer(&engine, 1, Answer::Once);
     let after = engine.step(given);
     let yes = permit(&after).map(|permit| (permit.call().id, permit.allowed().answered));
@@ -300,6 +303,32 @@ fn a_free_run_refused_at_its_start_says_why() {
             .contains("was not given the network, so it has no command outside the sandbox")),
         "{after:?} {why:?}"
     );
+}
+
+/// A rule that does ask about a lent call is still said beside the right.
+#[test]
+fn a_rule_that_asks_is_said_on_a_lent_box() {
+    let mut engine = engine(Standing::Held);
+    let child = without_network(&mut engine, MAIN, 1, true);
+    let mut out = engine.step(Event::ModelCalls {
+        agent: child,
+        calls: vec![network()],
+    });
+    let mut rule = Verdict::deny("a rule asks", "");
+    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.fix = None;
+    for (agent, site, consult, call) in waits(&out) {
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: rule.clone(),
+        }));
+    }
+    let said = boxed(&out).map(|(detail, _)| (detail.owed, detail.once.len()));
+    let owed = Some(("a rule asks".to_owned(), None));
+    assert_eq!(said, Some((owed, 1)), "{out:?}");
 }
 
 /// With nobody to ask, the refusal still says what the child was not given.

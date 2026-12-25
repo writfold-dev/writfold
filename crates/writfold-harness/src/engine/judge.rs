@@ -307,6 +307,11 @@ impl Engine {
         said
     }
 
+    /// Whether a rule of this project asks about `call`.
+    pub(super) fn ruled(&self, call: &Call) -> bool {
+        self.record(call).is_some_and(|held| held.ruled)
+    }
+
     /// What of `call` a session approval of folders or of a branch covers:
     /// those live as statements while the approval is in force.
     pub(super) fn covered_now(&self, call: &Call) -> Vec<Effect> {
