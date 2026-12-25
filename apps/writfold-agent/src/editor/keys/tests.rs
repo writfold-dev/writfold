@@ -17,7 +17,7 @@ fn alt(draft: &mut Draft, letter: char) {
 fn draft(marked: &str) -> Draft {
     let (before, after) = marked.split_once('|').unwrap_or((marked, ""));
     let mut draft = Draft::default();
-    assert!(draft.insert(&format!("{before}{after}")).is_ok());
+    draft.bring_back(&format!("{before}{after}"));
     draft.cursor = before.len();
     draft
 }

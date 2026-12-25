@@ -44,12 +44,14 @@ fn acts(row: &str) -> bool {
         .any(|c| inert::acts(c) || ('\u{e0000}'..='\u{e007f}').contains(&c))
 }
 
-#[track_caller]
-fn clean(place: &str, text: &str, rows: &[Line]) {
-    assert!(!rows.is_empty(), "{place}: {text:?} drew nothing");
-    for row in rows {
-        assert!(!acts(&row.text), "{place}: {text:?} gave {:?}", row.text);
+/// The first row of `rows` that holds what it must not, or that there is
+/// none at all: what is wrong, in words.
+fn wrong(place: &str, text: &str, rows: &[Line]) -> Option<String> {
+    if rows.is_empty() {
+        return Some(format!("{place}: {text:?} drew nothing"));
     }
+    (rows.iter().find(|row| acts(&row.text)))
+        .map(|row| format!("{place}: {text:?} gave {:?}", row.text))
 }
 
 fn prompt_rows(text: &str) -> Vec<Line> {
@@ -101,11 +103,14 @@ fn pending_rows(text: &str) -> Vec<Line> {
 #[test]
 fn no_place_that_draws_a_prompt_holds_what_a_terminal_acts_on() {
     for text in texts() {
-        clean("prompt", &text, &prompt_rows(&text));
-        clean("mail", &text, &mail_rows(&text));
-        clean("sent", &text, &sent_rows(AgentId::MAIN, &text));
-        clean("a child's", &text, &sent_rows(AgentId(1), &text));
-        clean("on its way", &text, &pending_rows(&text));
+        assert_eq!(wrong("prompt", &text, &prompt_rows(&text)), None);
+        assert_eq!(wrong("mail", &text, &mail_rows(&text)), None);
+        assert_eq!(wrong("sent", &text, &sent_rows(AgentId::MAIN, &text)), None);
+        assert_eq!(
+            wrong("a child's", &text, &sent_rows(AgentId(1), &text)),
+            None
+        );
+        assert_eq!(wrong("on its way", &text, &pending_rows(&text)), None);
         let row = super::flat(&text);
         assert!(!acts(&row), "the rewind list: {row:?}");
         let listed = Sessions {
@@ -173,47 +178,4 @@ fn the_cursor_stands_right_on_a_row_with_a_tab_and_with_a_name() {
     // The cursor before the `b`.
     assert_eq!(at("a\tbc", 2), ("❯ a    bc".to_owned(), 7));
     assert_eq!(at("a\x1bbc", 2), ("❯ a\\x1bbc".to_owned(), 7));
-}
-
-/// A key to its frame with a full prompt (#1462): the edit, the draft handed
-/// to the loop and the rows laid from it. Printed, not asserted: run it in a
-/// release build with `--ignored --nocapture`.
-#[test]
-#[ignore = "a measurement"]
-fn a_key_with_a_full_prompt() {
-    use crate::editor::{Draft, MOST};
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-    let line = "x".repeat(MOST - 200);
-    let lines = "a line of a long paste, of fifty-one characters ...\n".repeat(5000);
-    for (name, text) in [("one line", line), ("5,000 lines", lines)] {
-        let mut draft = Draft::default();
-        assert!(draft.insert(&text).is_ok());
-        let mut surface = Surface::new();
-        for (key, code) in [
-            ("a letter", KeyCode::Char('q')),
-            ("an arrow", KeyCode::Left),
-        ] {
-            let mut took: Vec<(u128, u128, u128)> = (0..101)
-                .map(|_| {
-                    let began = std::time::Instant::now();
-                    draft.key(KeyEvent::new(code, KeyModifiers::NONE));
-                    let edited = began.elapsed().as_micros();
-                    surface.take(Input::Draft {
-                        text: draft.text().to_owned(),
-                        cursor: draft.before().len(),
-                    });
-                    let rows = surface.chrome(room(120), Vec::new(), Vec::new(), None);
-                    assert!(!rows.0.is_empty());
-                    let all = began.elapsed().as_micros();
-                    (all, edited, all - edited)
-                })
-                .collect();
-            took.sort_unstable();
-            let (p50, p95) = (took[50], took[95]);
-            println!(
-                "{name}, {key}: p50 {} µs (edit {}, frame {}) · p95 {} µs",
-                p50.0, p50.1, p50.2, p95.0
-            );
-        }
-    }
 }

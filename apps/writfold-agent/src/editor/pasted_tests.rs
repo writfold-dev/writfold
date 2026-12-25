@@ -15,14 +15,14 @@ impl Rng {
 }
 
 /// The paste into a draft of `before` and `after`, the cursor between them.
-fn pasted(before: &str, paste: &str, after: &str) -> Draft {
+fn pasted(before: &str, paste: &str, after: &str) -> Result<Draft, Refused> {
     let mut draft = Draft::default();
-    assert!(draft.insert(before).is_ok());
+    draft.insert(before)?;
     let at = draft.cursor;
-    assert!(draft.insert(after).is_ok());
+    draft.insert(after)?;
     draft.cursor = at;
-    assert!(draft.insert(paste).is_ok());
-    draft
+    draft.insert(paste)?;
+    Ok(draft)
 }
 
 fn lines(text: &str) -> String {
@@ -30,7 +30,7 @@ fn lines(text: &str) -> String {
 }
 
 #[test]
-fn every_control_character_and_line_end_is_kept() {
+fn every_control_character_and_line_end_is_kept() -> Result<(), Refused> {
     let every = (1..=0x9f_u32)
         .chain([0x61c, 0x200b, 0x200e, 0x200f])
         .chain(0x202a..=0x202e)
@@ -39,7 +39,7 @@ fn every_control_character_and_line_end_is_kept() {
         .filter_map(char::from_u32);
     for c in every {
         let paste = format!("a{c}b");
-        let draft = pasted("x ", &paste, " y");
+        let draft = pasted("x ", &paste, " y")?;
         assert_eq!(
             draft.text,
             format!("x {} y", lines(&paste)),
@@ -48,12 +48,13 @@ fn every_control_character_and_line_end_is_kept() {
         );
         assert_eq!(draft.before(), format!("x {}", lines(&paste)));
     }
-    let draft = pasted("", "one\r\ntwo\rthree\nfour\t\x1b[31m\r\n", "");
+    let draft = pasted("", "one\r\ntwo\rthree\nfour\t\x1b[31m\r\n", "")?;
     assert_eq!(draft.text, "one\ntwo\nthree\nfour\t\x1b[31m\n");
+    Ok(())
 }
 
 #[test]
-fn a_seeded_run_of_texts_goes_in_exactly() {
+fn a_seeded_run_of_texts_goes_in_exactly() -> Result<(), Refused> {
     const PIECES: [&str; 14] = [
         "a",
         " ",
@@ -78,10 +79,11 @@ fn a_seeded_run_of_texts_goes_in_exactly() {
                 .collect()
         };
         let (before, paste, after) = (text(&mut rng), text(&mut rng), text(&mut rng));
-        let draft = pasted(&before, &paste, &after);
+        let draft = pasted(&before, &paste, &after)?;
         let want = [lines(&before), lines(&paste), lines(&after)].concat();
         assert_eq!(draft.text, want, "case {case}");
     }
+    Ok(())
 }
 
 /// What a key typed around the words is left off what is sent; what a paste
