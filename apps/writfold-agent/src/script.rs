@@ -10,9 +10,12 @@
 //!
 //! Each entry of `turns` is one model response, in order; a response the
 //! script does not have ends the turn. `children` scripts spawned agents by
-//! their number.
+//! their number. A step `{"usage": {"input": 9, "cached": 0, "output": 1}}`
+//! says what the response cost.
 use serde_json::Value;
-use writfold_harness::{id::AgentId, mock::ScriptedModel, port::ModelStep, tool::Kind};
+use writfold_harness::{
+    event::Used, id::AgentId, mock::ScriptedModel, port::ModelStep, tool::Kind,
+};
 
 /// The parsed script: the prompt and the model it drives.
 pub struct Script {
@@ -46,6 +49,18 @@ fn step(value: &Value) -> Result<ModelStep, String> {
     }
     if let Some(text) = value["text"].as_str() {
         return Ok(ModelStep::Text(text.to_owned()));
+    }
+    // What the response cost, as a provider would report it (#1419).
+    if let used @ Value::Object(_) = &value["usage"] {
+        let part = |name: &str| used[name].as_u64();
+        return Ok(ModelStep::Usage(Used {
+            total: part("input").and_then(|i| i.checked_add(part("output")?)),
+            input: part("input"),
+            cached: part("cached"),
+            written: None,
+            after: part("after"),
+            output: part("output"),
+        }));
     }
     let call = &value["call"];
     let field = |name: &str| call[name].as_str().unwrap_or("").to_owned();

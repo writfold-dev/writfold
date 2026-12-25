@@ -20,6 +20,7 @@ use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Map, Value, json};
 use writfold_core::pin::Pin;
 use writfold_runtime::git::gate_hash_paths;
+use writfold_runtime::git::start::Programs;
 
 /// The word a template writes before a record ID.
 pub const PREFIX: &str = "premise=";
@@ -140,6 +141,7 @@ pub(crate) fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<Strin
         git,
         &repo.git_dir,
         &repo.work_tree,
+        Programs::Off,
         &named,
         budgets,
         &CANCELLED,

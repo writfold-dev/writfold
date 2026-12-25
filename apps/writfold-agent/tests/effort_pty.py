@@ -6,7 +6,8 @@ The slider opens, moves, sets a level and closes with Esc. While a turn
 runs it opens and closes without interrupting, and the turn's next request,
 to the loopback provider, names the level set. On a short terminal the words
 stand in the track's place. `--show` prints the screens at 119x42 and at 60
-columns. Exits 1 on the first failure.
+columns. A second session then starts on the effort last set (#1382).
+Exits 1 on the first failure.
 """
 
 import http.server
@@ -139,20 +140,29 @@ def facts():
     return own_home.status_line(screen())
 
 
+def bar(what, *words):
+    """Wait until the status box says every one of `words`: the frame that
+    brings one row may not have the next yet."""
+    for _ in range(120):
+        said = facts()
+        if all(word in said for word in words):
+            return
+        time.sleep(0.25)
+    fail(f'the status box does not {what}: {facts()}')
+
+
 command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
            f'XDG_STATE_HOME={ROOT}/state "{AGENT}" --kb "{KB}" --model-id gpt-6.3-astra')
 tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '42', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
 until('esc esc rewind')
-if 'auto asks beyond the work tree' not in facts() or 'gpt-6.3-astra' not in facts():
-    fail(f'the status line does not name the mode and the model: {facts()}')
+bar('name the mode and the model', 'auto asks beyond the work tree', 'gpt-6.3-astra')
 
 # Open, move, and close with Esc: nothing is set.
 line('/effort')
 until('● default in use: no effort is sent')
 until('enter set')
-if 'esc close enter set ←→ move' not in facts():
-    fail(f'the status line does not name the keys of the slider: {facts()}')
+bar('name the keys of the slider', 'esc close enter set ←→ move')
 keys('Right', 'Right', 'Right')
 until('● default in use · ▼ high from the next request')
 show('119x42, the cursor on high')
@@ -168,8 +178,7 @@ until('Effort of gpt-6.3-astra')
 keys('Right', 'Right', 'Enter')
 until('◆ effort medium · gpt-6.3-astra · from the next request')
 gone('Effort of')
-if 'gpt-6.3-astra medium' not in facts():
-    fail(f'the status box does not name the effort: {facts()}')
+bar('name the effort', 'gpt-6.3-astra medium')
 line('/thinking medium')
 until('gpt-6.3-astra is already at effort medium')
 line('/effort')
@@ -236,8 +245,7 @@ until('does not take the effort hgih')
 # `/model`: the list and the slider under it, on one screen.
 tmux('send-keys', '-t', 'one', '-l', '/model ')
 until('←→ effort')
-if 'esc close enter set ↑↓ model ←→ effort ctrl+s subagents' not in facts():
-    fail(f'the status line does not name the keys of the list: {facts()}')
+bar('name the keys of the list', 'esc close enter set ↑↓ model ←→ effort ctrl+s subagents')
 until('Effort of gpt-6.3-astra')
 show('119x42, the models and the slider')
 tmux('resize-window', '-t', 'one', '-x', '60', '-y', '42')
@@ -267,6 +275,20 @@ until('◆ effort medium · gpt-6.3-astra · from the next request')
 gone('Effort of')
 if KEY in screen():
     fail('the key is on the screen')
+
+with open(f'{ROOT}/home/.config/writfold/efforts') as kept:
+    if kept.read() != 'openai/gpt-6.3-astra medium\n':
+        fail('the effort last set is not the one remembered')
+# The server with it: a new one does not race the old one's end.
+own_home.kill_server(SOCK)
+time.sleep(0.5)
+tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '42', '-c', KB, 'sh', '-c',
+     command + '; echo "exit=$?"; sleep 120')
+until('esc esc rewind')
+if 'gpt-6.3-astra medium' not in facts():
+    fail(f'a new session does not start on the remembered effort: {facts()}')
+line('/status')
+until('effort medium (remembered)')
 
 own_home.kill_server(SOCK)
 print('ok: /effort opens, moves, sets and closes; /model is one screen')

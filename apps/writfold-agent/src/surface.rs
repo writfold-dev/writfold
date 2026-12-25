@@ -6,6 +6,7 @@
 //!
 //! The prompt wraps at a word ([`cells`]).
 use crate::edge::{Input, Page};
+use crate::editor::Pastes;
 use std::time::Instant;
 use writfold_harness_view::{
     drawn,
@@ -16,6 +17,7 @@ use writfold_harness_view::{
 };
 
 mod cells;
+mod pastes;
 
 /// The most prompt rows shown; a longer prompt scrolls to its cursor.
 pub const PROMPT_ROWS: usize = 6;
@@ -29,6 +31,7 @@ pub enum Outcome {
     /// The prompt changed: paint it now.
     Repaint,
     Submit(String),
+    Prompt(String),
     TakeBack,
     Interrupt,
     Quit,
@@ -63,6 +66,10 @@ pub struct Surface {
     /// Where the draft names picked paths (#1050).
     paths: Vec<(usize, usize)>,
     cursor: usize,
+    /// The draft's folded pastes (#1464).
+    pastes: Pastes,
+    /// Whether the terminal can paint a fill under a paste's word.
+    fill: bool,
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
     mail: Option<(String, usize)>,
@@ -84,6 +91,20 @@ impl Surface {
         self.paths = places;
     }
 
+    pub fn set_fill(&mut self, fill: bool) {
+        self.fill = fill;
+    }
+
+    /// Whether the draft begins with a paste: no list stands under it.
+    pub fn begins_with_paste(&self) -> bool {
+        self.pastes.leads
+    }
+
+    /// Whether the cursor is on a paste (false) or in an unfolded one.
+    pub fn paste_at(&self) -> Option<bool> {
+        self.pastes.at.filter(|_| self.mail.is_none())
+    }
+
     /// How many paths the draft names.
     pub fn path_count(&self) -> usize {
         self.paths.len()
@@ -97,12 +118,18 @@ impl Surface {
     /// Take one input. Edits are applied here; the rest goes to the loop.
     pub fn take(&mut self, input: Input) -> Outcome {
         match input {
-            Input::Draft { text, cursor } => {
+            Input::Draft {
+                text,
+                cursor,
+                pastes,
+            } => {
                 self.cursor = cursor.min(text.len());
                 self.draft = text;
+                self.pastes = pastes;
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            Input::Prompt(text) => Outcome::Prompt(text),
             // The file list's own, taken before an input gets here.
             Input::File(_) => Outcome::Repaint,
             Input::TakeBack => Outcome::TakeBack,
@@ -152,6 +179,7 @@ impl Surface {
     pub fn load(&mut self, text: &str) {
         self.draft = text.to_owned();
         self.cursor = text.len();
+        self.pastes = Pastes::default();
     }
 
     /// What is typed.
@@ -180,9 +208,8 @@ impl Surface {
         frame.fixed = rows.len();
         frame.live.extend(rows);
         // No cursor rests in a box: the keys are its, not the prompt's.
-        frame.cursor = self
-            .boxed
-            .is_none()
+        // Nor on a paste: its word is the mark.
+        frame.cursor = (self.boxed.is_none() && self.paste_at() != Some(false))
             .then_some((top.saturating_add(cursor.0), cursor.1));
         frame
     }
@@ -216,34 +243,37 @@ impl Surface {
         };
         // The rows are of the draft as drawn; the cursor and the paths are
         // at their places in that.
-        let asked: Vec<usize> = std::iter::once(at)
+        let mut asked: Vec<usize> = std::iter::once(at)
             .chain(self.paths.iter().flat_map(|&(a, b)| [a, b]))
             .collect();
-        let shown = drawn::prompt(draft, &asked);
+        // Folded pastes first become their words.
+        let none = Pastes::default();
+        let pasted = if self.mail.is_none() {
+            &self.pastes
+        } else {
+            &none
+        };
+        let room = pastes::Room {
+            width,
+            inner,
+            fill: self.fill,
+            measure,
+        };
+        let composed = pastes::compose(draft, pasted, &asked, room);
+        asked.clone_from(&composed.at);
+        let places = asked.len();
+        asked.extend(composed.words.iter().flat_map(|&(a, b, _)| [a, b]));
+        let shown = drawn::prompt(&composed.text, &asked);
         let at = shown.at.first().copied().unwrap_or_default();
-        let paths: Vec<(usize, usize)> = (shown.at.get(1..).unwrap_or_default())
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|&[from, to]| (from, to))
-            .collect();
+        let paths = pairs(shown.at.get(1..places).unwrap_or_default());
+        let words = pairs(shown.at.get(places..).unwrap_or_default());
         let draft = shown.text.as_str();
-        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
+        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure, &words);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
-        // In open the prompt's frame is in the warning colour and names it.
-        let open = (status.iter().flat_map(Line::runs)).any(|(tone, _)| tone == Tone::ModeOpen);
-        let tone = if open { Tone::Warn } else { Tone::Faint };
-        let rule = Line::new(tone, "─".repeat(width));
+        let (above, below) = rules(&status, width);
         let mut out = self.working.clone();
-        out.push(match open {
-            true => Line::parts(&[
-                (Tone::Warn, "──"),
-                (Tone::ModeOpen, " OPEN "),
-                (Tone::Warn, &"─".repeat(width.saturating_sub(8))),
-            ]),
-            false => rule.clone(),
-        });
+        out.push(above);
         let top = out.len();
         let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
@@ -262,9 +292,13 @@ impl Surface {
             places::tone(&mut laid, draft, &paths, Tone::Host);
         }
         places::tone(&mut laid, draft, &shown.named, Tone::Warn);
+        for (&word, &(_, _, on)) in words.iter().zip(&composed.words) {
+            let tone = if on { Tone::TabOpen } else { Tone::TabWait };
+            places::tone(&mut laid, draft, &[word], tone);
+        }
         // The prompt's rows carry no chrome of their own to the screen.
         out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
-        out.push(rule);
+        out.push(below);
         out.extend(self.menu.iter().cloned());
         out.extend(status);
         out.extend(agents);
@@ -277,187 +311,24 @@ impl Surface {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use writfold_harness_view::status::{self, Fields, Held};
+mod tests;
 
-    fn wide(letter: char) -> usize {
-        if letter == '界' { 2 } else { 1 }
-    }
+/// The places two by two: where each piece begins and ends.
+fn pairs(places: &[usize]) -> Vec<(usize, usize)> {
+    let (pairs, _) = places.as_chunks::<2>();
+    pairs.iter().map(|&[from, to]| (from, to)).collect()
+}
 
-    fn room(width: usize) -> Room {
-        Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
-            width,
-            measure: wide,
-        }
-    }
-
-    fn bar(width: usize) -> Vec<Line> {
-        let fields = Fields {
-            model: Some("scripted mock".into()),
-            ..Fields::default()
-        };
-        let idle = Held::Prompt {
-            working: false,
-            rows: false,
-        };
-        status::lines(&fields, idle, None, room(width), 40)
-    }
-
-    /// In open the prompt's frame names it, at a width where the mode stands
-    /// on the status line's first row and at one where it is on the second.
-    #[test]
-    fn the_frame_of_the_prompt_names_open() {
-        for width in [119, 60] {
-            let fields = Fields {
-                mode: writfold_harness::event::Mode::Open,
-                ..Fields::default()
-            };
-            let status = status::lines(&fields, Held::Mail, None, room(width), 40);
-            let (rows, _) = typed("", 0).chrome(room(width), status, Vec::new(), None);
-            assert!(
-                rows.iter().any(|row| row.text.starts_with("── OPEN ──")),
-                "{width}"
-            );
-        }
-    }
-
-    fn typed(text: &str, cursor: usize) -> Surface {
-        let mut surface = Surface::new();
-        surface.take(Input::Draft {
-            text: text.into(),
-            cursor,
-        });
-        surface
-    }
-
-    #[test]
-    fn the_cursor_follows_wide_letters_and_wraps() {
-        let frame =
-            typed("ab界", "ab界".len()).frame(Frame::default(), room(8), bar(8), Vec::new(), None);
-        assert_eq!(frame.live.get(1).map(|l| l.text.as_str()), Some("❯ ab界"));
-        assert_eq!(frame.cursor, Some((1, 6)));
-        // Six cells of room: a full first row puts the cursor on the next.
-        let frame = typed("abcdef", 6).frame(Frame::default(), room(8), bar(8), Vec::new(), None);
-        assert_eq!(frame.cursor, Some((2, 2)));
-        assert_eq!(frame.live.get(2).map(|l| l.text.as_str()), Some("  "));
-    }
-
-    /// The command menu sits under the prompt's rules, above the status
-    /// box, and moves nothing of the prompt: the golden rows are the
-    /// frame as the operator sees it (`/approvals`).
-    #[test]
-    fn the_command_menu_is_golden_under_the_prompt() {
-        use writfold_harness::event::Granted;
-        use writfold_harness_view::slash::{Known, Menu, rows};
-        let given = [Granted {
-            id: 1,
-            once: false,
-            reach: "the network".into(),
-            words: "gh pr".into(),
-            digest: "sha256:aa11".into(),
-        }];
-        let mut surface = typed("/approvals", 10);
-        let models = writfold_harness_view::models::Models::default();
-        let known = Known {
-            approvals: &given,
-            models: &models,
-            sessions: &Default::default(),
-            drafts: &Default::default(),
-            declared: &Default::default(),
-            loaded: &Default::default(),
-        };
-        let (header, rows) = rows("/approvals", known);
-        let menu = Menu::default();
-        surface.set_menu(menu.lines((&header, &rows), room(80)));
-        let frame = surface.frame(Frame::default(), room(80), bar(80), Vec::new(), None);
-        let rows: Vec<&str> = frame.live.iter().map(|l| l.text.as_str()).collect();
-        assert_eq!(rows[1], "❯ /approvals");
-        assert!(rows[2].starts_with('─'), "{rows:?}");
-        assert_eq!(
-            &rows[3..6],
-            [
-                "  commands · enter runs · esc closes",
-                "❯ /approvals           the approvals given, with their digests",
-                "  /approvals revoke 1  revoke the network: gh pr",
-            ]
-        );
-        assert_eq!(frame.cursor, Some((1, 12)), "the caret stays on the prompt");
-    }
-
-    /// While agent rows show the prompt names who a submit goes to, and the
-    /// draft and the cursor move right by what it takes; with no child it
-    /// is the bare `❯`. A wrapped row is indented under the draft.
-    #[test]
-    fn the_prompt_names_who_a_submit_goes_to() {
-        let surface = typed("go", 2);
-        let with = surface.frame(
-            Frame::default(),
-            room(30),
-            bar(30),
-            Vec::new(),
-            Some("main"),
-        );
-        assert_eq!(
-            with.live.get(1).map(|l| l.text.as_str()),
-            Some("❯ To main │ go")
-        );
-        assert_eq!(with.cursor, Some((1, 2 + 10 + 2)));
-        let bare = surface.frame(Frame::default(), room(30), bar(30), Vec::new(), None);
-        assert_eq!(bare.live.get(1).map(|l| l.text.as_str()), Some("❯ go"));
-        let long = typed(&"a".repeat(30), 30).frame(
-            Frame::default(),
-            room(20),
-            bar(20),
-            Vec::new(),
-            Some("main"),
-        );
-        assert_eq!(
-            long.live
-                .get(2)
-                .map(|l| l.text.starts_with("            a")),
-            Some(true)
-        );
-        for line in &long.live {
-            assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
-        }
-    }
-
-    #[test]
-    fn the_footer_never_wraps() {
-        let frame = typed("", 0).frame(Frame::default(), room(20), bar(20), Vec::new(), None);
-        for line in &frame.live {
-            assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
-        }
-    }
-
-    #[test]
-    fn agent_rows_sit_below_the_status_box() {
-        let agents = vec![Line::new(Tone::Dim, "agent row")];
-        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40), agents, None);
-        assert_eq!(
-            frame.live.last().map(|l| l.text.as_str()),
-            Some("agent row")
-        );
-        assert!(
-            frame
-                .live
-                .iter()
-                .rev()
-                .nth(1)
-                .is_some_and(|l| l.text.starts_with("  esc esc rewind"))
-        );
-    }
-
-    #[test]
-    fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
-        let text = "line\n".repeat(20);
-        let frame =
-            typed(&text, text.len()).frame(Frame::default(), room(40), bar(40), Vec::new(), None);
-        assert_eq!(frame.live.len(), PROMPT_ROWS + CHROME_ROWS);
-        assert_eq!(frame.cursor, Some((PROMPT_ROWS, 2)));
-        let footer = frame.live.last();
-        assert!(footer.is_some_and(|l| l.text.starts_with("  esc esc rewind")));
-    }
+/// The rules above and below the prompt. In open they are in the warning
+/// colour and the upper one names it.
+fn rules(status: &[Line], width: usize) -> (Line, Line) {
+    let open = (status.iter().flat_map(Line::runs)).any(|(tone, _)| tone == Tone::ModeOpen);
+    let tone = if open { Tone::Warn } else { Tone::Faint };
+    let rule = Line::new(tone, "─".repeat(width));
+    let named = Line::parts(&[
+        (Tone::Warn, "──"),
+        (Tone::ModeOpen, " OPEN "),
+        (Tone::Warn, &"─".repeat(width.saturating_sub(8))),
+    ]);
+    (if open { named } else { rule.clone() }, rule)
 }

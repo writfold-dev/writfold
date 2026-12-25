@@ -50,6 +50,8 @@ pub struct Deciding {
     pub other: bool,
     /// Rows of the command are not read: `PgDn` shows them.
     pub more: bool,
+    /// Name `ctrl+g`, for `/help`: a box names it once a letter was dropped.
+    pub back: bool,
 }
 
 impl Deciding {
@@ -67,6 +69,7 @@ impl Deciding {
         no: true,
         other: true,
         more: true,
+        back: true,
     };
 }
 
@@ -119,6 +122,7 @@ impl Box {
             no: false,
             other: false,
             more: false,
+            back: false,
         };
         if self.open == Tab::Review {
             let ready = self.drafts.iter().filter(|d| d.kept.is_some()).count();
@@ -179,6 +183,16 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
     if !boxed.armed() {
         let mut line = Line::new(Tone::Faint, "╰─ ");
         line.push(Tone::Dim, "keys go to the prompt until you pause");
+        return crate::layout::fit_line(line, room);
+    }
+    if boxed.dropped > 0 {
+        let letters = match boxed.dropped {
+            1 => "1 letter dropped".to_owned(),
+            many => format!("{many} letters dropped"),
+        };
+        let mut line = Line::new(Tone::Faint, "╰─ ");
+        line.push(Tone::Warn, "ctrl+g to the prompt");
+        line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
         return crate::layout::fit_line(line, room);
     }
     status::box_row(&status::hints(Held::Decide(boxed.deciding(asks))), room)

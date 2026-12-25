@@ -13,7 +13,7 @@ fn wide(letter: char) -> usize {
 }
 
 fn rows(text: &str, width: usize) -> Vec<String> {
-    lay(text, 0, width, wide).rows
+    lay(text, 0, width, wide, &[]).rows
 }
 
 #[test]
@@ -31,13 +31,13 @@ fn a_row_is_cut_at_a_word_and_inside_one_only_when_it_is_too_long() {
 #[test]
 fn the_cursor_is_on_the_row_its_byte_is_on() {
     let text = "one two three";
-    let at = |cursor| lay(text, cursor, 8, wide).caret;
+    let at = |cursor| lay(text, cursor, 8, wide, &[]).caret;
     assert_eq!(at(0), (0, 0));
     assert_eq!(at(7), (0, 7));
     assert_eq!(at(8), (1, 0));
     assert_eq!(at(13), (1, 5));
     // Past a full row it stands at the start of the next.
-    let full = lay("abcdefgh", 8, 8, wide);
+    let full = lay("abcdefgh", 8, 8, wide, &[]);
     assert_eq!((full.caret, full.rows.len()), ((1, 0), 2));
 }
 
@@ -54,7 +54,7 @@ fn counted(_: char) -> usize {
 #[test]
 fn a_full_prompt_of_spaces_is_measured_a_fixed_number_of_times() {
     let text = " ".repeat(8192);
-    let laid = lay(&text, text.len(), 80, counted);
+    let laid = lay(&text, text.len(), 80, counted, &[]);
     assert_eq!(laid.rows.first().map(String::len), Some(80));
     let measured = MEASURED.load(Ordering::Relaxed);
     assert!(measured <= 4 * text.len(), "{measured} measures");
@@ -72,6 +72,7 @@ fn golden(width: usize, text: &str, cursor: usize) -> (Vec<String>, Option<(usiz
     surface.take(Input::Draft {
         text: text.into(),
         cursor,
+        pastes: Default::default(),
     });
     let frame = surface.frame(Frame::default(), room, bar, Vec::new(), None);
     let rows: Vec<String> = (frame.live.iter().map(|line: &Line| line.text.as_str()))

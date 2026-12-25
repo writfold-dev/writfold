@@ -292,3 +292,34 @@ fn the_report_counts_the_cycle() -> Done {
     assert!(summary.contains(wanted), "{summary}");
     Ok(())
 }
+
+#[test]
+fn a_git_started_outside_the_one_place_is_refused() -> Done {
+    for (name, planted_code) in [
+        (
+            "kb",
+            "pub fn a() { let _ = std::process::Command::new(\"git\"); }\n",
+        ),
+        (
+            "full",
+            "pub fn a() { let _ = Command::new(\"/usr/bin/git\").arg(\"x\"); }\n",
+        ),
+        (
+            "looked-up",
+            "pub fn a(d: &std::path::Path) { d.join(\"git\"); }\n",
+        ),
+    ] {
+        let found = findings(name, LIST, &[("low.rs", planted_code)])?;
+        assert_eq!(found.len(), 1, "{name}: {found:?}");
+        assert!(
+            found.iter().all(|one| one.contains("low.rs:1")),
+            "{found:?}"
+        );
+    }
+    let test_code = "pub fn a() {}\n#[cfg(test)]\nmod t { fn b() { Command::new(\"git\"); } }\n";
+    assert_eq!(
+        findings("test-code", LIST, &[("low.rs", test_code)])?,
+        [""; 0]
+    );
+    Ok(())
+}

@@ -250,7 +250,7 @@ pub struct Known {
     /// What the files held, to tell a rewrite from a change (#955).
     pub digests: super::bytes::Digests,
     /// The repositories in the tree this session has kept read-only (#1337).
-    pub kept: Mutex<std::collections::BTreeSet<PathBuf>>,
+    pub kept: super::repos::Session,
     /// A result of this session has said why changes were unknown, in full.
     pub told: std::sync::atomic::AtomicBool,
 }

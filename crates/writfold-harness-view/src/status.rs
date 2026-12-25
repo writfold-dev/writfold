@@ -25,7 +25,7 @@ mod share;
 pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
 pub use hints::{help_only, hints, whole_request};
-pub use news::{News, OpenRows, Pay};
+pub use news::{News, OpenRows, Pay, Size};
 pub use place::Place;
 pub use screen::{box_row, screen_row};
 pub use share::Share;
@@ -259,6 +259,8 @@ pub enum Pressed {
     Newline,
     /// Up on an empty prompt.
     Recall,
+    /// Backspace on a paste.
+    Remove,
     /// PgUp or PgDn in the pager.
     Page,
     /// `g` or `G` in the pager.
@@ -321,6 +323,10 @@ pub enum Held {
         count: usize,
         working: bool,
     },
+    /// The cursor is on a paste, or `open`: in an unfolded one (#1464).
+    Paste {
+        open: bool,
+    },
     /// The file list under `@` shows; `folder` when the focus is on one.
     Files {
         folder: bool,
@@ -346,6 +352,7 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Rewind
         | Held::Files { .. }
         | Held::Paths { .. }
+        | Held::Paste { .. }
         | Held::Editing
         | Held::Pager
         | Held::Usage

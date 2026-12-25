@@ -44,6 +44,7 @@ fn allowed(run: &Run, call: &Call, agent: Grants, answered: bool, passed: bool) 
         agent,
         answered,
         open: false,
+        unasked: Vec::new(),
         judge: Default::default(),
     }
 }

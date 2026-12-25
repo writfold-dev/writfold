@@ -47,8 +47,25 @@ impl Folder {
         })
     }
 
-    fn path(&self, id: &str) -> PathBuf {
+    pub fn path(&self, id: &str) -> PathBuf {
         journal::path(&self.git_dir, id)
+    }
+
+    /// Every journal of this work tree, the last written first.
+    pub fn journals(&self) -> Vec<PathBuf> {
+        self.entries().into_iter().map(|entry| entry.path).collect()
+    }
+
+    /// Whether `id` is a session of this work tree that may be read; a
+    /// session that runs may.
+    pub fn check_read(&self, id: &str) -> Result<(), String> {
+        let known = writfold_kb::seat::session_id(Some(id)).is_some_and(|clean| clean == id);
+        let ours =
+            known && stood_first(&self.path(id)).is_some_and(|stood| stood.tree == self.tree);
+        match ours {
+            true => Ok(()),
+            false => Err(format!("no session {id} in this work tree")),
+        }
     }
 
     /// The journals of this work tree, the last written first.

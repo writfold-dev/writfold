@@ -13,9 +13,17 @@ impl Drop for Dir {
 }
 
 fn run(at: &Path, args: &[&str]) -> Result<String, String> {
-    let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
-    all.extend(args);
-    git(at, &all)
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(args)
+        .output()
+        .map_err(|why| why.to_string())?;
+    match done.status.success() {
+        true => Ok(String::from_utf8_lossy(&done.stdout).into_owned()),
+        false => Err(String::from_utf8_lossy(&done.stderr).into_owned()),
+    }
 }
 
 /// A repository with four committed files.
@@ -95,15 +103,9 @@ fn no_program_the_work_tree_selects_is_run() -> TestResult {
         format!("echo ran >> '{}'\ncat\n", marker.display()),
     )?;
     let program = format!("sh '{}'", program.display());
-    for key in [
-        "diff.evil.command",
-        "diff.evil.textconv",
-        "filter.evil.clean",
-        "core.fsmonitor",
-    ] {
+    for key in ["diff.evil.command", "diff.evil.textconv", "core.fsmonitor"] {
         run(at, &["config", key, &program])?;
     }
-    run(at, &["config", "filter.evil.required", "true"])?;
     std::fs::write(at.join(".gitattributes"), "* diff=evil filter=evil\n")?;
     std::fs::write(at.join("edited.txt"), "one\n")?;
     // The set-up is real: a plain diff runs them.
@@ -112,6 +114,15 @@ fn no_program_the_work_tree_selects_is_run() -> TestResult {
     std::fs::remove_file(&marker)?;
     let page = diff(at)?;
     assert!(page.rows.contains(&"2 - two".to_owned()), "{page:?}");
+    assert!(!marker.exists(), "a program ran");
+    // A filter whose program is a file of the work tree refuses the page.
+    std::fs::write(
+        at.join("filter.sh"),
+        std::fs::read(at.join(".git/program.sh"))?,
+    )?;
+    run(at, &["config", "filter.evil.clean", "sh filter.sh"])?;
+    let said = diff(at).err().unwrap_or_default();
+    assert!(said.contains("inside the work tree"), "{said}");
     assert!(!marker.exists(), "a program ran");
     Ok(())
 }

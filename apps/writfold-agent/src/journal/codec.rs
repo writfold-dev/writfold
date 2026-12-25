@@ -7,7 +7,7 @@ use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
     site::Verdict,
-    tool::{Call, Coverage, Kind, Outcome, Status},
+    tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
 };
 
 const KINDS: [(Kind, &str); 14] = [
@@ -232,9 +232,18 @@ fn rewind_json(event: &Event) -> Value {
 }
 
 /// The line for a call's intent, written before it runs.
-pub fn intent(call: &Call) -> Value {
-    json!({"intent": {"call": call.id.0, "agent": call.agent.0, "tool": call.tool,
-                      "kind": kind_name(call.kind), "subject": call.subject, "args": call.args}})
+pub fn intent(call: &Call, held: &Allowed) -> Value {
+    let mut line = json!({"call": call.id.0, "agent": call.agent.0, "tool": call.tool,
+                          "kind": kind_name(call.kind), "subject": call.subject,
+                          "args": call.args});
+    // What the mode held without asking (#1297): the mode and the rights.
+    // A line without them held nothing so, or was written before.
+    if let Some((mode, _)) = held.unasked.first() {
+        let rights: Vec<&str> = held.unasked.iter().map(|(_, right)| *right).collect();
+        line["held_by"] = json!(mode_name(*mode));
+        line["held"] = json!(rights);
+    }
+    json!({"intent": line})
 }
 
 /// An answer to a question (#549).

@@ -72,7 +72,8 @@ fn a_backslash_and_enter_is_a_new_line_and_enter_alone_sends() {
         reader.read(key(KeyCode::Enter)),
         [Input::Draft {
             text: "one\n".into(),
-            cursor: 4
+            cursor: 4,
+            pastes: Default::default(),
         }]
     );
     typed(&mut reader, "two");
@@ -92,7 +93,8 @@ fn ctrl_d_deletes_and_on_an_empty_prompt_leaves() {
         reader.read(ctrl_key('d')),
         [Input::Draft {
             text: "b".into(),
-            cursor: 0
+            cursor: 0,
+            pastes: Default::default(),
         }]
     );
     reader.read(ctrl_key('d'));
@@ -127,7 +129,8 @@ fn a_secret_deleted_in_its_field_cannot_be_put_back() {
             reader.read(ctrl_key('y')),
             [Input::Draft {
                 text: String::new(),
-                cursor: 0
+                cursor: 0,
+                pastes: Default::default(),
             }]
         );
         reader.shared.set_login(2);

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 /// One change to the file.
 pub(super) enum Change {
-    /// One more prompt at its end.
+    /// One more line at its end.
     Line(String),
     /// Only these, in a new file moved into place.
     Whole(Vec<String>),
@@ -84,7 +84,7 @@ fn append(file: &Path, text: &str) -> std::io::Result<()> {
         .append(true)
         .mode(0o600)
         .open(file)?;
-    writeln!(out, "{}", serde_json::to_string(text).unwrap_or_default())
+    writeln!(out, "{text}")
 }
 
 fn rewrite(file: &Path, entries: &[String]) -> std::io::Result<()> {
@@ -97,7 +97,7 @@ fn rewrite(file: &Path, entries: &[String]) -> std::io::Result<()> {
         .mode(0o600)
         .open(&temp)?;
     for entry in entries {
-        writeln!(out, "{}", serde_json::to_string(entry).unwrap_or_default())?;
+        writeln!(out, "{entry}")?;
     }
     out.sync_all()?;
     std::fs::rename(&temp, file)

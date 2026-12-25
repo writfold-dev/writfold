@@ -214,9 +214,11 @@ fn what_was_there_at_the_start_stays_kept_over_a_later_ignore_rule() -> TestResu
     let tree = std::fs::canonicalize(&dir)?;
     repository(&tree, &[])?;
     repository(&tree.join("lib/one"), &[])?;
-    let session = Mutex::default();
+    let session = Session::default();
     remember(&tree, &tree.join("kb"), &session);
-    // As the write tool would, before any command ran.
+    // As the write tool would, before any command ran: no tool runs before
+    // the look is done.
+    settled(&session);
     std::fs::write(tree.join(".gitignore"), "lib/\n")?;
     assert!(kept(&tree, &session).contains(&tree.join("lib/one/.git")));
     Ok(())

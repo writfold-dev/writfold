@@ -166,6 +166,7 @@ impl Reader {
         Input::Draft {
             text: self.draft.text().to_owned(),
             cursor: self.draft.before().len(),
+            pastes: self.draft.pastes(),
         }
     }
 
@@ -192,14 +193,17 @@ impl Reader {
             return vec![Input::Page(Page::Open)];
         }
         if let Some(text) = self.shared.take_loaded() {
-            self.draft.clear();
-            self.draft.bring_back(&text);
-            self.menu_closed = false;
+            self.brought_back(&text);
         }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
         }
         if self.shared.boxed() {
+            if ctrl(&key, 'g') {
+                // The next key is the prompt's, before the loop has painted.
+                self.shared.set_box(false, false);
+                return vec![Input::Box(writfold_harness_view::decide::Key::Back)];
+            }
             let typing = self.shared.typing();
             return pick::decide(&key, typing)
                 .map(Input::Box)
@@ -249,6 +253,9 @@ impl Reader {
     /// Esc, Enter and the editor's own keys.
     fn edit(&mut self, key: KeyEvent, (empty, was_armed): (bool, bool)) -> Vec<Input> {
         match key.code {
+            // A paste at the cursor closes first; the next Esc is the turn's.
+            KeyCode::Esc if self.draft.escape() => vec![self.draft()],
+            KeyCode::Tab if self.draft.tab() => vec![self.draft()],
             KeyCode::Esc if empty && was_armed => vec![Input::Rewind(Rewind::Open)],
             KeyCode::Esc => {
                 self.esc_armed = empty;
@@ -278,6 +285,10 @@ impl Reader {
         }
         let text = match key.code {
             KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
+                // Down comes back to what was typed, as what it was.
+                if self.draft.leads_as_prompt() {
+                    self.recall.note_prompt(self.draft.text());
+                }
                 self.recall.older(self.draft.text())
             }
             KeyCode::Down if plain && self.recall.browsing() => self.recall.newer(),
@@ -287,10 +298,19 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft.clear();
-        self.draft.bring_back(&text);
-        self.menu_closed = false;
+        self.brought_back(&text);
         Some(vec![self.draft()])
+    }
+
+    /// A text the draft held, was sent or is in the history takes the
+    /// draft's place, still a prompt if it was sent as one (#1511).
+    fn brought_back(&mut self, text: &str) {
+        self.draft.clear();
+        self.draft.bring_back(text);
+        if self.recall.was_prompt(text) {
+            self.draft.as_prompt();
+        }
+        self.menu_closed = false;
     }
 
     /// What one terminal event means: the inputs, and the file list's word
@@ -303,6 +323,8 @@ impl Reader {
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
+        let removed = self.draft.take_removed();
+        out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
         out
     }
 
@@ -332,8 +354,11 @@ impl Reader {
                 pasted(put, text.len(), self.mail_draft())
             }
             Key::Paste(text) if !self.paging => {
-                let put = self.draft.insert(&text);
-                pasted(put, text.len(), self.draft())
+                let put = self.draft.paste(&text);
+                let folded = put.ok().and_then(|put| put.folded);
+                let mut out = pasted(put.map(|put| put.unseen), text.len(), self.draft());
+                out.extend(folded.map(|size| Input::File(at::Said::Folded(size))));
+                out
             }
             Key::Resize(..) => vec![Input::Resize],
             Key::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {

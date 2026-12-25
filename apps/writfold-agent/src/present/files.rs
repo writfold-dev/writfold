@@ -6,6 +6,7 @@ use crate::names::Names;
 use writfold_harness::event::{Attach, Event, Named};
 use writfold_harness::tool::Kind;
 use writfold_harness_view::paths::{self, Files};
+use writfold_harness_view::status::Size;
 
 /// The paths, the names not looked up, and the paths' places.
 type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>);
@@ -93,6 +94,10 @@ impl Present {
             Said::TooLong(bytes) => self.refused = Some(super::refused::too_large(bytes)),
             Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
             Said::Unseen(count) => self.fields.news.unseen = count,
+            Said::Folded((lines, characters)) => {
+                self.fields.news.folded = Some(Size { lines, characters });
+            }
+            Said::Removed(number) => self.fields.news.removed = Some(number),
             Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));

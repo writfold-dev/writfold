@@ -9,7 +9,9 @@ starts on No; a key typed before it takes keys answers nothing and stays in
 the prompt; over that draft a letter only moves; moving answers nothing;
 answers are kept, and nothing is sent before Submit on Review; a long
 command cannot be allowed before its last row was shown; an escaped command
-is shown as text; Other carries its words. Then a script of 40 lines at 80x24
+is shown as text; Other carries its words. In a second session a pause in
+the middle of a word gives the box the keyboard: the dropped letters are
+counted and ctrl+g gives the keyboard back (#1504). Then a script of 40 lines at 80x24
 and at 120x50: Up, Down and Enter mean what they mean on a short command, and
 no yes is taken before the last row (#1309). Exits 1 on the first failure.
 """
@@ -127,6 +129,35 @@ expect(got[2].startswith('3 Refuse') and 'use git stash' in got[2], 'the words g
 expect(got[3] == '4 chose Picks([2])', 'and the pick with the question')
 expect(not shown('Review'), 'no box is left')
 expect(any('❯ To' in l and ' y' in l for l in screen()), 'the draft typed before the box came back with the prompt')
+own_home.kill_server(SOCK)
+
+# A pause in the middle of a word gives the box the keyboard (#1504): the
+# letters that are none of its keys are counted, and ctrl+g gives it back.
+def prompt_holds(words):
+    return any(l.startswith('❯') and l.rstrip().endswith(words) for l in screen())
+
+
+os.remove(LOG)
+tmux('new-session', '-d', '-x', '100', '-y', '40', AGENT, '--load-live', '90', '--load-decide', LOG)
+time.sleep(2.5)
+text('half a wor')
+wait_for('asks')
+time.sleep(1.4)
+text('dish')
+expect(shown('4 letters dropped') and shown('ctrl+g to the prompt'), 'the box counts the letters it dropped')
+keys('C-g')
+expect(shown('keys go to the prompt until you pause') and not shown('dropped'), 'ctrl+g gives the keyboard back')
+text('d')
+wait_for('n no')
+expect(answers() == [], 'and nothing was answered')
+for _ in range(4):  # one No for each request, then Submit
+    keys('Escape')
+for _ in range(40):
+    if not shown('before you can submit'):
+        break
+    keys('NPage')
+keys('Enter')
+expect(len(answers()) == 4 and prompt_holds('half a word'), 'the draft is as it was, with what was typed after')
 own_home.kill_server(SOCK)
 # The same rows on a narrow terminal, where they wrap.
 os.remove(LOG)

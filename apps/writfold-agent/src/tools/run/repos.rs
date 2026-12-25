@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use writfold_runtime::contain::gitdir;
 use writfold_runtime::contain::own::pinned;
 use writfold_runtime::contain::sandbox::Folders;
@@ -193,18 +193,35 @@ fn kept_for(tree: &Path, found: Vec<PathBuf>) -> BTreeSet<PathBuf> {
 }
 
 /// At a session's start: what is there is remembered before anything of the
-/// session can write an ignore rule over it (#1337).
-pub fn remember(tree: &Path, kb: &Path, session: &Mutex<BTreeSet<PathBuf>>) {
-    let Ok(tree) = std::fs::canonicalize(tree) else {
-        return;
-    };
-    let ignored = crate::tools::ignored::folders(&tree, kb).unwrap_or_default();
-    let (found, _) = walked(&tree, &|from| ignored.contains(from), WALK);
-    let kept = kept_for(&tree, found);
-    if let Ok(mut before) = session.lock() {
-        before.extend(kept);
-    }
+/// session can write an ignore rule over it (#1337). The look runs beside the
+/// start, which it would otherwise hold up; it has `session` before this
+/// returns, and no tool of the session runs before it gives it back
+/// ([`settled`]).
+pub fn remember(tree: &Path, kb: &Path, session: &Session) {
+    let (tree, kb, session) = (tree.to_owned(), kb.to_owned(), Arc::clone(session));
+    let (held, taken) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let Ok(mut before) = session.lock() else {
+            return;
+        };
+        held.send(()).ok();
+        let Ok(tree) = std::fs::canonicalize(tree) else {
+            return;
+        };
+        let ignored = crate::tools::ignored::folders(&tree, &kb).unwrap_or_default();
+        let (found, _) = walked(&tree, &|from| ignored.contains(from), WALK);
+        before.extend(kept_for(&tree, found));
+    });
+    taken.recv().ok();
 }
+
+/// Wait for the look at the session's start.
+pub fn settled(session: &Session) {
+    drop(session.lock());
+}
+
+/// The repositories a session keeps.
+pub type Session = Arc<Mutex<BTreeSet<PathBuf>>>;
 
 /// Keep the repositories nested in the work tree, for a command that may
 /// write there, and watch those that stay writable. `session` is what was

@@ -293,6 +293,10 @@ fn fill_letter(fill: Fill) -> char {
 fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();
+    // The painter's net would replace it: a golden frame says so.
+    if line.text.contains(crate::inert::acts) {
+        out.push_str("!! the next row holds what a terminal acts on\n");
+    }
     for (tone, part) in line.runs() {
         let part = &*crate::tab::shown(part);
         for letter in part.chars() {

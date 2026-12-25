@@ -22,6 +22,10 @@ pub enum Line {
         agent: AgentId,
         tool: String,
         subject: String,
+        args: String,
+        /// The rights a mode held without asking (#1297); none on a line
+        /// that held nothing so, or was written before.
+        held: Vec<String>,
     },
     Report(super::reporting::Sending),
     /// Where the session stood (#849).
@@ -259,6 +263,10 @@ pub fn line(raw: &str) -> Result<Line, String> {
             agent: agent(intent, "agent")?,
             tool: text(intent, "tool")?,
             subject: text(intent, "subject")?,
+            args: optional(intent, "args").unwrap_or_default(),
+            held: (intent["held"].as_array().into_iter().flatten())
+                .filter_map(|right| right.as_str().map(str::to_owned))
+                .collect(),
         });
     }
     if let Some(done) = value.get("reconciled") {

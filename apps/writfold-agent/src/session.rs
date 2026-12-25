@@ -108,7 +108,40 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
-    remotes.chain(linked).collect()
+    let named = [&at.cwd, &at.kb]
+        .iter()
+        .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
+        .collect::<std::collections::BTreeSet<_>>();
+    remotes.chain(linked).chain(programs_line(named)).collect()
+}
+
+/// The one line a session starts with when a repository's own configuration
+/// names programs (#1440): the keys, never what they hold.
+fn programs_line(keys: std::collections::BTreeSet<String>) -> Option<String> {
+    let more = keys.len().saturating_sub(8);
+    let mut said: Vec<String> = keys.iter().take(8).map(|key| quoted(key)).collect();
+    if said.is_empty() {
+        return None;
+    }
+    if more > 0 {
+        said.push(format!("and {more} more"));
+    }
+    Some(format!(
+        "the repository's Git configuration names programs, under: {}; next: look at them with `git config --local --list` if you did not put them there",
+        said.join(", ")
+    ))
+}
+
+/// A key as the repository wrote it, on one row and no longer than a row
+/// holds: what draws as nothing is named, as where a command is asked about.
+fn quoted(key: &str) -> String {
+    use writfold_harness_view::inert::{Rule, written};
+    let named = written(Rule::Whole, key);
+    let mut short: String = named.chars().take(60).collect();
+    if short.len() < named.len() {
+        short.push('…');
+    }
+    format!("\"{short}\"")
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -290,7 +323,7 @@ fn one_prompt(
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
     for line in exposed(at, &engine) {
-        writeln!(out, "{line}")?;
+        crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
     let mut scene = Scene::default();
     for command in first {
@@ -359,7 +392,7 @@ fn one_prompt(
 /// How many report drafts wait for the operator, when any does (#889).
 fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
     match tools::report::waits(&at.kb, &at.cwd) {
-        Some(line) => writeln!(out, "{line}"),
+        Some(line) => crate::theme::write_line(out, &Theme::detect(), &line),
         None => Ok(()),
     }
 }
@@ -381,7 +414,7 @@ fn close(
                 ..
             } = view
             {
-                writeln!(out, "✗ {reason}")?;
+                crate::theme::write_line(out, &Theme::detect(), &format!("✗ {reason}"))?;
             }
         }
     }
@@ -412,6 +445,32 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
 
 #[cfg(test)]
 mod tests {
+    /// Keys are named, the first eight of them, and nothing for none.
+    #[test]
+    fn the_line_names_keys_and_is_silent_for_none() {
+        let keys = |n: u32| (0..n).map(|i| format!("filter.f{i}.clean")).collect();
+        assert_eq!(super::programs_line(keys(0)), None);
+        let said = super::programs_line(keys(10)).unwrap_or_default();
+        assert!(said.contains("under: \"filter.f0.clean\", "), "{said}");
+        assert!(
+            said.contains("\"filter.f7.clean\", and 2 more; next:"),
+            "{said}"
+        );
+    }
+
+    #[test]
+    fn a_key_of_the_line_is_quoted_named_and_cut() {
+        let keys = [
+            "filter.a\u{200b}\u{1b}[2J.clean".to_owned(),
+            "x".repeat(200),
+        ];
+        let line = super::programs_line(keys.into()).unwrap_or_default();
+        let named = "\"filter.a\\u{200b}\\x1b[2J.clean\"";
+        assert!(line.contains(named), "{line}");
+        let cut = format!("\"{}…\"", "x".repeat(60));
+        assert!(line.contains(&cut), "{line}");
+    }
+
     #[test]
     fn harness_files_that_cannot_be_read_leave_reports_off() {
         assert!(super::off(Err(std::io::Error::other("unreadable"))));

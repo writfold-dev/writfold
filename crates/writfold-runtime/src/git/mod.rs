@@ -37,11 +37,11 @@ mod kb_upstream;
 mod objects;
 mod profile;
 mod receive;
+pub mod start;
 mod tree;
 
 mod traversal;
 pub use admission::{GitExecutable, GitRepository};
-pub use command::commands_built;
 pub use error::GitError;
 pub use gate::{
     GateEntry, MergeBase, SizedEntry, edit_hash_bytes, gate_hash_paths, gate_ls_tree,
@@ -59,6 +59,7 @@ pub use kb_revision::kb_revision_commit;
 pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
 pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};
+pub use start::commands_built;
 use std::time::Duration;
 pub use tree::{TreeBlob, pinned_blobs, pinned_tree, pinned_tree_and_links, resolved_tree};
 use writfold_domain::ByteCount;

@@ -77,6 +77,11 @@ pub struct Run {
 }
 
 impl Run {
+    /// Before any tool of the session runs: the look at its start is done.
+    pub(crate) fn settled(&self) {
+        repos::settled(&self.known.kept);
+    }
+
     /// At the session's start: the repositories in the tree as they are now.
     pub(crate) fn remember(self) -> Self {
         repos::remember(&self.tree, &self.kb, &self.known.kept);

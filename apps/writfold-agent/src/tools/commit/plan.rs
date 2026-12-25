@@ -85,6 +85,13 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
     let mut places: Vec<Place> = (asked.paths.iter())
         .map(|path| place(git, &tree, &kb, path))
         .collect::<Result<_, _>>()?;
+    for path in &asked.paths {
+        if names_a_submodule(git, &tree, path)? {
+            return Err(format!(
+                "{path} is a submodule: commit does not take one; next: commit it with your own git"
+            ));
+        }
+    }
     let mut files = Vec::new();
     if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
         files = changed(git, parent.is_some(), &asked.paths)?;
@@ -152,6 +159,19 @@ fn elsewhere(tree: &Path, paths: &[String], files: &[(String, String)]) -> Optio
         nested.display(),
         full.join(", ")
     ))
+}
+
+/// Whether `path` itself is recorded as a submodule.
+fn names_a_submodule(git: &Git, tree: &Path, path: &str) -> Result<bool, String> {
+    let at = flat(tree, path);
+    if !at.starts_with(tree) {
+        return Ok(false);
+    }
+    let listed = git.run(&["ls-files", "-s", "-z", "--", path])?;
+    Ok((listed.fields().iter())
+        .filter(|entry| entry.starts_with("160000 "))
+        .filter_map(|entry| entry.split_once('\t'))
+        .any(|(_, name)| flat(tree, name) == at))
 }
 
 /// `path` with `.` and `..` resolved by name, under `tree`.

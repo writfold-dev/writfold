@@ -26,7 +26,14 @@ fn a_repository_an_approved_outside_run_makes_is_used() -> TestResult {
     let run = plain("adopts")?;
     assert_eq!(outside(&run, "git init -q"), Status::Ok);
     assert_eq!(host::refused(&run.tree), None);
-    assert!(host::command(&run.tree).is_ok());
+    assert!(
+        writfold_runtime::git::start::operator(
+            &run.tree,
+            writfold_runtime::git::start::Does::Reads,
+            "rev-parse"
+        )
+        .is_ok()
+    );
     Ok(())
 }
 
