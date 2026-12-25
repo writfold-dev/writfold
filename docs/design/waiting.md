@@ -55,23 +55,23 @@ The state stands before the what, so the eye goes from the name to the state in 
 
 `↓ list` is today’s `↓ agents` under a name that holds for all three kinds. While the word stands it is the only key beside `esc`, so there is room before the word; `shift+tab` and `ctrl+o` still act and are in `/help`.
 
-**What the pictures assume** (all of it is for the behaviour design to decide)
+**What the pictures assume**, and what the [behaviour design](../rfcs/2026-12-23-background-tasks.md#the-pictures) decided on 25 December 2026. Where a line says changed, the frames still show the assumption and follow when this is built.
 
-| # | Assumed here | Where it shows |
-|---|---|---|
-| 1 | The agent starts a watch with a call, here named `Watch`. It returns at once and does not hold the turn open. Watches are numbered from 1 in a session, apart from tasks | [step 1](#step1) |
-| 2 | A watch knows a count of parts (`9 of 16`) and how it ended (`passed`, `2 failed`). It ends when all parts have ended, not at the first failure | [step 5](#step5), [opened](#opened) |
-| 3 | The end of a watch wakes the agent under the rules a task has: only when no turn runs, at most three times after your last prompt, tasks and watches counted together, never after a stop. When several end together it is one wake | [step 4](#step4) |
-| 4 | The harness knows which tasks are waited for, so a server does not make the session `waiting`. How is open: the agent may say it when it starts the task. A watch is always waited for | [style A](#stylea), [the words](#words) |
-| 5 | The first row of a woken turn is the host’s and names what ended. The dim row under it counts the wakes | [step 4](#step4), [ASCII](#ascii) |
-| 6 | A job that ends while you type wakes the agent all the same; the draft stays. Sending it sets the count of wakes back to nothing and ends no watch | [typing](#typing) |
-| 7 | After the last wake nothing starts by itself; what ends is told once, with your next prompt | [the last wake](#lastwake) |
-| 8 | A row that ended stays until your next prompt | [step 7](#step7), [the last wake](#lastwake) |
-| 9 | `x` then `y` on a watch ends the watching only. The outside job goes on, and the agent is not woken for it | [stopping](#stopping) |
-| 10 | `esc` while it waits does what it does at an idle prompt: it ends no watch | [step 3](#step3) |
-| 11 | A list of the three kinds shows up to eight rows before it folds, where the terminal has 30 rows or more; else four, as today | [rows](#rows) |
-| 12 | How long is an age in whole minutes, as [#950](https://github.com/writfold-dev/writfold/issues/950) says and [statusline.md](statusline.md) draws. [status.md](status.md) and [language.md](language.md) still say a time of day | [rows](#rows) |
-| 13 | With fewer than 14 rows the list is not shown until `↓` | [short](#short) |
+| # | Assumed here | Where it shows | Decided |
+|---|---|---|---|
+| 1 | The agent starts a watch with a call, here named `Watch`. It returns at once and does not hold the turn open. Watches are numbered from 1 in a session, apart from tasks | [step 1](#step1) | **Changed.** No `Watch` call and no third kind: `run` with `background` and `"wake": true`. One numbering and a task's limits; the rows are agents, then tasks |
+| 2 | A watch knows a count of parts (`9 of 16`) and how it ended (`passed`, `2 failed`). It ends when all parts have ended, not at the first failure | [step 5](#step5), [opened](#opened) | **Changed.** No count of parts and no `passed` or `2 failed`. The state is `running` or the exit, and the task's last line of output stands where the count was |
+| 3 | The end of a watch wakes the agent under the rules a task has: only when no turn runs, at most three times after your last prompt, tasks and watches counted together, never after a stop. When several end together it is one wake | [step 4](#step4) | Kept, with a new count: a wake for a wait started in a turn you began is not counted; three for waits started in woken turns |
+| 4 | The harness knows which tasks are waited for, so a server does not make the session `waiting`. How is open: the agent may say it when it starts the task. A watch is always waited for | [style A](#stylea), [the words](#words) | Kept: the mark `wake`, given at the start; a task without it is not waited for |
+| 5 | The first row of a woken turn is the host’s and names what ended. The dim row under it counts the wakes | [step 4](#step4), [ASCII](#ascii) | Kept. The count is shown for counted wakes only |
+| 6 | A job that ends while you type wakes the agent all the same; the draft stays. Sending it sets the count of wakes back to nothing and ends no watch | [typing](#typing) | **Changed in its first half.** The wake waits while a key came within the last 60 seconds (`waiting · goes on when you pause or send`); then the agent is woken and the draft is not touched |
+| 7 | After the last wake nothing starts by itself; what ends is told once, with your next prompt | [the last wake](#lastwake) | Kept. **The word there is `held`**, in the tone of what is owed, with the reason and what to do; `idle` is for an unmarked task with nothing owed |
+| 8 | A row that ended stays until your next prompt | [step 7](#step7), [the last wake](#lastwake) | Kept |
+| 9 | `x` then `y` on a watch ends the watching only. The outside job goes on, and the agent is not woken for it | [stopping](#stopping) | Kept |
+| 10 | `esc` while it waits does what it does at an idle prompt: it ends no watch | [step 3](#step3) | Kept |
+| 11 | A list of the three kinds shows up to eight rows before it folds, where the terminal has 30 rows or more; else four, as today | [rows](#rows) | Kept |
+| 12 | How long is an age in whole minutes, as [#950](https://github.com/writfold-dev/writfold/issues/950) says and [statusline.md](statusline.md) draws. [status.md](status.md) and [language.md](language.md) still say a time of day | [rows](#rows) | Kept |
+| 13 | With fewer than 14 rows the list is not shown until `↓` | [short](#short) | Kept |
 
 **What changes when this is accepted**: [language.md](language.md) says that the status line does not say what the session is doing. It would say so while something runs beside main, and only then. [palette.md](palette.md) gets one more use for `Amber`, `Host` and `Warn`.
 
