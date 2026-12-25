@@ -76,6 +76,8 @@ pub fn play(
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
+    // Asked first: a signal must not find the terminal taken and no watch.
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
     let theme = Theme::detect().on_paper(light);

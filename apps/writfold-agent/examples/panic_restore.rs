@@ -8,6 +8,8 @@
 //!
 //!     panic_restore worker   a thread panics; the hook must restore
 //!     panic_restore leave    `Terminal::leave`, the normal exit
+//!     panic_restore back     a thread holds standard output for good, and
+//!                            another gives the terminal back (#1545)
 //!     panic_restore held KB  the drafts' lock is held, then a panic: the
 //!                            hook that drafts (#891) gives up and the process
 //!                            ends
@@ -80,6 +82,19 @@ fn main() {
     say(&format!("\r\nready {columns}x{rows}\r\n"));
     match mode.as_str() {
         "leave" => term.leave(),
+        "back" => {
+            std::mem::forget(term);
+            // Held for good, as by a thread that is stuck while it prints.
+            let held = std::io::stdout().lock();
+            let gave = std::thread::spawn(terminal::give_back);
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the thread returns nothing, and a panic in it shows as no restore"
+            )]
+            let _ = gave.join();
+            std::thread::sleep(Duration::from_secs(30));
+            drop(held);
+        }
         "held" | "stuck" | "twice" => {
             std::mem::forget(term);
             let kb = std::env::args().nth(2).unwrap_or_default();

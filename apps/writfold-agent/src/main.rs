@@ -58,6 +58,7 @@ mod seen;
 mod select;
 mod session;
 mod sessions;
+mod signals;
 mod site_event;
 mod skills;
 mod standings;
@@ -201,13 +202,16 @@ fn main() -> ExitCode {
     if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
-    match launch::start(Options::parse()) {
+    let ran = launch::start(Options::parse());
+    // After a signal the process dies of it (#1545).
+    signals::die();
+    match ran {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
-            eprintln!(
-                "writfold: {} (try --once for plain output)",
-                editor::clean(&error.to_string())
-            );
+            // A dead standard error must not panic.
+            let why = editor::clean(&error.to_string());
+            let line = format!("writfold: {why} (try --once for plain output)");
+            writeln!(std::io::stderr(), "{line}").unwrap_or_default();
             ExitCode::FAILURE
         }
     }

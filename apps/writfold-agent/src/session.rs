@@ -321,7 +321,9 @@ fn one_prompt(
         draw: Draw::Written,
     };
     let mut ended = None;
+    let mut signalled = crate::signals::Sitting::over(&set.run.stops);
     let rest = loop {
+        signalled.heed(&mut driver);
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
             crate::theme::write_line(out, &theme, line.text.trim_end())?;
