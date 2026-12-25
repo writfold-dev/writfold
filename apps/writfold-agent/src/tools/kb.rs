@@ -6,6 +6,7 @@
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
 mod note;
+mod undeclared;
 mod words;
 
 use super::failed;
@@ -179,7 +180,7 @@ impl Kb {
         }
         let mut text = out.text;
         if undeclared {
-            text = format!("{}\n{UNDECLARED}", text.trim_end());
+            text = format!("{}\n{}", text.trim_end(), undeclared::UNDECLARED);
         }
         for report in out.report.iter().chain(&out.shown) {
             for entry in &report.diagnostics {
@@ -211,30 +212,6 @@ impl Kb {
                 coverage,
                 lines: None,
             },
-        }
-    }
-}
-
-/// What the result says of a gate that ran with no `outputs` to contain it
-/// by; its receipt says `contained = false` and names none.
-const UNDECLARED: &str = "no outputs were declared by this gate, so it ran outside the sandbox and its receipt says contained = false";
-
-impl Kb {
-    /// Run the line through the agent's door. A call that holds the free run
-    /// takes the command-line door for a gate that declares no `outputs`
-    /// (#1350): the refusal recorded nothing. Says whether it did.
-    fn run_verb(
-        &self,
-        request: &mut Request,
-        free: bool,
-    ) -> Result<(writfold_kb::emit::Output, bool), String> {
-        match writfold_kb::run_as(request, Some(&self.session)) {
-            Err(why) if free && why.to_string().contains("declares no `outputs`") => {
-                request.contain.door = writfold_core::native::run::Door::Cli;
-                let ran = writfold_kb::run_as(request, Some(&self.session));
-                ran.map(|out| (out, true)).map_err(|why| why.to_string())
-            }
-            ran => ran.map(|out| (out, false)).map_err(|why| why.to_string()),
         }
     }
 }
@@ -302,6 +279,7 @@ mod tests {
 
 #[cfg(test)]
 mod network_tests {
+    use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
 
