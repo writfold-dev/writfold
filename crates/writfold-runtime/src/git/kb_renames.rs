@@ -5,7 +5,7 @@
 //! own rename detection (content similarity, its default threshold) over
 //! the whole tree, so a chain of renames between the two commits reads as
 //! one. Nothing here fetches or writes.
-use super::kb::{KbRepository, object_id, run};
+use super::kb::{KbRepository, object_id, read};
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process;
 use std::collections::BTreeMap;
@@ -50,7 +50,7 @@ pub fn kb_renames(
         old,
         new,
     ];
-    match run(executable, repository, &args, &[], budgets, cancelled) {
+    match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(output) => Ok(Renames::Found(parse(&output))),
         Err(GitError::Process(process::ProcessError::Command { stderr, .. }))
             if unknown_commit(&stderr) =>

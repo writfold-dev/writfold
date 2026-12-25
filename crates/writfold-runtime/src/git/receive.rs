@@ -1,5 +1,5 @@
 //! Local pre-receive reads and writes to a disposable repository only.
-use super::kb::{KbRepository, object_id, run};
+use super::kb::{KbRepository, object_id, read, write};
 use super::{GitBudgets, GitError, GitExecutable, pinned_blobs};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -27,7 +27,7 @@ pub fn receive_tip(
         "--",
         name,
     ];
-    let out = run(git, repo, &args, &[], budgets, cancelled)?;
+    let out = read(git, repo, &args, &[], budgets, cancelled)?;
     for line in out.split(|b| *b == b'\n') {
         let mut fields = line.split(|b| *b == 0);
         if fields.next() != Some(name.as_bytes()) {
@@ -65,7 +65,7 @@ pub fn receive_init(
         GitObjectFormat::Sha1 => "--object-format=sha1",
         GitObjectFormat::Sha256 => "--object-format=sha256",
     };
-    run(
+    write(
         git,
         repo,
         &["init", "--quiet", "--template=", hash],
@@ -115,7 +115,7 @@ pub fn receive_files(
         "--",
         ".writfold",
     ];
-    let out = run(git, repo, &args, &[], budgets, cancelled)?;
+    let out = read(git, repo, &args, &[], budgets, cancelled)?;
     let mut paths = Vec::new();
     let mut ids = Vec::new();
     let invalid = || {
@@ -164,8 +164,8 @@ pub fn receive_checkout(
     cancelled: &AtomicBool,
 ) -> Result<(), GitError> {
     let detach = ["checkout", "--quiet", "--detach", candidate.as_str()];
-    run(git, repo, &detach, &[], budgets, cancelled)?;
+    write(git, repo, &detach, &[], budgets, cancelled)?;
     let reset = ["reset", "--quiet", policy.as_str(), "--", ".writfold"];
-    run(git, repo, &reset, &[], budgets, cancelled)?;
+    write(git, repo, &reset, &[], budgets, cancelled)?;
     Ok(())
 }

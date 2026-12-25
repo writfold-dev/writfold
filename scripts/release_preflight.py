@@ -26,6 +26,9 @@ REPO = "writfold-dev/writfold"
 REGISTRY = "writfold-rust-1.98.0-registry"
 STATE = Path(os.environ.get("WRITFOLD_CI_STATE", str(Path.home() / ".local/share/buildbot-ci")))
 PYTHONS = ["/usr/bin/python3", "python3"]
+# Where a release keeps what it built, and the binary its speed check counts.
+OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
+ASSET = "writfold-x86_64-linux-musl"
 
 
 @dataclass
@@ -562,6 +565,27 @@ def check_site(c: Context) -> Check:
     return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}; site runs with {python}")
 
 
+def check_speed(c: Context) -> Check:
+    """The timing step counts under `strace` (scripts/kb_counts.py, #1373). One
+    that is missing or cannot trace is refused here, not after the build; a
+    release binary of this commit that is already there is counted now."""
+    if not shutil.which("strace"):
+        return Check("speed-check", False, "no strace: the timing step counts with it (strace 5.3 or later)")
+    # What the counts ask of it: `--seccomp-bpf` is new in 5.3, and a host may forbid tracing.
+    code, out = run(["strace", "-f", "--seccomp-bpf", "-qq", "-o", os.devnull, "true"], c.root, 60)
+    if code != 0:
+        return Check("speed-check", False, f"this strace cannot count (5.3 or later is needed): {tail(out)}")
+    commit = run(["git", "rev-parse", "HEAD"], c.root, only_stdout=True)[1].strip()
+    binary = OUT / commit[:12] / ASSET
+    if not commit or not binary.is_file():
+        return Check("speed-check", True, "strace traces; no release binary of this commit yet, so the timing step counts")
+    code, out = run([sys.executable, "scripts/kb_counts.py", str(binary)], c.root, 600)
+    if code != 0:
+        past = [line for line in out.splitlines() if line.startswith("kb_counts:")]
+        return Check("speed-check", False, "; ".join(past) or f"exit {code}: {tail(out)}")
+    return Check("speed-check", True, f"the counts of {binary.parent.name}'s binary are within scripts/kb_budget.json")
+
+
 CHECKS = [
     ("tree", check_tree), ("version", check_version), ("milestone", check_milestone), ("gh-auth", check_gh),
     ("rustfmt", command_check("rustfmt", ["cargo", "fmt", "--all", "--check"], "formatted")),
@@ -581,6 +605,7 @@ CHECKS = [
     ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),
+    ("speed-check", check_speed),
 ]
 NAMES = [name for name, _ in CHECKS]
 

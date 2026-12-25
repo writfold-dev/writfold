@@ -3,7 +3,7 @@ mod error;
 mod runner;
 mod supervisor;
 
-pub use error::ProcessError;
+pub use error::{ProcessError, signal_name};
 pub use runner::{
     Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input, run_tailed_until,
 };

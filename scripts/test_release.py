@@ -264,6 +264,55 @@ class PreflightRules(unittest.TestCase):
         self.assertEqual([(r.name, r.ok) for r in results], [("boom", False), ("fine", True)])
 
 
+class SpeedCheck(unittest.TestCase):
+    """The `speed-check` preflight check (#1373): what would stop the timing
+    step stops the preflight."""
+
+    def check(self, commands: dict[str, str], binary: bool = False):
+        """With only `commands` on PATH, each a shell script, and a built binary or none."""
+        with tempfile.TemporaryDirectory() as scratch:
+            tools, out = Path(scratch) / "bin", Path(scratch) / "out"
+            tools.mkdir()
+            for name, script in commands.items():
+                (tools / name).write_text(f"#!/bin/sh\n{script}\n")
+                (tools / name).chmod(0o755)
+            if binary:
+                (out / "0123456789ab").mkdir(parents=True)
+                (out / "0123456789ab" / pre.ASSET).write_text("")
+            with mock.patch.dict(os.environ, {"PATH": str(tools)}), mock.patch.object(pre, "OUT", out):
+                return pre.check_speed(pre.Context(Path(scratch), "1.0.0", Path(scratch)))
+
+    def test_missing_strace_is_refused(self):
+        result = self.check({})
+        self.assertFalse(result.ok)
+        self.assertIn("no strace", result.detail)
+
+    def test_a_strace_that_cannot_count_is_refused(self):
+        result = self.check({"strace": "echo \"strace: unrecognized option '--seccomp-bpf'\" >&2; exit 1"})
+        self.assertFalse(result.ok)
+        self.assertIn("unrecognized option", result.detail)
+
+    def test_no_binary_yet_passes_and_says_so(self):
+        result = self.check({"strace": "exit 0", "git": "echo 0123456789abcdef"})
+        self.assertTrue(result.ok, result.detail)
+        self.assertIn("no release binary", result.detail)
+
+    def test_a_binary_that_is_there_is_counted(self):
+        ran = []
+
+        def run(argv, *args, **kwargs):
+            ran.append(argv)
+            if argv[1:2] == ["scripts/kb_counts.py"]:
+                return 1, "brief 3 of 2\nkb_counts: brief: 3 processes is past the budget of 2"
+            return 0, "0123456789abcdef"
+
+        with mock.patch.object(pre, "run", run):
+            result = self.check({"strace": "exit 0"}, binary=True)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.detail, "kb_counts: brief: 3 processes is past the budget of 2")
+        self.assertTrue(ran[-1][-1].endswith("0123456789ab/" + pre.ASSET))
+
+
 class ClaimTotals(unittest.TestCase):
     """The `claim-total` preflight check: the shape that stopped the first
     dev.88 cut, a claim whose `total` is about its function's loop."""

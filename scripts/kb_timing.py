@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""The latency budget of `find` and session start (#222).
+"""The speed check of a release: counted work, and the latency beside it.
 
     python3 scripts/kb_timing.py BINARY [--records N] [--calls N] [--json OUT]
     python3 scripts/kb_timing.py --self-test
 
-Generates a KB of N tickets (default 3,000; the shape of the v0.6.0-dev.4
+What refuses a binary is the work of the KB commands, counted against
+`scripts/kb_budget.json` (scripts/kb_counts.py, #1373): wall time moves with
+the load of the host, the counts do not. The latency of `find` and session
+start (#222) is measured and printed, and refuses nothing.
+
+For the latency it generates a KB of N tickets (default 3,000; the shape of the v0.6.0-dev.4
 measurement in docs/guide/validation.md: a title and three sections of 20
 to 55 words each, plus one asset), commits it in a scratch repository, and
 times the release binary with process start included:
@@ -15,14 +20,13 @@ times the release binary with process start included:
 - `kb hook session-start` warm (the index current) and cold (the index
   file deleted before each call, so the call rebuilds it).
 
-It prints median and p95 per row and exits 1 when a median is past its
-budget (BUDGET_MS, which already carries a margin for a shared host). The
-cold session start is reported, not budgeted: a fresh clone pays the index
-build once. No real data; the generator is seeded.
+It prints median and p95 per row and names each median past its mark
+(BUDGET_MS). It exits 1 only when a count is past its budget. No real data;
+the generator is seeded.
 
-`--self-test` runs the whole measure-and-judge path against a stand-in
-binary that sleeps, and checks that the budget refuses a slow path and
-accepts a fast one. The quality gate runs it.
+`--self-test` runs the measure-and-judge path of the latency against a
+stand-in binary that sleeps, reads planted traces for the counts, and checks
+which of the two can fail the command. The quality gate runs it.
 """
 from __future__ import annotations
 
@@ -36,8 +40,10 @@ import sys
 import tempfile
 import time
 
-# Budgets in milliseconds (median). See docs/guide/validation.md for the
-# measured numbers behind them.
+import kb_counts
+
+# Marks in milliseconds (median), printed when passed and refusing nothing.
+# See docs/guide/validation.md for the measured numbers behind them.
 BUDGET_MS = {
     "find exact-id": 150.0,
     "find short-phrase": 120.0,
@@ -134,7 +140,7 @@ def judge(rows: dict[str, dict[str, float]], budget: dict[str, float]) -> list[s
 def report(rows: dict[str, dict[str, float]], budget: dict[str, float]) -> None:
     for name, row in rows.items():
         limit = budget.get(name)
-        said = f"budget {limit:g} ms" if limit is not None else "reported only"
+        said = f"mark {limit:g} ms" if limit is not None else "reported only"
         print(f"{name:<22} median {row['median']:>7} ms  p95 {row['p95']:>7} ms  "
               f"({row['calls']} calls; {said})")
 
@@ -150,14 +156,23 @@ def run(binary: str, records: int, calls: int, out: str | None) -> int:
     if out:
         Path(out).write_text(json.dumps({"version": version, "records": records, "rows": rows,
                                          "budget": BUDGET_MS}, indent=2) + "\n")
-    past = judge(rows, BUDGET_MS)
-    for line in past:
-        print(f"kb_timing: {line}", file=sys.stderr)
-    return 1 if past else 0
+    return verdict(judge(rows, BUDGET_MS), kb_counts.check(binary, generate, GIT_ENV))
+
+
+def verdict(slow: list[str], counted: int) -> int:
+    """The exit of the command: a late median is said, a count past its budget fails."""
+    for line in slow:
+        print(f"kb_timing: note, not a failure: {line}", file=sys.stderr)
+    return counted
 
 
 def self_test() -> int:
-    """A stand-in that sleeps S ms per call: a planted slow path must be refused."""
+    """A stand-in that sleeps S ms per call: a planted slow path is named and fails nothing;
+    planted traces show what does fail."""
+    kb_counts.self_test()
+    if verdict(["slow"], 0) != 0 or verdict([], 1) != 1:
+        print("kb_timing self-test: the exit does not follow the counts alone", file=sys.stderr)
+        return 1
     with tempfile.TemporaryDirectory(prefix="kb-timing-self-") as scratch:
         root = Path(scratch) / "kb"
         generate(root, 5)
@@ -171,13 +186,13 @@ def self_test() -> int:
             os.environ["KB_TIMING_SLEEP"] = sleep
             verdicts[sleep] = judge(measure(str(fake), root, 3), budget)
     if verdicts["0.01"]:
-        print(f"kb_timing self-test: a fast stand-in was refused: {verdicts['0.01']}", file=sys.stderr)
+        print(f"kb_timing self-test: a fast stand-in was named: {verdicts['0.01']}", file=sys.stderr)
         return 1
     if len(verdicts["0.2"]) != len(budget):
-        print(f"kb_timing self-test: a slow stand-in was not refused on every row: {verdicts['0.2']}",
+        print(f"kb_timing self-test: a slow stand-in was not named on every row: {verdicts['0.2']}",
               file=sys.stderr)
         return 1
-    print("kb_timing self-test: a 200 ms stand-in is refused on every budgeted row; a 10 ms one passes")
+    print("kb_timing self-test: a 200 ms stand-in is named on every marked row and fails nothing; a 10 ms one is not named")
     return 0
 
 

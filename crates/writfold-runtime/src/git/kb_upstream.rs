@@ -5,7 +5,7 @@
 //! ahead/behind count against the remote-tracking ref as last fetched.
 //! One `merge-base --is-ancestor` spawn for ancestry. Nothing here fetches
 //! or contacts a remote.
-use super::kb::{KbRepository, run};
+use super::kb::{KbRepository, read};
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process;
 use std::sync::atomic::AtomicBool;
@@ -43,7 +43,7 @@ pub fn kb_upstream(
         "--format=%(refname)%09%(upstream:short)%09%(upstream:track,nobracket)",
         branch,
     ];
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     let text = String::from_utf8(output).map_err(|_| GitError::Malformed("for-each-ref output"))?;
     Ok(text.lines().find_map(|line| parse(line, branch)))
 }
@@ -65,7 +65,7 @@ pub fn kb_is_ancestor(
         ancestor.as_str(),
         descendant.as_str(),
     ];
-    match run(executable, repository, &args, &[], budgets, cancelled) {
+    match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(_) => Ok(true),
         Err(GitError::Process(process::ProcessError::Command {
             status: Some(1), ..
@@ -91,7 +91,7 @@ pub fn kb_anchored(
         "--format=%(refname)",
         contains.as_str(),
     ];
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(output.iter().any(|b| !b.is_ascii_whitespace()))
 }
 
