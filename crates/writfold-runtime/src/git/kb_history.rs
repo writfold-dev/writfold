@@ -3,7 +3,7 @@
 //!
 //! One `log` spawn, newest first. Nothing here fetches or writes; whether
 //! the walk was whole (a shallow clone, the limit) is the caller's.
-use super::kb::{KbRepository, run};
+use super::kb::{KbRepository, read};
 use super::{GitBudgets, GitError, GitExecutable};
 use std::sync::atomic::AtomicBool;
 
@@ -48,7 +48,7 @@ pub fn kb_history(
         args.push("--follow");
     }
     args.extend(["--end-of-options", walk.from, "--", walk.pathspec]);
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     parse(&String::from_utf8_lossy(&output))
 }
 

@@ -103,6 +103,7 @@ fn child_entry() -> TestResult {
         "stdout" => std::io::stdout().write_all(&[b'x'; 32768])?,
         "stderr" => std::io::stderr().write_all(&[b'x'; 32768])?,
         "failure" => std::process::exit(7),
+        "signal" => std::process::abort(),
         _ => {}
     }
     Ok(())
@@ -126,7 +127,9 @@ fn reaped(pid: u32) -> TestResult {
 #[test]
 fn owned_children_deadline_cancellation_overflow_and_error_cleanup() -> TestResult {
     let supervisor = ProcessSupervisor::enable()?;
-    for role in ["deadline", "cancel", "stdout", "stderr", "failure"] {
+    for role in [
+        "deadline", "cancel", "stdout", "stderr", "failure", "signal",
+    ] {
         let rendezvous = Rendezvous::new()?;
         let mut child = OwnedChild::spawn(&mut rendezvous.child(role)?, &supervisor)?;
         let (mut stream, pid) = rendezvous.accept()?;
@@ -139,9 +142,19 @@ fn owned_children_deadline_cancellation_overflow_and_error_cleanup() -> TestResu
         };
         let result = communicate(&mut child, &[], limits()?, deadline, &cancelled);
         let status = child.finish()?;
+        // What `run` reports: why the child was stopped from here, else
+        // how it ended.
+        let result = reported(result, status);
         match role {
             "deadline" => assert!(matches!(result, Err(ProcessError::Deadline))),
             "cancel" => assert!(matches!(result, Err(ProcessError::Cancelled))),
+            "signal" => {
+                let Err(error) = result else {
+                    return Err("a child that aborted ended well".into());
+                };
+                assert!(matches!(error, ProcessError::Signaled { signal: 6, .. }));
+                assert!(error.to_string().contains("ended by signal 6 (SIGABRT)"));
+            }
             "stdout" => assert!(matches!(
                 result,
                 Err(ProcessError::Budget {
@@ -156,10 +169,42 @@ fn owned_children_deadline_cancellation_overflow_and_error_cleanup() -> TestResu
                     ..
                 })
             )),
-            _ => {
-                assert!(result.is_ok());
-                assert_eq!(status.code(), Some(7));
-            }
+            _ => assert!(matches!(
+                result,
+                Err(ProcessError::Command {
+                    status: Some(7),
+                    ..
+                })
+            )),
+        }
+        reaped(pid)?;
+    }
+    Ok(())
+}
+
+/// A child that is alive when this process stops it is killed, and that
+/// kill is never reported as a signal that ended the child: the report
+/// is why it was stopped (#1442). The child is not let go here, so the
+/// order is certain.
+#[test]
+fn a_child_stopped_from_here_is_not_said_to_be_ended_by_a_signal() -> TestResult {
+    let supervisor = ProcessSupervisor::enable()?;
+    for role in ["deadline", "cancel"] {
+        let rendezvous = Rendezvous::new()?;
+        let mut child = OwnedChild::spawn(&mut rendezvous.child(role)?, &supervisor)?;
+        let (_held, pid) = rendezvous.accept()?;
+        let cancelled = AtomicBool::new(role == "cancel");
+        let deadline = match role {
+            "deadline" => Instant::now(),
+            _ => Instant::now() + Duration::from_secs(10),
+        };
+        let result = communicate(&mut child, &[], limits()?, deadline, &cancelled);
+        let status = child.finish()?;
+        assert_eq!(status.signal(), Some(9), "{role}: killed from here");
+        match (role, reported(result, status)) {
+            ("deadline", Err(ProcessError::Deadline))
+            | ("cancel", Err(ProcessError::Cancelled)) => {}
+            (_, other) => return Err(format!("{role}: {other:?}").into()),
         }
         reaped(pid)?;
     }
