@@ -36,6 +36,13 @@ from bounded_checks import (NO_ERROR, ROOT, SECTIONS, TEMPORAL, TOOLS, Refused, 
                             read_record, seal, settings, source_faults, spec_faults, tool_identities, write_record)
 
 
+def kept(scratch: Path, run: Run, output: str) -> str:
+    """What the tool printed, in a file under `target/`, for a run that says something else than it must."""
+    log = scratch / (re.sub(r"[^A-Za-z0-9_.-]+", "-", run.key) + ".log")
+    log.write_text(output)
+    return str(log)
+
+
 def allowance() -> list[str]:
     """The CPU allowance every tool starts under."""
     cpus = os.environ.get("BOUNDED_CPUS")
@@ -110,6 +117,7 @@ def run_tlc(root: Path, run: Run, tool: list[str], workers: int, limit: int, scr
             raw = late.stdout or b""
             output, code = raw.decode(errors="replace") if isinstance(raw, bytes) else raw, "timeout"
         said = read_tlc(output, code)
+        said["log"] = kept(scratch, run, output)
         if said["result"] == TEMPORAL:
             properties = named((root / "spec" / run.name).read_text(), SECTIONS[2:])
             if len(properties) == 1:
@@ -179,7 +187,8 @@ def read_kani(output: str, code: int) -> dict:
 def run_kani(root: Path, run: Run, version: str, limit: int) -> dict:
     """One harness, in the tools image against the tree; the container goes when it ends."""
     image = os.environ.get("BOUNDED_IMAGE", "ghcr.io/tauten-dev/tools:0.10.1")
-    command = ["docker", "run", "--rm", "--cpus", "4", "--memory", "12g",
+    command = ["docker", "run", "--rm", "--name", f"writfold-bounded-{run.more['harness']}-{os.getpid()}",
+               "--cpus", "4", "--memory", "12g",
                "-v", f"{cache()}:/kani", "-v", f"{root}:/w",
                "-v", f"{Path.home()}/.cargo/registry:/usr/local/cargo/registry",
                "-e", f"KANI_VERSION={version}", "-e", f"PACKAGE={run.more['package']}",
@@ -188,10 +197,7 @@ def run_kani(root: Path, run: Run, version: str, limit: int) -> dict:
     done = subprocess.run(command, capture_output=True, text=True)
     said = read_kani(done.stdout + done.stderr, done.returncode)
     said["seconds"] = round(time.monotonic() - started, 1)
-    if said["result"] != NO_ERROR:
-        log = root / "target/bounded" / f"kani-{run.more['harness']}.log"
-        log.write_text(done.stdout + done.stderr)
-        print(f"bounded: the output of {run.key} is in {log.relative_to(root)}")
+    said["log"] = kept(root / "target/bounded", run, done.stdout + done.stderr)
     return said
 
 
@@ -216,6 +222,7 @@ def run_loom(root: Path, run: Run, limit: int) -> dict:
     try:
         done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=limit)
         said = read_loom(done.stdout + done.stderr, done.returncode, run.more["scenarios"])
+        said["log"] = kept(root / "target/bounded", run, done.stdout + done.stderr)
     except subprocess.TimeoutExpired:
         said = {"result": "incomplete: stopped at its time limit"}
     said["seconds"] = round(time.monotonic() - started, 1)
@@ -280,7 +287,7 @@ def run(root: Path, args: argparse.Namespace) -> int:
 
     def settle(one: Run, said: dict) -> None:
         """Into the record as it is on disk now: another `run` may have written since this one began."""
-        entry = None
+        entry, log = None, said.pop("log", None)
         if said["result"] == one.expect:
             entry = dict(said, inputs=one.digest(root, tools), on=today, set="slow" if one.slow else "fast",
                          tool=tools[one.tool].split(" sha256:")[0])
@@ -290,7 +297,8 @@ def run(root: Path, args: argparse.Namespace) -> int:
             print(f"bounded: {one.key}: {said['result']}, as it must ({said['seconds']} s)", flush=True)
         else:
             wrong.append(one.key)
-            print(f"bounded: {one.key}: {said['result']}; it must say {one.expect}", flush=True)
+            print(f"bounded: {one.key}: {said['result']}; it must say {one.expect}"
+                  + (f" (what the tool printed: {Path(log).relative_to(root)})" if log else ""), flush=True)
         if not args.no_write:
             amend(root, scratch, {one.key: entry}, declared_keys)
 
