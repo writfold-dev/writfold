@@ -1070,15 +1070,15 @@ The plugin's **posture** option is the way to fail closed. With `ask` or `deny`,
 
 #### A hook that died
 
-From v0.6.0-dev.91.4 ([#1344](https://github.com/writfold-dev/writfold/issues/1344)). Claude Code lets a call through when a `PreToolUse` hook is killed, crashes, is missing or passes its timeout. Under `ask` or `deny` the plugin's command therefore runs `writfold` under `timeout -s KILL 9` and looks at how it ended. Exit 0 and 2 are a decision and are passed on unchanged. Anything else becomes:
+From v0.6.0-dev.91.3 ([#1344](https://github.com/writfold-dev/writfold/issues/1344)). Claude Code lets a call through when a `PreToolUse` hook is killed, crashes, is missing or passes its timeout. Under `ask` or `deny` the plugin's command therefore runs `writfold` under `timeout -s KILL 9` and looks at how it ended. Exit 0 and 2 are a decision and are passed on unchanged. Anything else becomes:
 
 | Posture | The hook ended without a decision, or `writfold` is not on `PATH` |
 |---|---|
 | `open` | as before: the call passes |
 | `ask` | exit 0 with `permissionDecision: "ask"`; where Claude Code has nobody to ask, it does what it does with any `ask` |
-| `deny` | exit 2: the call is blocked |
+| `deny`, or any other value of the option | exit 0 with `permissionDecision: "deny"`: the call is blocked |
 
-The reason says what happened (the status, or no answer in 9 s; a missing binary and how to install it) and how to go on. When `writfold` itself is broken, open `/plugin`, choose Configure options and set **Guard posture** to `open`, repair it, and set the posture back. Under `deny`, Claude Code shows the whole command of the registration before those words.
+The reason says what happened (the status, or no answer in 9 s; a missing binary and how to install it) and how to go on. When `writfold` itself is broken, open `/plugin`, choose Configure options and set **Guard posture** to `open`, repair it, and set the posture back. Should the command fail to print that answer, it ends with exit 2, which blocks too.
 
 The three times are the hook's own deadline (8 s), the command's kill (9 s) and the timeout the plugin registers (10 s). A host without `timeout` runs `writfold` without it: a hang then ends at Claude Code's timeout and the call passes. It costs about 2.5 ms a call, and nothing under `open`.
 

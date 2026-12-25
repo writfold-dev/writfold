@@ -122,11 +122,11 @@ fn ran(r: &Root, command: &str, path: &str, posture: &str) -> Result<(i32, Strin
     ))
 }
 
-/// The reason of an answer that asks the operator.
-fn asked(stdout: &str) -> Result<String> {
+/// The reason of an answer that decides `want` (`ask` or `deny`).
+fn answered(stdout: &str, want: &str) -> Result<String> {
     let value: Value = serde_json::from_str(stdout)?;
     let out = &value["hookSpecificOutput"];
-    assert_eq!(out["permissionDecision"], "ask", "{stdout}");
+    assert_eq!(out["permissionDecision"], want, "{stdout}");
     Ok(out["permissionDecisionReason"]
         .as_str()
         .ok_or("reason")?
@@ -142,18 +142,35 @@ fn without_the_binary_the_command_passes_asks_or_refuses() -> Result {
         let (status, told, said) = ran(&r, &command, &empty, posture)?;
         assert_eq!((status, told.as_str(), said.as_str()), (0, "", ""));
     }
-    let (status, told, _) = ran(&r, &command, &empty, "ask")?;
-    assert_eq!(status, 0);
-    let reason = asked(&told)?;
-    let (status, told, said) = ran(&r, &command, &empty, "deny")?;
-    assert_eq!((status, told.as_str()), (2, ""));
-    for (posture, words) in [("ask", &reason), ("deny", &said)] {
-        assert!(words.contains(&format!("posture={posture}")), "{words}");
+    // What is not `ask` is written as `deny`, and only as that.
+    for (posture, word) in [("ask", "ask"), ("deny", "deny"), ("De\"ny", "deny")] {
+        let (status, told, said) = ran(&r, &command, &empty, posture)?;
+        assert_eq!((status, said.as_str()), (0, ""), "{posture}");
+        let words = answered(&told, word)?;
+        assert!(words.contains(&format!("posture={word}")), "{words}");
         assert!(
             words.contains("not on PATH") && words.contains("install.sh"),
             "{words}"
         );
         assert!(words.contains("/plugin"), "{words}");
+    }
+    Ok(())
+}
+
+/// An answer that cannot be printed still blocks: the call is not let
+/// through because the way to refuse it failed. So does a decision of the
+/// hook itself that cannot be passed on.
+#[test]
+fn an_answer_that_cannot_be_printed_ends_with_status_2() -> Result {
+    let r = root("closed")?;
+    let command = format!("exec >&-; {}", shim()?);
+    let empty = path(&r, "empty", &[], None)?;
+    let crashes = path(&r, "crash", &["timeout"], Some("exit 101"))?;
+    let decides = path(&r, "well", &["timeout"], Some("echo '{}'"))?;
+    for posture in ["ask", "deny"] {
+        for with in [&empty, &crashes, &decides] {
+            assert_eq!(ran(&r, &command, with, posture)?.0, 2, "{with} {posture}");
+        }
     }
     Ok(())
 }
@@ -176,16 +193,16 @@ fn a_hook_that_died_is_refused_or_asked_about() -> Result {
     ];
     for (name, script, why) in died {
         let with = path(&r, name, &helpers, Some(script))?;
-        let (status, told, said) = ran(&r, &command, &with, "deny")?;
-        assert_eq!((status, told.as_str()), (2, ""), "{name}: {said}");
-        assert!(said.contains(why), "{name}: {said}");
-        assert!(
-            said.contains("run the call again") && said.contains("/plugin"),
-            "{said}"
-        );
-        let (status, told, _) = ran(&r, &command, &with, "ask")?;
-        assert_eq!(status, 0, "{name}");
-        assert!(asked(&told)?.contains(why), "{name}: {told}");
+        for posture in ["deny", "ask"] {
+            let (status, told, said) = ran(&r, &command, &with, posture)?;
+            assert_eq!(status, 0, "{name}: {said}");
+            let words = answered(&told, posture)?;
+            assert!(words.contains(why), "{name}: {words}");
+            assert!(
+                words.contains("run the call again") && words.contains("/plugin"),
+                "{words}"
+            );
+        }
     }
     let open = path(&r, "open", &helpers, Some("exit 101"))?;
     assert_eq!(ran(&r, &command, &open, "")?.0, 101);
@@ -206,7 +223,7 @@ fn a_hook_that_died_is_refused_or_asked_about() -> Result {
             assert_eq!((status, said.as_str()), (2, "no\n"), "{name} {posture}");
         }
         let crash = path(&r, &format!("{name}-crash"), helpers, Some("exit 101"))?;
-        assert_eq!(ran(&r, &command, &crash, "deny")?.0, 2, "{name}");
+        answered(&ran(&r, &command, &crash, "deny")?.1, "deny")?;
     }
     Ok(())
 }
