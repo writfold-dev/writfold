@@ -10,12 +10,18 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.5
 
+**In the harness**
+
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
   - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
   - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
 - **fix: `worktree` works outside open for a repository directly under your home folder or with its parent in a work folder.** The call declared a folder beyond the tree whatever lay there, and the claim did not match.
 - **fix: a child with the network and no right to write no longer files a fetched page in the KB's attached store.** It gets the page, and the result says `not filed`.
 - **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
+- **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
+- Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
+- A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
+- **fix: two messages taken back that are together more than a prompt holds both come back**; Enter says so and sends nothing until some is removed.
 
 ## v0.6.0-dev.91.4
 

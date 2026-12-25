@@ -171,7 +171,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
 /// it owes.
 fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", theme.text(&row.status))?;
+        crate::theme::write_line(out, theme, &format!("status: {}", row.status))?;
     }
     Ok(())
 }
@@ -317,7 +317,7 @@ fn one_prompt(
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
-            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+            crate::theme::write_line(out, &theme, line.text.trim_end())?;
         }
         let mut ports = Ports {
             model: &mut *model,
@@ -342,7 +342,7 @@ fn one_prompt(
         }
     };
     for line in rest {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     footer(out, &scene, &theme)?;
     let mut ports = Ports {

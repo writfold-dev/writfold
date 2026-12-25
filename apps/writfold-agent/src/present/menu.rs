@@ -27,6 +27,8 @@ impl Present {
             self.ask_left();
         }
         self.menu.typed();
+        // A key ends what was said of the last paste.
+        (self.refused, self.fields.news.unseen) = (None, Default::default());
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;
@@ -235,11 +237,13 @@ impl Present {
                 Step::Continue
             }
             Ok(slash::Command::Agent(id)) => {
+                let id = writfold_harness_view::decide::escape(&id);
                 self.note = Some(format!("the model spawns {id}: ask for it in a prompt"));
                 Step::Continue
             }
             Ok(command) => Step::Slash(command),
             Err(slash::Refused::Unknown(what)) => {
+                let what = writfold_harness_view::decide::escape(&what);
                 self.note = Some(format!("{what} is not a command · /help lists them"));
                 Step::Continue
             }
@@ -317,6 +321,9 @@ impl Present {
         };
         let shows = self.menu.shows(typed);
         let listing = shows && effort::listed(typed);
+        if let Some(refused) = &self.refused {
+            return super::refused::rows(refused, room);
+        }
         // A note takes the list's place, except at the models, where what
         // Ctrl+S said stands under the list it is about.
         if let Some(note) = self.note.as_ref().filter(|_| !listing) {
