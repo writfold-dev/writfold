@@ -42,6 +42,28 @@ fn restore() {
     let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
     let _ = stdout.flush();
     let _ = terminal::disable_raw_mode();
+    HELD.store(false, Ordering::SeqCst);
+}
+
+/// Whether a [`Terminal`] is held.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// Give the terminal back from a thread that must not wait (#1545): the
+/// same as [`restore`], written past the lock of standard output, which
+/// another thread may hold for good. Nothing when no terminal is held.
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "best-effort restore before the process leaves at once"
+)]
+pub fn give_back() {
+    if !HELD.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    let overlay = OVERLAY.swap(false, Ordering::SeqCst);
+    let leave = if overlay { LEAVE_OVERLAY } else { "" };
+    let text = format!("{leave}{MOUSE_OFF}{PASTE_OFF}{SHOW_CURSOR}");
+    let _ = rustix::io::write(rustix::stdio::stdout(), text.as_bytes());
+    let _ = terminal::disable_raw_mode();
 }
 
 /// The terminal in raw mode, given back when this is dropped, when the
@@ -58,6 +80,7 @@ impl Terminal {
             previous(info);
         }));
         terminal::enable_raw_mode()?;
+        HELD.store(true, Ordering::SeqCst);
         let mut stdout = io::stdout();
         stdout.write_all(PASTE_ON.as_bytes())?;
         stdout.write_all(HIDE_CURSOR.as_bytes())?;

@@ -57,6 +57,7 @@ mod seen;
 mod select;
 mod session;
 mod sessions;
+mod signals;
 mod site_event;
 mod skills;
 mod standings;
@@ -201,7 +202,7 @@ fn main() -> ExitCode {
         return code;
     }
     match launch::start(Options::parse()) {
-        Ok(code) => ExitCode::from(code),
+        Ok(code) => ExitCode::from(signals::code(code)),
         Err(error) => {
             eprintln!(
                 "writfold: {} (try --once for plain output)",

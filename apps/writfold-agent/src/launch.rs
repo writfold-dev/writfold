@@ -355,6 +355,8 @@ fn one_prompt(
         mode: options.asked_mode(),
     };
     model.set_record(at.record());
+    let requests = model.canceller();
+    crate::signals::at_signal(move || requests.end());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {
         let out = &mut io::stdout().lock();
         session::usage::print(&at, &mut model, &about, out)?;

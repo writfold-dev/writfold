@@ -1,11 +1,16 @@
-"""A session whose terminal goes away leaves (#1178).
+"""A session whose terminal goes away, or that a signal ends, leaves
+(#1178, #1545).
 
     python3 hangup_pty.py path/to/writfold-agent [--no-commands]
 
 The pseudo-terminal's other side is closed, with `SIGHUP` as usual and
 ignored (as under `nohup`), at an idle prompt, while a command runs and while
-a reply streams; and `SIGHUP` alone. Each time the process ends within
-seconds, its command is stopped and the journal ends with `session-end`.
+a reply streams; and `SIGHUP`, `SIGTERM` and `SIGINT` alone, also while a
+gate runs. Each time the process ends within seconds, its command is stopped
+and the journal ends with `session-end`; after a signal the terminal is given
+back, the exit code is 128 and the signal's number, and the gate's attempt
+is closed in Core's ledger. A session that cannot end in order (a read that
+never returns) leaves at its limit, with the terminal given back.
 Exits 1 on the first failure. `--no-commands` leaves out the scenes that need
 a command to run, for a host with no sandbox.
 """
@@ -54,6 +59,21 @@ def runs(command):
     return ''.join(rows)
 
 
+def asks(tool, args):
+    """The recorded call, asking `tool` with `args`."""
+    return runs('x').replace('"name": "run"', f'"name": "{tool}"').replace(
+        json.dumps(json.dumps({'command': 'x'})), json.dumps(json.dumps(args)))
+
+
+def gate():
+    """The recorded call, asking the `kb` tool to run the gate `slow`."""
+    return asks('kb', {'line': 'gate run slow'})
+
+
+GATE = ('schema = "writfold-gate/1"\nid = "slow"\nversion = 1\nclass = "mechanical"\n'
+        'argv = ["sleep", "{}"]\ntimeout_seconds = 600\nscope = ["inventory/**"]\noutputs = []\n')
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length', '0'))).decode()
@@ -61,6 +81,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         stream = TEXT
         if SCENE['kind'] == 'command' and 'function_call_output' not in body:
             stream = runs(f'sleep {SCENE["sleep"]}; echo done')
+        if SCENE['kind'] == 'gate' and 'function_call_output' not in body:
+            stream = gate()
+        if SCENE['kind'] == 'stuck' and 'function_call_output' not in body:
+            stream = asks('read', {'path': 'pipe'})
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
         self.send_header('Connection', 'close')
@@ -135,7 +159,7 @@ class Session:
 
 
 def gone(name, kind, ignored=False, hangup=None):
-    if kind == 'command' and '--no-commands' in sys.argv:
+    if kind in ('command', 'gate') and '--no-commands' in sys.argv:
         print(f'skip {name}: no command runs without a sandbox')
         return
     kb = own_home.folder()
@@ -143,6 +167,19 @@ def gone(name, kind, ignored=False, hangup=None):
     subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
     SCENE.clear()
     SCENE.update(kind=kind, asked=False, sleep=f'311.{os.getpid()}{len(name)}')
+    if kind == 'stuck':
+        # A read of a pipe nobody writes to never returns, and no stop
+        # reaches it: the session cannot end in order.
+        os.mkfifo(os.path.join(kb, 'pipe'))
+    if kind == 'gate':
+        os.makedirs(os.path.join(kb, '.writfold', 'gates'))
+        with open(os.path.join(kb, '.writfold', 'gates', 'slow.toml'), 'w') as out:
+            out.write(GATE.format(SCENE['sleep']))
+        with open(os.path.join(kb, 'inventory', 'assets', '.gitkeep'), 'w'):
+            pass
+        git = ['git', '-C', kb, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+        subprocess.run([*git, 'add', '-A'], check=True)
+        subprocess.run([*git, 'commit', '-q', '-m', 'gate'], check=True)
     session = Session(kb, ignored)
     check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
     pattern = os.path.join(kb, '.git', 'writfold', 'journal', '*s-gone.jsonl')
@@ -157,7 +194,10 @@ def gone(name, kind, ignored=False, hangup=None):
         os.write(session.fd, b'go')
         session.until(lambda: False, 0.3)
         os.write(session.fd, b'\r')
-        busy = sleepers if kind == 'command' else lambda: SCENE['asked']
+        def reading():
+            return any('"subject":"pipe"' in open(path).read() for path in glob.glob(pattern))
+
+        busy = {'command': sleepers, 'gate': sleepers, 'stuck': reading}.get(kind, lambda: SCENE['asked'])
         check(f'{name}: the turn is under way', session.until(busy), session.seen)
         session.until(lambda: False, 1)
     used = cpu(session.pid)
@@ -174,8 +214,10 @@ def gone(name, kind, ignored=False, hangup=None):
     ended = session.ended()
     if not ended:
         os.kill(session.pid, signal.SIGKILL)
-    os.waitpid(session.pid, 0)
+    code = os.waitstatus_to_exitcode(os.waitpid(session.pid, 0)[1])
     check(f'{name}: the process ends', ended, f'{spent:.1f} s of CPU')
+    if hangup:
+        check(f'{name}: the exit code tells the signal', code == 128 + hangup, code)
     time.sleep(0.5)
     left = sleepers()
     for pid in left:
@@ -186,8 +228,17 @@ def gone(name, kind, ignored=False, hangup=None):
         data = lines.read()
     rows = [json.loads(row) for row in data.splitlines()]
     last = json.dumps(rows[-1])
-    check(f'{name}: the journal is whole and ends the session',
-          data.endswith(b'\n') and 'session-end' in last, last)
+    if kind == 'stuck':
+        check(f'{name}: it left at its limit, not in order', 'session-end' not in last, last)
+    else:
+        check(f'{name}: the journal is whole and ends the session',
+              data.endswith(b'\n') and 'session-end' in last, last)
+    if kind == 'gate':
+        ledgers = glob.glob(os.path.join(kb, '.git', 'writfold', 'attempts', '*.jsonl'))
+        lines = [json.loads(row) for path in ledgers for row in open(path).read().splitlines() if row]
+        begun = [row['attempt'] for row in lines if 'attempt' in row]
+        closed = [row['closed'] for row in lines if 'closed' in row]
+        check(f'{name}: the gate\'s attempt is closed', len(begun) == 1 and closed == begun, lines)
     if hangup:
         check(f'{name}: the terminal is given back', b'\x1b[?2004l' in session.seen, session.seen[-300:])
         os.close(session.fd)
@@ -199,4 +250,10 @@ gone('command, closed', 'command')
 gone('command, closed, no SIGHUP', 'command', ignored=True)
 gone('stream, closed, no SIGHUP', 'stream', ignored=True)
 gone('command, SIGHUP alone', 'command', hangup=signal.SIGHUP)
+gone('idle, SIGTERM', 'idle', hangup=signal.SIGTERM)
+gone('command, SIGTERM', 'command', hangup=signal.SIGTERM)
+gone('command, SIGINT', 'command', hangup=signal.SIGINT)
+gone('stream, SIGTERM', 'stream', hangup=signal.SIGTERM)
+gone('gate, SIGTERM', 'gate', hangup=signal.SIGTERM)
+gone('a read that never returns, SIGTERM', 'stuck', hangup=signal.SIGTERM)
 print('hangup: ok')
