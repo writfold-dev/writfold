@@ -11,7 +11,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## v0.6.0-dev.91.2
 
 Open now means open: no call needs your permission there, and only a "no"
-stops one. The model can still put a question to you with `ask`. One proved
+of yours, or what guards Writfold's own files, stops one. The model can still put a question to you with `ask`. One proved
 decision answers for every tool in every mode, a session can work in more than
 one folder, and `/effort` sets how hard the model thinks.
 
@@ -24,7 +24,9 @@ one folder, and `/effort` sets how hard the model thinks.
 ### Changes
 
 - **In open, what was still refused now runs.** `read`, `search`, `edit` and `create` reach any folder, a child runs on a model on no list of yours, a gate with no declared `outputs` runs and its receipt says it was not contained, and tool roots nobody accepted bring no box and no note. What a file turns `off`, a rule that denies and the reserved places still refuse.
-- **Outside open, a file beyond the work tree and a model on no list are asked about instead of refused.**
+- **Outside open, a file beyond the work tree and a model on no list are asked about instead of refused.** A file is judged where its folder lies, so one directly in your home folder is asked about every time, as is anything under `/proc`, `/sys` and `/dev`.
+- **What no file tool does, in any mode.** `edit` and `create` never write `~/.config/writfold`, and no command may name it, or a folder that holds it, as a folder to write; no file tool opens your stored sign-in (`auth.json`) or Writfold's own process under `/proc`. A command in open runs as you, so none of this is a wall against it: `outside = "off"` or a rule that denies is what bars it.
+- **fix: a command that names a folder to read in a reserved place beyond the trees, such as another repository's `.git`, is asked about.** It ran without a question in every mode.
 - **One decision for every tool.** Commands, files, web pages, commits, worktrees and children are judged by the same proved function, once when the call arrives and again when it starts, and a tool gets only what that judgement gave it. A refusal names the file or the rule that said no ([#1349](https://github.com/writfold-dev/writfold/issues/1349), [#1350](https://github.com/writfold-dev/writfold/issues/1350)).
 - **In open, a project rule that says `ask` no longer asks.** The call runs, and one quiet line names the rule. A project that must stop something writes `deny`.
 - **`flow` commits without asking.** `confirm` and `auto` ask before a commit, as before.

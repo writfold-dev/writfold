@@ -796,21 +796,18 @@ under `[outside] never`, and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
 
 Nothing else is asked about or missing a setting there. `read`, `search`,
-`edit` and `create` reach any folder, a site is fetched with no list, a child
-runs on any model the provider has, tool roots nobody accepted bring no box,
-and a gate that declares no `outputs` runs.
+`edit` and `create` reach any folder, but for
+[what no file tool does](#files-beyond-the-work-tree); a site is fetched with
+no list, a child runs on any model the provider has, tool roots nobody
+accepted bring no box, and a gate that declares no `outputs` runs.
 
-### Files beyond the work tree
-
-`read`, `search`, `edit` and `create` take the full path of a file outside
-the work tree and its work folders. Outside open this is a question. A read is
-allowed for the call or, by folder, for the session; a sign-in place such as
-`~/.ssh` is asked every time. An edit is allowed for the call, or its folder
-becomes a work folder. The path is resolved once, links followed, and the tool
-opens exactly the file that was judged: a link changed in between stops the
-call. Git is not run in such a folder, and `.git` and `.writfold` there stay
-reserved for `edit` and `create`. `[folders] off`, a rule that denies, and a
-child without the right refuse, as for `run`.
+**A command in open runs as you**, so it can read your sign-ins and change your
+`harness.toml`, the mode of a later session included. What the file tools
+refuse is no wall against it. To bar that, write `outside = "off"` or a rule
+that denies. With `outside = "off"` a command stays in the sandbox and may not
+write `~/.config/writfold`, but in open a folder it names to read, a sign-in
+place included, is still shown to it; `folders = "off"` or a rule that denies
+bars that.
 
 A rule that says `ask` does not ask in open: the call runs, and one quiet line
 says which rule asked and that open let it through. **A project that must stop
@@ -834,6 +831,33 @@ in auto and says `was open; now auto`. It is refused where a ceiling is lower,
 and with `--prompt` or `--script`. While it is on, the status line stands on
 the warning colour and the prompt's frame names it; without colour the words
 stand in square brackets.
+
+### Files beyond the work tree
+
+`read`, `search`, `edit` and `create` take the full path of a file outside
+the work tree and its work folders. Outside open this is a question. A read is
+allowed for the call or, by folder, for the session; a sign-in place such as
+`~/.ssh` is asked every time. An edit is allowed for the call, or its folder
+becomes a work folder. The path is resolved once, links followed, and the tool
+opens exactly the file that was judged: a link changed in between stops the
+call. Git is not run in such a folder, and `.git` and `.writfold` there stay
+reserved for `edit` and `create`. `[folders] off`, a rule that denies, and a
+child without the right refuse, as for `run`.
+
+A file is judged where its folder lies, so a file directly in your home folder
+is asked about every time, and so is anything under `/proc`, `/sys` and `/dev`.
+A read takes the first 4 MiB of a file there and says when it cut.
+
+Some things no file tool does, in any mode:
+
+- `edit` and `create` never write `~/.config/writfold`, or the one under
+  `$XDG_CONFIG_HOME`. A command may not name it, or a folder that holds it such
+  as `~/.config` or your home folder, as a folder to write. Reading your
+  `harness.toml` is asked like any sign-in place.
+- `auth.json` there, by any name, is opened by no file tool: a sign-in token
+  has no place in a model's context.
+- The entries of Writfold's own process under `/proc` are opened by no file
+  tool: its environment can hold a key.
 
 ### Modes in the files
 
