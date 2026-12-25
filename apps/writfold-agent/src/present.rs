@@ -354,7 +354,7 @@ impl Present {
 /// A prompt on one row of a list, with what a terminal would act on named.
 fn flat(text: &str) -> String {
     let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    writfold_harness_view::decide::escape(&words)
+    writfold_harness_view::inert::shown(&words, " ", &[]).text
 }
 
 #[cfg(test)]

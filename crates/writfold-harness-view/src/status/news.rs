@@ -6,7 +6,7 @@ use super::{
     row::cells as wide,
     share::tone,
 };
-use crate::{layout::Room, line::Tone};
+use crate::{inert::Unseen, layout::Room, line::Tone};
 use writfold_harness::event::Mode;
 
 /// How requests are paid for.
@@ -35,7 +35,7 @@ pub struct News {
     /// The paths the prompt names.
     pub paths: usize,
     /// The characters of the last paste that are drawn as text (#1461).
-    pub unseen: usize,
+    pub unseen: Unseen,
     /// The main agent's turn owes a step.
     pub owes: bool,
     /// Calls with an intent and no outcome.
@@ -95,6 +95,28 @@ fn short(words: &str) -> Form_ {
     vec![(Tone::Warn, words.to_owned())]
 }
 
+/// What a paste brought that is drawn as text, by what it is.
+fn hidden(Unseen { control, invisible }: Unseen) -> Vec<Form_> {
+    let counted = |count, one, many| super::plural(count, one, many);
+    let forms = match (control, invisible) {
+        (control, 0) => [
+            counted(control, "control character", "control characters"),
+            counted(control, "control char", "control chars"),
+        ],
+        (0, invisible) => [
+            counted(invisible, "invisible character", "invisible characters"),
+            counted(invisible, "invisible char", "invisible chars"),
+        ],
+        (control, invisible) => [
+            format!("{control} control, {invisible} invisible characters"),
+            format!("{control} control, {invisible} invisible"),
+        ],
+    };
+    (forms.into_iter())
+        .map(|words| vec![(Tone::Warn, format!("! {words}"))])
+        .collect()
+}
+
 /// A low share where the right column has no rows for it.
 fn low(share: &Share) -> Option<Vec<Form_>> {
     let level = cells::level(share.left);
@@ -148,15 +170,7 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
             (Tone::Dim, " again to exit".to_owned()),
         ]]
     });
-    let unseen = (news.unseen > 0).then(|| {
-        let count = news.unseen;
-        let words = super::plural(count, "control character", "control characters");
-        let short = super::plural(count, "control char", "control chars");
-        vec![
-            vec![(Tone::Warn, format!("! {words}"))],
-            vec![(Tone::Warn, format!("! {short}"))],
-        ]
-    });
+    let unseen = news.unseen.any().then(|| hidden(news.unseen));
     let paths = (news.paths > 0).then(|| {
         let words = match news.paths {
             1 => "1 path goes with it".to_owned(),

@@ -28,7 +28,7 @@ impl Present {
         }
         self.menu.typed();
         // A key ends what was said of the last paste.
-        (self.refused, self.fields.news.unseen) = (None, 0);
+        (self.refused, self.fields.news.unseen) = (None, Default::default());
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;
@@ -237,6 +237,7 @@ impl Present {
                 Step::Continue
             }
             Ok(slash::Command::Agent(id)) => {
+                let id = writfold_harness_view::decide::escape(&id);
                 self.note = Some(format!("the model spawns {id}: ask for it in a prompt"));
                 Step::Continue
             }

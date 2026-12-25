@@ -54,6 +54,25 @@ for name in FOLDERS:
     os.makedirs(os.environ[name])
 
 
+# A debug build writes here each row the painter had to change because a
+# source drew it raw (#1461): a script that saw one has failed.
+NET_LOG = os.path.join(ROOT, 'net.log')
+os.environ['WRITFOLD_NET_LOG'] = NET_LOG
+
+
+def _net(owner):
+    if os.getpid() != owner or not os.path.exists(NET_LOG):
+        return
+    with open(NET_LOG, errors='replace') as log:
+        rows = log.read().splitlines()
+    print(f'FAIL: {len(rows)} rows held what a terminal acts on, drawn raw: {rows[:5]}', flush=True)
+    _remove(ROOT, owner)
+    os._exit(1)
+
+
+atexit.register(_net, os.getpid())
+
+
 def binary(position):
     """The binary named by the script's argument at `position`."""
     return os.path.abspath(sys.argv[position])

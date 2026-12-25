@@ -14,9 +14,10 @@ use unicode_width::UnicodeWidthChar;
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::usage::Cells;
 use writfold_harness_view::{
-    glyph,
+    glyph, inert,
     layout::Measure,
     line::{Fill, Tone},
+    tab,
 };
 
 /// How many colours the terminal shows.
@@ -342,6 +343,43 @@ impl Theme {
             .get(index)
             .map_or(("", ""), |(bg, fg)| (bg.as_str(), fg.as_str()))
     }
+}
+
+/// A row's text as it goes to the terminal: the cells of a tab are spaces,
+/// and whatever a terminal would act on that its source did not name is a
+/// replacement mark. In a debug build with `WRITFOLD_NET_LOG` set such a row
+/// is written to that file too: the terminal scripts fail on one, so a
+/// source that draws raw text is found.
+pub fn painted(row: &str) -> std::borrow::Cow<'_, str> {
+    if cfg!(debug_assertions) && row.contains(inert::acts) {
+        caught(row);
+    }
+    tab::shown(row)
+}
+
+fn caught(row: &str) {
+    use std::io::Write as _;
+    let Some(log) = std::env::var_os("WRITFOLD_NET_LOG") else {
+        return;
+    };
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log);
+    // The check is the script's: a log that cannot be written is its loss.
+    if let Ok(mut file) = file
+        && writeln!(file, "{}", inert::written(inert::Rule::Whole, row)).is_err()
+    {}
+}
+
+/// Text written to a stream and not painted (`--prompt`, `--script`, the
+/// demo and `/usage`): line by line, each as [`painted`] and in the glyphs
+/// of `theme`.
+pub fn write_line(out: &mut impl std::io::Write, theme: &Theme, text: &str) -> std::io::Result<()> {
+    for line in text.split('\n') {
+        writeln!(out, "{}", theme.text(&painted(line)))?;
+    }
+    Ok(())
 }
 
 /// The width of one character in cells.

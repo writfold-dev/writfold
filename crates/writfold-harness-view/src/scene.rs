@@ -448,7 +448,10 @@ impl Scene {
                 places,
             } => self.prompted(*agent, text, places),
             View::Text { agent, text } => self.text(*agent, &reply(text)),
-            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
+            View::Waiting { texts } => {
+                let prompt = |text: &String| crate::inert::shown(text, "    ", &[]).text;
+                self.waiting = texts.iter().map(prompt).collect();
+            }
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {

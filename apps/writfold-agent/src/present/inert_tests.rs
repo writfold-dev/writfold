@@ -179,3 +179,31 @@ fn the_cursor_stands_right_on_a_row_with_a_tab_and_with_a_name() {
     assert_eq!(at("a\tbc", 2), ("❯ a    bc".to_owned(), 7));
     assert_eq!(at("a\x1bbc", 2), ("❯ a\\x1bbc".to_owned(), 7));
 }
+
+/// The table of what draws as nothing, held against Unicode's own property
+/// over every code point. The exceptions: the variation selectors, which
+/// pick the form of the sign before them (U+FE0F makes an emoji of it), and
+/// the Mongolian ones, which do the same for a letter. What the table names
+/// besides the property is listed too.
+#[test]
+fn the_table_of_the_invisible_is_unicodes_but_for_the_selectors() -> Result<(), regex::Error> {
+    let property = regex::Regex::new(r"^\p{Default_Ignorable_Code_Point}$")?;
+    let selector =
+        |c: char| matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{180b}'..='\u{180d}' | '\u{180f}');
+    // The separators of lines and paragraphs, and the marks of an
+    // interlinear note: no terminal draws them.
+    let besides = |c: char| matches!(c, '\u{2028}' | '\u{2029}' | '\u{fff9}'..='\u{fffb}');
+    let mut ignorable = 0;
+    for c in (0..=0x10_FFFF_u32).filter_map(char::from_u32) {
+        if inert::acts(c) || matches!(c, '\u{fdd0}'..='\u{fdef}') {
+            continue;
+        }
+        let may_be_undrawn = property.is_match(c.encode_utf8(&mut [0; 4]));
+        ignorable += u32::from(may_be_undrawn);
+        let named = inert::unseen(inert::Rule::Whole, Some('a'), c, Some('b'));
+        let want = may_be_undrawn && !selector(c) || besides(c);
+        assert_eq!(named, want, "U+{:04X}", u32::from(c));
+    }
+    assert!(ignorable > 4_000, "{ignorable}");
+    Ok(())
+}

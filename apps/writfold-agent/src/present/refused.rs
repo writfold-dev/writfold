@@ -26,6 +26,15 @@ pub(super) fn too_large(bytes: usize) -> String {
     )
 }
 
+/// A draft of `bytes`, brought back, is more than a prompt holds.
+pub(super) fn over(bytes: usize) -> String {
+    format!(
+        "not sent: the prompt is {} · a prompt holds {} · remove some of it",
+        size(bytes),
+        size(crate::editor::MOST),
+    )
+}
+
 /// `words` on as many rows as they take: a row breaks between words.
 pub(super) fn rows(words: &str, room: Room) -> Vec<Line> {
     let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();

@@ -14,7 +14,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
 - Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
-- A permission box names zero-width and tag characters in a command, which it drew as nothing before.
+- A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
+- **fix: two messages taken back that are together more than a prompt holds both come back**; Enter says so and sends nothing until some is removed.
 
 ## v0.6.0-dev.91.4
 

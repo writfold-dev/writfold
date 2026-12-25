@@ -3,21 +3,33 @@
 //! line end and a tab keep their meaning, and a carriage return at the end
 //! of a line is dropped. The model and the journal keep the bytes; only
 //! what is drawn goes through here.
-use crate::{decide::escape, inert, tab::CELLS};
+use crate::{
+    inert::{self, Rule},
+    tab::CELLS,
+};
 use writfold_harness::site::Parts;
 
 /// `text` with every control character and direction override shown as
 /// text. A line end keeps its meaning, and a tab is four spaces, as a
 /// terminal's own tab stops would not be where the layout counted them.
 pub(crate) fn drawn(text: &str) -> String {
-    let lines: Vec<String> = text.split('\n').map(|line| one(line, "    ")).collect();
+    lined(text, "    ", Rule::Passing)
+}
+
+/// [`drawn`] for why something is asked or refused, and for a command:
+/// whatever draws as nothing is named too.
+pub(crate) fn whole(text: &str) -> String {
+    lined(text, "    ", Rule::Whole)
+}
+
+fn lined(text: &str, tab: &str, rule: Rule) -> String {
+    let lines: Vec<String> = text.split('\n').map(|line| one(line, tab, rule)).collect();
     lines.join("\n")
 }
 
 /// [`drawn`] for a program's output, whose tabs a copy gives back.
 pub(crate) fn output(text: &str) -> String {
-    let lines: Vec<String> = text.split('\n').map(|line| one(line, CELLS)).collect();
-    lines.join("\n")
+    lined(text, CELLS, Rule::Passing)
 }
 
 /// [`drawn`] for a reply: in a fenced block a copy gives the tabs back.
@@ -29,7 +41,7 @@ pub(crate) fn reply(text: &str) -> String {
             let fence = mark.starts_with("```") || mark.starts_with("~~~");
             let inside = fenced && !fence;
             fenced ^= fence;
-            one(line, if inside { CELLS } else { "    " })
+            one(line, if inside { CELLS } else { "    " }, Rule::Passing)
         })
         .collect();
     lines.join("\n")
@@ -43,10 +55,10 @@ pub fn prompt(text: &str, places: &[usize]) -> inert::Shown {
 
 /// One line, its tabs as `tab`. A tab's cell that the text itself holds is
 /// shown as text, so a copy makes nothing of it.
-fn one(line: &str, tab: &str) -> String {
-    // A tab's cell that the text holds is named by `escape`, as any other.
+fn one(line: &str, tab: &str, rule: Rule) -> String {
+    // A tab's cell that the text holds is named, as any other.
     let parts: Vec<String> = (line.trim_end_matches('\r').split('\t'))
-        .map(escape)
+        .map(|part| inert::written(rule, part))
         .collect();
     parts.join(tab)
 }
@@ -54,13 +66,13 @@ fn one(line: &str, tab: &str) -> String {
 /// A command as a head holds it: its line breaks kept, what a terminal
 /// would act on shown as text.
 pub(crate) fn command(subject: &str) -> String {
-    drawn(subject.trim_end_matches('\n'))
+    whole(subject.trim_end_matches('\n'))
 }
 
 /// A refusal's parts, as they may be drawn.
 pub(crate) fn drawn_parts(mut parts: Parts) -> Parts {
     for part in [&mut parts.rule, &mut parts.file, &mut parts.owes] {
-        *part = part.as_deref().map(drawn);
+        *part = part.as_deref().map(whole);
     }
     parts
 }

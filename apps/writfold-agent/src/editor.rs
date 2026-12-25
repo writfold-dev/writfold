@@ -1,7 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use unicode_segmentation::UnicodeSegmentation;
 use writfold_harness_view::{
-    inert,
+    inert::{self, Unseen},
     paths::{self, Picked, Word},
 };
 
@@ -92,7 +92,7 @@ impl Draft {
     /// Put text no key typed at the cursor, as it came but with every line
     /// end one line feed: how many of its characters are not drawn as
     /// themselves. Nothing is put when it is refused.
-    pub fn insert(&mut self, input: &str) -> Result<usize, Refused> {
+    pub fn insert(&mut self, input: &str) -> Result<Unseen, Refused> {
         if input.contains('\0') {
             return Err(Refused::NotText);
         }
@@ -104,16 +104,28 @@ impl Draft {
         }
     }
 
-    /// Put back what a draft, a sent prompt or the history held: it was
-    /// within the limit there and holds no NUL, and nothing is said of it.
+    /// Put back what a draft, a sent prompt or the history held. All of it
+    /// goes back, also where two messages taken back are together more than
+    /// a draft takes: nothing is lost, and [`Draft::over`] says so.
     pub fn bring_back(&mut self, text: &str) {
-        self.put(&text.replace("\r\n", "\n").replace('\r', "\n"), true);
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        self.hold(&text, true);
+    }
+
+    /// The bytes of a draft that is more than a prompt holds.
+    pub fn over(&self) -> Option<usize> {
+        Some(self.text.len()).filter(|&len| len > MOST)
     }
 
     fn put(&mut self, text: &str, pasted: bool) -> bool {
         if self.text.len().saturating_add(text.len()) > MOST {
             return false;
         }
+        self.hold(text, pasted);
+        true
+    }
+
+    fn hold(&mut self, text: &str, pasted: bool) {
         let start = self.cursor;
         self.replace(start, start, text);
         if pasted && !text.is_empty() {
@@ -126,7 +138,6 @@ impl Draft {
             .grapheme_indices(true)
             .find(|(i, _)| *i >= end)
             .map_or(self.text.len(), |(i, _)| i);
-        true
     }
 
     /// Whether the cursor is on the draft's last row (its own lines, not
@@ -212,7 +223,7 @@ mod tests {
     #[test]
     fn edit_clusters_and_keep_a_rejected_paste_out() {
         let mut draft = Draft::default();
-        assert_eq!(draft.insert("é👩‍💻a\u{301}界"), Ok(0));
+        assert_eq!(draft.insert("é👩‍💻a\u{301}界"), Ok(Unseen::default()));
         for code in [KeyCode::Left, KeyCode::Backspace, KeyCode::Backspace] {
             assert!(draft.key(KeyEvent::new(code, KeyModifiers::NONE)));
         }

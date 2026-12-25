@@ -16,6 +16,7 @@ use pick::Shared;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use writfold_harness::intake::Class;
+use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -62,10 +63,9 @@ fn ctrl(key: &KeyEvent, letter: char) -> bool {
 
 /// What a paste of `bytes` gives: the draft as it stands, and what is to be
 /// said of the paste.
-fn pasted(put: Result<usize, Refused>, bytes: usize, draft: Input) -> Vec<Input> {
+fn pasted(put: Result<Unseen, Refused>, bytes: usize, draft: Input) -> Vec<Input> {
     let said = match put {
-        Ok(0) => None,
-        Ok(unseen) => Some(at::Said::Unseen(unseen)),
+        Ok(unseen) => unseen.any().then_some(at::Said::Unseen(unseen)),
         Err(Refused::TooLarge) => Some(at::Said::TooLong(bytes)),
         Err(Refused::NotText) => Some(at::Said::NotText),
     };
@@ -257,8 +257,7 @@ impl Reader {
             KeyCode::Enter
                 if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
             {
-                let sent = self.submit();
-                sent.into_iter().chain([self.draft()]).collect()
+                self.send()
             }
             _ => {
                 self.draft.key(key);

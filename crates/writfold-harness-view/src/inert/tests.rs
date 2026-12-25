@@ -4,7 +4,7 @@ use super::*;
 fn all() -> impl Iterator<Item = char> {
     (0..=0x10_FFFF_u32)
         .filter_map(char::from_u32)
-        .filter(|&c| unseen(None, c, None))
+        .filter(|&c| unseen(Rule::Prompt, None, c, None))
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn every_such_character_is_named_and_the_name_holds_none() {
         '\u{200b}',
         '\r',
     ] {
-        assert_eq!(counted(&c.to_string()), 1, "{:x}", u32::from(c));
+        assert!(counted(&c.to_string()).any(), "{:x}", u32::from(c));
     }
 }
 
@@ -37,7 +37,7 @@ fn a_joiner_at_work_is_left_and_a_loose_one_is_named() {
     assert_eq!(shown("👩\u{200d}💻", "", &[]).text, "👩\u{200d}💻");
     assert_eq!(shown("می\u{200c}شود", "", &[]).text, "می\u{200c}شود");
     assert_eq!(shown("a\u{200d}b", "", &[]).text, "a\\u{200d}b");
-    assert_eq!(counted("é\ta\n界"), 0);
+    assert!(!counted("é\ta\n界").any());
 }
 
 #[test]
@@ -52,4 +52,49 @@ fn places_move_with_what_is_drawn() {
 fn the_net_leaves_no_row_a_terminal_acts_on() {
     assert_eq!(net("a\u{1b}]0;t\u{7}"), "a\u{fffd}]0;t\u{fffd}");
     assert!(matches!(net("plain"), Cow::Borrowed(_)));
+}
+
+/// Exactly one joiner between two signs is at work; beside another joiner, a
+/// space, punctuation or a named character it is named. A command names
+/// every one.
+#[test]
+fn only_a_joiner_at_work_is_left_and_only_in_a_prompt() {
+    let prompt = |text: &str| written(Rule::Prompt, text);
+    assert_eq!(
+        prompt("👩\u{200d}❤\u{fe0f}\u{200d}👨"),
+        "👩\u{200d}❤\u{fe0f}\u{200d}👨"
+    );
+    for loose in [
+        "é\u{200d}\u{200d}é",
+        "é\u{200c}\u{200d}é",
+        "é\u{200d} é",
+        "é\u{200d}。",
+        "“\u{200d}é",
+        "é\u{200d}\u{202e}é",
+        "é\u{200d}\u{200b}é",
+        "é\u{200d}",
+        "\u{200d}é",
+    ] {
+        assert!(
+            prompt(loose).contains("\\u{200"),
+            "{loose:?}: {}",
+            prompt(loose)
+        );
+        assert!(
+            prompt(loose).contains("200d"),
+            "{loose:?}: {}",
+            prompt(loose)
+        );
+    }
+    let command = written(Rule::Whole, "👩\u{200d}💻");
+    assert_eq!(command, "👩\\u{200d}💻");
+}
+
+/// What is not the operator's to check before it runs is left as the
+/// terminal has it, but for what a terminal would act on.
+#[test]
+fn passing_text_keeps_its_harmless_invisibles() {
+    let text = "co\u{ad}op\u{feff} 👩\u{200d}💻 a\u{200b}b\u{fe0f}";
+    assert_eq!(written(Rule::Passing, text), text);
+    assert_eq!(written(Rule::Passing, "a\u{202e}\u{1b}"), "a\\u{202e}\\x1b");
 }

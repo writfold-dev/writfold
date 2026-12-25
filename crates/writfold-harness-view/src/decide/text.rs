@@ -7,20 +7,7 @@ use crate::{inert, layout, line::Fill, scene::AskRow};
 /// Escape what a terminal would act on or draw as nothing: such a character
 /// is shown as text, so what is read is what runs.
 pub fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut letters = text.chars().peekable();
-    let mut before = None;
-    while let Some(letter) = letters.next() {
-        let after = letters.peek().copied();
-        // A break or a tab of a command is written too: what is read is
-        // what runs.
-        match matches!(letter, '\n' | '\t') || inert::unseen(before, letter, after) {
-            true => out.push_str(&inert::named(letter)),
-            false => out.push(letter),
-        }
-        before = Some(letter);
-    }
-    out
+    inert::written(inert::Rule::Whole, text)
 }
 
 /// One row of what is asked about.

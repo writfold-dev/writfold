@@ -92,12 +92,25 @@ fn a_seeded_run_of_texts_goes_in_exactly() -> Result<(), Refused> {
 fn a_pasted_indent_and_last_line_end_are_sent() {
     let mut draft = Draft::default();
     let paste = "\tcargo test\n";
-    assert_eq!(draft.insert(paste), Ok(0));
+    assert_eq!(draft.insert(paste), Ok(Unseen::default()));
     assert_eq!(draft.sent(), (paste, 0));
     let mut draft = Draft::default();
     let typed = |draft: &mut Draft, text: &str| assert!(draft.put(text, false));
     typed(&mut draft, "  why");
-    assert_eq!(draft.insert(" \tfails\n"), Ok(0));
+    assert_eq!(draft.insert(" \tfails\n"), Ok(Unseen::default()));
     typed(&mut draft, "  ");
     assert_eq!(draft.sent(), ("why \tfails\n", 2));
+}
+
+/// Two messages taken back that do not fit together both come back.
+#[test]
+fn what_is_brought_back_is_never_dropped() {
+    let mut draft = Draft::default();
+    let two = format!("{}\n\n{}", "a".repeat(MOST - 10), "b".repeat(100));
+    draft.bring_back(&two);
+    assert_eq!(draft.text(), two);
+    assert_eq!(draft.over(), Some(two.len()));
+    draft.clear();
+    draft.bring_back("short");
+    assert_eq!(draft.over(), None);
 }

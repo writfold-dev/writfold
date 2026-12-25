@@ -234,3 +234,20 @@ fn the_loop_is_told_where_the_paths_stand() {
     let edited = key(&mut r, KeyCode::Backspace);
     assert_eq!(marks(&edited), Some(Vec::new()));
 }
+
+/// Two messages taken back may be more than a prompt holds: Enter sends
+/// nothing, the draft stands and why is said after it.
+#[test]
+fn a_draft_over_the_limit_is_not_sent() {
+    let mut r = reader(true);
+    let two = "a".repeat(crate::editor::MOST + 1);
+    r.draft.bring_back(&two);
+    let out = send(&mut r);
+    assert!(!out.iter().any(|input| matches!(input, Input::Submit(_))));
+    assert!(
+        matches!(out.last(), Some(Input::File(Said::Over(_)))),
+        "{}",
+        out.len()
+    );
+    assert_eq!(r.draft.text(), two);
+}
