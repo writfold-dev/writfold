@@ -133,7 +133,7 @@ def declared(root: Path) -> list[Run]:
     runs: list[Run] = []
     for model in data.get("model", []):
         name = model["name"]
-        unknown = set(model) - {"name", "pass", "violates", "slow"}
+        unknown = set(model) - {"name", "pass", "violates", "slow", "code", "tests", "no_code"}
         if unknown:
             raise Refused(f"{DECLARED}: model {name} has the unknown key {sorted(unknown)[0]}")
         slow = set(model.get("slow", []))
@@ -191,7 +191,8 @@ def read_record(root: Path) -> dict:
 
 
 def write_record(root: Path, record: dict) -> None:
-    """One run a line, in the order of their names, so that two changes meet only on the runs both made."""
+    """One run a line, in the order of their names, so that two changes meet only on the runs both made;
+    then the looks (bounded_tie.py), one a line, by model and function, each function's in the order they were made."""
     lines = ['{', ' "version": 1,',
              ' "about": "Bounded checks: what each run said within the bounds of its configuration. scripts/bounded writes it.",',
              ' "runs": {']
@@ -199,7 +200,13 @@ def write_record(root: Path, record: dict) -> None:
     for at, (key, entry) in enumerate(runs):
         comma = "," if at + 1 < len(runs) else ""
         lines.append(f"  {json.dumps(key)}: {json.dumps(entry, sort_keys=True)}{comma}")
-    lines += [' }', '}']
+    looks = sorted(record.get("looks", []), key=lambda look: (look["model"], look["function"]))
+    if looks:
+        lines += [' },', ' "looks": [']
+        lines += [f"  {json.dumps(look, sort_keys=True)}{',' if at + 1 < len(looks) else ''}" for at, look in enumerate(looks)]
+        lines += [' ]', '}']
+    else:
+        lines += [' }', '}']
     (root / RECORD).parent.mkdir(parents=True, exist_ok=True)
     (root / RECORD).write_text("\n".join(lines) + "\n")
 
