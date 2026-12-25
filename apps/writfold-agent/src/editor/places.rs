@@ -1,26 +1,6 @@
 //! Where the draft's paths and pasted text are (#1043): every edit moves
 //! them, and an edit inside a path makes it text again.
-use super::{Draft, Picked, Word, paths};
-
-/// A place after `start..end` became `len` bytes; none when the edit took
-/// all of it.
-fn moved(at: (usize, usize), (start, end, len): (usize, usize, usize)) -> Option<(usize, usize)> {
-    let shift = |byte: usize| {
-        byte.saturating_sub(end.saturating_sub(start))
-            .saturating_add(len)
-    };
-    let from = match at.0 {
-        byte if byte < start => byte,
-        byte if byte >= end => shift(byte),
-        _ => start,
-    };
-    let to = match at.1 {
-        byte if byte <= start => byte,
-        byte if byte >= end => shift(byte),
-        _ => start,
-    };
-    (from < to).then_some((from, to))
-}
+use super::{Draft, Picked, Word, paths, spans::moved};
 
 impl Draft {
     pub(super) fn replace(&mut self, start: usize, end: usize, with: &str) {

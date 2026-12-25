@@ -212,6 +212,7 @@ impl Draft {
 }
 
 mod keys;
+pub mod spans;
 #[cfg(test)]
 mod pasted_tests;
 mod places;
