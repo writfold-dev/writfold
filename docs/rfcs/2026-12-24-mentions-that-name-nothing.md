@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-mentions-that-name-nothing"
 title: "Mention candidates in one compact table: a token that names nothing is not a row of refs"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable

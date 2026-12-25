@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-layout-kernel"
 title: "Cells: one proved layout kernel under every screen of the harness"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Opus]
 created: 2026-12-24

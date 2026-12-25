@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-component-boundaries"
 title: "Component boundaries: seven components in one direction, with named evidence at each boundary"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable

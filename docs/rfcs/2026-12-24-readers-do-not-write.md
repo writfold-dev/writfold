@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-readers-do-not-write"
 title: "A reader does not write: it answers from the stored index and the changed files' own rows"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
