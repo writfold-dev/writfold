@@ -155,7 +155,8 @@ class Tree(unittest.TestCase):
         self.write("crates/thing/src/queue.rs", "#[cfg(loom)]\nuse loom::sync::Arc;\nuse crate::intake::Queue;\n"
                    "mod interleavings {\n    use super::*;\n}\n")
         self.env = {"BOUNDED_JAVA": str(self.bin / "java"), "BOUNDED_TLC_JAR": str(self.bin / "jar"),
-                    "BOUNDED_CACHE": str(cache), "PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": holder.name}
+                    "BOUNDED_CACHE": str(cache), "PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": holder.name,
+                    "BOUNDED_DISK_FLOOR_GIB": "0"}
 
     def write(self, path: str, text: str) -> None:
         file = self.root / path
@@ -261,6 +262,14 @@ class Runs(Tree):
         self.assertIn(f"tlc {M}.cfg: incomplete: stopped at its time limit; it must say no error", text)
         self.assertIn(f"tlc {M}.wide.cfg: failed:", text)
         self.assertEqual(list(self.record()), [f"tlc {M}.mutant-NoLock.cfg"])
+
+    def test_a_run_is_stopped_before_the_disk_is_full_and_is_no_pass(self) -> None:
+        self.say({f"{M}.cfg": "hang"})
+        code, text = self.go("run", "--only", f"{M}.cfg", env=dict(self.env, BOUNDED_DISK_FLOOR_GIB=str(1 << 30)))
+        self.assertEqual(code, 1)
+        self.assertIn(f"tlc {M}.cfg: incomplete: stopped, the disk had less than {1 << 30} GiB free; it must say no error", text)
+        self.assertEqual(self.record(), {})
+        self.assertEqual([p.name for p in (self.root / "target/bounded").iterdir() if p.name.startswith("tlc-") and p.suffix != ".log"], [])
 
     def test_a_temporal_violation_takes_the_name_of_the_one_property_listed(self) -> None:
         self.write(f"spec/{M}.mutant-NoLock.cfg", "SPECIFICATION Spec\nPROPERTY AckedSurvive\n")

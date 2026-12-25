@@ -70,6 +70,34 @@ def tlc_tool(root: Path) -> list[str]:
     return [java, "-XX:+UseParallelGC", "-cp", str(jar), "tlc2.TLC"]
 
 
+def floor() -> int:
+    """The free bytes below which a run is stopped: TLC keeps its queue of states on the disk."""
+    return int(os.environ.get("BOUNDED_DISK_FLOOR_GIB", "20")) << 30
+
+
+def within(command: list[str], folder: Path, limit: int, scratch: Path) -> tuple[str, object]:
+    """Run to the end, to the time limit, or until the disk is nearly full; what was printed, and how it ended."""
+    printed = scratch / f"{folder.name}.out"
+    try:
+        with open(printed, "w") as out:
+            process = subprocess.Popen(command, cwd=folder, stdout=out, stderr=subprocess.STDOUT)
+            started, code = time.monotonic(), None
+            while code is None:
+                try:
+                    code = process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    if shutil.disk_usage(scratch).free < floor():
+                        code = "disk"
+                    elif time.monotonic() - started > limit:
+                        code = "timeout"
+            if isinstance(code, str):
+                process.kill()
+                process.wait()
+        return printed.read_text(errors="replace"), code
+    finally:
+        printed.unlink(missing_ok=True)
+
+
 def read_tlc(output: str, code: object) -> dict:
     """What a TLC run said: its result, and what it explored."""
     said: dict = {}
@@ -85,6 +113,8 @@ def read_tlc(output: str, code: object) -> dict:
     violated = re.search(r"Error: (?:Invariant|Action property) (\w+) is violated", first)
     if code == "timeout":
         said["result"] = "incomplete: stopped at its time limit"
+    elif code == "disk":
+        said["result"] = f"incomplete: stopped, the disk had less than {floor() >> 30} GiB free"
     elif "Model checking completed. No error has been found." in output and code == 0 and left == 0:
         said["result"] = NO_ERROR
     elif violated:
@@ -110,12 +140,7 @@ def run_tlc(root: Path, run: Run, tool: list[str], workers: int, limit: int, scr
         command = allowance() + tool[:1] + [heap] + tool[1:] + [
             "-workers", str(workers), "-metadir", str(folder / "states"), "-config", run.name, f"{model}.tla"]
         started = time.monotonic()
-        try:
-            done = subprocess.run(command, cwd=folder, capture_output=True, text=True, timeout=limit)
-            output, code = done.stdout + done.stderr, done.returncode
-        except subprocess.TimeoutExpired as late:
-            raw = late.stdout or b""
-            output, code = raw.decode(errors="replace") if isinstance(raw, bytes) else raw, "timeout"
+        output, code = within(command, folder, limit, scratch)
         said = read_tlc(output, code)
         said["log"] = kept(scratch, run, output)
         if said["result"] == TEMPORAL:
