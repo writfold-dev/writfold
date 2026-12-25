@@ -4,7 +4,7 @@
 //! is an answer, said while it is in force ([`super::judge`]).
 use super::Engine;
 use crate::id::AgentId;
-use crate::standings::{DECLARED, Reach, Standings, done};
+use crate::standings::{DECLARED, Reach, Standings, done, reach_of};
 use crate::tool::claim::Judge;
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
@@ -166,6 +166,7 @@ impl Engine {
             agent: self.held_for(agent, grants::Effect::Write),
             answered: false,
             open: self.mode() == Mode::Open,
+            unasked: Vec::new(),
             judge: Judge::default(),
         }
     }
@@ -188,7 +189,15 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         for named in &permitted.held {
             let list = if named.would { &wants.would } else { &musts };
-            allowed.held.extend(list.get(named.at).cloned());
+            let Some(want) = list.get(named.at) else {
+                continue;
+            };
+            if let (By::Mode(mode), Some(reach)) = (named.by, reach_of(want).map(Reach::name))
+                && !allowed.unasked.contains(&(mode, reach))
+            {
+                allowed.unasked.push((mode, reach));
+            }
+            allowed.held.push(want.clone());
         }
         // Only open has a free run to lose.
         for named in permitted.dropped.iter().filter(|_| allowed.open) {

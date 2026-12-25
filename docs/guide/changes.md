@@ -12,6 +12,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
+- **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
+- **The network is asked once a session in `flow`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). A box of its own says what the yes gives a contained command; the status line reads `network on`, a resume keeps it and `/forget` ends it. `flow` used to ask for the network as `auto` does.
+- **`writfold sessions count`** ([#1419](https://github.com/writfold-dev/writfold/issues/1419), [counting sessions](harness.md#counting-sessions)): wasted requests, failed calls by tool and class, questions by right, requests and tokens, result sizes and how turns ended, counted from the journals. It writes nothing and prints no prompt, path, command or answer.
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
   - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
   - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
@@ -24,6 +28,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
 - A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
 - **fix: two messages taken back that are together more than a prompt holds both come back**; Enter says so and sends nothing until some is removed.
+- **The effort you set for a model is remembered for new sessions** ([#1382](https://github.com/writfold-dev/writfold/issues/1382)). `/effort` and `/model` keep the word for each model in `~/.config/writfold/efforts`, and `/status` says `(remembered)`.
+  - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
+  - An effort you name is remembered also when it is the one in use. `/model ID` without a word changes this session's model and remembers nothing, and its row says so.
+  - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
 
 ## v0.6.0-dev.91.4
 

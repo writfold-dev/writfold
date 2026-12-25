@@ -121,6 +121,7 @@ pub(super) fn status(
         .strip_prefix("signed in with ")
         .unwrap_or(signed_in);
     let model = (scene.model.as_ref()).unwrap_or(&present.models.used);
+    let effort_from = present.effort_from(model).map(str::to_owned);
     // Read now: a box may have added folders since the start.
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -135,6 +136,7 @@ pub(super) fn status(
         signed_in: signed_in.to_owned(),
         known: models::known(&model.id),
         model: Some(model.clone()),
+        effort_from,
         step: step(at),
         children: children(at, model),
         ..facts.stands.clone()

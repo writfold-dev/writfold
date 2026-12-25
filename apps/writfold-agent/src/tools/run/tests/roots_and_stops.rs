@@ -113,8 +113,9 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
         return Ok(());
     }
     let run = tool("agent-stop")?;
+    let mark = mark(4245);
     let mut asked = call(
-        "echo x > src/part.rs; sleep 4245 & sleep 4245; echo never",
+        &format!("echo x > src/part.rs; sleep {mark} & sleep {mark}; echo never"),
         serde_json::json!({"write": true, "timeout_s": 600}),
     );
     asked.agent = AgentId(2);
@@ -150,11 +151,7 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
     let told = "changes unknown: the command was stopped before it finished\nnext: ";
     assert!(stopped.text.contains(told), "{}", stopped.text);
     std::thread::sleep(Duration::from_millis(300));
-    let left = std::process::Command::new("pgrep")
-        .args(["-f", "sleep 4245"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    assert!(left.stdout.is_empty(), "a descendant outlived the stop");
+    assert!(!sleeping(&mark)?, "a descendant outlived the stop");
     Ok(())
 }
 
@@ -169,8 +166,8 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
     let run = tool("stop-latency")?;
     let mut took: Vec<Duration> = Vec::new();
     for round in 0..20u32 {
-        let marker = 4_300 + round;
-        let line = format!("echo x > src/part.rs; sleep {marker} & sleep {marker}; echo never");
+        let mark = mark(4_300 + round);
+        let line = format!("echo x > src/part.rs; sleep {mark} & sleep {mark}; echo never");
         let asked = call(&line, serde_json::json!({"write": true, "timeout_s": 600}));
         let (stops, part) = (Arc::clone(&run.stops), run.tree.join("src/part.rs"));
         // The last round's file must not tell this round's supervisor the
@@ -196,11 +193,7 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
         })?;
         assert_eq!(stopped.status, Status::Error, "{}", stopped.text);
         took.push(done.duration_since(key));
-        let left = std::process::Command::new("pgrep")
-            .args(["-f", &format!("sleep {marker}")])
-            .output()
-            .map_err(|e| e.to_string())?;
-        assert!(left.stdout.is_empty(), "a descendant outlived the stop");
+        assert!(!sleeping(&mark)?, "a descendant outlived the stop");
     }
     took.sort();
     let p95 = took[took.len() * 95 / 100];

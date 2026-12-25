@@ -20,12 +20,14 @@ mod child_models;
 mod clipboard;
 mod colours;
 mod core_policy;
+mod count;
 mod cursor;
 mod declared;
 mod demo;
 mod digest;
 mod edge;
 mod editor;
+mod efforts;
 mod faults;
 mod full;
 #[cfg(test)]
@@ -191,6 +193,9 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(_) => ExitCode::FAILURE,
         };
+    }
+    if let Some(code) = count::main_with(&args) {
+        return code;
     }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;

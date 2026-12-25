@@ -142,6 +142,7 @@ impl Table<'_> {
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
+        present.kept = crate::efforts::Kept::open(std::env::home_dir().as_deref());
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
         present.asks_codex(at.codex());
@@ -188,15 +189,9 @@ impl Table<'_> {
 
     fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
         let home = std::env::home_dir();
-        // The network held by a file: the line says so beside `flow`.
-        let network = crate::session::standings(at).is_ok_and(|standings| {
-            use writfold_harness::{event::Mode, standings::Reach};
-            standings.word(Reach::Network, Mode::Flow) == "held"
-        });
         Fields {
             model: Some(model.id.clone()),
             effort: model.effort.clone(),
-            network,
             news: News {
                 pay: self.source.plan().then_some(Pay::Plan),
                 ..News::default()
@@ -223,6 +218,11 @@ impl Table<'_> {
     ) -> (Scene, Reports) {
         let mut scene = Scene::default();
         scene.opened(&self.opening(present, (live, at)));
+        // A resumed session's effort is its journal's.
+        let unused = present.kept.unused(&present.models.used.id);
+        if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
+            scene.note(&escape(&line));
+        }
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }
@@ -326,7 +326,13 @@ fn model(
 ) {
     match present.refusal(&choice).filter(|_| !force) {
         Some(why) => scene.note(&escape(&why)),
-        None => send(live, model_event(choice)),
+        None => {
+            let event = model_event(choice);
+            if let Event::Model(sent) = &event {
+                scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
+            }
+            send(live, event);
+        }
     }
     present.clock.mark(Cause::Input);
 }

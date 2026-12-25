@@ -44,7 +44,13 @@ pub(super) fn words(row: &mut Row, (mode, network, kept): (Mode, bool, bool), co
     let (tone, words) = match (mode, columns.words()) {
         (Mode::Open, true) => (Tone::Warn, open_head(kept)),
         (Mode::Open, false) => (Tone::Warn, open_short(kept)),
-        (Mode::Flow, _) if network => (Tone::Plain, "network on"),
+        // Both where they fit before the shares; narrow, what was allowed.
+        (Mode::Flow, full) if network => {
+            const BOTH: &str = "network on · asks to leave the sandbox";
+            let room = columns.right.saturating_sub(columns.words_at());
+            let both = full && BOTH.chars().count() < room;
+            (Tone::Plain, if both { BOTH } else { "network on" })
+        }
         (_, true) => (Tone::Dim, said(mode).2),
         (_, false) => return,
     };

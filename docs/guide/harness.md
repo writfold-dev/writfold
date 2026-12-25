@@ -6,7 +6,7 @@ Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Cod
 
 ## Starting it
 
-Install it ([install](install.md)), type `writfold`, then `/login` in the session. `writfold` starts the harness, `writfold-agent`, found next to itself or on `PATH`. It passes on a line with no words, `login`, `logout`, `status`, and one whose first word begins with `--` (other than `--help` and `--version`); `writfold help session` shows the session's options, and every other word, `kb` among them, is Core's. Without the harness, `writfold` says that this is Core alone and how to add it. The session opens even with no key, so `/login` works there, and its first rows say `not signed in · /login`.
+Install it ([install](install.md)), type `writfold`, then `/login` in the session. `writfold` starts the harness, `writfold-agent`, found next to itself or on `PATH`. It passes on a line with no words, `login`, `logout`, `status`, `sessions`, and one whose first word begins with `--` (other than `--help` and `--version`); `writfold help session` shows the session's options, and every other word, `kb` among them, is Core's. Without the harness, `writfold` says that this is Core alone and how to add it. The session opens even with no key, so `/login` works there, and its first rows say `not signed in · /login`.
 
 `/login` opens a screen of its own that lists the providers, one row each, with how each stands. Today there is one, OpenAI. Arrows and Enter, a digit or a click choose; Esc goes back, and leaving changes nothing. Its ways in:
 
@@ -600,7 +600,7 @@ except in open.
 
 A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
-The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. "This branch" holds commits on that branch until the session ends, and never answers a rule that asks. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
+The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. In `auto` the box has "This branch" ticked: a yes holds new commits on that branch until the session ends, and `space` unticks it for this commit alone. Another branch, a renamed one, a detached `HEAD` and a call that makes a branch are asked, and so is `git commit --amend` or a rebase typed into `run`, which no branch's yes reads. The tick is not offered where a file says `ask` of commits, where a rule asks, or in `confirm`, which asks every commit and reads no earlier yes. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
 
 On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked, `git add` and `git commit` for the files shown, each with no hook, no file system monitor, no terminal prompt and a 60 second bound, and an environment that holds nothing of the session's. Hooks set in Git's configuration (`hook.NAME.command`, Git 2.54 and newer) are switched off by name and listed as not run. `git` is found on your `PATH` in a folder no command of the session can write: relative and empty entries and folders inside the repository are left out, also for the programs Git starts. A Git that runs too long is asked to end, so it removes its lock files, and killed five seconds later. A repository inside the work tree, a submodule too, is never looked into and never committed: move a submodule's pointer yourself. What you had staged for other paths stays staged. Nothing is committed when:
 
@@ -789,7 +789,7 @@ what it asks.
 | --- | --- |
 | `confirm · asks before every change` | every edit and every writing command is asked |
 | `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
-| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds |
+| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds and the network is asked once a session; `network on` after `flow ·` once you said yes |
 | `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
 | `OPEN · sandboxed · nothing is asked` | open, where a harness file keeps commands in the sandbox |
 
@@ -803,13 +803,43 @@ resume keeps confirm, auto and flow.
 | Reading, `kb`, skills, mail, `ask` | held | held | held |
 | A contained `run` that does not ask to write: the work tree is read-only for it | held | held | held |
 | An edit, or a contained `run` with `write` | asks | held | held |
-| `run` with `network` | asks | asks | asks |
+| `run` with `network` | asks | asks | [once a session](#the-network-in-flow) |
 | `run` with a folder outside the work tree, or `read`, `search`, `edit` there | asks | asks | asks |
 | A child on [a model on no list](#a-model-for-each-child) | asks | asks | asks |
 | Delivery check, publishing | asks | asks | asks |
-| [`commit`](#committing) | asks | asks | held |
+| [`commit`](#committing) | asks | once a branch | held |
+| A push typed into `run` | asks | asks | asks every time |
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
 | `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
+
+### What was not asked
+
+A call that runs because the mode lets it, with no file's word and no yes of
+yours, is counted. `/approvals` lists the counts under the approvals, a line a
+mode, a number a right: `held by flow: change 3, commit 1`. Reading and a
+command that asks for nothing are not counted. The journal's line for the call
+names the mode (`held_by`) and the rights (`held`). The count is a record: no
+question and no refusal comes from it. A call is counted when it is sent to
+run; after a switch while it waits its turn, the count names the mode it was
+sent in and the journal the mode it started in.
+
+### The network in `flow`
+
+The first contained command that asks for the network raises a box of its
+own: **wants the network for this session**. It says what a yes gives every
+contained command from then on: it may send and receive, any host; it can send
+out the work tree, the work folders and the folders shown; it can reach
+services on this machine and on its network; your home folder and your
+sign-ins stay hidden. A yes lasts until the session ends, a resume keeps it
+and says so, and the status line reads `flow · network on`. `/forget N` ends
+it. It is read in `flow` alone: after a switch to `auto` or `confirm` the
+network is asked again. No yes of yours stands over a file that says `ask` or
+`off` of the network, over a rule, or over a right a child was not given. A
+box that asks for something beside the network (a folder, a publish) is the
+ordinary box, and its yes keeps no network.
+
+A push has no such answer yet: it is asked every time, in `flow` too
+([#858](https://github.com/writfold-dev/writfold/issues/858)).
 
 ### The `/mode` screen
 
@@ -1220,6 +1250,18 @@ ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, 
 - A `codex` inside the work tree or the knowledge base is never run.
 - With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
 
+## Counting sessions
+
+`writfold sessions count` says what the sessions of this work tree cost and waste, counted from their journals ([#1419](https://github.com/writfold-dev/writfold/issues/1419)). `--session ID` counts one, or name journal files; `--json` gives the same numbers under stable names; `--kb DIR` as for a session. It calls no model, takes no lock and writes nothing, so a session that runs can be counted. It prints numbers, tool names and classes, never a prompt, a path, a command or an answer (a tool that is not one of the built-in ones is `other`), so you can paste it into an issue.
+
+What you can act on comes first:
+
+- **Wasted requests.** Requests in which every call failed, out of those that had calls (a request may hold several). Calls an agent repeated with the same arguments after they failed. Reads repeated with nothing in between: no edit, write, command, commit or worktree by any agent, no prompt of yours and no cut, since a command can change a file unseen.
+- **Calls by tool.** Failures by class. A command that ran and ended non-zero, such as a failing test, is counted apart: it is what the command said, not a failure of the call. So are calls you stopped.
+- **Questions**, by right: how often asked and how each was answered, beside the calls a mode held that right for without asking. The two together show what a mode saves.
+
+Then requests and tokens for each agent, result sizes by tool, and how turns ended. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, that a turn ran out of model requests, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:
@@ -1350,13 +1392,15 @@ In the `/model` list the slider under it is that of the model in focus. It start
 
 `/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
 
-`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. Another model starts on `default`: a word is not carried from one model to another. `/model ID` for the model in use keeps its effort. The choice is the session's: `/new` and `/resume` keep it, and a new start does not remember it. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
+`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. A word is never carried from one model to another: another model starts on its own remembered or declared effort, else on `default`, and `/model ID` without a word takes that too. `/model ID` for the model in use keeps its effort. `/model ID` without a word changes the model for this session only and remembers nothing: a new session starts on `--model-id`, else your `[model] id`, else the default. `/new` and `/resume` keep the session's choice. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
+
+The effort you set is remembered for each model, so a new session starts on it. Writfold keeps it in `~/.config/writfold/efforts`, one line for each model (`openai/gpt-6.3-astra high`); setting `default` takes the line out, and deleting the file forgets everything. The row of a choice says what was kept: `remembered for new sessions`, `not remembered:` and why, or `this session only: harness.toml sets medium`. An effort you name is remembered also when it is the one in use. A word sent with `--force` is not remembered. `/status` says where an effort is from: `(remembered)`, `(harness.toml)` or `(this session)`.
 
 A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 
 With a ChatGPT sign-in the list is what your plan offers, asked of the provider when the list first opens. If that fails, the header says why, and opening the list again asks again. With an API key the list is the models the harness knows, and nothing is asked. A model the harness does not know shows `window not known` and no efforts.
 
-New sessions use `gpt-6.3-astra` at the model's own effort. To change that, write in `~/.config/writfold/harness.toml`:
+New sessions use `gpt-6.3-astra`, at the model's own effort until you set one. To change that, write in `~/.config/writfold/harness.toml`:
 
 ```toml
 [model]
@@ -1365,7 +1409,7 @@ effort = "high"
 ids = ["another-model"]  # more rows for /model
 ```
 
-`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name the model of a session or add one for a child: a repository does not choose what you are billed for.
+`--model-id` wins over the file, and `/model` wins over both. The effort of a new session is the file's when the model is its `id`, else the one remembered for the model, else the model's own; a word the model does not take is not sent, and the start says so. `harness.toml` is never written for this. A project's file cannot name the model of a session or add one for a child: a repository does not choose what you are billed for.
 
 #### A model for each child
 

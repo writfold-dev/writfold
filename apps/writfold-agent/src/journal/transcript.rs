@@ -165,6 +165,8 @@ mod tests {
             agent: AgentId(agent),
             tool: "read".into(),
             subject: subject.into(),
+            args: String::new(),
+            held: Vec::new(),
         }
     }
 
