@@ -21,6 +21,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **A Git command that writes is never run again**: the worktree a gate makes and removes, the checkout of a received candidate.
   - **A Git process that a signal ended no longer counts as "not there".** Where a failed Git command means that a commit, an upstream or a setting is absent, one that was ended by a signal is now an error and no answer.
   - A process that Writfold stops itself (its time is over, the call is cancelled, it printed more than its bound) is reported as that, as before, and never as ended by a signal.
+- **fix: a paste of more than 8 KiB was dropped without a word.** The prompt holds 256 KiB now, and a paste that does not fit is refused with a line that says so. What stood in the prompt stays.
 
 ## v0.6.0-dev.91.2
 
