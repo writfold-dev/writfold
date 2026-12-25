@@ -108,6 +108,12 @@ pub struct GitCommand {
     left_out: Vec<String>,
 }
 
+/// `search` as a program is looked up in it for Git's starts: the folders by
+/// their real places, without those a session can write.
+pub fn closed_path(search: &OsStr) -> OsString {
+    search::closed_to_sessions(search)
+}
+
 /// The first `git` in `search` that can be run, from a full folder that
 /// `skip` does not name.
 pub fn find(search: &OsStr, skip: impl Fn(&Path) -> bool) -> Option<PathBuf> {

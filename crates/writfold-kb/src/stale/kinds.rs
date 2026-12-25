@@ -57,6 +57,9 @@ pub struct Kind {
     pub fields: Vec<String>,
     /// A checked kind's oldest usable cached verdict (`<N>d` or `<N>h`).
     pub max_age: Option<String>,
+    /// A checked kind's checker may need the network (`network =
+    /// "allowed"`), which an agent's call has to hold (#1280).
+    pub network: bool,
 }
 
 /// Every declaration of a KB, by kind.

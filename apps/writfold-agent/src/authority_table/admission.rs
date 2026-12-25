@@ -222,7 +222,11 @@ impl Place {
                 let listed = LISTED.map(str::to_owned);
                 effects::web(want, &listed, &crate::authority_table::fixed_names())
             }
-            "kb" => effects::kb(want),
+            // One checker that declares the network and one that does not.
+            "kb" => {
+                let checkers = [("links", true), ("src", false)];
+                effects::kb(want, &checkers.map(|(name, net)| (name.to_owned(), net)))
+            }
             "edit" => effects::edit(agent, want, &paths),
             "read" => effects::read(agent, want, &paths),
             "search" => effects::search(agent, want, &paths),

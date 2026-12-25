@@ -6,7 +6,7 @@ use crate::gate::def_check::{description, schema};
 use crate::time;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 9] = [
+const KEYS: [&str; 10] = [
     "schema",
     "kind",
     "freshness",
@@ -16,7 +16,10 @@ const KEYS: [&str; 9] = [
     "checker",
     "fields",
     "max_age",
+    "network",
 ];
+/// The one value `network` takes, as a gate's.
+const ALLOWED: &str = "allowed";
 const FRESHNESS: [&str; 3] = ["ttl", "immutable", "checked"];
 
 fn kind(c: &mut Check<'_>, name: &str) -> Option<String> {
@@ -176,6 +179,28 @@ fn checked(
     ))
 }
 
+/// `network = "allowed"`, for a checked kind alone.
+fn network(c: &mut Check<'_>, freshness: Option<Freshness>) -> Option<bool> {
+    let v = match c.text("network") {
+        Field::Absent => return Some(false),
+        Field::Bad => return None,
+        Field::Got(v) => v,
+    };
+    if freshness.is_some_and(|f| f != Freshness::Checked) {
+        let why = "network needs freshness = \"checked\"".to_owned();
+        c.error("key.not-here", c.key_span("network"), why)
+            .help("remove this line".into());
+        return None;
+    }
+    if v.str() != ALLOWED {
+        let why = format!("network is \"{ALLOWED}\" or absent");
+        c.error("value.form", Some(v.span), why)
+            .label("not a network setting");
+        return None;
+    }
+    Some(true)
+}
+
 /// Every fault of one declaration, or the declaration.
 pub fn check(text: &str, name: &str, shown: &str) -> Result<Kind, Report> {
     let mut c = Check::read(shown, text, "a kind declaration");
@@ -188,6 +213,7 @@ pub fn check(text: &str, name: &str, shown: &str) -> Result<Kind, Report> {
     let checked = checked(&mut c, freshness);
     let max_age = duration(&mut c, "max_age", freshness, Freshness::Checked);
     let description = description(&mut c);
+    let network = network(&mut c, freshness);
     let built = (|| {
         let (checker, fields) = checked?;
         Some(Kind {
@@ -199,6 +225,7 @@ pub fn check(text: &str, name: &str, shown: &str) -> Result<Kind, Report> {
             checker,
             fields,
             max_age: max_age?,
+            network: network?,
         })
     })();
     c.finish(built)

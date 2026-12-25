@@ -161,25 +161,33 @@ pub struct Judged {
     pub receipts: checker::Receipts,
     /// Which checker was asked, for how long and how it ended.
     pub asked: Vec<checker::Asked>,
+    /// The checkers whose verdicts this run does not keep (#1280).
+    pub stored: Vec<checker::Stored>,
 }
 
 /// Classify every citation. `offline` reads no repository and reports only
 /// authored marks and due TTLs. Checked kinds read the verdict `kb stale`
 /// cached, or a check receipt; nothing here runs a checker.
 pub fn check(session: &Session<'_>, cites: &[Cite], offline: bool) -> Result<Vec<Checked>> {
-    Ok(judged(session, cites, offline, false)?.checked)
+    Ok(judged(session, cites, offline, None)?.checked)
 }
 
 /// [`check`], first asking each declared checker about its kind's tokens
 /// (unless `offline`). `writfold kb stale` is its only caller.
 pub fn check_asking(session: &Session<'_>, cites: &[Cite], offline: bool) -> Result<Judged> {
-    judged(session, cites, offline, !offline)
+    let free = &checker::Checkers::Free;
+    judged(session, cites, offline, (!offline).then_some(free))
 }
 
-/// Judge `cites`, asking the checkers when `ask`; the Git verdicts are
+/// Judge `cites`, asking the checkers as `ask` lets them start; the Git verdicts are
 /// worked out while they run. Receipts are read once, for the checked kinds
 /// among the citations.
-pub fn judged(session: &Session<'_>, cites: &[Cite], offline: bool, ask: bool) -> Result<Judged> {
+pub fn judged(
+    session: &Session<'_>,
+    cites: &[Cite],
+    offline: bool,
+    ask: Option<&checker::Checkers>,
+) -> Result<Judged> {
     let kinds = kinds::read(&session.ws.root)?;
     let code: Vec<usize> = match offline {
         true => Vec::new(),
@@ -187,21 +195,21 @@ pub fn judged(session: &Session<'_>, cites: &[Cite], offline: bool, ask: bool) -
             .filter(|index| pinned_to_git(&cites[*index]))
             .collect(),
     };
-    let (git, (answers, asked)) = match ask {
-        true if checker::spawn::at_once() == 1 => {
-            let answered = checker::ask(&session.ws.root, &kinds, cites);
+    let (git, (answers, asked, stored)) = match ask {
+        Some(how) if checker::spawn::at_once() == 1 => {
+            let answered = checker::ask(&session.ws.root, &kinds, cites, how);
             (code::check(session, cites, &code), answered)
         }
-        true => std::thread::scope(|scope| {
+        Some(how) => std::thread::scope(|scope| {
             let root = &session.ws.root;
-            let asking = scope.spawn(|| checker::ask(root, &kinds, cites));
+            let asking = scope.spawn(|| checker::ask(root, &kinds, cites, how));
             let git = code::check(session, cites, &code);
             let answered = asking
                 .join()
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
             (git, answered)
         }),
-        false => (code::check(session, cites, &code), Default::default()),
+        None => (code::check(session, cites, &code), Default::default()),
     };
     let wanted = cites.iter().filter_map(|c| c.kind.as_deref());
     let receipts = checker::Receipts::load(&session.ws.root, &kinds, wanted);
@@ -215,6 +223,7 @@ pub fn judged(session: &Session<'_>, cites: &[Cite], offline: bool, ask: bool) -
         answers,
         receipts,
         asked,
+        stored,
     })
 }
 

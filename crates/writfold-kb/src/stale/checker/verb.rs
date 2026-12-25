@@ -73,7 +73,7 @@ fn list(ws: &Workspace, declared: &kinds::Kinds) -> Answer {
         };
         let program = spawn::program(name);
         let (status, text) = match exchange(&ws.root, name, &kind.name, "check", &[]) {
-            None => ("absent", format!("{program} is not on PATH")),
+            None => ("absent", spawn::missing(name)),
             Some(x) => match (x.refused(&kind.name, "check"), &x.description) {
                 (None, Some(d)) => (
                     "found",
@@ -163,10 +163,7 @@ fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Re
     }
     let request = [("0".to_owned(), Value::Object(sent))];
     let x = exchange(&ws.root, name, kind, "make", &request).ok_or_else(|| {
-        KbError::Refused(format!(
-            "checker-absent ({kind}): {} is not on PATH",
-            spawn::program(name)
-        ))
+        KbError::Refused(format!("checker-absent ({kind}): {}", spawn::missing(name)))
     })?;
     if let Some(why) = x.refused(kind, "make") {
         return Err(refused(kind, why));

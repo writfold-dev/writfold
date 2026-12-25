@@ -24,6 +24,7 @@
 use crate::defs::{Check, Field};
 use crate::error::{KbError, Result};
 use crate::request::Request;
+use crate::stale::checker::Checkers;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, atomic::AtomicBool};
 use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
@@ -54,6 +55,8 @@ pub struct Contain {
     pub by: Option<String>,
     /// Set by whoever waits for a gate's command, to end it early (#871).
     pub stop: Option<Arc<AtomicBool>>,
+    /// How the checkers of `stale` start for this caller (#1280).
+    pub checkers: Checkers,
 }
 
 impl Default for Contain {
@@ -65,6 +68,7 @@ impl Default for Contain {
             approved: false,
             by: None,
             stop: None,
+            checkers: Checkers::Free,
         }
     }
 }
