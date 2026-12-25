@@ -546,3 +546,8 @@ def check(root: Path) -> int:
     print(f"bounded: {len(runs)} runs are recorded for their current inputs "
           f"(tlc {count['tlc']}, kani {count['kani']}, loom {count['loom']}); each was checked up to its bound, no further")
     return 0
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/bounded_checks.py is a module: run scripts/bounded")
