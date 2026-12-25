@@ -204,12 +204,17 @@ name = "HarnessGate"
 pass = ["HarnessGate.cfg"]
 [model.violates]
 "HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-CutIsRunning.cfg" = "CutHolds"
 "HarnessGate.mutant-DropSeen.cfg" = "UnsettledStays"
+"HarnessGate.mutant-ForgetAbandoned.cfg" = "AbandonedOnce"
 "HarnessGate.mutant-ForgetSettled.cfg" = "SettledOnce"
 "HarnessGate.mutant-ForgetSettledHarm.cfg" = "SettledStays"
 "HarnessGate.mutant-JudgeUnwritten.cfg" = "UnwrittenIsNothing"
+"HarnessGate.mutant-LedgerNotAsked.cfg" = "AbandonedStays"
 "HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-NoMarker.cfg" = "LiveNotHeld"
 "HarnessGate.mutant-SkipOutcome.cfg" = "FinishedIsDone"
+"HarnessGate.probe-Abandons.cfg" = "NoAbandon"
 "HarnessGate.probe-Reconciles.cfg" = "NoReconcile"
 [model.unreached]
 "only the mutants NewestReceipt and AnyReceipt reconcile by a receipt alone; both are FALSE in HarnessGate.cfg" = [
