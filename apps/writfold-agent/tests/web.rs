@@ -1,7 +1,5 @@
-//! `web` through the whole binary (#677): a page from a server on this
-//! machine is fetched at the operator's say, filed as a snapshot, and the
-//! citation the result prints passes a delivery's `claims.cited-fresh`; a
-//! citation of a page seen too long ago does not. No real network.
+//! `web` through the whole binary: what a refusal says to write, and what
+//! is asked about a server of this machine. No real network.
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -99,18 +97,6 @@ fn world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
     Ok((dir, kb, run))
 }
 
-/// The agent over a script, with the operator's file naming `origin`.
-fn agent(kb: &Path, run: &str, session: &str, origin: &str, script: &str) -> TestResult<String> {
-    let home = kb.with_extension("home");
-    put(
-        &home.join(".config/writfold/harness.toml"),
-        &format!(
-            "schema = \"writfold-harness/1\"\n[effects]\nweb = \"held\"\n[web]\nallow = [\"{origin}\"]\n"
-        ),
-    )?;
-    agent_in(kb, run, session, script)
-}
-
 /// The agent over a script, with the home beside the KB as it stands.
 fn agent_in(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<String> {
     let home = kb.with_extension("home");
@@ -134,7 +120,9 @@ fn journal(kb: &Path, session: &str) -> String {
 }
 
 /// #1339: with no web origin listed, a run with nobody to ask refuses and
-/// says what to write. Written as it says, the page is fetched.
+/// says what to write. Written as it says, the origin is on the list: the
+/// server here is one of this machine, so the fetch is then asked about
+/// (#1355), and with nobody to ask it is not made.
 #[test]
 fn the_next_line_of_a_refusal_can_be_followed_as_written() -> TestResult {
     let origin = serve()?;
@@ -154,160 +142,7 @@ fn the_next_line_of_a_refusal_can_be_followed_as_written() -> TestResult {
         ),
     )?;
     let text = agent_in(&kb, &run, "s-listed", &script)?;
-    assert!(journal(&kb, "s-listed").contains("40 per minute"), "{text}");
-    Ok(())
-}
-
-/// The first citation token a result printed.
-fn cite_of(journal: &str) -> Option<String> {
-    let at = journal.find("\u{27e6}cite kind=web")?;
-    let end = journal[at..].find('\u{27e7}')? + at + '\u{27e7}'.len_utf8();
-    Some(journal[at..end].to_owned())
-}
-
-fn checked(kb: &Path, run: &str, draft: &str) -> String {
-    put(&kb.join("draft.md"), draft).ok();
-    let said = kb_verb(
-        kb,
-        &[
-            "deliver",
-            "prepare",
-            "--mode",
-            "notes",
-            "--from",
-            "draft.md",
-            "--audience",
-            "internal",
-            "--destination",
-            "#t",
-            "--run",
-            run,
-        ],
-    );
-    let id = said
-        .split_whitespace()
-        .find(|w| w.starts_with("20") && w.contains('Z'))
-        .unwrap_or("")
-        .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-')
-        .to_owned();
-    kb_verb(kb, &["deliver", "check", &id, "--run", run])
-}
-
-#[test]
-fn a_fetched_page_is_cited_fresh_and_the_same_page_seen_long_ago_is_not() -> TestResult {
-    let origin = serve()?;
-    let (_dir, kb, run) = world("cite")?;
-    let url = format!("{origin}/limits");
-    let script = format!(
-        "{{\"prompt\": \"Look it up.\", \"turns\": [[{{\"call\": {{\"tool\": \"web\", \"kind\": \"web\", \"subject\": \"{url}\", \"args\": \"\"}}}}], [\"done\"]]}}"
-    );
-    let text = agent(&kb, &run, "s-web", &origin, &script)?;
-    let journal = journal(&kb, "s-web");
-    assert!(
-        journal.contains("The limit is 40 per minute."),
-        "{text}\n{journal}"
-    );
-    assert!(
-        journal.contains(&format!("\"source\":\"web:{url}\"")),
-        "the receipt says web: {journal}"
-    );
-    let token = cite_of(&journal).ok_or(format!("no citation: {journal}"))?;
-    let out = checked(&kb, &run, &format!("The limit is 40 per minute. {token}\n"));
-    assert!(
-        out.contains("claims.cited-fresh [satisfied]") && out.contains("[ready]"),
-        "a page seen now is fresh: {out}"
-    );
-    // The same page, seen three days ago, is past its one-day lifetime.
-    let old = token
-        .split("seen=")
-        .next()
-        .map(|head| format!("{head}seen=2020-01-01T00:00Z\u{27e7}"))
-        .ok_or("no token")?;
-    let out = checked(&kb, &run, &format!("The limit is 40 per minute. {old}\n"));
-    assert!(
-        out.contains("claims.cited-fresh [failed]") && !out.contains("[ready]"),
-        "a page seen long ago is not: {out}"
-    );
-    Ok(())
-}
-
-/// An attached store `scratch`: an origin, a clone, and its declaration in
-/// the KB, committed. Returns the clone.
-fn attach(kb: &Path) -> TestResult<PathBuf> {
-    let parent = kb.with_extension("stores");
-    let origin = parent.join("scratch");
-    std::fs::create_dir_all(&origin)?;
-    git(&origin, &["init", "-q", "-b", "main"])?;
-    put(&origin.join("README.md"), "# Scratch\n")?;
-    git(&origin, &["add", "-A"])?;
-    git(&origin, &["commit", "-q", "-m", "start"])?;
-    git(
-        &origin,
-        &["config", "receive.denyCurrentBranch", "updateInstead"],
-    )?;
-    let clone = parent.join("scratch-clone");
-    let url = format!("file://{}", origin.display());
-    git(kb, &["clone", "-q", &url, &clone.display().to_string()])?;
-    put(
-        &kb.join(".writfold/stores/scratch.toml"),
-        &format!(
-            "schema = \"writfold-store/1\"\nname = \"scratch\"\nurl = \"{url}\"\nrole = \"attached\"\npaths = [\"{}\"]\n",
-            clone.display()
-        ),
-    )?;
-    git(kb, &["add", "-A"])?;
-    git(kb, &["commit", "-q", "-m", "store"])?;
-    Ok(std::fs::canonicalize(clone)?)
-}
-
-#[test]
-fn with_an_attached_store_the_snapshot_is_committed_and_cited_as_a_pair() -> TestResult {
-    let origin = serve()?;
-    let (_dir, kb, run) = world("pin")?;
-    let clone = attach(&kb)?;
-    let url = format!("{origin}/limits");
-    let script = format!(
-        "{{\"prompt\": \"Look it up.\", \"turns\": [[{{\"call\": {{\"tool\": \"web\", \"kind\": \"web\", \"subject\": \"{url}\", \"args\": \"\"}}}}], [\"done\"]]}}"
-    );
-    let text = agent(&kb, &run, "s-pin", &origin, &script)?;
-    let journal = journal(&kb, "s-pin");
-    // The host committed the copy but does not push: the store's branch
-    // must hold the commit before it can be cited, and the result says so.
-    let said = format!("{text}{journal}");
-    assert!(said.contains("the copy is committed in scratch"), "{said}");
-    let log = writfold_runtime::testdir::command("git")
-        .arg("-C")
-        .arg(&clone)
-        .args(["log", "--oneline"])
-        .output()?;
-    assert!(
-        String::from_utf8_lossy(&log.stdout).contains("web: "),
-        "committed in the store"
-    );
-    git(&clone, &["push", "-q", "origin", "HEAD"])?;
-    let rel = journal
-        .split("snapshot: ")
-        .nth(1)
-        .and_then(|r| r.split("\\n").next())
-        .ok_or("no snapshot path")?;
-    let pair = kb_verb(&kb, &["cite", "make", "scratch", rel, "1-1"]);
-    let code = pair
-        .split('\u{27e6}')
-        .find(|t| t.starts_with("cite kind=code"))
-        .map(|t| {
-            format!(
-                "\u{27e6}{}\u{27e7}",
-                t.split('\u{27e7}').next().unwrap_or("")
-            )
-        })
-        .ok_or(format!("no code token: {pair}"))?;
-    let token = cite_of(&journal).ok_or("no web token")?;
-    let draft = format!("The limit is 40 per minute. {token} {code}\n");
-    let out = checked(&kb, &run, &draft);
-    assert!(
-        out.contains("claims.cited-fresh [satisfied]") && out.contains("[ready]"),
-        "{out}"
-    );
-    assert!(out.contains("2 citation tokens"), "{out}");
+    assert!(!text.contains(&next), "{text}");
+    assert!(text.contains("needs the operator's approval"), "{text}");
     Ok(())
 }
