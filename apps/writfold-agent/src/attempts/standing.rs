@@ -36,16 +36,23 @@ pub enum Held {
 }
 
 impl Held {
-    /// The reason, in Core's words, and the one next step.
-    pub fn words(&self) -> (String, String) {
-        let next = "send reads, searches and read-only kb verbs, or ask; the operator settles it \
-                    with the request in the box, or `writfold kb gate` shows the receipts"
-            .to_owned();
+    /// The reason, in Core's words, and the one next step: the operator's
+    /// answer, with the command that opens `session` at a terminal for a
+    /// sitting that has no operator (#1542).
+    pub fn words(&self, session: &str) -> (String, String) {
+        let next = format!(
+            "send reads, searches and read-only kb verbs, or ask; the operator settles it with \
+             the request in the box; with no operator, open the session at a terminal and answer \
+             it there: writfold --resume {session}"
+        );
         let reason = match self {
             Held::Open(open) => format!(
-                "attempts do not reconcile: attempt {} of gate {} (run {}) was begun and has no filing; receipt {} {}",
+                "attempts do not reconcile: attempt {} of gate {}{} (run {}) was begun and has no filing; receipt {} {}",
                 open.id,
                 open.gate,
+                open.call
+                    .map(|call| format!(", call {call}"))
+                    .unwrap_or_default(),
                 open.run,
                 open.receipt,
                 if open.exists {
@@ -63,6 +70,39 @@ impl Held {
         };
         (reason, next)
     }
+
+    /// What `open` says, once, when it goes on over what holds: what
+    /// happened, for a person to read.
+    pub fn in_open(&self) -> String {
+        let what = match self {
+            Held::Open(open) => match open.call {
+                Some(call) => format!(
+                    "call {call} (gate {}) was cut off and nobody knows how it ended",
+                    open.gate
+                ),
+                None => format!(
+                    "a run of gate {} was cut off and nobody knows how it ended",
+                    open.gate
+                ),
+            },
+            Held::Cut { run, count } => {
+                format!("{count} line(s) of run {run}'s record of gate runs cannot be read")
+            }
+            Held::Gap { missing } => {
+                format!("{missing} gate call(s) were cut off and the record of their runs is gone")
+            }
+        };
+        format!("{what}; open went on")
+    }
+
+    /// What holds, as one word: what was said once is not said again.
+    pub fn key(&self) -> String {
+        match self {
+            Held::Open(open) => format!("open {}", open.id),
+            Held::Cut { run, .. } => format!("cut {run}"),
+            Held::Gap { .. } => "gap".to_owned(),
+        }
+    }
 }
 
 /// The session's attempts as they stand.
@@ -77,14 +117,20 @@ impl Standing {
     }
 }
 
-/// What the journal says of the session's gate calls.
+/// What the journal says of the session's gate calls. Each is one of five:
+/// returned (filed, when its return names a receipt), reconciled to a
+/// receipt (filed), abandoned by the operator, cut, or still running.
 #[derive(Default)]
 struct Calls {
-    /// Gate calls whose result is not in the journal yet.
+    /// Gate calls with no return that this process may still be running:
+    /// their intent lies after the last resume.
     running: BTreeSet<u64>,
-    /// Gate calls that returned with a receipt.
+    /// Gate calls that returned with a receipt, or that a resume reconciled
+    /// to one.
     filed: u64,
-    /// Gate calls closed as uncertain.
+    /// Gate calls that were cut and that nothing settled (#1542): their
+    /// intent lies before the last resume, and they never get a return.
+    /// And the ones the operator abandoned: an attempt and no filing.
     uncertain: u64,
 }
 
@@ -101,14 +147,21 @@ fn calls(read: &Read) -> Calls {
         let Event::ToolReturned { call, outcome } = event else {
             continue;
         };
-        if !gate.contains(&call.0) {
+        if !out.running.remove(&call.0) {
             continue;
         }
-        out.running.remove(&call.0);
-        if outcome.text.contains("# uncertain:") {
-            out.uncertain += 1;
-        } else if outcome.text.contains("/gates/") && outcome.text.contains(".json") {
+        if outcome.text.contains("/gates/") && outcome.text.contains(".json") {
             out.filed += 1;
+        }
+    }
+    for (call, _) in read.settled() {
+        if out.running.remove(&call.0) {
+            out.filed += 1;
+        }
+    }
+    for call in read.cut().into_iter().chain(read.given_up()) {
+        if out.running.remove(&call.0) {
+            out.uncertain += 1;
         }
     }
     out
@@ -116,8 +169,8 @@ fn calls(read: &Read) -> Calls {
 
 /// Compare the ledger with the journal. A missing ledger is a gap only when
 /// the journal records a gate call; an attempt whose call is still running
-/// in this process is not open; unreadable lines count only in a ledger that
-/// holds this session's attempts.
+/// in this process is not open, and one whose call was cut is; unreadable
+/// lines count only in a ledger that holds this session's attempts.
 pub fn standing(ws: &Workspace, session: &str, read: &Read) -> Standing {
     let journal = calls(read);
     let ledgers = ledger::read_all(ws);

@@ -286,3 +286,6 @@ fn attempts_that_do_not_reconcile_refuse_what_changes_something_and_nothing_else
     assert!(config.contains("DEFAULT_MS: u64 = 6"), "{said}");
     Ok(())
 }
+
+#[path = "attempts/cut.rs"]
+mod cut;

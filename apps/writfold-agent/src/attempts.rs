@@ -73,6 +73,24 @@ pub fn reconcile(ws: &Workspace, session: &str, uncertain: &[CallId]) -> Vec<Rec
     done
 }
 
+/// The uncertain gate calls whose attempt the operator recorded as failed
+/// (#1542): the call has attempts of its own in the ledger and each of
+/// them is abandoned. The ledger is asked when the journal does not say it
+/// yet, after a kill between the two.
+pub fn abandoned(ws: &Workspace, session: &str, uncertain: &[CallId]) -> Vec<CallId> {
+    let ledgers = ledger::read_all(ws);
+    let given_up = |call: &&CallId| {
+        let mine = tag(session, call.0);
+        let mut states = (ledgers.iter())
+            .flat_map(|(_, led)| led.attempts.iter())
+            .filter(|attempt| attempt.by.as_deref() == Some(mine.as_str()))
+            .map(|attempt| attempt.state == State::Abandoned)
+            .peekable();
+        states.peek().is_some() && states.all(|abandoned| abandoned)
+    };
+    uncertain.iter().filter(given_up).copied().collect()
+}
+
 /// The receipt an attempt filed, if there is one: the closing's, or the one
 /// the attempt named when it exists in the KB.
 fn filed(ws: &Workspace, attempt: &ledger::Attempt) -> Option<String> {

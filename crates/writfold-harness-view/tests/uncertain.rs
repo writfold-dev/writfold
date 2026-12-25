@@ -118,3 +118,22 @@ fn a_call_a_resume_reconciled_is_not_counted_whenever_it_is_closed() {
     scene.apply(&View::Uncertain(Count::Carried));
     assert_eq!(calls(&scene), [2]);
 }
+
+#[test]
+fn a_call_whose_attempt_was_abandoned_is_not_counted_whenever_it_is_closed() {
+    let mut scene = Scene::default();
+    // Closed as uncertain, then abandoned by the operator's answer.
+    stopped(&mut scene, 1, "kb gate run quick", UNCERTAIN);
+    stopped(&mut scene, 2, "cargo fmt", UNCERTAIN);
+    assert_eq!(scene.uncertain(), 2);
+    scene.apply(&View::Abandoned(CallId(1)));
+    assert_eq!(scene.uncertain(), 1);
+    let failed = "⎿ interrupted · its attempt was recorded as failed";
+    assert_eq!(row(&scene, 1), failed);
+    assert_eq!(row(&scene, 2), "⎿ interrupted · changes unknown");
+    // Said by a resume first, and closed by its interrupt afterwards.
+    scene.apply(&View::Abandoned(CallId(3)));
+    stopped(&mut scene, 3, "kb gate run quick", UNCERTAIN);
+    assert_eq!(scene.uncertain(), 1);
+    assert_eq!(row(&scene, 3), failed);
+}

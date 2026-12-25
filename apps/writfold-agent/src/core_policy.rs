@@ -84,6 +84,7 @@ pub struct CorePolicy {
     /// What the session read and wrote, shared with `read` and `edit`;
     /// a read counts once its ledger line is written (#455).
     pub seen: crate::seen::Seen,
+    pub(crate) attempts: attempts_site::Kept,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -155,6 +156,7 @@ impl CorePolicy {
             children: BTreeMap::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
+            attempts: Default::default(),
         })
     }
 
@@ -167,11 +169,7 @@ impl CorePolicy {
     }
 
     /// A call at a site before it runs: Core's guard site, closed.
-    fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
-        let held = self.attempts_checked(call);
-        if held.decision != Decision::Pass {
-            return held;
-        }
+    fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);
