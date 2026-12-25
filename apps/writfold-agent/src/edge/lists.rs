@@ -1,8 +1,43 @@
 //! The keys of the lists under the prompt (#847), on the input thread: the
 //! commands, the effort slider and the prompts to rewind to.
-use super::{Input, Reader, Rewind};
+use super::{Input, Reader, Rewind, pick::Shared};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::{
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 use writfold_harness_view::list;
+
+/// The longest the reader waits for the loop's answer to a menu key.
+const ANSWER: Duration = Duration::from_secs(2);
+
+impl Shared {
+    /// The reader sends a key the loop may answer by writing the prompt.
+    fn ask_menu(&self) {
+        self.menu.store(true, Ordering::SeqCst);
+    }
+
+    /// The loop has done all such a key asks for.
+    pub(crate) fn menu_done(&self) {
+        self.menu.store(false, Ordering::SeqCst);
+    }
+
+    pub(crate) fn menu_out(&self) -> bool {
+        self.menu.load(Ordering::SeqCst)
+    }
+
+    /// Read no further key until the loop has answered the one it has: what
+    /// is typed next goes after what that one wrote. The terminal can still
+    /// be lent meanwhile, and a loop that never answers is waited for no
+    /// longer than [`ANSWER`].
+    pub(super) fn await_menu(&self) {
+        let until = Instant::now() + ANSWER;
+        while self.menu_out() && Instant::now() < until {
+            let _lent = self.waits();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
 
 /// A key of a list under the prompt. Letters are text there, never keys.
 pub(super) fn listed(key: &KeyEvent) -> Option<list::Key> {
@@ -60,7 +95,7 @@ impl Reader {
         {
             return Some(vec![Input::Menu(Slash::Allow)]);
         }
-        match key.code {
+        let out = match key.code {
             KeyCode::Esc => {
                 self.menu_closed = true;
                 Some(vec![Input::Menu(Slash::Esc)])
@@ -86,6 +121,12 @@ impl Reader {
                 }
                 Some(out)
             }
+        };
+        // These can write the prompt: the next key waits for them.
+        let writes = [KeyCode::Tab, KeyCode::Enter, KeyCode::Left, KeyCode::Right];
+        if out.is_some() && writes.contains(&key.code) {
+            self.shared.ask_menu();
         }
+        out
     }
 }

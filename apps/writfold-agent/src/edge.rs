@@ -192,9 +192,6 @@ impl Reader {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
         }
-        if let Some(text) = self.shared.take_loaded() {
-            self.brought_back(&text);
-        }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
         }
@@ -335,6 +332,10 @@ impl Reader {
         if self.hushed(&event) {
             return Vec::new();
         }
+        // Before a paste as before a key: both go after what the loop wrote.
+        if let Some(text) = self.shared.take_loaded() {
+            self.brought_back(&text);
+        }
         if self.shared.screen() {
             return self.under_screen(event, at);
         }
@@ -393,6 +394,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
                 return;
             }
         }
+        shared.await_menu();
     }
 }
 
