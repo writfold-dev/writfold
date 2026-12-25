@@ -95,11 +95,14 @@ fn numbered(at: usize, label: &str) -> (String, String) {
 }
 
 /// The typed words of Other, wrapped under their column.
-fn other(draft: &Draft, on: bool, page: &mut Page) {
+fn other(draft: &Draft, ask: &AskRow, on: bool, page: &mut Page) {
     let (number, label) = numbered(2, "Other");
     if !on && draft.typed.is_empty() {
         let head = [(Tone::Dim, number.as_str()), (Tone::Strong, label.as_str())];
-        let says = "do not run it, and say what to do instead";
+        let says = match ask.detail.network {
+            true => "keep it off, and say what to do instead",
+            false => "do not run it, and say what to do instead",
+        };
         page.choice_text(2, on, &head, (Tone::Dim, says));
         return;
     }
@@ -176,7 +179,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         false => "do not run it",
     };
     page.choice_text(1, on, &no, (says, refused));
-    other(draft, focused == Some(Row::Say), page);
+    other(draft, ask, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
     if !wider(ask) && !offers_folders(ask) && branch.is_none() {

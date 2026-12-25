@@ -201,9 +201,15 @@ def asked(n):
 
 
 def yes():
+    time.sleep(1.0)
     tmux('send-keys', 'Up')
     time.sleep(0.8)
     tmux('send-keys', 'Enter')
+
+
+def no():
+    time.sleep(1.0)
+    tmux('send-keys', 'Escape')
 
 
 def commits():
@@ -235,7 +241,7 @@ wait_status('flow · network on')
 print('ok   a yes switches the network on, and the status line says so')
 typed('again')
 asked(4)
-if 'net-2' not in REQUESTS[3]:
+if 'net-2' not in REQUESTS[3][1]:
     fail('the second command did not run with no box')
 print('ok   the next command with the network runs with no box')
 typed('/mode auto')
@@ -246,7 +252,7 @@ typed('in auto')
 asked_to('wants to use the network', 'auto does not read the yes of flow')
 if 'This command' not in shown():
     fail('the ordinary box does not offer the words of the command')
-tmux('send-keys', 'Escape')
+no()
 asked(6)
 typed('/mode flow')
 wait_status('flow · network on')
@@ -262,7 +268,7 @@ wait_for('approval 1 revoked: the network is asked again')
 wait_status('flow · asks to leave the sandbox')
 typed('once more')
 asked_to('wants the network for this session', '/forget ends it, and it is asked again')
-tmux('send-keys', 'Escape')
+no()
 asked(8)
 leave()
 
@@ -288,7 +294,7 @@ print('ok   the next commit on that branch runs with no box')
 run('git', 'switch', '-q', '-c', 'other')
 typed('and here')
 wait_for('wants to make one local commit on other')
-tmux('send-keys', 'Escape')
+no()
 asked(9)
 if commits() != before + 2:
     fail('a commit on another branch ran')
@@ -297,7 +303,7 @@ run('git', 'switch', '-q', '-')
 run('git', 'branch', '-m', 'renamed')
 typed('after the rename')
 wait_for('wants to make one local commit on renamed')
-tmux('send-keys', 'Escape')
+no()
 asked(12)
 print('ok   a renamed branch is asked')
 run('git', 'branch', '-m', 'main')
@@ -307,7 +313,7 @@ typed('once more')
 wait_for('wants to make one local commit on main')
 if 'This branch' in shown():
     fail('confirm offers the branch')
-tmux('send-keys', 'Escape')
+no()
 asked(14)
 if commits() != before + 2:
     fail('confirm ran a commit on an earlier yes')
