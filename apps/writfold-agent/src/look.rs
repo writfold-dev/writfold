@@ -5,7 +5,7 @@ use std::io::Read;
 use std::path::Path;
 use std::process::Stdio;
 use writfold_kb::{Verb, delta::DeltaVerb, gate::GateVerb, plan::PlanVerb};
-use writfold_runtime::git::start::{self, Does, Programs};
+use writfold_runtime::git::start::{self, Does};
 
 /// The most rows a look holds; the rest is counted.
 const ROWS: usize = 2_000;
@@ -41,12 +41,11 @@ pub struct Sheet {
 }
 
 /// Git's standard output in `top`, or the first line it said when it
-/// failed. No program that a file of the work tree can select is run.
+/// failed. Outside open, a filter whose program is in the work tree refuses it.
 fn git(top: &Path, args: &[&str]) -> Result<String, String> {
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
-    // With every filter off: `.gitattributes` in the work tree selects
-    // among them, and a diff would run `clean`.
-    let does = Does::reading(subcommand, rest, Programs::Checked);
+    // Your filters run, as for the status line.
+    let does = Does::reading(subcommand, rest, crate::filters::programs());
     let mut child = start::operator(top, does, subcommand)?
         .setting("core.quotePath", "false")
         .args(rest)

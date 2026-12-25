@@ -29,6 +29,7 @@ mod edge;
 mod editor;
 mod efforts;
 mod faults;
+mod filters;
 mod full;
 #[cfg(test)]
 mod host_git;

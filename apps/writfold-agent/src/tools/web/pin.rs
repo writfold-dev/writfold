@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use writfold_fetch::snapshot::SUFFIX;
 use writfold_harness::claim::Claimed;
 use writfold_harness::wants::Act;
-use writfold_runtime::git::start::{self, Does, Programs};
+use writfold_runtime::git::start::{self, Does};
 
 /// The one attached store with a clone here: its name and work tree.
 pub struct Attached {
@@ -36,8 +36,8 @@ fn git(claimed: &Claimed, tree: &Path, args: &[&str]) -> Result<String, String> 
     claimed.of(Act::Kb)?;
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
     let does = match *subcommand {
-        "add" | "commit" => Does::Writes(Programs::Checked),
-        _ => Does::reading(subcommand, rest, Programs::Checked),
+        "add" | "commit" => Does::Writes(crate::filters::programs()),
+        _ => Does::reading(subcommand, rest, crate::filters::programs()),
     };
     let out = start::operator(tree, does, subcommand)?
         .setting("user.name", "writfold-web")

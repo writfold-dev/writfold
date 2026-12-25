@@ -222,6 +222,9 @@ impl Driver {
                 if let View::AgentAdded { agent, name, .. } = &view {
                     ports.policy.started(*agent, name);
                 }
+                if let View::Mode(mode) = &view {
+                    ports.tools.mode(mode);
+                }
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),
@@ -266,6 +269,7 @@ impl Driver {
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::HeldIn => ports.tools.held_in(),
             Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {
                 let note = ports.tools.seal(agent);
