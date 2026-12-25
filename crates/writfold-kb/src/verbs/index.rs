@@ -12,6 +12,7 @@ use crate::tmpdir::Tmp;
 use counts::counted;
 use moved::{moved, unsettled};
 use rusqlite::{Connection, OptionalExtension};
+use stat::stale_stat;
 use std::path::Path;
 
 pub fn status(session: &Session<'_>) -> Result<Answer> {
@@ -71,6 +72,7 @@ pub fn status(session: &Session<'_>) -> Result<Answer> {
     }
     runs_not_indexed(session, &mut answer)?;
     ignored(session, &mut answer)?;
+    stale_stat(session, &mut answer)?;
     Ok(answer)
 }
 
@@ -451,3 +453,4 @@ mod counts;
 mod moved;
 #[cfg(test)]
 mod outside_tests;
+mod stat;

@@ -106,3 +106,21 @@ fn line_ends_git_converts_itself_leave_a_kb_file_unchanged() -> Result {
     assert!(status.contains("+dirty:1"), "{status}");
     Ok(())
 }
+
+#[test]
+fn a_copied_kb_is_said_to_be_stale_until_one_command() -> Result {
+    let kb = kb("copied")?;
+    let status = writfold(&kb.0, &["kb", "index", "status"])?;
+    assert!(!status.contains("git-stat"), "{status}");
+    let copy = Kb(kb.0.with_extension("copy"));
+    let _ = std::fs::remove_dir_all(&copy.0);
+    let (from, to) = (kb.0.display().to_string(), copy.0.display().to_string());
+    run(&kb.0, "cp", &["-a", &from, &to])?;
+    let status = writfold(&copy.0, &["kb", "index", "status"])?;
+    assert!(status.contains("git-stat: stale"), "{status}");
+    assert!(status.contains("git update-index -q --refresh"), "{status}");
+    run(&copy.0, "git", &["update-index", "-q", "--refresh"])?;
+    let status = writfold(&copy.0, &["kb", "index", "status"])?;
+    assert!(!status.contains("git-stat"), "{status}");
+    Ok(())
+}

@@ -37,6 +37,7 @@ mod kb_upstream;
 mod objects;
 mod profile;
 mod receive;
+pub mod stale;
 pub mod start;
 mod tree;
 

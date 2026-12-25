@@ -15,6 +15,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - A session says in one line which keys of a repository's configuration name programs.
   - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
 
+- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
+
 **In the harness**
 
 - **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
