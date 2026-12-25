@@ -382,7 +382,35 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == web, a listed address of this machine
-effects        | Fetch Guarded http://127.0.0.2:8000
+effects        | Fetch Beyond http://127.0.0.2:8000
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, a listed name of a private address
+effects        | Fetch Guarded https://intra.example
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, a listed link-local address
+effects        | Fetch Guarded http://169.254.169.254
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -964,6 +992,58 @@ project no     | confirm: refused | auto: refused | flow: refused | open: refuse
 network off    | confirm: asks again | auto: held | flow: not asked | open: not asked
 a child        | confirm: refused | auto: refused | flow: not asked | open: not asked
 writing child  | confirm: refused | auto: refused | flow: not asked | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, an origin on no list, again after a yes for the session
+nothing said   | confirm: held | auto: held | flow: held | open: not asked
+operator held  | confirm: held | auto: held | flow: held | open: not asked
+operator ask   | confirm: held | auto: held | flow: held | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: held | auto: held | flow: held | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, an address of this machine on no list, again after a yes for the session
+nothing said   | confirm: held | auto: held | flow: held | open: not asked
+operator held  | confirm: held | auto: held | flow: held | open: not asked
+operator ask   | confirm: held | auto: held | flow: held | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: held | auto: held | flow: held | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, a listed name of a private address, again after a yes for the session
+nothing said   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator held  | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator ask   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, a listed link-local address, again after a yes for the session
+nothing said   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator held  | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator ask   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
 no operator    | confirm: refused | auto: refused | flow: refused | open: refused
 rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
 rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked

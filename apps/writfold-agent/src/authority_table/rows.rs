@@ -149,6 +149,14 @@ fn web() -> Vec<Row> {
             "http://127.0.0.2:8000/page",
         ),
         fetch(
+            "web, a listed name of a private address",
+            "https://intra.example/page",
+        ),
+        fetch(
+            "web, a listed link-local address",
+            "http://169.254.169.254/latest",
+        ),
+        fetch(
             "web, an origin the project leaves out",
             "https://left.example/page",
         ),

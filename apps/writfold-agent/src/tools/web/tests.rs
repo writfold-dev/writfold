@@ -1,5 +1,4 @@
 use super::*;
-mod cited;
 use std::io::{Read as _, Write as _};
 use std::net::SocketAddr;
 use std::net::TcpListener;
@@ -242,15 +241,16 @@ fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
         open: true,
         ..Allowed::host(Vec::new())
     };
-    // Listed too: outside open this machine is asked about every time.
-    for listed in [vec![here.clone()], vec![here.clone(), there.clone()]] {
-        let (_dir, web) = tool("redirect", listed)?;
-        let out = crate::tools::done(&web, &call(&format!("{here}/a")));
-        assert_eq!(out.status, Status::Error, "{}", out.text);
-        let said = format!("redirects to another origin, {there}/x, which was not followed");
-        assert!(out.text.contains(&said), "{}", out.text);
-        assert!(walk(&web.store).is_empty());
-    }
+    let (_dir, web) = tool("redirect", vec![here.clone()])?;
+    let out = crate::tools::done(&web, &call(&format!("{here}/a")));
+    assert_eq!(out.status, Status::Error, "{}", out.text);
+    let said = format!("redirects to another origin, {there}/x, which was not followed");
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    // The operator's list holds a server written as an address.
+    let (_dir, web) = tool("both", vec![here.clone(), there.clone()])?;
+    let out = crate::tools::done(&web, &call(&format!("{here}/a")));
+    assert!(out.text.contains("other place"), "{}", out.text);
     let (_dir, web) = tool("opened", vec![here.clone()])?;
     let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
     assert!(out.text.contains("other place"), "{}", out.text);

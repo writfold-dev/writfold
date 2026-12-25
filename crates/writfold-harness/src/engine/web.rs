@@ -6,7 +6,8 @@ use super::Engine;
 use crate::site::Verdict;
 use crate::standings::{OWN_FILE, PROJECT_FILE};
 use crate::tool::{Call, Kind};
-use crate::web::{is_local, origin_of};
+use crate::wants::{Act, At};
+use crate::web::{is_literal_local, is_local, origin_of};
 
 impl Engine {
     pub(super) fn web_refusal(&self, call: &Call) -> Option<Verdict> {
@@ -29,9 +30,41 @@ impl Engine {
         None
     }
 
+    /// Whether `call` reaches an address that is asked about every time: it
+    /// resolves to this machine or a private network and does not name it
+    /// literally (#1355). No list and no yes for the session covers it.
+    pub(super) fn every_time(&self, call: &Call) -> bool {
+        let Some(origin) = (call.kind == Kind::Web)
+            .then(|| origin_of(&call.subject))
+            .flatten()
+        else {
+            return false;
+        };
+        let guarded = |one: &crate::wants::Want| (one.act, one.at) == (Act::Fetch, At::Guarded);
+        !is_literal_local(&origin)
+            && (self.wants(call)).is_ok_and(|wants| wants.must.iter().any(guarded))
+    }
+
+    /// The next step for a web call that nobody can be asked about.
+    pub(super) fn web_unasked(&self, call: &Call, origin: &str) -> String {
+        match self.every_time(call) {
+            true => format!(
+                "no list covers this address; a server of your own is listed as `localhost` or as its private address under `[web]` in {OWN_FILE}"
+            ),
+            false => self.lists(origin),
+        }
+    }
+
     /// What the box of a web call says of where the request goes.
     pub(super) fn web_rows(&self, call: &Call) -> Vec<String> {
         let origin = (call.kind == Kind::Web).then(|| origin_of(&call.subject));
+        if let Some(origin) = origin.clone().flatten()
+            && self.every_time(call)
+        {
+            return vec![format!(
+                "{origin} is or resolves to an address of this machine or of a private network: asked every time, on your list or not"
+            )];
+        }
         let listed = |origin: &String| self.standings.web_operator.contains(origin);
         let Some(origin) = origin.flatten().filter(|origin| !listed(origin)) else {
             return Vec::new();

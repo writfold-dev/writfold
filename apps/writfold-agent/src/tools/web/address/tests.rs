@@ -58,3 +58,25 @@ fn a_private_address_is_connected_to_only_where_it_was_judged() {
     assert!(one("meta.example:80").is_err());
     assert!(judged(fixed(), None, refused)("meta.example:80").is_ok());
 }
+
+#[test]
+fn the_operators_list_holds_only_an_address_written_literally() {
+    let listed = [
+        "http://127.0.0.1:8000",
+        "http://localhost",
+        "https://intra.example",
+        "http://169.254.169.254",
+    ]
+    .map(str::to_owned);
+    for (origin, at) in [
+        ("http://127.0.0.1:8000", At::Beyond),
+        ("http://localhost", At::Beyond),
+        // Another port is another origin.
+        ("http://127.0.0.1:8001", At::Guarded),
+        ("https://intra.example", At::Guarded),
+        ("http://169.254.169.254", At::Guarded),
+        ("https://public.example", At::Beyond),
+    ] {
+        assert_eq!(place(origin, &listed, &fixed()), at, "{origin}");
+    }
+}

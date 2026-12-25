@@ -32,6 +32,7 @@ use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, Places, Wants};
 use writfold_harness::wants::{At, Want};
+use writfold_harness::web::is_literal_local;
 
 /// The most page text a result carries, in bytes; the rest is counted.
 const MAX_TEXT: usize = 200 * 1024;
@@ -239,13 +240,18 @@ impl Web {
         }
     }
 
-    /// Where a fetch of `origin` lies: guarded when it is this machine or a
-    /// private network.
     fn at(&self, origin: &str) -> At {
-        match address::guarded(origin, &self.resolve) {
-            true => At::Guarded,
-            false => At::Beyond,
-        }
+        address::place(origin, &self.allow, &self.resolve)
+    }
+
+    /// The hosts a fetch outside open may connect to at a private address:
+    /// those the list holds, and `asked` where the call was let reach one.
+    fn private_hosts(&self, asked: Option<&str>) -> Vec<String> {
+        let listed = self.allow.iter().map(String::as_str);
+        (listed.filter(|origin| is_literal_local(origin)))
+            .chain(asked)
+            .map(address::netloc)
+            .collect()
     }
 
     /// Whether a redirect to `origin`, which is on no list, is followed.
@@ -257,8 +263,8 @@ impl Web {
     /// The page of `key`, whose origin this call was let fetch. A redirect to
     /// an origin on the list is followed. One to another origin is a new
     /// question, so it is named and left; in open, which asks nothing, it is
-    /// followed when the project does not leave it out. Outside open one that
-    /// is this machine or a private network is left, listed or not (#1355).
+    /// followed when the project does not leave it out. Outside open one to
+    /// a private address that the list does not hold is left (#1355).
     /// The fetcher is given only the origins claimed so far, so it comes back
     /// at each new one, which is claimed before it is asked.
     fn follow(
@@ -271,11 +277,9 @@ impl Web {
         let stop = start.1;
         claimed.of(Act::Fetch)?;
         let mut allow = vec![url::origin(key).to_owned()];
-        // Where a private address may be connected to: anywhere in open,
-        // else the origin this call claimed as a guarded one.
-        let held = start.0 == At::Guarded;
-        let open_to = (!open)
-            .then(|| (held.then(|| address::netloc(&allow[0])).into_iter()).collect::<Vec<_>>());
+        // Where a private address may be connected to: anywhere in open.
+        let asked = (start.0 == At::Guarded).then_some(allow[0].as_str());
+        let open_to = (!open).then(|| self.private_hosts(asked));
         for _ in 0..=HOPS {
             let lost = match self.fetch(key, &allow, store, (stop, &open_to)) {
                 Ok(page) => return Ok(page),
@@ -329,7 +333,7 @@ impl Tool for Web {
     /// The fetch; and, where a store is attached, the record that files the
     /// page there, a record of the KB's, which a call may do without.
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
-        let mut wants = crate::tools::effects::web(want, &self.resolve)?;
+        let mut wants = crate::tools::effects::web(want, &self.allow, &self.resolve)?;
         if pin::attached(&self.kb, &self.cwd).is_some() {
             wants.would.push(Want::tree(Act::Kb));
         }

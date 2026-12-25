@@ -1,7 +1,10 @@
 //! Which addresses a fetch reaches (#1355). This machine and a private
-//! network are guarded: an origin that names one, or whose host resolves to
-//! one, is asked about every time outside open, a redirect to it too. The
-//! address the client connects to is one that was looked at here: a name
+//! network are guarded outside open. One the operator's own list names
+//! literally (`localhost`, a private address) is held. One written literally
+//! and on no list is asked about, and a yes can be for the session. Anything
+//! else that names or resolves to such an address, a link-local and a
+//! metadata address included, is asked about every time, listed or not. A
+//! redirect is judged the same way. The address the client connects to is one that was looked at here: a name
 //! that resolves to a private address only when it is connected to is not
 //! reached.
 use std::io;
@@ -10,7 +13,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 pub use writfold_fetch::net::Resolve;
-use writfold_harness::web::{is_local, is_local_address};
+use writfold_harness::wants::At;
+use writfold_harness::web::{is_literal_local, is_local, is_local_address};
 
 /// How long the system's resolver is waited for.
 const MOST: Duration = Duration::from_secs(5);
@@ -49,6 +53,15 @@ fn private(found: &[SocketAddr]) -> bool {
 /// its host resolves now.
 pub fn guarded(origin: &str, resolve: &Resolve) -> bool {
     is_local(origin) || resolve(&netloc(origin)).is_ok_and(|found| private(&found))
+}
+
+/// Where a fetch of `origin` lies, with `listed` the operator's origins.
+pub fn place(origin: &str, listed: &[String], resolve: &Resolve) -> At {
+    let held = is_literal_local(origin) && listed.iter().any(|one| one == origin);
+    match !held && guarded(origin, resolve) {
+        true => At::Guarded,
+        false => At::Beyond,
+    }
 }
 
 /// The resolver of one fetch. A private address is reached only at the

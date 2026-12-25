@@ -8,6 +8,7 @@ use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
 use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
+use crate::wants::{Act, At};
 use writfold_core::native::approval::{Mode, Standing};
 
 const MAIN: AgentId = AgentId::MAIN;
@@ -221,4 +222,83 @@ fn a_child_without_the_web_gets_no_box_to_keep_a_site_from() {
     assert!(boxed(&out).is_none(), "{out:?}");
     assert!(!super::modes::ran(&out), "{out:?}");
     assert!(refused(&out).contains("not granted"), "{out:?}");
+}
+
+/// The main agent asks to fetch `url`, which its tool placed as guarded: an
+/// address of this machine or of a private network (#1355).
+fn guarded(engine: &mut Engine, url: &str) -> Vec<Command> {
+    let mut asks = want("web", Kind::Web, url);
+    let origin = crate::web::origin_of(url).unwrap_or_default();
+    let fetch = crate::wants::Want::new(Act::Fetch, At::Guarded, vec![origin]);
+    asks.wants = Some(Ok(Box::new(crate::wants::Wants::must(vec![fetch]))));
+    judged(engine, MAIN, asks)
+}
+
+/// The words a yes for the session would be held for, after a yes for the
+/// session is given to the box of `out`.
+fn yes_for_the_session(engine: &mut Engine, out: &[Command]) -> Option<Vec<String>> {
+    let offered = out.iter().find_map(|command| match command {
+        Command::Show(crate::event::View::Asked { argv, .. }) => argv.clone(),
+        _ => None,
+    });
+    let open = engine.asks.first()?;
+    let (request, digest) = (open.request, engine.digest.of(&open.call));
+    engine.step(Event::OperatorAnswer {
+        request,
+        answer: Answer::Session,
+        words: 2,
+        said: None,
+        folders: false,
+        digest,
+    });
+    offered
+}
+
+/// An address written as one is asked about once a session; anything else
+/// that reaches this machine or a private network is asked every time.
+#[test]
+fn a_session_yes_covers_a_written_address_and_nothing_that_only_resolves_there() {
+    for (url, lasts) in [
+        ("http://127.0.0.1:8000/a", true),
+        ("http://localhost:3000/a", true),
+        ("http://intra.example/a", false),
+        ("http://169.254.169.254/latest", false),
+    ] {
+        let mut engine = engine(lists(&[], None));
+        let first = guarded(&mut engine, url);
+        assert_eq!(asked(&first), 1, "{url}");
+        let offered = yes_for_the_session(&mut engine, &first);
+        assert_eq!(offered.is_some(), lasts, "{url}: {offered:?}");
+        finish(&mut engine, 1);
+        let again = guarded(&mut engine, url);
+        assert_eq!(asked(&again), usize::from(!lasts), "{url}");
+    }
+}
+
+/// A yes for a site given while it was public covers no later call that
+/// reaches a private address through it.
+#[test]
+fn a_session_yes_for_a_public_site_does_not_follow_it_to_a_private_address() {
+    let mut engine = engine(lists(&[], None));
+    let first = fetch(&mut engine, "https://example.org/a");
+    assert!(yes_for_the_session(&mut engine, &first).is_some());
+    finish(&mut engine, 1);
+    assert_eq!(asked(&guarded(&mut engine, "https://example.org/b")), 1);
+}
+
+/// With nobody to ask, the refusal names the line for the operator's file.
+#[test]
+fn a_refusal_with_nobody_to_ask_says_what_would_hold_the_address() {
+    for (url, says) in [
+        (
+            "http://127.0.0.1:8000/a",
+            "`allow = [\\\"http://127.0.0.1:8000\\\"]`",
+        ),
+        ("http://intra.example/a", "no list covers this address"),
+    ] {
+        let mut engine = engine(lists(&[], None)).without_operator();
+        let out = guarded(&mut engine, url);
+        assert_eq!(asked(&out), 0, "{url}");
+        assert!(format!("{out:?}").contains(says), "{url}: {out:?}");
+    }
 }
