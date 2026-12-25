@@ -77,14 +77,19 @@ impl Standing {
     }
 }
 
-/// What the journal says of the session's gate calls.
+/// What the journal says of the session's gate calls. Each is one of four:
+/// returned (filed, when its return names a receipt), settled by a resume
+/// (filed), cut, or still running.
 #[derive(Default)]
 struct Calls {
-    /// Gate calls whose result is not in the journal yet.
+    /// Gate calls with no return that this process may still be running:
+    /// their intent lies after the last resume.
     running: BTreeSet<u64>,
-    /// Gate calls that returned with a receipt.
+    /// Gate calls that returned with a receipt, or that a resume reconciled
+    /// to one.
     filed: u64,
-    /// Gate calls closed as uncertain.
+    /// Gate calls that were cut and that nothing settled (#1542): their
+    /// intent lies before the last resume, and they never get a return.
     uncertain: u64,
 }
 
@@ -101,14 +106,21 @@ fn calls(read: &Read) -> Calls {
         let Event::ToolReturned { call, outcome } = event else {
             continue;
         };
-        if !gate.contains(&call.0) {
+        if !out.running.remove(&call.0) {
             continue;
         }
-        out.running.remove(&call.0);
-        if outcome.text.contains("# uncertain:") {
-            out.uncertain += 1;
-        } else if outcome.text.contains("/gates/") && outcome.text.contains(".json") {
+        if outcome.text.contains("/gates/") && outcome.text.contains(".json") {
             out.filed += 1;
+        }
+    }
+    for (call, _) in read.settled() {
+        if out.running.remove(&call.0) {
+            out.filed += 1;
+        }
+    }
+    for call in read.cut() {
+        if out.running.remove(&call.0) {
+            out.uncertain += 1;
         }
     }
     out
@@ -116,8 +128,8 @@ fn calls(read: &Read) -> Calls {
 
 /// Compare the ledger with the journal. A missing ledger is a gap only when
 /// the journal records a gate call; an attempt whose call is still running
-/// in this process is not open; unreadable lines count only in a ledger that
-/// holds this session's attempts.
+/// in this process is not open, and one whose call was cut is; unreadable
+/// lines count only in a ledger that holds this session's attempts.
 pub fn standing(ws: &Workspace, session: &str, read: &Read) -> Standing {
     let journal = calls(read);
     let ledgers = ledger::read_all(ws);

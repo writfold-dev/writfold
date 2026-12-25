@@ -353,6 +353,29 @@ impl Read {
         open.iter().filter_map(first).cloned().collect()
     }
 
+    /// The uncertain calls that were cut: their intent lies before the last
+    /// resume, so the process that ran them is gone and no return can come
+    /// (#1542). A call with no return after it may still be running.
+    pub fn cut(&self) -> Vec<CallId> {
+        let resumed = |row: &Line| {
+            matches!(
+                row,
+                Line::Applied(Event::Uncertain(writfold_harness::event::Count::Carried))
+            )
+        };
+        let Some(last) = self.rows.iter().rposition(resumed) else {
+            return Vec::new();
+        };
+        let before = |row: &Line| match row {
+            Line::Intent { call, .. } => Some(*call),
+            _ => None,
+        };
+        let before: Vec<_> = self.rows.iter().take(last).filter_map(before).collect();
+        let mut cut = self.uncertain();
+        cut.retain(|call| before.contains(call));
+        cut
+    }
+
     /// Where the session stood when it last said so.
     pub fn stood(&self) -> Option<&Stood> {
         self.rows.iter().rev().find_map(|row| match row {
