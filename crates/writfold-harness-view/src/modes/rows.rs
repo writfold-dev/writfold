@@ -47,7 +47,8 @@ fn who(by: &[By]) -> &'static str {
         [By::Answer(_)] => "you",
         [By::NoOperator] => "nobody can answer",
         [By::Parent] => "the parent's grants",
-        _ => "the mode",
+        // No statement, or the mode's own.
+        [By::Mode(_) | By::Nobody] | [] | [_, _, ..] => "the mode",
     }
 }
 

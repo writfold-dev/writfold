@@ -188,7 +188,9 @@ fn title(room: Room) -> Line {
     let mut line = Line::new(Tone::Plain, "  ");
     line.push(Tone::Strong, "Mode");
     let text = "this session";
-    let at = room.width.saturating_sub(MARGIN + cells(text, room));
+    let at = room
+        .width
+        .saturating_sub(MARGIN.saturating_add(cells(text, room)));
     if at > cells(&line.text, room) {
         set(&mut line, at, (Tone::Dim, text), room);
     }

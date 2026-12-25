@@ -33,7 +33,15 @@ fn kept_for(row: Row) -> Lasts {
     match row {
         Row::SignIn | Row::WriteOutside => Lasts::Once,
         Row::Web => Lasts::Site,
-        _ => of(row).2.map_or(Lasts::Once, lasts),
+        Row::Change
+        | Row::Commit
+        | Row::Network
+        | Row::ReadOutside
+        | Row::Push
+        | Row::Publish
+        | Row::Delivery
+        | Row::Outside
+        | Row::Reserved => of(row).2.map_or(Lasts::Once, lasts),
     }
 }
 
