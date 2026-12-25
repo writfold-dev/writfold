@@ -155,12 +155,12 @@ fn rows(shown: OpenRows) -> Vec<Form_> {
 }
 
 /// What the narrow forms show of a mode that the middle column cannot.
-fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
+fn unsaid((mode, network, kept): (Mode, bool, bool), columns: Columns) -> Option<Vec<Form_>> {
     if !matches!(columns.form, Form::Two | Form::One | Form::Row) {
         return None;
     }
     match mode {
-        Mode::Open => Some(one(Tone::Warn, "no sandbox")),
+        Mode::Open => Some(one(Tone::Warn, super::mode::open_short(kept))),
         Mode::Flow if network => Some(one(Tone::Plain, "network on")),
         Mode::Confirm | Mode::Auto | Mode::Flow => None,
     }
@@ -170,6 +170,7 @@ fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
 pub(super) struct Besides<'a> {
     pub mode: Mode,
     pub network: bool,
+    pub open_kept: bool,
     pub shares: [Option<&'a Share>; 2],
 }
 
@@ -222,7 +223,7 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))
         .or_else(shares)
-        .or_else(|| unsaid(besides.mode, besides.network, columns))
+        .or_else(|| unsaid((besides.mode, besides.network, besides.open_kept), columns))
         .or_else(|| news.opened.map(rows))
         .or_else(pay)
         .unwrap_or_default();

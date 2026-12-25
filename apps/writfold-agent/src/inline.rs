@@ -29,14 +29,13 @@ pub(crate) use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 /// row reads on any terminal background.
 pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(CLEAR_ROW);
-    let (ground, on_fill) = theme.fill(line.fill);
+    let (ground, _) = theme.fill(line.fill);
     out.push_str(ground);
     for (tone, text) in line.runs() {
         let text = &*crate::theme::painted(text);
-        out.push_str(theme.tone(tone));
-        if matches!(tone, Tone::Plain | Tone::Strong | Tone::Slant) {
-            out.push_str(on_fill);
-        }
+        let (own, over) = theme.run(tone, line.fill);
+        out.push_str(own);
+        out.push_str(over);
         if theme.ascii {
             out.push_str(&writfold_harness_view::glyph::plain_text(text));
         } else {

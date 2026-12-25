@@ -199,7 +199,7 @@ mod tests {
             words(&["AbC-1", "é日", "abc\n"]),
             "616263 62632d 632d31 c3a9e6 a9e697 e697a5 62630a "
         );
-        assert_eq!(crate::index::schema::SCHEMA, "9");
+        assert_eq!(crate::index::schema::SCHEMA, "10");
     }
 
     /// Fields are not joined: no trigram spans two of them.

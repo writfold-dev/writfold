@@ -66,3 +66,32 @@ fn a_skill_the_model_asks_for_is_loaded_pinned_spliced_once_and_recorded() -> Te
     );
     Ok(())
 }
+
+const CHILD_LOADS: &str = r#"{"prompt": "Have it reviewed.",
+ "turns": [
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"review\"}"}}],
+  [{"text": "Done."}, "done"]
+ ],
+ "children": {"1": [
+  [{"call": {"tool": "skill", "kind": "skill", "subject": "review"}}],
+  [{"text": "Read."}, "done"]
+ ]}}"#;
+
+/// Through the engine (#1487): a child's own `skill` call returns the text
+/// and leaves the session's plan.
+#[test]
+fn a_child_that_loads_a_skill_does_not_change_the_plan() -> TestResult {
+    let (_dir, kb, run) = owing_world("childs-skill")?;
+    put(&kb.join(".writfold/skills/review.toml"), REVIEW_SKILL)?;
+    put(&kb.join(".writfold/plans/rev.toml"), REV_PLAN)?;
+    put(&script_of(&kb), CHILD_LOADS)?;
+    let (text, code) = agent(&kb, &run, "s-childs-skill")?;
+    assert_eq!(code, 0, "{text}");
+    let journal = kb.join(".git/writfold/journal/session-s-childs-skill.jsonl");
+    let journal = std::fs::read_to_string(journal)?;
+    assert!(journal.contains("not spliced"), "{journal}\n{text}");
+    let words = ["plan", "status", "--run", &run].map(str::to_owned);
+    let status = writfold_app::kb::main(&words, kb.clone());
+    assert!(!status.stdout.contains("look"), "{}", status.stdout);
+    Ok(())
+}

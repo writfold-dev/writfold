@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bounded machine checks of the harness (#471): Kani over intake, damage, the
-# pastes of a prompt and layout, loom over the edge's queue. A non-default step: no gate runs it and
+# pastes of a prompt, layout and the lexer that colours code, loom over the edge's queue. A non-default step: no gate runs it and
 # nothing needed to build or test the workspace depends on it. The tool pins
 # are in toolchains.lock.json (`kani`, `loom`).
 #
@@ -36,6 +36,7 @@ Bounds (checked up to these, not proved for all sizes):
   damage  frames of up to 1 row of 2 kinds, every pair (Kani); up to 2 rows, every pair (tests)
   layout  no Kani harness (CBMC does not finish wrap, even for one character: #471); texts up to 4 characters, widths 1 to 4 (tests)
   spans   the ranges under a prompt's pastes, every value of the integers, no loop (Kani)
+  syntax  one step of the lexer from any place of any text of up to 6 bytes, any length (Kani); every text of up to 6 characters of 4 widths (tests)
   queue   the four scenarios in apps/writfold-agent/src/queue.rs, including a timed wait racing a push, every interleaving (loom)
 TEXT
 }
@@ -76,7 +77,8 @@ kani() {
                     "writfold-harness-view diff_apply_empty_to_one" "writfold-harness-view diff_apply_one_to_empty" \
                     "writfold-harness-view diff_apply_a_to_a" "writfold-harness-view diff_apply_a_to_b" \
                     "writfold-harness-view diff_apply_b_to_a" "writfold-harness-view diff_apply_b_to_b" \
-                    "writfold-agent spans_widen" "writfold-agent spans_settle" "writfold-agent spans_moved"; do
+                    "writfold-agent spans_widen" "writfold-agent spans_settle" "writfold-agent spans_moved" \
+                    "writfold-syntax a_step_goes_forward_to_a_boundary"; do
             set -- $spec
             case "$2" in "$ONLY"*) ;; *) continue ;; esac
             echo "== kani $1 $2"

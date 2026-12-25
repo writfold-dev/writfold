@@ -1,0 +1,30 @@
+  Mode                                                            this session
+────────────────────────────────────────────────────────────────────────────────
+
+  confirm   asks before every change
+  auto      asks beyond the work tree
+  flow      asks to leave the sandbox                                    ● now
+❯ open      no sandbox                                              /mode open
+
+  In open        now                                  set by
+  change         ✓ runs                               the mode
+  commit         ✓ runs, on this machine              the mode
+  network        ✓ runs, any host                     the mode
+  web, new site  ✓ runs                               the mode
+  read outside   ✓ runs                               the mode
+  read a sign-in ✓ runs                               the mode
+  write outside  ✓ runs                               the mode
+  push           ✓ runs                               the mode
+  publish        ✓ runs                               the mode
+  delivery       ✓ runs                               the mode
+  outside        ✓ runs, as you                       the mode
+  .git, the KB   ✗ never                              a reserved place
+
+  Commands run as you, with no sandbox.
+  Still stopped: what a file turns off, a rule that refuses, and a file tool
+  in .git, .writfold/ or the KB. A rule that asks does not ask here.
+
+
+
+
+  esc back         ↑↓ move   enter use it                   mode · open

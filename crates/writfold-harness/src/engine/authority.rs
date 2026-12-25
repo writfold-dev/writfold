@@ -5,6 +5,7 @@
 use super::Engine;
 use crate::id::AgentId;
 use crate::standings::{DECLARED, Reach, Standings, done};
+use crate::tool::claim::Judge;
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
@@ -51,7 +52,7 @@ impl Engine {
         self.authority_in(self.mode())
     }
 
-    fn authority_in(&self, mode: Mode) -> Vec<Said> {
+    pub(super) fn authority_in(&self, mode: Mode) -> Vec<Said> {
         let mut all = vec![authority::reserved()];
         all.extend(self.standings.statements());
         all.extend(authority::mode(mode));
@@ -165,18 +166,25 @@ impl Engine {
             agent: self.held_for(agent, grants::Effect::Write),
             answered: false,
             open: self.mode() == Mode::Open,
+            judge: Judge::default(),
         }
     }
 
     pub(super) fn allowed_for(&self, call: &Call, answered: bool) -> Allowed {
         let mut allowed = Allowed {
             answered,
+            judge: Judge {
+                said: self.said_of(call),
+                present: !self.no_operator,
+                declared: Vec::new(),
+            },
             ..self.nothing(call.agent)
         };
         // A call whose effects were not read holds none.
         let Ok(wants) = self.wants(call) else {
             return allowed;
         };
+        allowed.judge.declared = [wants.must.clone(), wants.would.clone()].concat();
         let (musts, permitted) = self.permitted(call, &wants);
         for named in &permitted.held {
             let list = if named.would { &wants.would } else { &musts };
@@ -190,7 +198,8 @@ impl Engine {
                 allowed.dropped.push(Dropped { want, why });
             }
         }
-        if allowed.open && !allowed.dropped.is_empty() {
+        let kept_in = |one: &Dropped| (one.want.act, one.want.at) == (Act::Run, At::Guarded);
+        if allowed.open && allowed.dropped.iter().any(kept_in) {
             self.spare(call, &mut allowed);
         }
         allowed
@@ -230,9 +239,7 @@ impl Engine {
             Want::new(Act::Write, At::Tree, Vec::new()),
             Want::new(Act::Reach, At::Beyond, Vec::new()),
         ];
-        let would: Vec<Effect> = (more.iter())
-            .map(|want| super::judge::effect(call.id.0, want))
-            .collect();
+        let would: Vec<Effect> = (more.iter()).map(|want| want.effect(call.id.0)).collect();
         let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
         for named in &permitted.held {
             if let Some(want) = more.get(named.at)

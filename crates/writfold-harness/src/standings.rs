@@ -8,7 +8,8 @@
 //! with no operator a question is a deny) and `approval::effective` (the
 //! stricter of the project file's standing and the operator's).
 use writfold_core::guard::Decision;
-use writfold_core::native::approval::{Class, Mode, Standing};
+pub use writfold_core::native::approval::Standing;
+use writfold_core::native::approval::{Class, Mode};
 use writfold_core::native::authority::{self, By, Effect, Word};
 
 mod words;

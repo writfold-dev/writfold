@@ -3,6 +3,7 @@
 //! arrives, and the effects are journaled with the call, so a replay never
 //! classifies. A name is kept in words; Core's statements take it interned.
 use crate::id::AgentId;
+use writfold_core::native::authority::Effect;
 pub use writfold_core::native::authority::{Act, At};
 
 /// One thing a call does, to one target.
@@ -19,10 +20,36 @@ impl Want {
         Want { act, at, name }
     }
 
+    /// The effect of this, of the call numbered `call`, as the kernel
+    /// reads it.
+    pub(crate) fn effect(&self, call: u64) -> Effect {
+        Effect {
+            act: self.act,
+            at: self.at,
+            name: numbers(&self.name),
+            call,
+        }
+    }
+
     /// An effect on the work tree as a whole.
     pub fn tree(act: Act) -> Want {
         Want::new(act, At::Tree, Vec::new())
     }
+}
+
+/// A word as the proved kernel reads it: a number that is equal exactly
+/// when the words are equal (FNV-1a over its bytes).
+fn number(word: &str) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in word.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+pub(crate) fn numbers(words: &[String]) -> Vec<u64> {
+    words.iter().map(|word| number(word)).collect()
 }
 
 /// Every effect of one call.
@@ -48,7 +75,7 @@ impl Wants {
 }
 
 /// The host's classifier of targets.
-pub trait Places {
+pub trait Places: Sync {
     /// Where `path`, as `agent` named it, lies, every link followed; its
     /// components.
     fn path(&self, agent: AgentId, path: &str) -> (At, Vec<String>);

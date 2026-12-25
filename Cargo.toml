@@ -8,6 +8,7 @@ members = [
     "crates/writfold-fetch",
     "crates/writfold-kb",
     "crates/writfold-app",
+    "crates/writfold-syntax",
     "crates/writfold-harness",
     "crates/writfold-harness-view",
     "apps/writfold",

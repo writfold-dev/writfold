@@ -262,6 +262,14 @@ fn tone_letter(tone: Tone) -> char {
         Tone::TabYes => 'Y',
         Tone::TabNo => 'N',
         Tone::ModeOpen => 'M',
+        Tone::SynText => 'x',
+        Tone::SynComment => 'C',
+        Tone::SynKeyword => 'K',
+        Tone::SynFunction => 'U',
+        Tone::SynVariable => 'V',
+        Tone::SynString => 'Q',
+        Tone::SynNumber => 'I',
+        Tone::SynType => 'T',
     }
 }
 
@@ -279,7 +287,9 @@ fn fill_letter(fill: Fill) -> char {
 /// of it is not plain, a second row of tone letters under each character
 /// (`d` dim, `f` faint, `a` accent, `g` good, `b` bad, `w` warn, `h` host,
 /// `m` amber, `1` `2` `3` the heat of a day, `S` strong, `c` code, `s` subhead, `i` slant;
-/// a tab's `O` open, `W` waiting, `Y` yes, `N` no).
+/// a tab's `O` open, `W` waiting, `Y` yes, `N` no; code's `x` rest, `C`
+/// comment, `K` keyword, `U` function, `V` parameter, `Q` string, `I`
+/// number, `T` type).
 fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();

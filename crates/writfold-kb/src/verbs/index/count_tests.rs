@@ -48,10 +48,13 @@ fn the_counts_are_those_of_the_old_statements() -> TestResult {
             for ord in 0..(9 + round) {
                 let origin = origins.get((file + ord) % 3).copied().unwrap_or_default();
                 let src = format!("S-{file}");
-                conn.execute(
-                    "INSERT INTO refs VALUES (?1, ?2, ?2, ?3, 'r', 't', ?4, 'ok', NULL)",
-                    (&path, ord, &src, origin),
-                )?;
+                // A candidate is no row of `refs` (#1364); its edge is counted.
+                if origin != "mention" {
+                    conn.execute(
+                        "INSERT INTO refs VALUES (?1, ?2, ?2, ?3, 'r', 't', ?4, 'ok', NULL)",
+                        (&path, ord, &src, origin),
+                    )?;
+                }
                 if (file + ord + round) % 4 != 0 {
                     conn.execute(
                         "INSERT INTO edges VALUES (?1, 'r', ?2, ?3, 'ok', ?4, ?5, NULL)",
@@ -71,10 +74,10 @@ fn plan(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<String>> {
         .collect()
 }
 
-/// The unresolved count reads the index of the references that are not
-/// mentions, never `refs`, and the edges are read once.
+/// The unresolved count reads the index of the references, never `refs`,
+/// and the edges are read once.
 #[test]
-fn the_mentions_of_refs_are_not_read() -> TestResult {
+fn the_unresolved_count_reads_the_index_and_the_edges_once() -> TestResult {
     let conn = Connection::open_in_memory()?;
     conn.execute_batch(&ddl(true))?;
     let unresolved = plan(&conn, UNRESOLVED)?;

@@ -7,6 +7,7 @@
 mod admission;
 mod judged;
 mod rows;
+mod screen;
 
 use std::fmt::Write as _;
 use writfold_core::native::approval::Mode;

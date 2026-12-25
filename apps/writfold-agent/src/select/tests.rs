@@ -46,6 +46,7 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 
