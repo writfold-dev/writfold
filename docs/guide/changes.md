@@ -45,6 +45,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
   - An effort you name is remembered also when it is the one in use. `/model ID` without a word changes this session's model and remembers nothing, and its row says so.
   - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
+- **fix: what you type or paste right after a command key goes after what it wrote** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). Typed fast after `tab` or `enter` in the command list, or pasted after any text put back in the prompt, it could vanish, a second `enter` could do nothing, and a command that had run could come back into the prompt.
 
 ## v0.6.0-dev.91.4
 
