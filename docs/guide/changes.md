@@ -17,17 +17,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: the first command of a new work tree is faster** ([#1357](https://github.com/writfold-dev/writfold/issues/1357), [#1533](https://github.com/writfold-dev/writfold/issues/1533)). The copy of another work tree's index is no longer checked before it is used. It is made under SQLite's read lock, so it is that file as its own work tree reads it, and a file that is cut short, has a write-ahead log or changes during the copy is not taken. On a field-shaped generated KB of 9,875 records it takes 0.8 to 2.1 s where it took 6.5 to 7.4 s. A counted row holds it.
   - **What you can notice:** damage already in the other work tree's index now comes with the copy. A damaged page is met by the first command that reads it, which rebuilds and says so. An index of SQLite that disagrees with its table is found by `writfold kb index verify`, which has a new row for it, `check sqlite-integrity`, and replaces the index.
 
-## v0.6.0-dev.91.5
-
-**In core**
-
-- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
-  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
-  - A session says in one line which keys of a repository's configuration name programs.
-  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
-
-- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
-
 - **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
 
 **In the harness**
@@ -36,8 +25,20 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.
 - **An agent's `kb` calls run your checkers in the sandbox** ([#1280](https://github.com/writfold-dev/writfold/issues/1280), [in the harness](checkers.md#in-the-harness)), except in `open`. A checker that needs the network declares `network = "allowed"` in its kind and runs where the network is held; else the answer comes from the stored verdicts and names it. An earlier binary refuses a KB with this key: update everywhere before a kind uses `network = "allowed"`. What a checker says in the sandbox is shown and not stored: your own `writfold kb stale` stores the verdicts. A checker that needs credentials or files from your home folder is not answered fresh by an agent outside `open`.
 - **A checker is found the way Git's programs are found** ([#1280](https://github.com/writfold-dev/writfold/issues/1280)), in your terminal too. A checker in a folder that a session can write is left out, and the answer says so and names the folder.
-- **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
 - **fix: what you typed is read at once, with no further key** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). A burst of more than 1,024 bytes (long fast typing, or a paste that ends at that mark with `enter` behind it) left its end, the `enter` included, unread until you pressed another key; so did keys that arrived with a resize of the terminal.
+
+## v0.6.0-dev.91.5
+
+- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
+  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
+  - A session says in one line which keys of a repository's configuration name programs.
+  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+
+- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
+
+**In the harness**
+
+- **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
 - **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
 - **fix: what you type while a session is starting is read as you typed it** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). An `enter` pressed before the prompt was drawn became a new line in the prompt and sent nothing. It now sends; several lines typed then still stand in the prompt to be sent.
 - **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
