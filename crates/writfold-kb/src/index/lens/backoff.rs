@@ -10,7 +10,7 @@
 //! The clock decides only whether the work is tried, never what a try
 //! answers. A note from more than [`LONGEST`] ahead of the clock counts
 //! as old, so a clock set back holds no try up for long.
-use super::super::place::SLOW_VIEW;
+use super::super::place::{SLOW_VIEW, remove};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -72,13 +72,13 @@ pub(super) fn failed(dir: &Path, name: &str, now: SystemTime) {
         .and_then(|()| std::fs::write(&temporary, text))
         .and_then(|()| std::fs::rename(&temporary, dir.join(SLOW_VIEW)));
     if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
+        remove(&temporary);
     }
 }
 
 /// A try succeeded: there is nothing to wait for.
 pub(super) fn succeeded(dir: &Path) {
-    let _ = std::fs::remove_file(dir.join(SLOW_VIEW));
+    remove(&dir.join(SLOW_VIEW));
 }
 
 #[cfg(test)]
