@@ -102,9 +102,12 @@ impl Draft {
         }
         let mut seen = self.text.clone();
         for (from, to) in folded {
-            let mut word = "x".repeat(to.saturating_sub(from).saturating_sub(2));
+            let width = to.saturating_sub(from);
+            let mut word = "x".repeat(width.saturating_sub(2));
             word.insert(0, '\u{1}');
-            word.push('\u{1}');
+            if width > 1 {
+                word.push('\u{1}');
+            }
             seen.replace_range(from..to, &word);
         }
         Cow::Owned(seen)
@@ -175,13 +178,22 @@ impl Draft {
 
     /// The folded pastes and where the cursor is to them.
     pub fn pastes(&self) -> Pastes {
-        self.blocks.shown(self.cursor)
+        Pastes {
+            leads: self.leads_with_paste(),
+            ..self.blocks.shown(self.cursor)
+        }
     }
 
-    /// Whether the prompt begins with a folded paste: it is then a prompt,
-    /// never a command.
-    pub fn begins_with_paste(&self) -> bool {
-        self.blocks.starting(0).is_some()
+    /// Whether what Enter would send begins with a paste, folded or not:
+    /// it is then a prompt, never a command. Blank space typed before the
+    /// paste does not count.
+    pub fn leads_with_paste(&self) -> bool {
+        let (_, start) = self.sent();
+        let blank = |to: usize| {
+            let typed = self.text.get(start..to);
+            typed.is_some_and(|typed| typed.trim().is_empty())
+        };
+        (self.blocks.list.iter()).any(|block| blank(block.from))
     }
 
     /// Put text no key typed at the cursor, as it came but with every line
@@ -232,7 +244,9 @@ impl Draft {
         // Inserting a joiner can combine the graphemes on both sides.
         let seen = self.seen();
         let next = seen.grapheme_indices(true).find(|(i, _)| *i >= end);
-        self.cursor = next.map_or(self.text.len(), |(i, _)| i);
+        let to = next.map_or(self.text.len(), |(i, _)| i);
+        drop(seen);
+        self.set_cursor(to);
     }
 
     /// Whether the cursor is on the draft's last row (its own lines, not

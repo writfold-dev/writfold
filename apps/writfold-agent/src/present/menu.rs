@@ -154,26 +154,35 @@ impl Present {
         models
     }
 
+    /// What is typed, where it may be a command: not a prompt that begins
+    /// with a paste.
+    fn command_typed(&self) -> &str {
+        let typed = self.surface.typed();
+        match self.surface.begins_with_paste() {
+            true => "",
+            false => typed,
+        }
+    }
+
     /// Whether the prompt is at the list of models.
     pub fn choosing_model(&self) -> bool {
-        self.surface.typed().starts_with(models::WORD)
+        self.command_typed().starts_with(models::WORD)
     }
 
     /// Whether the prompt is at the list of report drafts.
     pub fn choosing_report(&self) -> bool {
-        self.surface
-            .typed()
+        self.command_typed()
             .starts_with(writfold_harness_view::drafts::WORD)
     }
 
     /// Whether the prompt is at the list of sessions.
     pub fn choosing_session(&self) -> bool {
-        self.surface.typed().starts_with(sessions::WORD)
+        self.command_typed().starts_with(sessions::WORD)
     }
 
     /// The definition the list is on, for Ctrl+O to read.
     pub(super) fn definition(&self, scene: &Scene) -> Option<Def> {
-        let typed = self.surface.typed();
+        let typed = self.command_typed();
         let (_, rows) = self.found(typed, scene);
         let line = self.menu.on(&rows).filter(|_| self.menu.shows(typed))?;
         self.declared.reads(line).cloned()

@@ -72,6 +72,7 @@ fn golden(width: usize, text: &str, cursor: usize) -> (Vec<String>, Option<(usiz
     surface.take(Input::Draft {
         text: text.into(),
         cursor,
+        pastes: Default::default(),
     });
     let frame = surface.frame(Frame::default(), room, bar, Vec::new(), None);
     let rows: Vec<String> = (frame.live.iter().map(|line: &Line| line.text.as_str()))

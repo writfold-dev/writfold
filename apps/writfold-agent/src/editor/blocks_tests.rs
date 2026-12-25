@@ -46,7 +46,7 @@ fn a_short_paste_is_text_and_a_long_one_is_one_word() -> Result<(), Refused> {
     assert_eq!(folded(&draft), Vec::new());
     let draft = with_log()?;
     assert_eq!(folded(&draft), [(1, 4, 4 + LOG.len(), false)]);
-    assert!(!draft.begins_with_paste());
+    assert!(!draft.leads_with_paste());
     Ok(())
 }
 
@@ -134,7 +134,7 @@ fn tab_unfolds_and_folds_and_esc_leaves() -> Result<(), Refused> {
 fn a_number_is_not_given_again_and_a_leading_paste_is_no_command() -> Result<(), Refused> {
     let mut draft = Draft::default();
     draft.paste(&format!("/quit\n{LOG}"))?;
-    assert!(draft.begins_with_paste());
+    assert!(draft.leads_with_paste());
     plain(&mut draft, KeyCode::Esc);
     draft.paste(LOG)?;
     assert_eq!(folded(&draft).first().map(|f| f.0), Some(2));
@@ -156,6 +156,60 @@ fn a_mark_that_joins_a_pastes_last_letter_takes_none_of_it() -> Result<(), Refus
     Ok(())
 }
 
+#[test]
+fn a_paste_cut_to_one_byte_folds_and_takes_a_letter_after_it() -> Result<(), Refused> {
+    for left in [1, 2, 3] {
+        let mut draft = with_log()?;
+        plain(&mut draft, KeyCode::Backspace);
+        assert!(draft.tab());
+        for _ in left..LOG.len() {
+            plain(&mut draft, KeyCode::Delete);
+        }
+        assert!(draft.tab(), "{left}");
+        ctrl(&mut draft, 'a');
+        for _ in 0..6 {
+            plain(&mut draft, KeyCode::Right);
+        }
+        plain(&mut draft, KeyCode::Char('!'));
+        assert!(draft.text.ends_with('!'), "{left}: {:?}", draft.text);
+        assert_eq!(draft.text.len(), 4 + left + 1, "{left}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_at_word_ends_where_a_folded_paste_begins() -> Result<(), Refused> {
+    let mut draft = Draft::default();
+    for letter in "see @fo".chars() {
+        plain(&mut draft, KeyCode::Char(letter));
+    }
+    draft.paste(&format!("x{LOG}"))?;
+    plain(&mut draft, KeyCode::Left);
+    plain(&mut draft, KeyCode::Left);
+    let word = draft.word();
+    assert_eq!(word.as_ref().map(|word| word.letters.as_str()), Some("fo"));
+    // Taking a row leaves the paste whole after the path.
+    if let Some(word) = word {
+        draft.take(&word, Picked::taken("foo.rs"));
+    }
+    assert_eq!(draft.text, format!("see @foo.rs x{LOG}"));
+    Ok(())
+}
+
+#[test]
+fn esc_at_the_very_end_of_an_unfolded_paste_is_the_turns() -> Result<(), Refused> {
+    let mut draft = with_log()?;
+    plain(&mut draft, KeyCode::Backspace);
+    assert!(draft.tab());
+    ctrl(&mut draft, 'e');
+    for _ in 0..7 {
+        plain(&mut draft, KeyCode::Down);
+    }
+    assert_eq!(draft.cursor, 4 + LOG.len());
+    assert!(!draft.escape());
+    Ok(())
+}
+
 struct Rng(u64);
 
 impl Rng {
@@ -169,35 +223,34 @@ impl Rng {
     }
 }
 
-/// Every property that must hold after any key.
-#[track_caller]
-fn sound(draft: &Draft, case: usize) {
+/// The first property that does not hold after a key, in words.
+fn unsound(draft: &Draft) -> Option<String> {
     let mut after = 0;
     for block in &draft.blocks.list {
-        debug_assert!(
-            after <= block.from && block.from < block.to,
-            "case {case}: order {:?}",
-            draft.blocks.list
-        );
+        if after > block.from || block.from >= block.to {
+            return Some(format!("order: {:?}", draft.blocks.list));
+        }
         after = block.to;
-        let text = draft.text.get(block.from..block.to);
-        debug_assert!(text.is_some(), "case {case}: {block:?}");
+        let Some(text) = draft.text.get(block.from..block.to) else {
+            return Some(format!("outside the text: {block:?}"));
+        };
         let mut counted = *block;
-        counted.count(text.unwrap_or_default());
-        debug_assert_eq!(*block, counted, "case {case}");
-        let inside = block.folded && block.from < draft.cursor && draft.cursor < block.to;
-        debug_assert!(!inside, "case {case}: inside {block:?}");
+        counted.count(text);
+        if *block != counted {
+            return Some(format!("counted wrong: {block:?}"));
+        }
+        if block.folded && block.from < draft.cursor && draft.cursor < block.to {
+            return Some(format!("the cursor is inside {block:?}"));
+        }
     }
-    debug_assert!(
-        draft.text.is_char_boundary(draft.cursor),
-        "case {case}: edge {} {:?}",
-        draft.cursor,
-        draft.text
-    );
-    if draft.blocks.on {
-        let held = draft.blocks.starting(draft.cursor);
-        debug_assert!(held.is_some(), "case {case}: on nothing");
+    if !draft.text.is_char_boundary(draft.cursor) {
+        return Some(format!("inside a letter: {}", draft.cursor));
     }
+    if draft.seen().len() != draft.text.len() {
+        return Some("the keys walk another length".to_owned());
+    }
+    let on = draft.blocks.on && draft.blocks.starting(draft.cursor).is_none();
+    on.then(|| "on nothing".to_owned())
 }
 
 /// The text and every block's range.
@@ -206,16 +259,68 @@ fn standing(draft: &Draft) -> (String, Vec<(usize, usize)>) {
     (draft.text.clone(), ranges.collect())
 }
 
-const PASTES: [&str; 4] = [
+/// The number and text of every folded block.
+fn words(draft: &Draft) -> Vec<(usize, String)> {
+    (draft.blocks.list.iter())
+        .filter(|block| block.folded)
+        .map(|block| {
+            let text = draft.text.get(block.from..block.to);
+            (block.number, text.unwrap_or_default().to_owned())
+        })
+        .collect()
+}
+
+/// Where `after` differs from `before`: one range of each, the rest the same.
+fn changed(before: &str, after: &str) -> (usize, usize) {
+    let (old, new) = (before.as_bytes(), after.as_bytes());
+    let head = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+    let tail = (old.iter().rev().zip(new.iter().rev()))
+        .take_while(|(a, b)| a == b)
+        .count()
+        .min(old.len().min(new.len()).saturating_sub(head));
+    (
+        old.len().saturating_sub(head + tail),
+        new.len().saturating_sub(head + tail),
+    )
+}
+
+/// The folded paste of `old` that a key took a part of: each stands whole
+/// afterwards, or the edit was at least as long as it.
+fn part_taken(old: &[(usize, String)], draft: &Draft, gone: usize) -> Option<usize> {
+    let now = &draft.blocks.list;
+    let lost =
+        old.iter().find(
+            |(number, text)| match now.iter().find(|block| block.number == *number) {
+                Some(block) => draft.text.get(block.from..block.to) != Some(text.as_str()),
+                None => gone < text.len(),
+            },
+        );
+    lost.map(|(number, _)| *number)
+}
+
+const PASTES: [&str; 5] = [
     LOG,
-    "a b\n\n\n\n\n\n\n",
+    "\n\n\n\n\n\n\n\n",
     "e\u{301}界\n1\n2\n3\n4\n5\n6",
     "word ",
+    "\u{301}é\n\n\n\n\n\n\n\\",
 ];
 
-#[test]
-fn any_keys_keep_the_blocks_sound() -> Result<(), Refused> {
-    use KeyCode::{Backspace, Char, Delete, Down, End, Enter, Home, Left, Right, Up};
+/// What the seeded test does: a key, a paste, or a row taken from the file
+/// list.
+#[derive(Clone, Copy, Debug)]
+enum Step {
+    Key(KeyCode, KeyModifiers),
+    Paste(&'static str),
+    Take,
+    GoInto,
+    /// A folded paste cut down to so many bytes: unfolded, deleted from its
+    /// start, folded.
+    Small(usize),
+}
+
+fn steps() -> Vec<Step> {
+    use KeyCode::{Backspace, Char, Delete, Down, End, Enter, Home, Left, Right, Tab, Up};
     let (none, ctl, alt) = (KeyModifiers::NONE, KeyModifiers::CONTROL, KeyModifiers::ALT);
     let keys = [
         (Left, none),
@@ -237,38 +342,107 @@ fn any_keys_keep_the_blocks_sound() -> Result<(), Refused> {
         (Char('x'), none),
         (Char(' '), none),
         (Char('\u{301}'), none),
+        (Char('@'), none),
+        (Char('\\'), none),
+        (Enter, none),
         (Enter, alt),
+        (Tab, none),
     ];
-    let mut rng = Rng(1464);
-    let mut folds = 0_usize;
-    for case in 0..2000 {
-        let mut draft = Draft::default();
-        for _ in 0..40 {
-            let was = standing(&draft);
-            let mut presents = false;
-            match rng.below(8) {
-                0 => {
-                    let paste = PASTES.get(rng.below(PASTES.len()));
-                    folds += usize::from(draft.paste(paste.unwrap_or(&LOG))?.folded.is_some());
-                }
-                1 => presents = draft.tab(),
-                2 => presents = draft.escape(),
-                _ => {
-                    let (code, held) = keys
-                        .get(rng.below(keys.len()))
-                        .copied()
-                        .unwrap_or((Left, none));
-                    presents = matches!(code, Left | Right | Up | Down | Home | End);
-                    press(&mut draft, code, held);
-                }
+    let keys = keys.into_iter().map(|(code, held)| Step::Key(code, held));
+    let pastes = PASTES.into_iter().map(Step::Paste);
+    keys.chain(pastes)
+        .chain([Step::Take, Step::GoInto, Step::Key(Tab, none)])
+        .chain([Step::Small(1), Step::Small(2), Step::Small(3)])
+        .collect()
+}
+
+/// Do `step`; true when it was one that only shows or moves.
+fn run(draft: &mut Draft, step: Step) -> Result<bool, Refused> {
+    match step {
+        Step::Paste(text) => drop(draft.paste(text)?),
+        Step::Take => {
+            if let Some(word) = draft.word() {
+                draft.take(&word, Picked::taken("src/a.rs"));
             }
-            // P2: what only shows or moves changes no byte and no range.
-            if presents {
-                debug_assert_eq!(standing(&draft), was, "case {case}");
+        }
+        Step::GoInto => {
+            if let Some(word) = draft.word() {
+                draft.go_into(&word, "src/");
             }
-            sound(&draft, case);
+        }
+        Step::Small(bytes) => {
+            draft.paste("\n\n\n\n\n\n\né")?;
+            plain(draft, KeyCode::Backspace);
+            if draft.blocks.held(draft.cursor).is_some() && draft.tab() {
+                let from = draft.cursor;
+                let long = |draft: &Draft| {
+                    let block = draft.blocks.list.iter().find(|b| b.from == from);
+                    block.is_some_and(|b| b.to - b.from > bytes)
+                };
+                while long(draft) {
+                    plain(draft, KeyCode::Delete);
+                }
+                draft.tab();
+            }
+        }
+        Step::Key(KeyCode::Tab, _) => return Ok(draft.tab() || draft.escape()),
+        Step::Key(code, held) => {
+            press(draft, code, held);
+            use KeyCode::{Down, End, Home, Left, Right, Up};
+            return Ok(matches!(code, Left | Right | Up | Down | Home | End));
         }
     }
-    debug_assert!(folds > 2000, "{folds}");
+    Ok(false)
+}
+
+/// The text a prompt without blocks holds after the same letters, or paste,
+/// at the same place; none for a step that is not one of those.
+fn plainly(draft: &Draft, step: Step) -> Result<Option<String>, Refused> {
+    let put = match step {
+        Step::Paste(text) => text.to_owned(),
+        Step::Key(KeyCode::Char(letter), KeyModifiers::NONE) => letter.to_string(),
+        _ => return Ok(None),
+    };
+    let at = draft
+        .blocks
+        .held(draft.cursor)
+        .map_or(draft.cursor, |b| b.to);
+    let mut plain = Draft::default();
+    plain.insert(&draft.text)?;
+    plain.cursor = at;
+    plain.insert(&put)?;
+    Ok(Some(plain.text))
+}
+
+#[test]
+fn any_keys_keep_the_blocks_sound() -> Result<(), Refused> {
+    let steps = steps();
+    let mut rng = Rng(1464);
+    let mut folds = 0_usize;
+    for case in 0..3000 {
+        let mut draft = Draft::default();
+        for _ in 0..40 {
+            let Some(&step) = steps.get(rng.below(steps.len())) else {
+                continue;
+            };
+            let (was, old) = (standing(&draft), words(&draft));
+            let plain = plainly(&draft, step)?;
+            let presents = run(&mut draft, step)?;
+            folds += usize::from(matches!(step, Step::Paste(_)));
+            assert_eq!(unsound(&draft), None, "case {case}: {step:?}");
+            // P2: what only shows or moves changes no byte and no range.
+            if presents {
+                assert_eq!(standing(&draft), was, "case {case}: {step:?}");
+            }
+            if let Some(plain) = plain {
+                assert_eq!(draft.text, plain, "case {case}: {step:?}");
+            }
+            // P3: an edit takes a folded paste whole or not at all.
+            let (gone, _) = changed(&was.0, &draft.text);
+            let part = part_taken(&old, &draft, gone);
+            assert_eq!(part, None, "case {case}: {step:?} from {:?}", was.0);
+        }
+    }
+    assert!(folds > 2000, "{folds}");
     Ok(())
 }

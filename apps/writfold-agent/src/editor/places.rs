@@ -3,7 +3,11 @@
 use super::{Draft, Picked, Word, paths, spans::moved};
 
 impl Draft {
-    pub(super) fn replace(&mut self, start: usize, end: usize, with: &str) {
+    /// The one place bytes leave the text: a range that reaches into a
+    /// folded paste takes all of it ([`super::spans::widen`]). Where the
+    /// change begins.
+    pub(super) fn replace(&mut self, start: usize, end: usize, with: &str) -> usize {
+        let (start, end) = self.blocks.widen((start, end));
         self.text.replace_range(start..end, with);
         let edit = (start, end, with.len());
         self.blocks.moved(edit);
@@ -34,6 +38,13 @@ impl Draft {
         self.closed = (self.closed)
             .and_then(|at| moved((at, at.saturating_add(1)), edit))
             .map(|(at, _)| at);
+        start
+    }
+
+    /// The one place a key puts the cursor: a place inside a folded paste
+    /// is that paste.
+    pub(super) fn set_cursor(&mut self, to: usize) {
+        self.blocks.go(to, &mut self.cursor);
     }
 
     /// A path with something else run on to it is no longer one.
@@ -50,7 +61,19 @@ impl Draft {
     /// The word the file list is for: an `@` word a key was typed in, that
     /// is not a path already and that Esc did not close.
     pub fn word(&self) -> Option<Word> {
-        let word = paths::word(&self.text, self.cursor)?;
+        if self.blocks.held(self.cursor).is_some() {
+            return None;
+        }
+        // A word ends where a folded paste begins, and begins no earlier
+        // than the last one ends.
+        let beside = self.blocks.ranges();
+        let (from, to) = beside.fold((0, self.text.len()), |(from, to), block| match block {
+            (_, end) if end <= self.cursor => (from.max(end), to),
+            (begin, _) => (from, to.min(begin)),
+        });
+        let part = self.text.get(from..to)?;
+        let mut word = paths::word(part, self.cursor.saturating_sub(from))?;
+        word.at = word.at.saturating_add(from);
         let listed = self.closed != Some(word.at)
             && !self.marks.iter().any(|(from, _, _)| *from == word.at)
             && !self.all_pasted(&word);
@@ -69,7 +92,11 @@ impl Draft {
 
     /// Whether `word` still stands where it was, unchanged.
     pub fn stands(&self, word: &Word) -> bool {
-        paths::word(&self.text, word.end()).is_some_and(|now| now == *word)
+        let beside = self.blocks.ranges().map(|(begin, _)| begin);
+        let to = beside.filter(|&begin| begin >= word.end()).min();
+        let part = self.text.get(..to.unwrap_or(self.text.len()));
+        part.and_then(|part| paths::word(part, word.end()))
+            .is_some_and(|now| now == *word)
     }
 
     /// Esc closed the list on `word`: it is text.
@@ -85,21 +112,24 @@ impl Draft {
     /// Put a taken row's path where `word` stands, and a space after it.
     pub fn take(&mut self, word: &Word, picked: Picked) {
         let with = format!("@{}", picked.path());
-        let to = word.at.saturating_add(with.len());
-        self.replace(word.at, word.end(), &with);
-        if !(self.text.get(to..)).is_some_and(|rest| rest.starts_with(char::is_whitespace)) {
+        let at = self.replace(word.at, word.end(), &with);
+        let to = at.saturating_add(with.len());
+        // A paste that begins with blank space is not the space after a path.
+        let spaced = (self.text.get(to..)).and_then(|rest| rest.chars().next());
+        let spaced = spaced.filter(|c| c.is_whitespace() && self.blocks.starting(to).is_none());
+        if spaced.is_none() {
             self.replace(to, to, " ");
         }
-        self.cursor = to.saturating_add(1);
-        self.mark(word.at, to, picked);
+        self.set_cursor(to.saturating_add(spaced.map_or(1, char::len_utf8)));
+        self.mark(at, to, picked);
     }
 
     /// Tab on a folder's row: its path stands where `word` stood, as typed
     /// text, and the list stays open on it.
     pub fn go_into(&mut self, word: &Word, folder: &str) {
         let with = format!("@{folder}");
-        self.replace(word.at, word.end(), &with);
-        self.cursor = word.at.saturating_add(with.len());
+        let at = self.replace(word.at, word.end(), &with);
+        self.set_cursor(at.saturating_add(with.len()));
     }
 
     /// The word typed in full at `word` is a path: its text stays.

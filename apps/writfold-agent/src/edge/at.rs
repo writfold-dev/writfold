@@ -5,7 +5,6 @@
 //! A name typed in full is checked against the names already held; one the
 //! walk has not reached is looked up elsewhere and no key waits for it.
 use super::{Input, KEPT, Reader, lists::listed};
-use crate::editor::Pastes;
 use crate::queue::Queue;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,9 +42,6 @@ pub enum Said {
     NotText,
     /// A paste went in with so many characters that are drawn as text.
     Unseen(Unseen),
-    /// The folded pastes of the draft just said, and where its cursor is to
-    /// them.
-    Pastes(Pastes),
     /// A paste folded: its lines and characters.
     Folded((usize, usize)),
     /// A key deleted the folded paste of this number.
@@ -114,17 +110,6 @@ impl Held {
     }
 }
 
-impl Reader {
-    /// After a draft, its pastes where it has any.
-    pub(super) fn say_pastes(&self, out: &mut Vec<Input>) {
-        let drawn = out.iter().rposition(|i| matches!(i, Input::Draft { .. }));
-        let pastes = self.draft.pastes();
-        if let Some(at) = drawn.filter(|_| pastes != Pastes::default()) {
-            out.insert(at.saturating_add(1), said(Said::Pastes(pastes)));
-        }
-    }
-}
-
 impl super::Keys {
     /// A way for another thread to put an input before the loop.
     pub fn sender(&self) -> Queue<Input> {
@@ -134,12 +119,6 @@ impl super::Keys {
 
 /// Wait for the loop's answer to a pick, reading no key meanwhile.
 pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
-    let mut out = answered(state);
-    state.say_pastes(&mut out);
-    out
-}
-
-fn answered(state: &mut Reader) -> Vec<Input> {
     let until = Instant::now() + KEPT;
     while Instant::now() < until {
         if let Some(path) = state.shared.at.take_answer(state.listing.asked) {
@@ -168,7 +147,7 @@ pub(super) struct Listing {
 
 impl Reader {
     fn listed_word(&self) -> Option<Word> {
-        let command = self.draft.text().starts_with('/');
+        let command = self.draft.text().starts_with('/') && !self.draft.leads_with_paste();
         self.draft.word().filter(|_| !command)
     }
 
@@ -265,11 +244,17 @@ impl Reader {
         if let Some(bytes) = self.draft.over() {
             return vec![said(Said::Over(bytes))];
         }
+        // Decided here, where the blocks are: a prompt, or a line that may
+        // be a command.
+        let sent_as = match self.draft.leads_with_paste() {
+            true => Input::Prompt,
+            false => Input::Submit,
+        };
         let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         self.recall.remember(&text);
         self.draft.clear();
-        brought.into_iter().chain([Input::Submit(text)]).collect()
+        brought.into_iter().chain([sent_as(text)]).collect()
     }
 
     /// Enter: what is sent, then the draft as it is left. A draft that was

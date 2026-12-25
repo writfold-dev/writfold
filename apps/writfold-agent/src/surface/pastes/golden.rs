@@ -46,8 +46,8 @@ fn shown(acts: &[Act], width: usize, ascii: bool) -> String {
     surface.take(Input::Draft {
         text: draft.text().to_owned(),
         cursor: draft.before().len(),
+        pastes: draft.pastes(),
     });
-    surface.set_pastes(draft.pastes());
     surface.set_fill(!ascii);
     let room = Room {
         draw: Draw::Full,

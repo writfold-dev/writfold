@@ -64,7 +64,8 @@ fn a_prompt_the_loop_puts_back_is_in_the_editor_before_the_next_key() {
         after,
         vec![Input::Draft {
             text: "fix the timeout!".into(),
-            cursor: "fix the timeout!".len()
+            cursor: "fix the timeout!".len(),
+            pastes: Default::default(),
         }]
     );
 }

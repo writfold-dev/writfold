@@ -94,7 +94,6 @@ impl Present {
             Said::TooLong(bytes) => self.refused = Some(super::refused::too_large(bytes)),
             Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
             Said::Unseen(count) => self.fields.news.unseen = count,
-            Said::Pastes(pastes) => self.surface.set_pastes(pastes),
             Said::Folded((lines, characters)) => {
                 self.fields.news.folded = Some(Size { lines, characters });
             }

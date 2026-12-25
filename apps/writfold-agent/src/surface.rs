@@ -31,6 +31,7 @@ pub enum Outcome {
     /// The prompt changed: paint it now.
     Repaint,
     Submit(String),
+    Prompt(String),
     TakeBack,
     Interrupt,
     Quit,
@@ -90,17 +91,13 @@ impl Surface {
         self.paths = places;
     }
 
-    pub fn set_pastes(&mut self, pastes: Pastes) {
-        self.pastes = pastes;
-    }
-
     pub fn set_fill(&mut self, fill: bool) {
         self.fill = fill;
     }
 
-    /// Whether the draft begins with a folded paste.
+    /// Whether the draft begins with a paste: no list stands under it.
     pub fn begins_with_paste(&self) -> bool {
-        (self.pastes.folded.first()).is_some_and(|folded| folded.block.from == 0)
+        self.pastes.leads
     }
 
     /// Whether the cursor is on a paste (false) or in an unfolded one.
@@ -121,14 +118,18 @@ impl Surface {
     /// Take one input. Edits are applied here; the rest goes to the loop.
     pub fn take(&mut self, input: Input) -> Outcome {
         match input {
-            Input::Draft { text, cursor } => {
+            Input::Draft {
+                text,
+                cursor,
+                pastes,
+            } => {
                 self.cursor = cursor.min(text.len());
                 self.draft = text;
-                // The pastes of the draft follow it, where it has any.
-                self.pastes = Pastes::default();
+                self.pastes = pastes;
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            Input::Prompt(text) => Outcome::Prompt(text),
             // The file list's own, taken before an input gets here.
             Input::File(_) => Outcome::Repaint,
             Input::TakeBack => Outcome::TakeBack,

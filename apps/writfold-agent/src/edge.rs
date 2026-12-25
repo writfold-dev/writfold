@@ -166,6 +166,7 @@ impl Reader {
         Input::Draft {
             text: self.draft.text().to_owned(),
             cursor: self.draft.before().len(),
+            pastes: self.draft.pastes(),
         }
     }
 
@@ -306,7 +307,6 @@ impl Reader {
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
-        self.say_pastes(&mut out);
         let removed = self.draft.take_removed();
         out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
         out

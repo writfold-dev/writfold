@@ -49,6 +49,7 @@ fn typed(text: &str, cursor: usize) -> Surface {
     surface.take(Input::Draft {
         text: text.into(),
         cursor,
+        pastes: Default::default(),
     });
     surface
 }

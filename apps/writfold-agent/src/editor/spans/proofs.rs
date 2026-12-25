@@ -21,6 +21,13 @@ fn spans_widen() {
     let holds = from <= block.0 && to >= block.1;
     let apart = from == to || to <= block.0 || from >= block.1;
     assert!(holds || apart);
+    // And it takes no more: every range that holds what was taken, and the
+    // block where that reaches into it, holds the result.
+    let least: (usize, usize) = (kani::any(), kani::any());
+    let reached = taken.0 < taken.1 && taken.0 < block.1 && taken.1 > block.0;
+    kani::assume(least.0 <= taken.0 && least.1 >= taken.1);
+    kani::assume(!reached || (least.0 <= block.0 && least.1 >= block.1));
+    assert!(least.0 <= from && least.1 >= to);
 }
 
 /// P4: a move never ends inside a folded block.

@@ -164,8 +164,8 @@ impl Draft {
             marks,
             blocks,
         };
-        self.replace(from, to, "");
-        self.cursor = from;
+        let at = self.replace(from, to, "");
+        self.set_cursor(at);
     }
 
     /// Put back what was last deleted. It opens no file list, and a path
@@ -200,9 +200,8 @@ impl Draft {
     fn newline(&mut self, continued: bool) -> bool {
         self.blocks.leave(&mut self.cursor);
         if continued && self.continues() {
-            let at = self.cursor.saturating_sub(1);
-            self.replace(at, self.cursor, "");
-            self.cursor = at;
+            let at = self.replace(self.cursor.saturating_sub(1), self.cursor, "");
+            self.set_cursor(at);
         }
         self.put("\n", false)
     }
@@ -248,8 +247,8 @@ impl Draft {
             self.blocks.on = false;
             match edit {
                 Edit::Back => return,
-                Edit::Forward => return self.cursor = block.to,
-                Edit::LineEnd | Edit::WordForward => self.cursor = block.to,
+                Edit::Forward => return self.set_cursor(block.to),
+                Edit::LineEnd | Edit::WordForward => self.set_cursor(block.to),
                 _ => {}
             }
         }
@@ -273,7 +272,7 @@ impl Draft {
         if let Some(block) = self.blocks.held(self.cursor) {
             self.blocks.on = false;
             if !matches!(edit, Edit::KillWordForward | Edit::KillLineEnd) {
-                self.cursor = block.to;
+                self.set_cursor(block.to);
             }
         }
         let cursor = self.cursor;
@@ -299,9 +298,8 @@ impl Draft {
         if let Some(block) = self.blocks.ending(self.cursor) {
             return self.blocks.take_up(block.from, &mut self.cursor);
         }
-        let start = self.previous();
-        self.replace(start, self.cursor, "");
-        self.cursor = start;
+        let start = self.replace(self.previous(), self.cursor, "");
+        self.set_cursor(start);
     }
 
     /// Delete, the same from the other side.
@@ -313,7 +311,8 @@ impl Draft {
             return self.blocks.take_up(block.from, &mut self.cursor);
         }
         let next = self.next();
-        self.replace(self.cursor, next, "");
+        let at = self.replace(self.cursor, next, "");
+        self.set_cursor(at);
     }
 
     /// Empty the prompt. What was last deleted can still be put back.

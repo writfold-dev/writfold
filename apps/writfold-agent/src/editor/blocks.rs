@@ -49,6 +49,8 @@ pub struct Pastes {
     pub folded: Vec<Folded>,
     /// The cursor is on a paste (false) or in an unfolded one (true).
     pub at: Option<bool>,
+    /// What Enter would send begins with a paste.
+    pub leads: bool,
 }
 
 /// The blocks of a draft, in order and apart.
@@ -95,6 +97,11 @@ impl Blocks {
             })
         };
         touches(false).or_else(|| touches(true))
+    }
+
+    /// The unfolded block the cursor is in; at its very end it is after it.
+    fn within(&self, cursor: usize) -> Option<usize> {
+        (self.list.iter()).position(|b| !b.folded && b.from <= cursor && cursor < b.to)
     }
 
     pub fn inside(&self, cursor: usize) -> bool {
@@ -182,7 +189,7 @@ impl Blocks {
             self.leave(cursor);
             return true;
         }
-        self.fold(cursor)
+        self.within(*cursor).is_some() && self.fold(cursor)
     }
 
     pub fn shown(&self, cursor: usize) -> Pastes {
@@ -196,8 +203,9 @@ impl Blocks {
                 .collect(),
             at: match held {
                 Some(_) => Some(false),
-                None => self.open(cursor).map(|_| true),
+                None => self.within(cursor).map(|_| true),
             },
+            leads: false,
         }
     }
 }

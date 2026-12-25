@@ -22,8 +22,8 @@ fn surface(text: &str, paste: &str, after: &str, fill: bool) -> Surface {
         surface.take(Input::Draft {
             text: draft.text().to_owned(),
             cursor: draft.before().len(),
+            pastes: draft.pastes(),
         });
-        surface.set_pastes(draft.pastes());
         surface.set_fill(fill);
     }
     surface
