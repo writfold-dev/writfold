@@ -236,12 +236,15 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
 /// The work folders, bound as the tree is, and what in them and in the tree
 /// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
 /// the KB.
-fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
+fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     let (tree, kb) = (spec.tree, spec.kb);
     let flag = if spec.write { "--bind" } else { "--ro-bind" };
     for folder in &spec.more.work {
         held.bind(cmd, flag, folder);
     }
+    let holders = writable(spec).into_iter();
+    let holders: Vec<PathBuf> = holders.filter(|(_, may)| *may).map(|(at, _)| at).collect();
+    super::own::pin(cmd, own, &holders);
     let places = |folder: &Path| {
         let named = [folder.join(".git"), folder.join(".writfold")];
         named.into_iter().chain(super::gitdir::outside(folder))
@@ -329,10 +332,12 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
             held.bind(&mut cmd, flag, folder);
         }
     }
-    kept(&mut cmd, &mut held, spec);
+    kept(&mut cmd, &mut held, spec, own);
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }
+    // An output is bound over what was pinned in it.
+    super::own::pin(&mut cmd, own, spec.outputs);
     super::own::keep(&mut cmd, own, &writable(spec));
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {

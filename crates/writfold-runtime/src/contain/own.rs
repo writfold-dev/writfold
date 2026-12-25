@@ -31,6 +31,41 @@ fn lies(folder: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Bind each folder between a writable one of `holders` and each of
+/// `folders` onto itself, the outermost first: a folder a mount stands on
+/// cannot be renamed, so none can be put in the place of Writfold's own. A
+/// bind here covers what was bound below it, so this comes before what the
+/// sandbox keeps read-only there.
+pub(super) fn pin(cmd: &mut Command, folders: &[PathBuf], holders: &[PathBuf]) {
+    let mut between = std::collections::BTreeSet::new();
+    for at in folders.iter().filter_map(|folder| lies(folder)) {
+        for holder in holders.iter().filter(|holder| at.starts_with(holder)) {
+            let above = at.ancestors().skip(1);
+            let inside = above.take_while(|folder| *folder != holder.as_path());
+            between.extend(inside.filter(|folder| folder.is_dir()).map(Path::to_owned));
+        }
+    }
+    // A set of paths is in order of their parts: a folder before what is in it.
+    for folder in between {
+        cmd.arg("--bind").arg(&folder).arg(&folder);
+    }
+}
+
+/// The stored sign-in in `folder` and the files beside it that hold or held
+/// one, which no file tool opens either.
+fn secrets(folder: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    let secret = |name: &str| name.starts_with("auth.json") || name.starts_with(".auth.json");
+    let found = entries.filter_map(Result::ok);
+    found
+        .filter(|entry| entry.file_name().to_str().is_some_and(secret))
+        .filter_map(|entry| std::fs::canonicalize(entry.path()).ok())
+        .filter(|file| file.is_file())
+        .collect()
+}
+
 /// Keep each of `folders` as it is in the sandbox `cmd` builds, after every
 /// bind: `shown` are the folders bound, each with whether it is writable. A
 /// folder that is not there yet is made first, so that the command cannot
@@ -55,10 +90,10 @@ pub(super) fn keep(cmd: &mut Command, folders: &[PathBuf], shown: &[(PathBuf, bo
                 cmd.arg("--ro-bind").arg(&at).arg(&at);
             }
         }
-        if let Ok(secret) = std::fs::canonicalize(at.join("auth.json"))
-            && holding(&secret).is_some()
-        {
-            cmd.arg("--ro-bind").arg("/dev/null").arg(secret);
+        for secret in secrets(&at) {
+            if holding(&secret).is_some() {
+                cmd.arg("--ro-bind").arg("/dev/null").arg(secret);
+            }
         }
     }
 }
