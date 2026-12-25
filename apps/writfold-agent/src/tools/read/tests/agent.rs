@@ -21,17 +21,20 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
             text: text.into(),
         })?;
     }
-    journal.intent(&Call {
-        net: false,
-        shows: Vec::new(),
-        commit: None,
-        id: CallId(5),
-        agent: AgentId(1),
-        tool: "read".into(),
-        kind: Kind::Read,
-        subject: "src/config.rs".into(),
-        args: String::new(),
-    })?;
+    journal.intent(
+        &Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: CallId(5),
+            agent: AgentId(1),
+            tool: "read".into(),
+            kind: Kind::Read,
+            subject: "src/config.rs".into(),
+            args: String::new(),
+        },
+        &Allowed::none(),
+    )?;
     let read = Read {
         work: Default::default(),
         tree: tree.clone(),

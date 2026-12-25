@@ -177,6 +177,8 @@ pub struct Allowed {
     pub answered: bool,
     /// The call was judged in open: nothing is asked of it.
     pub open: bool,
+    /// The rights the mode held without asking, under the mode's name.
+    pub unasked: Vec<(crate::event::Mode, crate::standings::Reach)>,
 }
 
 impl Allowed {
@@ -204,6 +206,7 @@ impl Allowed {
             },
             answered: false,
             open: false,
+            unasked: Vec::new(),
         }
     }
 

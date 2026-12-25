@@ -304,6 +304,8 @@ pub struct Engine {
     pub(crate) commits: Vec<approvals::commits::Branch>,
     /// The network, allowed for the session (#1297).
     pub(crate) network: Option<approvals::network::Network>,
+    /// What each mode held without asking (#1297).
+    unasked: Vec<approvals::unasked::Tally>,
     /// Folders kept shown for the session (#981).
     pub(crate) kept: Vec<approvals::folders::Kept>,
     /// The work folders (#1293).

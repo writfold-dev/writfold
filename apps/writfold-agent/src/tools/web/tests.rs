@@ -241,6 +241,7 @@ fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
     let (_dir, web) = tool("redirect", vec![here.clone()])?;
     let open = Allowed {
         open: true,
+        unasked: Vec::new(),
         ..Allowed::none()
     };
     for allowed in [Allowed::none(), open] {

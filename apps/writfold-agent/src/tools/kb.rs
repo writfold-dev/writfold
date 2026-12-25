@@ -433,6 +433,7 @@ mod network_tests {
                 agent: grants,
                 answered,
                 open: false,
+                unasked: Vec::new(),
             })
         };
         assert!(!held(false, true, true), "no network among its effects");

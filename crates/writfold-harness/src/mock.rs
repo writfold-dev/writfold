@@ -264,7 +264,7 @@ impl crate::port::Journal for MemoryJournal {
         Ok(())
     }
 
-    fn intent(&mut self, call: &crate::tool::Call) -> Result<(), String> {
+    fn intent(&mut self, call: &crate::tool::Call, _: &crate::tool::Allowed) -> Result<(), String> {
         if self.broken {
             return Err("an earlier write failed".into());
         }

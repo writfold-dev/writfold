@@ -7,6 +7,7 @@ use super::*;
 use children::chose;
 use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
+use writfold_harness::event::Mode;
 use writfold_harness::question::Choice;
 use writfold_harness::standings::{Reach, Server, Standings};
 use writfold_harness::{
@@ -336,7 +337,7 @@ fn every_event_reads_back_as_written() -> TestResult {
         subject: "src/main.rs".into(),
         args: String::new(),
     };
-    journal.intent(&call)?;
+    journal.intent(&call, &writfold_harness::tool::Allowed::none())?;
     let read = read(&at)?.ok_or("no journal")?;
     assert_eq!(read.events, every_kind());
     assert_eq!(
@@ -344,6 +345,38 @@ fn every_event_reads_back_as_written() -> TestResult {
         [(CallId(4), "read".into(), "src/main.rs".into())]
     );
     assert!(!read.torn);
+    Ok(())
+}
+
+#[test]
+fn an_intent_names_the_mode_that_held_it_and_an_older_line_reads_as_before() -> TestResult {
+    let call = Call {
+        net: false,
+        shows: Vec::new(),
+        commit: None,
+        id: CallId(4),
+        agent: AgentId(2),
+        tool: "edit".into(),
+        kind: Kind::Write,
+        subject: "src/main.rs".into(),
+        args: String::new(),
+    };
+    let none = writfold_harness::tool::Allowed::none();
+    let mut held = none.clone();
+    held.unasked = vec![(Mode::Flow, Reach::Change), (Mode::Flow, Reach::Network)];
+    let older = codec::intent(&call, &none);
+    let newer = codec::intent(&call, &held);
+    assert_eq!(older["intent"].get("held_by"), None);
+    assert_eq!(newer["intent"]["held_by"], "flow");
+    assert_eq!(
+        newer["intent"]["held"],
+        serde_json::json!(["change", "network"])
+    );
+    let (_dir, at) = scratch("held-by")?;
+    std::fs::write(&at, format!("{older}\n{newer}\n")).map_err(|why| why.to_string())?;
+    let read = read(&at)?.ok_or("no journal")?;
+    let one = (CallId(4), "edit".into(), "src/main.rs".into());
+    assert_eq!(read.intents, [one.clone(), one]);
     Ok(())
 }
 
@@ -398,7 +431,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     };
     assert!(
         journal
-            .intent(&call)
+            .intent(&call, &writfold_harness::tool::Allowed::none())
             .is_err_and(|why| why.contains("earlier write"))
     );
     Ok(())
