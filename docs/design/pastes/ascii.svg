@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="1312" viewBox="0 0 1036 1312" role="img" aria-label="Without colour, in ASCII: Square brackets stand where the fill was, as on the status line for `[flow]`. With the cursor on it the brackets turn into arrowheads that point at it. Both take the two cells the fill has at its ends, so nothing moves.">
+<title>Without colour, in ASCII: Square brackets stand where the fill was, as on the status line for `[flow]`. With the cursor on it the brackets turn into arrowheads that point at it. Both take the two cells the fill has at its ends, so nothing moves.</title>
+<rect width="1036" height="1312" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M388 29.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M438 205.0H1018" stroke="#3B3935"/>
+<path d="M18 557.0h17M438 557.0H1018" stroke="#3B3935"/>
+<path d="M18 953.0h17M194 953.0H1018" stroke="#3B3935"/>
+<path d="M18 1239.0h17M77 1239.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">just pasted: square brackets are the fill</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines]_</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">                                     v pasted 180 lines  &lt;- to see it</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the cursor on it: arrowheads, in the same cells</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? &gt;paste 1 - log - 180 lines&lt; Nobody else uses the store.</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  log - 180 lines - 12 KB</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  175 more lines</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 179  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 180  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">unfolded: the terminal’s own cursor is on the 2</text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines]</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   4  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   5  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   6  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   7  2026-12-25 09:14:05 DEBUG store: writer waits for the lock</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   8  2026-12-25 09:14:06 DEBUG store: writer waits for the lock, try 2</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  172 more lines</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         up/down</tspan><tspan x="236.4" fill="#918D84"> move</tspan><tspan x="278.4" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="379.2" fill="#918D84"> a page</tspan><tspan x="438.0" fill="#E8E4DA">   ctrl+o</tspan><tspan x="513.6" fill="#918D84"> the whole paste</tspan><tspan x="648.0" fill="#E8E4DA">           line 1 of 180</tspan></text>
+<text x="43.2" y="957" fill="#918D84" font-style="italic">control characters</text>
+<text y="979" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="1001" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does batch 2 fail? &gt;! paste 1 - text - 64 lines&lt;</tspan></text>
+<text y="1023" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="1045" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  text - 64 lines - 2.4 KB</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  1  \x1b[1mRunning 48 loads\x1b[0m</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  2  \x1b[32mok\x1b[0m   batch 1</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  3  \x1b[31mfail\x1b[0m batch 2\x07</tspan></text>
+<text y="1133" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  ~  59 more lines</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 63  name: orders\u202ebd.selif</tspan></text>
+<text y="1177" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 64  done</tspan></text>
+<text y="1199" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ! 131 characters a terminal would act on. Here they are shown as text, and nothing acts on them.</tspan></text>
+<text x="43.2" y="1243" fill="#918D84" font-style="italic">sent</text>
+<text y="1265" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines] Nobody else uses the store.</tspan></text>
+<text y="1287" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~ 180 pasted lines - Ctrl+O</tspan></text>
+</g>
+</svg>
