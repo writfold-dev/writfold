@@ -16,6 +16,15 @@ pub struct Input {
     pub bytes: Result<Vec<u8>, String>,
 }
 
+/// The prepared statements a connection that writes files' rows keeps:
+/// more than one file's rows are removed and written with. A connection
+/// keeps 16 unless told. A record's file is written with 17 since
+/// `mentions`, and a refresh removes a file's rows with a dozen more, so
+/// each statement was prepared again for each file.
+const STATEMENTS: usize = 64;
+
+const FILE_ROW: &str = "INSERT INTO files VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
+
 /// Create the schema and derive every table from `inputs` (sorted by path).
 /// Without `full_text`, `fts` is a plain table of the same columns and
 /// there is no `tri`.
@@ -136,6 +145,8 @@ fn derive_file(
     text: Option<bool>,
     row: Option<i64>,
 ) -> rusqlite::Result<bool> {
+    // Here, since a build and a refresh both write each file through this.
+    tx.set_prepared_statement_cache_capacity(STATEMENTS);
     let Input { path, kind, bytes } = input;
     let digest = digest(&bytes);
     let parse = match text {
@@ -158,16 +169,15 @@ fn derive_file(
             .and_then(parse::first_heading),
         _ => None,
     });
-    tx.prepare_cached("INSERT INTO files VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?
-        .execute((
-            &path,
-            &digest,
-            &size,
-            &kind.as_str(),
-            &status,
-            &error,
-            &heading,
-        ))?;
+    tx.prepare_cached(FILE_ROW)?.execute((
+        &path,
+        &digest,
+        &size,
+        &kind.as_str(),
+        &status,
+        &error,
+        &heading,
+    ))?;
     match (status, text) {
         ("ok", _) => insert_facts(tx, &path, facts, (text, row)),
         (_, Some(_)) => forget_file(tx, &path, row),
