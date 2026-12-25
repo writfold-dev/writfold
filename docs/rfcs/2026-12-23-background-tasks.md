@@ -54,7 +54,8 @@ a long test. The owner has asked for it twice, as Claude Code has it.
   the session, and a resume finds nothing running.
 
 One new kernel, `native::task`, proved, and one model,
-`spec/HarnessTask.tla`, checked, before the engine changes.
+`spec/HarnessTask.tla` (planned: it comes with the kernel), checked, before
+the engine changes.
 
 ## Motivation
 
@@ -306,7 +307,7 @@ task; a running task covering whole; a fourth wake; a wake after a stop.
 change. The starting call returns and is released by the laws that hold
 today. `native::stopped::uncertain` is asked for a task as for a call.
 
-### Model: `spec/HarnessTask.tla`
+### Model: `spec/HarnessTask.tla` (planned)
 
 A root and one child; three tasks; an operator who prompts, stops a turn
 and stops a task by its row; a clock; a crash and a resume. Steps: start,
@@ -407,7 +408,7 @@ process. Golden frames are #950's.
 
 | Issue | What | Needs | Release |
 |---|---|---|---|
-| [#951](https://github.com/writfold-dev/writfold/issues/951) | This RFC; `native::task` proved; `spec/HarnessTask.tla` checked | nothing | v0.6.0-dev.92, in its claims run |
+| [#951](https://github.com/writfold-dev/writfold/issues/951) | This RFC; `native::task` proved; `spec/HarnessTask.tla` (planned) checked | nothing | v0.6.0-dev.92, in its claims run |
 | [#989](https://github.com/writfold-dev/writfold/issues/989) | The engine, `background` on `run`, the `task` tool, the journal, the wake | #951; #954 and #955 in first | v0.6.0-dev.93 |
 | [#950](https://github.com/writfold-dev/writfold/issues/950) | The rows and the count | #989 | v0.6.0-dev.93 |
 
@@ -663,7 +664,7 @@ nothing is given because it was woken.
 | Layer | Holds already | New |
 |---|---|---|
 | `native::task`, `Calculus.Task` | `no_wake_after_stop`, `operator_stop_never_wakes`, `wake_needs_operator`, `wake_needs_untold`, `wake_only_main`, `not_started_never_wakes`, `told_once` | **`wake_only_marked`**: never a wake for a task started without `wake`. **`wake_bounded`, restated**: a wake for a task started in a woken turn only while the counted wakes are below the limit; **`free_wake_was_attended`**: a wake that is not counted is for a task started in a turn the operator's prompt began. **`task_contained_or_open`** in place of `task_always_contained`: a start that is not contained only where the session holds the free run, never by an answer or a cover; `task_tree_read_only` for contained starts. Mutants: an unmarked task wakes; a task of a woken turn wakes uncounted; an answer starts a task outside |
-| `spec/HarnessTask.tla` | `NoWakeAfterStop`, `ToldOnce`, `ToldAtBoundary`, `ResumeNoneLive`, a crash and a resume | A task carries `marked` and `attended`; a start in a woken turn is a step. `WakeBounded` is restated over counted wakes; `WakeOnlyMarked`; and that the wakes after one prompt are at most the attended waits plus the limit. Mutants `WakeUnmarked`, `FreeWakeFromWoken` |
+| `spec/HarnessTask.tla` (planned) | `NoWakeAfterStop`, `ToldOnce`, `ToldAtBoundary`, `ResumeNoneLive`, a crash and a resume | A task carries `marked` and `attended`; a start in a woken turn is a step. `WakeBounded` is restated over counted wakes; `WakeOnlyMarked`; and that the wakes after one prompt are at most the attended waits plus the limit. Mutants `WakeUnmarked`, `FreeWakeFromWoken` |
 | Tests only | | The words: over generated engine states at most one holds; `waiting` holds if and only if ending a marked task then starts a turn, and `held` if and only if it does not or an end is untold (the engine is asked, not a copy of the rule). The 60 seconds, with a given clock: a draft and a key 59 seconds ago hold the wake, 61 do not, and the draft's bytes are the same after. A prompt and a wake in either order: one note, one prompt. `wait` with `until`. The `why` in its five places. Title and bell from a recorded screen. In `open` a task ends with its process group; a program that leaves its group does not, and the guide says so |
 
 `crates/writfold-core` changes: two fields of a task and the laws above,
