@@ -265,6 +265,21 @@ impl Present {
         }
     }
 
+    /// One key of the command list, and what it asks for done.
+    pub(super) fn menu_answered<W: Write>(
+        &mut self,
+        key: slash::Key,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let step = self.menu_key(key, scene);
+        let step = self.answered_here(step, screen, size);
+        // After it: a screen it opened has the keys by now.
+        self.shared.menu_done();
+        step
+    }
+
     /// `/help` and `/usage` are answered here. Every other step is the
     /// loop's.
     pub(super) fn answered_here<W: Write>(

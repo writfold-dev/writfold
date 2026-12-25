@@ -78,8 +78,8 @@ pub struct Run {
 
 impl Run {
     /// Before any tool of the session runs: the look at its start is done.
-    pub(crate) fn settled(&self) {
-        repos::settled(&self.known.kept);
+    pub(crate) fn settled(&self, say: &mut dyn FnMut(&str)) {
+        repos::settled(&self.known.kept, say);
     }
 
     /// At the session's start: the repositories in the tree as they are now.
