@@ -716,6 +716,17 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   again`, closes the attempt in the ledger and adds a `reconciled` line to
   the journal. Any other uncertain call stays uncertain (`found` and
   `close` in `native::attempt`, `spec/HarnessGate.tla`).
+- **What a resume reconciled stays reconciled** (#1539). Every reader of
+  the journal takes the `reconciled` line as the end of that call's
+  uncertainty: a later resume does not name the call again and does not ask
+  the ledger, the list of sessions and `/status` do not count it, and the
+  call's block reads `interrupted · its gate filed RECEIPT` with the
+  receipt the first reconciliation named. A call no resume could reconcile
+  is said as uncertain at every resume and stays counted in the list of
+  sessions; `/status clear` ends the count shown in a sitting, not that.
+  The model is still told that the call is uncertain, and the manifest of
+  a child's report (`uncertain=N`) counts what the model was told, so it
+  counts a reconciled call too.
 - **Continuation is off while attempts do not reconcile.** An attempt of
   this session that is open and whose call is not running, a ledger line
   that cannot be read, fewer attempts than the journal says filed, or no

@@ -16,11 +16,7 @@ use writfold_harness::id::CallId;
 use writfold_kb::gate::attempts::{self as ledger, State};
 use writfold_kb::workspace::Workspace;
 
-/// Whether a `kb` call's line is a `gate run`.
-pub fn is_gate_run(tool: &str, subject: &str) -> bool {
-    let mut words = subject.split_whitespace();
-    tool == "kb" && words.next() == Some("gate") && words.next() == Some("run")
-}
+pub use crate::journal::is_gate_run;
 
 /// The tag Core's ledger carries for a call of this session.
 pub fn tag(session: &str, call: u64) -> String {

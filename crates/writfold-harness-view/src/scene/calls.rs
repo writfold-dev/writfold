@@ -14,6 +14,11 @@ use writfold_harness::{
 /// After how many seconds a running call says how long it has taken.
 pub const RUNS_LONG: u64 = 3;
 
+/// How the trailer starts of a call that was closed as uncertain and that a
+/// resume reconciled (#1539); the receipt its gate filed follows.
+pub const RECONCILED: &str =
+    "# reconciled: the turn was interrupted while this call ran; its gate filed ";
+
 /// A call that ended without an outcome and may have changed something.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Unsure {
@@ -73,7 +78,22 @@ impl Scene {
         }
     }
 
+    /// A resume reconciled `call` to `receipt` (#1539): it leaves the count
+    /// of uncertain calls, and its block says what its gate filed.
+    pub(super) fn reconciled(&mut self, call: CallId, receipt: &str) {
+        let tail = format!("{RECONCILED}{}", escape(receipt));
+        self.uncertain.retain(|one| one.call != call);
+        if let Some(block) = self.call(call).filter(|block| block.tail == UNCERTAIN) {
+            block.tail.clone_from(&tail);
+            block.rev = block.rev.wrapping_add(1);
+        }
+        self.settled.insert(call, tail);
+    }
+
     pub(super) fn finished(&mut self, call: CallId, status: Status, trailer: &str, did: &[Did]) {
+        // Closed as uncertain after a resume reconciled it: it is settled.
+        let settled = (self.settled.get(&call).cloned()).filter(|_| trailer == UNCERTAIN);
+        let trailer = settled.as_deref().unwrap_or(trailer);
         if trailer == UNCERTAIN {
             let head = self.call(call).map(|block| block.head.clone());
             self.uncertain.push(Unsure {

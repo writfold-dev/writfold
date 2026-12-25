@@ -202,11 +202,13 @@ impl Memory {
     }
 }
 
-/// Calls with a journaled intent and no journaled return, in intent order.
-pub fn uncertain(intents: &[CallId], events: &[Event]) -> Vec<CallId> {
+/// Calls with a journaled intent and no journaled return that no earlier
+/// resume reconciled (`settled`, #1539), in intent order.
+pub fn uncertain(intents: &[CallId], events: &[Event], settled: &[CallId]) -> Vec<CallId> {
     intents
         .iter()
         .copied()
+        .filter(|call| !settled.contains(call))
         .filter(|call| {
             !events.iter().any(
                 |event| matches!(event, Event::ToolReturned { call: done, .. } if done == call),

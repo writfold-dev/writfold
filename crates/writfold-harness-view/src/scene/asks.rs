@@ -178,6 +178,7 @@ impl Scene {
             | View::Loaded { .. }
             | View::Branch(_)
             | View::Tree(_)
+            | View::Reconciled { .. }
             | View::Model(_)
             | View::Uncertain(_)
             | View::Injected { .. }

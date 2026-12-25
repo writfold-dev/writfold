@@ -260,12 +260,22 @@ impl Journal for FileJournal {
     }
 }
 
+/// Whether an intent's tool and subject are a `kb gate run`: the one kind
+/// of call Core's attempt ledger counts, and a resume can reconcile.
+pub fn is_gate_run(tool: &str, subject: &str) -> bool {
+    let mut words = subject.split_whitespace();
+    tool == "kb" && words.next() == Some("gate") && words.next() == Some("run")
+}
+
 /// A journal read back.
 #[derive(Debug, Default)]
 pub struct Read {
     pub events: Vec<Event>,
     /// Each journaled intent: the call, its tool and subject.
     pub intents: Vec<(CallId, String, String)>,
+    /// Each call a resume reconciled, with the receipt it named (#456), in
+    /// the order written.
+    pub reconciled: Vec<(CallId, String)>,
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
@@ -306,7 +316,8 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
     for line in rows.into_iter().flatten() {
         match &line {
             Line::Applied(event) => read.events.push(event.clone()),
-            Line::Released(_) | Line::Reconciled { .. } | Line::Report(_) | Line::Stood(_) => {}
+            Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
+            Line::Released(_) | Line::Report(_) | Line::Stood(_) => {}
             Line::Intent {
                 call,
                 tool,
@@ -320,6 +331,28 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
 }
 
 impl Read {
+    /// The calls that are uncertain: journaled as about to run, with no
+    /// return, and no resume reconciled them. Every reader asks here, so a
+    /// call one resume settled is settled for the next and for the list of
+    /// sessions (#1539).
+    pub fn uncertain(&self) -> Vec<CallId> {
+        let calls: Vec<_> = self.intents.iter().map(|(call, ..)| *call).collect();
+        let settled: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
+        writfold_harness::replay::uncertain(&calls, &self.events, &settled)
+    }
+
+    /// The calls a resume settled, each with the receipt it named first: the
+    /// intent of a gate run with no return, and a reconciliation. Only a
+    /// gate run is ever reconciled (#456), so a line that names another
+    /// call settles nothing.
+    pub fn settled(&self) -> Vec<(CallId, String)> {
+        let gates = (self.intents.iter()).filter(|(_, tool, subject)| is_gate_run(tool, subject));
+        let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
+        let open = writfold_harness::replay::uncertain(&calls, &self.events, &[]);
+        let first = |call: &CallId| self.reconciled.iter().find(|(done, _)| done == call);
+        open.iter().filter_map(first).cloned().collect()
+    }
+
     /// Where the session stood when it last said so.
     pub fn stood(&self) -> Option<&Stood> {
         self.rows.iter().rev().find_map(|row| match row {

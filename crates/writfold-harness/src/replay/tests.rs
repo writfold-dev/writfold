@@ -65,7 +65,7 @@ fn replaying_the_journal_reproduces_the_commands() {
     assert_eq!(dispatched(&commands), journal.intents);
     assert!(!journal.intents.is_empty());
     assert_eq!(again.applied(), engine.applied());
-    assert!(uncertain(&journal.intents, &journal.events).is_empty());
+    assert!(uncertain(&journal.intents, &journal.events, &[]).is_empty());
 }
 
 #[test]
@@ -115,7 +115,12 @@ fn a_crash_after_intent_leaves_the_call_uncertain_and_resume_never_runs_it() {
         .position(|event| matches!(event, Event::ToolReturned { call, .. } if *call == first))
         .unwrap_or(journal.events.len());
     let events: Vec<Event> = journal.events[..cut].to_vec();
-    assert_eq!(uncertain(&journal.intents[..1], &events), [first]);
+    assert_eq!(uncertain(&journal.intents[..1], &events, &[]), [first]);
+    // A call an earlier resume reconciled is settled; another is not (#1539).
+    assert!(uncertain(&journal.intents[..1], &events, &[first]).is_empty());
+    let other = CallId(first.0.wrapping_add(1));
+    assert_eq!(uncertain(&[first, other], &events, &[first]), [other]);
+    assert_eq!(uncertain(&journal.intents[..1], &events, &[other]), [first]);
     let (mut engine, commands) = replay(events);
     // Replay produced the dispatch the crashed run made; resume runs nothing.
     assert_eq!(dispatched(&commands).last(), Some(&first));
@@ -188,5 +193,5 @@ fn a_batch_is_journaled_whole_and_replays_to_the_same_session() {
     assert_eq!(dispatched(&commands), journal.intents);
     assert_eq!(journal.intents.len(), 2);
     assert_eq!(again.applied(), engine.applied());
-    assert!(uncertain(&journal.intents, &journal.events).is_empty());
+    assert!(uncertain(&journal.intents, &journal.events, &[]).is_empty());
 }
