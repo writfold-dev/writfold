@@ -16,6 +16,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ### Changes
 
+- **In open, what was still refused now runs.** `read`, `search`, `edit` and `create` reach any folder, a child runs on a model on no list of yours, a gate with no declared `outputs` runs and its receipt says it was not contained, and tool roots nobody accepted bring no box and no note. What a file turns `off`, a rule that denies and the reserved places still refuse.
+- **Outside open, a file beyond the work tree and a model on no list are asked about instead of refused.**
+- **fix: a file named with `@` in a prompt reaches the model again.** Since v0.6.0-dev.91.1 it was refused: `no tool named read said what this call does`.
 - **fix: what a file turns `off` holds for a plain command in open too.** With `change`, `network`, `folders` or `outside` off, in your file or a project's, such a command ran with no sandbox. It now runs in the sandbox, without what is turned off, and its result says why ([#1371](https://github.com/writfold-dev/writfold/issues/1371)).
 - **The web asks instead of refusing.** A site on no list brings up a box with the whole URL, and a yes can keep the site in your `harness.toml`; open fetches any origin the call names, an address of this machine too. A redirect to another site is not followed silently. `web = "held"` no longer holds an unlisted site ([#1339](https://github.com/writfold-dev/writfold/issues/1339)).
 - **The row after a choice names what changed first and the effort always**, `default` too: `effort high · gpt-6.3-astra · from the next request`. A choice that changes nothing writes no row.
