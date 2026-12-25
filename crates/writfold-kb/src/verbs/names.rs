@@ -20,6 +20,7 @@ use crate::index::forms::{ALIAS, written};
 use crate::index::search::{self, tolerance, trigrams};
 use crate::session::Session;
 use rusqlite::{Connection, OptionalExtension};
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use writfold_core::find::{norm, prefix_match, prefix_query, tokens};
 
@@ -33,6 +34,14 @@ pub struct Named {
     pub form: String,
     pub path: Option<String>,
     pub line: Option<u32>,
+}
+
+/// A section whose name matched, before its row is asked for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Section {
+    pub id: String,
+    path: String,
+    ord: i64,
 }
 
 /// Every record's name forms, as written: (record ID, form, rank), for
@@ -75,9 +84,8 @@ fn named(id: &str, form: &str) -> Named {
 const STORED: &str = "SELECT id, form, rank FROM forms WHERE norm = ?1 ORDER BY rank, id, form";
 const BEGINNING: &str = "SELECT norm FROM words WHERE word >= ?1 AND word < ?2";
 const HEADS: &str = "SELECT path, ord FROM heads WHERE norm = ?1";
-const SECTION: &str = "SELECT s.name, s.line_first, \
-     (SELECT r.id FROM records r WHERE r.path = s.path ORDER BY r.id LIMIT 1) \
-     FROM sections s WHERE s.path = ?1 AND s.ord = ?2";
+const SECTION: &str = "SELECT name, line_first FROM sections WHERE path = ?1 AND ord = ?2";
+const RECORD_OF: &str = "SELECT id FROM records WHERE path = ?1 ORDER BY id LIMIT 1";
 
 /// The stored forms of `normed`, in the order of (rank, ID, form).
 fn stored(conn: &Connection, normed: &str) -> Result<Vec<Form>> {
@@ -152,9 +160,11 @@ fn best(hits: impl Iterator<Item = ((u8, u8), Named)>) -> Vec<Named> {
 }
 
 /// Sections whose name equals the query once normalized (first), or
-/// matches it by prefix; each row names the file's record, or
-/// `doc:<path>`, and the section's first line.
-pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Named>> {
+/// matches it by prefix; each hit names the file's record, or `doc:<path>`.
+/// A common word matches tens of thousands of sections and a `find` shows
+/// few, so what a row shows of one is asked of [`heading`] for that row
+/// alone (#1533).
+pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Section>> {
     let query = norm(text);
     if query.chars().count() < 3 {
         return Ok(Vec::new());
@@ -181,19 +191,35 @@ pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Named>> {
             }
         }
     }
-    let mut statement = conn.prepare_cached(SECTION)?;
-    let mut out = Vec::new();
+    let mut record = conn.prepare_cached(RECORD_OF)?;
+    let mut out: Vec<Section> = Vec::new();
+    let mut ids: BTreeMap<String, String> = BTreeMap::new();
     for (_, path, ord) in found {
-        let (name, line, record): (String, u32, Option<String>) =
-            statement.query_row((&path, ord), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-        out.push(Named {
-            id: record.unwrap_or_else(|| format!("doc:{path}")),
-            form: name,
-            path: Some(path),
-            line: Some(line),
-        });
+        let id = match ids.get(&path) {
+            Some(id) => id.clone(),
+            None => {
+                let held: Option<String> = record.query_row([&path], |r| r.get(0)).optional()?;
+                let id = held.unwrap_or_else(|| format!("doc:{path}"));
+                ids.insert(path.clone(), id.clone());
+                id
+            }
+        };
+        out.push(Section { id, path, ord });
     }
     Ok(out)
+}
+
+/// The name and first line of a section [`headings`] found.
+pub fn heading(conn: &Connection, section: &Section) -> Result<Named> {
+    let mut statement = conn.prepare_cached(SECTION)?;
+    let (form, line): (String, u32) =
+        statement.query_row((&section.path, section.ord), |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(Named {
+        id: section.id.clone(),
+        form,
+        path: Some(section.path.clone()),
+        line: Some(line),
+    })
 }
 
 /// Up to three nearest names for a query no tier answered: record forms

@@ -48,6 +48,8 @@ pub struct Filter {
 /// with its tier and `match:` line, or a row built already (signatures).
 enum Shows {
     Node(&'static str, More),
+    /// A heading hit: its name and line are asked for if it is shown.
+    Heading(names::Section),
     Row(Box<Row>),
 }
 
@@ -142,6 +144,13 @@ impl<'s, 'a> FoundRows<'s, 'a> {
         Ok(())
     }
 
+    fn add_heading(&mut self, section: names::Section) -> Result<()> {
+        let passes = self.passes(&section.id)?;
+        let id = section.id.clone();
+        self.push(&id, passes, Shows::Heading(section));
+        Ok(())
+    }
+
     fn push(&mut self, id: &str, passes: bool, shows: Shows) {
         let record = self.number(id);
         self.hits.push(writfold_core::find::Hit { record, passes });
@@ -168,6 +177,18 @@ impl<'s, 'a> FoundRows<'s, 'a> {
                 continue;
             };
             let shows = std::mem::replace(shows, blank());
+            let shows = match shows {
+                Shows::Heading(section) => {
+                    let named = names::heading(&self.session.conn, &section)?;
+                    let more = More {
+                        path: named.path,
+                        line: named.line,
+                        ..tier_only(&format!("heading {}", named.form))
+                    };
+                    Shows::Node("heading", more)
+                }
+                shows => shows,
+            };
             let id = usize::try_from(hit.record)
                 .ok()
                 .and_then(|n| self.ids.get(n))
@@ -175,6 +196,7 @@ impl<'s, 'a> FoundRows<'s, 'a> {
                 .unwrap_or_default();
             rows.push(match shows {
                 Shows::Row(row) => *row,
+                Shows::Heading(_) => continue,
                 Shows::Node(tier, more) => {
                     let mut row = node_row(self.session, &id)?;
                     row.more.push(more);
@@ -397,13 +419,8 @@ fn name_tiers(session: &Session<'_>, text: &str, found: &mut FoundRows<'_, '_>) 
     if found.full() {
         return Ok(());
     }
-    for named in names::headings(&session.conn, text)? {
-        let more = More {
-            path: named.path,
-            line: named.line,
-            ..tier_only(&format!("heading {}", named.form))
-        };
-        found.add(&named.id, "heading", more)?;
+    for section in names::headings(&session.conn, text)? {
+        found.add_heading(section)?;
     }
     Ok(())
 }
