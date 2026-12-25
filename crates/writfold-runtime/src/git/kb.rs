@@ -7,11 +7,11 @@
 //! native reads. Work-tree commands (`status`, `ls-files`, `log`) run with the
 //! work tree as their directory, so pathspecs and paths are relative to the
 //! top of the work tree. Nothing here writes, fetches or grants authority.
-use super::{GitBudgets, GitError, GitExecutable, command};
-use crate::process::{self, ProcessLimits};
+pub(super) use super::kb_spawn::{read, write};
+use super::{GitBudgets, GitError, GitExecutable};
+use crate::process;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Instant;
 use writfold_domain::{GitObjectFormat, GitObjectId};
 
 static STATUSES: AtomicU64 = AtomicU64::new(0);
@@ -61,37 +61,6 @@ pub struct KbCommit {
     pub subject: String,
 }
 
-pub(super) fn run(
-    executable: &GitExecutable<'_>,
-    repository: KbRepository<'_>,
-    args: &[&str],
-    input: &[u8],
-    budgets: GitBudgets,
-    cancelled: &AtomicBool,
-) -> Result<Vec<u8>, GitError> {
-    let deadline = Instant::now()
-        .checked_add(budgets.timeout)
-        .ok_or(GitError::Malformed("deadline overflow"))?;
-    let mut native = command::command(executable, repository.git_dir)?;
-    if let Some(work_tree) = repository.work_tree {
-        command::allowed(repository.git_dir, Some(work_tree))?;
-        native
-            .current_dir(work_tree)
-            .arg("--work-tree")
-            .arg(work_tree);
-    }
-    native.args(args);
-    let output = process::run(
-        &mut native,
-        input,
-        ProcessLimits::new(budgets.stdout, budgets.stderr),
-        deadline,
-        cancelled,
-        executable.supervisor(),
-    )?;
-    Ok(output.stdout)
-}
-
 pub(super) fn object_id(text: &str) -> Option<GitObjectId> {
     let format = match text.len() {
         40 => GitObjectFormat::Sha1,
@@ -127,7 +96,7 @@ pub fn kb_status(
     cancelled: &AtomicBool,
 ) -> Result<KbStatus, GitError> {
     STATUSES.fetch_add(1, Ordering::Relaxed);
-    let output = run(
+    let output = read(
         executable,
         repository,
         &[
@@ -203,7 +172,7 @@ pub fn kb_ls_files(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<String>, GitError> {
-    let output = run(
+    let output = read(
         executable,
         repository,
         &[
@@ -238,7 +207,7 @@ pub fn kb_ls_ignored(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<String>, GitError> {
-    let output = run(
+    let output = read(
         executable,
         repository,
         &[
@@ -271,7 +240,7 @@ pub fn kb_ls_tracked(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<String>, GitError> {
-    let output = run(
+    let output = read(
         executable,
         repository,
         &[
@@ -320,7 +289,7 @@ pub fn kb_diff_tree(
         "--",
         pathspec,
     ];
-    match run(executable, repository, &args, &[], budgets, cancelled) {
+    match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(output) => Ok(Some(
             output
                 .split(|&b| b == 0)
@@ -349,7 +318,7 @@ pub fn kb_commit(
         "--end-of-options",
         &peeled,
     ];
-    match run(executable, repository, &args, &[], budgets, cancelled) {
+    match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(output) => {
             let text = utf8(&output, "rev-parse output")?;
             Ok(object_id(text.trim_end()))
@@ -381,7 +350,7 @@ pub fn kb_batch_check(
         "--batch-check=%(objectname) %(objecttype)",
         "--buffer",
     ];
-    let output = run(executable, repository, &args, &input, budgets, cancelled)?;
+    let output = read(executable, repository, &args, &input, budgets, cancelled)?;
     let text = utf8(&output, "batch-check output")?;
     let answers: Vec<_> = text
         .lines()
@@ -422,7 +391,7 @@ pub fn kb_log(
     ];
     args.extend(after.as_deref());
     args.extend(["HEAD", "--", pathspec]);
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     let text = utf8(&output, "log output")?;
     text.lines()
         .map(|line| {
@@ -448,7 +417,7 @@ pub fn kb_config(
     cancelled: &AtomicBool,
 ) -> Result<Option<String>, GitError> {
     let args = ["config", "--get", "--end-of-options", key];
-    match run(executable, repository, &args, &[], budgets, cancelled) {
+    match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(output) => Ok(Some(utf8(&output, "config value")?.trim_end().to_owned())),
         Err(GitError::Process(process::ProcessError::Command { .. })) => Ok(None),
         Err(error) => Err(error),

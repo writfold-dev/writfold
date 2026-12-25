@@ -24,6 +24,17 @@ pub enum GitError {
     Malformed(&'static str),
     #[error("native Git {stream} byte budget exceeded (limit {limit})")]
     Budget { stream: &'static str, limit: u64 },
+    /// A Git command for the KB that a signal ended, and that Writfold
+    /// did not stop: a read was run once more before this (#1442).
+    #[error(
+        "`{command}` was ended by signal {signal} ({}), which Writfold did not send; bounded stderr: {stderr:?}",
+        crate::process::signal_name(*signal)
+    )]
+    Signaled {
+        command: String,
+        signal: i32,
+        stderr: Vec<u8>,
+    },
     #[error(transparent)]
     Process(#[from] ProcessError),
 }

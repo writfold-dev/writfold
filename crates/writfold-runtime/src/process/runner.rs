@@ -3,7 +3,7 @@ use rustix::fd::AsFd;
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 use std::io::{Read, Write};
-use std::os::unix::process::CommandExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -169,14 +169,30 @@ pub(crate) fn run(
     let mut child = OwnedChild::spawn(command, supervisor)?;
     let result = communicate(&mut child, input, budgets, deadline, cancelled);
     let status = child.finish()?;
+    let stdout = reported(result, status)?;
+    Ok(Output { stdout })
+}
+
+/// What a child's run comes to. One that was stopped from here is
+/// reported as why it was stopped, whatever its status then says. One
+/// that was let run to its end is reported by its status: `communicate`
+/// saw the leader ended before it killed what was left of the group, so
+/// a signal in `status` is one that this process did not send (#1442).
+fn reported(
+    result: Result<(Vec<u8>, Vec<u8>), ProcessError>,
+    status: std::process::ExitStatus,
+) -> Result<Vec<u8>, ProcessError> {
     let (stdout, stderr) = result?;
-    if !status.success() {
-        return Err(ProcessError::Command {
+    if status.success() {
+        return Ok(stdout);
+    }
+    Err(match status.signal() {
+        Some(signal) => ProcessError::Signaled { signal, stderr },
+        None => ProcessError::Command {
             status: status.code(),
             stderr,
-        });
-    }
-    Ok(Output { stdout })
+        },
+    })
 }
 
 fn communicate(

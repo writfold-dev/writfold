@@ -32,6 +32,7 @@ mod kb_history;
 mod kb_reach;
 mod kb_renames;
 mod kb_revision;
+mod kb_spawn;
 mod kb_upstream;
 mod objects;
 mod profile;

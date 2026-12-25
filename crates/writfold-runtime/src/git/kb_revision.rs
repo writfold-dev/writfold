@@ -5,7 +5,7 @@
 //! One `log --all --find-object` spawn, newest first. A commit holds the
 //! revision when its raw diff writes that blob at the path. Nothing here
 //! fetches or writes; an object this clone lacks simply finds no commit.
-use super::kb::{KbRepository, run};
+use super::kb::{KbRepository, read};
 use super::{GitBudgets, GitError, GitExecutable};
 use std::sync::atomic::AtomicBool;
 
@@ -37,7 +37,7 @@ pub fn kb_revision_commit(
         "--",
         path,
     ];
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(holding(&String::from_utf8_lossy(&output), path, blob))
 }
 
