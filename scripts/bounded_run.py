@@ -33,6 +33,7 @@ import sys
 import tempfile
 import time
 
+import bounded_reach
 import bounded_tie
 from bounded_checks import (NO_ERROR, ROOT, SECTIONS, TEMPORAL, TOOLS, Refused, Run, check, declared, named, pins,
                             read_record, seal, settings, source_faults, spec_faults, tool_identities, write_record)
@@ -139,7 +140,9 @@ def run_tlc(root: Path, run: Run, tool: list[str], workers: int, limit: int, scr
         for path in run.inputs:
             shutil.copy(root / path, folder)
         heap = os.environ.get("BOUNDED_HEAP", "-Xmx12g" if workers > 1 else "-Xmx3g")
-        command = allowance() + tool[:1] + [heap] + tool[1:] + [
+        # TLC prints its coverage every so many minutes and at the end: only the end is read.
+        coverage = ["-coverage", "20000"] if bounded_reach.wants(run) else []
+        command = allowance() + tool[:1] + [heap] + tool[1:] + coverage + [
             "-workers", str(workers), "-metadir", str(folder / "states"), "-config", run.name, f"{model}.tla"]
         started = time.monotonic()
         output, code = within(command, folder, limit, scratch)
@@ -149,6 +152,12 @@ def run_tlc(root: Path, run: Run, tool: list[str], workers: int, limit: int, scr
             properties = named((root / "spec" / run.name).read_text(), SECTIONS[2:])
             if len(properties) == 1:
                 said["result"] = f"violates {properties[0]}"
+        if said["result"] == NO_ERROR and coverage:
+            reached = bounded_reach.read(output, {model: (root / f"spec/{model}.tla").read_text()}, model)
+            if reached is None:
+                said["result"] = "incomplete: TLC printed no coverage"
+            else:
+                said.update(reached)
         said["seconds"] = round(time.monotonic() - started, 1)
         said["workers"] = workers
         return said
@@ -282,6 +291,8 @@ def chosen(root: Path, args: argparse.Namespace) -> tuple[list[Run], list[Run], 
     for run in asked:
         entry = record["runs"].get(run.key)
         current = entry and entry["inputs"] == run.digest(root, tools) and entry.get("seal") == seal(run.key, entry)
+        if current and bounded_reach.wants(run) and not all(field in entry for field in bounded_reach.FIELDS):
+            current = False  # recorded before coverage was (#1530)
         if args.again or not current:
             stale.append(run)
     return stale, [run for run in asked if run not in stale], record, tools
@@ -375,10 +386,15 @@ def main() -> int:
     one = sub.add_parser("look", help="record that a model's changed functions were read against it")
     one.add_argument("model")
     one.add_argument("--because", required=True, help="what changed, and why the model still stands for it")
+    one = sub.add_parser("reach", help="what each passing configuration of a model never reaches")
+    one.add_argument("model")
     args = parser.parse_args()
     try:
         if args.command == "check":
-            return max(check(args.root.resolve()), bounded_tie.check(args.root.resolve()))
+            root = args.root.resolve()
+            return max(check(root), bounded_tie.check(root), bounded_reach.check(root))
+        if args.command == "reach":
+            return bounded_reach.reach(args.root.resolve(), args.model)
         if args.command == "look":
             return bounded_tie.look(args.root.resolve(), args.model, args.because)
         return (run if args.command == "run" else plan)(args.root.resolve(), args)

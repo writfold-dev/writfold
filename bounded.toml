@@ -18,6 +18,15 @@
 # the tests that hold it to them (#1473): a changed function fails the check
 # until `scripts/bounded look Model --because "..."` records a look.
 # `no_code` says why a model stands for none.
+# What a configuration that must pass never reaches is recorded from TLC's
+# coverage and needs a word here (#1530): [model.idle] gives for a
+# configuration the actions it never takes and why; [model.unreached] gives
+# a reason and the parts that NO passing configuration of the model
+# evaluates, each as `Action: its text`; [model.premise] gives for an
+# implication of an invariant, of whose consequent no passing run evaluated
+# a part, the run that shows its premise, why it always holds, or
+# "no probe yet". A reason says why the part cannot be reached, or that it
+# is not covered. `scripts/bounded reach Model` prints the table.
 #
 # These are checks up to a bound, and the record says no more than that.
 # The shape follows the declaration that Tauten will read (tauten #159).
@@ -97,6 +106,13 @@ pass = ["ExitBinding.cfg"]
 "ExitBinding.mutant-SecondRead.cfg" = "SameRead"
 "ExitBinding.mutant-SplitWitness.cfg" = "SameRead"
 "ExitBinding.probe-ReuseAfterCrash.cfg" = "NoReuseAfterCrash"
+[model.unreached]
+"only the mutant SplitWitness makes a splice durable at a crash; Mutant is \"none\" in ExitBinding.cfg" = [
+  "Crash: judged' = Append(judged, link.expected)",
+  "Crash: splices' = Append(splices, e)",
+]
+[model.premise]
+"LinkSplice: Mutant = \"RequireWitness\" => Capture(pending) /= None" = "the premise is a mutant's constant and never holds in the unbroken model; ExitBinding.mutant-RequireWitness.cfg has it"
 
 [[model]]
 name = "HarnessAsk"
@@ -137,6 +153,15 @@ pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
 "HarnessEdit.mutant-SecondRead.cfg" = "SpliceOnSeen"
 "HarnessEdit.mutant-SharedSeen.cfg" = "OwnRead"
 "HarnessEdit.probe-WindowLoss.cfg" = "NoLostEdit"
+[model.idle]
+"HarnessEdit.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
+"HarnessEdit.two.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
+[model.unreached]
+"only the mutants InPlaceCreate and Rename put a file where one is; both are FALSE in every configuration that must pass" = [
+  "CreateLink: clobbered' = TRUE",
+  "CreateLink: clobbered' = clobbered",
+  "CreateLink: slot' = \"Whole\"",
+]
 
 [[model]]
 name = "HarnessFleet"
@@ -153,6 +178,9 @@ pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
 "HarnessFleet.mutant-TwoWriters.cfg" = "OneWriter"
 "HarnessFleet.probe-FinishWhileInterrupt.cfg" = "ProbeFinishWhileInterrupt"
 "HarnessFleet.probe-MailBounces.cfg" = "ProbeBounce"
+[model.idle]
+"HarnessFleet.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
+"HarnessFleet.live.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
 
 [[model]]
 name = "HarnessGate"
@@ -161,6 +189,16 @@ pass = ["HarnessGate.cfg"]
 "HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
 "HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
 "HarnessGate.probe-Reconciles.cfg" = "NoReconcile"
+[model.unreached]
+"only the mutants NewestReceipt and AnyReceipt reconcile by a receipt alone; both are FALSE in HarnessGate.cfg" = [
+  "Resume: named' = (CHOOSE r \\in Newest : TRUE).id",
+  "Resume: named' = (CHOOSE r \\in receipts : TRUE).id",
+]
+"not covered: the model's Crash leaves out the time before the intent is written and after the outcome is, so a resume never reads an empty journal or a finished one" = [
+  "Resume: named' = 0",
+  "Resume: view' = \"done\"",
+  "Resume: view' = \"none\"",
+]
 
 [[model]]
 name = "HarnessJournal"
@@ -176,6 +214,13 @@ pass = ["HarnessJournal.cfg"]
 "HarnessJournal.mutant-RetryUncertain.cfg" = "NoAutoRetry"
 "HarnessJournal.probe-SecondAfterCrash.cfg" = "NeverSecond"
 "HarnessJournal.probe-UncertainAfterCrash.cfg" = "NoUncertain"
+[model.unreached]
+"only the mutant DispatchFirst starts a call before its intent is written; FALSE in HarnessJournal.cfg" = [
+  "Want: starts' = [starts EXCEPT ![i] = @ + 1]",
+]
+"only the mutant RetryUncertain runs an uncertain call again at a resume; FALSE in HarnessJournal.cfg" = [
+  "Resume: starts' = [i \\in Ids |-> IF Judge(i) = \"uncertain\" THEN starts[i] + 1 ELSE starts[i]]",
+]
 
 [[model]]
 name = "HarnessMail"
@@ -195,6 +240,21 @@ tests = [
 "HarnessMail.mutant-Twice.cfg" = "AtMostOnce"
 "HarnessMail.mutant-WidenGrants.cfg" = "GrantsNarrow"
 "HarnessMail.probe-WaitsForSpawn.cfg" = "NoMailDuringSpawn"
+[model.idle]
+"HarnessMail.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+"HarnessMail.wide.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+[model.unreached]
+"only the mutant OperatorMidCall hands the operator's mail over inside a call; FALSE in both configurations that must pass" = [
+  "OperatorSend: UNCHANGED box",
+  "OperatorSend: deliveries' = [deliveries EXCEPT ![m] = @ + 1]",
+  "OperatorSend: got' = [got EXCEPT ![\"kid\"] = Append(@, m)]",
+  "OperatorSend: midcall' = midcall \\cup {m}",
+  "OperatorSend: mstate' = [mstate EXCEPT ![m] = \"delivered\"]",
+]
+"only the mutant DropOnFull loses a message at a full box and says it was queued; FALSE in both configurations that must pass" = [
+  "Send: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
+  "Send: told' = [told EXCEPT ![m] = \"queued\"]",
+]
 
 [[model]]
 name = "HarnessMailRoute"
@@ -210,6 +270,10 @@ tests = [
 ]
 [model.violates]
 "HarnessMailRoute.mutant-ByName.cfg" = "RightBox"
+[model.unreached]
+"only the mutant ByName routes by the name alone and bounces when no box has it; FALSE in HarnessMailRoute.cfg" = [
+  "Send: mstate' = [mstate EXCEPT ![m] = \"bounced\"]",
+]
 
 [[model]]
 name = "HarnessSite"
@@ -248,6 +312,22 @@ tests = [
 "HarnessSteer.mutant-RunAfterStop.cfg" = "StopHolds"
 "HarnessSteer.mutant-Twice.cfg" = "AtMostOnce"
 "HarnessSteer.probe-Steered.cfg" = "NeverSteered"
+[model.idle]
+"HarnessSteer.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+[model.unreached]
+"only the mutant ForgetOnCrash drops what waits at a crash; FALSE in HarnessSteer.cfg" = [
+  "Crash: mstate' = [m \\in Msgs |-> IF m \\in Range(waiting) THEN \"lost\" ELSE mstate[m]]",
+  "Crash: waiting' = <<>>",
+]
+"only the mutant RunAfterStop starts a turn for what waits at a stop; FALSE in HarnessSteer.cfg" = [
+  "Stop: UNCHANGED <<waiting, mstate>>",
+  "Stop: phase' = \"Ready\"",
+  "Stop: turns' = turns + 1",
+]
+"only the mutant DropBusy loses what is typed during a turn; FALSE in HarnessSteer.cfg" = [
+  "Type: UNCHANGED waiting",
+  "Type: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
+]
 
 [[model]]
 name = "Invocation"
@@ -329,6 +409,10 @@ tests = [
 "KbRefresh.mutant-NoRecheck.cfg" = "IndexIsDerivation"
 "KbRefresh.mutant-NoStat.cfg" = "IndexIsDerivation"
 "KbRefresh.mutant-StaleBase.cfg" = "IndexIsDerivation"
+[model.unreached]
+"only the mutant DirtyRound goes on to derive after a round in which the KB moved; CleanRound is TRUE in KbRefresh.cfg" = [
+  "Check: UNCHANGED <<lock, set, todo, round, touched>>",
+]
 
 [[model]]
 name = "KbRepair"
@@ -505,6 +589,10 @@ pass = ["RunGraphRevision.cfg"]
 "RunGraphRevision.probe-Retry.cfg" = "NoRetry"
 "RunGraphRevision.probe-SameCurrentRefusal.cfg" = "NoSameCurrentRefusal"
 "RunGraphRevision.probe-StaleCloseRefusal.cfg" = "NoStaleCloseRefusal"
+[model.unreached]
+"only the mutant Split leaves the revision's file without its new order at a crash; Mutant is \"none\" in RunGraphRevision.cfg" = [
+  "Next: files' = [files EXCEPT ![c].rev = @ \\cup {[Revision(s) EXCEPT !.order = <<>>]}]",
+]
 
 [[model]]
 name = "RunKey"
@@ -513,6 +601,8 @@ pass = ["RunKey.cfg"]
 "RunKey.mutant-NoRecheck.cfg" = "OneOpenPerKeyPerClone"
 "RunKey.mutant-ReopenNoRecheck.cfg" = "OneOpenPerKeyPerClone"
 "RunKey.probe-MergeTwoReopened.cfg" = "NotMergeTwoReopened"
+[model.idle]
+"RunKey.cfg" = { actions = ["CountEarly"], because = "NoRecheck is FALSE: counting the open runs before the lock is held is the mutant NoRecheck" }
 
 [[model]]
 name = "SessionLedger"
