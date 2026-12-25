@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="410" viewBox="0 0 1036 410" role="img" aria-label="A short terminal: The rows of the list have no room, so here the number on the line is all there is. The key opens the list.">
+<title>A short terminal: The rows of the list have no room, so here the number on the line is all there is. The key opens the list.</title>
+<rect width="1036" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h17M102 161.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M228 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> interrupt</tspan><tspan x="219.6" fill="#E8E4DA">   ↓</tspan><tspan x="253.2" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">waiting</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   ↓</tspan><tspan x="261.6" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">nothing runs, as today</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
