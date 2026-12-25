@@ -40,6 +40,13 @@ pub struct Inventory {
     pub left_out: BTreeSet<PathBuf>,
 }
 
+impl Inventory {
+    /// Whether Git ignored the folder `path` when this was taken.
+    pub fn ignores(&self, path: &Path) -> bool {
+        self.asked.contains(path)
+    }
+}
+
 /// The tree before a command: every entry under `root`, by its path relative
 /// to it, without what is under the folders Git ignores, up to [`LIMIT`].
 pub fn take(root: &Path, kb: &Path) -> Inventory {
@@ -242,6 +249,8 @@ pub struct Known {
     last: Mutex<Option<(Arc<Inventory>, u64)>>,
     /// What the files held, to tell a rewrite from a change (#955).
     pub digests: super::bytes::Digests,
+    /// The repositories in the tree this session has kept read-only (#1337).
+    pub kept: super::repos::Session,
     /// A result of this session has said why changes were unknown, in full.
     pub told: std::sync::atomic::AtomicBool,
 }

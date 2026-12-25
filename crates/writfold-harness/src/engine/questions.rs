@@ -75,6 +75,7 @@ impl Engine {
                 deadline,
                 question: Some(question.clone()),
                 detached: false,
+                network: false,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -208,6 +209,7 @@ impl Engine {
             | Event::Mode(_)
             | Event::AllowOpen { .. }
             | Event::ListApprovals
+            | Event::ShowModes
             | Event::AuthChanged { .. }
             | Event::Model(_)
             | Event::Counted { .. }
@@ -253,6 +255,7 @@ impl Engine {
                 deadline: None,
                 question: Some(question.clone()),
                 detached: true,
+                network: false,
             },
         );
         out.push(Command::Show(View::Asked {

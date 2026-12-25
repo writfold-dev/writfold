@@ -24,7 +24,8 @@ pub(super) fn typed(key: Key) -> Key {
         | Key::Backspace
         | Key::Shorter
         | Key::Longer
-        | Key::Click(_) => key,
+        | Key::Click(_)
+        | Key::Back => key,
     }
 }
 
@@ -57,6 +58,7 @@ pub(super) fn meant(key: Key) -> Key {
         | Key::Backspace
         | Key::Shorter
         | Key::Longer
-        | Key::Click(_) => key,
+        | Key::Click(_)
+        | Key::Back => key,
     }
 }

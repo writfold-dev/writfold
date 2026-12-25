@@ -15,6 +15,7 @@ use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use mark::Mark;
 use std::collections::BTreeSet;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitExecutable, KbRepository, kb_batch_check, kb_commit, kb_diff_tree, kb_is_ancestor,
 };
@@ -47,6 +48,7 @@ fn reads(subject: &Subject) -> KbRepository<'_> {
     KbRepository {
         git_dir: &subject.git_dir,
         work_tree: Some(&subject.top),
+        programs: Programs::Off,
     }
 }
 

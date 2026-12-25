@@ -2,7 +2,6 @@
 //! runs Git there, and not in what a contained command made.
 use super::*;
 use writfold_harness::event::{WorkAsk, WorkBy, WorkPlace};
-use writfold_harness::tool::Allowed;
 use writfold_runtime::git::host;
 
 /// A tool in a tree with no repository, as a session that began there.
@@ -27,7 +26,14 @@ fn a_repository_an_approved_outside_run_makes_is_used() -> TestResult {
     let run = plain("adopts")?;
     assert_eq!(outside(&run, "git init -q"), Status::Ok);
     assert_eq!(host::refused(&run.tree), None);
-    assert!(host::command(&run.tree).is_ok());
+    assert!(
+        writfold_runtime::git::start::operator(
+            &run.tree,
+            writfold_runtime::git::start::Does::Reads,
+            "rev-parse"
+        )
+        .is_ok()
+    );
     Ok(())
 }
 
@@ -78,7 +84,7 @@ fn commit(run: &Guarded<Run>, home: &Dir) -> Result<String, String> {
         subject: "one".into(),
         args: args.into(),
     };
-    let done = tool.run(&call, &Allowed::none(), &mut |_| {});
+    let done = crate::tools::done(&tool, &call);
     match done.status {
         Status::Ok => Ok(done.text),
         _ => Err(done.text),

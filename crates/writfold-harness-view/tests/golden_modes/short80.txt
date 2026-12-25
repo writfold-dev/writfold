@@ -1,0 +1,12 @@
+  Mode                                                            this session
+────────────────────────────────────────────────────────────────────────────────
+  confirm  auto  ❯ flow  open
+  In flow        now                                  set by
+  change         ✓ runs                               the mode
+  commit         ✓ runs, on this machine              the mode
+  network        ! asks once a session · 2 allowed    the mode, you
+  web, new site  ! asks once a site                   the mode
+  read outside   ! asks once a folder                 the mode
+  read a sign-in ! asks every time                    the mode
+  write outside  ! asks every time                    the mode
+  esc back         ↑↓ move   enter use it                   rows 1–7 of 16

@@ -129,6 +129,7 @@ impl Memory {
             | Event::AllowOpen { .. }
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::ShowModes
             | Event::Work(_)
             | Event::Uncertain(_)
             | Event::AuthChanged { .. }

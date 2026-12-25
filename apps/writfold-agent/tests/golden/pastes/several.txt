@@ -1,0 +1,64 @@
+== 119 columns - cursor at row 2, column 59 (7 rows)
+ |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ The log in  paste 1 · 180 lines  is from before  paste 2 · 41 lines  and the settings of both runs are 
+ :aa           WWWWWWWWWWWWWWWWWWWWW                WWWWWWWWWWWWWWWWWWWW
+ |   paste 3 · 96 lines . Which of the two changed the order?
+ :aaWWWWWWWWWWWWWWWWWWWW
+ |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+== 119 columns - no cursor: on a paste (7 rows)
+ |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ The log in  paste 1 · 180 lines  is from before  paste 2 · 41 lines  and the settings of both runs are 
+ :aa           WWWWWWWWWWWWWWWWWWWWW                OOOOOOOOOOOOOOOOOOOO
+ |   paste 3 · 96 lines . Which of the two changed the order?
+ :aaWWWWWWWWWWWWWWWWWWWW
+ |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc leave it     tab unfold   backspace remove                                      Using ChatGPT plan
+ :     ddddddddd        ddddddd            ddddddd                                      dddddddddddddddddd
+== 60 columns - cursor at row 3, column 59 (8 rows)
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ The log in  paste 1 · 180 lines  is from before 
+ :aa           WWWWWWWWWWWWWWWWWWWWW
+ |   paste 2 · 41 lines  and the settings of both runs are 
+ :aaWWWWWWWWWWWWWWWWWWWW
+ |   paste 3 · 96 lines . Which of the two changed the order?
+ :aaWWWWWWWWWWWWWWWWWWWW
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+== 60 columns - no cursor: on a paste (8 rows)
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ The log in  paste 1 · 180 lines  is from before 
+ :aa           WWWWWWWWWWWWWWWWWWWWW
+ |   paste 2 · 41 lines  and the settings of both runs are 
+ :aaOOOOOOOOOOOOOOOOOOOO
+ |   paste 3 · 96 lines . Which of the two changed the order?
+ :aaWWWWWWWWWWWWWWWWWWWW
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  harbor  fix/load-batches             weekly     38% left
+ :  SSSSSS                               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc leave it     tab unfold          Using ChatGPT plan
+ :     ddddddddd        ddddddd          dddddddddddddddddd

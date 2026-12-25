@@ -6,11 +6,12 @@ use std::{
     collections::BTreeSet,
     ffi::OsString,
     io::Write as _,
-    os::unix::process::CommandExt as _,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     time::{Duration, Instant},
 };
+use writfold_harness::claim::Claimed;
+use writfold_runtime::git::start::{self, At, Does, Env, GitCommand, Programs};
 
 /// The longest one Git command may take.
 pub const BOUND: Duration = Duration::from_secs(60);
@@ -66,7 +67,8 @@ impl Program {
         let dirs: Vec<PathBuf> = std::env::split_paths(&search)
             .filter(|dir| dir.is_absolute() && !open_to_writes(dir, writable))
             .collect();
-        let first = (dirs.iter().map(|dir| dir.join("git"))).find(|file| runnable(file));
+        let kept = std::env::join_paths(&dirs).unwrap_or_default();
+        let first = start::find(&kept, |_| false);
         let file = match first.map(std::fs::canonicalize) {
             Some(Ok(real)) if !open_to_writes(&real, writable) => Ok(real),
             Some(Ok(real)) => Err(format!(
@@ -76,7 +78,6 @@ impl Program {
             Some(Err(why)) => Err(format!("git could not be found: {why}")),
             None => Err("no git in a folder of PATH that the session cannot write".to_owned()),
         };
-        let kept = std::env::join_paths(&dirs).unwrap_or_default();
         let env = (env.into_iter())
             .map(|(name, value)| match name == "PATH" {
                 true => (name, kept.clone()),
@@ -147,25 +148,16 @@ impl Said {
 }
 
 impl Git<'_> {
-    fn command(&self) -> Result<Command, String> {
-        let mut command = Command::new(self.program.file.as_ref().map_err(String::clone)?);
-        command.env_clear();
-        writfold_runtime::git::host::aim(&mut command, self.at)?;
-        command.envs(self.program.env.iter().map(|(name, value)| (name, value)));
+    /// `git SUBCOMMAND` here, for a call that does `does`: the pathspecs
+    /// literal and no submodule looked into.
+    fn command(&self, does: Does, subcommand: &str) -> Result<GitCommand, String> {
+        let file = self.program.file.as_ref().map_err(String::clone)?;
+        let env = Env::Given(&self.program.env);
+        let at = At::Folder(self.at);
+        let mut command = start::start(start::Git::Found(file), env, at, does, subcommand)?;
         command
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GIT_LITERAL_PATHSPECS", "1");
-        // Settings given this way are read last, so they hold over a file's,
-        // and a name may hold any character.
-        command.env("GIT_CONFIG_COUNT", self.off.len().to_string());
-        for (number, name) in self.off.iter().enumerate() {
-            command
-                .env(
-                    format!("GIT_CONFIG_KEY_{number}"),
-                    format!("hook.{name}.enabled"),
-                )
-                .env(format!("GIT_CONFIG_VALUE_{number}"), "false");
-        }
+            .env("GIT_LITERAL_PATHSPECS", "1")
+            .setting("diff.ignoreSubmodules", "all");
         Ok(command)
     }
 
@@ -194,34 +186,122 @@ impl Git<'_> {
         self.off.iter()
     }
 
-    /// Run `git ARGS` with hooks and the file system monitor off.
+    /// Run `git ARGS`, a reading command only.
     pub fn run<S: AsRef<std::ffi::OsStr>>(&self, args: &[S]) -> Result<Said, String> {
-        self.fed(args, "")
+        let words: Vec<_> = (args.iter())
+            .map(|word| word.as_ref().to_string_lossy())
+            .collect();
+        if !reading(&words) {
+            return Err(format!(
+                "refused: git {} is not a reading command: it takes a claim: a bug of Writfold's",
+                words.join(" ")
+            ));
+        }
+        let (subcommand, rest) = split(args)?;
+        let words: Vec<&str> = rest
+            .iter()
+            .filter_map(|one| one.as_ref().to_str())
+            .collect();
+        let does = Does::reading(subcommand, &words, Programs::Checked);
+        let mut command = self.command(does, subcommand)?;
+        command.args(rest);
+        bounded(command, "", self.bound)
     }
 
-    /// As [`Self::run`], with `input` on standard input.
-    pub fn fed<S: AsRef<std::ffi::OsStr>>(&self, args: &[S], input: &str) -> Result<Said, String> {
-        let mut command = self.command()?;
-        command.args([
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "diff.ignoreSubmodules=all",
-        ]);
-        command.args(args);
+    /// A command that writes to the repository: it takes the claim.
+    pub fn change<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        args: &[S],
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(&[], args, "")
+    }
+
+    /// As [`Self::change`], with settings of its own.
+    pub fn change_with<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        settings: &[(&str, &str)],
+        args: &[S],
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(settings, args, "")
+    }
+
+    /// As [`Self::change`], with `input` on standard input.
+    pub fn fed<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        args: &[S],
+        input: &str,
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(&[], args, input)
+    }
+
+    fn written<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        settings: &[(&str, &str)],
+        args: &[S],
+        input: &str,
+    ) -> Result<Said, String> {
+        let (subcommand, rest) = split(args)?;
+        let mut command = self.command(Does::Writes(Programs::Checked), subcommand)?;
+        for (key, value) in settings {
+            command.setting(key, value);
+        }
+        command.args(rest);
         bounded(command, input, self.bound)
     }
 
     /// Where Git would look for hooks, as the operator's configuration has
-    /// it: the one command run without the override above. It runs nothing.
+    /// it. It runs nothing.
     pub fn hooks_dir(&self) -> Result<PathBuf, String> {
-        let mut command = self.command()?;
-        command.args(["rev-parse", "--git-path", "hooks"]);
+        let file = self.program.file.as_ref().map_err(String::clone)?;
+        let env = Env::Given(&self.program.env);
+        let at = At::Folder(self.at);
+        let command = start::hooks_dir(start::Git::Found(file), env, at)?;
         let said = bounded(command, "", self.bound)?;
         Ok(self.at.join(said.line()))
     }
+}
+
+fn split<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> Result<(&str, &[S]), String> {
+    let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
+    let subcommand = subcommand.as_ref().to_str().ok_or("no Git command")?;
+    Ok((subcommand, rest))
+}
+
+/// What may run with no claim: the verbs that read, in the forms this tool
+/// uses them.
+fn reading<S: AsRef<str>>(args: &[S]) -> bool {
+    let has = |flag: &str| args.iter().any(|word| word.as_ref() == flag);
+    // `diff` and `log` write a file with `--output`, which Git also takes
+    // shortened.
+    let writes = |word: &S| {
+        let name = word.as_ref().split('=').next().unwrap_or_default();
+        name.len() >= 5 && "--output".starts_with(name)
+    };
+    if args.iter().any(writes) {
+        return false;
+    }
+    match args.first().map(AsRef::as_ref) {
+        Some(
+            "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
+            | "rev-parse" | "show-ref",
+        ) => true,
+        Some("config") => has("--list"),
+        // With one ref it reads; with two it moves the first.
+        Some("symbolic-ref") => has("--short") && args.len() == 4,
+        _ => false,
+    }
+}
+
+/// A commit, or the writing of a new folder.
+fn changes(claimed: &Claimed) -> Result<(), String> {
+    use writfold_harness::wants::Act;
+    claimed.of(Act::Commit).or_else(|_| claimed.of(Act::Write))
 }
 
 fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
@@ -259,14 +339,14 @@ fn stop(child: &mut Child) -> std::io::Result<()> {
     child.wait().map(|_| ())
 }
 
-fn bounded(mut command: Command, input: &str, bound: Duration) -> Result<Said, String> {
+fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said, String> {
     let failed = |why: std::io::Error| format!("git could not be run: {why}");
     command
-        .process_group(0)
+        .own_group()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(failed)?;
+    let mut child = command.spawn()?;
     let out = drained(child.stdout.take());
     let err = drained(child.stderr.take());
     if let Some(mut stdin) = child.stdin.take() {
@@ -290,3 +370,6 @@ fn bounded(mut command: Command, input: &str, bound: Duration) -> Result<Said, S
         err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
     })
 }
+
+#[cfg(test)]
+mod tests;

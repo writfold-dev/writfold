@@ -68,6 +68,7 @@ impl Present {
             text.push_str("\n\n");
             text.push_str(self.surface.typed());
         }
+        self.refused = (text.len() > crate::editor::MOST).then(|| super::refused::over(text.len()));
         self.surface.load(&text);
         self.shared.load(text);
         self.clock.mark(Cause::Input);

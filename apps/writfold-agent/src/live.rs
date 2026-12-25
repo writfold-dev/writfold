@@ -372,7 +372,9 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         session::journaled(&policy, &at.session, &mut driver, (model, &mut found, true))?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
-    first.extend(lines.chain(session::exposed(at, &engine)).map(|text| {
+    let start = session::refreshed(at).into_iter();
+    let said = start.chain(session::exposed(at, &engine));
+    first.extend(lines.chain(said).map(|text| {
         Command::Show(View::Notice {
             agent: AgentId::MAIN,
             text,

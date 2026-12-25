@@ -32,7 +32,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     let (ground, _) = theme.fill(line.fill);
     out.push_str(ground);
     for (tone, text) in line.runs() {
-        let text = &*writfold_harness_view::tab::shown(text);
+        let text = &*crate::theme::painted(text);
         let (own, over) = theme.run(tone, line.fill);
         out.push_str(own);
         out.push_str(over);
@@ -69,7 +69,7 @@ pub(crate) fn reverse(
     (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
 ) {
     let text = crate::select::slice(&line.text, cells, measure);
-    let text = writfold_harness_view::tab::shown(&text).into_owned();
+    let text = crate::theme::painted(&text).into_owned();
     let text = if theme.ascii {
         writfold_harness_view::glyph::plain_text(&text).to_string()
     } else {

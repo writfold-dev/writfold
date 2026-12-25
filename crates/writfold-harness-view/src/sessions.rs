@@ -42,7 +42,8 @@ fn one_line(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let cut: String = flat.chars().take(PROMPT).collect();
     let more = if cut.len() < flat.len() { "…" } else { "" };
-    format!("{}{more}", crate::decide::escape(&cut))
+    let drawn = crate::inert::written(crate::inert::Rule::Prompt, &cut);
+    format!("{drawn}{more}")
 }
 
 /// The rows for what is typed after the command word, and their header. What

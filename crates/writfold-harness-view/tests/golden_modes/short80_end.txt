@@ -1,0 +1,12 @@
+  Mode                                                            this session
+────────────────────────────────────────────────────────────────────────────────
+  confirm  auto  ❯ flow  open
+  In flow        now                                  set by
+  delivery       ! asks every time                    the mode
+  outside        ✗ never                              your file
+                 ✗ never `rm`, `cargo publish`        the project's file
+  .git, the KB   ✗ never                              a reserved place
+
+  Work folders added: 2. They count as the work tree.
+  Sites your file lists, fetched without asking: 1.
+  esc back         ↑↓ move   enter use it                   rows 10–16 of 16

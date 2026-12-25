@@ -1,0 +1,30 @@
+  Mode                                                            this session
+────────────────────────────────────────────────────────────────────────────────
+
+  confirm   asks before every change
+  auto      asks beyond the work tree                                    ● now
+❯ flow      asks to leave the sandbox                                 not here
+  open      no sandbox                                                not here
+
+  In flow        now                                  set by
+  change         ✓ runs                               the mode
+  commit         ✓ runs, on this machine              the mode
+  network        ! asks once a session                the mode
+  web, new site  ! asks once a site                   the mode
+  read outside   ! asks once a folder                 the mode
+  read a sign-in ! asks every time                    the mode
+  write outside  ! asks every time                    the mode
+  push           ! asks every time                    the mode
+  publish        ! asks every time                    the mode
+  delivery       ! asks every time                    the mode
+  outside        ! asks once a command                the mode
+  .git, the KB   ✗ never                              a reserved place
+
+  This session allows at most auto.
+
+
+
+
+
+
+  esc back         ↑↓ move                                  mode · flow

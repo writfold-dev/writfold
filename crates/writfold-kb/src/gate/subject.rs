@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use writfold_core::scope::in_scope;
 use writfold_core::subject::{Pick, pick};
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitExecutable, KbRepository, KbStatus, gate_hash_paths, gate_ls_tree, kb_diff_tree, kb_status,
 };
@@ -35,6 +36,7 @@ impl Subject {
         KbRepository {
             git_dir: &self.git_dir,
             work_tree: Some(&self.top),
+            programs: Programs::Checked,
         }
     }
 }
@@ -195,6 +197,7 @@ fn from_tree_state(
         git,
         &subject.git_dir,
         &subject.top,
+        Programs::Checked,
         &present,
         budgets()?,
         &CANCELLED,

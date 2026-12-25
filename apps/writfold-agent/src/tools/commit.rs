@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use writfold_harness::tool::Allowed;
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{
     event::PlannedCommit,
@@ -92,19 +92,31 @@ impl Commit {
         }
     }
 
+    /// The KB as a commit in `folder` reads it. One that is the session's
+    /// tree is the tree's own files, in a work folder inside it too: none of
+    /// them is reserved there that is not in the tree (#1337).
+    fn kb_of<'a>(&'a self, folder: Option<&'a PathBuf>) -> &'a Path {
+        let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let tree = real(&self.tree);
+        match folder {
+            Some(folder) if real(&self.kb) == tree && real(folder).starts_with(&tree) => folder,
+            _ => &self.kb,
+        }
+    }
+
     /// What the call would make, as things are now.
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
         let asked = plan::asked(args)?;
         let (at, folder) = self.place_of(agent, &asked).ok()?;
         let program = self.program();
         let mut git = program.at(&at, self.bound);
-        let mut plan = plan::plan(&mut git, &self.kb, &asked);
+        let mut plan = plan::plan(&mut git, self.kb_of(folder.as_ref()), &asked);
         plan.folder = folder.map(|folder| folder.display().to_string());
         Some(plan)
     }
 
     /// Make the commit that was shown; the outcome, or why nothing was.
-    fn make(&self, call: &Call) -> Result<Outcome, String> {
+    fn make(&self, claimed: &Claimed, call: &Call) -> Result<Outcome, String> {
         let asked = plan::asked(&call.args).ok_or("the arguments are not readable")?;
         let shown = call.commit.as_deref().ok_or("the commit was not planned")?;
         let (at, folder) = self.place_of(call.agent, &asked)?;
@@ -113,7 +125,7 @@ impl Commit {
         if let Some(why) = &shown.barred {
             return Err(why.clone());
         }
-        let mut now = plan::plan(&mut git, &self.kb, &asked);
+        let mut now = plan::plan(&mut git, self.kb_of(folder.as_ref()), &asked);
         now.folder = folder.map(|folder| folder.display().to_string());
         if now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
@@ -129,7 +141,10 @@ impl Commit {
             }
         };
         if let (Some(_), Some(branch)) = (shown.fresh, &shown.branch) {
-            done(git.run(&["switch", "-q", "-c", branch])?, "switch")?;
+            done(
+                git.change(claimed, &["switch", "-q", "-c", branch])?,
+                "switch",
+            )?;
         }
         let files: Vec<&str> = shown.files.iter().map(|(path, _)| path.as_str()).collect();
         // A file already removed from the index has nothing to add.
@@ -142,11 +157,11 @@ impl Commit {
             }
         }
         if staged.len() > 3 {
-            done(git.run(&staged)?, "add")?;
+            done(git.change(claimed, &staged)?, "add")?;
         }
         let mut commit = vec!["commit", "-q", "--no-verify", "-F", "-", "--"];
         commit.extend(&files);
-        done(git.fed(&commit, &asked.message)?, "commit")?;
+        done(git.fed(claimed, &commit, &asked.message)?, "commit")?;
         self.result(&git, shown, &files)
     }
 
@@ -234,9 +249,14 @@ impl Tool for Commit {
         Ok(crate::tools::effects::commit(want))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let outcome = self
-            .make(call)
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let wanted = crate::tools::effects::commit(call).must;
+        let claimed = (wanted.into_iter())
+            .map(|want| claims.act(want))
+            .next()
+            .unwrap_or_else(|| Err("a commit that does nothing".into()));
+        let outcome = claimed
+            .and_then(|claimed| self.make(&claimed, call))
             .unwrap_or_else(|why| failed(format!("nothing committed: {why}")));
         progress(&outcome.text);
         outcome

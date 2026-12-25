@@ -5,7 +5,7 @@ use crate::{
     event::{Event, Released, Wanted},
     id::AgentId,
     site::{Site, Verdict},
-    tool::{Call, Kind, Outcome, Tool},
+    tool::{Allowed, Call, Kind, Outcome, Tool},
 };
 
 /// One thing a model produced.
@@ -214,6 +214,10 @@ pub trait Tools: Sync {
         &crate::wants::Unread
     }
 
+    /// Waited for on a call's own thread before its tool runs: what the
+    /// host must have done first. `say` is a row of the call's output.
+    fn ready(&self, _say: &mut dyn FnMut(&str)) {}
+
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
     /// calls with the reason.
@@ -269,7 +273,7 @@ pub trait Journal {
     /// The engine is about to apply `event`.
     fn applied(&mut self, event: &Event) -> Result<(), String>;
     /// `call` is about to run: its intent is durable when this returns `Ok`.
-    fn intent(&mut self, call: &Call) -> Result<(), String>;
+    fn intent(&mut self, call: &Call, held: &Allowed) -> Result<(), String>;
     /// A call was released (#527): one line for it, with its call id. The
     /// manifest of a child's report counts these lines and nothing else.
     fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String>;

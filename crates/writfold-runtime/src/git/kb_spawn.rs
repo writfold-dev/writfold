@@ -7,7 +7,8 @@
 //! A command that only reads is run once more then; a command that writes
 //! never is, since what it had done by then is not known.
 use super::kb::KbRepository;
-use super::{GitBudgets, GitError, GitExecutable, command};
+use super::start::{self, At, Does, Env, Git};
+use super::{GitBudgets, GitError, GitExecutable};
 use crate::process::{self, ProcessError, ProcessLimits};
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
@@ -52,19 +53,23 @@ fn once(
     args: &[&str],
     input: &[u8],
     (budgets, deadline): (GitBudgets, Instant),
-    cancelled: &AtomicBool,
+    (writes, cancelled): (bool, &AtomicBool),
 ) -> Result<Vec<u8>, GitError> {
-    let mut native = command::command(executable, repository.git_dir)?;
-    if let Some(work_tree) = repository.work_tree {
-        command::allowed(repository.git_dir, Some(work_tree))?;
-        native
-            .current_dir(work_tree)
-            .arg("--work-tree")
-            .arg(work_tree);
-    }
-    native.args(args);
+    let (subcommand, rest) = args
+        .split_first()
+        .ok_or(GitError::Malformed("no subcommand"))?;
+    let at = At::Repository {
+        git_dir: repository.git_dir,
+        work_tree: repository.work_tree,
+    };
+    let does = match writes {
+        true => Does::Writes(repository.programs),
+        false => Does::reading(subcommand, rest, repository.programs),
+    };
+    let mut git = start::start(Git::Admitted(executable), Env::Closed, at, does, subcommand)?;
+    git.args(rest);
     let output = process::run(
-        &mut native,
+        git.native()?,
         input,
         ProcessLimits::new(budgets.stdout, budgets.stderr),
         deadline,
@@ -89,7 +94,14 @@ pub(super) fn read(
 ) -> Result<Vec<u8>, GitError> {
     let within = (budgets, until(budgets)?);
     twice(within.1, || {
-        once(executable, repository, args, input, within, cancelled)
+        once(
+            executable,
+            repository,
+            args,
+            input,
+            within,
+            (false, cancelled),
+        )
     })
 }
 
@@ -104,7 +116,14 @@ pub(super) fn write(
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, GitError> {
     let within = (budgets, until(budgets)?);
-    once(executable, repository, args, input, within, cancelled)
+    once(
+        executable,
+        repository,
+        args,
+        input,
+        within,
+        (true, cancelled),
+    )
 }
 
 #[cfg(test)]

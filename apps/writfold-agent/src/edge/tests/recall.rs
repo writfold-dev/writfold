@@ -88,3 +88,31 @@ fn a_long_paste_is_kept_whole_and_one_that_does_not_fit_is_said() {
             .any(|input| matches!(input, Input::File(at::Said::TooLong(crate::editor::MOST))))
     );
 }
+
+/// The text of a pasted prompt that begins as a command does.
+const PASTED: &str = "/quit\none\ntwo\nthree\nfour\nfive\nsix\nseven";
+
+fn enter(reader: &mut Reader) -> Option<Input> {
+    let out = reader.read(key(KeyCode::Enter));
+    out.into_iter()
+        .find(|input| matches!(input, Input::Submit(_) | Input::Prompt(_)))
+}
+
+#[test]
+fn a_prompt_recalled_or_taken_back_is_still_no_command() {
+    let mut reader = Reader::default();
+    let prompt = Some(Input::Prompt(PASTED.into()));
+    reader.read(crossterm::event::Event::Paste(PASTED.into()));
+    assert_eq!(enter(&mut reader), prompt);
+    reader.read(key(KeyCode::Up));
+    assert_eq!(enter(&mut reader), prompt, "recalled");
+    // Taken back, and what was typed after it, as the loop loads them.
+    reader.shared.load(format!("{PASTED}\n\nand more"));
+    let joined = Some(Input::Prompt(format!("{PASTED}\n\nand more")));
+    assert_eq!(enter(&mut reader), joined);
+    // A line typed afterwards is read as ever.
+    for c in "/quit".chars() {
+        reader.read(key(KeyCode::Char(c)));
+    }
+    assert!(!reader.draft.leads_as_prompt());
+}

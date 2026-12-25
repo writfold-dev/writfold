@@ -15,6 +15,7 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicU64, Ordering},
 };
+use writfold_runtime::git::start::{self, Does};
 
 /// What a stat said: change and modify times, size, inode and device.
 type Stamp = Option<(i64, i64, i64, i64, u64, u64, u64)>;
@@ -64,9 +65,9 @@ pub struct Pins {
 }
 
 fn dirs(tree: &Path) -> Option<Dirs> {
-    let out = writfold_runtime::git::host::command(tree)
+    let out = start::operator(tree, Does::Reads, "rev-parse")
         .ok()?
-        .args(["rev-parse", "--absolute-git-dir", "--git-common-dir"])
+        .args(["--absolute-git-dir", "--git-common-dir"])
         .output()
         .ok()
         .filter(|out| out.status.success())?;

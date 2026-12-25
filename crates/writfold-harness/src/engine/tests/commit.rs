@@ -37,6 +37,11 @@ fn engine(declared: Standing) -> Engine {
     started().with_standings(Standings::default().says(&[(Reach::Commit, declared)]))
 }
 
+/// No file says a word of commits: the mode's own question.
+fn unsaid() -> Engine {
+    started().with_standings(super::kept::nothing_said())
+}
+
 /// Ask for `wanted` and pass its site with `verdict`.
 fn judged(engine: &mut Engine, wanted: Wanted, verdict: Verdict) -> Vec<Command> {
     let all = engine.step(Event::ModelCalls {
@@ -120,7 +125,7 @@ fn finish(engine: &mut Engine, commands: &[Command]) {
 
 #[test]
 fn a_commit_asks_with_its_message_files_and_parent_and_runs_on_yes() {
-    let mut engine = engine(Standing::Ask);
+    let mut engine = unsaid();
     let shown = judged(
         &mut engine,
         commit("one\ntwo", plan("fix/x")),
@@ -144,7 +149,7 @@ fn a_commit_asks_with_its_message_files_and_parent_and_runs_on_yes() {
 
 #[test]
 fn a_session_answer_holds_commits_on_that_branch_and_no_other() {
-    let mut engine = engine(Standing::Ask);
+    let mut engine = unsaid();
     let shown = judged(&mut engine, commit("one", plan("fix/x")), Verdict::pass());
     let ran = answer(&mut engine, &shown, Answer::Session);
     assert!(dispatched(&ran));
@@ -158,7 +163,7 @@ fn a_session_answer_holds_commits_on_that_branch_and_no_other() {
 
 #[test]
 fn a_session_answer_never_answers_a_rule_that_asks() {
-    let mut engine = engine(Standing::Ask);
+    let mut engine = unsaid();
     let shown = judged(&mut engine, commit("one", plan("fix/x")), Verdict::pass());
     let ran = answer(&mut engine, &shown, Answer::Session);
     finish(&mut engine, &ran);

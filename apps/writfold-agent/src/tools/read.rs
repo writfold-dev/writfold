@@ -30,11 +30,13 @@ pub use pins::Pins;
 use std::path::{Path, PathBuf};
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::Want;
 use writfold_harness::wants::{Act, Places, Wants};
+use writfold_runtime::git::start::{self, Does, Programs};
 
 pub struct Read {
     pub tree: PathBuf,
@@ -65,11 +67,12 @@ pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
         return "worktree".to_owned();
     }
     let git = |args: &[&str]| {
-        writfold_runtime::git::host::command(tree)
+        let (subcommand, rest) = args.split_first()?;
+        let does = Does::reading(subcommand, rest, Programs::Off);
+        start::operator(tree, does, subcommand)
             .ok()?
-            .args(["--no-optional-locks", "--literal-pathspecs"])
-            .args(["-c", "core.fsmonitor=false"])
-            .args(args)
+            .env("GIT_LITERAL_PATHSPECS", "1")
+            .args(rest)
             .output()
             .ok()
             .filter(|out| out.status.success())
@@ -112,7 +115,8 @@ const BEYOND_MOST: u64 = 4 * 1024 * 1024;
 
 impl Read {
     /// The judged file beyond the trees.
-    fn load_beyond(call: &Call, real: PathBuf) -> Result<Loaded, String> {
+    fn load_beyond(claimed: &Claimed, call: &Call, real: PathBuf) -> Result<Loaded, String> {
+        claimed.of(Act::Read)?;
         let why = |why: String| format!("{}: {why}", call.subject);
         let mut open = super::beyond::open(&real).map_err(why)?;
         let kind = open.metadata().map_err(|e| why(e.to_string()))?;
@@ -153,7 +157,10 @@ impl Read {
         (self.seen).returned(call.id, call.agent, file, digest, bytes.len(), shown);
     }
 
-    fn load(&self, call: &Call, allowed: &Allowed, tree: &Path) -> Result<Loaded, String> {
+    fn load(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {
+        if crate::tools::kept(&call.subject) {
+            claims.act(Want::tree(Act::Read))?;
+        }
         if let Some(agent) = agent_of(&call.subject) {
             return match self.retained.transcript(agent) {
                 Ok(bytes) => Ok(Loaded {
@@ -187,8 +194,9 @@ impl Read {
         // A work folder's file is named whole, and judged in that folder.
         let folder = self.work.named(&call.subject);
         let tree = folder.as_deref().unwrap_or(tree);
-        if let Some(real) = super::beyond::held((call, allowed), Act::Read, (tree, &call.subject)) {
-            return Self::load_beyond(call, real);
+        if let Some(real) = super::beyond::held((call, claims), Act::Read, (tree, &call.subject)) {
+            let claimed = claims.path(Act::Read, &real)?;
+            return Self::load_beyond(&claimed, call, real);
         }
         let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
@@ -211,6 +219,7 @@ impl Read {
                 super::search::listing(&format!("{dir}/"))
             ));
         }
+        claims.path(Act::Read, &file)?.of(Act::Read)?;
         let bytes = std::fs::read(&file).map_err(|why| format!("{}: {why}", call.subject))?;
         Ok(Loaded {
             bytes,
@@ -243,7 +252,7 @@ impl Tool for Read {
         crate::tools::effects::read(agent, want, places)
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let tree = match self.trees.root(call.agent, &self.tree) {
             Ok(tree) => tree,
             Err(why) => return failed(why),
@@ -253,7 +262,7 @@ impl Tool for Read {
             file,
             apart,
             cut,
-        } = match self.load(call, allowed, &tree) {
+        } = match self.load(call, claims, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };

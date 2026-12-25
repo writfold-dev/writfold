@@ -65,7 +65,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             known: Default::default(),
             roots: roots.clone(),
             session: policy.session.clone(),
-        },
+        }
+        .remember(),
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),

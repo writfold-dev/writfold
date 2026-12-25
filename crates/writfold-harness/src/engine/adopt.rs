@@ -44,6 +44,7 @@ impl Engine {
         let mut named = call.clone();
         named.args = child.0.to_string();
         let allowed = self.allowed_for(&named, false);
+        self.count_unasked(&allowed);
         out.push(Command::Dispatch {
             permit: Permit::of(named, allowed),
         });

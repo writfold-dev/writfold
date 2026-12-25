@@ -22,7 +22,7 @@ pub(super) struct Sent {
 }
 
 impl Sent {
-    fn told(&mut self, text: &str, now_ms: u64) {
+    pub(super) fn told(&mut self, text: &str, now_ms: u64) {
         self.texts.push((text.to_owned(), now_ms));
     }
 
@@ -41,17 +41,17 @@ impl Sent {
     }
 
     /// Whether the rows to show are others than before.
-    fn tick(&mut self, now_ms: u64) -> bool {
+    pub(super) fn tick(&mut self, now_ms: u64) -> bool {
         let due = (self.texts.iter())
             .take_while(|(_, at)| now_ms.saturating_sub(*at) >= SOON_MS)
             .count();
         std::mem::replace(&mut self.due, due) != due
     }
 
-    fn rows(&self, room: Room) -> Vec<Line> {
+    pub(super) fn rows(&self, room: Room) -> Vec<Line> {
         let mut rows: Vec<Line> = (self.texts.iter().take(self.due))
             .map(|(text, _)| {
-                let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                let words = super::flat(text);
                 Line::new(Tone::Dim, layout::fit(&format!("❯ {words}"), room))
             })
             .collect();
@@ -75,6 +75,9 @@ impl Present {
     /// What the engine says ends a wait it names.
     pub fn heard_of<'a>(&mut self, view: &'a View) -> &'a View {
         self.sent.heard(view);
+        if let View::Modes(shown) = view {
+            self.modes_said(shown);
+        }
         if let View::Model(choice) = view {
             self.now_in_use(choice);
         }

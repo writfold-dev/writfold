@@ -4,8 +4,14 @@ use super::{
     cells::{self, Columns},
     row::{Row, cells as wide, cut},
 };
+use crate::scene::mode::open_head;
 use crate::{layout::Room, line::Tone, markdown::Draw};
 use writfold_harness::event::Mode;
+
+/// Open where only a few cells are free.
+pub(super) fn open_short(kept: bool) -> &'static str {
+    if kept { "sandboxed" } else { "no sandbox" }
+}
 
 /// The mode's tone, its name and what it asks.
 fn said(mode: Mode) -> (Tone, &'static str, &'static str) {
@@ -13,7 +19,7 @@ fn said(mode: Mode) -> (Tone, &'static str, &'static str) {
         Mode::Confirm => (Tone::Host, "confirm", "asks before every change"),
         Mode::Auto => (Tone::Good, "auto", "asks beyond the work tree"),
         Mode::Flow => (Tone::TabWait, "flow", "asks to leave the sandbox"),
-        Mode::Open => (Tone::ModeOpen, "OPEN", "no sandbox, nothing is asked"),
+        Mode::Open => (Tone::ModeOpen, "OPEN", open_head(false)),
     }
 }
 
@@ -33,11 +39,18 @@ pub(super) fn name(row: &mut Row, mode: Mode, columns: Columns, room: Room) {
 
 /// What stands beside the name: what the mode asks, or with less room only
 /// what it must not leave unsaid. `network`: the network was allowed.
-pub(super) fn words(row: &mut Row, mode: Mode, network: bool, columns: Columns) {
+/// `kept`: open keeps commands in the sandbox.
+pub(super) fn words(row: &mut Row, (mode, network, kept): (Mode, bool, bool), columns: Columns) {
     let (tone, words) = match (mode, columns.words()) {
-        (Mode::Open, true) => (Tone::Warn, said(mode).2),
-        (Mode::Open, false) => (Tone::Warn, "no sandbox"),
-        (Mode::Flow, _) if network => (Tone::Plain, "network on"),
+        (Mode::Open, true) => (Tone::Warn, open_head(kept)),
+        (Mode::Open, false) => (Tone::Warn, open_short(kept)),
+        // Both where they fit before the shares; narrow, what was allowed.
+        (Mode::Flow, full) if network => {
+            const BOTH: &str = "network on · asks to leave the sandbox";
+            let room = columns.right.saturating_sub(columns.words_at());
+            let both = full && BOTH.chars().count() < room;
+            (Tone::Plain, if both { BOTH } else { "network on" })
+        }
         (_, true) => (Tone::Dim, said(mode).2),
         (_, false) => return,
     };

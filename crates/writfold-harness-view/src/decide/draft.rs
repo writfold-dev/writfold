@@ -121,7 +121,9 @@ impl Draft {
             words: FIRST_WORDS,
             typed: String::new(),
             picked: Vec::new(),
-            ticked: false,
+            // A branch's box comes where the mode asks once a branch
+            // (#1297), so a yes keeps it unless it is unticked.
+            ticked: (ask.detail.commit.as_ref()).is_some_and(|commit| commit.branch.is_some()),
             folders: false,
             scroll: 0,
             total: 0,
@@ -230,6 +232,10 @@ impl Draft {
             Answer::Once
         };
         let mut reply = self.reply(ask, answer, None);
+        // The yes to the network is the session's, and names no words.
+        if ask.detail.network {
+            (reply.answer, reply.words) = (Answer::Session, 0);
+        }
         reply.folders = self.folders && offers_folders(ask);
         // A site kept is held for this session too, also where the file
         // cannot be written.

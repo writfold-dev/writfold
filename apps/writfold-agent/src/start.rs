@@ -8,7 +8,7 @@
 //! runs and none current is a question for the operator, never a guess.
 //! Everything is asked of Core (`writfold_app::kb`, `writfold_kb`).
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use writfold_runtime::git::start::{self, Does, Programs};
 
 /// The project setting: `<Git top-level>/.writfold/kb.toml`.
 pub const SETTING: &str = ".writfold/kb.toml";
@@ -82,9 +82,10 @@ pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
 
 /// One line of what Git says of `cwd`, if it says anything.
 fn git(cwd: &Path, args: &[&str]) -> Option<String> {
-    let mut command = writfold_runtime::git::host::command(cwd).ok()?;
-    command.args(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
-    let out = command.args(args).output().ok()?;
+    let (subcommand, rest) = args.split_first()?;
+    let does = Does::reading(subcommand, rest, Programs::Off);
+    let mut command = start::operator(cwd, does, subcommand).ok()?;
+    let out = command.args(rest).output().ok()?;
     let said = String::from_utf8_lossy(&out.stdout).trim().to_owned();
     (out.status.success() && !said.is_empty()).then_some(said)
 }
@@ -111,9 +112,8 @@ pub(crate) fn head(cwd: &Path) -> (Option<String>, Option<String>) {
 /// Make `dir` a KB: a Git repository, then Core's own `kb init`.
 fn create(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    let git = Command::new("git")
-        .args(["init", "-q"])
-        .arg(dir)
+    let program = start::host_git().map_err(|why| why.to_string())?;
+    let git = start::init(&program, dir)
         .output()
         .map_err(|e| format!("cannot run git to create {}: {e}", dir.display()))?;
     if !git.status.success() {
@@ -154,16 +154,16 @@ pub fn tree(cwd: &Path, home: &Path) -> Result<(), String> {
 }
 
 /// Refuse a work tree that is Writfold's own folder or lies in it, where a
-/// command could be held in the sandbox: it would see none of the tree, and
-/// no tool writes there (#1450). `open` is the flag's word; `outside` off
-/// holds commands in open too.
-pub fn own_tree(cwd: &Path, home: &Path, (open, outside_off): (bool, bool)) -> Result<(), String> {
+/// command of this session could be held in the sandbox: it would see none
+/// of the tree, and no tool writes there (#1450). `contained` is the
+/// kernel's answer, which counts what is off and what a `no` covers.
+pub fn own_tree(cwd: &Path, home: &Path, contained: bool) -> Result<(), String> {
     let real = std::fs::canonicalize(cwd).unwrap_or_else(|_| cwd.to_owned());
-    if !crate::roots::own::inside(&real, Some(home)) || (open && !outside_off) {
+    if !crate::roots::own::inside(&real, Some(home)) || !contained {
         return Ok(());
     }
     Err(format!(
-        "refused: {} is in Writfold's own folder, which no tool writes and no command in the sandbox sees; next: start in the folder above it, or in open (`writfold --open`, with `outside` not off)",
+        "refused: {} is in Writfold's own folder, which no tool writes and no command in the sandbox sees; next: start in the folder above it, or in open (`writfold --open`) with nothing that keeps a command in the sandbox",
         cwd.display()
     ))
 }

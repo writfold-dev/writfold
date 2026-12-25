@@ -4,6 +4,7 @@ use super::*;
 use draft::Row;
 use writfold_harness::{id::AgentId, question::Question};
 
+mod dropped;
 mod grant;
 mod long;
 mod properties;

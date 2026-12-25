@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use writfold_core::store::{self as kernel, AtPin, Basis, Commit};
 use writfold_core::verdict::Verdict as Kernel;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitExecutable, KbRepository, kb_anchored, kb_batch_check, kb_unreached,
 };
@@ -93,10 +94,7 @@ pub fn check(
             .map(|&i| (i, unverifiable("partial-clone".into())))
             .collect());
     }
-    let reads = KbRepository {
-        git_dir: dir,
-        work_tree: None,
-    };
+    let reads = bare(dir);
     let mut out = Vec::new();
     let mut asked = Vec::new();
     let mut names = Vec::new();
@@ -165,6 +163,15 @@ pub fn check(
         out.push((*index, verdict(&commit, &at, rev)));
     }
     Ok(out)
+}
+
+/// The store's repository alone, read with no filter of its own run.
+fn bare(git_dir: &Path) -> KbRepository<'_> {
+    KbRepository {
+        git_dir,
+        work_tree: None,
+        programs: Programs::Off,
+    }
 }
 
 /// The cited commits no ref reaches, from one walk; `None` when each is to

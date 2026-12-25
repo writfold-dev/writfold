@@ -69,7 +69,8 @@ impl Present {
         let replies = boxed.key(key, &scene.asks);
         // With everything answered the keys are the prompt's again.
         let done = boxed.drafts.iter().all(|draft| draft.sent());
-        self.shared.set_box(!done, boxed.typing(&scene.asks));
+        let keys = boxed.armed() && !done;
+        self.shared.set_box(keys, boxed.typing(&scene.asks));
         if replies.is_empty() {
             Step::Continue
         } else {
@@ -184,7 +185,7 @@ impl Present {
         if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
             return Ok(());
         }
-        let who = scene.name(ask.agent).replace(|c: char| c.is_control(), " ");
+        let who = writfold_harness_view::decide::escape(&scene.name(ask.agent));
         screen.raw(&format!("\x07\x1b]0;writfold: {who} asks\x07"))
     }
 

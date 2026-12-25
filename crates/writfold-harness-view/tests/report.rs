@@ -32,6 +32,7 @@ fn scene() -> Scene {
 fn stands() -> Stands {
     Stands {
         signed_in: "Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage".into(),
+        effort_from: None,
         model: Some(ModelChoice {
             id: "gpt-6.3-astra".into(),
             effort: Some("high".into()),
@@ -95,6 +96,8 @@ fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Err
         mode: Mode::Confirm,
         cycle: false,
         ceiling: Mode::Open,
+        open_kept: false,
+        network: false,
     }));
     let bare = Stands {
         signed_in: "not signed in; type /login".into(),

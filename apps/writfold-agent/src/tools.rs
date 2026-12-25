@@ -7,6 +7,8 @@
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
 mod beyond;
+#[cfg(test)]
+mod claimed;
 mod commit;
 mod deliver;
 mod edit;
@@ -42,18 +44,29 @@ pub use web::Web;
 use writfold_core::native::run::Landed;
 use writfold_harness::{
     port::Tools,
-    tool::{Coverage, Outcome, Receipt, Status, Tool},
+    tool::{Allowed, Call, Coverage, Outcome, Receipt, Status, Tool},
+    wants::{Act, Unread, Want},
 };
 
+/// Whether `path` is or lies in a folder of the tree that is Git's state by
+/// what it holds, whatever its name (#1337).
+fn in_git_directory(path: &Path, tree: &Path) -> bool {
+    (path.ancestors())
+        .filter(|at| !at.as_os_str().is_empty())
+        .any(|at| writfold_runtime::contain::gitdir::is_git_state(&tree.join(at)))
+}
+
 /// Where a path of the work tree (relative to it) lies: `.git` at any
-/// depth, `.writfold/` and the KB are reserved, and no tool writes there.
+/// depth, a Git directory of another name, `.writfold/` and the KB are
+/// reserved, and no tool writes there.
 /// What a change to a reserved place means is the proved
 /// `native::run::attribute` (`violation_survives_gap`).
 pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
     let first = path.components().next();
     let reserved = path.components().any(|part| part.as_os_str() == ".git")
         || first.is_some_and(|part| part.as_os_str() == ".writfold")
-        || (kb != tree && tree.join(path).starts_with(kb));
+        || (kb != tree && tree.join(path).starts_with(kb))
+        || in_git_directory(path, tree);
     if reserved {
         Landed::Reserved
     } else {
@@ -73,6 +86,31 @@ fn failed(text: String) -> Outcome {
             lines: None,
         },
     }
+}
+
+/// A tool the host itself uses, holding `act` on the tree and nothing else
+/// (#1430).
+pub(crate) fn hosted(tool: &dyn Tool, call: &Call, act: Act) -> Outcome {
+    let allowed = Allowed::host(vec![Want::tree(act)]);
+    writfold_harness::tool::perform(tool, call, (&allowed, &Unread), &mut |_| {})
+}
+
+/// A tool run for what it does, apart from what it may: its own tests.
+#[cfg(test)]
+pub(crate) fn tried(
+    tool: &dyn Tool,
+    call: &Call,
+    allowed: &Allowed,
+    progress: &mut dyn FnMut(&str),
+) -> Outcome {
+    let claims = writfold_harness::claim::Claims::unchecked(call, allowed, &Unread);
+    tool.run(call, &claims, progress)
+}
+
+/// [`tried`] for a test that looks at neither the permit nor the rows.
+#[cfg(test)]
+pub(crate) fn done(tool: &dyn Tool, call: &Call) -> Outcome {
+    tried(tool, call, &Allowed::host(Vec::new()), &mut |_| {})
 }
 
 /// The words of a `kb` verb line.
@@ -126,6 +164,11 @@ impl Tools for CoreTools {
             "report" => Some(&self.report),
             _ => None,
         }
+    }
+
+    fn ready(&self, say: &mut dyn FnMut(&str)) {
+        // No tool writes an ignore rule under the look at the start (#1337).
+        self.run.settled(say);
     }
 
     fn work(&self, folders: &[String]) {

@@ -756,7 +756,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == worktree
-effects        | Write Beyond /r/repo-topic
+effects        | Write Guarded /r/repo-topic
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -864,3 +864,29 @@ writing child  | confirm: refused (ask: this agent may not ask the operator; no)
 no operator    | confirm: refused (unanswered: no operator) | auto: refused (unanswered: no operator) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: asks; yes: held
+
+== run with network, again after a yes for the session
+nothing said   | confirm: held | auto: held | flow: held | open: not asked
+operator held  | confirm: not asked | auto: not asked | flow: not asked | open: not asked
+operator ask   | confirm: held | auto: held | flow: held | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: refused | auto: refused | flow: refused | open: refused
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== commit, again after a yes for the session
+nothing said   | confirm: asks again | auto: held | flow: not asked | open: not asked
+operator held  | confirm: asks again | auto: not asked | flow: not asked | open: not asked
+operator ask   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: asks again | auto: held | flow: not asked | open: not asked
+a child        | confirm: refused | auto: refused | flow: not asked | open: not asked
+writing child  | confirm: refused | auto: refused | flow: not asked | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked

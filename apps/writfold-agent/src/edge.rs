@@ -6,7 +6,7 @@
 //! does not lose a key. The loop does at most [`PASS_EVENTS`] events or
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
-use crate::editor::Draft;
+use crate::editor::{Draft, Refused};
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
 use crossterm::event::{
@@ -16,6 +16,7 @@ use pick::Shared;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use writfold_harness::intake::Class;
+use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -60,11 +61,17 @@ fn ctrl(key: &KeyEvent, letter: char) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(letter)
 }
 
-/// What a paste of `bytes` gives: the draft as it stands, and the word that
-/// it did not fit.
-fn pasted(fits: bool, bytes: usize, draft: Input) -> Vec<Input> {
-    let refused = (!fits).then_some(Input::File(at::Said::TooLong(bytes)));
-    std::iter::once(draft).chain(refused).collect()
+/// What a paste of `bytes` gives: the draft as it stands, and what is to be
+/// said of the paste.
+fn pasted(put: Result<Unseen, Refused>, bytes: usize, draft: Input) -> Vec<Input> {
+    let said = match put {
+        Ok(unseen) => unseen.any().then_some(at::Said::Unseen(unseen)),
+        Err(Refused::TooLarge) => Some(at::Said::TooLong(bytes)),
+        Err(Refused::NotText) => Some(at::Said::NotText),
+    };
+    std::iter::once(draft)
+        .chain(said.map(Input::File))
+        .collect()
 }
 
 impl Reader {
@@ -159,6 +166,7 @@ impl Reader {
         Input::Draft {
             text: self.draft.text().to_owned(),
             cursor: self.draft.before().len(),
+            pastes: self.draft.pastes(),
         }
     }
 
@@ -184,15 +192,15 @@ impl Reader {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
         }
-        if let Some(text) = self.shared.take_loaded() {
-            self.draft.clear();
-            self.draft.insert(&text);
-            self.menu_closed = false;
-        }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
         }
         if self.shared.boxed() {
+            if ctrl(&key, 'g') {
+                // The next key is the prompt's, before the loop has painted.
+                self.shared.set_box(false, false);
+                return vec![Input::Box(writfold_harness_view::decide::Key::Back)];
+            }
             let typing = self.shared.typing();
             return pick::decide(&key, typing)
                 .map(Input::Box)
@@ -242,6 +250,9 @@ impl Reader {
     /// Esc, Enter and the editor's own keys.
     fn edit(&mut self, key: KeyEvent, (empty, was_armed): (bool, bool)) -> Vec<Input> {
         match key.code {
+            // A paste at the cursor closes first; the next Esc is the turn's.
+            KeyCode::Esc if self.draft.escape() => vec![self.draft()],
+            KeyCode::Tab if self.draft.tab() => vec![self.draft()],
             KeyCode::Esc if empty && was_armed => vec![Input::Rewind(Rewind::Open)],
             KeyCode::Esc => {
                 self.esc_armed = empty;
@@ -250,8 +261,7 @@ impl Reader {
             KeyCode::Enter
                 if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
             {
-                let sent = self.submit();
-                sent.into_iter().chain([self.draft()]).collect()
+                self.send()
             }
             _ => {
                 self.draft.key(key);
@@ -272,6 +282,10 @@ impl Reader {
         }
         let text = match key.code {
             KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
+                // Down comes back to what was typed, as what it was.
+                if self.draft.leads_as_prompt() {
+                    self.recall.note_prompt(self.draft.text());
+                }
                 self.recall.older(self.draft.text())
             }
             KeyCode::Down if plain && self.recall.browsing() => self.recall.newer(),
@@ -281,10 +295,19 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft.clear();
-        self.draft.insert(&text);
-        self.menu_closed = false;
+        self.brought_back(&text);
         Some(vec![self.draft()])
+    }
+
+    /// A text the draft held, was sent or is in the history takes the
+    /// draft's place, still a prompt if it was sent as one (#1511).
+    fn brought_back(&mut self, text: &str) {
+        self.draft.clear();
+        self.draft.bring_back(text);
+        if self.recall.was_prompt(text) {
+            self.draft.as_prompt();
+        }
+        self.menu_closed = false;
     }
 
     /// What one terminal event means: the inputs, and the file list's word
@@ -297,6 +320,8 @@ impl Reader {
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
+        let removed = self.draft.take_removed();
+        out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
         out
     }
 
@@ -307,23 +332,34 @@ impl Reader {
         if self.hushed(&event) {
             return Vec::new();
         }
+        // Before a paste as before a key: both go after what the loop wrote.
+        if let Some(text) = self.shared.take_loaded() {
+            self.brought_back(&text);
+        }
         if self.shared.screen() {
             return self.under_screen(event, at);
         }
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
             Key::Paste(text) if self.shared.login() == 2 => {
-                self.secret.insert(&text.replace(['\r', '\n'], ""));
+                // A key holds no control character: one is not put.
+                let key = crate::editor::clean(&text.replace(['\r', '\n'], ""));
+                self.secret.bring_back(&key);
                 vec![Input::Masked(self.secret.text().chars().count())]
             }
             Key::Paste(_) if self.shared.login() != 0 => Vec::new(),
             Key::Paste(text) if self.mailing => {
-                let fits = self.mail.insert(&text.replace(['\r', '\n'], " "));
-                pasted(fits, text.len(), self.mail_draft())
+                // One line: each line end is a space.
+                let line = text.replace("\r\n", " ").replace(['\r', '\n'], " ");
+                let put = self.mail.insert(&line);
+                pasted(put, text.len(), self.mail_draft())
             }
             Key::Paste(text) if !self.paging => {
-                let fits = self.draft.insert(&text);
-                pasted(fits, text.len(), self.draft())
+                let put = self.draft.paste(&text);
+                let folded = put.ok().and_then(|put| put.folded);
+                let mut out = pasted(put.map(|put| put.unseen), text.len(), self.draft());
+                out.extend(folded.map(|size| Input::File(at::Said::Folded(size))));
+                out
             }
             Key::Resize(..) => vec![Input::Resize],
             Key::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {
@@ -342,11 +378,12 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
+    let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
             at::answer(&mut state)
         } else {
-            match shared.next_event() {
+            match early.next().map_or_else(|| shared.next_event(), Ok) {
                 Ok(event) => state.read(event),
                 Err(_) => return,
             }
@@ -358,6 +395,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
                 return;
             }
         }
+        shared.await_menu();
     }
 }
 
@@ -407,6 +445,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+mod early;
 mod gone;
 mod input;
 mod lists;
