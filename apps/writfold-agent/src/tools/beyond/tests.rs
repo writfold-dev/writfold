@@ -84,3 +84,44 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
     assert!(!other.join("new").exists());
     Ok(())
 }
+
+/// What is a command's to read is placed as a file is: a reserved place
+/// beyond the trees is not held for being reserved.
+#[test]
+fn a_commands_read_folder_beyond_the_tree_is_judged_as_a_read() -> TestResult {
+    let dir = writfold_runtime::testdir::Dir::new("beyond-run").map_err(said)?;
+    let root = std::fs::canonicalize(&dir).map_err(said)?;
+    let (tree, theirs) = (root.join("tree"), root.join("other/.git"));
+    for folder in [&tree, &theirs] {
+        std::fs::create_dir_all(folder).map_err(said)?;
+    }
+    let (work, trees, roots) = (Default::default(), Default::default(), Default::default());
+    let paths = crate::tools::effects::places::Paths {
+        tree: &tree,
+        kb: &tree,
+        work: &work,
+        trees: &trees,
+        roots: &roots,
+        home: None,
+    };
+    let mut wanted = call("run", Kind::Shell, Path::new("ls"), "{}");
+    wanted.shows = vec![writfold_harness::event::Shown {
+        path: theirs.display().to_string(),
+        write: false,
+        signin: false,
+        place: crate::work::place(
+            &theirs,
+            crate::work::Session {
+                tree: &tree,
+                kb: &tree,
+                home: None,
+                roots: &Default::default(),
+            },
+        ),
+        repos: 0,
+    }];
+    let wants = crate::tools::effects::run(AgentId::MAIN, &wanted, &paths)?;
+    let read = (wants.must.iter()).find(|want| want.act == Act::Read);
+    assert_eq!(read.map(|want| want.at), Some(At::Beyond));
+    Ok(())
+}

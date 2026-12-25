@@ -16,6 +16,7 @@ mod tests;
 pub(crate) mod walk;
 
 use super::failed;
+use crate::roots::own;
 pub use scope::listing;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -131,7 +132,7 @@ impl Search {
     /// which is all the merged window can need.
     fn scan(
         &self,
-        (tree, stop): (&Path, &AtomicBool),
+        (tree, outside, stop): (&Path, bool, &AtomicBool),
         want: &Asked,
         matcher: &Matcher,
         files: &[String],
@@ -142,11 +143,15 @@ impl Search {
             .map_or(1, usize::from)
             .min(8);
         let size = files.len().div_ceil(threads).max(64);
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let secret = &own::credential(home.as_deref());
         let parts: Vec<Scan> = std::thread::scope(|scope| {
             let jobs: Vec<_> = files
                 .chunks(size)
                 .map(|chunk| {
-                    scope.spawn(move || self.scan_chunk((tree, stop), matcher, chunk, last))
+                    scope.spawn(move || {
+                        self.scan_chunk((tree, (outside, secret), stop), matcher, chunk, last)
+                    })
                 })
                 .collect();
             jobs.into_iter().filter_map(|job| job.join().ok()).collect()
@@ -173,7 +178,7 @@ impl Search {
 
     fn scan_chunk(
         &self,
-        (tree, stop): (&Path, &AtomicBool),
+        (tree, (outside, secret), stop): (&Path, Within<'_>, &AtomicBool),
         matcher: &Matcher,
         files: &[String],
         last: usize,
@@ -187,7 +192,7 @@ impl Search {
                 break;
             }
             buffer.clear();
-            let read = std::fs::File::open(tree.join(rel))
+            let read = opened(&tree.join(rel), outside, secret)
                 .and_then(|file| file.take(MAX_FILE + 1).read_to_end(&mut buffer));
             if read.is_err() {
                 out.skipped[2] = out.skipped[2].saturating_add(1);
@@ -305,7 +310,7 @@ impl Search {
                 skipped: [0; 4],
             }
         } else {
-            self.scan((&tree, stop), &want, &matcher, &files)
+            self.scan((&tree, outside, stop), &want, &matcher, &files)
         };
         scan.skipped[3] = walked.ignored;
         // A path beyond the trees is named whole, so that it can be read.
@@ -345,5 +350,22 @@ fn matcher(want: &Asked) -> Result<Matcher, String> {
             )),
         },
         (false, false) => Ok(Matcher::Literal(want.pattern.clone())),
+    }
+}
+
+/// Whether the files lie beyond the trees, and the credential's numbers,
+/// which no search reads.
+type Within<'a> = (bool, &'a [(u64, u64)]);
+
+/// A file of a search, opened to be read: beyond the trees through the
+/// checked descriptor, and never the stored credential.
+fn opened(path: &Path, outside: bool, secret: &[(u64, u64)]) -> std::io::Result<std::fs::File> {
+    let file = match outside {
+        true => super::beyond::open(path).map_err(std::io::Error::other)?,
+        false => std::fs::File::open(path)?,
+    };
+    match secret.contains(&own::number(&file.metadata()?)) {
+        true => Err(std::io::ErrorKind::PermissionDenied.into()),
+        false => Ok(file),
     }
 }

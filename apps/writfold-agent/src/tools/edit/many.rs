@@ -179,7 +179,7 @@ impl Edit {
             Err(why) => return failed(why),
         };
         let file = target.file;
-        let text = match std::fs::read(&target.io) {
+        let text = match std::fs::read(&target.from) {
             Ok(text) => text,
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };

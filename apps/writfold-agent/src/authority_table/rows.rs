@@ -1,4 +1,6 @@
 //! One row per kind of call.
+mod kept;
+
 use super::admission::{Place, Then};
 use writfold_core::native::commit::Place as Committed;
 use writfold_core::native::grants::Grants;
@@ -44,6 +46,8 @@ fn runs(place: &Place) -> Vec<Row> {
     let why = "a test";
     let beyond = place.beyond.display().to_string();
     let sign_in = place.home.join(".ssh").display().to_string();
+    let another = place.beyond.join(".git").display().to_string();
+    let own = place.home.join(".config/writfold").display().to_string();
     let plain = |name, line, more| run(place, name, line, more);
     let mut never = plain(
         "run under a project's never",
@@ -89,6 +93,16 @@ fn runs(place: &Place) -> Vec<Row> {
             "run outside",
             "docker ps",
             serde_json::json!({"outside": true, "why": why}),
+        ),
+        plain(
+            "run reading another repository's .git",
+            "ls",
+            serde_json::json!({"read": [another], "why": why}),
+        ),
+        plain(
+            "run writing your writfold folder",
+            "touch x",
+            serde_json::json!({"write": [own], "why": why}),
         ),
         plain("git push typed into run", "git push", serde_json::json!({})),
         never,
@@ -362,6 +376,7 @@ pub(super) fn rows(place: &Place) -> Vec<Row> {
     all.extend(web());
     all.extend(kb());
     all.extend(files(place));
+    all.extend(kept::files(place));
     all.extend(others());
     all
 }

@@ -120,13 +120,17 @@ impl Edit {
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
-        if violates(true, landed(inside, &tree, &kb)) || self.kept_in_folder(subject, &file, &kb) {
+        if violates(true, landed(inside, &tree, &kb))
+            || self.kept_in_folder(subject, &file, &kb)
+            || written_by_no_tool(&file)
+        {
             return Err(reserved(subject));
         }
         Ok(Target {
+            from: file.clone(),
             io: file.clone(),
             file,
-            _folder: None,
+            _held: None,
         })
     }
 
@@ -134,7 +138,7 @@ impl Edit {
     /// open, so no link swapped in moves the write.
     fn beyond(&self, call: &Call, subject: &str, real: PathBuf) -> Result<Target, String> {
         let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
-        if crate::work::reserved(&real, &self.tree, &kb) {
+        if crate::work::reserved(&real, &self.tree, &kb) || written_by_no_tool(&real) {
             return Err(reserved(subject));
         }
         let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
@@ -145,25 +149,35 @@ impl Edit {
         if !io.symlink_metadata().is_ok_and(|meta| meta.is_file()) {
             return Err(format!("error: {subject} is not a file"));
         }
+        let checked = beyond::open(&real).map_err(|why| format!("{subject}: {why}"))?;
         Ok(Target {
+            from: beyond::through(&checked),
             file: real,
             io,
-            _folder: Some(folder),
+            _held: Some((folder, checked)),
         })
     }
 }
 
+/// Whether `file` is in the operator's own folder.
+fn written_by_no_tool(file: &std::path::Path) -> bool {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    crate::roots::own::inside(file, home.as_deref())
+}
+
 /// What an edit changes: the path the session knows the file by, the path
-/// the change goes through, and the folder held open for that.
+/// its text is read by, the path the change goes through, and what is held
+/// open for those.
 struct Target {
     file: PathBuf,
+    from: PathBuf,
     io: PathBuf,
-    _folder: Option<std::fs::File>,
+    _held: Option<(std::fs::File, std::fs::File)>,
 }
 
 fn reserved(subject: &str) -> String {
     format!(
-        "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
+        "refused: {subject} is in a reserved place (.git, .writfold/, the KB or ~/.config/writfold) that no tool writes; policy and KB records change through `kb` verbs or a person"
     )
 }
 

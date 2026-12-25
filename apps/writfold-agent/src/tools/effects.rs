@@ -42,7 +42,12 @@ fn beyond_sandbox(asked: &args::Asked, line: &str) -> Vec<Want> {
 fn folders(agent: AgentId, want: &Call, places: &dyn Places) -> Vec<Want> {
     let folder = |shown: &writfold_harness::event::Shown| {
         let act = if shown.write { Act::Write } else { Act::Read };
-        let (at, name) = places.path(agent, &shown.path);
+        // A folder to read is placed as `read` and `search` place theirs: a
+        // reserved one beyond the trees is not free for being reserved.
+        let (at, name) = match shown.write {
+            true => places.path(agent, &shown.path),
+            false => places.reading(agent, &shown.path),
+        };
         Want::new(act, at, name)
     };
     want.shows.iter().map(folder).collect()
@@ -144,7 +149,13 @@ pub(crate) fn searched(args: &str) -> String {
     args["path"].as_str().unwrap_or(".").to_owned()
 }
 
+/// Refused before it is judged: what no file tool opens.
+fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String> {
+    places.barred(agent, path).map_or(Ok(()), Err)
+}
+
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+    open_to(agent, &want.subject, places)?;
     Ok(on_path(Act::Write, places.path(agent, &want.subject)))
 }
 
@@ -153,11 +164,13 @@ pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<W
     if crate::tools::kept(&want.subject) {
         return Ok(Wants::one(Act::Read));
     }
+    open_to(agent, &want.subject, places)?;
     Ok(on_path(Act::Read, places.reading(agent, &want.subject)))
 }
 
 pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     let root = searched(&want.args);
+    open_to(agent, &root, places)?;
     Ok(on_path(Act::Read, places.reading(agent, &root)))
 }
 

@@ -85,7 +85,14 @@ impl Place {
         let guard = Dir::new("authority-table").map_err(said)?;
         let root = std::fs::canonicalize(&guard).map_err(said)?;
         let (tree, beyond, home) = (root.join("tree"), root.join("beyond"), root.join("home"));
-        for folder in [tree.join(".git"), beyond.clone(), home.join(".ssh")] {
+        let own = home.join(".config/writfold");
+        let another = beyond.join(".git");
+        for folder in [
+            tree.join(".git"),
+            another.clone(),
+            home.join(".ssh"),
+            own.clone(),
+        ] {
             std::fs::create_dir_all(folder).map_err(said)?;
         }
         for file in [
@@ -93,6 +100,10 @@ impl Place {
             tree.join(".git/config"),
             beyond.join("there"),
             home.join(".ssh/key"),
+            home.join(".bashrc"),
+            own.join("auth.json"),
+            own.join("harness.toml"),
+            another.join("config"),
         ] {
             std::fs::write(file, "one\n").map_err(said)?;
         }

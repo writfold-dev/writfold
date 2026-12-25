@@ -3,6 +3,7 @@
 //! nothing, so a link swapped in after the judgement leads nowhere else.
 use super::effects::places::{followed, parts};
 use super::effects::searched;
+use crate::roots::own::never;
 use rustix::fs::{Mode, OFlags};
 use std::fs::File;
 use std::os::fd::AsRawFd;
@@ -76,7 +77,12 @@ pub(crate) fn held(
 /// now a link to somewhere else.
 pub(crate) fn open(real: &Path) -> Result<File, String> {
     // Never waits, on a pipe swapped in for the file.
-    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let flags =
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::NOCTTY | OFlags::CLOEXEC;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    if let Some(why) = never(real, home.as_deref()) {
+        return Err(why.to_owned());
+    }
     let fd = rustix::fs::open(real, flags, Mode::empty()).map_err(|why| why.to_string())?;
     let file = File::from(fd);
     match std::fs::read_link(through(&file)) {

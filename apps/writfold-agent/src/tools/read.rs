@@ -102,7 +102,13 @@ struct Loaded {
     file: Option<PathBuf>,
     /// A file beyond the trees: Git is not run there to pin it.
     apart: bool,
+    /// Only its first [`BEYOND_MOST`] bytes were read.
+    cut: bool,
 }
+
+/// How much of one file beyond the trees a read takes in: what lies there
+/// is nothing the session measured.
+const BEYOND_MOST: u64 = 4 * 1024 * 1024;
 
 impl Read {
     /// The judged file beyond the trees.
@@ -121,12 +127,30 @@ impl Read {
             return Err(why("not a regular file".to_owned()));
         }
         let mut bytes = Vec::new();
-        std::io::Read::read_to_end(&mut open, &mut bytes).map_err(|e| why(e.to_string()))?;
+        std::io::Read::read_to_end(
+            &mut std::io::Read::take(&mut open, BEYOND_MOST.saturating_add(1)),
+            &mut bytes,
+        )
+        .map_err(|e| why(e.to_string()))?;
+        let most = usize::try_from(BEYOND_MOST).unwrap_or(usize::MAX);
+        let cut = bytes.len() > most;
+        if cut {
+            // Whole lines only, when the part holds one.
+            let end = (bytes.iter().take(most)).rposition(|byte| *byte == b'\n');
+            bytes.truncate(end.map_or(most, |end| end.saturating_add(1)));
+        }
         Ok(Loaded {
             bytes,
             file: Some(real),
             apart: true,
+            cut,
         })
+    }
+
+    /// The model saw `shown` of the file's `bytes`.
+    fn saw(&self, call: &Call, file: &Path, bytes: &[u8], shown: std::ops::Range<usize>) {
+        let digest = crate::seen::digest(bytes);
+        (self.seen).returned(call.id, call.agent, file, digest, bytes.len(), shown);
     }
 
     fn load(&self, call: &Call, allowed: &Allowed, tree: &Path) -> Result<Loaded, String> {
@@ -136,6 +160,7 @@ impl Read {
                     bytes,
                     file: None,
                     apart: false,
+                    cut: false,
                 }),
                 Err(why) => Err(format!(
                     "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
@@ -148,6 +173,7 @@ impl Read {
                 bytes,
                 file: None,
                 apart: false,
+                cut: false,
             };
             return (self.retained.get(id).map(kept)).ok_or_else(
                 || {
@@ -190,6 +216,7 @@ impl Read {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
             apart: false,
+            cut: false,
         })
     }
 }
@@ -221,7 +248,12 @@ impl Tool for Read {
             Ok(tree) => tree,
             Err(why) => return failed(why),
         };
-        let Loaded { bytes, file, apart } = match self.load(call, allowed, &tree) {
+        let Loaded {
+            bytes,
+            file,
+            apart,
+            cut,
+        } = match self.load(call, allowed, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
@@ -266,16 +298,9 @@ impl Tool for Read {
         let source = source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
-            && let Some(canonical) = file
+            && let Some(canonical) = file.filter(|_| !cut)
         {
-            (self.seen).returned(
-                call.id,
-                call.agent,
-                &canonical,
-                crate::seen::digest(&bytes),
-                bytes.len(),
-                wanted.begin..wanted.end,
-            );
+            self.saw(call, &canonical, &bytes, wanted.begin..wanted.end);
         }
         // What the kernel judged is the file's bytes; the numbers go on after.
         if !plain && agent_of(&call.subject).is_none() {
@@ -287,17 +312,20 @@ impl Tool for Read {
         {
             a_line_after(&mut text, &step);
         }
-        Outcome {
-            did: Vec::new(),
-            status: Status::Ok,
-            text,
-            receipt: Receipt {
-                record: None,
-                source: Some(source),
-                coverage: coverage(covered, lines),
-                lines: Some(lines),
+        said_cut(
+            cut,
+            Outcome {
+                did: Vec::new(),
+                status: Status::Ok,
+                text,
+                receipt: Receipt {
+                    record: None,
+                    source: Some(source),
+                    coverage: coverage(covered, lines),
+                    lines: Some(lines),
+                },
             },
-        }
+        )
     }
 }
 
@@ -307,4 +335,19 @@ fn source_of(subject: &str, pin: Option<String>, (first, last): (u64, u64)) -> S
         Some(pin) => format!("{subject}@{pin}#L{first}-L{last}"),
         None => format!("{subject}#L{first}-L{last}"),
     }
+}
+
+/// A read that was cut says so, and covers only part.
+fn said_cut(cut: bool, mut done: Outcome) -> Outcome {
+    if cut {
+        a_line_after(
+            &mut done.text,
+            "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need",
+        );
+        done.receipt.coverage = match done.receipt.coverage {
+            Coverage::Partial { left } => Coverage::Partial { left },
+            Coverage::Whole | Coverage::Unknown => Coverage::Partial { left: 1 },
+        };
+    }
+    done
 }

@@ -71,7 +71,7 @@ impl Edit {
             || self.kept_in_folder(subject, &tree.join(relative), &kb)
         {
             return Err(format!(
-                "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
+                "refused: {subject} is in a reserved place (.git, .writfold/, the KB or ~/.config/writfold) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));
         }
         let target = tree.join(relative);
@@ -98,7 +98,7 @@ impl Edit {
         real: &Path,
     ) -> Result<std::path::PathBuf, String> {
         let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
-        match crate::work::reserved(real, &self.tree, &kb) {
+        match crate::work::reserved(real, &self.tree, &kb) || super::written_by_no_tool(real) {
             true => Err(super::reserved(subject)),
             false => Ok(real.to_owned()),
         }

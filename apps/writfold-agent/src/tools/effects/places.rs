@@ -1,6 +1,7 @@
 //! The one classifier of paths (#1350): where a path lies, with every link
 //! followed. What it cannot read is the farthest it could be.
 use crate::roots::Shared;
+use crate::roots::own;
 use crate::roots::signin;
 use crate::tools::CoreTools;
 use crate::trees::Trees;
@@ -9,26 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use writfold_harness::id::AgentId;
 use writfold_harness::wants::{At, Places};
 
-/// `path` with its links followed as far as it exists; `None` when a part
-/// that is not there is climbed out of, or a link leads nowhere.
-pub(crate) fn followed(path: &Path) -> Option<PathBuf> {
-    let (there, real) =
-        (path.ancestors()).find_map(|at| Some((at, std::fs::canonicalize(at).ok()?)))?;
-    let rest = path.strip_prefix(there).ok()?;
-    let mut parts = rest.components();
-    if parts.any(|part| part == Component::ParentDir) {
-        return None;
-    }
-    let first = rest.components().next();
-    if first.is_some_and(|first| there.join(first).symlink_metadata().is_ok()) {
-        return None;
-    }
-    // Joining nothing would end a file's path with `/`.
-    Some(match rest.as_os_str().is_empty() {
-        true => real,
-        false => real.join(rest),
-    })
-}
+pub(crate) use crate::roots::own::followed;
 
 /// Whether `path`, in the tree or work folder `root`, is what no tool may
 /// write. A child's tree lies under `.git`, so only what is below the root
@@ -58,18 +40,26 @@ pub(crate) struct Paths<'a> {
 
 /// Where `path`, a followed one, lies beyond every tree.
 fn beyond(path: &Path, paths: Paths<'_>) -> At {
-    if crate::work::reserved(path, paths.tree, paths.kb) {
+    if crate::work::reserved(path, paths.tree, paths.kb) || own::written(path, paths.home) {
         return At::Reserved;
     }
     far(path, paths)
 }
 
-/// The same for a path that is only read there.
+/// The same for a path that is only read there. A file lies where the folder
+/// that its box names lies: a yes for that folder covers its files.
 fn far(path: &Path, paths: Paths<'_>) -> At {
     let home = paths.home;
-    let added = paths.roots.now().signin;
-    let whole = path == Path::new("/") || home.is_some_and(|home| path == home);
-    if whole || signin::holds_signin(path, &signin::places(home, &added)) {
+    let places = signin::places(home, &paths.roots.now().signin);
+    let guarded = |path: &Path| {
+        let whole = path == Path::new("/") || home.is_some_and(|home| path == home);
+        let system = ["/proc", "/sys", "/dev"]
+            .iter()
+            .any(|at| path.starts_with(at));
+        whole || system || signin::holds_signin(path, &places)
+    };
+    let folder = path.ancestors().find(|at| at.is_dir()).unwrap_or(path);
+    if guarded(path) || guarded(folder) {
         At::Guarded
     } else {
         At::Beyond
@@ -94,7 +84,9 @@ fn place(paths: Paths<'_>, base: &Path, path: &str) -> Option<(At, PathBuf, bool
         .filter(|root| real.starts_with(root))
         .max_by_key(|root| root.as_os_str().len());
     let at = match within {
-        Some(root) if reserved_within(&real, root, apart) => At::Reserved,
+        Some(root) if reserved_within(&real, root, apart) || own::inside(&real, paths.home) => {
+            At::Reserved
+        }
         Some(_) => At::Tree,
         None => beyond(&real, paths),
     };
@@ -129,6 +121,12 @@ impl Places for Paths<'_> {
             _ => self.path(agent, path),
         }
     }
+
+    fn barred(&self, agent: AgentId, path: &str) -> Option<String> {
+        let base = self.trees.root(agent, self.tree).ok()?;
+        let (_, real, _) = place(*self, &base, path)?;
+        own::never(&real, self.home).map(|why| format!("refused: {path}: {why}"))
+    }
 }
 
 impl CoreTools {
@@ -152,6 +150,10 @@ impl Places for CoreTools {
 
     fn reading(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
         self.classified(|paths| paths.reading(agent, path))
+    }
+
+    fn barred(&self, agent: AgentId, path: &str) -> Option<String> {
+        self.classified(|paths| paths.barred(agent, path))
     }
 }
 

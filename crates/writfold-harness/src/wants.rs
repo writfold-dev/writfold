@@ -59,6 +59,13 @@ pub trait Places {
     fn reading(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
         self.path(agent, path)
     }
+
+    /// Why no file tool opens `path` in any mode (#1350); nothing for a path
+    /// that may be judged.
+    fn barred(&self, agent: AgentId, path: &str) -> Option<String> {
+        let _ = (agent, path);
+        None
+    }
 }
 
 /// A host that classifies nothing: what it cannot read is the farthest it
