@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=422 declared_out=312 remainder=0 of 734`
+`LAW_COVERAGE judged=422 declared_out=313 remainder=0 of 735`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -12405,6 +12405,7 @@ and the theorem that says what the absent key does.
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
+| `native.authority.child.fits_twice` | whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
 | `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |

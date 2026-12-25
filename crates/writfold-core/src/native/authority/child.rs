@@ -17,15 +17,21 @@ fn among(acts: &[Act], act: Act) -> bool {
     found
 }
 
+/// Whether a list of `count` can be said twice over.
+fn fits_twice(count: usize) -> bool {
+    count <= usize::MAX / 2
+}
+
 /// A child's missing rights. Outside open a right in `askable` is a question
 /// for the one call, which only an answer passes, and where a free run
 /// implies that act the run is refused: a question keeps nothing in the
 /// sandbox. Every other missing right is a `no`, which `bars` also reads.
-/// `mode` is the one `mode()` was given.
+/// `mode` is the one `mode()` was given. A list too long to be said twice over
+/// lends nothing, so this never fails.
 pub fn attenuate(lacks: &[Act], askable: &[Act], mode: Mode) -> Vec<Said> {
     let lends = match mode {
         Mode::Open => false,
-        Mode::Confirm | Mode::Auto | Mode::Flow => true,
+        Mode::Confirm | Mode::Auto | Mode::Flow => fits_twice(lacks.len()),
     };
     let mut said = Vec::new();
     let mut index = 0;
