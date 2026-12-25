@@ -42,6 +42,11 @@ fn numbered(row: &str) -> Option<(&str, char, &str)> {
     (rest.get(1..2) == Some(" ")).then_some((number, sign, text))
 }
 
+/// Whether an edit's output row is one of the lines it adds.
+pub(crate) fn adds(row: &str) -> bool {
+    numbered(row).is_some_and(|(_, sign, _)| sign == '+')
+}
+
 /// One of an edit's output rows: `<line> - <old>` on the removed fill or
 /// `<line> + <new>` on the added fill, the number right-aligned. A row
 /// that is not numbered is `None`.

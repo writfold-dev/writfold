@@ -249,6 +249,9 @@ impl Reader {
     /// Esc, Enter and the editor's own keys.
     fn edit(&mut self, key: KeyEvent, (empty, was_armed): (bool, bool)) -> Vec<Input> {
         match key.code {
+            // A paste at the cursor closes first; the next Esc is the turn's.
+            KeyCode::Esc if self.draft.escape() => vec![self.draft()],
+            KeyCode::Tab if self.draft.tab() => vec![self.draft()],
             KeyCode::Esc if empty && was_armed => vec![Input::Rewind(Rewind::Open)],
             KeyCode::Esc => {
                 self.esc_armed = empty;
@@ -303,6 +306,7 @@ impl Reader {
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
+        self.say_pastes(&mut out);
         out
     }
 
@@ -332,8 +336,11 @@ impl Reader {
                 pasted(put, text.len(), self.mail_draft())
             }
             Key::Paste(text) if !self.paging => {
-                let put = self.draft.insert(&text);
-                pasted(put, text.len(), self.draft())
+                let put = self.draft.paste(&text);
+                let folded = put.ok().and_then(|put| put.folded);
+                let mut out = pasted(put.map(|put| put.unseen), text.len(), self.draft());
+                out.extend(folded.map(|size| Input::File(at::Said::Folded(size))));
+                out
             }
             Key::Resize(..) => vec![Input::Resize],
             Key::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {

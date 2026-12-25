@@ -211,3 +211,11 @@ fn tab_cells_are_only_for_what_a_copy_gives_back() {
     assert_eq!(super::output("a\tb"), format!("a{CELLS}b"));
     assert_eq!(super::output("\u{fdd0}"), "\\u{fdd0}");
 }
+
+/// What an edit adds is read by no one else when no box opens: what draws
+/// as nothing is named there, and nowhere else in its rows.
+#[test]
+fn an_edits_added_rows_name_what_draws_as_nothing() {
+    let rows = super::edit("1 - a\u{200b}b\n1 + a\u{200b}b\u{ad}\n a\u{200b}");
+    assert_eq!(rows, "1 - a\u{200b}b\n1 + a\\u{200b}b\\u{00ad}\n a\u{200b}");
+}

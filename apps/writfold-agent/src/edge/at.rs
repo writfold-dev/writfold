@@ -5,6 +5,7 @@
 //! A name typed in full is checked against the names already held; one the
 //! walk has not reached is looked up elsewhere and no key waits for it.
 use super::{Input, KEPT, Reader, lists::listed};
+use crate::editor::Pastes;
 use crate::queue::Queue;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,6 +43,11 @@ pub enum Said {
     NotText,
     /// A paste went in with so many characters that are drawn as text.
     Unseen(Unseen),
+    /// The folded pastes of the draft just said, and where its cursor is to
+    /// them.
+    Pastes(Pastes),
+    /// A paste folded: its lines and characters.
+    Folded((usize, usize)),
     /// Enter on a draft of so many bytes, more than a prompt holds.
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.
@@ -106,6 +112,17 @@ impl Held {
     }
 }
 
+impl Reader {
+    /// After a draft, its pastes where it has any.
+    pub(super) fn say_pastes(&self, out: &mut Vec<Input>) {
+        let drawn = out.iter().rposition(|i| matches!(i, Input::Draft { .. }));
+        let pastes = self.draft.pastes();
+        if let Some(at) = drawn.filter(|_| pastes != Pastes::default()) {
+            out.insert(at.saturating_add(1), said(Said::Pastes(pastes)));
+        }
+    }
+}
+
 impl super::Keys {
     /// A way for another thread to put an input before the loop.
     pub fn sender(&self) -> Queue<Input> {
@@ -115,6 +132,12 @@ impl super::Keys {
 
 /// Wait for the loop's answer to a pick, reading no key meanwhile.
 pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
+    let mut out = answered(state);
+    state.say_pastes(&mut out);
+    out
+}
+
+fn answered(state: &mut Reader) -> Vec<Input> {
     let until = Instant::now() + KEPT;
     while Instant::now() < until {
         if let Some(path) = state.shared.at.take_answer(state.listing.asked) {

@@ -3,7 +3,7 @@
 //! wrote, not a row the terminal wrapped. A word is a run of letters,
 //! digits and `_`; `Ctrl+W` goes to the last blank, so it takes a whole
 //! path. Every step is by grapheme.
-use super::{Draft, Picked};
+use super::{Block, Blocks, Draft, Picked};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -75,6 +75,8 @@ pub(super) fn table(key: KeyEvent) -> Option<Edit> {
 pub(super) struct Killed {
     text: String,
     marks: Vec<(usize, usize, Picked)>,
+    /// The pastes that were whole in it.
+    blocks: Vec<Block>,
 }
 
 fn in_word(grapheme: &str) -> bool {
@@ -91,7 +93,8 @@ fn blank(grapheme: &str) -> bool {
 impl Draft {
     /// Back from `from` over the graphemes that are `of` a kind.
     fn back_over(&self, from: usize, of: impl Fn(&str) -> bool) -> usize {
-        let before = self.text.get(..from).unwrap_or_default();
+        let seen = self.seen();
+        let before = seen.get(..from).unwrap_or_default();
         (before.grapheme_indices(true).rev())
             .take_while(|(_, grapheme)| of(grapheme))
             .last()
@@ -100,7 +103,8 @@ impl Draft {
 
     /// Forward from `from` over the graphemes that are `of` a kind.
     fn forward_over(&self, from: usize, of: impl Fn(&str) -> bool) -> usize {
-        let after = self.text.get(from..).unwrap_or_default();
+        let seen = self.seen();
+        let after = seen.get(from..).unwrap_or_default();
         let taken: usize = (after.graphemes(true))
             .take_while(|grapheme| of(grapheme))
             .map(str::len)
@@ -119,17 +123,22 @@ impl Draft {
     }
 
     fn line_start(&self) -> usize {
-        (self.before().rfind('\n')).map_or(0, |at| at.saturating_add(1))
+        let seen = self.seen();
+        let before = seen.get(..self.cursor).unwrap_or_default();
+        (before.rfind('\n')).map_or(0, |at| at.saturating_add(1))
     }
 
     fn line_end(&self) -> usize {
-        let after = self.text.get(self.cursor..).unwrap_or_default();
+        let seen = self.seen();
+        let after = seen.get(self.cursor..).unwrap_or_default();
         self.cursor
             .saturating_add(after.find('\n').unwrap_or(after.len()))
     }
 
-    /// Delete `from..to` and keep it, to be put back.
+    /// Delete `from..to` and keep it, to be put back; a folded paste it
+    /// reaches into goes whole.
     fn kill(&mut self, from: usize, to: usize) {
+        let (from, to) = self.blocks.widen((from, to));
         let Some(text) = self.text.get(from..to).filter(|text| !text.is_empty()) else {
             return;
         };
@@ -140,9 +149,18 @@ impl Draft {
                 (within(*a), within(*b), path.clone())
             })
             .collect();
+        let blocks = (self.blocks.list.iter())
+            .filter(|block| block.from >= from && block.to <= to)
+            .map(|&block| Block {
+                from: block.from.saturating_sub(from),
+                to: block.to.saturating_sub(from),
+                ..block
+            })
+            .collect();
         self.killed = Killed {
             text: text.to_owned(),
             marks,
+            blocks,
         };
         self.replace(from, to, "");
         self.cursor = from;
@@ -151,6 +169,7 @@ impl Draft {
     /// Put back what was last deleted. It opens no file list, and a path
     /// that was whole in it is picked again.
     fn put_back(&mut self) -> bool {
+        self.blocks.leave(&mut self.cursor);
         let (at, text) = (self.cursor, self.killed.text.clone());
         if !self.put(&text, true) {
             return false;
@@ -158,12 +177,26 @@ impl Draft {
         for (a, b, path) in self.killed.marks.clone() {
             self.mark(at.saturating_add(a), at.saturating_add(b), path);
         }
+        // Put back into an unfolded paste it is that one's text: two blocks
+        // never lie one in the other.
+        let within = self.blocks.inside(at);
+        let restored = self.killed.blocks.iter().filter(|_| !within).copied();
+        for mut block in restored.collect::<Vec<_>>() {
+            (block.from, block.to) = (at.saturating_add(block.from), at.saturating_add(block.to));
+            // Put back twice, the second is another paste.
+            if self.blocks.list.iter().any(|b| b.number == block.number) {
+                block.number = self.blocks.number();
+            }
+            block.folded = true;
+            self.blocks.add(block);
+        }
         self.unglue();
         true
     }
 
     /// A new line. After a `\` typed to ask for one, the `\` goes.
     fn newline(&mut self, continued: bool) -> bool {
+        self.blocks.leave(&mut self.cursor);
         if continued && self.continues() {
             let at = self.cursor.saturating_sub(1);
             self.replace(at, self.cursor, "");
@@ -174,7 +207,8 @@ impl Draft {
 
     /// Whether Enter here is a new line: a `\` stands before the cursor.
     pub fn continues(&self) -> bool {
-        self.before().ends_with('\\')
+        let at = self.blocks.held(self.cursor).map_or(self.cursor, |b| b.to);
+        self.seen().get(..at).unwrap_or_default().ends_with('\\')
     }
 
     /// Enter, when the prompt is not sent by it.
@@ -185,33 +219,109 @@ impl Draft {
     /// Do what a key of the table does; false when the text is full.
     pub(super) fn apply(&mut self, edit: Edit) -> bool {
         match edit {
-            Edit::TextStart => self.cursor = 0,
-            Edit::TextEnd => self.cursor = self.text.len(),
-            Edit::LineStart => self.cursor = self.line_start(),
-            Edit::LineEnd => self.cursor = self.line_end(),
-            Edit::Back => self.cursor = self.previous(),
-            Edit::Forward => self.cursor = self.next(),
-            Edit::WordBack => self.cursor = self.word_back(),
-            Edit::WordForward => self.cursor = self.word_forward(),
-            Edit::KillBlank => {
-                let end = self.back_over(self.cursor, blank);
-                self.kill(self.back_over(end, |g| !blank(g)), self.cursor);
-            }
-            Edit::KillWordBack => self.kill(self.word_back(), self.cursor),
-            Edit::KillWordForward => self.kill(self.cursor, self.word_forward()),
-            Edit::KillLineStart => self.kill(self.line_start(), self.cursor),
-            Edit::KillLineEnd => self.kill(self.cursor, self.line_end()),
             Edit::PutBack => return self.put_back(),
-            Edit::Delete => self.replace(self.cursor, self.next(), ""),
             Edit::Newline => return self.newline(false),
+            Edit::Delete => self.delete(),
+            Edit::KillBlank
+            | Edit::KillWordBack
+            | Edit::KillWordForward
+            | Edit::KillLineStart
+            | Edit::KillLineEnd => self.killing(edit),
+            Edit::TextStart
+            | Edit::TextEnd
+            | Edit::LineStart
+            | Edit::LineEnd
+            | Edit::Back
+            | Edit::Forward
+            | Edit::WordBack
+            | Edit::WordForward => self.moving(edit),
         }
         true
+    }
+
+    /// A move. From a paste the cursor is on it starts at the edge the move
+    /// leaves by; where it would end inside one it ends on it.
+    fn moving(&mut self, edit: Edit) {
+        if let Some(block) = self.blocks.held(self.cursor) {
+            self.blocks.on = false;
+            match edit {
+                Edit::Back => return,
+                Edit::Forward => return self.cursor = block.to,
+                Edit::LineEnd | Edit::WordForward => self.cursor = block.to,
+                _ => {}
+            }
+        }
+        let to = match edit {
+            Edit::TextStart => 0,
+            Edit::TextEnd => self.text.len(),
+            Edit::LineStart => self.line_start(),
+            Edit::LineEnd => self.line_end(),
+            Edit::Back => self.previous(),
+            Edit::Forward => self.next(),
+            Edit::WordBack => self.word_back(),
+            Edit::WordForward => self.word_forward(),
+            _ => self.cursor,
+        };
+        self.blocks.go(to, &mut self.cursor);
+    }
+
+    /// A key that deletes more than a character. On a paste its reach is
+    /// from the edge that takes the paste with it.
+    fn killing(&mut self, edit: Edit) {
+        if let Some(block) = self.blocks.held(self.cursor) {
+            self.blocks.on = false;
+            if !matches!(edit, Edit::KillWordForward | Edit::KillLineEnd) {
+                self.cursor = block.to;
+            }
+        }
+        let cursor = self.cursor;
+        let (from, to) = match edit {
+            Edit::KillBlank => {
+                let end = self.back_over(cursor, blank);
+                (self.back_over(end, |g| !blank(g)), cursor)
+            }
+            Edit::KillWordBack => (self.word_back(), cursor),
+            Edit::KillWordForward => (cursor, self.word_forward()),
+            Edit::KillLineStart => (self.line_start(), cursor),
+            _ => (cursor, self.line_end()),
+        };
+        self.kill(from, to);
+    }
+
+    /// Backspace: on a paste it removes it; right after one it only goes
+    /// onto it.
+    pub(super) fn backspace(&mut self) {
+        if let Some(block) = self.blocks.held(self.cursor) {
+            return self.kill(block.from, block.to);
+        }
+        if let Some(block) = self.blocks.ending(self.cursor) {
+            return self.blocks.take_up(block.from, &mut self.cursor);
+        }
+        let start = self.previous();
+        self.replace(start, self.cursor, "");
+        self.cursor = start;
+    }
+
+    /// Delete, the same from the other side.
+    fn delete(&mut self) {
+        if let Some(block) = self.blocks.held(self.cursor) {
+            return self.kill(block.from, block.to);
+        }
+        if let Some(block) = self.blocks.starting(self.cursor) {
+            return self.blocks.take_up(block.from, &mut self.cursor);
+        }
+        let next = self.next();
+        self.replace(self.cursor, next, "");
     }
 
     /// Empty the prompt. What was last deleted can still be put back.
     pub fn clear(&mut self) {
         *self = Draft {
             killed: std::mem::take(&mut self.killed),
+            blocks: Blocks {
+                given: self.blocks.given,
+                ..Blocks::default()
+            },
             ..Draft::default()
         };
     }

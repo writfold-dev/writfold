@@ -6,6 +6,14 @@ impl Draft {
     pub(super) fn replace(&mut self, start: usize, end: usize, with: &str) {
         self.text.replace_range(start..end, with);
         let edit = (start, end, with.len());
+        self.blocks.moved(edit);
+        // An unfolded paste is counted again when the edit reached it.
+        for block in &mut self.blocks.list {
+            let reached = start <= block.to && start.saturating_add(with.len()) >= block.from;
+            if let Some(text) = self.text.get(block.from..block.to).filter(|_| reached) {
+                block.count(text);
+            }
+        }
         self.pasted = (self.pasted.iter())
             .filter_map(|&at| moved(at, edit))
             .collect();

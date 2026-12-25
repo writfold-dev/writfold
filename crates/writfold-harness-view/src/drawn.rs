@@ -32,6 +32,19 @@ pub(crate) fn output(text: &str) -> String {
     lined(text, CELLS, Rule::Passing)
 }
 
+/// [`output`] for an edit's rows: what the edit adds is shown whole, so
+/// that what draws as nothing is seen in the file's new text.
+pub(crate) fn edit(text: &str) -> String {
+    let rows: Vec<String> = (text.split('\n'))
+        .map(|row| {
+            let added = crate::result::adds(row);
+            let rule = if added { Rule::Whole } else { Rule::Passing };
+            one(row, CELLS, rule)
+        })
+        .collect();
+    rows.join("\n")
+}
+
 /// [`drawn`] for a reply: in a fenced block a copy gives the tabs back.
 pub(crate) fn reply(text: &str) -> String {
     let mut fenced = false;

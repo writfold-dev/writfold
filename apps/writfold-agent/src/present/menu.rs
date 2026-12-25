@@ -28,7 +28,8 @@ impl Present {
         }
         self.menu.typed();
         // A key ends what was said of the last paste.
-        (self.refused, self.fields.news.unseen) = (None, Default::default());
+        self.refused = None;
+        (self.fields.news.unseen, self.fields.news.folded) = Default::default();
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;
@@ -319,7 +320,7 @@ impl Present {
             let line = Line::new(Tone::Dim, format!("  {words}"));
             layout::fit_line(line, room)
         };
-        let shows = self.menu.shows(typed);
+        let shows = self.menu.shows(typed) && !self.surface.begins_with_paste();
         let listing = shows && effort::listed(typed);
         if let Some(refused) = &self.refused {
             return super::refused::rows(refused, room);

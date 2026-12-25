@@ -6,6 +6,7 @@
 //!
 //! The prompt wraps at a word ([`cells`]).
 use crate::edge::{Input, Page};
+use crate::editor::Pastes;
 use std::time::Instant;
 use writfold_harness_view::{
     drawn,
@@ -16,6 +17,7 @@ use writfold_harness_view::{
 };
 
 mod cells;
+mod pastes;
 
 /// The most prompt rows shown; a longer prompt scrolls to its cursor.
 pub const PROMPT_ROWS: usize = 6;
@@ -63,6 +65,10 @@ pub struct Surface {
     /// Where the draft names picked paths (#1050).
     paths: Vec<(usize, usize)>,
     cursor: usize,
+    /// The draft's folded pastes (#1464).
+    pastes: Pastes,
+    /// Whether the terminal can paint a fill under a paste's word.
+    fill: bool,
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
     mail: Option<(String, usize)>,
@@ -84,6 +90,24 @@ impl Surface {
         self.paths = places;
     }
 
+    pub fn set_pastes(&mut self, pastes: Pastes) {
+        self.pastes = pastes;
+    }
+
+    pub fn set_fill(&mut self, fill: bool) {
+        self.fill = fill;
+    }
+
+    /// Whether the draft begins with a folded paste.
+    pub fn begins_with_paste(&self) -> bool {
+        (self.pastes.folded.first()).is_some_and(|folded| folded.block.from == 0)
+    }
+
+    /// Whether the cursor is on a paste (false) or in an unfolded one.
+    pub fn paste_at(&self) -> Option<bool> {
+        self.pastes.at.filter(|_| self.mail.is_none())
+    }
+
     /// How many paths the draft names.
     pub fn path_count(&self) -> usize {
         self.paths.len()
@@ -100,6 +124,8 @@ impl Surface {
             Input::Draft { text, cursor } => {
                 self.cursor = cursor.min(text.len());
                 self.draft = text;
+                // The pastes of the draft follow it, where it has any.
+                self.pastes = Pastes::default();
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
@@ -152,6 +178,7 @@ impl Surface {
     pub fn load(&mut self, text: &str) {
         self.draft = text.to_owned();
         self.cursor = text.len();
+        self.pastes = Pastes::default();
     }
 
     /// What is typed.
@@ -180,9 +207,8 @@ impl Surface {
         frame.fixed = rows.len();
         frame.live.extend(rows);
         // No cursor rests in a box: the keys are its, not the prompt's.
-        frame.cursor = self
-            .boxed
-            .is_none()
+        // Nor on a paste: its word is the mark.
+        frame.cursor = (self.boxed.is_none() && self.paste_at() != Some(false))
             .then_some((top.saturating_add(cursor.0), cursor.1));
         frame
     }
@@ -216,19 +242,36 @@ impl Surface {
         };
         // The rows are of the draft as drawn; the cursor and the paths are
         // at their places in that.
-        let asked: Vec<usize> = std::iter::once(at)
+        let mut asked: Vec<usize> = std::iter::once(at)
             .chain(self.paths.iter().flat_map(|&(a, b)| [a, b]))
             .collect();
-        let shown = drawn::prompt(draft, &asked);
+        // Folded pastes first become their words.
+        let none = Pastes::default();
+        let pasted = if self.mail.is_none() {
+            &self.pastes
+        } else {
+            &none
+        };
+        let room = pastes::Room {
+            width,
+            inner,
+            fill: self.fill,
+            measure,
+        };
+        let composed = pastes::compose(draft, pasted, &asked, room);
+        asked.clone_from(&composed.at);
+        let places = asked.len();
+        asked.extend(composed.words.iter().flat_map(|&(a, b, _)| [a, b]));
+        let shown = drawn::prompt(&composed.text, &asked);
         let at = shown.at.first().copied().unwrap_or_default();
-        let paths: Vec<(usize, usize)> = (shown.at.get(1..).unwrap_or_default())
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|&[from, to]| (from, to))
-            .collect();
+        let pairs = |places: &[usize]| -> Vec<(usize, usize)> {
+            let (pairs, _) = places.as_chunks::<2>();
+            pairs.iter().map(|&[from, to]| (from, to)).collect()
+        };
+        let paths = pairs(shown.at.get(1..places).unwrap_or_default());
+        let words = pairs(shown.at.get(places..).unwrap_or_default());
         let draft = shown.text.as_str();
-        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
+        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure, &words);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         // In open the prompt's frame is in the warning colour and names it.
@@ -262,6 +305,10 @@ impl Surface {
             places::tone(&mut laid, draft, &paths, Tone::Host);
         }
         places::tone(&mut laid, draft, &shown.named, Tone::Warn);
+        for (&word, &(_, _, on)) in words.iter().zip(&composed.words) {
+            let tone = if on { Tone::TabOpen } else { Tone::TabWait };
+            places::tone(&mut laid, draft, &[word], tone);
+        }
         // The prompt's rows carry no chrome of their own to the screen.
         out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
         out.push(rule);

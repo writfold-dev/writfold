@@ -286,7 +286,7 @@ fn one_prompt(
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
     for line in exposed(at, &engine) {
-        writeln!(out, "{line}")?;
+        crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
     let mut scene = Scene::default();
     for command in first {
@@ -355,7 +355,7 @@ fn one_prompt(
 /// How many report drafts wait for the operator, when any does (#889).
 fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
     match tools::report::waits(&at.kb, &at.cwd) {
-        Some(line) => writeln!(out, "{line}"),
+        Some(line) => crate::theme::write_line(out, &Theme::detect(), &line),
         None => Ok(()),
     }
 }
@@ -377,7 +377,7 @@ fn close(
                 ..
             } = view
             {
-                writeln!(out, "✗ {reason}")?;
+                crate::theme::write_line(out, &Theme::detect(), &format!("✗ {reason}"))?;
             }
         }
     }

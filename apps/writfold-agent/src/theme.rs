@@ -218,6 +218,11 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// Whether a word can stand on a fill: sixteen colours have none for it.
+    pub fn filled(&self) -> bool {
+        matches!(self.depth, Depth::True | Depth::Ansi256)
+    }
+
     pub fn new(depth: Depth, ascii: bool) -> Self {
         let tones = TONES
             .iter()

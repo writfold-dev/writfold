@@ -12,6 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **A long paste is one word in the prompt** ([#1464](https://github.com/writfold-dev/writfold/issues/1464)): more than 6 lines or 480 characters folds to `paste 1 · 180 lines`. `tab` on it unfolds it, Backspace removes it in two presses and `ctrl+y` puts it back ([the keys](harness.md#the-terminal)). The message sent holds every byte, as before.
 - **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
 - Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
 - A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
