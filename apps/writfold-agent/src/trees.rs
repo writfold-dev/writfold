@@ -179,6 +179,16 @@ impl Trees {
         trees
     }
 
+    /// Trees of the session `session` of the work tree `main` is in, kept
+    /// under the private directory its repository's work trees share; none
+    /// where it is in no repository.
+    pub fn of(main: &Path, session: &str) -> Self {
+        let asked = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+        read(main, &asked)
+            .map(|git_dir| Self::new(main, Path::new(&git_dir), session))
+            .unwrap_or_default()
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.0
             .lock()
@@ -270,12 +280,17 @@ impl Trees {
         };
         let sealed = (|| {
             left_out.extend(add_all(&path, None)?);
-            if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
+            let changed = read(&path, &["diff", "--cached", "--quiet"]).is_err();
+            if changed {
+                let message = format!("writfold: the work of agent {}", agent.0);
+                write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
+            }
+            // What the child committed itself is its work too.
+            let at = read(&path, &["rev-parse", "HEAD"])?;
+            let own = read(&path, &["merge-base", "--is-ancestor", &base, &at]).is_ok();
+            if !changed && (at == base || !own) {
                 return Ok::<Sealed, String>(Sealed::default());
             }
-            let message = format!("writfold: the work of agent {}", agent.0);
-            write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
-            let at = read(&path, &["rev-parse", "HEAD"])?;
             let paths = read(&path, &["diff", "--name-only", &base, &at])?;
             Ok(Sealed {
                 commit: Some(at),
