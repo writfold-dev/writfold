@@ -232,7 +232,7 @@ fn scripted(
         mode: options.asked_mode(),
         work: options.work.clone(),
     };
-    let ran = session::run(&at, file, &mut io::stdout().lock());
+    let ran = session::run(&at, file, &mut crate::signals::Out(io::stdout().lock()));
     refused(ran.map(|(code, _)| code))
 }
 
@@ -362,6 +362,7 @@ fn one_prompt(
         session::usage::print(&at, &mut model, &about, out)?;
         return Ok(0);
     }
-    let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
+    let out = &mut crate::signals::Out(io::stdout().lock());
+    let (code, _) = session::run_with(&at, prompt, &mut model, out)?;
     Ok(code)
 }

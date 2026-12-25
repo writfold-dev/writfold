@@ -1,10 +1,12 @@
 //! One orderly end for `SIGTERM`, `SIGINT` and `SIGHUP` in a sitting with
 //! no terminal (#1545): the gate's command is stopped, Core closes its
-//! attempt, the journal ends the session and the exit code tells the
+//! attempt, the journal ends the session and the process dies of the
 //! signal. An end that cannot finish leaves after its limit, and at once at
-//! a second signal. The sitting at a terminal is `hangup_pty.py`'s.
+//! a second signal. A signal that was ignored when the process began stays
+//! ignored. The sitting at a terminal is `hangup_pty.py`'s.
 use super::*;
-use std::process::{Child, Stdio};
+use std::os::unix::process::ExitStatusExt;
+use std::process::{Child, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 /// A number of seconds no other test, and no other run of this one, sleeps
@@ -87,13 +89,13 @@ fn signal(child: &Child, name: &str) -> TestResult {
     }
 }
 
-/// The exit code and how long the process took to end, or an error after
+/// How the process ended and how long it took, or an error after
 /// `seconds`, with the process killed.
-fn ended(child: &mut Child, seconds: u64) -> TestResult<(Option<i32>, Duration)> {
+fn ended(child: &mut Child, seconds: u64) -> TestResult<(ExitStatus, Duration)> {
     let began = Instant::now();
     while began.elapsed() < Duration::from_secs(seconds) {
         if let Some(status) = child.try_wait()? {
-            return Ok((status.code(), began.elapsed()));
+            return Ok((status, began.elapsed()));
         }
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -131,12 +133,12 @@ fn ledger_of(kb: &Path, run: &str) -> PathBuf {
 }
 
 #[test]
-fn each_signal_ends_a_sitting_with_no_terminal_in_order_and_the_code_tells_it() -> TestResult {
+fn each_signal_ends_a_sitting_with_no_terminal_in_order_and_it_dies_of_the_signal() -> TestResult {
     // The gate runs contained through the agent, or not at all.
     if !writfold_runtime::contain::available() {
         return Ok(());
     }
-    for (name, code, scene) in [("TERM", 143, 1), ("INT", 130, 2), ("HUP", 129, 3)] {
+    for (name, number, scene) in [("TERM", 15, 1), ("INT", 2, 2), ("HUP", 1, 3)] {
         let seconds = &seconds(scene);
         let (_dir, kb, run) = slow_world(&format!("signal-{name}"), seconds)?;
         let mut child = started(&kb, &run, "s-sig", &[])?;
@@ -146,7 +148,8 @@ fn each_signal_ends_a_sitting_with_no_terminal_in_order_and_the_code_tells_it() 
         );
         signal(&child, name)?;
         let (got, took) = ended(&mut child, 4)?;
-        assert_eq!(got, Some(code), "{name}, after {took:?}");
+        // Of the signal, not with a code: a caller sees what it sent.
+        assert_eq!(got.signal(), Some(number), "{name}: {got}, after {took:?}");
         let ledger = std::fs::read_to_string(ledger_of(&kb, &run))?;
         assert!(ledger.contains("\"closed\""), "{name}: {ledger}");
         left_in_order(&kb, &run, "s-sig", seconds)?;
@@ -165,8 +168,60 @@ fn a_sitting_that_timeout_stops_ends_in_order() -> TestResult {
     let before = ["timeout", "--preserve-status", "-s", "TERM", "4"];
     let mut child = started(&kb, &run, "s-sig", &before)?;
     let (got, took) = ended(&mut child, 12)?;
-    assert_eq!(got, Some(143), "after {took:?}");
+    // `timeout` says how its command died as a shell does.
+    assert_eq!(got.code(), Some(143), "after {took:?}");
     left_in_order(&kb, &run, "s-sig", seconds)
+}
+
+#[test]
+fn a_signal_ignored_when_the_process_began_stays_ignored() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    // As under `nohup`, and as a job that a script started with `&`.
+    for (name, scene) in [("HUP", 5), ("INT", 6)] {
+        let seconds = &seconds(scene);
+        let (_dir, kb, run) = slow_world(&format!("signal-ignored-{name}"), seconds)?;
+        let ignoring = format!("trap '' {name}; exec \"$@\"");
+        let mut child = started(&kb, &run, "s-sig", &["sh", "-c", &ignoring, "sh"])?;
+        assert!(
+            until(|| sleeping(seconds), 60),
+            "{name}: the gate never ran"
+        );
+        signal(&child, name)?;
+        std::thread::sleep(Duration::from_millis(1500));
+        assert!(child.try_wait()?.is_none(), "{name}: the session ended");
+        assert!(sleeping(seconds), "{name}: the gate's command was stopped");
+        let journal = std::fs::read_to_string(journal_of(&kb, "s-sig"))?;
+        assert!(!journal.contains("\"interrupt\""), "{name}: {journal}");
+        // One that was not ignored still ends it in order.
+        signal(&child, "TERM")?;
+        let (got, took) = ended(&mut child, 4)?;
+        assert_eq!(got.signal(), Some(15), "{name}: {got}, after {took:?}");
+        left_in_order(&kb, &run, "s-sig", seconds)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_last_word_that_cannot_be_written_does_not_panic() -> TestResult {
+    let (_dir, kb, run) = world("signal-full")?;
+    // No script is there: the session cannot start, and says so on a
+    // standard error that takes nothing.
+    let full = std::fs::OpenOptions::new().write(true).open("/dev/full")?;
+    let done = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
+        .current_dir(&kb)
+        .arg("--kb")
+        .arg(&kb)
+        .args(["--run", &run, "--session", "s-sig", "--script"])
+        .arg(kb.join("no-such-script.json"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(full)
+        .status()?;
+    assert_eq!(done.code(), Some(1), "{done}");
+    Ok(())
 }
 
 #[test]
@@ -207,7 +262,7 @@ fn an_end_that_cannot_finish_leaves_after_its_limit_and_at_once_at_a_second_sign
             signal(&child, again)?;
         }
         let (got, took) = ended(&mut child, 12)?;
-        assert_eq!(got, Some(143), "{name}, after {took:?}");
+        assert_eq!(got.signal(), Some(15), "{name}: {got}, after {took:?}");
         if at_once {
             assert!(took < Duration::from_secs(3), "{name}: {took:?}");
         } else {
@@ -267,7 +322,7 @@ fn a_request_in_flight_ends_at_a_signal_and_the_session_with_it() -> TestResult 
     std::thread::sleep(Duration::from_millis(300));
     signal(&child, "TERM")?;
     let (got, took) = ended(&mut child, 4)?;
-    assert_eq!(got, Some(143), "after {took:?}");
+    assert_eq!(got.signal(), Some(15), "{got}, after {took:?}");
     let journal = std::fs::read_to_string(journal_of(&kb, "s-sig"))?;
     let last = journal.lines().last().unwrap_or_default();
     assert!(last.contains("session-end"), "{last}");

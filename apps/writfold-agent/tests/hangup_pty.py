@@ -8,9 +8,10 @@ ignored (as under `nohup`), at an idle prompt, while a command runs and while
 a reply streams; and `SIGHUP`, `SIGTERM` and `SIGINT` alone, also while a
 gate runs. Each time the process ends within seconds, its command is stopped
 and the journal ends with `session-end`; after a signal the terminal is given
-back, the exit code is 128 and the signal's number, and the gate's attempt
-is closed in Core's ledger. A session that cannot end in order (a read that
-never returns) leaves at its limit, with the terminal given back.
+back, the process dies of the signal, and the gate's attempt is closed in
+Core's ledger. A session that cannot end in order (a read that never returns)
+leaves at its limit, with the terminal given back. A sitting with no terminal
+sitting whose output is the terminal that closes ends in order as well.
 Exits 1 on the first failure. `--no-commands` leaves out the scenes that need
 a command to run, for a host with no sandbox.
 """
@@ -129,14 +130,15 @@ def sleepers():
 
 
 class Session:
-    def __init__(self, kb, ignored):
+    def __init__(self, kb, ignored, script=None):
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 40, 110, 0, 0))
             if ignored:
                 signal.signal(signal.SIGHUP, signal.SIG_IGN)
             os.chdir(kb)
-            os.execv(AGENT, [AGENT, '--kb', kb, '--session', 's-gone', '--model', 'openai'])
+            how = ['--script', script] if script else ['--model', 'openai']
+            os.execv(AGENT, [AGENT, '--kb', kb, '--session', 's-gone', *how])
         self.seen = b''
 
     def until(self, what, seconds=30):
@@ -159,7 +161,7 @@ class Session:
 
 
 def gone(name, kind, ignored=False, hangup=None):
-    if kind in ('command', 'gate') and '--no-commands' in sys.argv:
+    if kind in ('command', 'gate', 'plain') and '--no-commands' in sys.argv:
         print(f'skip {name}: no command runs without a sandbox')
         return
     kb = own_home.folder()
@@ -167,6 +169,11 @@ def gone(name, kind, ignored=False, hangup=None):
     subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
     SCENE.clear()
     SCENE.update(kind=kind, asked=False, sleep=f'311.{os.getpid()}{len(name)}')
+    plain = kind == 'plain'
+    if plain:
+        # No terminal sitting: the script's one prompt, its lines written
+        # to the terminal as to any output.
+        kind = 'gate'
     if kind == 'stuck':
         # A read of a pipe nobody writes to never returns, and no stop
         # reaches it: the session cannot end in order.
@@ -180,8 +187,14 @@ def gone(name, kind, ignored=False, hangup=None):
         git = ['git', '-C', kb, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
         subprocess.run([*git, 'add', '-A'], check=True)
         subprocess.run([*git, 'commit', '-q', '-m', 'gate'], check=True)
-    session = Session(kb, ignored)
-    check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
+    script = os.path.join(own_home.folder(), 'script.json') if plain else None
+    if plain:
+        with open(script, 'w') as out:
+            json.dump({'prompt': 'go', 'turns': [
+                [{'call': {'tool': 'kb', 'kind': 'kb', 'subject': 'gate run slow'}}], ['done']]}, out)
+    session = Session(kb, ignored, script)
+    if not plain:
+        check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
     pattern = os.path.join(kb, '.git', 'writfold', 'journal', '*s-gone.jsonl')
 
     def up():
@@ -191,9 +204,11 @@ def gone(name, kind, ignored=False, hangup=None):
     check(f'{name}: the session has started', session.until(up), session.seen)
     session.until(lambda: False, 1)
     if kind != 'idle':
-        os.write(session.fd, b'go')
-        session.until(lambda: False, 0.3)
-        os.write(session.fd, b'\r')
+        if not plain:
+            os.write(session.fd, b'go')
+            session.until(lambda: False, 0.3)
+            os.write(session.fd, b'\r')
+
         def reading():
             return any('"subject":"pipe"' in open(path).read() for path in glob.glob(pattern))
 
@@ -217,7 +232,10 @@ def gone(name, kind, ignored=False, hangup=None):
     code = os.waitstatus_to_exitcode(os.waitpid(session.pid, 0)[1])
     check(f'{name}: the process ends', ended, f'{spent:.1f} s of CPU')
     if hangup:
-        check(f'{name}: the exit code tells the signal', code == 128 + hangup, code)
+        check(f'{name}: the process dies of the signal', code == -hangup, code)
+    if plain:
+        # Not a panic (101), and not an error of writing: the hangup.
+        check(f'{name}: the process dies of the hangup', code == -signal.SIGHUP, code)
     time.sleep(0.5)
     left = sleepers()
     for pid in left:
@@ -256,4 +274,5 @@ gone('command, SIGINT', 'command', hangup=signal.SIGINT)
 gone('stream, SIGTERM', 'stream', hangup=signal.SIGTERM)
 gone('gate, SIGTERM', 'gate', hangup=signal.SIGTERM)
 gone('a read that never returns, SIGTERM', 'stuck', hangup=signal.SIGTERM)
+gone('no terminal sitting, closed', 'plain')
 print('hangup: ok')

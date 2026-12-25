@@ -4,7 +4,8 @@
 
 A draft made with `kb report draft` is listed under `/reports`; its box shows
 the bytes `kb reports show --posted` prints; it is kept, read in the pager,
-edited in the operator's editor, and dropped, with no request made and
+edited in the operator's editor (an interrupt that comes meanwhile does not
+end the session), and dropped, with no request made and
 `gh` asked only whether it is signed in. Then, with a stub `gh` on the path and no other: posted (the bytes
 it got are the bytes shown), already on the tracker, `create` failing after it
 was asked (never told as nothing posted), looked up by the list, no sign-in,
@@ -118,7 +119,13 @@ def line(words):
 
 EDITOR = f'{BIN}/edit'
 PRIVATE = os.path.join(os.environ['HOME'], 'private.rs')
-put(EDITOR, '#!/bin/sh\nsed -i "s|^Nine rows under a whole receipt.|Eight rows, from $HOME/private.rs.|" "$1"\n', 0o755)
+# An interrupt that comes while the editor holds the terminal is the editor's
+# and not the session's (#1545): the editor sends one to the session.
+put(EDITOR, '#!/bin/sh\np=$PPID\n'
+    'while [ "${p:-1}" -gt 1 ] && [ "$(ps -o comm= -p "$p")" != writfold-agent ]; do\n'
+    '  p=$(ps -o ppid= -p "$p" | tr -d " ")\ndone\n'
+    '[ "${p:-1}" -gt 1 ] || exit 3\nkill -INT "$p"\nsleep 0.7\n'
+    'sed -i "s|^Nine rows under a whole receipt.|Eight rows, from $HOME/private.rs.|" "$1"\n', 0o755)
 ID = run(WRITFOLD, 'kb', 'reports', 'list').split('report ')[1].split()[0]
 POSTED = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
 
