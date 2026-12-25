@@ -20,7 +20,7 @@ pub(super) fn write(record: &Path, places: &BTreeMap<PathBuf, Place>) -> io::Res
     if let Some(folder) = record.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let next = record.with_extension("next");
+    let next = super::contained::beside(record, "next");
     std::fs::write(&next, out)?;
     std::fs::rename(next, record)
 }

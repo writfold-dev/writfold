@@ -71,6 +71,19 @@ fn is_python(name: &str) -> bool {
         .is_some_and(|version| version.chars().all(|c| c.is_ascii_digit() || c == '.'))
 }
 
+/// `word` with a leading `$HOME`, `${HOME}` or `~` as the folder it is.
+fn expanded(word: &str) -> String {
+    let home = std::env::var("HOME").ok();
+    let rest = ["$HOME", "${HOME}", "~"]
+        .iter()
+        .filter_map(|name| word.strip_prefix(name))
+        .find(|rest| rest.is_empty() || rest.starts_with('/'));
+    match (home, rest) {
+        (Some(home), Some(rest)) => format!("{home}{rest}"),
+        _ => word.to_owned(),
+    }
+}
+
 impl Read {
     fn line(&mut self, value: &str) {
         for words in segments(value) {
@@ -78,28 +91,43 @@ impl Read {
         }
     }
 
-    fn file(&mut self, word: &str) {
-        self.words.push((word.to_owned(), How::File));
+    fn push(&mut self, word: &str, how: How) {
+        self.words.push((expanded(word), how));
+    }
+
+    /// The program itself, or the file a shell or an interpreter reads:
+    /// where that word is only known when it runs, it cannot be read.
+    fn run(&mut self, word: &str, how: How) {
+        let word = expanded(word);
+        let how = match word.contains(['$', '`']) {
+            true => How::Unread,
+            false => how,
+        };
+        self.words.push((word, how));
     }
 
     /// The parts of `word` that are written as a file's name.
     fn paths(&mut self, word: &str) {
         for part in word.split('=').filter(|part| part.contains(['/', '.'])) {
-            self.file(part);
+            self.push(part, How::File);
         }
     }
 
     fn command(&mut self, words: &[String]) {
-        let unread = words.iter().filter(|word| word.contains(['$', '`']));
-        self.words
-            .extend(unread.map(|word| (word.clone(), How::Unread)));
+        // What a shell reads before a command.
+        let keywords = ["{", "}", "!", "if", "then", "else", "do", "while"];
+        let skipped = words
+            .iter()
+            .take_while(|word| keywords.contains(&word.as_str()))
+            .count();
+        let words = words.get(skipped..).unwrap_or_default();
         let start = words.iter().take_while(|word| assigns(word)).count();
         let (before, words) = words.split_at(start);
         before.iter().for_each(|word| self.paths(word));
         let Some((program, rest)) = words.split_first() else {
             return;
         };
-        self.words.push((program.clone(), How::Command));
+        self.run(program, How::Command);
         let name = program.rsplit('/').next().unwrap_or(program);
         if BEFORE.contains(&name) {
             self.before(name, rest);
@@ -169,7 +197,7 @@ impl Read {
             }
             match command {
                 true => self.line(word),
-                false => self.file(word),
+                false => self.run(word, How::File),
             }
             break;
         }
@@ -182,7 +210,7 @@ impl Read {
         let (mut apart, mut runs) = (false, false);
         while let Some(word) = words.next() {
             let Some(option) = word.strip_prefix('-') else {
-                self.file(word);
+                self.run(word, How::File);
                 break;
             };
             if option.starts_with('-') {
@@ -233,7 +261,7 @@ impl Read {
                 "-I" | "-r" => words.next().into_iter().for_each(|one| self.paths(one)),
                 option if option.starts_with('-') => self.paths(option),
                 file => {
-                    self.file(file);
+                    self.run(file, How::File);
                     break;
                 }
             }

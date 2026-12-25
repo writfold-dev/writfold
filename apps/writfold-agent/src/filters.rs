@@ -1,5 +1,5 @@
 //! What a Git filter gets to do in the host's own Git calls. In `open`, as
-//! long as no command of the session ran in the sandbox, it runs as
+//! long as nothing of the session was held in the sandbox, it runs as
 //! configured; elsewhere a filter program inside the work tree refuses the
 //! call.
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,6 +44,14 @@ mod tests {
         for open in [true, false] {
             assert_eq!(pick(open, true), Programs::CheckedAfterSandbox);
         }
+    }
+
+    /// In open, a child without a right that has started no command: the
+    /// host's next Git start is checked.
+    #[test]
+    fn a_child_held_in_ends_the_unchecked_runs() {
+        writfold_runtime::git::host::child_held_in();
+        assert_eq!(programs(), Programs::CheckedAfterSandbox);
     }
 
     #[test]

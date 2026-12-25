@@ -143,7 +143,8 @@ pub(super) fn deal(
         };
         configured(&top, &fields, &search, after_sandbox).map_err(Refused::Program)?;
     }
-    if programs != Programs::Off && wants_safe_path(&fields) {
+    // In open your configuration runs unchanged.
+    if (after_sandbox || programs == Programs::Checked) && wants_safe_path(&fields) {
         command.env("PYTHONSAFEPATH", "1");
     }
     let keys = (fields.iter().skip(1).step_by(2)).map(|entry| {

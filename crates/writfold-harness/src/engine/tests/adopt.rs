@@ -145,3 +145,13 @@ fn a_child_still_running_a_shared_child_and_a_stranger_are_refused_with_nothing_
     assert!(told(&out).contains("no agent is at address main/nobody"));
     let _ = (want, Status::Ok);
 }
+
+#[test]
+fn a_child_without_every_right_is_said_before_its_tree() {
+    let mut engine = started().with_own_trees();
+    let (all, _) = spawned(&mut engine, r#"{"task":"go","tree":"own"}"#);
+    let at = |wanted: fn(&Command) -> bool| all.iter().position(wanted);
+    let held = at(|one| matches!(one, Command::HeldIn));
+    let tree = at(|one| matches!(one, Command::Tree { .. }));
+    assert!(held.is_some() && held < tree, "{all:?}");
+}

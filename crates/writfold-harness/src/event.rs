@@ -354,6 +354,9 @@ pub enum Command {
     /// ([`crate::engine::Tree::Own`]): the edge makes it before the child's
     /// first call and roots the child's tools in it. Not answered.
     Tree { agent: AgentId, number: u64 },
+    /// A child that was not given every right is about to begin: said
+    /// before its tree is made. Not answered.
+    HeldIn,
     /// A child with a tree of its own ended: the edge seals what it wrote
     /// there as a commit and answers with [`Event::Sealed`]. The child's
     /// report waits for it.

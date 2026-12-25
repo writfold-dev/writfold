@@ -115,16 +115,30 @@ fn options_that_take_a_value_hide_nothing() -> std::io::Result<()> {
 }
 
 #[test]
-fn a_word_that_is_only_known_when_it_runs_is_refused() -> std::io::Result<()> {
+fn a_program_that_is_only_known_when_it_runs_is_refused() -> std::io::Result<()> {
     let (_dir, top) = tree("unread", &[])?;
     for value in [
         "$TOOL clean",
-        "\"$HOME/bin/tool\" %f",
-        "tool `which x`",
+        "`which x` clean",
+        "$(which x) clean",
         "sh -c 'exec \"$0\"'",
-        "cat $(echo x)",
+        "sh $SCRIPT",
+        "python3 -u \"$X\"",
+        "source $RC",
     ] {
         assert!(refused(&top, "filter.a.clean", value, ""), "{value}");
+    }
+    // As an argument it is not what runs.
+    for value in [
+        "sh -c 'pdftotext \"$0\" -'",
+        "f() { sqlite3 \"$@\" .dump; }; f",
+        "awk '{print $1}'",
+        "tool `which x`",
+        "$HOME/bin/tool %f",
+        "${HOME}/bin/tool %f",
+        "~/bin/tool %f",
+    ] {
+        assert!(!refused(&top, "filter.a.clean", value, ""), "{value}");
     }
     Ok(())
 }
