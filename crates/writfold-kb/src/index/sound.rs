@@ -1,20 +1,17 @@
-//! Whether a copied index is sound (#1357): every page as SQLite's
-//! `quick_check` reads it, and every index of SQLite holding just what its
-//! table holds, in order.
+//! Whether an index file is sound, for `index verify` (#1357): every page as
+//! SQLite's `quick_check` reads it, and every index of SQLite holding just
+//! what its table holds, in order.
 //!
 //! The two together are what `integrity_check` asks. It looks up each row
 //! of a table in each of its indexes, so on an index larger than the page
-//! cache it reads a page for nearly every row: three million reads and
-//! most of the first command's ten seconds, on a KB of 9,872 files. Here
-//! the table and the index are each read once, from end to end, and
-//! compared by a sum over their rows.
-use super::open::connect;
+//! cache it reads a page for nearly every row: three million reads on a KB
+//! of 9,872 files. Here the table and the index are each read once, from
+//! end to end, and compared by a sum over their rows.
 use crate::error::Result;
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, Row};
 use std::cmp::Ordering;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::path::Path;
 
 /// One index of SQLite beside its table.
 struct Index {
@@ -26,20 +23,11 @@ struct Index {
     unique: Option<usize>,
 }
 
-/// Whether SQLite finds nothing wrong in the file, on connections of its
-/// own: the two halves only read, so they run beside each other.
-pub fn sound(file: &Path) -> Result<bool> {
-    let (pages, indexes) = std::thread::scope(|scope| {
-        let indexes = scope.spawn(|| indexes(file));
-        let pages = pages(file);
-        (pages, indexes.join())
-    });
+/// Whether SQLite finds nothing wrong in the file `conn` reads. Nothing is
+/// written.
+pub fn sound(conn: &Connection) -> Result<bool> {
     // Damaged pages can fail the reading of an index too: they speak first.
-    Ok(pages? && indexes.unwrap_or_else(|panic| std::panic::resume_unwind(panic))?)
-}
-
-fn pages(file: &Path) -> Result<bool> {
-    said_ok(&connect(file)?, "PRAGMA quick_check(1)")
+    Ok(said_ok(conn, "PRAGMA quick_check(1)")? && indexes(conn)?)
 }
 
 fn said_ok(conn: &Connection, check: &str) -> Result<bool> {
@@ -47,14 +35,13 @@ fn said_ok(conn: &Connection, check: &str) -> Result<bool> {
     Ok(said == "ok")
 }
 
-fn indexes(file: &Path) -> Result<bool> {
-    let conn = connect(file)?;
-    let Some(indexes) = listed(&conn)? else {
+fn indexes(conn: &Connection) -> Result<bool> {
+    let Some(indexes) = listed(conn)? else {
         // An index this does not know how to read: SQLite does.
-        return said_ok(&conn, "PRAGMA integrity_check(1)");
+        return said_ok(conn, "PRAGMA integrity_check(1)");
     };
     for index in &indexes {
-        if !agrees(&conn, index)? {
+        if !agrees(conn, index)? {
             return Ok(false);
         }
     }

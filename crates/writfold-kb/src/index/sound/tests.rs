@@ -75,7 +75,7 @@ fn an_index_that_lacks_holds_or_changes_a_row_is_not_sound() -> TestResult {
              INSERT INTO t VALUES (1, 'one'), (2, 'two'), (3, NULL);",
         )?;
         behind_its_back(&file, change)?;
-        assert_eq!(sound(&file)?, whole, "{change}");
+        assert_eq!(sound(&Connection::open(&file)?)?, whole, "{change}");
     }
     Ok(())
 }
@@ -95,6 +95,6 @@ fn a_unique_index_with_two_alike_is_not_sound() -> TestResult {
          UPDATE sqlite_master SET sql = 'CREATE UNIQUE INDEX i ON t(b)' WHERE name = 'i'",
     )?;
     drop(held);
-    assert!(!sound(&file)?);
+    assert!(!sound(&Connection::open(&file)?)?);
     Ok(())
 }

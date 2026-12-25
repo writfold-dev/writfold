@@ -252,7 +252,9 @@ else the one written last.
 writer's journal back into it) and copied under a read transaction, so the
 bytes are one committed state. The kernel copies the range, and a file
 system that can share blocks does. A sibling that stays busy for the time
-a read waits is not taken.
+a read waits is not taken, nor one in write-ahead-log mode, nor one whose
+header does not state its length, nor one whose header or length is not
+the same after the copy as before it.
 
 **To this tree.** Two work trees can differ in a file that no pin shows: a
 sparse checkout, a bit that keeps Git from looking at a file, a checkout
@@ -260,23 +262,23 @@ filter or line-ending setting of one tree. So every KB file of this tree
 is read and compared with the digest the copy holds, and those that differ
 are derived again, beside the paths the two pins differ in
 (`spec/KbCopy.tla`). The copy is not taken, and the index is built as
-before, when its schema, extractor or `integrity_check(1)` is wrong, when
-the pin it is at cannot be compared with this tree's, or when the KB keeps
-changing.
+before, when its schema or extractor is wrong, when the pin it is at
+cannot be compared with this tree's, or when the KB keeps changing.
 
-**Why `integrity_check` and not `quick_check`.** `quick_check` does not
-compare a SQLite index with its table. A lost or stale page can leave both
-well formed and different, and a query that goes through the index then
-answers from rows the table does not have. The digests read the `files`
-table and a refresh derives only the files that differ, so neither sees it.
-A build syncs its file before naming it, so what is left to cause this is a
-disk or a file system that loses a write, or damage afterwards. The sibling
-runs that risk as it is; the takeover would pass it to a tree where a build
-would not have had it. The check costs the most of a
-takeover, so it runs on a thread of its own beside the first comparison of
-the digests: both only read, and nothing is written before both are done.
-The digests are taken on up to eight threads. Git's own object IDs cannot
-stand in for them: what Git calls clean is what the cases above hide.
+**The copy is not checked** (#1533). Under the read transaction no writer
+of SQLite writes the file, so the copy holds what the sibling's own
+commands read there, and its trust is that file's. A check of the copy
+could only find damage the file already has, and cost most of a takeover.
+The price is that such damage comes with the copy, where a build would not
+have had it. A damaged page is met by the first command that reads it and
+costs one rebuild (#1223). A table and its SQLite index that disagree, both
+well formed, give answers from rows the table does not have, in the
+sibling and now in this tree: `kb index verify` compares them (its row
+`check sqlite-integrity`) and replaces the index. A build syncs its file
+before naming it, so what is left to cause either is a disk or a file
+system that loses a write, or damage afterwards. The digests are taken on
+up to eight threads. Git's own object IDs cannot stand in for them: what
+Git calls clean is what the cases above hide.
 
 **Two commands at once.** The takeover is under the build lock. The second
 command in the same new work tree waits for it as for a build and answers
@@ -285,7 +287,7 @@ both copy, each into a temporary of its own, and each pointer swap leaves a
 whole index.
 
 **A guard's hook copies nothing; it looks through the sibling's index.** A
-takeover in a hook was tried and dropped: the copy and its check take
+takeover in a hook was tried and dropped: the copy and its refresh take
 seconds on a large KB. A hook whose rules need only what a hook's view
 covers (`run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`,
 `invocation.prepared:…`, `kb.published`, `never`) puts that view (#1285) in

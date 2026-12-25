@@ -16,6 +16,7 @@ use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::fs::File;
 use std::io::Read;
+use std::os::unix::fs::FileExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -261,6 +262,7 @@ impl Sibling {
         if !same_file(&self.file, &from) {
             return Err(NotCopied::Sibling("the file is not at its name".into()));
         }
+        let stated = Stated::of(&from)?;
         let mut out = File::create_new(to).map_err(NotCopied::Io)?;
         loop {
             if late() {
@@ -272,7 +274,52 @@ impl Sibling {
             }
             probe("copied");
         }
+        // No writer of SQLite can have changed it under the lock: this is
+        // of a lock the file system does not keep, and of other programs.
+        let copied = out.metadata().map_err(NotCopied::Io)?.len();
+        if Stated::of(&from)? != stated || copied != stated.bytes {
+            return Err(NotCopied::Sibling("the file changed under the copy".into()));
+        }
         drop(from);
         conn.execute_batch("COMMIT").map_err(unread)
+    }
+}
+
+/// What the file says of itself: the header SQLite writes, with its change
+/// counter and its count of pages, and the length.
+#[derive(PartialEq)]
+struct Stated {
+    header: [u8; HEADER],
+    bytes: u64,
+}
+
+/// The bytes of an SQLite database's header.
+const HEADER: usize = 100;
+
+impl Stated {
+    /// Read `file`'s header. Refused unless it is a database in
+    /// rollback-journal mode that holds just the pages it counts, a count
+    /// its last writer set.
+    fn of(file: &File) -> Result<Self, NotCopied> {
+        let short = |why: &str| NotCopied::Sibling(format!("the file {why}"));
+        let mut header = [0; HEADER];
+        file.read_exact_at(&mut header, 0)
+            .map_err(|e| short(&format!("has no whole header: {e}")))?;
+        let bytes = file
+            .metadata()
+            .map_err(|e| NotCopied::Sibling(e.to_string()))?
+            .len();
+        let word = |at: usize| u32::from_be_bytes(std::array::from_fn(|i| header[at + i]));
+        // A page size of 65,536 is written as 1.
+        let page = match u16::from_be_bytes([header[16], header[17]]) {
+            1 => 1 << 16,
+            size => u64::from(size),
+        };
+        let rollback = header.starts_with(b"SQLite format 3\0") && header[18..20] == [1, 1];
+        let counted = word(92) == word(24) && u64::from(word(28)) * page == bytes;
+        match rollback && counted {
+            true => Ok(Self { header, bytes }),
+            false => Err(short("does not hold what its header states")),
+        }
     }
 }

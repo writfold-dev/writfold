@@ -12,7 +12,6 @@
 //! (`spec/KbCopy.tla`).
 use super::place::{self, Place};
 use super::sibling::{self, NotCopied, Sibling};
-use super::sound;
 use super::{
     Opened, Snapshot, compare, connect, listed, lock, observe, partial::Partial, refresh, space,
     stat, wait,
@@ -152,18 +151,15 @@ pub(super) fn unbuilt(repo: &Repo, place: &Place, there: &dyn Fn() -> bool) -> R
     }
 }
 
-/// Check the copy and refresh it to the KB's state: the pin it is at then
-/// and the files derived. `None`: it cannot be brought there.
+/// Refresh the copy to the KB's state: the pin it is at then and the files
+/// derived. `None`: it cannot be brought there.
 ///
-/// The check ([`super::sound`]) also compares every SQLite index with its
-/// table. A lost or stale page can leave the two well formed and
-/// different: `quick_check` passes it, and neither the digests nor the
-/// refresh read an index against its table. A build syncs its file before
-/// naming it, so what is left to cause this is a disk or a file system
-/// that loses a write, or damage afterwards.
-///
-/// It runs on a thread of its own, beside the first comparison of the
-/// digests: both only read, and nothing is written before both are done.
+/// The copy is not checked. It is made under a read transaction, which no
+/// writer of SQLite writes beside, and is the sibling's file as that tree
+/// reads it every day ([`Sibling::copy`]). So it is as sound as that file,
+/// and damage in that file comes with it: a damaged page is met by the
+/// first command that reads it and costs one rebuild, and a table and its
+/// index that disagree are found by `kb index verify`.
 fn brought(
     (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
     temporary: &Path,
@@ -172,15 +168,7 @@ fn brought(
     probe: &dyn Fn(&str),
 ) -> Result<Option<(super::Pin, usize)>> {
     let mut conn = connect(temporary)?;
-    let (sound, first) = std::thread::scope(|scope| {
-        let check = scope.spawn(|| sound::sound(temporary));
-        let first = look(&conn, (ws, repo, git));
-        (check.join(), first)
-    });
-    // The check speaks first: a damaged copy can fail the comparison too.
-    if !sound.unwrap_or_else(|panic| std::panic::resume_unwind(panic))? {
-        return Ok(None);
-    }
+    let first = look(&conn, (ws, repo, git));
     // Only this process has the file, as with a build that catches up.
     conn.pragma_update(None, "journal_mode", "MEMORY")?;
     conn.execute(

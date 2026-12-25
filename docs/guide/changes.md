@@ -8,11 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## v0.6.0-dev.91.5
+## v0.6.0-dev.91.6
 
 **In core**
 
-- **fix: the first command of a new work tree is faster** ([#1357](https://github.com/writfold-dev/writfold/issues/1357)). The check of the copied index read a page for nearly every row of the largest index: three million reads and most of the time on a KB of 9,872 files. It reads each index and its table once now, and compares them: about 4 s where it was 7 s (field-shaped generated KB). A counted row holds it.
+- **fix: the first command of a new work tree is faster** ([#1357](https://github.com/writfold-dev/writfold/issues/1357), [#1533](https://github.com/writfold-dev/writfold/issues/1533)). The copy of another work tree's index is no longer checked before it is used. It is made under SQLite's read lock, so it is that file as its own work tree reads it, and a file that is cut short, has a write-ahead log or changes during the copy is not taken. On a field-shaped generated KB of 9,875 records it takes 0.8 to 2.1 s where it took 6.5 to 7.4 s. A counted row holds it.
+  - **What you can notice:** damage already in the other work tree's index now comes with the copy. A damaged page is met by the first command that reads it, which rebuilds and says so. An index of SQLite that disagrees with its table is found by `writfold kb index verify`, which has a new row for it, `check sqlite-integrity`, and replaces the index.
+
+## v0.6.0-dev.91.5
+
+**In core**
 
 - **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
   - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.

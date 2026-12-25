@@ -339,6 +339,16 @@ fn tables(report: &VerifyReport, other: &'static str) -> Answer {
 
 fn render(report: &VerifyReport) -> Answer {
     let mut answer = tables(report, "rebuilt");
+    answer.rows.push(Row {
+        kind: "check",
+        id: "sqlite-integrity".into(),
+        status: Some(match report.damage {
+            None => "ok".into(),
+            Some(_) => "failed".into(),
+        }),
+        text: report.damage.clone().unwrap_or_default(),
+        ..Row::default()
+    });
     answer.rows.push(trigram(&report.trigram));
     answer.rows.push(probes(&report.probes));
     if moved(report.moved, &mut answer) {

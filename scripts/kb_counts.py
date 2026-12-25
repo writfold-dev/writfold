@@ -37,11 +37,13 @@ PAGE = 4096
 UNDER = "/tmp"
 COUNTED = ("processes", "pages")
 # The row whose command is the first of a new work tree (#1357): it takes the
-# index of the tree beside it over, and checks the copy.
+# index of the tree beside it over, and reads of the copy only what a refresh and
+# a brief ask.
 FIRST = "brief, a new work tree"
 # For that row alone the KB gets files that name record IDs, so that an index of
 # SQLite over those names is larger than its page cache of 2 MiB: a check of the
-# copy that looks each row up in it then reads a page for nearly every row.
+# copy that looks each row up in it then reads a page for nearly every row, as
+# `integrity_check` did before #1533.
 NAMING_FILES, NAMES_EACH = 40, 7500
 # `-ff` writes one file for each process, so no line is split between two.
 STRACE = ["strace", "-ff", "--seccomp-bpf", "-y", "-qq", "-s", "64", "-e", "trace=execve,execveat,read,pread64",

@@ -10,7 +10,7 @@ pub mod probes;
 use super::place::Place;
 use super::schema::{CANONICAL, TRI_AT, TRI_EQUAL, TRI_SINCE};
 use super::{Snapshot, build_file, hex, inputs, listed, lock};
-use crate::error::Result;
+use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension};
@@ -42,6 +42,9 @@ pub struct VerifyReport {
     pub tables: Vec<Table>,
     /// What FTS5's `integrity-check` said of the live `fts`, if it failed.
     pub integrity: Option<String>,
+    /// What SQLite's checks of pages, and of each of its indexes against
+    /// its table, found ([`super::sound`]).
+    pub damage: Option<String>,
     /// The live `tri` index against the rebuild's.
     pub trigram: fulltext::Trigram,
     /// Texts searched plainly and asked of `tri`.
@@ -61,6 +64,7 @@ impl VerifyReport {
             .iter()
             .find_map(|t| t.difference.as_ref().map(|key| format!("{} {key}", t.name)))
             .or_else(|| self.integrity.as_ref().map(|e| format!("fts: {e}")))
+            .or_else(|| self.damage.clone())
             .or_else(|| {
                 let difference = self.trigram.difference.as_ref();
                 difference.map(|d| format!("tri index {d}"))
@@ -172,9 +176,21 @@ pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<VerifyReport>
         ..VerifyReport::default()
     };
     report.integrity = fulltext::checked(index, "fts")?;
+    report.damage = damage(index)?;
     report.trigram = fulltext::trigram(index, rebuilt)?;
     report.probes = probes::run(index)?;
     Ok(report)
+}
+
+/// `Some` when a page of `index`'s file, or an index of SQLite against its
+/// table, is not sound: what a rebuild compares does not read every index.
+fn damage(index: &Connection) -> Result<Option<String>> {
+    Ok(match super::sound::sound(index) {
+        Ok(true) => None,
+        Ok(false) => Some("sqlite-integrity: a page, or an index against its table".into()),
+        Err(KbError::Sqlite(error)) if super::busy::unusable(&error) => Some(error.to_string()),
+        Err(error) => return Err(error),
+    })
 }
 
 /// The live index's generation: its pin and SQLite's data version, which
