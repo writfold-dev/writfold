@@ -1,0 +1,210 @@
+//! A guard hook decides through its view of the index (#1285).
+//!
+//! A hook whose rules read only what the view covers takes no write
+//! lock: it decides while another process holds it, in milliseconds, and
+//! from the KB as it is, not from the stored row. For each such fact,
+//! what the hook decides through the view is what it decides once a
+//! command has brought the index up to the KB.
+mod support;
+
+use rusqlite::Connection;
+use serde_json::{Value, json};
+use std::path::Path;
+use std::time::{Duration, Instant};
+use support::edits::{Rng, keyed, step};
+use support::{NOW, TestResult, World, ready};
+use writfold_kb::Verb;
+use writfold_kb::hook::{HookEnv, run};
+
+const RUN: &str = "run-20261101T090000Z-a1b2c3";
+const MANIFEST: &str = "runs/run-20261101T090000Z-a1b2c3/manifest.json";
+
+/// One rule for each group of facts that goes through the view, each on
+/// a command of its own.
+const RULES: [(&str, &str, &str); 4] = [
+    ("commit", "git commit", "\"run.current\""),
+    (
+        "push",
+        "git push",
+        "\"kb.published\", \"sites.whole\", \"checkpoint.fresh\"",
+    ),
+    (
+        "deploy",
+        "make deploy",
+        "\"saw:shell:make test\", \"invocation.prepared:reviewer\"",
+    ),
+    ("force", "git rebase", "\"run.current\", \"never\""),
+];
+
+fn put(path: &Path, text: &str) -> TestResult {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, text)?;
+    Ok(())
+}
+
+/// A world with its index built, the rules, and `RUN` current.
+fn rules() -> TestResult<World> {
+    let w = ready()?;
+    for (id, command, require) in RULES {
+        let text = format!(
+            "schema = \"writfold-guard-rule/1\"\nid = \"{id}\"\nevent = \"pre-tool-use\"\ncommands = [\"{command}\"]\nrequire = [{require}]\naction = \"deny\"\n"
+        );
+        put(&w.kb.join(format!(".writfold/guards/{id}.toml")), &text)?;
+    }
+    put(&w.kb.join(".git/writfold/current-run"), &format!("{RUN}\n"))?;
+    // The rules are files of the KB: the index is brought up to them.
+    w.run(&w.request(Verb::IndexStatus))?;
+    Ok(w)
+}
+
+/// The decision and reason of a Bash line (`allow` when silent).
+fn bash(w: &World, line: &str) -> TestResult<(String, String)> {
+    let event = json!({"session_id": "s1", "cwd": w.kb.display().to_string(),
+        "hook_event_name": "PreToolUse", "tool_name": "Bash",
+        "tool_input": {"command": line}});
+    let env = HookEnv {
+        home: None,
+        kb: Some(w.kb.clone()),
+        cwd: w.base.clone(),
+        now: Some(NOW + 3600),
+    };
+    let out = run("pre-tool-use", &event.to_string(), &env);
+    if out.stdout.is_empty() {
+        return Ok(("allow".into(), String::new()));
+    }
+    let value: Value = serde_json::from_str(&out.stdout)?;
+    let specific = &value["hookSpecificOutput"];
+    let decision = specific["permissionDecision"].as_str().ok_or("decision")?;
+    let reason = specific["permissionDecisionReason"]
+        .as_str()
+        .ok_or("reason")?;
+    Ok((decision.into(), reason.into()))
+}
+
+fn manifest(state: &str) -> String {
+    format!(
+        "{{\n  \"run_id\": \"{RUN}\",\n  \"task\": \"Batch ledger writes rollout\",\n  \"project\": \"harbor\",\n  \"mode\": \"authoring\",\n  \"created\": \"2026-11-01T09:00:00Z\",\n  \"state\": \"{state}\"\n}}\n"
+    )
+}
+
+fn pin(w: &World) -> TestResult<String> {
+    let conn = Connection::open(w.index()?)?;
+    Ok(conn.query_row("SELECT value FROM meta WHERE key = 'pin'", [], |r| r.get(0))?)
+}
+
+/// Another process holds the write lock of the index for the whole
+/// test, and the KB is edited: the hook decides at once, from the KB as
+/// it is, and nothing is stored.
+#[test]
+fn a_hook_decides_while_another_process_holds_the_write_lock() -> TestResult {
+    let w = rules()?;
+    let before = pin(&w)?;
+    let writer = Connection::open(w.index()?)?;
+    writer.execute_batch("BEGIN IMMEDIATE")?;
+    let began = Instant::now();
+    // The index is behind by a note: the run is open, as stored.
+    put(&w.kb.join("notes/behind.md"), "# Behind\n\nharbor-api\n")?;
+    assert_eq!(bash(&w, "git commit -m x")?.0, "allow");
+    // The run is closed in the KB and open in the stored row.
+    put(&w.kb.join(MANIFEST), &manifest("closed"))?;
+    let (decision, reason) = bash(&w, "git commit -m x")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains(&format!("run {RUN} is closed")), "{reason}");
+    assert!(!reason.contains("cannot read the KB"), "{reason}");
+    // Open again, and another file claims its ID from a lower path.
+    put(&w.kb.join(MANIFEST), &manifest("open"))?;
+    assert_eq!(bash(&w, "git commit -m x")?.0, "allow");
+    put(
+        &w.kb.join("runs/a-first/manifest.json"),
+        &manifest("closed"),
+    )?;
+    let (decision, reason) = bash(&w, "git commit -m x")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("is closed"), "{reason}");
+    // The manifest gone: the pointer names no run of the KB.
+    std::fs::remove_dir_all(w.kb.join("runs/a-first"))?;
+    std::fs::remove_file(w.kb.join(MANIFEST))?;
+    let (decision, reason) = bash(&w, "git commit -m x")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("which is not a run in the KB"), "{reason}");
+    // Five decisions in less time than one that waits for the lock takes.
+    let took = began.elapsed();
+    assert!(took < Duration::from_secs(5), "{took:?}");
+    writer.execute_batch("ROLLBACK")?;
+    assert_eq!(pin(&w)?, before, "a hook stored something");
+    Ok(())
+}
+
+/// A rule with a fact outside the view, in the same state: the hook
+/// opens the index as before, and with the write lock held it does not
+/// decide from the index that is behind.
+#[test]
+fn a_fact_outside_the_view_waits_for_the_index_as_before() -> TestResult {
+    let w = rules()?;
+    let gates = "schema = \"writfold-guard-rule/1\"\nid = \"tag\"\nevent = \"pre-tool-use\"\ncommands = [\"git tag\"]\nrequire = [\"run.current\", \"gates.met\"]\naction = \"deny\"\n";
+    put(&w.kb.join(".writfold/guards/tag.toml"), gates)?;
+    w.run(&w.request(Verb::IndexStatus))?;
+    let writer = Connection::open(w.index()?)?;
+    writer.execute_batch("BEGIN IMMEDIATE")?;
+    put(&w.kb.join("notes/behind.md"), "# Behind\n\nharbor-api\n")?;
+    let (decision, reason) = bash(&w, "git tag v1")?;
+    assert_eq!(decision, "deny");
+    assert!(
+        reason.contains("cannot read the KB: its index is 1 files behind"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("another process was writing the index"),
+        "{reason}"
+    );
+    Ok(())
+}
+
+/// For each fact that goes through the view: after random edits, what
+/// the hook decides while the index is behind is what it decides once a
+/// command has brought the index up to the KB.
+#[test]
+fn every_fact_of_the_view_is_what_it_is_after_a_refresh() -> TestResult {
+    let lines = [
+        "git commit -m x",
+        "git push",
+        "make deploy",
+        "git rebase main",
+    ];
+    let mut denied = 0_usize;
+    for seed in 1..=3u64 {
+        let w = rules()?;
+        let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+        let mut history = Vec::new();
+        for n in 0..24 {
+            history.push(match rng.below(3) {
+                0 => step(&w, &mut rng, n)?,
+                _ => keyed(&w, &mut rng, n)?,
+            });
+            let before = pin(&w)?;
+            let mut through = Vec::new();
+            for line in lines {
+                through.push(bash(&w, line)?);
+            }
+            assert_eq!(pin(&w)?, before, "a hook stored something");
+            if rng.below(3) == 0 {
+                continue;
+            }
+            w.run(&w.request(Verb::IndexStatus))?;
+            for (line, through) in lines.iter().zip(through) {
+                let refreshed = bash(&w, line)?;
+                assert_eq!(through, refreshed, "seed {seed} after {history:?}: {line}");
+                assert!(
+                    !through.1.contains("cannot read the KB"),
+                    "{line}: {}",
+                    through.1
+                );
+                denied += usize::from(*line == "git commit -m x" && through.0 == "deny");
+            }
+        }
+    }
+    assert!(denied > 8, "the run was current nearly always: {denied}");
+    Ok(())
+}

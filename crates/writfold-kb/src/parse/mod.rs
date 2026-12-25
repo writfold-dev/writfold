@@ -10,11 +10,23 @@ use crate::layout::Kind;
 use crate::model::{Facts, Reference, Section};
 
 /// Facts for `path` (root-relative) of `kind`, or why it is unreadable.
+pub fn parse(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> {
+    read(path, kind, bytes, true)
+}
+
+/// [`parse`] without the scan of the text for mentions: every fact of
+/// the file but the references its prose makes by naming something. That
+/// scan is what a file of many such words costs, and a hook's view of
+/// the index reads no reference (`index::lens`, #1285).
+pub fn structure(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> {
+    read(path, kind, bytes, false)
+}
+
 #[expect(
     clippy::map_err_ignore,
     reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
 )]
-pub fn parse(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> {
+fn read(path: &str, kind: Kind, bytes: &[u8], mentions: bool) -> Result<Facts, String> {
     let text = std::str::from_utf8(bytes).map_err(|_| "not UTF-8 text".to_owned())?;
     let mut facts = match kind {
         Kind::Asset | Kind::Relationship | Kind::Run => json::parse(path, kind, text)?,
@@ -51,6 +63,7 @@ pub fn parse(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> {
         _ => Some(1),
     };
     for (token, line) in from
+        .filter(|_| mentions)
         .map(|from| mention::scan(text, from))
         .unwrap_or_default()
     {
@@ -191,7 +204,31 @@ pub fn typed(prefix: &str, item: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{field_line, list, sections, ticket};
+    use super::{field_line, list, parse, sections, structure, ticket};
+    use crate::layout::classify;
+
+    /// The structure of a file is all its facts but the mentions.
+    #[test]
+    fn the_structure_of_a_file_is_its_facts_without_the_mentions() -> Result<(), String> {
+        let path = "ktlo/2026/gen-1-x.md";
+        let text = "---\nticket: GEN-1\ntitle: One\nassets: [harbor-api]\nstatus: todo\n---\n\n# GEN-1\n\n## Notes\n\nSee harbor-api, c0ffee12 and \u{27e6}cite kind=web url=https://example.invalid/a seen=2026-01-01T00:00Z ttl=30d\u{27e7}.\n";
+        let kind = classify(path).ok_or("an input")?;
+        let whole = parse(path, kind, text.as_bytes())?;
+        let bare = structure(path, kind, text.as_bytes())?;
+        let mentioned = |facts: &crate::model::Facts| {
+            let mentions = facts.references.iter().filter(|r| r.origin == "mention");
+            mentions.count()
+        };
+        assert!(mentioned(&whole) > 0, "the test's file mentions nothing");
+        assert_eq!(mentioned(&bare), 0);
+        assert!(!bare.references.is_empty(), "its fields and citations stay");
+        let mut rest = whole.clone();
+        rest.references.retain(|r| r.origin != "mention");
+        assert_eq!(format!("{rest:?}"), format!("{bare:?}"));
+        assert!(bare.record.is_some() && !bare.sections.is_empty());
+        assert!(!bare.citations.is_empty());
+        Ok(())
+    }
 
     #[test]
     fn helpers() {

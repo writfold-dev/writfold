@@ -219,6 +219,13 @@ fn read(
     answer
         .notes
         .extend(recovered.map(|(why, _)| why.to_owned()));
+    if let Some(tree) = &session.taken {
+        let note = format!(
+            "the index was taken from the work tree at {}",
+            tree.display()
+        );
+        answer.notes.push(note);
+    }
     let frame = Frame {
         verb: name.to_owned(),
         args,

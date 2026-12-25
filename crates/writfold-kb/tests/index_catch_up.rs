@@ -8,10 +8,16 @@
 //! Refused is a build during whose five refreshes the KB changed each
 //! time, and then after one build, not three.
 //!
+//! A refresh reads the changed files first and derives after (#1272). An
+//! edit before or during that read makes it read again, in the same
+//! transaction; a refresh loses only when each of its six reads met an
+//! edit.
+//!
 //! The tests edit the KB at the seams of `index::open_probed`: `made`
 //! (the build is whole in its own file), `moved` (the KB was observed
-//! changed, and the refresh of the build has not begun) and `opened` (the
-//! index in place is open and its refresh has not begun).
+//! changed, and the refresh of the build has not begun), `opened` (the
+//! index in place is open and its refresh has not begun) and `read` (a
+//! refresh has read the changed files and not yet observed the KB again).
 mod support;
 
 use rusqlite::{Connection, OptionalExtension};
@@ -79,6 +85,7 @@ struct Seams {
     made: Cell<usize>,
     moved: Cell<usize>,
     opened: Cell<usize>,
+    read: Cell<usize>,
 }
 
 impl Seams {
@@ -87,6 +94,7 @@ impl Seams {
             "made" => &self.made,
             "moved" => &self.moved,
             "opened" => &self.opened,
+            "read" => &self.read,
             _ => return 0,
         };
         cell.set(cell.get() + 1);
@@ -181,8 +189,8 @@ fn a_first_build_that_met_edits_is_put_in_place_at_the_kb_as_it_is() -> TestResu
 }
 
 /// A rebuild beside an index in place, edits that are commits, and one
-/// more edit while the build is refreshed: the second refresh brings it
-/// to the KB as it is.
+/// more edit before the build is refreshed: that refresh reads again and
+/// brings it to the KB as it is.
 #[test]
 fn a_rebuild_follows_commits_and_an_edit_made_during_its_refresh() -> TestResult {
     let (w, file, _place) = built()?;
@@ -193,7 +201,8 @@ fn a_rebuild_follows_commits_and_an_edit_made_during_its_refresh() -> TestResult
         _ => {}
     })?;
     edits.sound()?;
-    assert_eq!(seams.seen(), (1, 2, 0), "one build, two refreshes of it");
+    assert_eq!(seams.seen(), (1, 1, 0), "one build, one refresh of it");
+    assert_eq!(seams.read.get(), 2, "which read twice");
     assert_eq!(opened.state, IndexState::Rebuilt);
     assert_eq!(opened.pin.digest, pin(&w)?, "the pin of the KB as it is");
     for path in [
@@ -211,15 +220,16 @@ fn a_rebuild_follows_commits_and_an_edit_made_during_its_refresh() -> TestResult
     in_place_and_current(&w, 2)
 }
 
-/// The KB changes during every refresh of the build. The test stops
-/// editing after eight, so a build without a bound would end and answer.
+/// The KB changes during every read of every refresh of the build: five
+/// refreshes of six reads each. The test stops editing after forty, so a
+/// build without a bound would end and answer.
 #[test]
 fn a_build_is_refused_after_five_refreshes_that_each_met_an_edit() -> TestResult {
     let w = world(&[])?;
     let (edits, seams) = (Edits::default(), Seams::default());
     let refused = open(&w, false, &|step| {
         let nth = seams.count(step);
-        if step == "made" || (step == "moved" && nth <= 8) {
+        if step == "made" || (step == "read" && nth <= 40) {
             edits.edit(&w, false);
         }
     });
@@ -236,6 +246,7 @@ fn a_build_is_refused_after_five_refreshes_that_each_met_an_edit() -> TestResult
     assert!(said.contains("Run the command again"), "{said}");
     // One build of a minute, not three.
     assert_eq!(seams.seen(), (1, 5, 0));
+    assert_eq!(seams.read.get(), 30, "six reads in each refresh");
     // Nothing was put in place and nothing is left.
     assert!(w.index().is_err(), "an index is in place");
     assert_eq!(index_files(&w)?, Vec::<String>::new());
@@ -244,12 +255,13 @@ fn a_build_is_refused_after_five_refreshes_that_each_met_an_edit() -> TestResult
     let opened = open(&w, false, &|_| {})?;
     assert_eq!(opened.state, IndexState::Rebuilt);
     drop(opened);
-    in_place_and_current(&w, 6)
+    in_place_and_current(&w, 31)
 }
 
-/// The index in place is behind the KB, and the KB changes again each
-/// time it is about to be refreshed: no refresh is stored, and the answer
-/// is from the index as it is.
+/// The index in place is behind the KB, and the KB changes again during
+/// every read of every refresh, six reads in each of three: no refresh is
+/// stored, and the answer is from the index as it is. An edit before a
+/// refresh begins costs it one more read and no more.
 #[test]
 fn a_refresh_that_loses_every_round_answers_from_the_index_and_says_behind() -> TestResult {
     let (w, file, _place) = built()?;
@@ -258,30 +270,54 @@ fn a_refresh_that_loses_every_round_answers_from_the_index_and_says_behind() -> 
     edits.edit(&w, false);
     let opened = open(&w, false, &|step| {
         seams.count(step);
-        if step == "opened" {
+        if step == "read" {
             edits.edit(&w, false);
         }
     })?;
     edits.sound()?;
     assert_eq!(seams.seen(), (0, 0, 3), "three refreshes, no build");
-    // The third round observed the first three edits: their three new
-    // files and the changed and the removed one.
-    assert_eq!(opened.state, IndexState::Behind(5));
+    assert_eq!(seams.read.get(), 18, "six reads in each");
+    // The last read that was compared came after eighteen edits: their
+    // eighteen new files and the changed and the removed one.
+    assert_eq!(opened.state, IndexState::Behind(20));
     assert_eq!(
         opened.pin.digest, before,
         "the pin the index was derived at"
     );
     assert_ne!(before, pin(&w)?);
     assert_eq!(opened.file.as_deref(), Some(file.as_path()));
-    for n in 1..=4 {
+    for n in 1..=19 {
         assert!(!has(&opened.conn, &Edits::path(n))?, "edit {n} was stored");
     }
     assert!(has(&opened.conn, "lantern/README.md")?);
     drop(opened);
     // A command on the KB at rest catches up.
-    let (text, exit) = find(&w, &Edits::word(4))?;
+    let (text, exit) = find(&w, &Edits::word(19))?;
     assert_eq!(exit, 0, "{text}");
-    assert!(text.contains(&Edits::path(4)), "{text}");
-    assert!(text.contains("index=refreshed:6"), "{text}");
-    in_place_and_current(&w, 4)
+    assert!(text.contains(&Edits::path(19)), "{text}");
+    assert!(text.contains("index=refreshed:21"), "{text}");
+    in_place_and_current(&w, 19)
+}
+
+/// An edit made before a refresh has begun to read costs it one more
+/// read: it stores the KB as it is, in the same opening.
+#[test]
+fn an_edit_before_a_refresh_reads_is_caught_up_with_in_the_same_transaction() -> TestResult {
+    let (w, file, _place) = built()?;
+    let (edits, seams) = (Edits::default(), Seams::default());
+    edits.edit(&w, false);
+    let opened = open(&w, false, &|step| {
+        if seams.count(step) == 1 && step == "opened" {
+            edits.edit(&w, false);
+        }
+    })?;
+    edits.sound()?;
+    assert_eq!(seams.seen(), (0, 0, 1), "one opening");
+    assert_eq!(seams.read.get(), 2, "two reads");
+    // Two new files, and the changed and the removed one.
+    assert_eq!(opened.state, IndexState::Refreshed(4));
+    assert_eq!(opened.pin.digest, pin(&w)?, "the pin of the KB as it is");
+    assert_eq!(opened.file.as_deref(), Some(file.as_path()));
+    drop(opened);
+    in_place_and_current(&w, 2)
 }
