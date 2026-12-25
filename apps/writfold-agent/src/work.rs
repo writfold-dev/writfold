@@ -17,6 +17,11 @@ pub struct Folders(Arc<Mutex<Vec<PathBuf>>>, Arc<Mutex<Vec<String>>>);
 
 impl Folders {
     pub fn set(&self, folders: &[String]) {
+        // Adding a folder is when the host may trust its repository
+        // (`writfold_runtime::git::host`); one fenced before keeps that.
+        for folder in folders {
+            writfold_runtime::git::host::fence(Path::new(folder), true);
+        }
         *self.lock() = folders.iter().map(PathBuf::from).collect();
     }
 
@@ -166,6 +171,19 @@ pub fn typed(words: &str, session: Session<'_>) -> Result<WorkAsk, String> {
             .map_err(|why| format!("/work drop {number}: a number is needed ({why})"));
     }
     added(words, WorkBy::Typed, session)
+}
+
+/// `/work DIR` is also the operator's yes to the repository there, when
+/// the host runs no Git in it (`writfold_runtime::git::host`). The line to
+/// show, and whether that was all the ask can do: the tree is no work folder.
+pub fn used(ask: &WorkAsk, tree: &Path) -> (Option<String>, bool) {
+    let WorkAsk::Add { path, place, .. } = ask else {
+        return (None, false);
+    };
+    let tree = std::fs::canonicalize(tree).is_ok_and(|tree| tree == Path::new(path));
+    let asked = (tree || workable(*place)) && writfold_runtime::git::host::trust(Path::new(path));
+    let text = asked.then(|| format!("Writfold uses Git in {path} from now on, as you asked"));
+    (text, asked && tree)
 }
 
 /// Whether a work folder is one no longer: gone, leading elsewhere, or a

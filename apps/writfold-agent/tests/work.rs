@@ -28,6 +28,16 @@ fn git(dir: &Path, args: &[&str]) -> TestResult<String> {
     Ok(String::from_utf8_lossy(&done.stdout).trim_end().to_owned())
 }
 
+/// Without a sandbox, as in the unit gate's container, `run` refuses every
+/// command, so the tests that run one are skipped.
+fn contained() -> bool {
+    let here = writfold_runtime::contain::available();
+    if !here {
+        eprintln!("containment is unavailable here; run refuses, so this test is skipped");
+    }
+    here
+}
+
 /// Repository `a`, repository `b` with a linked worktree `b-topic`, and an
 /// operator's home beside them. The home is the test's own.
 struct World {
@@ -114,6 +124,9 @@ impl World {
 
 #[test]
 fn a_linked_worktree_elsewhere_is_edited_built_and_committed_with_no_question() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
     let world = World::new("case")?;
     let folder = &world.folder;
     let at = folder.display().to_string();
@@ -204,6 +217,9 @@ fn the_home_folder_and_a_folder_holding_the_tree_are_refused_at_the_flag() -> Te
 /// no command or edit writes them; `.git` itself is no work folder.
 #[test]
 fn a_repository_inside_the_folder_stays_read_only() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
     let world = World::new("nested")?;
     let inner = world.folder.join("inner");
     std::fs::create_dir_all(&inner)?;
@@ -229,6 +245,9 @@ fn a_repository_inside_the_folder_stays_read_only() -> TestResult {
 /// command still runs.
 #[test]
 fn a_folder_removed_during_the_session_is_dropped_and_commands_run_on() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
     let world = World::new("removed")?;
     let gone = world.dir.join("going");
     std::fs::create_dir_all(&gone)?;

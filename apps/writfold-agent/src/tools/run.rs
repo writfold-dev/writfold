@@ -31,7 +31,7 @@ pub(crate) use repos::repositories;
 use super::retain::Retained;
 use super::{failed, landed};
 use crate::seen::Seen;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use supervise::{Ended, supervise};
@@ -47,6 +47,7 @@ use writfold_harness::id::CallId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
+use writfold_runtime::git::host;
 
 pub struct Run {
     pub tree: PathBuf,
@@ -248,6 +249,7 @@ impl Tool for Run {
         // A work folder can change only under a command that writes.
         let beside = self.folders_before(&mut more, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
+        let guards = host_guards((open, write), &tree, &more);
         let command = launch(
             (open, write, network),
             (&tree, &kb, program),
@@ -261,6 +263,7 @@ impl Tool for Run {
             progress,
         );
         self.stops.done(call.id);
+        drop(guards);
         let mounts = blame::Mounts {
             tree: &tree,
             kb: &kb,
@@ -283,6 +286,23 @@ impl Tool for Run {
             &mut text,
         )
     }
+}
+
+/// What the host Git fence is told while a command runs
+/// (`writfold_runtime::git::host`): what can write where, or that it is
+/// outside and what it makes is the operator's.
+fn host_guards(
+    (open, write): (bool, bool),
+    tree: &Path,
+    more: &sandbox::Folders,
+) -> (Option<host::Writing>, Option<host::Outside>) {
+    let outside = open.then(host::outside);
+    let own = write.then(|| std::iter::once(tree).chain(more.work.iter().map(PathBuf::as_path)));
+    let writable: Vec<_> = (own.into_iter().flatten())
+        .map(Path::to_owned)
+        .chain(more.write.iter().cloned())
+        .collect();
+    ((!open).then(|| host::writing(&writable)), outside)
 }
 
 impl Run {

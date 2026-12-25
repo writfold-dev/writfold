@@ -109,7 +109,8 @@ fn a_file_changed_and_put_back_during_a_build_is_read_again() -> TestResult {
 
 /// The file is dirty, so the refresh reads it; it holds the middle while
 /// it is read and its bytes again when the KB is observed after that.
-/// Nothing is stored from that round, and the next one reads it again.
+/// Nothing is derived from that read: the refresh reads again, in the
+/// same opening.
 #[test]
 fn a_file_changed_and_put_back_during_a_refresh_is_read_again() -> TestResult {
     let (w, _file, _place) = built()?;
@@ -117,7 +118,8 @@ fn a_file_changed_and_put_back_during_a_refresh_is_read_again() -> TestResult {
     let undo = Undo::new(&w, ("opened", "read"))?;
     let opened = open(&w, false, &|step| undo.step(step))?;
     assert_eq!(opened.state, IndexState::Refreshed(1));
-    assert_eq!(undo.passed.0.get(), 2, "two rounds");
+    assert_eq!(undo.passed.0.get(), 1, "one opening");
+    assert_eq!(undo.passed.1.get(), 2, "the read was done again");
     drop(opened);
     undo.sound(Some("laterword"))
 }

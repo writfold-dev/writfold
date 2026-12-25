@@ -149,7 +149,8 @@ impl Said {
 impl Git<'_> {
     fn command(&self) -> Result<Command, String> {
         let mut command = Command::new(self.program.file.as_ref().map_err(String::clone)?);
-        command.arg("-C").arg(self.at).env_clear();
+        command.env_clear();
+        writfold_runtime::git::host::aim(&mut command, self.at)?;
         command.envs(self.program.env.iter().map(|(name, value)| (name, value)));
         command
             .env("GIT_TERMINAL_PROMPT", "0")

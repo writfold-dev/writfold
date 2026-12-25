@@ -3,7 +3,7 @@
 //! turn runs. Nothing here reaches a model, a ledger or the journal.
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use writfold_kb::{Verb, delta::DeltaVerb, gate::GateVerb, plan::PlanVerb};
 
 /// The most rows a look holds; the rest is counted.
@@ -42,7 +42,7 @@ pub struct Sheet {
 /// Git's standard output in `top`, or the first line it said when it
 /// failed. No program that a file of the work tree can select is run.
 fn git(top: &Path, args: &[&str]) -> Result<String, String> {
-    let mut child = Command::new("git")
+    let mut child = writfold_runtime::git::host::command(top)?
         .arg("--no-optional-locks")
         .args([
             "-c",
@@ -51,8 +51,6 @@ fn git(top: &Path, args: &[&str]) -> Result<String, String> {
             "core.hooksPath=/dev/null",
         ])
         .args(["-c", "core.quotePath=false"])
-        .arg("-C")
-        .arg(top)
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

@@ -315,7 +315,16 @@ fn work_typed(
         roots: &roots,
     };
     match crate::work::typed(words, session) {
-        Ok(ask) => driver.push(Event::Work(ask)),
+        Ok(ask) => {
+            let (text, done) = crate::work::used(&ask, &at.cwd);
+            if let Some(text) = text {
+                let agent = AgentId::MAIN;
+                drop(seen.send(vec![View::Notice { agent, text }]));
+            }
+            if !done {
+                driver.push(Event::Work(ask));
+            }
+        }
         Err(text) => {
             let notice = View::Notice {
                 agent: AgentId::MAIN,
@@ -456,7 +465,7 @@ mod report;
 mod reports;
 mod sessions;
 mod signin;
-mod tree;
+pub(crate) mod tree;
 
 #[cfg(test)]
 mod tests;

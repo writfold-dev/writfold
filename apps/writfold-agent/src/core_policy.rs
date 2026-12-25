@@ -86,6 +86,17 @@ pub struct CorePolicy {
     pub seen: crate::seen::Seen,
 }
 
+/// Before anything of the session runs: the repositories the host may run
+/// Git in are the ones here now, and a resumed session's are the ones its
+/// record says (`writfold_runtime::git::host`).
+fn repositories(ws: &Workspace, cwd: &Path, id: &str) -> Result<(), String> {
+    let git_dir = ws.repo.as_ref().map(|repo| repo.git_dir.as_path());
+    let record = git_dir.map(|dir| dir.join("writfold/host-git").join(id));
+    let earlier = git_dir.is_some_and(|dir| crate::journal::path(dir, id).exists());
+    writfold_runtime::git::host::open(record.as_deref(), &[&ws.root, cwd], earlier)
+        .map_err(|why| format!("the session cannot start: its repositories: {why}"))
+}
+
 impl CorePolicy {
     /// Bind the KB, the session and the policy as it is now.
     pub fn open(kb: &Path, cwd: &Path, session: &str, clock: Option<i64>) -> Result<Self, String> {
@@ -93,6 +104,7 @@ impl CorePolicy {
             .ok_or_else(|| format!("{session:?} is not a session ID"))?;
         let mut ws = writfold_kb::workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
         ws.seat.session = Some(id.clone());
+        repositories(&ws, cwd, &id)?;
         let kb_tree = ws.repo.as_ref().map(|repo| repo.work_tree.clone());
         let mut roots = vec![ws.root.join(".writfold")];
         if let Some(tree) = writfold_kb::seat::tree_of(kb_tree.as_deref(), cwd) {

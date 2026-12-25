@@ -5,7 +5,6 @@
 //! changed page makes a delivery stale. With no such store the copy stays
 //! under the git dir and its citation pins the source only. Tested only.
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_fetch::snapshot::SUFFIX;
 
 /// The one attached store with a clone here: its name and work tree.
@@ -30,9 +29,7 @@ pub fn attached(kb: &Path, cwd: &Path) -> Option<Attached> {
 }
 
 fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(tree)
+    let out = writfold_runtime::git::host::command(tree)?
         .args([
             "-c",
             "user.name=writfold-web",

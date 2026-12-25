@@ -1,5 +1,6 @@
 use super::bound::{self, DEFAULT_LINES, HARD_BYTES, HARD_LINES, misfit, range, select};
 use super::*;
+use std::process::Command;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;

@@ -401,6 +401,7 @@ mod given;
 mod guarded;
 mod linked;
 mod observed;
+mod outside_git;
 mod reported;
 mod roots_and_stops;
 mod seccomp_canaries;

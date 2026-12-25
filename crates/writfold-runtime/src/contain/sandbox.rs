@@ -258,7 +258,9 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
     }
 }
 
-pub fn command(spec: &Spec<'_>) -> Command {
+/// The sandbox alone. Outside this crate a command is built by
+/// [`crate::git::host::sandboxed`], which fences first what it can write.
+pub(crate) fn command(spec: &Spec<'_>) -> Command {
     let (tree, tools) = (spec.tree, spec.tools);
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);

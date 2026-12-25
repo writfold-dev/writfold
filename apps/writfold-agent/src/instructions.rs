@@ -327,7 +327,12 @@ pub fn for_session(cwd: &Path, wanted: bool) -> Found {
         home: home.as_deref(),
         config: config.as_deref(),
     };
-    find(&places, &crate::tools::pinned_at)
+    // Asked once for all the files.
+    let safe = std::cell::OnceCell::new();
+    find(&places, &|tree, path| {
+        let safe = *safe.get_or_init(|| writfold_runtime::git::host::reads_safely(tree));
+        crate::tools::pinned_if(safe, tree, path)
+    })
 }
 
 impl Found {

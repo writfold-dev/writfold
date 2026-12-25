@@ -79,13 +79,36 @@ pub fn judge(
     cwd: &Path,
     now: i64,
 ) -> Result<Option<Verdict>, String> {
+    judge_by(ws, input, cwd, &|ws, m| decide(ws, m, (cwd, now)))
+}
+
+/// [`judge`] with nothing read from the KB (#1272): every covered member
+/// is denied for `why`. What a hook answers when its time is over before
+/// the KB is read.
+pub fn unread(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    why: &str,
+) -> Result<Option<Verdict>, String> {
+    judge_by(ws, input, cwd, &|_, m| {
+        Some(reason(&Read::default(), &m.name, why.to_owned()))
+    })
+}
+
+/// [`judge`], each covered member decided by `decided`.
+fn judge_by(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    decided: &dyn Fn(&Workspace, &Matched) -> Option<String>,
+) -> Result<Option<Verdict>, String> {
     use writfold_core::delivery::outbound::Unclassified;
     let Some(guard) = config::guard(&ws.root).map_err(|e| e.to_string())? else {
         return Ok(None);
     };
     let policy = guard.unclassified.unwrap_or(Unclassified::Pass);
-    let decided = |ws: &Workspace, m: &Matched| decide(ws, m, (cwd, now));
-    let out = super::outbound::judge(ws, &guard, policy, (input, cwd), &decided);
+    let out = super::outbound::judge(ws, &guard, policy, (input, cwd), decided);
     let logged = match policy {
         Unclassified::Log => out.unclassified,
         _ => Vec::new(),
@@ -113,7 +136,7 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
             ));
         }
     };
-    let session = match Session::open(ws, Some(&tool), false, now) {
+    let session = match Session::for_decision(ws, &tool, now) {
         Ok(session) => session,
         Err(e) => {
             return Some(reason(&unread, &m.name, super::unbuilt::unread(&e)));
