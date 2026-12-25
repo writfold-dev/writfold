@@ -171,3 +171,70 @@ fn a_file_that_changes_under_the_copy_is_not_taken() -> TestResult {
     }
     Ok(())
 }
+
+/// How many POSIX locks this process holds on `file`, as Linux lists them.
+#[cfg(target_os = "linux")]
+fn locks(file: &Path) -> Result<usize, std::io::Error> {
+    use std::os::unix::fs::MetadataExt;
+    let node = format!(":{}", file.metadata()?.ino());
+    let me = std::process::id().to_string();
+    let held = |line: &&str| {
+        let mut words = line.split_whitespace().skip(4);
+        words.next() == Some(me.as_str()) && words.next().is_some_and(|at| at.ends_with(&node))
+    };
+    Ok(std::fs::read_to_string("/proc/locks")?
+        .lines()
+        .filter(held)
+        .count())
+}
+
+/// Closing a descriptor of a file drops every POSIX lock the process has on
+/// it, and another thread of this process may be reading or writing that
+/// file through SQLite: the copy leaves its lock in place.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_copy_takes_no_lock_from_another_connection_of_the_process() -> TestResult {
+    let two = main_only()?;
+    let (from, file, to) = found(&two)?;
+    let reading = Connection::open(&file)?;
+    reading.execute_batch("BEGIN; SELECT count(*) FROM meta")?;
+    assert!(locks(&file)? > 0, "no lock to lose");
+    assert!(copy(&from, &to, &|_| {}).is_ok());
+    assert!(locks(&file)? > 0, "the copy released the reader's lock");
+    Ok(())
+}
+
+/// Two threads copy the same sibling at once, as a command of the agent and
+/// the operator's look may: the second waits for the first, whose lock
+/// stays until its copy is made.
+#[cfg(target_os = "linux")]
+#[test]
+fn two_threads_copy_one_sibling_one_after_the_other() -> TestResult {
+    let two = main_only()?;
+    let (from, file, to) = found(&two)?;
+    let before = std::fs::read(&file)?;
+    let second = two.w.base.join("second-copy");
+    let (done, told) = std::sync::mpsc::channel();
+    let started = std::cell::Cell::new(false);
+    std::thread::scope(|scope| {
+        let (from, second) = (&from, &second);
+        let probe = |_: &str| {
+            if started.replace(true) {
+                return;
+            }
+            let done = done.clone();
+            scope.spawn(move || done.send(copy(from, second, &|_| {}).is_ok()));
+            let early = told.recv_timeout(Duration::from_millis(500));
+            assert!(early.is_err(), "the second did not wait: {early:?}");
+            assert!(
+                locks(&file).is_ok_and(|held| held > 0),
+                "the lock of the first copy is gone"
+            );
+        };
+        assert!(copy(from, &to, &probe).is_ok());
+        assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok(true));
+    });
+    assert_eq!(std::fs::read(&to)?, before);
+    assert_eq!(std::fs::read(&second)?, before);
+    Ok(())
+}
