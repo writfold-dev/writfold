@@ -5,183 +5,183 @@ after `yes:`, what it runs as once the operator allowed it once.
 
 == a never command run plain
 effects        | Run Tree cargo publish | would Run Guarded cargo publish
-nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project says it never runs outside)
-project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project says it never runs outside)
-network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project says it never runs outside)
-a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project says it never runs outside)
-writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project says it never runs outside)
-folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
-child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project says it never runs outside)
-outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project says it never runs outside)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 
 == run plain
 effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns running outside the sandbox off)
-project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: a harness file turns running outside the sandbox off)
-network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml turns off running outside the sandbox)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
-folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
-publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run with write
 effects        | Run Tree cargo fmt, Write Tree | would Run Guarded cargo fmt
 nothing said   | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 operator held  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: held free +write +network
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-network off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: a harness file turns the network off)
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | flow: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | open: held, tool refuses (refused: the command asked to write and this agent holds no write grant; it needs the operator's approval of this exact call)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | auto: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | flow: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | open: refused (your ~/.config/writfold/harness.toml turns off changing the work tree)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off changing the work tree) | auto: refused (this project's .writfold/harness.toml turns off changing the work tree) | flow: refused (this project's .writfold/harness.toml turns off changing the work tree) | open: refused (this project's .writfold/harness.toml turns off changing the work tree)
+network off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
+a child        | confirm: refused (this agent holds no write grant and may not) | auto: refused (this agent holds no write grant and may not) | flow: refused (this agent holds no write grant and may not) | open: refused (this agent holds no write grant: it was started)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held contained +write | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: asks; yes: held free +write +network
-change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-folders off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
-publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: held free +write +network
+change off     | confirm: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | auto: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | flow: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | open: refused (your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
+publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run with network
 effects        | Run Tree curl example.org, Reach Beyond curl example.org | would Run Guarded curl example.org
 nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
-operator off   | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
-project no     | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
-network off    | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off the network) | auto: refused (your ~/.config/writfold/harness.toml turns off the network) | flow: refused (your ~/.config/writfold/harness.toml turns off the network) | open: refused (your ~/.config/writfold/harness.toml turns off the network)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off the network) | auto: refused (this project's .writfold/harness.toml turns off the network) | flow: refused (this project's .writfold/harness.toml turns off the network) | open: refused (this project's .writfold/harness.toml turns off the network)
+network off    | confirm: refused (your ~/.config/writfold/harness.toml turns off the network) | auto: refused (your ~/.config/writfold/harness.toml turns off the network) | flow: refused (your ~/.config/writfold/harness.toml turns off the network) | open: refused (your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (the network needs the operator's approval and there is) | auto: refused (the network needs the operator's approval and there is) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
-folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
-publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
+publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, tool refuses (refused: the command asked for the network and this agent holds no network grant; it needs the operator's approval of this exact call)
-outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
+outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run reading a folder
 effects        | Run Tree ls, Read Beyond $B | would Run Guarded ls
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
-folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run reading a sign-in folder
 effects        | Run Tree ls, Read Guarded $H/.ssh | would Run Guarded ls
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+operator held  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
-folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run writing a folder
 effects        | Run Tree touch x, Write Beyond $B | would Run Guarded touch x
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: asks; yes: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator off   | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
-project no     | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: the call names folders beyond the work tree; it needs the operator's approval of this exact call)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
+a child        | confirm: refused (this agent holds no write grant and may not) | auto: refused (this agent holds no write grant and may not) | flow: refused (this agent holds no write grant and may not) | open: refused (this agent holds no write grant: it was started)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
-no operator    | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
-publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns publishing off)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | auto: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | flow: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | open: refused (your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run outside
 effects        | Run Tree docker ps, Run Guarded docker ps
 nothing said   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator held  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator ask   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
-operator off   | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-project no     | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-network off    | confirm: refused (running outside the sandbox is refused: the network is) | auto: refused (running outside the sandbox is refused: the network is) | flow: refused (running outside the sandbox is refused: the network is) | open: refused (running outside the sandbox is refused: the network is)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | auto: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | flow: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | open: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off running outside the sandbox) | auto: refused (this project's .writfold/harness.toml turns off running outside the sandbox) | flow: refused (this project's .writfold/harness.toml turns off running outside the sandbox) | open: refused (this project's .writfold/harness.toml turns off running outside the sandbox)
+network off    | confirm: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | auto: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | flow: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | open: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns)
 a child        | confirm: refused (this agent was not given write, so it has) | auto: refused (this agent was not given write, so it has) | flow: refused (this agent was not given write, so it has) | open: refused (this agent was not given write, so it has)
 writing child  | confirm: refused (this agent was not given commit, so it has) | auto: refused (this agent was not given commit, so it has) | flow: refused (this agent was not given commit, so it has) | open: refused (this agent was not given commit, so it has)
 no operator    | confirm: refused (running outside the sandbox needs the operator's approval and) | auto: refused (running outside the sandbox needs the operator's approval and) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: asks; yes: held free +write +network
-change off     | confirm: refused (running outside the sandbox is refused: changing the work) | auto: refused (running outside the sandbox is refused: changing the work) | flow: refused (running outside the sandbox is refused: changing the work) | open: refused (running outside the sandbox is refused: changing the work)
-folders off    | confirm: refused (running outside the sandbox is refused: a folder outside) | auto: refused (running outside the sandbox is refused: a folder outside) | flow: refused (running outside the sandbox is refused: a folder outside) | open: refused (running outside the sandbox is refused: a folder outside)
-publish off    | confirm: refused (running outside the sandbox is refused: publishing is turned) | auto: refused (running outside the sandbox is refused: publishing is turned) | flow: refused (running outside the sandbox is refused: publishing is turned) | open: refused (running outside the sandbox is refused: publishing is turned)
+rule asks      | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+change off     | confirm: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | auto: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | flow: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | open: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns)
+folders off    | confirm: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | auto: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | flow: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | open: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns)
+publish off    | confirm: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | auto: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | flow: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | open: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns)
 child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 child, no net  | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
-outside off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
+outside off    | confirm: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | auto: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | flow: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | open: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == git push typed into run
 effects        | Run Tree git push, Push Beyond git push | would Run Guarded git push
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
-project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: a harness file turns the network off)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off publishing) | auto: refused (this project's .writfold/harness.toml turns off publishing) | flow: refused (this project's .writfold/harness.toml turns off publishing) | open: refused (this project's .writfold/harness.toml turns off publishing)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
 no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: a harness file turns changing the work tree off)
-folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns a folder outside the work tree off)
-publish off    | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
+folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
+publish off    | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: a harness file turns running outside the sandbox off)
+outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run under a project's never
 effects        | Run Tree cargo publish, Run Guarded cargo publish
@@ -208,14 +208,14 @@ effects        | Fetch Beyond https://listed.example
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
-project no     | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off fetching a web page) | auto: refused (this project's .writfold/harness.toml turns off fetching a web page) | flow: refused (this project's .writfold/harness.toml turns off fetching a web page) | open: refused (this project's .writfold/harness.toml turns off fetching a web page)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == web, an origin on no list
 effects        | Fetch Beyond https://other.example
@@ -236,14 +236,14 @@ effects        | Fetch Beyond https://left.example
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
 project no     | confirm: refused (https://left.example is not in the web allowlist (the operator's) | auto: refused (https://left.example is not in the web allowlist (the operator's) | flow: refused (https://left.example is not in the web allowlist (the operator's) | open: refused (https://left.example is not in the web allowlist (the operator's)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb reading
 effects        | Kb Tree
@@ -257,7 +257,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb plan
 effects        | Plan Tree
@@ -271,7 +271,7 @@ a child        | confirm: refused (Plan is not granted to this agent) | auto: re
 writing child  | confirm: refused (Plan is not granted to this agent) | auto: refused (Plan is not granted to this agent) | flow: refused (Plan is not granted to this agent) | open: refused (Plan is not granted to this agent)
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb stale
 effects        | Kb Tree
@@ -285,7 +285,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb check
 effects        | Kb Tree
@@ -299,7 +299,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == kb gate run, outputs declared
 effects        | Gate Tree unit | would Run Guarded unit
@@ -313,7 +313,7 @@ a child        | confirm: held contained | auto: held contained | flow: held con
 writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held contained
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
@@ -333,7 +333,7 @@ a child        | confirm: held, gate refuses (Undeclared) | auto: held, gate ref
 writing child  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 no operator    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, gate refuses (Undeclared) | auto: asks; yes: held, gate refuses (Undeclared) | flow: asks; yes: held, gate refuses (Undeclared) | open: asks; yes: held, gate refuses (Undeclared)
+rule asks      | confirm: asks; yes: held, gate refuses (Undeclared) | auto: asks; yes: held, gate refuses (Undeclared) | flow: asks; yes: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 change off     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 folders off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 publish off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
@@ -346,19 +346,19 @@ effects        | Gate Tree unit, Reach Beyond unit | would Run Guarded unit
 nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held contained +network
 operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
-operator off   | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
-project no     | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
-network off    | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off the network) | auto: refused (your ~/.config/writfold/harness.toml turns off the network) | flow: refused (your ~/.config/writfold/harness.toml turns off the network) | open: refused (your ~/.config/writfold/harness.toml turns off the network)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off the network) | auto: refused (this project's .writfold/harness.toml turns off the network) | flow: refused (this project's .writfold/harness.toml turns off the network) | open: refused (this project's .writfold/harness.toml turns off the network)
+network off    | confirm: refused (your ~/.config/writfold/harness.toml turns off the network) | auto: refused (your ~/.config/writfold/harness.toml turns off the network) | flow: refused (your ~/.config/writfold/harness.toml turns off the network) | open: refused (your ~/.config/writfold/harness.toml turns off the network)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
 no operator    | confirm: refused (the network needs the operator's approval and there is) | auto: refused (the network needs the operator's approval and there is) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: asks; yes: held contained +network
+rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
-child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, gate refuses (Network)
+child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
 outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 
 == edit in the tree
@@ -366,56 +366,56 @@ effects        | Write Tree $T/a.txt
 nothing said   | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | auto: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | flow: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | open: refused (your ~/.config/writfold/harness.toml turns off changing the work tree)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off changing the work tree) | auto: refused (this project's .writfold/harness.toml turns off changing the work tree) | flow: refused (this project's .writfold/harness.toml turns off changing the work tree) | open: refused (this project's .writfold/harness.toml turns off changing the work tree)
 network off    | confirm: asks; yes: held | auto: held | flow: held | open: held
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held | flow: held | open: held
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == edit of a reserved place
 effects        | Write Reserved $T/.git/config
-nothing said   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-operator held  | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-operator ask   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-network off    | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
+nothing said   | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+operator held  | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+operator ask   | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+operator off   | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+project no     | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+network off    | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: no such session | open: no such session
+writing child  | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
+no operator    | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
+rule asks      | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
 
 == edit beyond the tree
-effects        | Write Beyond $B/there
-nothing said   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator held  | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator ask   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-network off    | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
+effects        | unread (error: $B/there is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
+nothing said   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator held  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator ask   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator off   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+project no     | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+network off    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+a child        | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+writing child  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+no operator    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: no such session | open: no such session
+rule denies    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+rule asks      | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
 
 == create beyond the tree
-effects        | Write Beyond $B/there-new
-nothing said   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-operator held  | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-operator ask   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-network off    | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work)
+effects        | unread (error: $B/there-new is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
+nothing said   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+operator held  | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+operator ask   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+operator off   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+project no     | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+network off    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+a child        | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+writing child  | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+no operator    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: no such session | open: no such session
+rule denies    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+rule asks      | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
 
 == read in the tree
 effects        | Read Tree $T/a.txt
@@ -429,49 +429,49 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == read beyond the tree
-effects        | Read Beyond $B/there
-nothing said   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator held  | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator ask   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator off   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-project no     | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-network off    | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-a child        | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-writing child  | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-no operator    | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
+effects        | unread (error: $B/there is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
+nothing said   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator held  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator ask   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+operator off   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+project no     | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+network off    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+a child        | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+writing child  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+no operator    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: no such session | open: no such session
+rule denies    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+rule asks      | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
 
 == read in a sign-in place
-effects        | Read Guarded $H/.ssh/key
-nothing said   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-operator held  | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-operator ask   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-operator off   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-project no     | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-network off    | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-a child        | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-writing child  | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
-no operator    | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work)
+effects        | unread (error: $H/.ssh/key is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
+nothing said   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+operator held  | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+operator ask   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+operator off   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+project no     | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+network off    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+a child        | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+writing child  | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+no operator    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: no such session | open: no such session
+rule denies    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+rule asks      | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
 
 == search beyond the tree
-effects        | Read Guarded $R
-nothing said   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-operator held  | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-operator ask   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-operator off   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-project no     | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-network off    | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-a child        | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-writing child  | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
-no operator    | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held, tool refuses (error: .. is not a path in the work) | auto: asks; yes: held, tool refuses (error: .. is not a path in the work) | flow: asks; yes: held, tool refuses (error: .. is not a path in the work) | open: asks; yes: held, tool refuses (error: .. is not a path in the work)
+effects        | unread (error: .. is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
+nothing said   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+operator held  | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+operator ask   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+operator off   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+project no     | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+network off    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+a child        | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+writing child  | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+no operator    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: no such session | open: no such session
+rule denies    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+rule asks      | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
 
 == read in a work folder
 effects        | Read Tree $B/there
@@ -485,7 +485,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == spawn, a listed model
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -498,7 +498,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == spawn, a model on no list
 nothing said   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
@@ -511,7 +511,7 @@ a child        | confirm: refused (✗ refused at subagent-start: the model huge
 writing child  | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
 no operator    | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == spawn, no model named
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -524,7 +524,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == spawn, a model of another provider
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -537,62 +537,63 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == commit
 effects        | Commit Tree work
-nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
 operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
-project no     | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
-network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off committing) | auto: refused (your ~/.config/writfold/harness.toml turns off committing) | flow: refused (your ~/.config/writfold/harness.toml turns off committing) | open: refused (your ~/.config/writfold/harness.toml turns off committing)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off committing) | auto: refused (this project's .writfold/harness.toml turns off committing) | flow: refused (this project's .writfold/harness.toml turns off committing) | open: refused (this project's .writfold/harness.toml turns off committing)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
 a child        | confirm: refused (Commit is not granted to this agent) | auto: refused (Commit is not granted to this agent) | flow: refused (Commit is not granted to this agent) | open: refused (Commit is not granted to this agent)
 writing child  | confirm: refused (Commit is not granted to this agent) | auto: refused (Commit is not granted to this agent) | flow: refused (Commit is not granted to this agent) | open: refused (Commit is not granted to this agent)
 no operator    | confirm: refused (committing needs the operator's approval and there is no) | auto: refused (committing needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == worktree
+effects        | Write Beyond /r/repo-topic
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
-project no     | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
-no operator    | confirm: refused (a new worktree needs the operator's approval and there) | auto: refused (a new worktree needs the operator's approval and there) | flow: no such session | open: no such session
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == deliver
 effects        | Deliver Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (delivery is turned off for this session) | auto: refused (delivery is turned off for this session) | flow: refused (delivery is turned off for this session) | open: refused (delivery is turned off for this session)
-project no     | confirm: refused (delivery is turned off for this session) | auto: refused (delivery is turned off for this session) | flow: refused (delivery is turned off for this session) | open: refused (delivery is turned off for this session)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off delivery) | auto: refused (your ~/.config/writfold/harness.toml turns off delivery) | flow: refused (your ~/.config/writfold/harness.toml turns off delivery) | open: refused (your ~/.config/writfold/harness.toml turns off delivery)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off delivery) | auto: refused (this project's .writfold/harness.toml turns off delivery) | flow: refused (this project's .writfold/harness.toml turns off delivery) | open: refused (this project's .writfold/harness.toml turns off delivery)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (delivery needs the operator's approval and there is no) | auto: refused (delivery needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == publish
 effects        | Publish Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
-project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off publishing) | auto: refused (this project's .writfold/harness.toml turns off publishing) | flow: refused (this project's .writfold/harness.toml turns off publishing) | open: refused (this project's .writfold/harness.toml turns off publishing)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == report
 effects        | Report Tree
@@ -606,7 +607,7 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == skill
 effects        | Skill Tree
@@ -620,21 +621,21 @@ a child        | confirm: held | auto: held | flow: held | open: held
 writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == adopt
 effects        | Write Tree
 nothing said   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 operator held  | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 operator ask   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: asks; yes: refused (adopt: no agent is at address scout) | flow: asks; yes: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
-operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
-project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | auto: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | flow: refused (your ~/.config/writfold/harness.toml turns off changing the work tree) | open: refused (your ~/.config/writfold/harness.toml turns off changing the work tree)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off changing the work tree) | auto: refused (this project's .writfold/harness.toml turns off changing the work tree) | flow: refused (this project's .writfold/harness.toml turns off changing the work tree) | open: refused (this project's .writfold/harness.toml turns off changing the work tree)
 network off    | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: refused (adopt: no agent is at address scout) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == mail
 nothing said   | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
@@ -647,7 +648,7 @@ a child        | confirm: refused (not queued: no agent at scout) | auto: refuse
 writing child  | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
 no operator    | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == ask
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
@@ -660,4 +661,4 @@ a child        | confirm: refused (ask: this agent may not ask the operator; no)
 writing child  | confirm: refused (ask: this agent may not ask the operator; no) | auto: refused (ask: this agent may not ask the operator; no) | flow: refused (ask: this agent may not ask the operator; no) | open: refused (ask: this agent may not ask the operator; no)
 no operator    | confirm: refused (unanswered: no operator) | auto: refused (unanswered: no operator) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: asks; yes: asks again
+rule asks      | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: asks; yes: held

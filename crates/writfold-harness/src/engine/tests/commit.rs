@@ -5,6 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, PlannedCommit, View, Wanted};
 use crate::id::{AgentId, RequestId};
 use crate::site::{Site, Verdict};
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::{approval::Standing, commit::Place};
@@ -33,10 +34,7 @@ fn commit(message: &str, plan: PlannedCommit) -> Wanted {
 }
 
 fn engine(declared: Standing) -> Engine {
-    started().with_standings(Standings {
-        commit: declared,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[(Reach::Commit, declared)]))
 }
 
 /// Ask for `wanted` and pass its site with `verdict`.
@@ -200,7 +198,7 @@ fn the_standing_holds_or_turns_commits_off_and_confirm_mode_asks() {
     let mut off = engine(Standing::Off);
     let shown = judged(&mut off, commit("one", plan("x")), Verdict::pass());
     assert!(asked(&shown).is_none() && !dispatched(&shown));
-    assert!(said(&shown).contains("turned off"), "{shown:?}");
+    assert!(said(&shown).contains("turns off"), "{shown:?}");
 }
 
 #[test]

@@ -8,26 +8,20 @@
 //! operator on the same queue as a permission (#546). The operator is the
 //! tool's worker: the call stays running while the box is open, and the
 //! answer is its result, recorded at post-tool and released like any.
+use super::refusals::refused;
 use super::{Engine, ask::Open};
 use crate::did::Did;
 use crate::event::Count;
 use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
+use crate::{event::Event, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
     tool::{Call, Coverage, Kept, Kind, Status},
 };
-use crate::{
-    event::{Event, Mode},
-    site::Verdict,
-};
 use writfold_core::native::asked;
-use writfold_core::{
-    guard::Decision,
-    native::approval::{self, Standing},
-};
 
 /// The words of a command, or none when it is not one plain argv: any
 /// quoting, expansion, redirection, pipe, list, glob or newline makes it
@@ -300,14 +294,15 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        if call.kind == crate::tool::Kind::Commit {
-            return self.commit_needed(call, verdict);
-        }
-        // In open the command runs with no sandbox and may write `.git`.
-        if call.kind == crate::tool::Kind::Shell
-            && self.mode() != Mode::Open
-            && crate::standings::commits_by_hand(&call.subject)
+        if call.kind == crate::tool::Kind::Commit
+            && let Some(fault) = self.commit_needed(call, verdict)
         {
+            return Some(fault);
+        }
+        // With the free run the command has no sandbox and may write `.git`.
+        let contained =
+            call.kind == crate::tool::Kind::Shell && !self.allowed_for(call, false).free();
+        if contained && crate::standings::commits_by_hand(&call.subject) {
             return Some(Verdict::deny(
                 "a contained command cannot write `.git`: a commit is made by the `commit` tool",
                 "use the commit tool",
@@ -316,21 +311,27 @@ impl Engine {
         if call.kind == crate::tool::Kind::Worktree {
             return self.worktree_needed(call, verdict);
         }
-        if call.kind == crate::tool::Kind::Shell
-            && self.mode() != Mode::Open
-            && crate::standings::adds_a_worktree(&call.subject)
-        {
+        if contained && crate::standings::adds_a_worktree(&call.subject) {
             return Some(Verdict::deny(
                 "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
                 "use the worktree tool",
             ));
         }
-        let reaches = self.reaching(call);
-        // What a command would get with no sandbox, a `never` or a `no` keeps
-        // in: a call that asks for none is refused, any other runs contained.
-        let uncontained = reaches.contains(&Reach::Outside);
+        let wants = match self.wants(call) {
+            Ok(wants) => wants,
+            Err(why) => {
+                let (why, next) = why
+                    .split_once("; next: ")
+                    .unwrap_or((&why, "do it another way"));
+                return Some(refused(verdict, why.trim_start_matches("error: "), next));
+            }
+        };
+        // Why a command may not run with no sandbox, in its own words, when
+        // it asked for none.
+        let uncontained = crate::standings::reaches_in(&wants.must).contains(&Reach::Outside);
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
-            return Some(Verdict::deny(
+            return Some(refused(
+                verdict,
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
                 crate::rung::next(&call.args)
                     .as_deref()
@@ -338,19 +339,20 @@ impl Engine {
             ));
         }
         if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
-            return Some(Verdict::deny(
+            return Some(refused(
+                verdict,
                 &format!(
                     "this agent was not given {what}, so it has no command outside the sandbox"
                 ),
                 "run it contained, or do without it",
             ));
         }
-        if reaches.contains(&Reach::Web) {
-            return self
-                .web_refusal(call)
-                .or_else(|| self.stood(&reaches, verdict));
+        if call.kind == crate::tool::Kind::Web
+            && let Some(refusal) = self.web_refusal(call)
+        {
+            return Some(refusal);
         }
-        self.stood(&reaches, verdict)
+        self.judged(call, &wants, verdict)
     }
 
     /// A web call to an origin the lists do not allow, or to a URL with no
@@ -376,61 +378,6 @@ impl Engine {
             &why,
             "do without it; only the operator's own file can list an origin",
         ))
-    }
-
-    /// What the standings of all the call reaches for make of a site's
-    /// verdict: held only when each is.
-    fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
-        let stands: Vec<Standing> = reaches.iter().map(|reach| self.stands(*reach)).collect();
-        let decision = approval::need(verdict.decision, &stands, !self.no_operator);
-        if decision == verdict.decision {
-            return None;
-        }
-        let words = |of: Standing| {
-            let named: Vec<&str> = (reaches.iter().zip(&stands))
-                .filter(|(_, stands)| **stands == of)
-                .map(|(reach, _)| reach.words())
-                .collect();
-            named.join(" and ")
-        };
-        let off = words(Standing::Off);
-        // A command outside the sandbox is also refused by a `no` on what
-        // it could do there: say which, since nobody turned `outside` off.
-        let barred = (reaches.contains(&Reach::Outside)
-            && self.standings.declared(Reach::Outside) != Standing::Off)
-            .then(|| self.off_elsewhere())
-            .flatten();
-        let (reason, fix) = match decision {
-            Decision::Deny if let Some(by) = barred => (
-                format!(
-                    "running outside the sandbox is refused: {} is turned off",
-                    by.words()
-                ),
-                "run it contained, or do without it",
-            ),
-            Decision::Deny if !off.is_empty() => (
-                format!("{off} is turned off for this session"),
-                "do without it; the operator can turn it on in their own harness file",
-            ),
-            Decision::Deny => (
-                format!(
-                    "{} needs the operator's approval and there is no operator",
-                    words(Standing::Ask)
-                ),
-                "none without an operator",
-            ),
-            Decision::Pass | Decision::Ask => (
-                format!("{} needs the operator's approval", words(Standing::Ask)),
-                "",
-            ),
-        };
-        let mut shown = Verdict::deny(&reason, fix);
-        shown.decision = decision;
-        shown.injected = verdict.injected.clone();
-        if fix.is_empty() {
-            shown.fix = None;
-        }
-        Some(shown)
     }
 }
 

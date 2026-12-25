@@ -1,6 +1,7 @@
 use super::walk::matches as glob_match;
 use super::*;
 use std::process::Command as Cmd;
+use writfold_harness::tool::Allowed;
 use writfold_harness::{
     id::{AgentId, CallId},
     tool::{Coverage, Status},
@@ -53,7 +54,7 @@ fn call(subject: &str, args: serde_json::Value) -> Call {
 }
 
 fn run(tool: &Search, subject: &str, args: serde_json::Value) -> Outcome {
-    tool.run(&call(subject, args), &mut |_| {})
+    tool.run(&call(subject, args), &Allowed::none(), &mut |_| {})
 }
 
 /// The search tool over `tree`.

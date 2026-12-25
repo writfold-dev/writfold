@@ -9,6 +9,7 @@ use crate::event::{
 };
 use crate::id::{AgentId, CallId, RequestId};
 use crate::site::Verdict;
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::{approval::Standing, commit::Place};
@@ -36,11 +37,10 @@ fn shown(write: bool, place: WorkPlace) -> Shown {
 }
 
 fn engine() -> Engine {
-    started().with_standings(Standings {
-        folders: Standing::Ask,
-        commit: Standing::Held,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[
+        (Reach::Folders, Standing::Ask),
+        (Reach::Commit, Standing::Held),
+    ]))
 }
 
 /// A `run` that asks to write the folder.
@@ -281,8 +281,8 @@ fn a_child_without_write_gets_none_in_a_work_folder() {
         assert!(boxed(&out).is_none(), "{what}: {out:?}");
         for command in &out {
             if let Command::Dispatch { permit } = command {
-                assert!(!permit.rights().held.write, "{what}");
-                assert!(!permit.rights().answered, "{what}");
+                assert!(!permit.allowed().agent.write, "{what}");
+                assert!(!permit.allowed().answered, "{what}");
                 assert!(permit.call().kind == Kind::Shell, "{what}");
             }
         }

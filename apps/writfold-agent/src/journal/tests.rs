@@ -6,8 +6,9 @@ mod stated;
 use super::*;
 use children::chose;
 use stated::{stated, usage};
-use writfold_core::{extent::Lines, guard::Decision};
+use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
 use writfold_harness::question::Choice;
+use writfold_harness::standings::{Reach, Server, Standings};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -105,18 +106,17 @@ fn answers() -> Vec<Event> {
 
 fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
-        standings: writfold_harness::standings::Standings {
-            network: writfold_core::native::approval::Standing::Off,
+        standings: Standings {
             web_operator: vec!["https://example.org".into()],
             web_project: Some(vec!["https://example.org".into()]),
-            servers: vec![writfold_harness::standings::Server {
+            servers: vec![Server {
                 name: "fake".into(),
                 command: vec!["python3".into(), "x.py".into()],
             }],
             never_outside: vec![vec!["git".into(), "push".into()]],
             modes: Default::default(),
             ask_wait_s: Some(30),
-            ..writfold_harness::standings::Standings::default()
+            ..Standings::default().says(&[(Reach::Network, Standing::Off)])
         },
         own_trees: true,
         no_operator: true,

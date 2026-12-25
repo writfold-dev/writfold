@@ -1,6 +1,7 @@
 //! Session start, skill loads and skills a call owes (#466).
 use super::*;
 use serde_json::json;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Status, Tool};
 
 const REVIEW: &str = "schema = \"writfold-skill/1\"\nid = \"review\"\nplan = \"rev\"\ninstructions = \"Read the diff, then record each finding.\\n\"\n";
@@ -104,6 +105,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
             Kind::Kb,
             "checkpoint --new-run --project p --task t --note n",
         ),
+        &Allowed::none(),
         &mut |_| {},
     );
     let run = made
@@ -114,6 +116,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
         .to_owned();
     let here = policy.skill.kb.run(
         &call(91, "kb", Kind::Kb, &format!("resume {run} --here")),
+        &Allowed::none(),
         &mut |_| {},
     );
     assert_eq!(here.status, Status::Ok, "{}", here.text);
@@ -122,7 +125,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
         ask(&mut policy, Site::SkillLoad, &load).decision,
         Decision::Pass
     );
-    let done = policy.skill.run(&load, &mut |_| {});
+    let done = policy.skill.run(&load, &Allowed::none(), &mut |_| {});
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     let digest = writfold_kb::write::atomic::digest(b"Read the diff, then record each finding.\n");
     assert!(
@@ -140,7 +143,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
     });
     assert!(recorded.record.is_some());
     assert_eq!(ledger_kinds(&policy)?, ["skill"]);
-    let again = policy.skill.run(&load, &mut |_| {});
+    let again = policy.skill.run(&load, &Allowed::none(), &mut |_| {});
     assert!(again.text.contains("nothing written"), "{}", again.text);
     Ok(())
 }

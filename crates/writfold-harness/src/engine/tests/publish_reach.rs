@@ -5,6 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Command, Event};
 use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
+use crate::standings::Reach;
 use crate::tool::Kind;
 
 const MAIN: AgentId = AgentId::MAIN;
@@ -31,10 +32,7 @@ fn dispatched(commands: &[Command]) -> Vec<CallId> {
 fn publishing_engine() -> Engine {
     use crate::standings::Standings;
     use writfold_core::native::approval::Standing;
-    started().with_standings(Standings {
-        publish: Standing::Ask,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[(Reach::Publish, Standing::Ask)]))
 }
 
 /// The site each shell command is first judged at.
@@ -108,20 +106,32 @@ fn the_box_for_an_mcp_publish_names_the_server_and_says_it_runs_outside() {
         subject: "cand".into(),
         args: route.into(),
     };
-    let mut named = detail::of(&call("mcp__slack__post"), String::new());
+    let mut named = detail::of(
+        &call("mcp__slack__post"),
+        String::new(),
+        &crate::engine::tests::declared::of(&call("mcp__slack__post")).must,
+    );
     detail::publishing(&mut named, &call("mcp__slack__post"), &standings);
     assert!(named.rung.contains("outside the sandbox"), "{named:?}");
     assert!(
         named.adds.contains("`slack-mcp --stdio`") && named.adds.contains("as you"),
         "{named:?}"
     );
-    let mut unknown = detail::of(&call("mcp__other__post"), String::new());
+    let mut unknown = detail::of(
+        &call("mcp__other__post"),
+        String::new(),
+        &crate::engine::tests::declared::of(&call("mcp__other__post")).must,
+    );
     detail::publishing(&mut unknown, &call("mcp__other__post"), &standings);
     assert!(
         unknown.adds.contains("is not in your harness file"),
         "{unknown:?}"
     );
-    let mut plain = detail::of(&call("sh post.sh"), String::new());
+    let mut plain = detail::of(
+        &call("sh post.sh"),
+        String::new(),
+        &crate::engine::tests::declared::of(&call("sh post.sh")).must,
+    );
     detail::publishing(&mut plain, &call("sh post.sh"), &standings);
     assert_eq!(plain.rung, "publishing");
 }

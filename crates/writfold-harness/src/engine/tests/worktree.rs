@@ -5,7 +5,7 @@ use super::children::{pass, spawned};
 use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, NewTree, PlannedCommit, View, Wanted, WorkPlace};
 use crate::id::{AgentId, CallId, RequestId};
-use crate::standings::Standings;
+use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
 use writfold_core::native::approval::{Mode, Standing};
 
@@ -22,11 +22,23 @@ const FREE: WorkPlace = WorkPlace {
 };
 
 fn engine(folders: Standing) -> Engine {
-    started().with_standings(Standings {
-        folders,
-        commit: Standing::Held,
-        ..Standings::default()
-    })
+    started().with_standings(
+        Standings::default().says(&[(Reach::Folders, folders), (Reach::Commit, Standing::Held)]),
+    )
+}
+
+/// As [`engine`], with one reach, the folders or the changes, as given.
+fn engine_with(reach: Reach, standing: Standing) -> Engine {
+    let other = match reach {
+        Reach::Folders => Reach::Change,
+        _ => Reach::Folders,
+    };
+    let said = [
+        (reach, standing),
+        (other, Standing::Ask),
+        (Reach::Commit, Standing::Held),
+    ];
+    started().with_standings(Standings::default().says(&said))
 }
 
 fn planned(place: WorkPlace, barred: Option<&str>) -> Wanted {
@@ -184,7 +196,7 @@ fn what_cannot_be_is_refused_with_no_box() {
             Standing::Ask,
             "could not be a work folder",
         ),
-        (planned(FREE, None), Standing::Off, "turned off"),
+        (planned(FREE, None), Standing::Off, "turns off"),
         (
             want("run", Kind::Shell, "git -C . worktree add ../x"),
             Standing::Ask,
@@ -210,4 +222,24 @@ fn a_child_without_write_makes_no_worktree() {
     let out = judged(&mut engine, child, planned(FREE, None));
     assert!(boxed(&out).is_none(), "{out:?}");
     assert!(!dispatched(&out), "{out:?}");
+}
+
+#[test]
+fn what_is_turned_off_or_unattended_refuses_it_in_open_too() {
+    for reach in [Reach::Change, Reach::Folders] {
+        for mode in [Mode::Auto, Mode::Open] {
+            let mut engine = engine_with(reach, Standing::Off);
+            engine.step(Event::AllowOpen { keep: false });
+            engine.step(Event::Mode(mode));
+            let out = judged(&mut engine, MAIN, planned(FREE, None));
+            assert!(boxed(&out).is_none(), "{out:?}");
+            assert!(!dispatched(&out), "{reach:?} {mode:?}: {out:?}");
+            assert!(format!("{out:?}").contains("turns off"), "{out:?}");
+        }
+    }
+    let mut engine = engine(Standing::Ask).without_operator();
+    let out = judged(&mut engine, MAIN, planned(FREE, None));
+    assert!(boxed(&out).is_none(), "{out:?}");
+    assert!(!dispatched(&out), "{out:?}");
+    assert!(format!("{out:?}").contains("no operator"), "{out:?}");
 }

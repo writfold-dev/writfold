@@ -8,7 +8,7 @@ use crate::profile::{Rows, effect_names, grants_named};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
-    tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status},
+    tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status},
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
@@ -25,26 +25,14 @@ use writfold_core::native::{
 #[derive(Debug, Eq, PartialEq)]
 pub struct Permit {
     call: Call,
-    /// The call asked for a rung above standing and was cleared for it.
-    cleared: bool,
-    rights: Rights,
+    allowed: Allowed,
 }
 
 impl Permit {
     /// The permit for `call`: only the engine makes one, after a kernel
     /// said the call may run.
-    pub(super) fn of(call: Call, rights: Rights) -> Self {
-        let cleared = crate::standings::above_standing(&call);
-        Self {
-            call,
-            cleared,
-            rights,
-        }
-    }
-
-    /// What the call runs with.
-    pub fn rights(&self) -> Rights {
-        self.rights
+    pub(super) fn of(call: Call, allowed: Allowed) -> Self {
+        Self { call, allowed }
     }
 
     /// The call this permit runs.
@@ -52,11 +40,9 @@ impl Permit {
         &self.call
     }
 
-    /// Whether the call's reach (the network, folders, outside the
-    /// sandbox) was cleared by a standing the operator holds or by their
-    /// approval: a call that asked for none has nothing to clear.
-    pub fn cleared(&self) -> bool {
-        self.cleared
+    /// What the call was judged to hold.
+    pub fn allowed(&self) -> &Allowed {
+        &self.allowed
     }
 }
 
@@ -193,13 +179,9 @@ impl Engine {
             | Kind::Web
             | Kind::Report
             | Kind::Worktree => {
-                let rights = self.rights_at(agent, pos);
+                let allowed = self.allowed_at(agent, pos);
                 out.push(Command::Dispatch {
-                    permit: Permit {
-                        cleared: crate::standings::above_standing(&call),
-                        call,
-                        rights,
-                    },
+                    permit: Permit { call, allowed },
                 });
             }
         }

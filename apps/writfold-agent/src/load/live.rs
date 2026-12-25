@@ -82,7 +82,8 @@ fn raise_shots(scene: &mut Scene) {
             shows: Vec::new(),
             commit: None,
         };
-        let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
+        let wants = crate::tools::effects::scripted(&call);
+        let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call), &wants);
         if owed {
             detail.owed = Some((
                 "the unit gate has not passed on this change".into(),

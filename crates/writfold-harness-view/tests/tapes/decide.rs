@@ -1,5 +1,6 @@
 //! The decision box (#551): one request open, the box armed or not, a long
 //! command, an escaped one, an answer and a refusal with words.
+use super::declared::wants_of;
 use super::{Step, TESTER, concat, folder::long_command, prompt, start, tester, v};
 use writfold_harness::question::Question;
 use writfold_harness::{
@@ -66,6 +67,7 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
         detail: Box::new(writfold_harness::detail::of(
             call,
             writfold_harness::digest::canonical(call),
+            &wants_of(call),
         )),
     }));
     tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);

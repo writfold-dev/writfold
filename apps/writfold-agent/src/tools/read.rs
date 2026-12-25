@@ -33,6 +33,7 @@ use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 
@@ -166,10 +167,10 @@ impl Tool for Read {
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::tools::effects::read(agent, want, places))
+        crate::tools::effects::read(agent, want, places)
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let tree = match self.trees.root(call.agent, &self.tree) {
             Ok(tree) => tree,
             Err(why) => return failed(why),

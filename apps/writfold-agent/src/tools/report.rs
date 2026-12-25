@@ -6,6 +6,7 @@ use super::failed;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 use writfold_kb::report::{Draft, Kept, keep_in, waiting};
@@ -113,7 +114,7 @@ impl Tool for Report {
         Ok(Wants::one(writfold_harness::wants::Act::Report))
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let now = self.clock.unwrap_or_else(writfold_kb::time::now);
         if self.off {
             let why = "reports are off: a harness file says `report = \"off\"`\nnext: go on with your task";

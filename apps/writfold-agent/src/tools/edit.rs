@@ -27,6 +27,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::native::run::violates;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 
@@ -131,10 +132,10 @@ impl Tool for Edit {
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::tools::effects::edit(agent, want, places))
+        crate::tools::effects::edit(agent, want, places)
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let done = self.apply(call);
         if done.status == Status::Ok {
             let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();

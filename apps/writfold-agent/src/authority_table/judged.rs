@@ -110,13 +110,15 @@ fn child(engine: &mut Engine, spawn: Wanted) -> Option<AgentId> {
 }
 
 fn judged(
-    engine: &mut Engine,
+    (engine, place): (&mut Engine, &Place),
     (agent, row): (AgentId, &Row),
     rule: &Verdict,
 ) -> Result<Judged, String> {
+    let mut wanted = row.wanted.clone();
+    wanted.wants = place.said(row).map(|said| said.map(Box::new));
     let first = engine.step(Event::ModelCalls {
         agent,
-        calls: vec![row.wanted.clone()],
+        calls: vec![wanted],
     });
     let all = settle(engine, first, rule);
     if all.is_empty() {
@@ -203,7 +205,7 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
         _ => AgentId::MAIN,
     };
     let rule = ruled(at.0);
-    Ok(match judged(&mut engine, (agent, row), &rule)? {
+    Ok(match judged((&mut engine, place), (agent, row), &rule)? {
         Judged::Asks(request, digest) => {
             let asked = (request, digest);
             let then = allowed((place, row), (&mut engine, agent), asked, &rule)?;

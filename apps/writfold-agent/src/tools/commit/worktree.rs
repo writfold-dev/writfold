@@ -12,13 +12,14 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+use writfold_harness::tool::Allowed;
 use writfold_harness::{
     event::{NewTree, PlannedCommit},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
 };
 use writfold_harness::{
     id::AgentId,
-    wants::{Act, Places, Wants},
+    wants::{Places, Wants},
 };
 
 /// The hooks adding a worktree would run.
@@ -343,13 +344,11 @@ impl Tool for Worktree {
         Kind::Worktree
     }
 
-    /// A new folder and branch: a change. That each one is asked is the
-    /// engine's word, as for a commit.
-    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
-        Ok(Wants::one(Act::Write))
+    fn effects(&self, agent: AgentId, call: &Call, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::worktree(agent, call, places))
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let outcome = self
             .make(call)
             .unwrap_or_else(|why| failed(format!("no worktree made: {why}")));

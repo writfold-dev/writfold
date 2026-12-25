@@ -6,6 +6,7 @@
 use super::{Kb, failed};
 use crate::skills::{Loaded, Skills};
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 
@@ -26,13 +27,11 @@ impl Skill {
         Self {
             skills: Skills::open(root, cwd),
             kb: Kb {
-                given: Default::default(),
                 kb: root.to_path_buf(),
                 cwd: cwd.to_path_buf(),
                 session: session.to_owned(),
                 trees: trees.clone(),
                 roots: Default::default(),
-                approvals: Default::default(),
                 stops: Default::default(),
             },
         }
@@ -57,7 +56,7 @@ impl Skill {
                 args: String::new(),
                 ..call.clone()
             };
-            let done = self.kb.run(&splice, &mut |_| {});
+            let done = self.kb.run(&splice, &Allowed::none(), &mut |_| {});
             text.push_str(&format!("\n# plan {plan}:\n{}", done.text));
             status = done.status;
         }
@@ -91,7 +90,7 @@ impl Tool for Skill {
         Ok(Wants::one(writfold_harness::wants::Act::Skill))
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         match self.skills.load(call.subject.trim()) {
             Ok(loaded) => self.outcome(&loaded, call),
             Err(why) => failed(why),

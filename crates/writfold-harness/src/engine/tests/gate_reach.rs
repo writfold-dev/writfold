@@ -8,6 +8,7 @@ use crate::event::{Answer, Command, Event, Setup, Wanted};
 use crate::id::{AgentId, RequestId};
 use crate::replay;
 use crate::site::Verdict;
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -17,10 +18,7 @@ const MAIN: AgentId = AgentId::MAIN;
 /// The session's configuration: the network asks.
 fn asking_network() -> Setup {
     Setup {
-        standings: Standings {
-            network: Standing::Ask,
-            ..Standings::default()
-        },
+        standings: Standings::default().says(&[(Reach::Network, Standing::Ask)]),
         own_trees: false,
         no_operator: false,
     }

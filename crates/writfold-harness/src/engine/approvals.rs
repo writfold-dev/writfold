@@ -5,7 +5,7 @@ pub(super) mod folders;
 pub(super) mod web_cover;
 pub(super) mod work;
 mod worktree;
-use super::{Engine, ask::numbers, questions::argv};
+use super::{Engine, judge::numbers, questions::argv};
 use crate::standings::Reach as Rung;
 use crate::{
     event::{Command, View},
@@ -59,9 +59,9 @@ impl Engine {
     /// The reach a session approval by words can be held for: the network,
     /// or no sandbox at all. A commit or a push beside either is covered
     /// only by words that name it ([`Self::shell_covered`]).
-    pub(super) fn held_reach(call: &Call) -> Option<Reach> {
+    pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
         let mut held = None;
-        for reach in crate::standings::reaches(call) {
+        for reach in self.reaches_of(call) {
             match reach {
                 Rung::Network | Rung::Web => held = Some(Reach::Network),
                 Rung::Outside => held = Some(Reach::Outside),
@@ -80,14 +80,14 @@ impl Engine {
 
     /// Whether a session approval covers the call.
     pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
-        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
+        let (Some(words), Some(reach)) = (argv(call), self.held_reach(call)) else {
             return false;
         };
         if !self.folders_clear(call) {
             return false;
         }
         let command = numbers(&words);
-        let publishes = crate::standings::reaches(call).contains(&Rung::Publish);
+        let publishes = self.reaches_of(call).contains(&Rung::Publish);
         self.approvals
             .iter()
             .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))

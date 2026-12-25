@@ -1,6 +1,5 @@
 //! What a call does, for the grants (#478), and the site that judges it.
 use super::Engine;
-use crate::tool::{Open, Rights};
 use crate::{
     id::AgentId,
     site::Site,
@@ -9,9 +8,18 @@ use crate::{
 use writfold_core::native::grants::{self, Class, Effect, Verb};
 
 /// The site that judges a call before it runs.
-pub(super) fn gate(call: &crate::tool::Call) -> Site {
+pub(super) fn gate(held: &super::Held) -> Site {
+    let call = &held.call;
     // A commit or a push typed into `run` is judged where a publish is.
-    if crate::standings::reaches(call).contains(&crate::standings::Reach::Publish) {
+    let declared = held.wants.as_ref().and_then(|said| said.as_ref().ok());
+    #[cfg(test)]
+    let stand_in = super::tests::declared::of(call);
+    #[cfg(test)]
+    let declared = Some(declared.map_or(&stand_in, |wants| &**wants));
+    let publishes = declared.is_some_and(|wants| {
+        crate::standings::reaches_in(&wants.must).contains(&crate::standings::Reach::Publish)
+    });
+    if publishes && call.kind == Kind::Shell {
         return Site::Publish;
     }
     match call.kind {
@@ -82,19 +90,5 @@ impl Engine {
             held.write = self.may_write(agent);
         }
         held
-    }
-
-    /// The rights of the call at `pos` as `agent` holds them now.
-    pub(super) fn rights_at(&self, agent: AgentId, pos: usize) -> Rights {
-        let held = self
-            .agents
-            .get(&agent)
-            .and_then(|state| state.calls.get(pos));
-        Rights {
-            held: self.held_for(agent, Effect::Write),
-            answered: held.is_some_and(|held| held.answered),
-            open: (held.filter(|held| held.open))
-                .map_or(Open::No, |held| self.open_run(&held.call)),
-        }
     }
 }

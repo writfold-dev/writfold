@@ -1,6 +1,7 @@
 //! The harness files' standings (#550): a project file can only narrow.
 use super::*;
 use std::fs;
+use writfold_harness::standings::Reach;
 
 fn file(dir: &Path, name: &str, body: &str) -> PathBuf {
     let path = dir.join(name);
@@ -20,16 +21,18 @@ fn scratch(name: &str) -> writfold_runtime::testdir::Dir {
 #[test]
 fn the_defaults_hold_changes_and_ask_for_reach() {
     let got = for_session(&[], None).unwrap_or_default();
-    assert_eq!(got.change, Standing::Held);
-    for asked in [
-        got.network,
-        got.folders,
-        got.deliver,
-        got.publish,
-        got.outside,
+    assert_eq!(got.declared(Reach::Change), Standing::Held);
+    for reach in [
+        Reach::Network,
+        Reach::Folders,
+        Reach::Deliver,
+        Reach::Publish,
+        Reach::Outside,
     ] {
-        assert_eq!(asked, Standing::Ask);
+        assert_eq!(got.declared(reach), Standing::Ask);
     }
+    // What no file says is said by nobody.
+    assert!(got.statements().is_empty());
 }
 
 #[test]
@@ -48,16 +51,20 @@ fn a_project_can_ask_or_turn_off_and_the_operator_can_hold() {
     );
     let got = for_session(&[project], Some(&home)).unwrap_or_default();
     assert_eq!(
-        got.change,
+        got.declared(Reach::Change),
         Standing::Ask,
         "the project narrowed a held effect"
     );
     assert_eq!(
-        got.network,
+        got.declared(Reach::Network),
         Standing::Held,
         "the operator holds the network"
     );
-    assert_eq!(got.publish, Standing::Off, "off beats the operator's held");
+    assert_eq!(
+        got.declared(Reach::Publish),
+        Standing::Off,
+        "off beats the operator's held"
+    );
 }
 
 #[test]

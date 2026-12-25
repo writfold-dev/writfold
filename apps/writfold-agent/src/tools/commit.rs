@@ -14,6 +14,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{
     event::PlannedCommit,
@@ -233,7 +234,7 @@ impl Tool for Commit {
         Ok(crate::tools::effects::commit(want))
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let outcome = self
             .make(call)
             .unwrap_or_else(|why| failed(format!("nothing committed: {why}")));

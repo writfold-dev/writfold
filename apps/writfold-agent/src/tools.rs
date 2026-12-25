@@ -25,6 +25,8 @@ pub use commit::{Commit, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
+#[cfg(test)]
+pub(crate) use kb::network_approved;
 pub(crate) use read::pinned_at;
 pub use read::{Pins, Read};
 pub use report::Report;

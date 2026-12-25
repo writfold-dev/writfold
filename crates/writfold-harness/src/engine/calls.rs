@@ -81,27 +81,7 @@ impl Engine {
             self.owners.insert(id, agent);
             ids.push(id);
             if let Some(state) = self.agents.get_mut(&agent) {
-                state.calls.push(Held {
-                    call: Call {
-                        id,
-                        agent,
-                        tool: want.tool,
-                        kind: want.kind,
-                        subject: want.subject,
-                        args: want.args,
-                        net: want.net,
-                        shows: want.shows,
-                        commit: want.commit,
-                    },
-                    outcome: None,
-                    refusal: None,
-                    child_said: None,
-                    child_status: None,
-                    owed: None,
-                    answered: false,
-                    open: false,
-                    deadline: None,
-                });
+                state.calls.push(Held::new(id, agent, want));
             }
         }
         for (pos, id) in ids.into_iter().enumerate() {
@@ -220,6 +200,13 @@ impl Engine {
     /// The step is over for good: the calls that were running are told to
     /// stop (their effect is not known, #529) and the turn ends.
     fn close(&mut self, agent: AgentId, how: Ended, running: Vec<Call>, out: &mut Vec<Command>) {
+        // Read while the engine still holds what each tool declared.
+        let running: Vec<(Call, Vec<crate::standings::Reach>)> = (running.into_iter())
+            .map(|call| {
+                let reached = self.reaches_of(&call);
+                (call, reached)
+            })
+            .collect();
         self.leave(agent, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
@@ -227,8 +214,8 @@ impl Engine {
         state.batch = batch::empty();
         state.turn = crate::turn::IDLE;
         state.deadline = None;
-        for held in running {
-            let unsure = super::report::unsettled(&held);
+        for (held, reached) in running {
+            let unsure = super::report::unsettled(&held, &reached);
             state.tally.stop(unsure);
             out.push(Command::Release(Release {
                 agent,
@@ -242,7 +229,7 @@ impl Engine {
                 trailer: if unsure { UNCERTAIN } else { STOPPED_READ }.to_owned(),
                 did: Vec::new(),
             }));
-            state.stopped.push(held.clone());
+            state.stopped.push((held.clone(), unsure));
             // Spawn and mail have no process: the children end by the
             // cascade, and mail is posted at once.
             if !matches!(held.kind, Kind::Spawn | Kind::Mail | Kind::Ask) {
@@ -359,11 +346,12 @@ impl Engine {
             }
             _ => verdict,
         };
-        self.judged_in(agent, pos, phase);
+        let ruled = self.note_rule(agent, pos, phase, verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);
         let passed = verdict.decision == Decision::Pass;
+        self.say_let_through(agent, ruled.filter(|_| passed), out);
         let input = match phase {
             Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision),
             Phase::Settling(done, _) if passed => {

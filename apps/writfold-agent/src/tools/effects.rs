@@ -23,8 +23,11 @@ fn free(name: Vec<String>) -> Want {
 fn beyond_sandbox(asked: &args::Asked, line: &str) -> Vec<Want> {
     let mut all = Vec::new();
     let (commit, push) = writfold_harness::standings::posted(line);
+    // A commit typed here leaves as a publish does, and `commit` turned off
+    // refuses it too.
     if commit {
         all.push(Want::tree(Act::Commit));
+        all.push(Want::tree(Act::Publish));
     }
     if push {
         all.push(Want::new(Act::Push, At::Beyond, command(line)));
@@ -63,6 +66,12 @@ pub(crate) fn run(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wa
         must,
         would: would.into_iter().collect(),
     })
+}
+
+/// What a scripted screen's `run` call does, for its box.
+pub(crate) fn scripted(call: &Call) -> Vec<Want> {
+    let wants = run(call.agent, call, &writfold_harness::wants::Unread);
+    wants.map(|wants| wants.must).unwrap_or_default()
 }
 
 pub(crate) fn web(want: &Call) -> Result<Wants, String> {
@@ -124,25 +133,32 @@ pub(crate) fn kb(want: &Call) -> Result<Wants, String> {
     })
 }
 
-/// One act on the path a call names, where it lies.
-fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Wants {
+/// One act on the path a call names, where it lies. The file tools work in
+/// the trees only: beyond them the call is refused here, before anyone is
+/// asked, for a yes would end in the tool's own refusal.
+fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Result<Wants, String> {
     let (at, name) = places.path(agent, path);
-    Wants::must(vec![Want::new(act, at, name)])
+    if matches!(at, At::Beyond | At::Guarded) {
+        return Err(format!(
+            "error: {path} is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder"
+        ));
+    }
+    Ok(Wants::must(vec![Want::new(act, at, name)]))
 }
 
-pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
+pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     on_path(Act::Write, agent, &want.subject, places)
 }
 
-pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
+pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     // What a tool kept of this session is no path.
     if crate::tools::kept(&want.subject) {
-        return Wants::one(Act::Read);
+        return Ok(Wants::one(Act::Read));
     }
     on_path(Act::Read, agent, &want.subject, places)
 }
 
-pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
+pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
     let root = args["path"].as_str().unwrap_or(".");
     on_path(Act::Read, agent, root, places)
@@ -152,4 +168,11 @@ pub(crate) fn commit(want: &Call) -> Wants {
     let branch = want.commit.as_ref().and_then(|plan| plan.branch.clone());
     let name = branch.into_iter().collect();
     Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])
+}
+
+/// A new worktree: one write beyond the tree, named by the new folder.
+pub(crate) fn worktree(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
+    let made = (want.commit.as_deref()).and_then(|plan| plan.made.as_ref());
+    let folder = made.map_or_else(Vec::new, |made| places.path(agent, &made.path).1);
+    Wants::must(vec![Want::new(Act::Write, At::Beyond, folder)])
 }
