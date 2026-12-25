@@ -188,6 +188,12 @@ fn sound(draft: &Draft, case: usize) {
     }
 }
 
+/// The text and every block's range.
+fn standing(draft: &Draft) -> (String, Vec<(usize, usize)>) {
+    let ranges = draft.blocks.list.iter().map(|b| (b.from, b.to));
+    (draft.text.clone(), ranges.collect())
+}
+
 const PASTES: [&str; 4] = [
     LOG,
     "a b\n\n\n\n\n\n\n",
@@ -226,20 +232,27 @@ fn any_keys_keep_the_blocks_sound() -> Result<(), Refused> {
     for case in 0..2000 {
         let mut draft = Draft::default();
         for _ in 0..40 {
+            let was = standing(&draft);
+            let mut presents = false;
             match rng.below(8) {
                 0 => {
                     let paste = PASTES.get(rng.below(PASTES.len()));
                     folds += usize::from(draft.paste(paste.unwrap_or(&LOG))?.folded.is_some());
                 }
-                1 => drop(draft.tab()),
-                2 => drop(draft.escape()),
+                1 => presents = draft.tab(),
+                2 => presents = draft.escape(),
                 _ => {
                     let (code, held) = keys
                         .get(rng.below(keys.len()))
                         .copied()
                         .unwrap_or((Left, none));
+                    presents = matches!(code, Left | Right | Up | Down | Home | End);
                     press(&mut draft, code, held);
                 }
+            }
+            // P2: what only shows or moves changes no byte and no range.
+            if presents {
+                debug_assert_eq!(standing(&draft), was, "case {case}");
             }
             sound(&draft, case);
         }
