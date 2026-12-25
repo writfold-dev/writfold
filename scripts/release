@@ -63,7 +63,7 @@ import release_preflight
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "writfold-dev/writfold"
 SITE_REPO = "writfold-dev/writfold-dev.github.io"
-ASSET = "writfold-x86_64-linux-musl"
+ASSET = release_preflight.ASSET
 # The crawler (#412) is a second static binary of the same release, built in the same
 # run of the same image, with its own checksum.
 CRAWL_ASSET = "writfold-crawl-x86_64-linux-musl"
@@ -76,7 +76,7 @@ AGENT_ASSET = "writfold-agent-x86_64-linux-musl"
 PRODUCTS = {"writfold": ASSET, "writfold-crawl": CRAWL_ASSET, "writfold-agent": AGENT_ASSET}
 # The release binary is built in the admitted tools image, the one the gates use.
 TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
-OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
+OUT = release_preflight.OUT
 SITE = ROOT.parent / "writfold-dev.github.io"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
