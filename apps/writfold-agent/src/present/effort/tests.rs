@@ -4,6 +4,7 @@ use crate::providers::models::known;
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{scene::Scene, status::Fields};
 use writfold_runtime::testdir::Dir;
+use std::{fs::Permissions, os::unix::fs::PermissionsExt as _};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -46,6 +47,25 @@ fn a_typed_effort_is_remembered_and_harness_toml_is_left_alone() -> TestResult {
         std::fs::read_to_string(&file)?,
         "openai/gpt-6.3-astra high\n"
     );
+    // Said again, the word in use is remembered still, and a file that
+    // already holds it is not written: the folder may refuse a write.
+    present.models.used.effort = Some("high".to_owned());
+    std::fs::set_permissions(&folder, Permissions::from_mode(0o500))?;
+    let said = present.run_line("/effort high".to_owned(), &Scene::default());
+    std::fs::set_permissions(&folder, Permissions::from_mode(0o700))?;
+    assert!(matches!(said, Step::Continue));
+    assert_eq!(
+        present.note.take().as_deref(),
+        Some("gpt-6.3-astra is already at effort high · remembered for new sessions\n")
+    );
+    // Another terminal took the line out since: said, it is kept again.
+    std::fs::write(&file, "")?;
+    typed(&mut present, "/effort high");
+    assert_eq!(
+        std::fs::read_to_string(&file)?,
+        "openai/gpt-6.3-astra high\n"
+    );
+    present.models.used.effort = None;
     // A word the model does not take is sent only when insisted on, and is
     // not remembered either way.
     assert_eq!(typed(&mut present, "/effort enormous --force").1, None);
@@ -81,8 +101,11 @@ fn another_model_takes_the_effort_it_starts_on() -> TestResult {
     let (sent, end) = typed(&mut present, "/model gpt-6.2-sol");
     let sent = sent.ok_or("no choice was sent")?;
     assert_eq!(sent.effort.as_deref(), Some("low"));
-    // No effort was named, so none is set.
-    assert_eq!(end, None);
+    // No effort was named, so none is set, and the row says so.
+    assert_eq!(
+        end.as_deref(),
+        Some("nothing is remembered: the model is this session's and no effort was named")
+    );
     assert_eq!(present.effort_from(&sent), Some("this session"));
     Ok(())
 }

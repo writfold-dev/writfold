@@ -12,6 +12,11 @@ use writfold_harness_view::{
     status::Held,
 };
 
+/// What the row of a change of model with no effort word ends with: the
+/// model is never remembered, and no effort was said.
+const NOTHING_KEPT: &str =
+    "nothing is remembered: the model is this session's and no effort was named";
+
 impl Present {
     /// The slider under the prompt, with the empty row under it.
     pub(super) fn slider_rows(
@@ -123,8 +128,15 @@ impl Present {
                 Some(word) => format!("effort {word}"),
                 None => "the default effort".to_owned(),
             };
+            // A choice said out loud is a choice, whatever is in use: the
+            // default may change (#1382).
+            let end = match named && self.refusal(&choice).is_none() {
+                true => self.kept.set(&choice.id, choice.effort.as_deref()),
+                false => None,
+            };
+            let end = end.map_or_else(String::new, |end| format!(" · {end}"));
             // The empty row under the line, as under the slider.
-            self.note = Some(format!("{id} is already at {at}\n"));
+            self.note = Some(format!("{id} is already at {at}{end}\n"));
             return Step::Continue;
         }
         // What the loop refuses is never in use, so it is not waited for.
@@ -134,9 +146,10 @@ impl Present {
             self.chosen.push(choice.clone());
             self.set_here = true;
         }
-        self.row_end = match named && !refused {
-            true => self.kept.set(&choice.id, choice.effort.as_deref()),
-            false => None,
+        self.row_end = match named {
+            true if !refused => self.kept.set(&choice.id, choice.effort.as_deref()),
+            true => None,
+            false => Some(NOTHING_KEPT.to_owned()),
         };
         Step::Slash(Command::Model(choice, force))
     }

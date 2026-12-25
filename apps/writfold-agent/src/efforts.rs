@@ -54,7 +54,9 @@ pub fn keep(home: &Path, id: &str, word: Option<&str>) -> Result<(), String> {
     let mut out: String = others.map(|text| format!("{text}\n")).collect();
     if let Some(word) = word {
         out.push_str(&format!("{} {word}\n", providers::full(id)));
-    } else if held.is_none() {
+    }
+    // Nothing to change, a file that is not there included.
+    if out == held.unwrap_or_default() {
         return Ok(());
     }
     if let Some(folder) = path.parent() {
