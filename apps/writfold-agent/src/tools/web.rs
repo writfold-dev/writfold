@@ -25,7 +25,9 @@ use std::sync::{
 use std::time::Duration;
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 /// The most page text a result carries, in bytes; the rest is counted.
 const MAX_TEXT: usize = 200 * 1024;
@@ -218,6 +220,10 @@ impl Tool for Web {
 
     fn kind(&self) -> Kind {
         Kind::Web
+    }
+
+    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::web(want)
     }
 
     fn cancel(&self, call: &Call) {

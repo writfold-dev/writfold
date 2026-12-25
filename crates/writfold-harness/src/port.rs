@@ -209,6 +209,11 @@ pub trait Policy {
 pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
 
+    /// The host's classifier of targets (#1350).
+    fn places(&self) -> &dyn crate::wants::Places {
+        &crate::wants::Unread
+    }
+
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
     /// calls with the reason.

@@ -53,6 +53,7 @@ fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
             }
             super::shows::encode(&want.shows, &mut one);
             super::planned::encode(want.commit.as_deref(), &mut one);
+            super::wants::encode(want.wants.as_ref(), &mut one);
             one
         })
         .collect()

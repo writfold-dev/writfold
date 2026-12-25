@@ -24,6 +24,7 @@ mod agents;
 mod approvals;
 mod ask;
 mod attach;
+mod authority;
 mod calls;
 mod carried;
 mod children;

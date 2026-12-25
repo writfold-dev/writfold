@@ -85,6 +85,7 @@ impl Memory {
                 args,
             } => {
                 let call = Wanted {
+                    wants: None,
                     tool: tool.clone(),
                     kind: *kind,
                     subject: subject.clone(),

@@ -11,7 +11,9 @@ mod words;
 use super::failed;
 use std::path::PathBuf;
 pub use words::words;
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
@@ -89,30 +91,6 @@ fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
 }
 
 impl Kb {
-    /// Whether the verb line runs a gate whose definition declares the
-    /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
-    /// the answer with the call.
-    pub fn gate_needs_network(&self, agent: writfold_harness::id::AgentId, line: &str) -> bool {
-        let Ok(words) = words(line) else {
-            return false;
-        };
-        let (Some("gate"), Some(verb), Some(given)) = (
-            words.first().map(String::as_str),
-            words.get(1).map(String::as_str),
-            words.get(2),
-        ) else {
-            return false;
-        };
-        let Ok(cwd) = self.trees.root(agent, &self.cwd) else {
-            return false;
-        };
-        match verb {
-            "run" => writfold_kb::gate::contain::declares_network(&self.kb, &cwd, given),
-            "verify" => writfold_kb::gate::contain::receipt_declares_network(&self.kb, &cwd, given),
-            _ => false,
-        }
-    }
-
     /// The operator approved this exact call's network.
     fn approve_call(&self, call: &Call) {
         if let Ok(mut held) = self.approvals.lock() {
@@ -195,6 +173,10 @@ impl Tool for Kb {
 
     fn kind(&self) -> Kind {
         Kind::Kb
+    }
+
+    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::kb(want)
     }
 
     fn approve(&self, call: &Call) {
@@ -411,7 +393,7 @@ mod network_tests {
         let given = |network: bool, answered: bool| {
             let mut held = writfold_harness::engine::ROOT_GRANTS;
             held.network = network;
-            let open = false;
+            let open = writfold_harness::tool::Open::No;
             kb.rights(
                 &call,
                 Rights {

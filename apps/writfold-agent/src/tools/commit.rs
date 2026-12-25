@@ -14,6 +14,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{
     event::PlannedCommit,
     id::AgentId,
@@ -226,6 +227,10 @@ impl Tool for Commit {
 
     fn kind(&self) -> Kind {
         Kind::Commit
+    }
+
+    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::commit(want))
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {

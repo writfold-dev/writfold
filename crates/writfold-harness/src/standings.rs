@@ -99,16 +99,24 @@ fn listed(args: &str, key: &str) -> bool {
 /// told from one. A command the reader cannot follow is a miss for the
 /// guard, so it is the delivery guard at the publish site that refuses it.
 pub fn posts(command: &str) -> bool {
+    let (commit, push) = posted(command);
+    commit || push
+}
+
+/// The two apart, as (commit, push). A `git` whose subcommand is not plain
+/// text counts as a push, the farther of them.
+pub fn posted(command: &str) -> (bool, bool) {
     let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
     let (commit, push) = (words(&["git", "commit"]), words(&["git", "push"]));
-    writfold_core::command::read_invocations(command, "/", None)
-        .iter()
-        .any(|(inv, expands)| {
-            writfold_core::command::matches(&commit, &inv.words)
-                || writfold_core::command::matches(&push, &inv.words)
-                || (inv.words.first().is_some_and(|name| name == "git")
-                    && expands.get(1).copied().unwrap_or(false))
-        })
+    let read = writfold_core::command::read_invocations(command, "/", None);
+    let commits =
+        (read.iter()).any(|(inv, _)| writfold_core::command::matches(&commit, &inv.words));
+    let pushes = read.iter().any(|(inv, expands)| {
+        writfold_core::command::matches(&push, &inv.words)
+            || (inv.words.first().is_some_and(|name| name == "git")
+                && expands.get(1).copied().unwrap_or(false))
+    });
+    (commits, pushes)
 }
 
 /// Whether a command line stages or commits by hand. A contained command

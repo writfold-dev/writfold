@@ -1,6 +1,6 @@
 //! What a call does, for the grants (#478), and the site that judges it.
 use super::Engine;
-use crate::tool::Rights;
+use crate::tool::{Open, Rights};
 use crate::{
     id::AgentId,
     site::Site,
@@ -93,7 +93,8 @@ impl Engine {
         Rights {
             held: self.held_for(agent, Effect::Write),
             answered: held.is_some_and(|held| held.answered),
-            open: held.is_some_and(|held| held.open),
+            open: (held.filter(|held| held.open))
+                .map_or(Open::No, |held| self.open_run(&held.call)),
         }
     }
 }

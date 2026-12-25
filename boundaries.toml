@@ -136,7 +136,7 @@ against = [
 
 [crate.writfold-harness]
 order = [
-  "argv", "compaction", "did", "id", "instructions", "intake", "names", "children", "profile",
+  "argv", "compaction", "did", "id", "wants", "instructions", "intake", "names", "children", "profile",
   "question", "site", "tool", "digest", "standings", "rung",
   "detail", "turn", "event", "bus", "web",
   "engine", "port", "drive", "mock", "replay", "crate",

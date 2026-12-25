@@ -129,6 +129,7 @@ impl Run {
 fn spawns(count: u32, tag: &str) -> Vec<Wanted> {
     (0..count)
         .map(|n| Wanted {
+            wants: None,
             net: false,
             shows: Vec::new(),
             commit: None,

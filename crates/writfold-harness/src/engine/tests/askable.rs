@@ -32,6 +32,7 @@ fn question() -> Wanted {
         grant: false,
     };
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,
@@ -173,8 +174,13 @@ fn a_grandchild_may_not_ask_for_more_than_its_parent_may() {
 /// `agent` wants a shell call outside the sandbox and the site answers
 /// `ask`: what the engine then commanded.
 fn asked_shell(engine: &mut Engine, agent: AgentId) -> Vec<Command> {
-    let mut wanted = want("shell", Kind::Shell, "git push origin main");
-    wanted.args = r#"{"outside":true,"why":"test"}"#.into();
+    asked_with(engine, agent, "{}")
+}
+
+/// A command of `agent` with `args`, at a site that asks about it.
+fn asked_with(engine: &mut Engine, agent: AgentId, args: &str) -> Vec<Command> {
+    let mut wanted = want("shell", Kind::Shell, "make deploy");
+    wanted.args = args.into();
     let first = engine.step(Event::ModelCalls {
         agent,
         calls: vec![wanted],
@@ -218,6 +224,16 @@ fn a_shell_request_inside_the_askable_set_is_raised_with_its_agent() {
     );
     let out = asked_shell(&mut engine, kid);
     assert_eq!(raised(&out), [kid]);
+}
+
+/// #1371: no answer takes a child that lacks a right out of the sandbox.
+#[test]
+fn a_child_that_lacks_a_right_is_not_asked_out_of_the_sandbox() {
+    let mut engine = started();
+    let args = r#"{"task":"go","askable":["shell"]}"#;
+    let (_, kid) = spawn(&mut engine, AgentId::MAIN, args);
+    let out = asked_with(&mut engine, kid, r#"{"outside":true,"why":"test"}"#);
+    assert!(raised(&out).is_empty(), "a request was raised: {out:?}");
 }
 
 #[test]

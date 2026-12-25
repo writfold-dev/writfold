@@ -4,6 +4,7 @@ use crate::{
     mock::{MockPolicy, ScriptedModel},
     port::{ModelStep, Tools},
     tool::{Coverage, Kind, Receipt, Status},
+    wants::{Places, Wants},
 };
 use std::sync::{Mutex, mpsc::RecvTimeoutError};
 
@@ -18,6 +19,10 @@ impl Tool for Slow {
 
     fn kind(&self) -> Kind {
         Kind::Shell
+    }
+
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::default())
     }
 
     fn run(&self, _call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {

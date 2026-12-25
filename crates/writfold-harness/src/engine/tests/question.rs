@@ -30,6 +30,7 @@ fn question(many: bool, typed: bool) -> Question {
 
 fn wanted(q: &Question) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

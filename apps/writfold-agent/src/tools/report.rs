@@ -5,7 +5,9 @@
 use super::failed;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 use writfold_kb::report::{Draft, Kept, keep_in, waiting};
 
 /// What the model is told after a draft, so that it goes on.
@@ -105,6 +107,10 @@ impl Tool for Report {
 
     fn kind(&self) -> Kind {
         Kind::Report
+    }
+
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(writfold_harness::wants::Act::Report))
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {

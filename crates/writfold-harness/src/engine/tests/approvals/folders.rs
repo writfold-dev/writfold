@@ -38,6 +38,7 @@ fn read(path: &str) -> Shown {
 
 fn run(command: &str, args: &str, shows: &[Shown]) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: shows.to_vec(),
         commit: None,

@@ -17,7 +17,7 @@ use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
-    tool::{Call, Coverage, Kind, Status},
+    tool::{Call, Coverage, Kept, Kind, Status},
 };
 use crate::{
     event::{Event, Mode},
@@ -326,16 +326,23 @@ impl Engine {
             ));
         }
         let reaches = self.reaching(call);
-        // In open a shell command runs with no sandbox whatever it asks, so
-        // a project's `never` holds for every one.
-        let uncontained = reaches.contains(&Reach::Outside)
-            || (self.mode() == Mode::Open && call.kind == crate::tool::Kind::Shell);
+        // What a command would get with no sandbox, a `never` or a `no` keeps
+        // in: a call that asks for none is refused, any other runs contained.
+        let uncontained = reaches.contains(&Reach::Outside);
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
             return Some(Verdict::deny(
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
                 crate::rung::next(&call.args)
                     .as_deref()
                     .unwrap_or("run it contained, or do without it"),
+            ));
+        }
+        if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
+            return Some(Verdict::deny(
+                &format!(
+                    "this agent was not given {what}, so it has no command outside the sandbox"
+                ),
+                "run it contained, or do without it",
             ));
         }
         if reaches.contains(&Reach::Web) {
@@ -374,11 +381,7 @@ impl Engine {
     /// What the standings of all the call reaches for make of a site's
     /// verdict: held only when each is.
     fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
-        let standing = |reach: &Reach| {
-            let declared = Some(self.standings.declared(*reach));
-            approval::standing(self.mode(), reach.class(), declared)
-        };
-        let stands: Vec<Standing> = reaches.iter().map(standing).collect();
+        let stands: Vec<Standing> = reaches.iter().map(|reach| self.stands(*reach)).collect();
         let decision = approval::need(verdict.decision, &stands, !self.no_operator);
         if decision == verdict.decision {
             return None;
@@ -391,7 +394,20 @@ impl Engine {
             named.join(" and ")
         };
         let off = words(Standing::Off);
+        // A command outside the sandbox is also refused by a `no` on what
+        // it could do there: say which, since nobody turned `outside` off.
+        let barred = (reaches.contains(&Reach::Outside)
+            && self.standings.declared(Reach::Outside) != Standing::Off)
+            .then(|| self.off_elsewhere())
+            .flatten();
         let (reason, fix) = match decision {
+            Decision::Deny if let Some(by) = barred => (
+                format!(
+                    "running outside the sandbox is refused: {} is turned off",
+                    by.words()
+                ),
+                "run it contained, or do without it",
+            ),
             Decision::Deny if !off.is_empty() => (
                 format!("{off} is turned off for this session"),
                 "do without it; the operator can turn it on in their own harness file",
