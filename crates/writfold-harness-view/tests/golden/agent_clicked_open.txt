@@ -10,17 +10,18 @@ B|❯ go
  :aaggSSSS          ddddddd
  |    ○ tester      writing                                                         1/20 · 3.2k tokens
  :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
-== opened (7 rows)
+== opened (8 rows)
  |main › tester · writing                                                                  3.2k tokens
  :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout tests
  :aa
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–2 of 2
+ :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
  |  ● main          writing
  :aaggSSSS          ddddddd
 F|❯   ○ tester      writing                                                         1/20 · 3.2k tokens
@@ -46,17 +47,18 @@ B|❯ go
  :aaggSSSS          ddddddd
  |    ○ tester      writing                 1/20 · 3.2k tokens
  :aa  ffmmmmmm      ddddddd                 ddddfffddddddddddd
-== opened (7 rows)
+== opened (8 rows)
  |main › tester · writing                          3.2k tokens
  :ddddfffmmmmmmfffddddddd                          ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout tests
  :aa
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  
+ |  auto
+ :  gggg
+ |  esc back         ↑↓ scroll           1–2 of 2
+ :     ddddd           ddddddd           dddddddd
  |  ● main          writing
  :aaggSSSS          ddddddd
 F|❯   ○ tester      writing                 1/20 · 3.2k tokens
@@ -82,17 +84,18 @@ B|> go
  :aaggSSSS          ddddddd
  |    o tester      writing                                                         1/20 - 3.2k tokens
  :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
-== opened (7 rows)
+== opened (8 rows)
  |main > tester - writing                                                                  3.2k tokens
  :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
  |* Run(cargo test -p harbor timeout)
  :mmSSS
  |* running the timeout tests
  :aa
- ||  auto - asks beyond the work tree - 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |+- > tester - rows 1-2 of 2, following - up/down scroll - tab next agent - ctrl+t next child
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-2 of 2
+ :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
  |  * main          writing
  :aaggSSSS          ddddddd
 F|>   o tester      writing                                                         1/20 - 3.2k tokens

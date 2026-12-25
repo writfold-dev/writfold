@@ -2,11 +2,12 @@
 //! or refreshed; or a build, by one process at a time, put in place as a
 //! file of its own ([`super::place`], [`super::lock`], #1226).
 use super::place::{self, Place};
+use super::rounds::{self, Round};
 use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
     refresh, schema, stat, takeover, unpinned, verify, wait, walk,
 };
-use crate::error::{KbError, Result};
+use crate::error::{KbError, KeptBehind, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::path::{Path, PathBuf};
@@ -34,6 +35,9 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 /// [`CATCH_UPS`] refreshes of it. A refresh of the stored index that finds
 /// the KB changed in every round answers from the stored index as it is,
 /// [`IndexState::Behind`].
+///
+/// In a hook of the guard no index that is behind is an answer (#1272):
+/// [`rounds::go_on`].
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -52,34 +56,8 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
-    let mut behind = None;
-    for round in 0..ATTEMPTS {
-        match attempt(ws, repo, git, (&place, probe), (force, round == 0))? {
-            Round::Done(opened) => return Ok(*opened),
-            Round::Again(stored) => behind = stored.or(behind),
-        }
-    }
-    // A refresh lost to edits of the KB: the stored index is the
-    // derivation of the pin it names, and the answer says it is behind.
-    behind.map(|stored| *stored).ok_or_else(|| {
-        KbError::Refused(
-            "the KB or its index kept changing while the index was opened; run the command again"
-                .into(),
-        )
-    })
+    rounds::go_on(&|first| attempt(ws, repo, git, (&place, probe), (force, first)))
 }
-
-/// What one round gave.
-enum Round {
-    Done(Box<Opened>),
-    /// The KB moved meanwhile: observe again. After a refresh that lost,
-    /// with the stored index as it is, to answer from when no round is
-    /// left.
-    Again(Option<Box<Opened>>),
-}
-
-/// Observations before an invocation gives up on a moving KB.
-const ATTEMPTS: usize = 3;
 
 /// How long a command waits for another process that is building the
 /// index before it says who that is: longer than the longest build seen
@@ -136,6 +114,9 @@ enum Stored {
     /// The KB moved while the index was refreshed: the index as it is,
     /// behind.
     Moved(Box<Opened>),
+    /// The change is more than a hook of the guard derives: the index as
+    /// it is, behind.
+    Many(Box<Opened>),
     /// There is none this build can read and refresh.
     Build,
 }
@@ -182,11 +163,11 @@ fn stored(
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
             }
-            refresh::Outcome::Done(n) => {
+            refresh::Outcome::Done(n, at) => {
                 if std::env::var_os("WRITFOLD_KB_VERIFY").is_some_and(|v| v == "1") {
-                    shadow(ws, repo, git, (&file, held), snapshot)?;
+                    shadow(ws, repo, git, (&file, held), &at)?;
                 }
-                Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Refreshed(n)))
+                Stored::Use(opened(conn, at.pin, IndexState::Refreshed(n)))
             }
             refresh::Outcome::Behind(pin, n) => {
                 Stored::Use(opened(conn, pin, IndexState::Behind(n)))
@@ -194,7 +175,14 @@ fn stored(
             refresh::Outcome::Moved(pin, n) => {
                 Stored::Moved(opened(conn, pin, IndexState::Behind(n)))
             }
+            refresh::Outcome::Many(pin, n) => {
+                Stored::Many(opened(conn, pin, IndexState::Behind(n)))
+            }
             refresh::Outcome::Rebuild => Stored::Build,
+            refresh::Outcome::Late(changed) => {
+                let kept = KeptBehind::Slow;
+                return Err(KbError::FarBehind { changed, kept });
+            }
         });
     }
     Ok(Stored::Build)
@@ -228,6 +216,7 @@ fn attempt(
         )? {
             Stored::Use(opened) => return Ok(Round::Done(opened)),
             Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
+            Stored::Many(behind) => return Ok(Round::Many(behind)),
             Stored::Build => {}
         }
     }
@@ -241,9 +230,7 @@ fn attempt(
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
     if ws.hook && !force {
-        let kb = (ws, repo, git);
-        let taken = takeover::in_a_hook(kb, (place, probe), &snapshot, &there)?;
-        return Ok(taken.map_or(Round::Again(None), |o| Round::Done(Box::new(o))));
+        return takeover::unbuilt(repo, place, &there).map(|()| Round::Again(None));
     }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
@@ -269,11 +256,13 @@ fn attempt(
             )? {
                 Stored::Use(opened) => return Ok(Round::Done(opened)),
                 Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
+                Stored::Many(behind) => return Ok(Round::Many(behind)),
                 Stored::Build => {}
             }
         }
         place.sweep();
     }
+    // A work tree with no index takes a sibling's over, when one can be.
     let kb = (ws, repo, git);
     if !force && let Some(opened) = takeover::before_build(kb, (place, probe), &snapshot)? {
         return Ok(Round::Done(Box::new(opened)));
@@ -361,11 +350,16 @@ fn caught_up(
     for _ in 0..CATCH_UPS {
         probe("moved");
         match refresh::refresh_also(&mut conn, (ws, repo, git), &now, &again, probe)? {
-            refresh::Outcome::Done(_) | refresh::Outcome::Current => return Ok(Some(now.pin)),
+            refresh::Outcome::Done(_, at) => return Ok(Some(at.pin)),
+            refresh::Outcome::Current => return Ok(Some(now.pin)),
             refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
             // Git cannot compare the two states: build again. Nobody else
             // has this file, so its write lock is never busy.
-            refresh::Outcome::Rebuild | refresh::Outcome::Behind(..) => return Ok(None),
+            // A hook builds no index, so its time does not end here.
+            refresh::Outcome::Rebuild
+            | refresh::Outcome::Many(..)
+            | refresh::Outcome::Behind(..)
+            | refresh::Outcome::Late(_) => return Ok(None),
         }
     }
     Err(KbError::Refused(format!(
@@ -400,7 +394,7 @@ pub fn replace_damaged(ws: &Workspace, git: &GitExecutable<'_>, bad: &Path) -> R
     if held.is_some() {
         place.sweep();
     }
-    for _ in 0..ATTEMPTS {
+    for _ in 0..rounds::ATTEMPTS {
         let snapshot = observe(ws, repo, git)?;
         if build(ws, repo, git, (&place, &|_| {}), snapshot)?.is_some() {
             return Ok(true);
@@ -462,6 +456,14 @@ pub fn connect(file: &Path) -> Result<Connection> {
     let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     conn.busy_timeout(busy::READ_WAIT)?;
     Ok(conn)
+}
+
+/// [`existing`], when there is an index this build reads.
+pub(super) fn ready(file: &Path, hook: bool) -> Result<Option<Connection>> {
+    match existing(file, hook)? {
+        Existing::Ready(conn) => Ok(Some(conn)),
+        Existing::Gone | Existing::Unusable => Ok(None),
+    }
 }
 
 enum Existing {

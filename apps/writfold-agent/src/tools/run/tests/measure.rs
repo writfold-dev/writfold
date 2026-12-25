@@ -35,14 +35,13 @@ fn runner(tree: &std::path::Path) -> Result<(Dir, Run), String> {
     let run = Run {
         trees: Default::default(),
         kb: tree.to_owned(),
+        work: Default::default(),
         tree: tree.to_owned(),
-        given: Default::default(),
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
         known: Default::default(),
         roots: Default::default(),
-        approvals: Default::default(),
         session: "measure".into(),
     };
     Ok((dir, run))

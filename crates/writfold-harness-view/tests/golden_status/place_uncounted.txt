@@ -1,32 +1,136 @@
-######## 100
+######## 200
 == status (3 rows)
- |╭─ ~/work/monolith · main · changes not counted                                           s-20261218
- :fff               fffddddfffddddddddddddddddddd                                           ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
- :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~/src/monolith                                                  auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
+ |  main  changes not counted                                       gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+######## 160
+== status (3 rows)
+ |  ~/src/monolith                                                  auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
+ |  main  changes not counted                                       gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+######## 119
+== status (3 rows)
+ |  ~/src/monolith                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  changes not counted                  gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddddddddddddd                  SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 117
+== status (3 rows)
+ |  ~/src/monolith                           auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSSSS                           gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  changes not counted                gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddddddddddddd                SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+######## 116
+== status (3 rows)
+ |  ~/src/monolith                                       auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSSSS                                       gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  main  changes not counted                            gpt-6.3-astra  medium                   context    74% left
+ :        ddddddddddddddddddd                            SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+######## 96
+== status (3 rows)
+ |  ~/src/monolith                   auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSSSS                   gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  main  changes not counted        gpt-6.3-astra  medium                   context    74% left
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+######## 95
+== status (3 rows)
+ |  ~/src/monolith                                  auto                    weekly     38% left
+ :  ddddddSSSSSSSS                                  gggg                    dddddd        ddddd
+ |  main  changes not counted                       gpt-6.3-astra  medium   context    74% left
+ :        ddddddddddddddddddd                       SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |╭─ ~/work/monolith · main · changes not counted                       s-20261218
- :fff               fffddddfffddddddddddddddddddd                       ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~/src/monolith                   auto                    weekly     38% left
+ :  ddddddSSSSSSSS                   gggg                    dddddd        ddddd
+ |  main  changes not counted        gpt-6.3-astra  medium   context    74% left
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 79
+== status (3 rows)
+ |  ~/src/monolith  main  changes not counted               weekly     38% left
+ :  ddddddSSSSSSSS        ddddddddddddddddddd               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |╭─ ~/work/monolith · main · changes not counted   s-20261218
- :fff               fffddddfffddddddddddddddddddd   ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
- |╰─ » idle · esc esc rewind · ctrl+o output
- :fffaaaaaaddddddddddddddddddddddddddddddddd
-######## ascii
+ |  monolith  ma…  changes not counted   weekly     38% left
+ :  SSSSSSSS       ddddddddddddddddddd   dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 59
 == status (3 rows)
- |+- ~/work/monolith - main - changes not counted                                           s-20261218
- :fff               fffddddfffddddddddddddddddddd                                           ffffffffff
- ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##......
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
- :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~/src/monolith  main  changes not counted
+ :  ddddddSSSSSSSS        ddddddddddddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   shift+tab mode     Using ChatGPT plan
+ :         ddddddd            ddddd     dddddddddddddddddd
+######## 40
+== status (3 rows)
+ |  monolith  main  changes not counted
+ :  SSSSSSSS        ddddddddddddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   Using ChatGPT plan
+ :         ddddddd   dddddddddddddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~/src/monolith                             auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  changes not counted                  gpt-6.3-astra  medium                    context    74% left   #######...
+ :        ddddddddddddddddddd                  SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~/src/monolith                   auto                    weekly     38% left
+ :  ddddddSSSSSSSS                   gggg                    dddddd        ddddd
+ |  main  changes not counted        gpt-6.3-astra  medium   context    74% left
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 60 ascii
+== status (3 rows)
+ |  monolith  ma~  changes not counted   weekly     38% left
+ :  SSSSSSSS       ddddddddddddddddddd   dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
+ :  gggg            ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd

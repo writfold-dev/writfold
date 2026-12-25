@@ -111,7 +111,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -192,5 +192,5 @@ if 'stand-in-gh-ran' not in given(6):
 if any('enter sends' in line for line in screen()):
     fail('a new session asked again')
 print('ok   a new session finds it without asking')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('roots: all ok')

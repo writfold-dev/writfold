@@ -90,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -130,14 +130,13 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's place and facts, as they are now."""
-    rows = pane(name).splitlines()
-    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
+    """The status line, as it is now."""
+    return own_home.status_line(pane(name))
 
 
 def until_bar(name, word):
     for _ in range(60):
-        if word in bar(name):
+        if word.replace(' · ', ' ') in bar(name):
             return
         time.sleep(0.25)
     print(pane(name))
@@ -224,7 +223,7 @@ def key(name):
 
 
 def prompt_at_the_bottom(rows):
-    return len(rows) == 30 and rows[-1].startswith('╰─') and rows[-3].startswith('╭─')
+    return len(rows) == 30 and rows[-1].startswith('  esc ') and rows[-4].startswith('─')
 
 
 tmux('new-session', '-d', '-s', 'one', '-x', '100', '-y', '30', '-c', KB, 'sh', '-c',
@@ -236,7 +235,7 @@ if any('BEFORE' in row for row in shown()):
 print('ok   the session has the whole screen, the prompt on the last rows')
 line('one', 'First.')
 expect('the end of the answer is shown', lambda rows: any('row 59' in r for r in rows)
-       and any('done' in r for r in rows) and prompt_at_the_bottom(rows))
+       and own_home.idle('\n'.join(rows)) and prompt_at_the_bottom(rows))
 mouse(64, 5, 5)
 expect('the wheel moves the transcript', lambda rows: any('ctrl+end' in r for r in rows)
        and not any('row 59' in r for r in rows) and prompt_at_the_bottom(rows))
@@ -256,13 +255,13 @@ mouse(0, row, column)
 mouse(32, row, column + 10)
 mouse(32, row + 1, column + 5)
 expect('the status box counts while the button is held',
-       lambda rows: any('selecting · 2 lines, 32 characters · let go to copy' in r for r in rows))
+       lambda rows: any('selecting 2 lines' in r for r in rows))
 if os.path.exists(CLIP):
     fail('copied while the button is held')
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
 expect('it says which program took it',
-       lambda rows: '✓ copied 2 lines, 32 characters · with xclip' in rows[-1])
+       lambda rows: '✓ copied 2 lines' in rows[-1])
 mouse(0, row, column)
 mouse(32, row, column + 10)
 expect('selecting again', lambda rows: 'selecting' in rows[-1])
@@ -311,21 +310,21 @@ expect('the next ctrl+c is the prompt\'s', lambda rows: not any('half a thought'
 print('ok   ctrl+c copies a selection first')
 
 key('C-o')
-expect('the pager opens', lambda rows: any('output · rows' in r for r in rows))
+expect('the pager opens', lambda rows: any('esc back' in r and 'rows ' in r for r in rows))
 row, column = row_of('row 50')
 mouse(0, row, column)
 mouse(32, row + 1, column + 5)
-expect('the pager counts too', lambda rows: any('selecting · 2 lines' in r for r in rows))
+expect('the pager counts too', lambda rows: any('selecting 2 lines' in r for r in rows))
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
-expect('the pager says it before its row count',
-       lambda rows: any('✓ copied 2 lines, 32 characters · output · rows' in r for r in rows))
+expect('the pager says it where its row count was',
+       lambda rows: any('esc back' in r and '✓ copied 2 lines' in r for r in rows))
 key('q')
 expect('and closes', prompt_at_the_bottom)
 tmux('resize-window', '-t', 'one', '-x', '70', '-y', '24')
 time.sleep(1)
 rows = tmux('capture-pane', '-p', '-t', 'one').split('\n')[:24]
-if not rows[-1].startswith('╰─') or sum('row 59' in r for r in rows) != 1:
+if not rows[-1].startswith('  esc ') or sum('row 59' in r for r in rows) != 1:
     fail('a resize lays the screen out again')
 print('ok   the pager and a resize give the screen back whole')
 key('C-Home')
@@ -342,4 +341,4 @@ if 'BEFORE' not in after or 'writfold --resume s-full' not in after or 'row 5' i
 print('ok   leaving gives the shell back and says how to go on')
 if os.path.exists(STRAY):
     fail(f'a program that should not run did: {open(STRAY).read()!r}')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

@@ -124,7 +124,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -233,4 +233,4 @@ for word in ('PASTED', 'sk-proj', BAD):
     if word in journal or any(word in body for body in REQUESTS):
         fail('what was typed for the screen reached the journal or the provider')
 print('ok   the box answers as ever, and nothing typed reached the journal or the provider')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

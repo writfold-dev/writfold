@@ -45,6 +45,43 @@ def admit (worker : Worker) (held : Grants) (contained : Tri)
   else if contained = .yes then .run write network folders true
   else .refused .uncontained
 
+/-- What a call reaches, rung by rung. -/
+structure Reach where
+  write : Bool
+  network : Bool
+  folders : Bool
+  outside : Bool
+  deriving DecidableEq
+
+/-- What a call reaches once the work folders are read as the tree: a
+covered folder is no longer beyond it, and a write there is a write of the
+tree. -/
+def withWork (r : Reach) (covered writes : Bool) : Reach :=
+  if covered then ⟨r.write || writes, r.network, false, r.outside⟩ else r
+
+/-- A work folder clears the folders rung for what it covers and nothing
+else: the network and `outside` are as asked, and a write is added only for
+a write there. -/
+theorem work_clears_its_rung (r : Reach) (covered writes : Bool) :
+    (withWork r covered writes).network = r.network ∧
+    (withWork r covered writes).outside = r.outside ∧
+    ((withWork r covered writes).write = true → r.write = true ∨ writes = true) ∧
+    (covered = false → withWork r covered writes = r) ∧
+    (covered = true → (withWork r covered writes).folders = false) := by
+  cases covered <;> cases writes <;> simp [withWork]
+
+/-- An agent without write, and with no yes to the call, writes in no work
+folder. -/
+theorem child_work_narrows (worker : Worker) (held : Grants) (c : Tri) (r : Reach)
+    (a : Approved) (w' n' f' k : Bool)
+    (hw : held .write = false) (ha : a.write = false) (ho : r.outside = false) :
+    admit worker held c (withWork r true true).write (withWork r true true).network
+      (withWork r true true).folders (withWork r true true).outside a ≠ .run w' n' f' k := by
+  simp only [withWork, ↓reduceIte, Bool.or_true, ho]
+  unfold admit
+  repeat' split
+  all_goals simp_all
+
 /-- A read-only worker never runs a command. -/
 theorem readonly_never_runs (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) :
     admit .readOnly held c w n f o a = .refused .readOnly := by
@@ -190,6 +227,16 @@ theorem violation_survives_gap (changes : List Landed) (complete write : Bool)
   have : (changes.filter (could true write)).any (fun l => decide (Violates write l)) = true :=
     List.any_eq_true.mpr ⟨l, List.mem_filter.mpr ⟨hl, hc⟩, decide_eq_true hv⟩
   simp [attributed, told, attribution, this]
+
+/-- A reserved place, in a work folder as in the tree: a contained command
+could not have changed it, and what an uncontained one changed there is told
+as beside it, like any of its changes, never judged. -/
+theorem work_reserved (r : Reach) (covered writes complete : Bool) :
+    could true (withWork r covered writes).write .reserved = false ∧
+    (attributed [.reserved] complete (withWork r covered writes).write false).own
+      = (if complete then .beside 1 else .unknown) := by
+  refine ⟨rfl, ?_⟩
+  cases complete <;> simp [attributed, told, besides, could]
 
 /-- A change where containment failed to guard is never set aside. -/
 theorem unguarded_never_set_aside (changes : List Landed) (complete write : Bool)

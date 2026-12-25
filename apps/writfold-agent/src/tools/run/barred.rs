@@ -71,6 +71,20 @@ pub(super) fn unloaded(text: &str) -> Option<(&str, &str)> {
     })
 }
 
+/// What Chromium says when its own sandbox cannot start (#1317).
+const NO_BROWSER_SANDBOX: &str = "No usable sandbox!";
+
+/// The note for a browser that did not start for want of its own sandbox,
+/// which makes new namespaces that the filter refuses.
+pub(super) fn browser(text: &str) -> &'static str {
+    match text.contains(NO_BROWSER_SANDBOX) {
+        true => {
+            "\nnote: the browser's own sandbox needs new namespaces, which commands are not given; start it with --no-sandbox (Playwright and Puppeteer: the launch option that turns the Chromium sandbox off). This command is contained already: a page that took over the browser would have only what the command has\n"
+        }
+        false => "",
+    }
+}
+
 /// A program that started and could not load a library (#1062): when it is
 /// installed under home, the folders that would show it, and the box.
 pub(super) fn library(call: CallId, (name, library): (&str, &str), shared: &Shared) -> String {
@@ -122,7 +136,7 @@ pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
 /// The next rung, said in the refusal: a call never widens by itself, and
 /// the operator's approval of the exact call is what a rung above standing
 /// needs; without it a rung is refused with the way to ask.
-pub(super) fn said(why: Barred) -> String {
+pub(super) fn said(why: Barred, args: &str) -> String {
     let wait = "it needs the operator's approval of this exact call";
     match why {
         Barred::ReadOnly => "refused: a read-only worker runs no command".into(),
@@ -130,7 +144,11 @@ pub(super) fn said(why: Barred) -> String {
         Barred::Write => format!("refused: the command asked to write and this agent holds no write grant; {wait}\nnext: run it without \"write\", or tell the operator which command to run"),
         Barred::Network => format!("refused: the command asked for the network and this agent holds no network grant; {wait}\nnext: run it without \"network\", or tell the operator which command to run"),
         Barred::Folder => format!("refused: the call names folders beyond the work tree; {wait}\nnext: run it inside the work tree, or tell the operator which folders it needs"),
-        Barred::Outside => format!("refused: the call asked to run outside the sandbox; {wait}\nnext: run it inside the sandbox, or tell the operator which command to run"),
+        Barred::Outside => {
+            let next = writfold_harness::rung::next(args);
+            let next = next.as_deref().unwrap_or("run it inside the sandbox, or tell the operator which command to run");
+            format!("refused: the call asked to run outside the sandbox; {wait}\nnext: {next}")
+        }
         Barred::Uncontained => "refused: containment (bubblewrap with user namespaces) is not available here, and a command runs uncontained only when the call asks for \"outside\" and the operator approves it\nnext: ask with \"outside\": true and a \"why\", which needs the operator's approval".into(),
     }
 }

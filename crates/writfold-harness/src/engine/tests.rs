@@ -17,14 +17,18 @@ mod batch;
 mod cancel;
 mod carried;
 mod children;
+mod commit;
 mod compact;
 mod cut;
+pub(crate) mod declared;
 mod failures;
 mod fleet;
 mod gate_reach;
 mod grants;
+mod lent;
 mod mail;
 mod modes;
+mod modes_left;
 mod profiles;
 mod provider;
 mod publish_reach;
@@ -38,6 +42,8 @@ mod steer;
 mod stopped;
 mod wayout;
 mod web_reach;
+mod work;
+mod worktree;
 
 // Test-only: the audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]

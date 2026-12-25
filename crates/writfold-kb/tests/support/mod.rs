@@ -6,6 +6,7 @@
     dead_code,
     reason = "shared by several test binaries; each one uses only part of it"
 )]
+pub mod edits;
 pub mod foreign;
 pub mod index;
 pub mod sibling;

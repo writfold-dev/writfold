@@ -142,6 +142,7 @@ fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
     let call = Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: writfold_harness::id::CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

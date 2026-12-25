@@ -10,7 +10,7 @@ use writfold_harness::{
     tool::{Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 12] = [
+const KINDS: [(Kind, &str); 14] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
@@ -21,6 +21,8 @@ const KINDS: [(Kind, &str); 12] = [
     (Kind::Mail, "mail"),
     (Kind::Deliver, "deliver"),
     (Kind::Publish, "publish"),
+    (Kind::Commit, "commit"),
+    (Kind::Worktree, "worktree"),
     (Kind::Ask, "ask"),
     (Kind::Web, "web"),
 ];
@@ -50,6 +52,8 @@ fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
                 map.insert("net".into(), Value::Bool(true));
             }
             super::shows::encode(&want.shows, &mut one);
+            super::planned::encode(want.commit.as_deref(), &mut one);
+            super::wants::encode(want.wants.as_ref(), &mut one);
             one
         })
         .collect()
@@ -166,13 +170,12 @@ pub fn applied(event: &Event) -> Value {
         | Event::Instructions(_)
         | Event::Model(_)
         | Event::OperatorChose { .. }
+        | Event::Work(_)
+        | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
@@ -191,6 +194,9 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::Uncertain(count) => {
+            json!({"uncertain": matches!(count, Count::Dismissed)})
+        }
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
@@ -200,6 +206,7 @@ fn hosted(event: &Event) -> Value {
         }
         Event::Model(choice) => json!({"model": {"id": choice.id, "effort": choice.effort}}),
         Event::Instructions(told) => json!({"instructions": super::told::encode(told)}),
+        Event::Work(ask) => json!({"work": super::work::encode(ask)}),
         _ => Value::Null,
     }
 }

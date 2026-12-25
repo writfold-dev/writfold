@@ -311,7 +311,7 @@ inductive native.absent.Goes where
 | Unanswered : native.absent.Goes
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 51:0-60:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 54:0-63:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -321,7 +321,7 @@ inductive native.approval.Mode where
 | Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 64:0-77:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:0-80:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -333,13 +333,46 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 81:0-85:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 84:0-88:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
 | Held : native.approval.Standing
 | Ask : native.approval.Standing
 | Off : native.approval.Standing
+
+/-- [writfold_core::native::authority::Act]
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 59:0-81:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.authority.Act where
+| Read : native.authority.Act
+| Write : native.authority.Act
+| Run : native.authority.Act
+| Reach : native.authority.Act
+| Fetch : native.authority.Act
+| Send : native.authority.Act
+| Commit : native.authority.Act
+| Push : native.authority.Act
+| Publish : native.authority.Act
+| Deliver : native.authority.Act
+| Report : native.authority.Act
+| Kb : native.authority.Act
+| Gate : native.authority.Act
+| Plan : native.authority.Act
+| Skill : native.authority.Act
+| Spawn : native.authority.Act
+| Mail : native.authority.Act
+| Ask : native.authority.Act
+
+/-- [writfold_core::native::authority::Name]
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 204:0-210:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.authority.Name where
+| Any : native.authority.Name
+| Under : alloc.vec.Vec Std.U64 → native.authority.Name
+| But : alloc.vec.Vec (alloc.vec.Vec Std.U64) → native.authority.Name
 
 /-- [writfold_core::native::budget::Verdict]
     Source: 'crates/writfold-core/src/native/budget.rs', lines 47:0-57:1
@@ -431,6 +464,14 @@ inductive native.grants.Class where
 | Publish : native.grants.Class
 | Commit : native.grants.Class
 | Ask : native.grants.Class
+
+/-- [writfold_core::native::instructions::Name]
+    Source: 'crates/writfold-core/src/native/instructions.rs', lines 27:0-30:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.instructions.Name where
+| Agents : native.instructions.Name
+| Claude : native.instructions.Name
 
 /-- [writfold_core::native::instructions::Place]
     Source: 'crates/writfold-core/src/native/instructions.rs', lines 34:0-41:1
@@ -549,7 +590,7 @@ inductive native.report.Verdict where
 | Refuse : native.report.Why → native.report.Verdict
 
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 70:0-79:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 72:0-81:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -557,7 +598,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 276:0-285:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 295:0-304:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where

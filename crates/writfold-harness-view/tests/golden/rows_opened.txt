@@ -26,15 +26,16 @@ B|❯ go
  :aa    ffmmmmm     dddddddd                                                         dd
  |    ○ scout       thinking                                                         6s
  :aa  ffmmmmm       dddddddd                                                         dd
-== opened (9 rows)
+== opened (10 rows)
  |main › reviewer · writing                                                      1m 05s · 48.7k tokens
  :ddddfffmmmmmmmmfffddddddd                                                      ddddddfffdddddddddddd
  |● The override still wins.
  :aa
- |│  auto · asks beyond the work tree · 5 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » reviewer · rows 1–1 of 1, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–1 of 1
+ :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
  |  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
  :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
 F|❯   ○ reviewer    writing                                               9/20 · 1m 05s · 48.7k tokens
@@ -96,15 +97,16 @@ B|❯ go
  :aa    ffmmmmm     dddddddd                 dd
  |    ○ scout       thinking                 6s
  :aa  ffmmmmm       dddddddd                 dd
-== opened (9 rows)
+== opened (10 rows)
  |main › reviewer · writing              1m 05s · 48.7k tokens
  :ddddfffmmmmmmmmfffddddddd              ddddddfffdddddddddddd
  |● The override still wins.
  :aa
- |│  auto · asks beyond the work tree · 5 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » reviewer · rows 1–1 of 1, following · ↑↓ scroll
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  
+ |  auto
+ :  gggg
+ |  esc back         ↑↓ scroll           1–1 of 1
+ :     ddddd           ddddddd           dddddddd
  |  ● main          waiting on …         4m 12s · 19.4k tokens
  :aaggSSSS          dddddddddddd         ddddddfffdddddddddddd
 F|❯   ○ reviewer    writing       9/20 · 1m 05s · 48.7k tokens
@@ -166,15 +168,16 @@ B|> go
  :aa    ffmmmmm     dddddddd                                                         dd
  |    o scout       thinking                                                         6s
  :aa  ffmmmmm       dddddddd                                                         dd
-== opened (9 rows)
+== opened (10 rows)
  |main > reviewer - writing                                                      1m 05s - 48.7k tokens
  :ddddfffmmmmmmmmfffddddddd                                                      ddddddfffdddddddddddd
  |* The override still wins.
  :aa
- ||  auto - asks beyond the work tree - 5 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |+- > reviewer - rows 1-1 of 1, following - up/down scroll - tab next agent - ctrl+t next child
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-1 of 1
+ :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
  |  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
  :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
 F|>   o reviewer    writing                                               9/20 - 1m 05s - 48.7k tokens

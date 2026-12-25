@@ -96,7 +96,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -136,14 +136,13 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's place and facts, as they are now."""
-    rows = pane(name).splitlines()
-    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
+    """The status line, as it is now."""
+    return own_home.status_line(pane(name))
 
 
 def until_bar(name, word):
     for _ in range(60):
-        if word in bar(name):
+        if word.replace(' · ', ' ') in bar(name):
             return
         time.sleep(0.25)
     print(pane(name))
@@ -184,7 +183,7 @@ def words(items):
 
 
 start('one', f'--run {RUN} --session s-talk')
-until_bar('one', 's-talk')
+until_bar('one', 'esc esc rewind')
 KIND += [CALL, TEXT]
 line('one', 'First.')
 until('one', 'Thinking… (')
@@ -254,4 +253,4 @@ print('ok   a turn that ends first goes on with what waits')
 tmux('send-keys', '-t', 'one', 'C-d')
 until('one', 'exit=', 12)
 print('ok   leaving during a turn does not wait for it')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

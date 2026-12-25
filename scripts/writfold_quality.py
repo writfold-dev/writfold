@@ -223,6 +223,49 @@ class Producer:
             if metadata:
                 self.inspect(f"calibration-{name}", root, metadata, rule)
 
+    def boundary_calibrations(self) -> None:
+        # The module boundaries (#1389) on copies of the KB crate: an upward
+        # edge in parse/ is named, a listed edge the code does not have fails,
+        # and a reference under cfg(test) changes nothing.
+        crate = Path("crates/writfold-kb")
+        planted = "use crate::gate::Planted;\n"
+        row = '  { from = "parse", to = "gate", sites = 1 },\n'
+        for name, source, listed, rule in [
+            ("boundary-upward", planted, "", "boundary"),
+            ("boundary-stale", "", row, "boundary-stale"),
+            ("boundary-test-control", "#[cfg(test)]\n" + planted, "", None),
+        ]:
+            root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
+            self.fixtures.append(root)
+            shutil.copytree(self.root / crate / "src", root / crate / "src")
+            shutil.copy(self.root / crate / "Cargo.toml", root / crate / "Cargo.toml")
+            heading = "[crate.writfold-kb]\n"
+            text = (self.root / "boundaries.toml").read_text()
+            before, after = text.split(heading)
+            after = after.replace("against = [\n", "against = [\n" + listed, 1)
+            (root / "boundaries.toml").write_text(before + heading + after)
+            edited = root / crate / "src/parse/mod.rs"
+            original = edited.read_text()
+            edited.write_text(original + source)
+            report = self.evidence / f"calibration-{name}.report.json"
+            code, _ = self.command(f"calibration-{name}", [
+                str(self.binary), "boundaries", "--root", str(root),
+                "--crate", "writfold-kb", "--report", str(report)])
+            try:
+                found = json.loads(report.read_text())["diagnostics"]
+                if rule is None:
+                    passed = code == 0 and not found
+                else:
+                    passed = (code == 1 and [entry["rule"] for entry in found] == [rule]
+                              and "parse -> gate" in found[0]["message"])
+                if rule == "boundary":
+                    line = original.count("\n") + 1
+                    passed = passed and (found[0]["path"], found[0]["line"]) == (
+                        str(crate / "src/parse/mod.rs"), line)
+            except (OSError, ValueError, KeyError, TypeError, IndexError):
+                passed = False
+            self.record(f"calibration-{name}", passed, exit_status=code, expected_rule=rule)
+
     def graph_calibrations(self) -> None:
         for kind, table, optional in [
             ("renamed", "dependencies", ""),
@@ -337,6 +380,7 @@ class Producer:
             self.syntax_calibrations()
             self.module_calibrations()
             self.convention_calibrations()
+            self.boundary_calibrations()
             self.graph_calibrations()
         else:
             self.record("checker-calibration", False, reason="xtask build failed; no calibration executed")
@@ -347,6 +391,9 @@ class Producer:
         # The same for the calculus's core mutants, kept outside proofs/ so
         # that a new one changes no kernel mutant's inputs (#361).
         self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
+        # Every kernel mutant is declared to tauten as proofs/mutants.py
+        # defines it (#365): none missing, extra or changed.
+        self.simple("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"])
         # Which core mutants a ship run calibrates: those whose entry or
         # calculus import cone changed since the record (#390).
         self.simple("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"])

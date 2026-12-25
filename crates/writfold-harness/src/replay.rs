@@ -84,14 +84,7 @@ impl Memory {
                 subject,
                 args,
             } => {
-                let call = Wanted {
-                    tool: tool.clone(),
-                    kind: *kind,
-                    subject: subject.clone(),
-                    args: args.clone(),
-                    net: false,
-                    shows: Vec::new(),
-                };
+                let call = Wanted::plain(tool.clone(), *kind, subject.clone(), args.clone());
                 self.close(*agent, &[call], model);
             }
             Event::ModelCalls { agent, calls } => self.close(*agent, calls, model),
@@ -136,6 +129,7 @@ impl Memory {
             | Event::AllowOpen { .. }
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::Work(_)
             | Event::Uncertain(_)
             | Event::AuthChanged { .. }
             | Event::Model(..)
@@ -184,6 +178,7 @@ impl Memory {
             | Command::Settle { .. }
             | Command::Ask { .. }
             | Command::Tree { .. }
+            | Command::Work(..)
             | Command::Seal { .. }
             | Command::Dispatch { .. }
             | Command::Cancel { .. }

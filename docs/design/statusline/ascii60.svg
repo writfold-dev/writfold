@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="674" viewBox="0 0 540 674" role="img" aria-label="Without colour, in ASCII: The place, the word and the `!` say what the colour says elsewhere. The key is always the first word of its pair.">
+<title>Without colour, in ASCII: The place, the word and the `!` say what the colour says elsewhere. The key is always the first word of its pair.</title>
+<rect width="540" height="674" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M85 29.0H522" stroke="#3B3935"/>
+<path d="M18 139.0h17M77 139.0H522" stroke="#3B3935"/>
+<path d="M18 249.0h17M77 249.0H522" stroke="#3B3935"/>
+<path d="M18 359.0h17M278 359.0H522" stroke="#3B3935"/>
+<path d="M18 469.0h17M320 469.0H522" stroke="#3B3935"/>
+<path d="M18 579.0h17M194 579.0H522" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">today</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">| [flow] - gpt-6.3-astra - effort medium - weekly 38% left</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- &gt; idle - esc esc rewind - ctrl+o output</tspan></text>
+<text x="43.2" y="143" fill="#918D84" font-style="italic">idle</text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/timeout-~  2 changed     weekly     38% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      Using ChatGPT plan</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">open</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/timeout-~  2 changed     weekly     38% left</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA"> [OPEN]    gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      no sandbox</tspan></text>
+<text x="43.2" y="363" fill="#918D84" font-style="italic">plan low, context nearly cut</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/timeout-~  2 changed     weekly   ! 12% left</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context  !  2% left</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      Using ChatGPT plan</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">plan nearly none, context cut due</text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/timeout-~  2 changed     weekly   !  4% left</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context  !  0% left</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      Using ChatGPT plan</tspan></text>
+<text x="43.2" y="583" fill="#918D84" font-style="italic">an update is ready</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/timeout-~  2 changed     weekly     38% left</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      + restart to update</tspan></text>
+</g>
+</svg>

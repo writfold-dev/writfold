@@ -104,7 +104,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -126,13 +126,13 @@ def start(session, env):
 
 
 def status():
-    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
+    return own_home.status_line('\n'.join(screen()))
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if word in status():
+        if word.replace(' · ', ' ') in status():
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
@@ -153,7 +153,7 @@ def answer(session, piece, env=''):
 
 
 def close():
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     time.sleep(0.3)
 
 

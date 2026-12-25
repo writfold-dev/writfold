@@ -28,6 +28,12 @@ pub fn wider(ask: &AskRow) -> bool {
     (ask.argv.as_ref()).is_some_and(|argv| argv.len() >= FIRST_WORDS)
 }
 
+/// Whether a box ticked with Yes makes a session approval: of a command's
+/// leading words, or of commits on the commit's branch.
+pub fn lasting(ask: &AskRow) -> bool {
+    wider(ask) || (ask.detail.commit.as_ref()).is_some_and(|commit| commit.branch.is_some())
+}
+
 /// The rows of a request's tab, in order.
 pub fn rows(ask: &AskRow) -> Vec<Row> {
     if let Some(question) = &ask.question {
@@ -38,13 +44,23 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
         return rows;
     }
     let mut rows = vec![Row::Yes, Row::No, Row::Say];
-    if wider(ask) {
+    if lasting(ask) {
         rows.push(Row::Wider);
     }
-    if !ask.detail.offered.is_empty() {
+    if offers_folders(ask) {
         rows.push(Row::Folders);
     }
     rows
+}
+
+/// Whether the box has something a yes can keep: folders to show
+/// read-only or to work in (#1293), or a site or a model for the
+/// operator's lists.
+pub fn offers_folders(ask: &AskRow) -> bool {
+    !ask.detail.offered.is_empty()
+        || !ask.detail.work.is_empty()
+        || ask.site().is_some()
+        || ask.model().is_some()
 }
 
 /// Whether this is the host's question whose yes widens what commands see
@@ -208,21 +224,26 @@ impl Draft {
 
     /// Yes, as its row reads: once, or for the session when ticked.
     pub(super) fn yes(&self, ask: &AskRow) -> Reply {
-        let answer = if self.ticked && wider(ask) {
+        let answer = if self.ticked && lasting(ask) {
             Answer::Session
         } else {
             Answer::Once
         };
         let mut reply = self.reply(ask, answer, None);
-        reply.folders = self.folders && !ask.detail.offered.is_empty();
+        reply.folders = self.folders && offers_folders(ask);
+        // A site kept is held for this session too, also where the file
+        // cannot be written.
+        if reply.folders && ask.site().is_some() {
+            reply.answer = Answer::Session;
+        }
         reply
     }
 
     /// How many boxes are ticked.
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
-        let folders = self.folders && !ask.detail.offered.is_empty();
+        let folders = self.folders && offers_folders(ask);
         // At most 2, so nothing saturates.
-        usize::from(self.ticked && wider(ask)).saturating_add(usize::from(folders))
+        usize::from(self.ticked && lasting(ask)).saturating_add(usize::from(folders))
     }
 
     /// No. A tick is never sent with it.

@@ -116,7 +116,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -142,7 +142,7 @@ def leave():
     tmux('send-keys', 'C-c')
     tmux('send-keys', 'C-c')
     wait_for('exit=')
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     time.sleep(0.3)
 
 
@@ -151,15 +151,14 @@ def shown():
 
 
 def status():
-    """The facts line of the status box: the mode stands first on it."""
-    modes = ('│  auto', '│  confirm', '│  flow', '│  OPEN')
-    return next((line for line in reversed(screen()) if line.startswith(modes)), '')
+    """The status line: the mode's name and what it asks stand in it."""
+    return own_home.status_line(shown())
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if status().startswith(f'│  {word}'):
+        if f" {word.replace(' · ', ' ')} " in f' {status()} ':
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
@@ -205,7 +204,7 @@ tmux('send-keys', 'Up')
 tmux('send-keys', 'Up')
 time.sleep(0.8)
 tmux('send-keys', 'Enter')
-wait_status('OPEN · no sandbox · nothing is asked')
+wait_status('OPEN no sandbox, nothing is asked')
 wait_for('OPEN: commands run as you')
 print('ok   a yes for the session turns open on and says what it gives up')
 shift_tab('confirm')
@@ -311,10 +310,10 @@ shift_tab('OPEN')
 print('ok   --open starts in open and keeps it in the cycle')
 leave()
 
-# Narrow, without colour: the words are whole and brackets stand for the fill.
+# Narrow, without colour: the name stays, in brackets for the fill.
 start('s-bare', '--open', env='NO_COLOR=1', width=60)
-wait_for('[OPEN · no sandbox · nothing is asked]')
-print('ok   at sixty columns without colour OPEN keeps all its words')
+wait_for('[OPEN]')
+print('ok   at sixty columns without colour OPEN keeps its name')
 leave()
 refused = subprocess.run([AGENT, '--kb', KB, '--run', RUN, '--open', '--prompt', 'x'],
                          cwd=KB, capture_output=True, text=True, stdin=subprocess.DEVNULL,
@@ -339,6 +338,6 @@ start('s-refused', '--open')
 wait_for('open is refused')
 wait_for('exit=')
 print('ok   and --open is refused at start')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 server.shutdown()
 print('mode: all ok')

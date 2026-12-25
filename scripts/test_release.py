@@ -282,6 +282,10 @@ theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path :
     native.approval.within granted path ⦃ r => r = true ⦄ := by
   sorry
 
+theorem approval_within_of_lists (granted : Slice (alloc.vec.Vec U64)) (path : Slice U64) :
+    native.approval.within granted path ⦃ r => r = true ⦄ := by
+  sorry
+
 theorem by_another_form : ∀ x, Total (native.approval.within x) := by
   sorry
 end Writfold.Core.Conform
@@ -297,7 +301,36 @@ end Writfold.Core.Conform
         self.assertIn("is about `native.approval.within_loop`", wrong[0])
 
     def test_a_triple_about_the_function_passes(self):
-        self.assertEqual(self.decide("approval_within_implements"), ([], []))
+        self.assertEqual(self.decide("approval_within_of_lists"), ([], []))
+
+    def test_variables_out_of_the_functions_order_are_refused(self):
+        """The statement that stopped dev.91.1 after every mutant had run."""
+        then = """theorem mode_next_implements (current most : native.approval.Mode) (cycle : Bool) :
+    native.mode.next current cycle most ⦃ r =>
+      approvalModeOf r = x ⦄ := by
+"""
+        now = then.replace("(current most : native.approval.Mode) (cycle : Bool)",
+                           "(current : native.approval.Mode) (cycle : Bool)\n    (most : native.approval.Mode)")
+        claim = {"lean": "writfold_core.native.mode.next", "total": "mode_next_implements"}
+        wrong, undecided = pre.total_subjects([claim], pre.lean_statements(then))
+        self.assertEqual(undecided, [])
+        self.assertIn("`current cycle most` and quantifies `current most cycle`", wrong[0])
+        self.assertEqual(pre.total_subjects([claim], pre.lean_statements(now)), ([], []))
+
+    def test_a_hypothesis_is_refused_unless_the_claim_assumes_it(self):
+        wrong, _ = self.decide("approval_within_implements")
+        self.assertIn("with no hypothesis", wrong[0])
+
+    def test_the_gate_compares_totals_with_total_lean(self):
+        spec = importlib.util.spec_from_file_location("total_check", HERE.parent / "proofs/total_check.py")
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        claim = {"lean": "writfold_core.native.mode.next", "total": "C.mode_next_implements"}
+        listed = "info: Total.lean:1:0: TOTAL C.mode_next_implements writfold_core.native.mode.next\n"
+        self.assertEqual(check.refused([claim], listed), [])
+        self.assertIn("in order", check.refused([claim], listed.replace("TOTAL", "SPEC"))[0])
+        other = check.refused([claim], listed.replace("mode.next\n", "mode.step\n"))
+        self.assertIn("is total over `writfold_core.native.mode.step`", other[0])
 
     def test_what_the_text_does_not_show_is_said_and_not_refused(self):
         for total in ("by_another_form", "not_in_any_file"):
@@ -375,6 +408,115 @@ def marker_step(name: str, cut: cut_mod.Cut, fail: set[str], ran: list[str], **k
         mark.write_text("x")
         return "made"
     return cut_mod.Step(name, f"make {name}", run, lambda c: "marker" if mark.exists() else None, **kw)
+
+
+class FullSet(unittest.TestCase):
+    """#365: when a release must run every mutant."""
+
+    def record(self, level: str, source: str = "observed", at: str = "c1") -> str:
+        return json.dumps({"level": level, "commit": "c1",
+                           "claims": [{"mutant_results": [{"mutant": "m", "source": source, "observed_at": at}]}]})
+
+    def test_is_full(self):
+        self.assertTrue(cut_mod.is_full(self.record("full")))
+        # Resumed after an interruption on the same commit: observed there.
+        self.assertTrue(cut_mod.is_full(self.record("full", "carried", "c1")))
+        self.assertFalse(cut_mod.is_full(self.record("full", "carried", "c0")))
+        self.assertFalse(cut_mod.is_full(self.record("ship")))
+        self.assertFalse(cut_mod.is_full(None))
+        self.assertFalse(cut_mod.is_full("{}"))
+
+    def release(self, root: Path, level: str, number: int) -> None:
+        (root / "proofs").mkdir(exist_ok=True)
+        (root / "proofs/claims.json").write_text(self.record(level).replace('"c1"', f'"r{number}"'))
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"claims {number}")
+        git(root, "tag", f"v1.0.0-dev.{number}")
+
+    def test_owed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            root, out = repo(tmp), tmp / "out"
+            owed = lambda version="1.0.0-dev.99", full=False, end=False: \
+                cut_mod.full_owed(root, out, version, full, end)
+            self.release(root, "ship", 1)
+            self.assertIn("no full claims record", owed())
+            self.assertIsNone(owed(full=True))
+            self.release(root, "full", 2)
+            self.assertIsNone(owed())
+            self.assertEqual(cut_mod.releases_since_full(root), 0)
+            self.assertIn("stable tag", owed("1.0.0"))
+            self.assertIn("milestone", owed(end=True))
+            self.assertIsNone(owed(full=True, end=True))
+            out.mkdir()
+
+            def full_run(script: str) -> int:
+                with mock.patch.object(cut_mod.sys, "stdout", io.TextIOWrapper(io.BytesIO())):
+                    return cut_mod.full_run(["sh", "-c", script], root, out, dict(os.environ))
+
+            note = lambda: cut_mod.full_note(root, out)
+            # Stopped, or broken from outside: a full run is owed, and a ship
+            # cut goes on.
+            for script in ("echo 'FAIL m: expected [\'T\'] to fail, got []'; exit 1",
+                           "echo 'FAIL m: errors outside the theorem files: [\'x\']'; exit 1",
+                           "echo 'FAIL m: a step ran past its 600 s limit'; exit 1", "kill -9 $$"):
+                self.assertNotEqual(full_run(script), 0)
+                self.assertIsNone(owed(), script)
+                self.assertIn("is owed since 20", note())
+            first = (out / cut_mod.FULL_OWED).read_text()
+            full_run("exit 1")
+            self.assertEqual((out / cut_mod.FULL_OWED).read_text(), first)
+            self.assertIn(f"0 of {cut_mod.FULL_EVERY}", note())
+            # A verdict on a mutant blocks, even when the run is then killed.
+            for line in ("FAIL m-1: the proofs still build against the mutated kernel",
+                         "FAIL core m: the calculus still builds against the mutation",
+                         "FAIL m: unexpected failing theorems [\'T\']",
+                         "FAIL core m: expected [\'T\'] to fail, got [\'U\']"):
+                full_run(f'printf "%s\\n" "{line}" >&2; kill -9 $$')
+                self.assertIn("surviving or inexact", owed(), line)
+                self.assertIsNone(owed(full=True))
+                full_run("exit 1")  # an interrupted rerun does not lift it
+                self.assertIn("surviving or inexact", owed(), line)
+                self.assertEqual(full_run("true"), 0)
+                self.assertIsNone(owed())
+                self.assertIsNone(note())
+            for number in range(3, 3 + cut_mod.FULL_EVERY):
+                self.assertIsNone(owed(), number)
+                self.release(root, "ship", number)
+            self.assertIn("limit", owed())
+            full_run("exit 1")  # an owed run does not lift the limit
+            self.assertIn("limit", owed())
+            full_run("true")
+            self.release(root, "full", 50)
+            self.assertIsNone(owed())
+
+
+class ClaimsMutants(unittest.TestCase):
+    """#365: claims.toml declares exactly the mutants of proofs/mutants.py."""
+
+    def test_missing_extra_and_changed(self):
+        import claims_mutants as generated
+        from types import SimpleNamespace as M
+        a = M(name="a", file="f.rs", before='x "q"\n  y', after="z")
+        b = M(name="b", file="f.rs", before="u", after="v")
+        hand = 'version = 1\n\n[[claim]]\nfunction = "f"\n'
+        text = generated.rewrite(hand, [a, b])
+        self.assertEqual(generated.problems(text, [a, b]), [])
+        self.assertEqual(generated.rewrite(text, [a, b]), text)
+        self.assertEqual(generated.tomllib.loads(text)["mutant"][0]["before"], a.before)
+        self.assertEqual(generated.problems(hand, [a]), ["a: missing"])
+        self.assertEqual(generated.problems(text, [a]), ["b: not a mutant of proofs/mutants.py"])
+        self.assertEqual(generated.problems(text.replace('after = "z"', 'after = "w"'), [a, b]),
+                         ["a: differs from proofs/mutants.py"])
+        extra = text + '\n[[mutant]]\nname = "c"\n'
+        self.assertEqual(generated.problems(extra, [a, b]), ["c: a [[mutant]] outside the generated part"])
+        direct = text.replace('after = "v"\n', 'after = "v"\ndirect = ["t"]\n')
+        self.assertEqual(generated.problems(direct, [a, b]), ["b: differs from proofs/mutants.py"])
+
+    def test_the_tree(self):
+        done = subprocess.run([sys.executable, "-B", str(HERE / "claims_mutants.py"), "--check"],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
 class Engine(unittest.TestCase):
@@ -978,6 +1120,16 @@ class CoreMutantFailure(unittest.TestCase):
     def test_nothing_is_refused_when_the_gate_passes_or_fails_earlier(self):
         self.assertEqual(self.results(self.STAGE + "[9s] proofs gate: OK\n", 0), [])
         self.assertEqual(self.results("FAIL run-x: unexpected failing theorems\n", 1), [])
+        # A kernel mutant failed after the core ones passed: not a core failure.
+        later = self.STAGE + "[9s] mutant calibration\nFAIL run-x: unexpected failing theorems\n"
+        self.assertEqual(self.results(later, 1), [])
+
+    def test_core_mutants_run_before_the_kernel_ones(self):
+        gate = (HERE.parent / "proofs/gate.sh").read_text()
+        order = [gate.index(text) for text in ('lake env lean Audit.lean', 'python3 proofs/total_check.py',
+                                               'python3 laws/core_mutants.py --only',
+                                               'python3 proofs/mutants.py "$@"', 'stamp "proofs gate: OK"')]
+        self.assertEqual(order, sorted(order))
 
 
 class AtRisk(unittest.TestCase):
@@ -1009,7 +1161,7 @@ class AtRisk(unittest.TestCase):
         self.assertEqual(self.release.at_risk(), (["n1"], ["e1", "e2"], ["f1", "f2"]))
         self.assertIn(("python3", "scripts/mutant_cones.py", "--exposed"), self.calls)
 
-    def test_try_passes_separate_names_and_no_core_mutants(self):
+    def test_try_passes_separate_names_and_the_core_mutants_it_is_given(self):
         seen = {}
 
         def run(args, **kwargs):
@@ -1020,6 +1172,8 @@ class AtRisk(unittest.TestCase):
             self.assertEqual(self.release.try_mutants("cargo-tauten", ["a", "b"]), 0)
             self.assertEqual(seen["args"], ["cargo-tauten", "tauten", "proofs", "try", "--mutants", "a", "b"])
             self.assertEqual(seen["core"], "none")
+            self.assertEqual(self.release.try_mutants("cargo-tauten", ["a"], "c1,c2"), 0)
+            self.assertEqual(seen["core"], "c1,c2")
             # cargo-tauten 0.9.1 reads a comma list and refuses an unknown name
             # itself (exit 2 before the gate), so the name goes through as is.
             self.assertEqual(self.release.try_mutants("cargo-tauten", ["a,b"]), 0)
@@ -1029,15 +1183,34 @@ class AtRisk(unittest.TestCase):
 
     def test_precheck_only_when_an_existing_file_is_exposed(self):
         tried = []
-        self.release.try_mutants = lambda _, names: tried.append(names) or 0
+        self.release.try_mutants = lambda _, names, core: tried.append(names) or 0
         self.release.precheck("t", ["n1"], [])
         self.assertEqual(tried, [])
         self.release.precheck("t", ["n1"], ["e1"])
         self.assertEqual(tried, [["n1", "e1"]])
-        self.release.try_mutants = lambda _, names: 1
+        self.release.try_mutants = lambda _, names, core: 1
         with self.assertRaises(SystemExit) as stop:
             self.release.precheck("t", [], ["e1"])
         self.assertIn("the gate was not started", str(stop.exception))
+
+
+class TryNamesCoreMutants(unittest.TestCase):
+    """`claims --try` runs the stale core mutants too, also when no kernel
+    mutant changed (a core list that grew must not fail hours into a cut)."""
+
+    def test_stale_core_alone_is_tried(self):
+        release = load_release()
+        seen = []
+        release.tauten_binary = lambda: "cargo-tauten"
+        release.at_risk = lambda: ([], [], [])
+        release.say = lambda text: None
+        release.try_mutants = lambda tauten, names, core="none": seen.append((names, core)) or 0
+        release.core_mutants = lambda level: "c1,c2"
+        release.try_first()
+        self.assertEqual((len(seen[0][0]), seen[0][1]), (1, "c1,c2"))
+        release.core_mutants = lambda level: "none"
+        release.try_first()
+        self.assertEqual(len(seen), 1)
 
 
 class Modules(unittest.TestCase):

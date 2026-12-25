@@ -264,6 +264,30 @@ before, when its schema, extractor or `integrity_check(1)` is wrong, when
 the pin it is at cannot be compared with this tree's, or when the KB keeps
 changing.
 
+**Why `integrity_check` and not `quick_check`.** `quick_check` does not
+compare a SQLite index with its table. A lost or stale page can leave both
+well formed and different, and a query that goes through the index then
+answers from rows the table does not have. The digests read the `files`
+table and a refresh derives only the files that differ, so neither sees it.
+A build syncs its file before naming it, so what is left to cause this is a
+disk or a file system that loses a write, or damage afterwards. The sibling
+runs that risk as it is; the takeover would pass it to a tree where a build
+would not have had it. The check costs the most of a
+takeover, so it runs on a thread of its own beside the first comparison of
+the digests: both only read, and nothing is written before both are done.
+The digests are taken on up to eight threads. Git's own object IDs cannot
+stand in for them: what Git calls clean is what the cases above hide.
+
+**Two commands at once.** The takeover is under the build lock. The second
+command in the same new work tree waits for it as for a build and answers
+from the index the first put in place. Where the file system has no locks
+both copy, each into a temporary of its own, and each pointer swap leaves a
+whole index.
+
+**What a hook says.** A hook copies nothing. When there is a sibling to
+take, its "there is no index yet" also says that `writfold kb brief` takes
+it over, how large it is and about how long that takes.
+
 **Room.** A copy that does not fit in the free space of the index
 directory, with a quarter of its size (64 MiB at least) for the refresh,
 is refused with the error of a build on a full disk, and nothing is built.

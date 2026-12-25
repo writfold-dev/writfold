@@ -245,3 +245,56 @@ fn how_long_the_look_takes() -> TestResult {
     }
     Ok(())
 }
+
+/// A project that names Playwright or Puppeteer is offered the browser
+/// cache, and a yes tells commands where it is, without putting it on their
+/// path (#1317).
+#[test]
+fn a_projects_browsers_are_offered_and_pointed_at() -> TestResult {
+    for (file, text, cache, variable) in [
+        (
+            "package.json",
+            r#"{"devDependencies":{"@playwright/test":"1"}}"#,
+            ".cache/ms-playwright",
+            "PLAYWRIGHT_BROWSERS_PATH",
+        ),
+        (
+            "requirements.txt",
+            "playwright==1.0\n",
+            ".cache/ms-playwright",
+            "PLAYWRIGHT_BROWSERS_PATH",
+        ),
+        (
+            "package.json",
+            r#"{"dependencies":{"puppeteer":"1"}}"#,
+            ".cache/puppeteer",
+            "PUPPETEER_CACHE_DIR",
+        ),
+    ] {
+        let at = at("browsers")?;
+        let shown = folder(&at, cache)?;
+        std::fs::write(at.tree.join(file), text).map_err(|e| e.to_string())?;
+        let shared = session(&at, true);
+        let asked = shared.first(&Machine::default()).ok_or("asked")?;
+        assert_eq!(asked.folders, std::slice::from_ref(&shown), "{file}");
+        shared.answer_first(&asked, true);
+        let roots = shared.now();
+        assert!(roots.bind.contains(&shown), "{roots:?}");
+        assert!(!roots.path.contains(&shown), "{roots:?}");
+        let told = shown.display().to_string();
+        assert!(
+            roots.env.contains(&(variable.to_owned(), told)),
+            "{file}: {roots:?}"
+        );
+    }
+    // A project that names neither is offered neither.
+    let at = at("no-browsers")?;
+    folder(&at, ".cache/ms-playwright")?;
+    std::fs::write(
+        at.tree.join("package.json"),
+        r#"{"name":"playwrights-diary"}"#,
+    )
+    .map_err(|e| e.to_string())?;
+    assert_eq!(session(&at, true).first(&Machine::default()), None);
+    Ok(())
+}

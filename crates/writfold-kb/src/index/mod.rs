@@ -10,6 +10,7 @@ pub mod build;
 pub mod busy;
 pub mod derive;
 pub mod grams;
+pub mod lens;
 pub mod lock;
 mod open;
 mod partial;
@@ -17,6 +18,7 @@ pub mod place;
 pub mod query;
 mod refresh;
 pub mod refs;
+mod rounds;
 pub mod schema;
 pub mod search;
 pub mod sibling;
@@ -33,6 +35,7 @@ use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
 pub use open::{BUILD_WAIT, connect, current, open, open_probed, peek, replace_damaged, sound};
 pub(crate) use open::{Building, building};
+pub use refresh::hold_at_most;
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -159,6 +162,7 @@ fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
         digest: hex(&Sha256::digest(material.as_bytes())),
     };
     let snapshot = Snapshot { pin, dirty };
+    rounds::looked(&snapshot.pin.digest);
     ws.look.hold_pin(repo.reads(), repo.pathspec(), &snapshot);
     snapshot
 }

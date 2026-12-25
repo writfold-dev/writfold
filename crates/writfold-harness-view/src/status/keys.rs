@@ -1,0 +1,105 @@
+//! The keys on the last row (#1380): `esc` first and always in the same
+//! cells, the key in the terminal's own colour and what it does dim. A key
+//! shows whole or not at all.
+use super::{
+    Hint, Pressed,
+    cells::{self, Columns},
+    row::{Row, cells as wide, cut},
+};
+use crate::{layout::Room, line::Tone, picker::Key};
+
+/// The keys that go first at the prompt, in this order, where they do not
+/// all fit: `ctrl+o output`, then `↓ agents`, then `shift+tab mode`.
+pub(super) const PROMPT: [Pressed; 5] = [
+    Pressed::Output,
+    Pressed::Pick(Key::Down),
+    Pressed::Mode,
+    Pressed::Newline,
+    Pressed::Clear,
+];
+
+/// The order the keys leave in: those of `first`, then the rest from the
+/// right. `esc` never goes.
+fn leaving(first: &[Pressed], hints: &[&Hint]) -> Vec<usize> {
+    let esc =
+        |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || hint.keys.starts_with("esc");
+    let mut order: Vec<usize> = (first.iter())
+        .filter_map(|pressed| hints.iter().position(|h| h.pressed.contains(pressed)))
+        .collect();
+    let rest = (0..hints.len()).rev();
+    let rest = rest.filter(|at| hints.get(*at).is_some_and(|h| !esc(h)) && !order.contains(at));
+    let rest: Vec<usize> = rest.collect();
+    order.extend(rest);
+    order
+}
+
+/// A key as the terminal can show it: a terminal without UTF-8 has no one
+/// cell for the two arrows.
+fn written(hint: &Hint, room: Room) -> String {
+    match (room.measure)('→') {
+        1 => hint.keys.to_owned(),
+        _ => hint.keys.replace("←→", "left/right"),
+    }
+}
+
+/// `hints` from `at`, as many as end before `end`; those of `first` leave
+/// first.
+pub(super) fn draw(
+    row: &mut Row,
+    hints: &[Hint],
+    first: &[Pressed],
+    (at, end): (usize, usize),
+    room: Room,
+) {
+    let hints: Vec<&Hint> = hints.iter().filter(|hint| !hint.keys.is_empty()).collect();
+    let shown: Vec<String> = hints.iter().map(|hint| written(hint, room)).collect();
+    let widths: Vec<usize> = (hints.iter().zip(&shown).enumerate())
+        .map(|(index, (hint, keys))| {
+            let cells = wide(keys, room.measure)
+                .saturating_add(1)
+                .saturating_add(wide(hint.does, room.measure));
+            match index == 0 && keys.starts_with("esc") {
+                true => cells.max(cells::ESC),
+                false => cells,
+            }
+        })
+        .collect();
+    let keep = cells::keys(&widths, &leaving(first, &hints), end.saturating_sub(at));
+    let mut column = at;
+    for (((hint, keys), width), keep) in hints.iter().zip(&shown).zip(&widths).zip(keep) {
+        if keep {
+            row.to(column);
+            row.push(Tone::Plain, keys);
+            row.push(Tone::Dim, &format!(" {}", hint.does));
+            column = column.saturating_add(*width).saturating_add(cells::KEY_GAP);
+        }
+    }
+}
+
+/// The question of a stop and its two keys. It has the row to itself: a
+/// name that does not fit is cut before the `?`.
+pub(super) fn question(row: &mut Row, asked: &str, hints: &[Hint], columns: Columns, room: Room) {
+    let keys = hints.iter().map(|hint| {
+        let cells = wide(&hint.text(), room.measure);
+        cells.saturating_add(cells::KEY_GAP)
+    });
+    let taken = keys.fold(cells::LEFT, usize::saturating_add);
+    let most = columns.edge().saturating_sub(taken);
+    let shown = match asked.strip_suffix('?') {
+        Some(stem) if wide(asked, room.measure) > most => {
+            let cells = most.saturating_sub((room.measure)('?'));
+            format!("{}?", cut(stem, cells, room.measure))
+        }
+        _ => asked.to_owned(),
+    };
+    row.to(cells::LEFT);
+    row.push(Tone::Accent, &shown);
+    let mut column = cells::LEFT.saturating_add(wide(&shown, room.measure));
+    for hint in hints {
+        column = column.saturating_add(cells::KEY_GAP);
+        row.to(column);
+        row.push(Tone::Plain, hint.keys);
+        row.push(Tone::Dim, &format!(" {}", hint.does));
+        column = column.saturating_add(wide(&hint.text(), room.measure));
+    }
+}

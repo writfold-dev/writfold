@@ -28,16 +28,20 @@ use super::retain::{Retained, agent_of, call_of};
 pub use bound::form;
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::event::left_of;
+use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Act, Places, Wants};
 
 pub struct Read {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// What the session has read, for `edit` (#455).
     pub seen: crate::seen::Seen,
     /// What tools cut and the session kept (#534).
@@ -51,12 +55,20 @@ pub struct Read {
 /// is taken literally (no pathspec magic), and an ignored file is listed,
 /// so only a file the commit holds at these bytes is pinned to it.
 pub(crate) fn pinned_at(tree: &Path, path: &str) -> String {
+    pinned_if(writfold_runtime::git::host::reads_safely(tree), tree, path)
+}
+
+/// [`pinned_at`] for a caller that asked once, for all its files, whether
+/// reading the tree runs no program from it.
+pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
+    if !safe {
+        return "worktree".to_owned();
+    }
     let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("--no-optional-locks")
-            .arg("--literal-pathspecs")
-            .arg("-C")
-            .arg(tree)
+        writfold_runtime::git::host::command(tree)
+            .ok()?
+            .args(["--no-optional-locks", "--literal-pathspecs"])
+            .args(["-c", "core.fsmonitor=false"])
             .args(args)
             .output()
             .ok()
@@ -88,13 +100,68 @@ fn coverage(cover: Cover, lines: Lines) -> Coverage {
 struct Loaded {
     bytes: Vec<u8>,
     file: Option<PathBuf>,
+    /// A file beyond the trees: Git is not run there to pin it.
+    apart: bool,
+    /// Only its first [`BEYOND_MOST`] bytes were read.
+    cut: bool,
 }
 
+/// How much of one file beyond the trees a read takes in: what lies there
+/// is nothing the session measured.
+const BEYOND_MOST: u64 = 4 * 1024 * 1024;
+
 impl Read {
-    fn load(&self, call: &Call, tree: &Path) -> Result<Loaded, String> {
+    /// The judged file beyond the trees.
+    fn load_beyond(call: &Call, real: PathBuf) -> Result<Loaded, String> {
+        let why = |why: String| format!("{}: {why}", call.subject);
+        let mut open = super::beyond::open(&real).map_err(why)?;
+        let kind = open.metadata().map_err(|e| why(e.to_string()))?;
+        if kind.is_dir() {
+            return Err(format!(
+                "error: {} is a folder; next: search {}",
+                call.subject,
+                serde_json::json!({"path": call.subject})
+            ));
+        }
+        if !kind.is_file() {
+            return Err(why("not a regular file".to_owned()));
+        }
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(
+            &mut std::io::Read::take(&mut open, BEYOND_MOST.saturating_add(1)),
+            &mut bytes,
+        )
+        .map_err(|e| why(e.to_string()))?;
+        let most = usize::try_from(BEYOND_MOST).unwrap_or(usize::MAX);
+        let cut = bytes.len() > most;
+        if cut {
+            // Whole lines only, when the part holds one.
+            let end = (bytes.iter().take(most)).rposition(|byte| *byte == b'\n');
+            bytes.truncate(end.map_or(most, |end| end.saturating_add(1)));
+        }
+        Ok(Loaded {
+            bytes,
+            file: Some(real),
+            apart: true,
+            cut,
+        })
+    }
+
+    /// The model saw `shown` of the file's `bytes`.
+    fn saw(&self, call: &Call, file: &Path, bytes: &[u8], shown: std::ops::Range<usize>) {
+        let digest = crate::seen::digest(bytes);
+        (self.seen).returned(call.id, call.agent, file, digest, bytes.len(), shown);
+    }
+
+    fn load(&self, call: &Call, allowed: &Allowed, tree: &Path) -> Result<Loaded, String> {
         if let Some(agent) = agent_of(&call.subject) {
             return match self.retained.transcript(agent) {
-                Ok(bytes) => Ok(Loaded { bytes, file: None }),
+                Ok(bytes) => Ok(Loaded {
+                    bytes,
+                    file: None,
+                    apart: false,
+                    cut: false,
+                }),
                 Err(why) => Err(format!(
                     "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
                     call.subject
@@ -102,7 +169,13 @@ impl Read {
             };
         }
         if let Some(id) = call_of(&call.subject) {
-            return (self.retained.get(id).map(|bytes| Loaded { bytes, file: None })).ok_or_else(
+            let kept = |bytes| Loaded {
+                bytes,
+                file: None,
+                apart: false,
+                cut: false,
+            };
+            return (self.retained.get(id).map(kept)).ok_or_else(
                 || {
                     format!(
                         "error: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
@@ -110,6 +183,12 @@ impl Read {
                     )
                 },
             );
+        }
+        // A work folder's file is named whole, and judged in that folder.
+        let folder = self.work.named(&call.subject);
+        let tree = folder.as_deref().unwrap_or(tree);
+        if let Some(real) = super::beyond::held((call, allowed), Act::Read, (tree, &call.subject)) {
+            return Self::load_beyond(call, real);
         }
         let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
@@ -136,6 +215,8 @@ impl Read {
         Ok(Loaded {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
+            apart: false,
+            cut: false,
         })
     }
 }
@@ -158,12 +239,21 @@ impl Tool for Read {
         Kind::Read
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::read(agent, want, places)
+    }
+
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let tree = match self.trees.root(call.agent, &self.tree) {
             Ok(tree) => tree,
             Err(why) => return failed(why),
         };
-        let Loaded { bytes, file } = match self.load(call, &tree) {
+        let Loaded {
+            bytes,
+            file,
+            apart,
+            cut,
+        } = match self.load(call, allowed, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
@@ -200,27 +290,17 @@ impl Tool for Read {
             .saturating_add(lines.returned)
             .saturating_sub(1)
             .max(lines.first);
-        let source = match &file {
-            Some(_) => format!(
-                "{}@{}#L{}-L{last}",
-                call.subject,
-                self.pins.at(&tree, &call.subject),
-                lines.first
-            ),
-            None => format!("{}#L{}-L{last}", call.subject, lines.first),
+        let pin = match (&file, apart) {
+            (Some(_), true) => Some("worktree".to_owned()),
+            (Some(_), false) => Some(self.pins.at(&tree, &call.subject)),
+            (None, _) => None,
         };
+        let source = source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
-            && let Some(canonical) = file
+            && let Some(canonical) = file.filter(|_| !cut)
         {
-            (self.seen).returned(
-                call.id,
-                call.agent,
-                &canonical,
-                crate::seen::digest(&bytes),
-                bytes.len(),
-                wanted.begin..wanted.end,
-            );
+            self.saw(call, &canonical, &bytes, wanted.begin..wanted.end);
         }
         // What the kernel judged is the file's bytes; the numbers go on after.
         if !plain && agent_of(&call.subject).is_none() {
@@ -232,16 +312,42 @@ impl Tool for Read {
         {
             a_line_after(&mut text, &step);
         }
-        Outcome {
-            did: Vec::new(),
-            status: Status::Ok,
-            text,
-            receipt: Receipt {
-                record: None,
-                source: Some(source),
-                coverage: coverage(covered, lines),
-                lines: Some(lines),
+        said_cut(
+            cut,
+            Outcome {
+                did: Vec::new(),
+                status: Status::Ok,
+                text,
+                receipt: Receipt {
+                    record: None,
+                    source: Some(source),
+                    coverage: coverage(covered, lines),
+                    lines: Some(lines),
+                },
             },
-        }
+        )
     }
+}
+
+/// The receipt's source: the subject, at its pin when it is a file.
+fn source_of(subject: &str, pin: Option<String>, (first, last): (u64, u64)) -> String {
+    match pin {
+        Some(pin) => format!("{subject}@{pin}#L{first}-L{last}"),
+        None => format!("{subject}#L{first}-L{last}"),
+    }
+}
+
+/// A read that was cut says so, and covers only part.
+fn said_cut(cut: bool, mut done: Outcome) -> Outcome {
+    if cut {
+        a_line_after(
+            &mut done.text,
+            "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need",
+        );
+        done.receipt.coverage = match done.receipt.coverage {
+            Coverage::Partial { left } => Coverage::Partial { left },
+            Coverage::Whole | Coverage::Unknown => Coverage::Partial { left: 1 },
+        };
+    }
+    done
 }

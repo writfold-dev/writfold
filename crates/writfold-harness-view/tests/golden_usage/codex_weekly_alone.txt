@@ -16,7 +16,7 @@
                                          Mon     ■
   By model                                       ■
   gpt-6.3-astra            195.8M   92%  Wed
-usage · overview · rows 1–15 of 28 · ← → tab · ↑↓ scroll · r asks again · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page   r asks again         rows 1–15 of 28
 ######## 80x18
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ usage · overview · rows 1–15 of 28 · ← → tab · ↑↓ scroll · r asks
   Mon     ■
           ■
   Wed
-rows 1–15 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–15 of 36
 ######## 60x18
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -54,7 +54,7 @@ rows 1–15 of 36 · esc or q back
   Mon     ■
           ■
   Wed
-rows 1–15 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–15 of 36
 ######## 100x18 ascii
   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -73,4 +73,4 @@ rows 1–15 of 36 · esc or q back
                                          Mon     #
   By model                                       #
   gpt-6.3-astra            195.8M   92%  Wed
-usage - overview - rows 1-15 of 28 - <- -> tab - up/down scroll - r asks again - esc or q back
+  esc back         left/right tab   up/down scroll   r asks again               rows 1-15 of 28

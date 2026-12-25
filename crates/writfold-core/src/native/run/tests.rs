@@ -189,3 +189,34 @@ fn a_gate_plan_over_every_input() {
         Plan::Refused(Shut::Undeclared)
     );
 }
+
+/// A covered work folder is the tree (#1292): writing there needs write,
+/// and no other rung is cleared.
+#[test]
+fn a_work_folder_is_the_tree() {
+    let asked = Reach {
+        write: false,
+        network: true,
+        folders: true,
+        outside: false,
+    };
+    assert_eq!(with_work(asked, false, true), asked);
+    let tree = Reach {
+        write: true,
+        folders: false,
+        ..asked
+    };
+    assert_eq!(with_work(asked, true, true), tree);
+    assert_eq!(
+        with_work(asked, true, false),
+        Reach {
+            folders: false,
+            ..asked
+        }
+    );
+    let outside = Reach {
+        outside: true,
+        ..asked
+    };
+    assert!(with_work(outside, true, true).outside);
+}

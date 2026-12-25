@@ -1,0 +1,510 @@
+# /effort
+
+Mocks of 24 December 2026 for #1375, built except variant B, which is for comparison: a slider for the effort of a model. [One picture](effort/overview.svg) shows the chosen variant and the alternatives. The behaviour, the keys, the texts and the tests are in #1375; where this page and the issue differ, the issue wins.
+
+**Decided: variant A, the track**, and variant C, the words, where the track has no room. It reads as a slider at once, shows the level in use and the cursor also when both are on the same stop, and keeps `default` off the line. It has the same rows for every model, and all seven known levels fit in 60 columns.
+
+**What it is made of**
+
+- **`●` is in use, `▼` is the cursor.** They differ in shape and stand on different rows, so they can be told apart without colour. The last row says both in words.
+- **`default` stands left of a divider**, off the line. No effort is sent there, and what the model then does is not known, so no level is shown for it.
+- **The two ends say what is traded**: faster and cheaper against more thorough. No numbers, because nobody measured any.
+- **The stops are evenly spaced**, 12 cells apart. With two or three levels they are further apart; on a narrow terminal closer, down to 7. The spacing says order, not amount.
+- **The keys stand once**, on the status line, as for the other lists.
+
+**One new sign.** `▼` is not among the signs the view draws yet; everything else is. No new colour.
+
+**Decided on 24 December 2026**
+
+- **Keys.** While the slider shows, ← and → are its keys and not the prompt's; Backspace still corrects what is typed. PgUp and PgDn go to the two ends, as in every list. Letters stay text and move the cursor to the level they begin. No mouse, no Home or End.
+- **`/model` is one screen**: ↑ ↓ the model, ← → its effort, Enter both. That is the plan of [providers.md](providers.md#model).
+- **A model that takes no effort and one whose efforts are not known** are two states with two sentences, and neither draws a slider.
+- **A choice holds for the session**, as `/model` does today, and `/new` and `/resume` keep it. Remembering the effort of each model for new sessions is a piece of work of its own (#1382).
+- **An effort belongs to a model.** Another model starts on `default`; the word is never carried over.
+- **One row in the transcript** for `/effort` and `/model`; what changed stands first, and `default` is written out.
+- **`none` against `default`**: the last row explains the one the cursor is on.
+- **A child** that runs keeps what it started with; a later one takes the session's, as today.
+
+**Taken from Claude Code** ([its documentation](https://code.claude.com/docs/en/model-config), read on 24 December 2026): `/effort` opens a slider and `/effort LEVEL` sets one; in `/model`, ← and → move the same slider. There Enter saves the level as the default of that model and `s` keeps it to the session; here a choice holds for the session until #1382. The documentation does not say how the two ends are labelled, so the words at the ends here are our own.
+
+The model names and all figures are examples.
+
+## open | /effort | built | The whole terminal, 42 rows high. The slider stands where the list of `/model` stands today, between the prompt and the status box. | 119
+`●` is the level in use and stays where it is. `▼` is the cursor: ← and → move it, Enter sets that level, Esc closes and nothing has changed. The last row says both in words. `default` stands left of a divider, because it is not a level.
+c ❯ The harbor client gives up too early on slow links. Find out why.
+
+p ● I'll look at where the timeout is set and who reads it.
+
+c ● Search("timeout_ms" in src)
+g   ⎿ 6 matches in 3 files
+
+c ● Read(src/client/config.rs)
+g   ⎿ 84 lines
+
+c ● Bash(cargo test --lib client)
+g   ⎿ exit 0 · 31 passed
+
+p ● The default in config.rs is 5 ms where the documentation says 5 s. The value is read as milliseconds, so every
+p   request over a slow link ends before the first byte arrives. The tests pass because they all set their own value.
+
+p   Two ways to fix it: write the default as 5000, or keep a duration with its unit, so the mistake cannot come back.
+p   I would do the second. It touches the config, the client and one test.
+
+
+
+
+
+
+
+
+
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}                           {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{ac:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {b:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+## open60 | Seven levels at sixty columns | built | The stops move closer together, from 12 cells to 7. Nothing is dropped or shortened. | 60
+All seven known words and `default` fit in 60 columns with the same rows as on a wide terminal.
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                 {dim:more} {dim:thorough}
+x            {f:│}                               {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:──────}{dim:○}{f:──────}{dim:○}{f:──────}{ok:●}{f:──────}{ac:○}{f:──────}{dim:○}{f:──────}{dim:○}
+x   {dim:default}  {f:│}  {dim:none} {dim:minimal}  {dim:low}   {dim:medium}  {b:high}  {dim:xhigh}   {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {dim:auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:weekly 38% left}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+## moves | Moving the cursor | built | Only `▼`, the bold name and the last row change. The height stays. | 119
+`/effort` opens with the cursor on the level in use. ← from the lowest level steps over the divider to `default`. The cursor stops at both ends.
+~ it opens on the level in use
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}               {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {b:medium}       {dim:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}
+
+~ → pressed three times
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}                                                   {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{ac:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {dim:high}       {dim:xhigh}        {b:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:max}{dim: from the next request}
+
+~ ← to the end: default
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x      {ac:▼}     {f:│}
+x      {ac:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {b:default}  {f:│}  {dim:low}        {dim:medium}       {dim:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:default}{dim:: no effort is sent}
+
+~ opened again after default was set, → pressed once
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}   {ac:▼}
+x      {ok:●}     {f:│}   {ac:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {b:low}        {dim:medium}       {dim:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} default{dim: in use}{f: · }{ac:▼} {b:low}{dim: from the next request}
+
+## typed | Typing a level | built | Letters stay text, as in every list under the prompt. They move the cursor; nothing is filtered away. | 119
+The cursor goes to the first level that begins with what is typed, and Enter sets it. ← or → afterwards takes the letters out of the prompt again. Where nothing begins with them there is no cursor, and Enter gets the refusal that `/effort WORD` gets.
+~ x is enough for xhigh
+=
+x {ac:❯} /effort x█
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}                                       {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{dim:○}{f:───────────}{ac:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {dim:high}       {b:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:xhigh}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+~ nothing begins with q
+=
+x {ac:❯} /effort q█
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {dim:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{dim:no level begins with q}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+## three | A model with three levels | built | A model shows only the levels it takes. | 119
+With fewer than four levels the stops stand further apart, so the words at the two ends always have room.
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.2-sol}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}            {dim:more} {dim:thorough}
+x            {f:│}                     {ac:▼}
+x      {dim:○}     {f:│}   {ok:●}{f:─────────────────}{ac:○}{f:─────────────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}              {b:medium}             {dim:high}
+
+x   {ok:●} low{dim: in use}{f: · }{ac:▼} {b:medium}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.2-sol}{f: · }{dim:effort low}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+## seven | A model with seven levels | built | The longest scale there can be. | 119
+The stops are 12 cells apart, as with four, five or six levels. `none` is a level the provider knows: reasoning is turned off. `default` sends no effort at all, and the last row says which is which.
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                                               {dim:more} {dim:thorough}
+x            {f:│}   {ac:▼}
+x      {ok:●}     {f:│}   {ac:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {b:none}      {dim:minimal}       {dim:low}        {dim:medium}       {dim:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} default{dim: in use}{f: · }{ac:▼} {b:none}{dim:: reasoning is turned off}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+## noeffort | A model that takes no effort | built | One plain line, no slider. The second state is for a model Writfold does not know. | 119
+The code has one empty list for both today: a model without efforts, and a model whose efforts are not known. The two need different words.
+~ the model takes none
+=
+x {ac:❯} /effort █
+=
+x   {dim:gpt-6-luna takes no effort}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6-luna}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc close}
+
+~ the model is not known to Writfold
+=
+x {ac:❯} /effort █
+=
+x   {dim:the efforts of a-third-model are not known · /effort WORD sends one}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:a-third-model}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc close}
+
+## setidle | After a choice, while idle | built | One row for `/effort` and `/model`: what changed stands first, and the model and its effort are both named, `default` too. | 119
+The slider closes, the row stands in the transcript and the status line has the new level. Today the row leaves the effort out when it is the default, so a level that was dropped is not seen.
+~ enter on high
+x {ho:◆} effort {b:high}{dim: · gpt-6.3-astra · from the next request}
+
+=
+x {ac:❯} █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort high}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ enter on default: the status line names no effort
+x {ho:◆} effort {b:default}{dim: · gpt-6.3-astra · from the next request}
+
+=
+x {ac:❯} █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ /model, enter on another model: the model comes first, and its effort is named also when it is the default
+x {ho:◆} model {b:gpt-6.2-sol}{dim: · effort default · from the next request}
+
+=
+x {ac:❯} █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.2-sol}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ enter on the level in use: no row, one line under the prompt until the next key. Esc: nothing at all
+=
+x {ac:❯} █
+=
+x   {dim:gpt-6.3-astra is already at effort medium}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## setrunning | While a turn runs | built | The turn goes on. The request that is out keeps its level; the next one of the same turn has the new level. | 119
+The slider opens under the working line and stops nothing; Esc closes it and does not interrupt the turn. The row after the choice is the same as when idle.
+~ /effort typed while the turn runs
+c ● Read(src/client/config.rs)
+g   ⎿ 84 lines
+
+x {am:✢ Working…} {dim:(1m 12s · ↓ 3.1k tokens)}
+
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}                           {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{ac:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {b:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» working}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+~ after enter
+c ● Read(src/client/config.rs)
+g   ⎿ 84 lines
+
+x {ho:◆} effort {b:high}{dim: · gpt-6.3-astra · from the next request}
+
+w ● Bash(cargo test --lib client)
+
+x {am:✢ Working…} {dim:(1m 20s · ↓ 3.4k tokens)}
+
+=
+x {ac:❯} █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort high}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}
+
+## status | The effort on the status line | built | The first form is what is built and the one recommended. | 119
+With `default` no effort is named in any form. The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.
+~ 1, recommended: a word beside the model
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort high}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}
+
+~ 2: joined to the model, as on an agent row
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{dim:·high}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}
+
+~ 3: cells, three of five
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra} {am:▰▰▰}{f:▱▱}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}
+
+~ default, in all three
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}
+
+## status60 | The same at sixty columns | built | The order in which the line gives way is that of language.md. | 60
+How the line gives way is now [the status line design](statusline.md)’s, which replaces form 2.
+~ form 1 fits
+x {f:│}  {dim:auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort high}{f: · }{dim:weekly 38% left}
+
+~ no room for form 1: form 2 before the effort goes
+x {f:│}  {dim:auto · network on}{f: · }{ac:gpt-6.3-astra}{dim:·high}{f: · }{dim:weekly 38% left}
+
+## modelone | /model: both on one screen | built | Decided. It is the plan of [providers.md](providers.md#model), where ← → sets the effort of the row in focus. | 119
+↑ and ↓ choose the model, ← and → its level, and Enter takes both; there is no second step. The slider is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and it has the same height for every model, so the list never jumps. On a short terminal the slider has its rows first: the list shows the models around the marked one and counts those above and below, and where not even the marked model and its effort fit, one sentence says so and Enter changes nothing.
+=
+x {ac:❯} /model █
+=
+x   {dim:models your plan offers}
+x {focus}{ac:❯} {b:gpt-6.3-astra   }{dim:1.05M window · low to max · now medium}{>}{dim:in use}  
+x   {dim:gpt-6.2-sol     }{dim: 400k window · low to high}{>}{dim:subagents}  
+x   {dim:gpt-6-luna      }{dim: 400k window}
+
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                       {dim:more} {dim:thorough}
+x            {f:│}                           {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:───────────}{ok:●}{f:───────────}{ac:○}{f:───────────}{dim:○}{f:───────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}        {dim:medium}       {b:high}       {dim:xhigh}        {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · ctrl+s subagents}
+
+## modelnone | /model: a model that takes no effort | built | The slider's rows stay, so nothing moves while ↑ and ↓ go through the models. | 119
+← and → do nothing here, and Enter takes the model alone.
+=
+x {ac:❯} /model █
+=
+x   {dim:models your plan offers}
+x   {dim:gpt-6.3-astra   }{dim:1.05M window · low to max · now medium}{>}{dim:in use}  
+x   {dim:gpt-6.2-sol     }{dim: 400k window · low to high}{>}{dim:subagents}  
+x {focus}{ac:❯} {b:gpt-6-luna      }{dim: 400k window}
+
+x   {dim:gpt-6-luna takes no effort}
+
+
+
+
+
+
+
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ctrl+s subagents}
+
+## short | Where the track has no room | built | Variant C takes its place: three rows where the track has eight. | 119
+The track is drawn where the terminal is at least 60 columns wide and eight rows stay for the transcript above the prompt. Otherwise the words stand in one row, the cursor in brackets, and the keys are the same. The form does not change while the list is open and typed in.
+~ /effort on a terminal of 20 rows
+=
+x {ac:❯} /effort █
+=
+x   {b:Effort}{dim: of gpt-6.3-astra · faster, cheaper to more thorough}
+x   {dim:default}  {f:│}  {dim:low} {ok:●}{dim:medium} {b:[high]} {dim:xhigh}  {dim:max}
+x   {ok:●} medium{dim: in use}{f: · }{b:[high]}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ←→ move}
+
+~ /model on a terminal of 24 rows
+=
+x {ac:❯} /model █
+=
+x   {dim:models your plan offers}
+x {focus}{ac:❯} {b:gpt-6.3-astra   }{dim:1.05M window · low to max · now medium}{>}{dim:in use}  
+x   {dim:gpt-6.2-sol     }{dim: 400k window · low to high}{>}{dim:subagents}  
+x   {dim:gpt-6-luna      }{dim: 400k window}
+
+x   {b:Effort}{dim: of gpt-6.3-astra · faster, cheaper to more thorough}
+x   {dim:default}  {f:│}  {dim:low} {ok:●}{dim:medium} {b:[high]} {dim:xhigh}  {dim:max}
+x   {ok:●} medium{dim: in use}{f: · }{b:[high]}{dim: from the next request}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · ctrl+s subagents}
+
+## varianta | A, the track | built | Decided. | 60
+A line with a stop for each level. The level in use and the cursor have a sign each, so both can be seen at once, also on the same stop.
+~ five levels
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}               {dim:more} {dim:thorough}
+x            {f:│}                       {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:─────────}{ok:●}{f:─────────}{ac:○}{f:─────────}{dim:○}{f:─────────}{dim:○}
+x   {dim:default}  {f:│}  {dim:low}      {dim:medium}     {b:high}     {dim:xhigh}      {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+~ seven levels
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}                 {dim:more} {dim:thorough}
+x            {f:│}                               {ac:▼}
+x      {dim:○}     {f:│}   {dim:○}{f:──────}{dim:○}{f:──────}{dim:○}{f:──────}{ok:●}{f:──────}{ac:○}{f:──────}{dim:○}{f:──────}{dim:○}
+x   {dim:default}  {f:│}  {dim:none} {dim:minimal}  {dim:low}   {dim:medium}  {b:high}  {dim:xhigh}   {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next request}
+
+~ on default
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}               {dim:more} {dim:thorough}
+x      {ac:▼}     {f:│}
+x      {ac:○}     {f:│}   {dim:○}{f:─────────}{ok:●}{f:─────────}{dim:○}{f:─────────}{dim:○}{f:─────────}{dim:○}
+x   {b:default}  {f:│}  {dim:low}      {dim:medium}     {dim:high}     {dim:xhigh}      {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:default}{dim:: no effort is sent}
+
+## variantb | B, the bar | planned | Not recommended. | 60
+Filled up to the cursor. It uses only signs Writfold has, but it looks like a measured amount, as the context meter is, `default` needs a bar of its own, and with seven levels at 60 columns the steps are as wide as their names.
+~ five levels
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}           {dim:more} {dim:thorough}
+x            {f:│}          {ok:●}
+x   {f:▱▱▱▱▱▱▱}  {f:│}  {am:▰▰▰▰▰▰▰} {am:▰▰▰▰▰▰▰} {am:▰▰▰▰▰▰▰} {f:▱▱▱▱▱▱▱} {f:▱▱▱▱▱▱▱}
+x   {dim:default}  {f:│}  {dim:low}     {dim:medium}  {b:high}    {dim:xhigh}   {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{am:▰} {b:high}{dim: from the next request}
+
+~ seven levels
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}          {dim:more} {dim:thorough}
+x            {f:│}                   {ok:●}
+x   {f:▱▱▱▱▱▱▱}  {f:│}  {am:▰▰▰▰} {am:▰▰▰▰▰▰▰} {am:▰▰▰} {am:▰▰▰▰▰▰} {am:▰▰▰▰} {f:▱▱▱▱▱} {f:▱▱▱}
+x   {dim:default}  {f:│}  {dim:none} {dim:minimal} {dim:low} {dim:medium} {b:high} {dim:xhigh} {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{am:▰} {b:high}{dim: from the next request}
+
+~ on default
+x   {b:Effort}{dim: of gpt-6.3-astra}
+
+x            {f:│}  {dim:faster,} {dim:cheaper}           {dim:more} {dim:thorough}
+x            {f:│}          {ok:●}
+x   {am:▰▰▰▰▰▰▰}  {f:│}  {f:▱▱▱▱▱▱▱} {f:▱▱▱▱▱▱▱} {f:▱▱▱▱▱▱▱} {f:▱▱▱▱▱▱▱} {f:▱▱▱▱▱▱▱}
+x   {b:default}  {f:│}  {dim:low}     {dim:medium}  {dim:high}    {dim:xhigh}   {dim:max}
+
+x   {ok:●} medium{dim: in use}{f: · }{am:▰} {b:default}{dim:: no effort is sent}
+
+## variantc | C, the words | built | Used where the track has no room. | 60
+One row with the cursor in brackets, as the planned `/model` list has it. It needs three rows where A needs eight, but it hardly looks like a slider, and `●` gives way to the brackets when both are on one level.
+~ five levels
+x   {b:Effort}{dim: of gpt-6.3-astra · faster, cheaper to more thorough}
+x   {dim:default}  {f:│}  {dim:low} {ok:●}{dim:medium} {b:[high]} {dim:xhigh}  {dim:max}
+x   {ok:●} medium{dim: in use}{f: · }{b:[high]}{dim: from the next request}
+
+~ seven levels
+x   {b:Effort}{dim: of gpt-6.3-astra · faster, cheaper to more thorough}
+x   {dim:default}  {f:│}  {dim:none}  {dim:minimal}  {dim:low} {ok:●}{dim:medium} {b:[high]} {dim:xhigh}  {dim:max}
+x   {ok:●} medium{dim: in use}{f: · }{b:[high]}{dim: from the next request}
+
+~ on default
+x   {b:Effort}{dim: of gpt-6.3-astra · faster, cheaper to more thorough}
+x  {b:[default]} {f:│}  {dim:low} {ok:●}{dim:medium}  {dim:high}  {dim:xhigh}  {dim:max}
+x   {ok:●} medium{dim: in use}{f: · }{b:[default]}{dim:: no effort is sent}
+
+## ascii60 | Without colour, in ASCII | built | `NO_COLOR` with `WRITFOLD_ASCII=1`. `▼` is a new sign and needs its entry in `glyph.rs`: `v`. | 60
+The two signs differ in shape and row, and the last row names both levels, so nothing hangs on colour.
+d ------------------------------------------------------------
+d > /effort _
+d ------------------------------------------------------------
+d   Effort of gpt-6.3-astra
+
+d            |  faster, cheaper                 more thorough
+d            |                               v
+d      o     |   o------o------o------*------o------o------o
+d   default  |  none minimal  low   medium  high  xhigh   max
+
+d   * medium in use - v high from the next request
+
+d +- ~/src/harbor - fix/timeout-default - 2 changed
+d |  auto - gpt-6.3-astra - effort medium - weekly 38% left
+d +- > idle - esc close - enter set - <--> move

@@ -2,16 +2,17 @@
 //! a later call is covered for, and why a box offers no answer for the
 //! session. Every cover is decided in `native::approval`; this only interns
 //! the paths.
-use super::super::{Engine, ask::numbers, questions::argv};
+use super::super::{Engine, judge::numbers, questions::argv};
 use super::web_cover::session_words;
 use crate::{
     event::{Command, Shown},
-    standings::{Reach, reaches},
-    tool::Call,
+    standings::Reach,
+    tool::{Call, Kind},
 };
 use writfold_core::native::{
     absent::{self, Giver},
     approval::{self, Folder, Standing},
+    authority::{self, By},
 };
 
 /// Folders the operator let calls read until the session ends.
@@ -24,7 +25,7 @@ pub(crate) struct Kept {
 }
 
 /// A path as the proved kernel reads it: its components, interned.
-fn components(path: &str) -> Vec<u64> {
+pub(super) fn components(path: &str) -> Vec<u64> {
     let parts: Vec<String> = (path.split('/'))
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
@@ -32,7 +33,7 @@ fn components(path: &str) -> Vec<u64> {
     numbers(&parts)
 }
 
-fn folder(shown: &Shown) -> Folder {
+pub(super) fn folder(shown: &Shown) -> Folder {
     Folder {
         path: components(&shown.path),
         write: shown.write,
@@ -41,11 +42,6 @@ fn folder(shown: &Shown) -> Folder {
 }
 
 impl Engine {
-    fn stands(&self, reach: Reach) -> Standing {
-        let declared = Some(self.standings.declared(reach));
-        approval::standing(self.mode(), reach.class(), declared)
-    }
-
     /// Whether a session approval counts in this sitting: Core's proved
     /// `native::absent::counts` (#1071). No journal line says who gave one,
     /// and only an operator can give one here.
@@ -55,11 +51,19 @@ impl Engine {
 
     /// Whether a session approval covers every folder the call asks for,
     /// and the calling agent may read them.
-    fn folders_covered(&self, call: &Call) -> bool {
+    pub(in crate::engine) fn folders_covered(&self, call: &Call) -> bool {
         let granted: Vec<Vec<u64>> = (self.kept.iter())
             .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
+            .chain(self.work.iter().map(|work| components(&work.path)))
             .collect();
-        let asked: Vec<Folder> = call.shows.iter().map(folder).collect();
+        // A work folder covers reading and writing; what is left is read.
+        let asked: Vec<Folder> = (call.shows.iter())
+            .filter(|shown| !(shown.write && self.in_work(&[shown])))
+            .map(folder)
+            .collect();
+        if asked.is_empty() {
+            return !call.shows.is_empty();
+        }
         let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
         self.approvals_count()
@@ -70,12 +74,20 @@ impl Engine {
     /// the operator and a session approval covers them. A folder rung that
     /// is off stays off.
     pub(in crate::engine) fn reaching(&self, call: &Call) -> Vec<Reach> {
-        let mut all = reaches(call);
-        if all.contains(&Reach::Folders)
-            && self.stands(Reach::Folders) == Standing::Ask
-            && self.folders_covered(call)
-        {
+        let mut all = self.reaches_of(call);
+        if !all.contains(&Reach::Folders) {
+            return all;
+        }
+        // Folders that are all work folders are the tree (`with_work`),
+        // whatever the folder rung stands at.
+        let worked =
+            !call.shows.is_empty() && (call.shows.iter()).all(|shown| self.in_work(&[shown]));
+        if worked || (self.stands(Reach::Folders) == Standing::Ask && self.folders_covered(call)) {
             all.retain(|reach| *reach != Reach::Folders);
+            // A write in a work folder is a write of the tree.
+            if call.shows.iter().any(|shown| shown.write) && !all.contains(&Reach::Change) {
+                all.push(Reach::Change);
+            }
             if all.is_empty() {
                 all.push(Reach::Observe);
             }
@@ -97,14 +109,15 @@ impl Engine {
         if !asks {
             return Vec::new();
         }
-        let grantable = |shown: &&Shown| approval::grantable(&folder(shown));
+        let grantable =
+            |shown: &&Shown| !self.in_work(&[*shown]) && approval::grantable(&folder(shown));
         let kept = call.shows.iter().filter(grantable);
         kept.map(|shown| shown.path.clone()).collect()
     }
 
     /// The folders the call asks for that are shown already.
     pub(in crate::engine) fn already_shown(&self, call: &Call) -> Vec<String> {
-        let covered = reaches(call).contains(&Reach::Folders)
+        let covered = self.reaches_of(call).contains(&Reach::Folders)
             && !self.reaching(call).contains(&Reach::Folders);
         if !covered {
             return Vec::new();
@@ -141,7 +154,7 @@ impl Engine {
             let auto = approval::standing(approval::Mode::Auto, reach.class(), Some(declared));
             auto != Standing::Ask
         };
-        let mut rows: Vec<String> = (self.reaching(call).into_iter())
+        let rows: Vec<String> = (self.reaching(call).into_iter())
             .filter(|reach| self.stands(*reach) == Standing::Ask)
             .map(|reach| match reach {
                 Reach::Outside => format!("{}: always asked", reach.words()),
@@ -151,6 +164,7 @@ impl Engine {
                 | Reach::Folders
                 | Reach::Deliver
                 | Reach::Publish
+                | Reach::Commit
                 | Reach::Web => {
                     let why = if confirm(reach) {
                         "confirm mode is on"
@@ -162,8 +176,32 @@ impl Engine {
             })
             .collect();
         if rows.is_empty() {
-            rows.push("a rule of this project asks".to_owned());
+            return self.asked_otherwise(call);
         }
+        rows
+    }
+
+    /// The row when nothing the session's settings hold at `ask` explains a
+    /// box: who asked, by what was noted of the call and Core's word on each
+    /// effect asked about. Nobody is named who did not ask, so there may be
+    /// none: a lent right has its own row.
+    fn asked_otherwise(&self, call: &Call) -> Vec<String> {
+        let row = |text: &str| vec![text.to_owned()];
+        if call.shows.iter().any(|shown| shown.signin) {
+            return row("a folder that may hold a sign-in: asked every time");
+        }
+        if self.ruled(call) {
+            return row("a rule of this project asks");
+        }
+        if call.kind == Kind::Worktree {
+            return row("every new worktree is asked about");
+        }
+        let said = self.said_of(call);
+        let mut rows: Vec<String> = (self.asks_of(call).iter())
+            .filter_map(|asked| asker(authority::decide(&said, asked, true, true).by))
+            .map(str::to_owned)
+            .collect();
+        rows.dedup();
         rows
     }
 
@@ -174,8 +212,10 @@ impl Engine {
             .collect();
         let mut rows = Vec::new();
         if asked.contains(&Reach::Folders) {
-            for shown in &call.shows {
-                if shown.write {
+            for shown in call.shows.iter().filter(|shown| !self.in_work(&[*shown])) {
+                if shown.write && self.work_offered(call).contains(&shown.path) {
+                    continue;
+                } else if shown.write {
                     rows.push(format!(
                         "{}: a folder to write is asked every time",
                         shown.path
@@ -193,7 +233,7 @@ impl Engine {
         }
         if asked.contains(&Reach::Outside) || asked.contains(&Reach::Network) {
             match session_words(call).map(|words| words.len()) {
-                _ if Self::held_reach(call).is_none() => {}
+                _ if self.held_reach(call).is_none() => {}
                 None if argv(call).is_none() => rows.push(
                     "this command is read by a shell, so its words cannot be remembered".to_owned(),
                 ),
@@ -202,5 +242,18 @@ impl Engine {
             }
         }
         rows
+    }
+}
+
+/// Whose word asked, as a box says it. A `rule` here is one the engine said
+/// for itself, since a site's is noted; a lacked right has its own row.
+fn asker(by: By) -> Option<&'static str> {
+    match by {
+        By::Mode(_) => Some("confirm mode is on"),
+        By::OwnFile => Some("your settings say it asks"),
+        By::Project => Some("this project's settings say it asks"),
+        By::Rule(_) | By::Parent | By::Reserved | By::Answer(_) | By::NoOperator | By::Nobody => {
+            None
+        }
     }
 }

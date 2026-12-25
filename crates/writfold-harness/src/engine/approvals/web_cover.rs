@@ -8,6 +8,14 @@ use crate::tool::{Call, Kind};
 /// can start with, so a web approval never covers a command or the reverse.
 pub(crate) const WEB_WORD: &str = "\u{0}web";
 
+/// An approval's words as a person reads them: a web one names its origin.
+pub(crate) fn shown_words(words: &[String]) -> String {
+    match words {
+        [word, origin] if word == WEB_WORD => format!("pages of {origin}"),
+        _ => words.join(" "),
+    }
+}
+
 /// What a session approval is held for: a command's words, or for a web
 /// call `[WEB_WORD, origin]`, so an approval names exactly one origin.
 pub(crate) fn session_words(call: &Call) -> Option<Vec<String>> {
@@ -16,6 +24,8 @@ pub(crate) fn session_words(call: &Call) -> Option<Vec<String>> {
             WEB_WORD.to_owned(),
             crate::web::origin_of(&call.subject)?,
         ]),
+        // A commit's session answer names a branch, never words.
+        Kind::Commit | Kind::Worktree => None,
         Kind::Read
         | Kind::Write
         | Kind::Shell
@@ -39,6 +49,8 @@ impl Engine {
         }
         match call.kind {
             Kind::Web => self.web_covered(call),
+            // Judged with its branch in [`Engine::commit_needed`].
+            Kind::Commit | Kind::Worktree => false,
             Kind::Read
             | Kind::Write
             | Kind::Shell

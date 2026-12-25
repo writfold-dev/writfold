@@ -93,7 +93,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -136,14 +136,13 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's place and facts, as they are now."""
-    rows = pane(name).splitlines()
-    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
+    """The status line, as it is now."""
+    return own_home.status_line(pane(name))
 
 
 def until_bar(name, word):
     for _ in range(60):
-        if word in bar(name):
+        if word.replace(' · ', ' ') in bar(name):
             return
         time.sleep(0.25)
     print(pane(name))
@@ -165,7 +164,7 @@ def asked(count):
 
 
 start('one', f'--run {RUN} --session s-cut')
-until_bar('one', 's-cut')
+until_bar('one', 'esc esc rewind')
 line('one', '/compact')
 until('one', 'nothing to drop yet')
 if REQUESTS:
@@ -206,4 +205,4 @@ FAIL.set()
 line('one', '/compact')
 until('one', 'no summary: ')
 print('ok   a summary that fails does not stop a cut')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

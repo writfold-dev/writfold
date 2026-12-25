@@ -167,7 +167,7 @@ fn run_writes(commands: &[Command]) -> Vec<(AgentId, bool)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Dispatch { permit } if permit.call().tool == "run" => {
-                Some((permit.call().agent, permit.rights().held.write))
+                Some((permit.call().agent, permit.allowed().agent.write))
             }
             _ => None,
         })
@@ -211,6 +211,7 @@ fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
             args: String::new(),
             net: false,
             shows: Vec::new(),
+            commit: None,
         };
         let judged = crate::engine::effect::of(&call);
         let want = if effect == "plan" {

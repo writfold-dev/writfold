@@ -105,7 +105,7 @@ pub fn command(
 ) -> Command {
     let argv = program.argv(roots);
     let env = [("WRITFOLD_SESSION".to_owned(), session.to_owned())];
-    writfold_runtime::contain::command(&Spec {
+    writfold_runtime::git::host::sandboxed(&Spec {
         tree,
         kb,
         write,

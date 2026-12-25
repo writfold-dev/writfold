@@ -111,7 +111,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -138,13 +138,13 @@ time.sleep(1.2)
 
 
 def status():
-    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
+    return own_home.status_line('\n'.join(screen()))
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if word in status():
+        if word.replace(' · ', ' ') in status():
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
@@ -166,7 +166,6 @@ def allow(word):
 
 
 wait_for('Starting\u2026')
-wait_for('starting')
 tmux('send-keys', '-l', 'say hello')
 tmux('send-keys', 'Enter')
 wait_for('takes it back')
@@ -200,6 +199,6 @@ while subprocess.run(['tmux', '-S', SOCK, 'capture-pane', '-p'], capture_output=
         fail('leaving waits for the start')
     time.sleep(0.05)
 print('ok   leaving does not wait')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)
 print('starting: all ok')

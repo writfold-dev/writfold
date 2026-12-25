@@ -55,6 +55,17 @@ theorem run_admit_implements (worker : native.run.Worker) (held : native.grants.
     simp [native.run.admit, Calculus.Run.admit, native.grants.allows, grantsOf, workerOf,
       factTri, admissionOf, barredOf, approvedOf]
 
+def reachOf (r : native.run.Reach) : Calculus.Run.Reach :=
+  ⟨r.write, r.network, r.folders, r.outside⟩
+
+/-- What a call reaches with the work folders read as the tree. -/
+theorem run_with_work_implements (asked : native.run.Reach) (covered writes : Bool) :
+    native.run.with_work asked covered writes ⦃ r =>
+      reachOf r = Calculus.Run.withWork (reachOf asked) covered writes ⦄ := by
+  rcases asked with ⟨w, n, f, o⟩
+  cases covered <;> cases writes <;> cases w <;>
+    simp [native.run.with_work, Calculus.Run.withWork, reachOf, WP.spec_ok]
+
 def landedOf : native.run.Landed → Calculus.Run.Landed
   | .Granted => .granted
   | .Outside => .outside

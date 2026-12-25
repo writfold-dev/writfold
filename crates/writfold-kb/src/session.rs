@@ -54,7 +54,17 @@ impl<'a> Session<'a> {
             (None, _) => None,
         };
         let opened = index::open(ws, git.as_ref(), rebuild)?;
-        Ok(Self {
+        Ok(Self::over(ws, git, opened, now))
+    }
+
+    /// A session over an index that is open.
+    fn over(
+        ws: &'a Workspace,
+        git: Option<GitExecutable<'a>>,
+        opened: index::Opened,
+        now: i64,
+    ) -> Self {
+        Self {
             ws,
             git,
             conn: opened.conn,
@@ -68,7 +78,81 @@ impl<'a> Session<'a> {
             view: std::cell::OnceCell::new(),
             vocab: std::cell::OnceCell::new(),
             snapshot: std::cell::OnceCell::new(),
-        })
+        }
+    }
+
+    /// A session for one decision of the guard's rules that reads the
+    /// stored index behind a view of the KB as this hook observes it
+    /// ([`index::lens`], #1285): no write lock is taken and nothing is
+    /// stored. The view is made before its read transaction begins, in
+    /// which the stored pin is read again, so the facts of the decision
+    /// are of one state as in [`Self::for_decision`]. `None` when there
+    /// is no such view; the caller then opens the index as before. Only
+    /// the tables the view covers can be read through it, so `listed`
+    /// says whether every fact the decision reads was tested through it.
+    pub fn through_view(
+        ws: &'a Workspace,
+        tool: &'a GitTool,
+        now: i64,
+        listed: bool,
+    ) -> Result<Option<Self>> {
+        if ws.repo.is_none() {
+            return Ok(None);
+        }
+        let git = tool.admit()?;
+        let opened = index::lens::open(ws, &git, (listed, index::lens::BYTES), &|_| {})?;
+        Ok(opened.map(|opened| Self::over(ws, Some(git), opened, now)))
+    }
+
+    /// Open the KB for one decision of the guard (#1272): the facts of
+    /// the decision are all read in one read transaction, begun here and
+    /// held for as long as the session lives, in which the index has the
+    /// pin that the opening accepted. So no rule reads two states of the
+    /// index, and none reads a state that was not checked: another
+    /// process's refresh can commit between two reads of a session that
+    /// holds no transaction, and between the opening and the first read.
+    ///
+    /// An index that was written again between its opening and this
+    /// transaction is opened again: by a hook until its time for work is
+    /// over, by a command three times.
+    pub fn for_decision(ws: &'a Workspace, tool: &'a GitTool, now: i64) -> Result<Self> {
+        let mut busy = None;
+        for tries in 1_usize.. {
+            match Self::open(ws, Some(tool), false, now)?.held() {
+                Ok(Some(session)) => return Ok(session),
+                Ok(None) => {}
+                Err(error @ KbError::Busy(_)) => busy = Some(error),
+                Err(error) => return Err(error),
+            }
+            let over = match index::wait::work_left() {
+                Some(left) => left.is_zero(),
+                None => tries >= 3,
+            };
+            if over {
+                break;
+            }
+        }
+        Err(busy.unwrap_or_else(|| {
+            KbError::Refused(
+                "the index was written again each time it was opened; run the command again".into(),
+            )
+        }))
+    }
+
+    /// Begin the read transaction of [`Self::for_decision`]: `None` when
+    /// the index no longer has the pin this session was opened at.
+    pub fn held(self) -> Result<Option<Self>> {
+        // Non-Git and --at indexes are private in-memory builds.
+        if self.file.is_none() {
+            return Ok(Some(self));
+        }
+        self.conn.execute_batch("BEGIN")?;
+        let same: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM meta WHERE key = 'pin' AND value = ?1)",
+            [&self.pin.digest],
+            |row| row.get(0),
+        )?;
+        Ok(same.then_some(self))
     }
 
     /// A refresh can replace the shared index's facts in place after open.
@@ -76,7 +160,8 @@ impl<'a> Session<'a> {
     /// through the last query (including the trailer), not for the session.
     pub(crate) fn pinned_answer(&self, read: impl FnOnce() -> Result<Answer>) -> Result<Answer> {
         // Non-Git and --at indexes are private in-memory builds without a stored pin.
-        if self.file.is_none() {
+        // A session that holds its read transaction has checked its pin in it.
+        if self.file.is_none() || !self.conn.is_autocommit() {
             return read();
         }
         let tx = self.conn.unchecked_transaction()?;

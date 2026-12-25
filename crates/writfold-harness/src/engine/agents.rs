@@ -8,7 +8,7 @@ use crate::profile::{Rows, effect_names, grants_named};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
-    tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status},
+    tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status},
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
@@ -25,26 +25,14 @@ use writfold_core::native::{
 #[derive(Debug, Eq, PartialEq)]
 pub struct Permit {
     call: Call,
-    /// The call asked for a rung above standing and was cleared for it.
-    cleared: bool,
-    rights: Rights,
+    allowed: Allowed,
 }
 
 impl Permit {
     /// The permit for `call`: only the engine makes one, after a kernel
     /// said the call may run.
-    pub(super) fn of(call: Call, rights: Rights) -> Self {
-        let cleared = crate::standings::above_standing(&call);
-        Self {
-            call,
-            cleared,
-            rights,
-        }
-    }
-
-    /// What the call runs with.
-    pub fn rights(&self) -> Rights {
-        self.rights
+    pub(super) fn of(call: Call, allowed: Allowed) -> Self {
+        Self { call, allowed }
     }
 
     /// The call this permit runs.
@@ -52,11 +40,9 @@ impl Permit {
         &self.call
     }
 
-    /// Whether the call's reach (the network, folders, outside the
-    /// sandbox) was cleared by a standing the operator holds or by their
-    /// approval: a call that asked for none has nothing to clear.
-    pub fn cleared(&self) -> bool {
-        self.cleared
+    /// What the call was judged to hold.
+    pub fn allowed(&self) -> &Allowed {
+        &self.allowed
     }
 }
 
@@ -189,15 +175,13 @@ impl Engine {
             | Kind::Skill
             | Kind::Deliver
             | Kind::Publish
+            | Kind::Commit
             | Kind::Web
-            | Kind::Report => {
-                let rights = self.rights_at(agent, pos);
+            | Kind::Report
+            | Kind::Worktree => {
+                let allowed = self.allowed_at(agent, pos);
                 out.push(Command::Dispatch {
-                    permit: Permit {
-                        cleared: crate::standings::above_standing(&call),
-                        call,
-                        rights,
-                    },
+                    permit: Permit { call, allowed },
                 });
             }
         }
@@ -255,7 +239,9 @@ impl Engine {
         // request and takes no budget.
         let picked = match why {
             Some(why) => Err(format!("not started: {why}")),
-            None => self.pick_model(&options, profile.as_ref()),
+            // A call that got here was held or answered, so a model on no
+            // list is this child's (#1350).
+            None => self.pick_model(&options, profile.as_ref(), self.added(call)),
         };
         let picked = match picked {
             Ok(picked) => picked,
@@ -414,7 +400,7 @@ impl Engine {
     pub(crate) fn child_returned(
         &mut self,
         (parent, call): (AgentId, CallId),
-        (from, how): (AgentId, Ended),
+        (from, how, stopped): (AgentId, Ended, bool),
         (text, coverage): (String, Coverage),
         said: String,
         out: &mut Vec<Command>,
@@ -434,6 +420,9 @@ impl Engine {
         }
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
+        if how == Ended::Interrupted && stopped {
+            outcome.did = vec![crate::did::Did::Stopped];
+        }
         self.returned(call, outcome, out);
     }
 }

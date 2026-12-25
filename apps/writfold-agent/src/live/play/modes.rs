@@ -1,9 +1,9 @@
 //! `/mode` and the box of open (#1297, #1298): the two ways, beside
 //! Shift+Tab and the start flags, by which the operator switches. Only they
 //! make these events.
-use super::{Command, Live, Present, Scene, Step, send};
+use super::{Command, Live, Present, Scene, Step, answer_event, send};
 use writfold_harness::event::{Event, Mode, mode_within};
-use writfold_harness_view::{open_box::Opened, scene::mode::word};
+use writfold_harness_view::{decide::Reply, open_box::Opened, scene::mode::word};
 
 /// The operator's `/mode` or an answer of the box.
 pub(super) fn step(step: Step, present: &mut Present, to: (&mut Scene, &Live)) {
@@ -59,9 +59,46 @@ fn opened(choice: Opened, present: &mut Present, (scene, live): (&mut Scene, &Li
     send(live, Event::Mode(Mode::Open));
 }
 
+/// The operator's answers to the box. A yes that keeps a site (#1339) also
+/// writes it into their own file; the engine holds it for this session
+/// whether or not that worked.
+pub(super) fn answered(replies: Vec<Reply>, (scene, live): (&mut Scene, &Live)) {
+    for reply in replies {
+        let site = (scene.asks.iter())
+            .find(|ask| ask.request == reply.request)
+            .and_then(|ask| ask.site())
+            .filter(|_| reply.folders)
+            .map(str::to_owned);
+        let model = (scene.asks.iter())
+            .find(|ask| ask.request == reply.request)
+            .and_then(|ask| ask.model())
+            .filter(|_| reply.folders)
+            .map(str::to_owned);
+        if let Some(model) = model {
+            let written = rewrite(|text| crate::roots::edit::allow(text, &model, true));
+            scene.note(&match written {
+                Ok(()) => format!("{model} is written into your harness.toml"),
+                Err(why) => format!("{model} is kept for this session only: {why}"),
+            });
+        }
+        if let Some(site) = site {
+            let written = rewrite(|text| crate::roots::edit::keep_web(text, &site));
+            scene.note(&match written {
+                Ok(()) => format!("{site} is written into your harness.toml"),
+                Err(why) => format!("{site} is kept for this session only: {why}"),
+            });
+        }
+        send(live, answer_event(reply));
+    }
+}
+
 /// Write it into the operator's own file.
 fn keep_in_cycle() -> Result<(), String> {
+    rewrite(crate::roots::edit::keep_open)
+}
+
+fn rewrite(change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
     let home = std::env::var_os("HOME").ok_or("there is no home folder")?;
     let file = std::path::Path::new(&home).join(".config/writfold/harness.toml");
-    crate::child_models::rewrite(&file, crate::roots::edit::keep_open)
+    crate::child_models::rewrite(&file, change)
 }

@@ -8,7 +8,7 @@ short rules, so a change can be checked against them without reading 1,200 lines
 
 Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
 
-1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md), [paths.md](paths.md), [approval.md](approval.md), [modes.md](modes.md) or [decisions.md](decisions.md) and read its
+1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md), [paths.md](paths.md), [approval.md](approval.md), [modes.md](modes.md), [effort.md](effort.md), [statusline.md](statusline.md) or [decisions.md](decisions.md) and read its
    state: what is built and what is open work.
 2. Check the change against [language.md](language.md) and use only tones from
    [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
@@ -32,7 +32,7 @@ frames here are the readable form.
 | [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box; then, planned, a report about the tool: its draft, `/reports` and the box that sends one; last, planned, an answer with markdown at 80 and 60 columns, in ASCII and while it arrives |
 | [agents.md](agents.md) | The rows under the status box: an agent row with its time and tokens in a column at the right edge, at 100 and 60 columns and in ASCII, an opened agent and a spawn in the transcript |
 | [usage.md](usage.md) | `/usage` as a screen: built, its Session tab, at 100 and 60 columns, before the first request, without colour and on a short terminal; planned, the Overview in two columns from 96 columns and in one below it, the limits, the calendar of use by day, the Models tab and the day cell three ways |
-| [status.md](status.md) | The status box with its place line (folder, branch, changes), every state of that line, the box at 60 columns and in ASCII, and the rows of background tasks |
+| [status.md](status.md) | The rows of background tasks (planned); the status box it drew is replaced by [statusline.md](statusline.md) |
 | [start.md](start.md) | Starting in the wrong place: the refusal in the home folder with the list of projects, a folder that is not a repository, and a run that is about another checkout |
 | [select.md](select.md) | Selecting and copying: the selection, the words that confirm or refuse a copy, what a copy holds, and the pager |
 | [providers.md](providers.md) | A proposal of 23 December 2026, not built: several providers. `/login` as a screen, `/model` by provider with the effort on the row, `/usage` with what is left on top, a subagent on another provider, and the status line; [one picture](providers/story.svg) tells it in eight moments, from `src/providers.story.txt` |
@@ -41,9 +41,11 @@ frames here are the readable form.
 | [approval.md](approval.md) | A proposal of 22 December 2026 for those boxes, not accepted yet ([#966](https://github.com/writfold-dev/writfold/issues/966)): a filled tab for each request, Yes / No / Other, checkboxes, a review before several answers are sent, the keys, 60 columns, without colour and ASCII, and the tab look that was not chosen |
 | [install.md](install.md) | The installer, planned ([#1150](https://github.com/writfold-dev/writfold/issues/1150)): the plan in one glance, a row a file, the list of optional things, the last rows with one next step, an update, no terminal, the refusals, 60 columns, ASCII, `--dry-run` and uninstall |
 | [modes.md](modes.md) | A proposal of 24 December 2026, not built: how much the agent asks. The mode and its words on the status line, the switch, `/mode`, work folders and worktrees, the outside, push and network boxes, one yes for several requests, and a session without a sandbox, at 120 and 80 columns; [one picture](modes/overview.svg) shows them all, from `src/modes.overview.txt` |
+| [effort.md](effort.md) | `/effort` as a slider, and `/model` with the same slider under its list ([#1375](https://github.com/writfold-dev/writfold/issues/1375)). The level in use and the cursor, the model's own default beside the scale, three to seven levels, a model that takes none, what the transcript and the status line say, the same slider in `/model`, 60 columns, ASCII, and three variants; [one picture](effort/overview.svg) shows them all, from `src/effort.overview.txt` |
+| [statusline.md](statusline.md) | Decided on 24 December 2026 and built ([#1380](https://github.com/writfold-dev/writfold/issues/1380)): the rows under the prompt in three columns (where I am, how it runs, what is left), next to the box it replaced. Every state, the four modes, the effort, a plan and a context that run low, one place for news with an update that waits for a restart, the keys of every state, several providers, every width from 200 to 40 columns, a short terminal, ASCII, a light terminal with the light table of tones, and the two variants that were not chosen; [one picture](statusline/overview.svg) shows them, from `src/statusline.overview.txt` |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `paths/`, `approval/`, `install/`, `modes/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `paths/`, `approval/`, `install/`, `modes/`, `effort/`, `statusline/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
@@ -56,7 +58,7 @@ day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model'
 box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`, `{h1:…}` to `{h3:…}` the heat steps; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{here:…}`, `{wait:…}`, `{yes:…}`, `{no:…}`, `{leaf:…}`, `{open:…}` a tab with its fill; `{>}` sends the rest to the right edge; a leading `{band}`, `{focus}`, `{leaf}` or `{leaffocus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
-the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`, `paths`, `install`, `modes`) carries its own title and introduction before its first scene. A scene whose head ends in `| sheet` is also drawn on that page's `onepage.svg`. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`, `paths`, `install`, `modes`, `effort`, `statusline`) carries its own title and introduction before its first scene. A scene whose head ends in `| sheet` is also drawn on that page's `onepage.svg`. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.
 
 The mocks come from the writfold-dev website, where they were replaced by one screenshot. The

@@ -165,6 +165,21 @@ fn deepest(glob: Option<&str>) -> usize {
 /// The files under `root` (a path inside `tree`) that `glob` could match,
 /// sorted by path.
 pub fn files(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) -> Walked {
+    walked(tree, root, glob, (bounds, true))
+}
+
+/// [`files`] for a folder beyond the trees: Git is not run there, so nothing
+/// is known to be ignored.
+pub fn without_git(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) -> Walked {
+    walked(tree, root, glob, (bounds, false))
+}
+
+fn walked(
+    tree: &Path,
+    root: &Path,
+    glob: Option<&str>,
+    (bounds, git): (&Bounds<'_>, bool),
+) -> Walked {
     let rel = root.strip_prefix(tree).ok().and_then(Path::to_str);
     if root.is_file() {
         return Walked {
@@ -179,7 +194,10 @@ pub fn files(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) 
         rel.matches('/').count().saturating_add(1)
     };
     Walk {
-        ignored: ignored_set(tree, bounds),
+        ignored: match git {
+            true => ignored_set(tree, bounds),
+            false => HashSet::new(),
+        },
         bounds,
         depth: deepest(glob),
         todo: VecDeque::from([(root.to_path_buf(), rel.to_owned(), depth)]),

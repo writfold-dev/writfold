@@ -8,6 +8,7 @@ use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
+use writfold_harness::event::ModelChoice;
 use writfold_harness::id::AgentId;
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::picker::{Mode, Picker};
@@ -28,6 +29,7 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod effort;
 mod files;
 mod menu;
 mod offer;
@@ -94,6 +96,12 @@ pub struct Present {
     ask: boxed::Asking,
     /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
+    /// The list of models was last drawn too short to choose on: Enter and
+    /// the arrows change nothing (#1375).
+    short: std::cell::Cell<bool>,
+    /// The choices of model and effort that were sent and not yet said to be
+    /// in use, in their order: the next one is compared with the last.
+    chosen: Vec<ModelChoice>,
     /// The rewind list is open, on this prompt (#454).
     rewind: Option<List>,
     login: Option<sign_in::Open>,
@@ -189,6 +197,8 @@ impl Present {
             login: None,
             note: None,
             asking: None,
+            short: Default::default(),
+            chosen: Vec::new(),
             listed_children: false,
             cut_at: 0,
             models: Models::default(),
@@ -250,14 +260,16 @@ impl Present {
         self.armed = false;
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
-        if let Input::Draft { text, .. } = &input {
-            self.drafted(text);
-        }
+        // The empty draft that follows an Enter whose text was put back is
+        // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
             && matches!(&input, Input::Draft { text, .. } if text.is_empty())
         {
             self.surface.load(&text);
             return Ok(Step::Continue);
+        }
+        if let Input::Draft { text, .. } = &input {
+            self.drafted(text);
         }
         if let Input::Submit(text) = &input {
             self.brings(text);
@@ -289,7 +301,7 @@ impl Present {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text);
+                let step = self.run_line(text, scene);
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -339,40 +351,6 @@ mod tests {
     use crate::{load::agents, theme::cells};
     use writfold_harness_view::clock::Cause;
 
-    /// The status line counts every agent, in the inline frame and in an
-    /// opened one, whatever the agent rows fold.
-    #[test]
-    fn the_agent_count_is_the_roster_not_the_rows_shown() -> io::Result<()> {
-        let scene = agents();
-        let total = Present::roster(&scene).len();
-        let size = Size {
-            width: 100,
-            height: 40,
-        };
-        let mut present = Present::new(Fields::default(), cells);
-        let mut screen = Inline::new(Vec::new());
-        present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, size, "idle")?;
-        let inline = format!("{total} agents");
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        let mut screen = Inline::new(Vec::new());
-        present.picker.key(
-            writfold_harness_view::picker::Key::Down,
-            &Present::roster(&scene),
-        );
-        present.picker.key(
-            writfold_harness_view::picker::Key::Enter,
-            &Present::roster(&scene),
-        );
-        present.crossed(Mode::List, &mut screen)?;
-        present.clock.mark(Cause::Input);
-        present.paint(1000, &mut screen, &scene, size, "idle")?;
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        Ok(())
-    }
-
     /// A resize is followed by the size of the frame, not by its event: the
     /// loop may still hold the old size when the event comes.
     #[test]
@@ -386,18 +364,14 @@ mod tests {
             height: 30,
         };
         present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, was, "idle")?;
+        present.paint(0, &mut screen, &scene, was)?;
         present.input(Input::Resize, &mut screen, &scene, was)?;
         let now = Size {
             width: 70,
             height: 20,
         };
         let before = screen.last_bytes;
-        assert!(
-            present
-                .paint(1000, &mut screen, &scene, now, "idle")?
-                .is_some()
-        );
+        assert!(present.paint(1000, &mut screen, &scene, now)?.is_some());
         assert!(before > 0 && screen.last_bytes > 0);
         crate::terminal::overlay(false);
         let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();

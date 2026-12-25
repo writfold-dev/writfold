@@ -4,7 +4,7 @@ use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
     did::Did,
-    event::{Event, Wanted},
+    event::{Event, Named, Recorded, Wanted},
     id::{AgentId, CallId, Consult},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -156,14 +156,19 @@ fn site(name: &str) -> Result<Site, String> {
 }
 
 pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
-    Ok(Wanted {
-        net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
+    let call = Named {
         tool: text(v, "tool")?,
         kind: crate::script::kind(&text(v, "kind")?)?,
         subject: text(v, "subject")?,
         args: text(v, "args")?,
+    };
+    let recorded = Recorded {
+        wants: super::wants::decode(v)?,
+        net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         shows: super::shows::decode(v)?,
-    })
+        commit: super::planned::decode(v)?,
+    };
+    Ok(Wanted::recorded(call, recorded))
 }
 
 fn event(body: &Value) -> Result<Event, String> {

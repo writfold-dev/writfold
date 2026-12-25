@@ -170,7 +170,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     shutil.rmtree(ROOT, ignore_errors=True)
     sys.exit(1)
 
@@ -275,14 +275,22 @@ if CATALOG != [f'Bearer {ACCESS}'] * 3:
 print('ok   the list is the plan\'s, and a failed read says so and is tried again')
 tmux('send-keys', '-l', 'gpt-6.2')
 time.sleep(0.5)
-tmux('send-keys', 'Enter')
-wait_for('effort of gpt-6.2-sol')
-tmux('send-keys', '-l', 'hi')
-time.sleep(0.5)
+wait_for('Effort of gpt-6.2-sol')
+for _ in range(8):
+    if any('▼ high' in line for line in screen()):
+        break
+    tmux('send-keys', 'Right')
+    time.sleep(0.3)
 tmux('send-keys', 'Enter')
 wait_for('model gpt-6.2-sol · effort high · from the next request')
-wait_for('│  auto · asks beyond the work tree · gpt-6.2-sol · effort high · Using ChatGPT plan')
-print('ok   a model and its effort are chosen in two steps')
+for word in ('auto asks beyond the work tree', 'gpt-6.2-sol high', 'Using ChatGPT plan'):
+    for _ in range(60):
+        if word in own_home.status_line('\n'.join(screen())):
+            break
+        time.sleep(0.25)
+    else:
+        fail(f'the status line never showed: {word}')
+print('ok   a model and its effort are chosen on one screen')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
@@ -331,7 +339,7 @@ tmux('send-keys', '-l', '/usage')
 tmux('send-keys', 'Enter')
 wait_for('usage · overview')
 tmux('send-keys', '2')
-wait_for('usage · session · ← → tab · esc or q back')
+wait_for('usage · session')
 wait_for_row('reported 2')
 wait_for_row('on gpt-6.2-sol 1')
 tmux('send-keys', 'Escape')
@@ -375,5 +383,5 @@ for word in ('"auth_changed":"api_key"', '"auth_changed":"none"'):
     if word not in journal:
         fail(f'the journal has no {word}')
 print('ok   the journal says the mode changed, and only the mode')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)

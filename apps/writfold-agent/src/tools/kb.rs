@@ -5,9 +5,17 @@
 //! The line is split into words as a shell would for plain quoting: text
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
+mod note;
+mod undeclared;
+mod words;
+
 use super::failed;
 use std::path::PathBuf;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+pub use words::words;
+use writfold_harness::id::AgentId;
+use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Act, At, Want};
+use writfold_harness::wants::{Places, Wants};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
@@ -44,14 +52,8 @@ pub struct Kb {
     pub trees: crate::trees::Trees,
     /// The tool roots a gate's contained command is given (#456), as `run`'s.
     pub roots: crate::roots::Shared,
-    /// Calls whose network the operator approved for a gate that declares
-    /// it: each is spent by the run it clears.
-    pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
     /// Esc ends a gate's command as it ends a `run` (#871).
     pub stops: std::sync::Arc<super::run::stops::Stops>,
-    /// The caller's rights for each call about to run (#1202): a gate gets
-    /// the network only for an agent that has it, or on the operator's yes.
-    pub given: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>>,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -66,39 +68,6 @@ pub fn core_coverage(text: &str) -> Coverage {
         Some("coverage=complete") => Coverage::Whole,
         _ => Coverage::Unknown,
     }
-}
-
-/// The words of one verb line: split at blanks, except inside single or
-/// double quotes, which are removed. No escapes and no expansion.
-pub fn words(line: &str) -> Result<Vec<String>, String> {
-    let (mut out, mut word, mut open, mut quote) = (Vec::new(), String::new(), false, None);
-    for ch in line.chars() {
-        match quote {
-            Some(mark) if ch == mark => quote = None,
-            Some(_) => word.push(ch),
-            None if ch == '"' || ch == '\'' => {
-                quote = Some(ch);
-                open = true;
-            }
-            None if ch.is_whitespace() => {
-                if open {
-                    out.push(std::mem::take(&mut word));
-                }
-                open = false;
-            }
-            None => {
-                word.push(ch);
-                open = true;
-            }
-        }
-    }
-    if quote.is_some() {
-        return Err("kb: a quote is left open; close it and send the line again".into());
-    }
-    if open {
-        out.push(word);
-    }
-    Ok(out)
 }
 
 /// A reading verb that also writes a file at a path the line names: the
@@ -117,50 +86,18 @@ fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
     }
 }
 
+/// Whether a gate may have the network it declares: the network is held for
+/// this call, and its agent has it or the operator said yes to it.
+pub(crate) fn network_approved(granted: &Allowed) -> bool {
+    granted.holds(Act::Reach, At::Beyond) && (granted.answered || granted.agent.network)
+}
+
 impl Kb {
-    /// Whether the verb line runs a gate whose definition declares the
-    /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
-    /// the answer with the call.
-    pub fn gate_needs_network(&self, agent: writfold_harness::id::AgentId, line: &str) -> bool {
-        let Ok(words) = words(line) else {
-            return false;
-        };
-        let (Some("gate"), Some(verb), Some(given)) = (
-            words.first().map(String::as_str),
-            words.get(1).map(String::as_str),
-            words.get(2),
-        ) else {
-            return false;
-        };
-        let Ok(cwd) = self.trees.root(agent, &self.cwd) else {
-            return false;
-        };
-        match verb {
-            "run" => writfold_kb::gate::contain::declares_network(&self.kb, &cwd, given),
-            "verify" => writfold_kb::gate::contain::receipt_declares_network(&self.kb, &cwd, given),
-            _ => false,
-        }
-    }
-
-    /// The operator approved this exact call's network.
-    fn approve_call(&self, call: &Call) {
-        if let Ok(mut held) = self.approvals.lock() {
-            held.insert(call.id.0);
-        }
-    }
-
-    /// Whether `call`'s gate may have the network it declares: cleared, and
-    /// its agent holds the network or the operator said yes to this call.
-    fn network_approved(&self, call: u64) -> bool {
-        let rights = (self.given.lock().ok()).and_then(|mut given| given.remove(&call));
-        let cleared = (self.approvals.lock()).is_ok_and(|mut held| held.remove(&call));
-        cleared && rights.is_some_and(|r| r.answered || r.held.network)
-    }
-
     fn request(
         &self,
         line: &str,
         (agent, call): (writfold_harness::id::AgentId, u64),
+        approved: bool,
     ) -> Result<Request, String> {
         let cwd = self.trees.root(agent, &self.cwd)?;
         let args = words(line)?;
@@ -193,7 +130,7 @@ impl Kb {
         request.contain = writfold_kb::gate::contain::Contain {
             door: writfold_core::native::run::Door::Agent,
             tools: self.roots.now().tools(),
-            approved: self.network_approved(call),
+            approved,
             by: Some(format!("{}:{call}", self.session)),
             stop: None,
         };
@@ -205,7 +142,7 @@ impl Kb {
     /// The operator's look (#857): the same runner, no call and no record.
     /// Core's rows and its exit code.
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
-        let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX))?;
+        let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX), false)?;
         if !crate::look::reads(&request.verb) {
             return Err(format!(
                 "/kb only reads: run `writfold kb {line}` in a shell"
@@ -217,42 +154,34 @@ impl Kb {
     }
 }
 
-impl Tool for Kb {
-    fn name(&self) -> &'static str {
-        "kb"
-    }
-
-    fn kind(&self) -> Kind {
-        Kind::Kb
-    }
-
-    fn approve(&self, call: &Call) {
-        self.approve_call(call);
-    }
-
-    fn rights(&self, call: &Call, rights: Rights) {
-        if let Ok(mut given) = self.given.lock() {
-            given.insert(call.id.0, rights);
-        }
-    }
-
-    fn cancel(&self, call: &Call) {
-        self.stops.stop(call.id);
-    }
-
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let mut request = match self.request(&call.subject, (call.agent, call.id.0)) {
+impl Kb {
+    /// Run one verb line, a gate's network as `network` says.
+    fn verb(
+        &self,
+        call: &Call,
+        (network, free): (bool, bool),
+        progress: &mut dyn FnMut(&str),
+    ) -> Outcome {
+        let mut request = match self.request(&call.subject, (call.agent, call.id.0), network) {
             Ok(request) => request,
             Err(why) => return failed(why),
         };
         request.contain.stop = Some(self.stops.flag(call.id, call.agent));
-        let ran = writfold_kb::run_as(&request, Some(&self.session));
+        let ran = self.run_verb(&mut request, free);
         self.stops.done(call.id);
-        let out = match ran {
-            Ok(out) => out,
+        let (out, undeclared) = match ran {
+            Ok(ran) => ran,
             Err(error) => return failed(format!("kb: {error}")),
         };
+        if out.exit == 0
+            && let Some(row) = note::written(&call.subject, &out.text)
+        {
+            progress(&row);
+        }
         let mut text = out.text;
+        if undeclared {
+            text = format!("{}\n{}", text.trim_end(), undeclared::UNDECLARED);
+        }
         for report in out.report.iter().chain(&out.shown) {
             for entry in &report.diagnostics {
                 text.push_str(&format!(
@@ -284,6 +213,33 @@ impl Tool for Kb {
                 lines: None,
             },
         }
+    }
+}
+
+impl Tool for Kb {
+    fn name(&self) -> &'static str {
+        "kb"
+    }
+
+    fn kind(&self) -> Kind {
+        Kind::Kb
+    }
+
+    /// A free run a `no` took is one it can do without: it runs contained.
+    fn does_without(&self, lost: &Want) -> bool {
+        lost.act == Act::Run && lost.at == At::Guarded
+    }
+
+    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::kb(want)
+    }
+
+    fn cancel(&self, call: &Call) {
+        self.stops.stop(call.id);
+    }
+
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+        self.verb(call, (network_approved(allowed), allowed.free()), progress)
     }
 }
 
@@ -323,6 +279,7 @@ mod tests {
 
 #[cfg(test)]
 mod network_tests {
+    use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
 
@@ -342,16 +299,68 @@ mod network_tests {
         )
         .map_err(|e| e.to_string())?;
         let kb = Kb {
-            given: Default::default(),
             kb: base.to_path_buf(),
             cwd: base.to_path_buf(),
             session: "s".into(),
             roots: Default::default(),
-            approvals: Default::default(),
             stops: Default::default(),
             trees: Default::default(),
         };
         Ok((kb, base))
+    }
+
+    /// A gate with no `outputs` is refused to a contained call, and runs
+    /// for one that holds the free run, which the result says (#1350).
+    #[test]
+    fn a_gate_with_no_outputs_runs_only_with_the_free_run() -> Result<(), String> {
+        let (kb, base) = kb_with_gate(false)?;
+        let gate = base.join(".writfold/gates/fetch.toml");
+        let text = std::fs::read_to_string(&gate).map_err(|e| e.to_string())?;
+        let text = text.replace("outputs = []\n", "");
+        std::fs::write(&gate, text).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(base.join("inventory/assets")).map_err(|e| e.to_string())?;
+        std::fs::write(base.join("a.rs"), "").map_err(|e| e.to_string())?;
+        for args in [
+            &["init", "-q"][..],
+            &["add", "-A"],
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-qm",
+                "seed",
+            ],
+        ] {
+            let git = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&base)
+                .status();
+            assert!(git.map_err(|e| e.to_string())?.success());
+        }
+        let mut call = Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: writfold_harness::id::CallId(1),
+            agent: AgentId::MAIN,
+            tool: "kb".into(),
+            kind: Kind::Kb,
+            subject: "checkpoint --new-run --project p --task t --note go".into(),
+            args: String::new(),
+        };
+        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        assert_eq!(done.status, Status::Ok, "{}", done.text);
+        call.subject = "gate run fetch".into();
+        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        assert!(done.text.contains("declares no `outputs`"), "{}", done.text);
+        assert!(done.text.contains("next: declare"), "{}", done.text);
+        let mut free = Allowed::none();
+        free.held.push(Want::new(Act::Run, At::Guarded, Vec::new()));
+        let done = Tool::run(&kb, &call, &free, &mut |_| {});
+        assert!(done.text.contains(UNDECLARED), "{}", done.text);
+        Ok(())
     }
 
     /// The effect of a `kb` call is a read, so no line of it writes a file
@@ -373,6 +382,7 @@ mod network_tests {
             let call = Call {
                 net: false,
                 shows: Vec::new(),
+                commit: None,
                 id: writfold_harness::id::CallId(1),
                 agent: AgentId::MAIN,
                 tool: "kb".into(),
@@ -380,15 +390,16 @@ mod network_tests {
                 subject: line.clone(),
                 args: String::new(),
             };
-            let done = Tool::run(&kb, &call, &mut |_| {});
+            let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
             let now = std::fs::read_to_string(&out).map_err(|e| e.to_string())?;
             assert_eq!(now, "kept", "{line}: {}", done.text);
             assert!(done.text.contains("writes a file"), "{line}: {}", done.text);
         }
         let dated = format!("impact harbor-api --at HEAD --manifest {at}");
-        assert!(kb.request(&dated, (AgentId::MAIN, 1)).is_err());
+        assert!(kb.request(&dated, (AgentId::MAIN, 1), false).is_err());
         assert!(
-            kb.request("impact harbor-api", (AgentId::MAIN, 1)).is_ok(),
+            kb.request("impact harbor-api", (AgentId::MAIN, 1), false)
+                .is_ok(),
             "the walk itself still answers"
         );
         Ok(())
@@ -410,49 +421,23 @@ mod network_tests {
     }
 
     #[test]
-    fn the_operators_approval_of_a_call_is_spent_by_the_run_it_clears() -> Result<(), String> {
-        use writfold_harness::{id::CallId, tool::Tool};
-        let (kb, _base) = kb_with_gate(true)?;
-        let call = Call {
-            id: CallId(7),
-            agent: AgentId::MAIN,
-            tool: "kb".into(),
-            kind: Kind::Kb,
-            subject: "gate run fetch".into(),
-            args: String::new(),
-            net: true,
-            shows: Vec::new(),
+    fn a_gate_has_the_network_only_when_it_is_held_and_granted_or_answered() {
+        use writfold_harness::wants::Want;
+        let held = |network: bool, agent: bool, answered: bool| {
+            let mut grants = writfold_harness::engine::ROOT_GRANTS;
+            grants.network = agent;
+            let want = Want::new(Act::Reach, At::Beyond, Vec::new());
+            super::network_approved(&Allowed {
+                held: network.then_some(want).into_iter().collect(),
+                dropped: Vec::new(),
+                agent: grants,
+                answered,
+                open: false,
+            })
         };
-        let asked = |kb: &Kb| -> Result<bool, String> {
-            Ok(kb
-                .request(&call.subject, (call.agent, call.id.0))?
-                .contain
-                .approved)
-        };
-        assert!(!asked(&kb)?, "no approval was given");
-        let given = |network: bool, answered: bool| {
-            let mut held = writfold_harness::engine::ROOT_GRANTS;
-            held.network = network;
-            let open = false;
-            kb.rights(
-                &call,
-                Rights {
-                    held,
-                    answered,
-                    open,
-                },
-            );
-            kb.approve(&call);
-        };
-        kb.approve(&call);
-        assert!(!asked(&kb)?, "no rights were given");
-        given(false, false);
-        assert!(!asked(&kb)?, "cleared, and its agent has no network");
-        given(false, true);
-        assert!(asked(&kb)?, "the operator's yes to this call");
-        given(true, false);
-        assert!(asked(&kb)?, "the approved call is approved");
-        assert!(!asked(&kb)?, "an approval is spent once");
-        Ok(())
+        assert!(!held(false, true, true), "no network among its effects");
+        assert!(!held(true, false, false), "its agent has no network");
+        assert!(held(true, false, true), "the operator's yes to this call");
+        assert!(held(true, true, false), "the agent's own");
     }
 }

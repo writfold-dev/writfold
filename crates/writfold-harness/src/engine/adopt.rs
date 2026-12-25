@@ -6,13 +6,11 @@
 //! (the base is still an ancestor, no path changed since, not adopted
 //! before) is the edge's, which asks the same kernel (`fleet::adopt`).
 use super::{Engine, Tree, agents::Permit, agents::report};
-use crate::tool::Rights;
 use crate::{
     event::Command,
     tool::{Call, Status},
 };
 use writfold_core::native::fleet::{self, Adopt, Taking};
-use writfold_core::native::grants::Effect;
 
 impl Engine {
     /// The call `adopt ADDRESS`: refuse it with the reason, or hand it to
@@ -45,13 +43,9 @@ impl Engine {
         }
         let mut named = call.clone();
         named.args = child.0.to_string();
-        let rights = Rights {
-            held: self.held_for(named.agent, Effect::Write),
-            answered: false,
-            open: false,
-        };
+        let allowed = self.allowed_for(&named, false);
         out.push(Command::Dispatch {
-            permit: Permit::of(named, rights),
+            permit: Permit::of(named, allowed),
         });
     }
 }

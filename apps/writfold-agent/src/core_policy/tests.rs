@@ -75,6 +75,7 @@ fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {
     Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(id),
         agent: AgentId::MAIN,
         tool: tool.into(),

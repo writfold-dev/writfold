@@ -21,17 +21,24 @@
 mod create;
 mod many;
 
+use super::beyond;
 use super::{failed, landed};
 use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::native::run::violates;
+use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
+use writfold_harness::wants::Act;
+use writfold_harness::wants::{Places, Wants};
 
 pub struct Edit {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// The KB's root: reserved, like `.git` and `.writfold/`.
     pub kb: PathBuf,
     pub seen: Seen,
@@ -81,8 +88,28 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
 }
 
 impl Edit {
-    fn file(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+    /// What `subject` is judged in: the work folder it names a path in,
+    /// else the agent's tree.
+    fn root_of(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
+        match self.work.named(subject) {
+            Some(folder) => Ok(folder),
+            None => self.trees.root(call.agent, &self.tree),
+        }
+    }
+
+    /// In a work folder a reserved place is judged over the whole path
+    /// too, so no choice of folder moves it (#1293).
+    fn kept_in_folder(&self, subject: &str, file: &std::path::Path, kb: &std::path::Path) -> bool {
+        self.work.named(subject).is_some() && crate::work::reserved(file, &self.tree, kb)
+    }
+
+    /// The file an edit changes: in the tree or a work folder, or the one
+    /// the call was permitted beyond them.
+    fn file(&self, call: &Call, allowed: &Allowed, subject: &str) -> Result<Target, String> {
+        let root = self.root_of(call, subject)?;
+        if let Some(real) = beyond::held((call, allowed), Act::Write, (&root, subject)) {
+            return self.beyond(call, subject, real);
+        }
         let file =
             std::fs::canonicalize(root.join(subject)).map_err(|why| format!("{subject}: {why}"))?;
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
@@ -93,13 +120,65 @@ impl Edit {
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
-        if violates(true, landed(inside, &tree, &kb)) {
-            return Err(format!(
-                "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
-            ));
+        if violates(true, landed(inside, &tree, &kb))
+            || self.kept_in_folder(subject, &file, &kb)
+            || written_by_no_tool(&file)
+        {
+            return Err(reserved(subject));
         }
-        Ok(file)
+        Ok(Target {
+            from: file.clone(),
+            io: file.clone(),
+            file,
+            _held: None,
+        })
     }
+
+    /// The judged file beyond the trees, reached through its folder held
+    /// open, so no link swapped in moves the write.
+    fn beyond(&self, call: &Call, subject: &str, real: PathBuf) -> Result<Target, String> {
+        let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        if crate::work::reserved(&real, &self.tree, &kb) || written_by_no_tool(&real) {
+            return Err(reserved(subject));
+        }
+        let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
+            return Err(format!("error: {subject} is not a file"));
+        };
+        let folder = beyond::open(parent).map_err(|why| format!("{subject}: {why}"))?;
+        let io = beyond::through(&folder).join(name);
+        if !io.symlink_metadata().is_ok_and(|meta| meta.is_file()) {
+            return Err(format!("error: {subject} is not a file"));
+        }
+        let checked = beyond::open(&real).map_err(|why| format!("{subject}: {why}"))?;
+        Ok(Target {
+            from: beyond::through(&checked),
+            file: real,
+            io,
+            _held: Some((folder, checked)),
+        })
+    }
+}
+
+/// Whether `file` is in the operator's own folder.
+fn written_by_no_tool(file: &std::path::Path) -> bool {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    crate::roots::own::inside(file, home.as_deref())
+}
+
+/// What an edit changes: the path the session knows the file by, the path
+/// its text is read by, the path the change goes through, and what is held
+/// open for those.
+struct Target {
+    file: PathBuf,
+    from: PathBuf,
+    io: PathBuf,
+    _held: Option<(std::fs::File, std::fs::File)>,
+}
+
+fn reserved(subject: &str) -> String {
+    format!(
+        "refused: {subject} is in a reserved place (.git, .writfold/, the KB or ~/.config/writfold) that no tool writes; policy and KB records change through `kb` verbs or a person"
+    )
 }
 
 impl Tool for Edit {
@@ -111,8 +190,12 @@ impl Tool for Edit {
         Kind::Write
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let done = self.apply(call);
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::edit(agent, want, places)
+    }
+
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let done = self.apply(call, allowed);
         if done.status == Status::Ok {
             let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
             let line = (done.receipt.source.as_deref())
@@ -177,19 +260,19 @@ fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
 }
 
 impl Edit {
-    fn apply(&self, call: &Call) -> Outcome {
+    fn apply(&self, call: &Call, allowed: &Allowed) -> Outcome {
         let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
         if let Some(text) = args.get("create") {
             let others = ["before", "after", "edits"]
                 .iter()
                 .any(|key| args.get(key).is_some());
             return match text.as_str() {
-                Some(text) if !others => self.create(call, text),
+                Some(text) if !others => self.create(call, allowed, text),
                 _ => failed("a create is {\"create\": \"the new file's text\"} alone".into()),
             };
         }
         match many::replacements(&args) {
-            Ok(list) => self.replace(call, &list),
+            Ok(list) => self.replace(call, allowed, &list),
             Err(why) => failed(why),
         }
     }

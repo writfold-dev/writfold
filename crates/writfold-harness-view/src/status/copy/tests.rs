@@ -1,5 +1,4 @@
 use super::*;
-use crate::status::{Held, hints};
 
 fn room(width: usize) -> Room {
     Room {
@@ -29,7 +28,7 @@ fn each_ending_at_100_and_60_columns() {
     let rows = |width| {
         endings
             .iter()
-            .map(|ending| copy_row(ending, ("╰─ ", None), &[], room(width)).text)
+            .map(|ending| copy_row(ending, ("╰─ ", None), room(width)).text)
             .collect::<Vec<_>>()
     };
     assert_eq!(
@@ -55,7 +54,7 @@ fn each_ending_at_100_and_60_columns() {
 }
 
 #[test]
-fn the_hints_follow_and_a_pager_says_it_before_its_row_count() {
+fn a_screen_says_its_own_words_after_the_copys() {
     let copied = Copying::Copied(
         Picked {
             lines: 1,
@@ -63,20 +62,10 @@ fn the_hints_follow_and_a_pager_says_it_before_its_row_count() {
         },
         "clip.exe",
     );
-    let keys = hints(Held::Pager);
-    let row = copy_row(
-        &copied,
-        ("", Some("output · rows 1–8 of 8")),
-        &keys,
-        room(100),
-    );
-    let want = "✓ copied 1 character · output · rows 1–8 of 8 · ";
-    assert!(row.text.starts_with(want), "{}", row.text);
+    let row = copy_row(&copied, ("", Some("login · esc back")), room(100));
+    assert_eq!(row.text, "✓ copied 1 character · login · esc back");
     let first = row.runs().next();
     assert_eq!(first, Some((Tone::Good, "✓ copied 1 character")));
-    let row = copy_row(&copied, ("╰─ ", None), &keys, room(100));
-    let want = "╰─ ✓ copied 1 character · with clip.exe · ";
-    assert!(row.text.starts_with(want), "{}", row.text);
 }
 
 #[test]

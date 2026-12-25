@@ -517,6 +517,28 @@ theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
 laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
 
 [[link]]
+function = "native.approval.work.workable"
+implements = "Calculus.Approval.workable"
+theorem = "Writfold.Core.Conform.approval_workable_implements"
+laws = ["Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret", "Calculus.Approval.work_never_kept"]
+
+[[link]]
+function = "native.approval.work.grants_work"
+implements = "Calculus.Approval.grantsWork"
+theorem = "Writfold.Core.Conform.approval_grants_work_implements"
+laws = ["Calculus.Approval.work_only_by_operator", "Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret", "Calculus.Approval.work_never_kept"]
+
+[[link]]
+function = "native.approval.work.covers_work"
+implements = "Calculus.Approval.coversWork"
+theorem = "Writfold.Core.Conform.approval_covers_work_implements"
+laws = ["Calculus.Approval.work_cover_subset", "Calculus.Approval.work_never_secret"]
+
+[[out]]
+function = "native.approval.work.in_work"
+why = "one folder of covers_work; proved by approval_in_work_implements"
+
+[[link]]
 function = "native.approval.covers_hosts"
 implements = "Calculus.Approval.coversHosts"
 theorem = "Writfold.Core.Conform.approval_covers_hosts_implements"
@@ -661,6 +683,14 @@ why = "an effect's standing, read from the operator's file and never a stored wo
 [[local]]
 type = "native.approval.Answer"
 why = "what the operator said to a question, recorded in the journal and never a KB word; answerOf maps all three"
+
+[[local]]
+type = "native.approval.work.WorkPlace"
+why = "what the host found about a folder that is to be a work folder; workPlaceOf maps it"
+
+[[local]]
+type = "native.approval.work.WorkBy"
+why = "who says a folder is to be a work folder, known to the host and never a stored word; workByOf maps all five"
 
 [[local]]
 type = "native.approval.Folder"
@@ -1309,6 +1339,12 @@ laws = [
 ]
 
 [[link]]
+function = "native.run.with_work"
+implements = "Calculus.Run.withWork"
+theorem = "Writfold.Core.Conform.run_with_work_implements"
+laws = ["Calculus.Run.work_clears_its_rung", "Calculus.Run.child_work_narrows", "Calculus.Run.work_reserved"]
+
+[[link]]
 function = "native.run.gate_plan"
 implements = "Calculus.Run.gatePlan"
 theorem = "Writfold.Core.Conform.gate_plan_implements"
@@ -1420,6 +1456,193 @@ function = "native.receipt.search_saw"
 implements = "Calculus.Cover.searchSaw"
 theorem = "Writfold.Core.Conform.search_saw_implements"
 laws = ["Calculus.Cover.search_never_saw"]
+
+# One authority (#1291, #1349): the statements and the one decision over them.
+[[link]]
+function = "native.authority.far"
+implements = "Calculus.Authority.far"
+theorem = "Writfold.Core.Conform.authority_far_implements"
+laws = ["Calculus.Authority.reserved_always_denied", "Calculus.Authority.guarded_needs_answer_or_open"]
+
+[[link]]
+function = "native.authority.act_of"
+implements = "Calculus.Authority.actOf"
+theorem = "Writfold.Core.Conform.authority_act_of_implements"
+laws = ["Calculus.Authority.attenuate_is_within"]
+
+[[link]]
+function = "native.authority.own_file"
+implements = "Calculus.Authority.ownFile"
+theorem = "Writfold.Core.Conform.authority_own_file_implements"
+laws = ["Calculus.Authority.own_file_stops_short"]
+
+[[link]]
+function = "native.authority.project"
+implements = "Calculus.Authority.project"
+theorem = "Writfold.Core.Conform.authority_project_implements"
+laws = ["Calculus.Authority.project_only_narrows"]
+
+[[link]]
+function = "native.authority.rule"
+implements = "Calculus.Authority.rule"
+theorem = "Writfold.Core.Conform.authority_rule_implements"
+laws = ["Calculus.Authority.rule_covers_its_call"]
+
+[[link]]
+function = "native.authority.reserved"
+implements = "Calculus.Authority.reserved"
+theorem = "Writfold.Core.Conform.authority_reserved_implements"
+laws = ["Calculus.Authority.reserved_always_denied"]
+
+[[link]]
+function = "native.authority.mode"
+implements = "Calculus.Authority.mode"
+theorem = "Writfold.Core.Conform.authority_mode_implements"
+laws = ["Calculus.Authority.mode_monotone", "Calculus.Authority.open_refuses_only_by_no", "Calculus.Authority.no_answer_outside_open", "Calculus.Authority.confirm_asks_before_a_change", "Calculus.Authority.write_beyond_is_reach_and_change"]
+
+[[link]]
+function = "native.authority.answer.answer"
+implements = "Calculus.Authority.answer"
+theorem = "Writfold.Core.Conform.authority_answer_implements"
+laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact"]
+
+[[link]]
+function = "native.authority.child.attenuate"
+implements = "Calculus.Authority.attenuate"
+theorem = "Writfold.Core.Conform.authority_attenuate_implements"
+laws = ["Calculus.Authority.attenuate_narrows", "Calculus.Authority.attenuate_trans", "Calculus.Authority.lacking_is_denied", "Calculus.Authority.lent_is_asked", "Calculus.Authority.lent_only_by_answer", "Calculus.Authority.child_free_needs_all"]
+
+[[link]]
+function = "native.authority.decide.decide"
+implements = "Calculus.Authority.decide'"
+theorem = "Writfold.Core.Conform.authority_decide_implements"
+laws = ["Calculus.Authority.no_dominates", "Calculus.Authority.held_names_its_grant", "Calculus.Authority.no_operator_never_asks"]
+
+[[link]]
+function = "native.authority.decide.permit"
+implements = "Calculus.Authority.permit"
+theorem = "Writfold.Core.Conform.authority_permit_implements"
+laws = ["Calculus.Authority.would_never_asks", "Calculus.Authority.held_is_passed", "Calculus.Authority.dropped_is_by_no"]
+
+[[link]]
+function = "native.authority.free.bars"
+implements = "Calculus.Authority.bars"
+theorem = "Writfold.Core.Conform.authority_bars_implements"
+laws = ["Calculus.Authority.reserved_never_contains"]
+
+[[out]]
+function = "native.authority.answer.first"
+why = "the first words of a name, used inside answer; authority_first_loop_spec proves it takes them"
+
+[[out]]
+function = "native.authority.answer.beginning"
+why = "the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning"
+
+[[out]]
+function = "native.authority.free.IMPLIED"
+why = "what a free run implies, a table read inside implies; authority_implied_implements proves it is Calculus.Authority.implied"
+
+[[out]]
+function = "native.authority.child.among"
+why = "whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership"
+
+[[out]]
+function = "native.authority.free.implied_act"
+why = "whether a free run implies an act, used inside attenuate; authority_implied_act_implements proves it is Calculus.Authority.impliedAct"
+
+[[out]]
+function = "native.authority.child.fits_twice"
+why = "whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it"
+
+[[out]]
+function = "native.authority.free.free_run"
+why = "whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun"
+
+[[out]]
+function = "native.authority.free.might"
+why = "whether a scope could be about an act on a place, used inside implies; authority_might_implements proves it is Calculus.Authority.might"
+
+[[out]]
+function = "native.authority.free.implies"
+why = "whether a scope might be about anything a free run implies, used inside bars; authority_implies_implements proves it is Calculus.Authority.implies"
+
+[[out]]
+function = "native.authority.decide.barred"
+why = "a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred"
+
+[[out]]
+function = "native.authority.rank"
+why = "a far's place in the order, compared inside clip and covers; authority_rank_implements proves it is Far.rank"
+
+[[out]]
+function = "native.authority.number"
+why = "an act's number, compared inside about and might; authority_number_implements proves it is one per act"
+
+[[out]]
+function = "native.authority.clip"
+why = "the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip"
+
+[[out]]
+function = "native.authority.across"
+why = "a scope over every target, used inside the constructors; authority_across_implements proves it"
+
+[[out]]
+function = "native.authority.Said.impl.word"
+why = "reads a statement's private word; authority_word_implements proves it"
+
+[[out]]
+function = "native.authority.Said.impl.by"
+why = "reads who said a statement; authority_by_implements proves it"
+
+[[out]]
+function = "native.authority.Said.impl.scope"
+why = "reads a statement's scope; authority_scope_implements proves it"
+
+[[out]]
+function = "native.authority.decide.under"
+why = "whole leading words, used inside covers; authority_under_implements proves it is Calculus.Authority.under"
+
+[[out]]
+function = "native.authority.decide.none_of"
+why = "a name under none of a list, used inside covers; authority_none_of_implements proves it"
+
+[[out]]
+function = "native.authority.decide.about"
+why = "the act's match, used inside covers; authority_about_implements proves it"
+
+[[out]]
+function = "native.authority.decide.covers"
+why = "whether a scope is about an effect, used inside decide; authority_covers_implements proves it is Calculus.Authority.covers"
+
+[[out]]
+function = "native.authority.decide.strength"
+why = "a statement's strength, used inside decide; authority_strength_implements proves it is Calculus.Authority.strength"
+
+[[out]]
+function = "native.authority.decide.step"
+why = "one statement of the fold, used inside decide; authority_step_implements proves it is Calculus.Authority.step"
+
+[[out]]
+function = "native.authority.decide.strongest"
+why = "the fold over the statements, used inside decide and permit; authority_strongest_implements proves it"
+
+[[out]]
+function = "native.authority.decide.settled"
+why = "a question where none may be put, used inside decide; authority_settled_implements proves it"
+
+[[local]]
+type = "native.authority.Act"
+why = "what a call does, an input of far and attenuate that the host classifies; actOfKernel maps it to Calculus.Authority.Act"
+
+[[local]]
+type = "native.authority.Name"
+why = "which targets a statement is about, a part of a scope; nameOf maps it to Calculus.Authority.Name"
+
+[[link]]
+function = "native.authority.decide.word_of"
+implements = "Calculus.Authority.wordOf"
+theorem = "Writfold.Core.Conform.authority_word_of_implements"
+laws = ["Calculus.Authority.wordOf_deny_iff"]
 
 [[link]]
 function = "native.web.allowed"

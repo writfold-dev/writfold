@@ -95,7 +95,8 @@ theorem mode_keeps_implements (a : native.mode.OpenAnswer) :
   cases a <;> simp [native.mode.keeps, WP.spec_ok, openAnswerOf, Calculus.Mode.keeps]
 
 @[step]
-theorem mode_next_implements (current most : native.approval.Mode) (cycle : Bool) :
+theorem mode_next_implements (current : native.approval.Mode) (cycle : Bool)
+    (most : native.approval.Mode) :
     native.mode.next current cycle most ⦃ r =>
       approvalModeOf r = Calculus.Mode.next (approvalModeOf current) cycle
         (approvalModeOf most) ⦄ := by

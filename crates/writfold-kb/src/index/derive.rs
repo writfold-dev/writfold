@@ -180,31 +180,38 @@ pub fn refs_digest(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<Vec<u8>
     digest_of(tx, &[sql], Some(path))
 }
 
+/// Every project directory of `files`, by name: the path its record sits
+/// at when no file claims it (the README, else the first file in path
+/// order) and the README's first heading.
+pub(super) fn projects(
+    conn: &rusqlite::Connection,
+) -> rusqlite::Result<BTreeMap<String, (String, Option<String>)>> {
+    let mut seen: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
+    let mut statement = conn.prepare_cached("SELECT path, heading FROM files ORDER BY path")?;
+    let rows = statement.query_map([], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+    })?;
+    for row in rows {
+        let (path, heading) = row?;
+        let Some(name) = first_segment(&path).and_then(project_name) else {
+            continue;
+        };
+        let readme = path == format!("{name}/README.md");
+        let entry = seen
+            .entry(name.to_owned())
+            .or_insert_with(|| (path.clone(), None));
+        if readme {
+            *entry = (path, heading);
+        }
+    }
+    Ok(seen)
+}
+
 /// A project directory without `STATUS.md` still names a project: its
 /// record sits at the README (else the first file in path order) and takes
 /// the README's first heading as its title.
 fn synthesize_projects(tx: &Transaction<'_>) -> rusqlite::Result<()> {
-    let mut seen: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
-    {
-        let mut statement = tx.prepare_cached("SELECT path, heading FROM files ORDER BY path")?;
-        let rows = statement.query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
-        })?;
-        for row in rows {
-            let (path, heading) = row?;
-            let Some(name) = first_segment(&path).and_then(project_name) else {
-                continue;
-            };
-            let readme = path == format!("{name}/README.md");
-            let entry = seen
-                .entry(name.to_owned())
-                .or_insert_with(|| (path.clone(), None));
-            if readme {
-                *entry = (path, heading);
-            }
-        }
-    }
-    for (name, (path, title)) in &seen {
+    for (name, (path, title)) in &projects(tx)? {
         let id = format!("project:{name}");
         let inserted = tx
             .prepare_cached(

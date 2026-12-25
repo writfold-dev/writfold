@@ -113,7 +113,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -133,13 +133,13 @@ time.sleep(1.2)
 
 
 def status():
-    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
+    return own_home.status_line('\n'.join(screen()))
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if word in status():
+        if word.replace(' · ', ' ') in status():
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
@@ -188,7 +188,7 @@ allow('sleep 3')
 time.sleep(1.2)
 if len(REQUESTS) != 3:
     fail('the command was meant to be running still')
-if any('run this call, once' in line and '❯' in line or '╰─ ↑' in line for line in screen()):
+if any('run this call, once' in line and '❯' in line or '╰─ esc' in line for line in screen()):
     fail('the box is drawn while the approved command runs')
 if not any('\u2026' in line and 'Run' in line or 'sleep 3' in line for line in screen()):
     fail('nothing says what runs')
@@ -203,7 +203,7 @@ tmux('send-keys', 'BSpace')
 time.sleep(1.5)
 if len(REQUESTS) != 4 or not any('enter sends No' in line for line in screen()):
     fail('a key pressed after one answer answered the next box')
-if not any('n no \u00b7 o other' in line for line in screen()):
+if not any('n no   o other' in line for line in screen()):
     fail('the hints are not the keys of this box')
 print('ok   a key after an answer never reaches the next box')
 tmux('send-keys', '3')
@@ -222,5 +222,5 @@ if not any('    return 1' in line.partition('\u23bf')[2] or line.endswith('     
 if any('rows above' in line for line in screen()):
     fail('a block of an answered call is still open')
 print('ok   output keeps its indentation, and the transcript moves on')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('approve: all ok')

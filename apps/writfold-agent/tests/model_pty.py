@@ -111,7 +111,7 @@ def fail(what):
     print(screen())
     for who, answered, body in REQUESTS:
         print(who, answered, body.get('model'), body.get('reasoning'))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -138,7 +138,7 @@ def line(words):
 
 
 def facts():
-    return next((row for row in reversed(screen().splitlines()) if row.startswith('│  ')), '')
+    return own_home.status_line(screen())
 
 
 def journal():
@@ -157,14 +157,14 @@ command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
 tmux('new-session', '-d', '-s', 'one', '-x', '120', '-y', '50', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
 
-until('│  auto · asks beyond the work tree · first-model')
+until('first-model')
 line(PROMPT)
 asked(3)
 line('/model second-model low')
 until('model second-model · effort low · from the next request')
 CHOSEN.set()
 asked(6)
-until('done')
+until('Worked for ')
 if named('child', False) != [('first-model', None)] * 2 or \
         named('child', True) != [('first-model', None)] * 2:
     fail('a running child did not keep its model')
@@ -175,7 +175,7 @@ chose = next(i for i, row in enumerate(rows) if '"model":{' in row)
 ended = next(i for i, row in enumerate(rows) if '"done":0' in row and i > chose)
 if not any('"usage"' in row for row in rows[chose:ended]):
     fail('the journal has the choice after the turn')
-if 'effort low' not in facts():
+if 'second-model low' not in facts():
     fail(f'the status box does not show the effort: {facts()}')
 
 line('/model second-model ludicrous')
@@ -183,7 +183,7 @@ until('does not take the effort ludicrous')
 if 'ludicrous' in facts() or any('ludicrous' in row for row in journal()):
     fail('a refused effort was set')
 line('/model second-model ludicrous --force')
-until('model second-model · effort ludicrous · from the next request')
+until('effort ludicrous · second-model · from the next request')
 
 REFUSE.set()
 before = len(REQUESTS)
@@ -191,11 +191,12 @@ line('go on')
 asked(before + 1)
 until('the model\'s response failed')
 time.sleep(1)
-last = next((row for row in reversed(screen().splitlines()) if row.startswith('╰─')), '')
-if 'failed' not in last or 'stopped' in last or 'interrupted' in last:
-    fail(f'a refused request reads: {last}')
+# A request refused at once leaves no working line, so no closing line: the
+# transcript's own row says it, and nothing calls it the operator's stop.
+if 'Stopped by you' in screen() or 'interrupted' in screen():
+    fail('a refused request reads as a stop')
 if KEY in screen():
     fail('the key is on the screen')
 
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok: the model named while a turn runs')

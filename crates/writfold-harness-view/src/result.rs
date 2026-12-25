@@ -181,7 +181,10 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         layout::rows(
             out,
             look,
-            "interrupted · it could not write; output unknown",
+            match block.head.starts_with("Spawn(") {
+                true => "stopped with its parent",
+                false => "interrupted · it could not write; output unknown",
+            },
             room,
         );
         if trailer {
@@ -269,6 +272,7 @@ mod tests {
             did: Vec::new(),
             failed: false,
             refusal: None,
+            answer: None,
             facts: Vec::new(),
             open: false,
             rev: 0,

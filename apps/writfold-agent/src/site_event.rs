@@ -24,6 +24,29 @@ pub fn kb_command(subject: &str) -> String {
     format!("writfold kb {}", subject.trim())
 }
 
+/// The command line a `commit` call stands for, its message quoted whole.
+pub fn commit_command(args: &str) -> String {
+    let message = (serde_json::from_str::<serde_json::Value>(args).ok())
+        .and_then(|args| args["message"].as_str().map(str::to_owned))
+        .unwrap_or_default();
+    format!("git commit -m '{}'", message.replace('\'', "'\\''"))
+}
+
+/// The command line a `worktree` call stands for.
+fn worktree_command(args: &str) -> String {
+    let args = serde_json::from_str::<serde_json::Value>(args).unwrap_or_default();
+    let word = |key: &str, or: &str| {
+        let text = args[key].as_str().unwrap_or(or);
+        format!("'{}'", text.replace('\'', "'\\''"))
+    };
+    format!(
+        "git worktree add -b {} {} {}",
+        word("branch", ""),
+        word("path", ""),
+        word("base", "HEAD")
+    )
+}
+
 /// The event for `call` by `agent`, with the lines a read returned.
 pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome>) -> SiteEvent {
     let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
@@ -51,6 +74,11 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     event.tool = call.tool.clone();
     event.subject = Some(match call.kind {
         Kind::Kb => kb_command(&call.subject),
+        // A rule or a route for `git commit` judges the tool unchanged
+        // (#853), and the delivery guard reads the message as the body.
+        Kind::Commit => commit_command(&call.args),
+        // So does a rule for `git worktree add` (#1294).
+        Kind::Worktree => worktree_command(&call.args),
         // A guard rule on reads judges the root a search looks under.
         _ if searched => (serde_json::from_str::<serde_json::Value>(&call.args).ok())
             .and_then(|args| args["path"].as_str().map(str::to_owned))
@@ -95,4 +123,15 @@ pub fn skill_digest(call: &Call, outcome: Option<&Outcome>) -> Option<String> {
         .take_while(char::is_ascii_hexdigit)
         .collect();
     (!hex.is_empty()).then(|| format!("sha256:{hex}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_message_a_rule_reads_is_quoted_whole() {
+        let line = commit_command(r#"{"message":"it's $(rm x)\n\ntwo"}"#);
+        assert_eq!(line, "git commit -m 'it'\\''s $(rm x)\n\ntwo'");
+    }
 }

@@ -26,6 +26,7 @@ mod admission;
 mod command;
 mod error;
 mod gate;
+pub mod host;
 mod kb;
 mod kb_history;
 mod kb_reach;

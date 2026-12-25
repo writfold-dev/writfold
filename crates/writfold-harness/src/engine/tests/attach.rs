@@ -12,12 +12,14 @@ const BIG: usize = 100 * 1024;
 
 fn read(path: &str) -> Wanted {
     Wanted {
+        wants: None,
         tool: "read".to_owned(),
         kind: Kind::Read,
         subject: path.to_owned(),
         args: String::new(),
         net: false,
         shows: Vec::new(),
+        commit: None,
     }
 }
 
@@ -100,6 +102,7 @@ fn judged(
 fn brings(text: &str, paths: &[&str]) -> Vec<Event> {
     vec![
         Event::Attach(Box::new(Attach {
+            named: Vec::new(),
             text: text.to_owned(),
             reads: paths.iter().map(|path| read(path)).collect(),
             unlooked: Vec::new(),

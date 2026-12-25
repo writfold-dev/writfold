@@ -37,13 +37,40 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
         return vec![(Tone::Dim, answered(ask, choice))];
     }
     let mut wider = Vec::new();
-    if reply.answer == Answer::Session {
+    let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
+    if reply.answer == Answer::Session
+        && let Some(branch) = branch
+    {
+        wider.push(format!(
+            "and wider: commits on {branch} until the session ends"
+        ));
+    } else if reply.answer == Answer::Session
+        && let Some(site) = ask.site()
+    {
+        wider.push(format!(
+            "and wider: any page of {site} until the session ends"
+        ));
+        if reply.folders {
+            wider.push(format!("and kept: {site} in your harness.toml"));
+        }
+    } else if reply.answer == Answer::Session {
         wider.push(format!(
             "and wider: commands that start with `{}` until the session ends",
             draft.prefix(ask)
         ));
     }
-    if reply.folders {
+    if reply.folders
+        && let Some(model) = ask.model()
+    {
+        wider.push(format!("and kept: {model} in your harness.toml"));
+    }
+    if reply.folders && !ask.detail.work.is_empty() {
+        let paths = ask.detail.work.join(" ");
+        wider.push(format!(
+            "and wider: {paths} a work folder until the session ends"
+        ));
+    }
+    if reply.folders && !ask.detail.offered.is_empty() {
         let paths = ask.detail.offered.join(" ");
         wider.push(format!(
             "and wider: {paths} shown read-only until the session ends"
@@ -90,7 +117,7 @@ fn entry(draft: &Draft, ask: &AskRow, who: &str, room: Room, out: &mut Vec<Line>
             for (index, row) in rows.into_iter().enumerate() {
                 let lead = match () {
                     () if row.wrapped => "┆ ",
-                    () if index == 0 && ask.detail.change.is_empty() => "$ ",
+                    () if index == 0 && ask.detail.change.is_empty() && !ask.names_a_file() => "$ ",
                     () => "  ",
                 };
                 subject.push((Tone::Plain, lead, row.text));

@@ -209,6 +209,11 @@ pub trait Policy {
 pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
 
+    /// The host's classifier of targets (#1350).
+    fn places(&self) -> &dyn crate::wants::Places {
+        &crate::wants::Unread
+    }
+
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
     /// calls with the reason.
@@ -222,10 +227,31 @@ pub trait Tools: Sync {
         false
     }
 
+    /// The session's work folders (#1293): the tools take them as the work
+    /// tree from now on.
+    fn work(&self, _folders: &[String]) {}
+
+    /// The work folders the host found it can no longer use, since the last
+    /// time this was asked (#1293).
+    fn lost_work(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The folders a call the model asked for wants shown, resolved by the
     /// host (#981); journaled with the call, like [`Self::needs_network`].
-    fn shows(&self, _agent: AgentId, _tool: &str, _args: &str) -> Vec<crate::event::Shown> {
+    fn shows(&self, _agent: AgentId, _tool: &str, _call: (&str, &str)) -> Vec<crate::event::Shown> {
         Vec::new()
+    }
+
+    /// What a `commit` call would make, planned by the host (#853);
+    /// journaled with the call, like [`Self::needs_network`].
+    fn plans(
+        &self,
+        _agent: AgentId,
+        _tool: &str,
+        _args: &str,
+    ) -> Option<crate::event::PlannedCommit> {
+        None
     }
 
     /// The child's turn ended: seal its tree as a commit and say what it

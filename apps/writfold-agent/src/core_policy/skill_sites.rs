@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use writfold_core::guard::{Decision, Fact};
 use writfold_core::native::policy::{Prereq, judge, prerequisite};
 use writfold_core::site::{Basis, Posture};
+use writfold_harness::tool::Allowed;
 use writfold_harness::{
     id::CallId,
     site::{Injection, Verdict},
@@ -108,6 +109,7 @@ impl CorePolicy {
             let template = Call {
                 net: false,
                 shows: Vec::new(),
+                commit: None,
                 id: CallId(u64::MAX),
                 agent: writfold_harness::id::AgentId::MAIN,
                 tool: "skill".into(),
@@ -163,6 +165,7 @@ impl CorePolicy {
         let load = Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId::MAIN,
             tool: "skill".into(),
@@ -176,7 +179,7 @@ impl CorePolicy {
         if judged.decision != Decision::Pass {
             return Err(refused(judged));
         }
-        let now = self.skill.run(&load, &mut |_| {});
+        let now = self.skill.run(&load, &Allowed::none(), &mut |_| {});
         if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
             return Err(format!("skill {id} is already in the conversation"));
         }
@@ -268,7 +271,7 @@ impl CorePolicy {
             args: String::new(),
             ..call.clone()
         };
-        let done = self.skill.run(&load, &mut |_| {});
+        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
         if done.status != Status::Ok {
             return Err(Verdict::deny(
                 &format!(
@@ -292,6 +295,7 @@ impl CorePolicy {
         let load = Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId(agent),
             tool: "skill".into(),
@@ -299,7 +303,7 @@ impl CorePolicy {
             subject: id.to_owned(),
             args: String::new(),
         };
-        let done = self.skill.run(&load, &mut |_| {});
+        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
         if done.status != Status::Ok {
             return Err(done.text);
         }
