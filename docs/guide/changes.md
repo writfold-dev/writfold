@@ -12,6 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
 - **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
 - **The network is asked once a session in `flow`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). A box of its own says what the yes gives a contained command; the status line reads `network on`, a resume keeps it and `/forget` ends it. `flow` used to ask for the network as `auto` does.
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.

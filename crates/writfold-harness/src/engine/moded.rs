@@ -14,7 +14,7 @@ use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::mode::{self, Asker, Turned};
 
-fn named(mode: Mode) -> &'static str {
+pub(super) fn named(mode: Mode) -> &'static str {
     match mode {
         Mode::Confirm => "confirm",
         Mode::Auto => "auto",

@@ -812,6 +812,17 @@ resume keeps confirm, auto and flow.
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
 | `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
 
+### What was not asked
+
+A call that runs because the mode lets it, with no file's word and no yes of
+yours, is counted. `/approvals` lists the counts under the approvals, a line a
+mode, a number a right: `held by flow: change 3, commit 1`. Reading and a
+command that asks for nothing are not counted. The journal's line for the call
+names the mode (`held_by`) and the rights (`held`). The count is a record: no
+question and no refusal comes from it. A call is counted when it is sent to
+run; after a switch while it waits its turn, the count names the mode it was
+sent in and the journal the mode it started in.
+
 ### The network in `flow`
 
 The first contained command that asks for the network raises a box of its

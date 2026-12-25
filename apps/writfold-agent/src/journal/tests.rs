@@ -2,11 +2,13 @@
 //! line is left out, a damaged line makes the history unknown, and a
 //! failed write refuses every later intent.
 mod children;
+mod held_by;
 mod stated;
 use super::*;
 use children::chose;
 use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
+use writfold_harness::event::Mode;
 use writfold_harness::question::Choice;
 use writfold_harness::standings::{Reach, Server, Standings};
 use writfold_harness::{
@@ -336,7 +338,7 @@ fn every_event_reads_back_as_written() -> TestResult {
         subject: "src/main.rs".into(),
         args: String::new(),
     };
-    journal.intent(&call)?;
+    journal.intent(&call, &writfold_harness::tool::Allowed::host(Vec::new()))?;
     let read = read(&at)?.ok_or("no journal")?;
     assert_eq!(read.events, every_kind());
     assert_eq!(
@@ -398,7 +400,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     };
     assert!(
         journal
-            .intent(&call)
+            .intent(&call, &writfold_harness::tool::Allowed::host(Vec::new()))
             .is_err_and(|why| why.contains("earlier write"))
     );
     Ok(())

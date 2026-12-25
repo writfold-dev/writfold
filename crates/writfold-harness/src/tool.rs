@@ -180,6 +180,9 @@ pub struct Allowed {
     pub answered: bool,
     /// The call was judged in open: nothing is asked of it.
     pub open: bool,
+    /// The rights the mode held without asking, under the mode's name,
+    /// each by the name a harness file gives it.
+    pub unasked: Vec<(writfold_core::native::approval::Mode, &'static str)>,
     /// What a claim the call does not hold is judged by (#1430).
     pub judge: Judge,
 }
@@ -209,6 +212,7 @@ impl Allowed {
             },
             answered: false,
             open: false,
+            unasked: Vec::new(),
             judge: Judge::default(),
         }
     }

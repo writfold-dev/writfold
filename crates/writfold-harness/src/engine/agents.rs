@@ -180,6 +180,7 @@ impl Engine {
             | Kind::Report
             | Kind::Worktree => {
                 let allowed = self.allowed_at(agent, pos);
+                self.count_unasked(&allowed);
                 out.push(Command::Dispatch {
                     permit: Permit { call, allowed },
                 });
