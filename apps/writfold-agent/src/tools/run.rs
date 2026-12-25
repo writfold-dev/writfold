@@ -247,13 +247,7 @@ impl Tool for Run {
         if write || open || !more.write.is_empty() {
             self.known.digests.before(&tree, &before);
         }
-        // A work folder can change only under a command that writes.
-        let beside = self.folders_before(&mut more, &kb, write || open);
-        let writes = write || !more.write.is_empty();
-        let watched = match !open && writes {
-            true => repos::protect(&mut more, &tree, &before),
-            false => repos::Watched::default(),
-        };
+        let (beside, watched) = self.kept_before(&mut more, (&tree, &kb, &before), (write, open));
         let stop = self.stops.flag(call.id, call.agent);
         let written = written(write, &tree, &more);
         let guards = host_guards(open, &written);
@@ -284,8 +278,13 @@ impl Tool for Run {
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
         let ran = (words.as_deref(), &roots);
-        self.under(call, (open, failed), ran, (&tree, &written), &mut text);
-        repos::note(failed && !open, &tree, &more.keep, &mut text);
+        self.under(
+            call,
+            (open, failed),
+            ran,
+            (&tree, &written, &more.keep),
+            &mut text,
+        );
         say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
@@ -314,13 +313,30 @@ fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
 }
 
 impl Run {
+    /// What the work folders hold before a command that may write, and what
+    /// of them and of the tree it is kept from (#1293, #1337).
+    fn kept_before(
+        &self,
+        more: &mut sandbox::Folders,
+        (tree, kb, before): (&Path, &Path, &inventory::Inventory),
+        (write, open): (bool, bool),
+    ) -> (Vec<blame::Before>, repos::Watched) {
+        // A work folder can change only under a command that writes.
+        let beside = self.folders_before(more, kb, write || open);
+        let watched = match !open && (write || !more.write.is_empty()) {
+            true => repos::protect(more, tree, before),
+            false => repos::Watched::default(),
+        };
+        (beside, watched)
+    }
+
     /// The notes that go under what the command printed.
     fn under(
         &self,
         call: &Call,
         (open, failed): (bool, bool),
         (words, roots): (Option<&[String]>, &crate::roots::Roots),
-        (tree, written): (&Path, &[PathBuf]),
+        (tree, written, kept): (&Path, &[PathBuf], &[PathBuf]),
         text: &mut String,
     ) {
         if !open {
@@ -328,6 +344,7 @@ impl Run {
                 self.failure_notes(call, (words, roots), text);
             }
             own::notes(failed, (tree, written), text);
+            repos::note(failed, tree, kept, text);
         }
         self.roots_note(open, text);
         self.lost_note(text);
