@@ -144,6 +144,62 @@ fn a_call_one_resume_reconciled_is_settled_for_the_next_resume() -> TestResult {
 }
 
 #[test]
+fn a_reconciled_call_stays_reconciled_when_the_ledger_is_torn_afterwards() -> TestResult {
+    // The trace `spec/HarnessGate.mutant-ForgetSettledHarm.cfg` finds (#1539).
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    let (_dir, kb, run) = gate_world("attempts-torn")?;
+    let (said, code) = agent(&kb, &run, "s-torn")?;
+    assert_eq!(code, 0, "{said}");
+    let at = journal_of(&kb, "s-torn");
+    let whole = std::fs::read_to_string(&at)?;
+    let cut = whole
+        .lines()
+        .position(|line| line.contains("\"intent\""))
+        .ok_or("no intent line")?;
+    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
+    std::fs::write(&at, kept.join("\n") + "\n")?;
+    put(
+        &script_of(&kb),
+        r#"{"prompt": "Go on.", "turns": [["done"]]}"#,
+    )?;
+    let (first, code) = agent(&kb, &run, "s-torn")?;
+    assert_eq!(code, 0, "{first}");
+    let named = first
+        .lines()
+        .find_map(|line| line.strip_prefix("reconciled: call 1 filed "))
+        .and_then(|rest| rest.split(';').next())
+        .ok_or(format!("nothing was reconciled\n{first}"))?
+        .to_owned();
+    // The second kill: the ledger's last line is left half written.
+    let ledger = std::fs::read(ledger_of(&kb, &run))?;
+    let whole_lines = ledger.strip_suffix(b"\n").unwrap_or(&ledger);
+    let last = (whole_lines.iter().rposition(|byte| *byte == b'\n')).map_or(0, |at| at + 1);
+    let half = last + (whole_lines.len() - last) / 2;
+    std::fs::write(ledger_of(&kb, &run), &ledger[..half])?;
+    let (second, _) = agent(&kb, &run, "s-torn")?;
+    let journal = std::fs::read_to_string(&at)?;
+    // The receipt the first resume named is the one the second reads, in
+    // the call's block; the ledger is not asked about the call again.
+    let drawn: String = second.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        drawn.contains(&format!("interrupted · its gate filed {named}")),
+        "the second resume said:\n{second}"
+    );
+    assert_eq!(
+        (
+            times(&second, "uncertain: call "),
+            times(&second, "changes unknown"),
+            times(&journal, "{\"reconciled\""),
+        ),
+        (0, 0, 1),
+        "the second resume said:\n{second}\nand the journal holds:\n{journal}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_call_no_resume_could_settle_is_said_at_every_resume() -> TestResult {
     if !writfold_runtime::contain::available() {
         return Ok(());

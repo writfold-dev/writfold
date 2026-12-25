@@ -705,6 +705,9 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   receipt the first reconciliation named. A call no resume could reconcile
   is said as uncertain at every resume and stays counted in the list of
   sessions; `/status clear` ends the count shown in a sitting, not that.
+  The model is still told that the call is uncertain, and the manifest of
+  a child's report (`uncertain=N`) counts what the model was told, so it
+  counts a reconciled call too.
 - **Continuation is off while attempts do not reconcile.** An attempt of
   this session that is open and whose call is not running, a ledger line
   that cannot be read, fewer attempts than the journal says filed, or no
