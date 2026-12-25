@@ -10,9 +10,15 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.5
 
+- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
+  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
+  - A session says in one line which keys of a repository's configuration name programs.
+  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+
 **In the harness**
 
 - **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
+- **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
 - **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
 - **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
 - **The network is asked once a session in `flow`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). A box of its own says what the yes gives a contained command; the status line reads `network on`, a resume keeps it and `/forget` ends it. `flow` used to ask for the network as `auto` does.
@@ -23,6 +29,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: `worktree` works outside open for a repository directly under your home folder or with its parent in a work folder.** The call declared a folder beyond the tree whatever lay there, and the claim did not match.
 - **fix: a child with the network and no right to write no longer files a fetched page in the KB's attached store.** It gets the page, and the result says `not filed`.
 - **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
+- **fix: a pasted prompt that you recall or take back is still no command** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A paste that began with `/quit` and was sent as a prompt ran as the command when recalled with `↑` and sent again. The history file marks such a prompt; an older version skips the marked lines.
 - **A long paste is one word in the prompt** ([#1464](https://github.com/writfold-dev/writfold/issues/1464)): more than 6 lines or 480 characters folds to `paste 1 · 180 lines`. `tab` on it unfolds it, Backspace removes it in two presses and `ctrl+y` puts it back ([the keys](harness.md#the-terminal)). The message sent holds every byte, as before.
 - **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
 - Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.

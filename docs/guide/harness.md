@@ -610,6 +610,14 @@ On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked
 
 The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
 
+## Writfold's own Git calls
+
+Every Git that Writfold starts, from `writfold kb`, a guard's hook or the harness, is started by one function and passes the same settings ([#1440](https://github.com/writfold-dev/writfold/issues/1440)): no file system monitor, no hook, no pager, no terminal prompt, no submodule looked into, and a subcommand held to what the call does, so a call that reads cannot write. Of your `GIT_` variables it keeps these and clears the others: the author's and committer's names and dates, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`, `GIT_ASKPASS`, `GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_SSH_VARIANT`, `GIT_PROXY_COMMAND`, the `GIT_SSL_` certificate and key variables and `GIT_CEILING_DIRECTORIES`. Where code is hashed, compared or committed, your filters run; a filter whose program is a file inside the work tree refuses the call. The KB's own reads [run none](kb-layout.md#git-filters-and-line-ends).
+
+No Git start of Writfold's looks into a submodule, so `commit` does not take one, and a child's own tree says which it left out. Settings you give Git through `GIT_CONFIG_COUNT` pairs or `GIT_CONFIG_PARAMETERS` (a `safe.directory`, say) are cleared with the other variables: put them in a Git configuration file. A repository's `.lfsconfig` is read by `git-lfs` itself, and Writfold does not check it.
+
+When a repository's own configuration names programs, a session starts with one line that names the keys, never their values. It says nothing for Git LFS as `git lfs install` writes it. Nothing is refused and nothing is asked.
+
 ## Worktrees
 
 `git worktree add` in `run` is refused before anyone is asked. The model calls
@@ -1091,7 +1099,7 @@ When an agent needs you, the box takes the prompt's place. Each waiting request 
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)). `ctrl+g` gives the keyboard back: what you type goes to your draft again, and the box takes keys after the same second with no key. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
@@ -1370,7 +1378,7 @@ A paste of more than 6 lines or 480 characters stands in the prompt as one word,
 | a character, or another paste | goes where the cursor is | goes after it | goes into it |
 | Enter | sends the prompt | sends it | sends it |
 
-A prompt that begins with a long paste is never read as a command, folded or unfolded, also when blank space was typed before it. With the cursor at the very end of an unfolded paste, after it, `esc` is the turn's. A prompt recalled with Up is plain text.
+A prompt that begins with a long paste is never read as a command, folded or unfolded, also when blank space was typed before it. It stays a prompt when you recall it with `↑`, take it back from the queue or rewind to it, also in a later session ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). With the cursor at the very end of an unfolded paste, after it, `esc` is the turn's. A prompt recalled with Up is plain text.
 
 The terminal is given back on every exit path, including a panic on any thread: a panic hook restores the alternate screen, mouse and paste reporting, the cursor and raw mode before the panic message prints ([#453](https://github.com/writfold-dev/writfold/issues/453)). The check is not in the shipped binary: `apps/writfold-agent/examples/panic_restore.rs` builds the real `terminal.rs` into a probe (examples are not part of a release), a worker thread of which panics on an out-of-range index while `tests/panic_restore.py` holds it in a pseudo-terminal; the check reads the bytes written and the tty's mode while the process is still alive, so only the hook can have restored it. `cargo test -p writfold-agent` runs it (`tests/panic_restore.rs`); removing the hook from `terminal.rs` fails it.
 

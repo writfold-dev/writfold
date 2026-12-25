@@ -36,6 +36,7 @@ use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::Want;
 use writfold_harness::wants::{Act, Places, Wants};
+use writfold_runtime::git::start::{self, Does, Programs};
 
 pub struct Read {
     pub tree: PathBuf,
@@ -66,11 +67,12 @@ pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
         return "worktree".to_owned();
     }
     let git = |args: &[&str]| {
-        writfold_runtime::git::host::command(tree)
+        let (subcommand, rest) = args.split_first()?;
+        let does = Does::reading(subcommand, rest, Programs::Off);
+        start::operator(tree, does, subcommand)
             .ok()?
-            .args(["--no-optional-locks", "--literal-pathspecs"])
-            .args(["-c", "core.fsmonitor=false"])
-            .args(args)
+            .env("GIT_LITERAL_PATHSPECS", "1")
+            .args(rest)
             .output()
             .ok()
             .filter(|out| out.status.success())

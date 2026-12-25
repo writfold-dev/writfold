@@ -82,13 +82,13 @@ fn the_word_is_on_one_row_and_within_every_width() {
         for width in 8..=200 {
             let rows = rows(&one, width);
             let within = (rows.iter()).all(|row| row.chars().map(cells).sum::<usize>() <= width);
-            debug_assert!(within, "{width}: {rows:?}");
+            assert!(within, "{width}: {rows:?}");
             // Its two ends, on one row: the number is the last thing to go.
             let whole = rows.iter().filter(|row| row.contains('1')).count();
-            debug_assert!(whole >= 1, "{width}: {rows:?}");
+            assert!(whole >= 1, "{width}: {rows:?}");
             let split = !fill
                 && (rows.iter()).any(|row| row.matches('[').count() != row.matches(']').count());
-            debug_assert!(!split, "{width}: {rows:?}");
+            assert!(!split, "{width}: {rows:?}");
         }
     }
 }

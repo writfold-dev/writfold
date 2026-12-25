@@ -18,6 +18,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use writfold_domain::ByteCount;
 use writfold_runtime::fs::{ContainedRoot, RelativePath};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitBudgets, GitError, GitExecutable, KbRepository, gate_worktree_prune, kb_status,
 };
@@ -147,6 +148,7 @@ fn test() -> TestResult {
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: Some(&tree),
+        programs: Programs::Off,
     };
     let bytes = ByteCount::new(1 << 20)?;
     let budgets = GitBudgets::new(bytes, bytes, bytes, Duration::from_secs(60));

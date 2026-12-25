@@ -8,8 +8,9 @@ use std::ffi::OsStr;
 use std::io::{Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
+use writfold_runtime::git::start::{self, At, Does, Env, Git, GitCommand, Programs};
 
 /// How long Git may take before it is said not to have answered.
 pub const PATIENCE: Duration = Duration::from_secs(10);
@@ -20,38 +21,24 @@ fn top(tree: &Path) -> Option<&Path> {
     (tree.ancestors()).find(|folder| std::fs::symlink_metadata(folder.join(".git")).is_ok())
 }
 
-/// Git in `tree`, with `args`.
-fn git(tree: &Path, args: &[&str]) -> Option<Command> {
-    let mut git = writfold_runtime::git::host::command(tree).ok()?;
-    if let Some(top) = top(tree) {
-        git.arg("--work-tree").arg(top);
-    }
-    git.args(["--no-pager", "--no-optional-locks"]);
-    for setting in [
-        "core.fsmonitor=false",
-        "core.hooksPath=/dev/null",
-        "core.excludesFile=/dev/null",
-        "core.ignoreCase=false",
-    ] {
-        git.args(["-c", setting]);
-    }
-    git.args(args);
-    for name in [
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_COMMON_DIR",
-    ] {
-        git.env_remove(name);
-    }
-    git.env("GIT_NO_LAZY_FETCH", "1");
+/// Git in `tree`, with `args`, the first of them the subcommand.
+fn git(tree: &Path, args: &[&str]) -> Option<GitCommand> {
+    let (subcommand, rest) = args.split_first()?;
+    let program = start::host_git().ok()?;
+    let at = top(tree).map_or(At::Folder(tree), |top| At::Tree { dir: tree, top });
+    let does = Does::reading(subcommand, rest, Programs::Off);
+    let mut git = start::start(Git::Found(&program), Env::Operator, at, does, subcommand).ok()?;
+    git.setting("core.excludesFile", "/dev/null")
+        .setting("core.ignoreCase", "false")
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .args(rest);
     Some(git)
 }
 
 /// What `git` prints given `input`, when it exits with a code of `good`
 /// before `give_up` says to stop.
 fn answer(
-    mut git: Command,
+    mut git: GitCommand,
     input: Vec<u8>,
     good: &[i32],
     give_up: &dyn Fn() -> bool,

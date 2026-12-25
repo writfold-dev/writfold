@@ -5,6 +5,7 @@
 use crate::time;
 use crate::workspace::{CANCELLED, GitTool, Repo, budgets};
 use std::path::{Path, PathBuf};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{KbRepository, KbUpstream, kb_upstream};
 
 /// `KB is N commits behind origin/main (last fetched …))`,
@@ -17,6 +18,7 @@ pub fn behind(repo: &Repo, now: i64) -> Option<String> {
     let reads = KbRepository {
         git_dir: &repo.git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let upstream = kb_upstream(&git, reads, &branch, budgets().ok()?, &CANCELLED).ok()??;
     line(&upstream, fetched(&repo.git_dir), now)

@@ -158,7 +158,7 @@ fn the_frames_of_the_design_are_as_their_golden_files() {
             }
         }
     }
-    debug_assert!(
+    assert!(
         differs.is_empty(),
         "look, then WRITFOLD_BLESS=1: {differs:?}"
     );

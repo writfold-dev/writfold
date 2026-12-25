@@ -24,6 +24,7 @@ use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_core::decision::{self, Flag, Needs, State, step};
 use writfold_core::grounding::Grounding;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{KbRepository, kb_commit, kb_is_ancestor};
 use writfold_sources::documents::MarkdownDocument;
 use writfold_sources::material::material_revision;
@@ -242,6 +243,7 @@ fn landed(session: &Session<'_>, commit: &str) -> Result<String> {
     let reads = KbRepository {
         git_dir: &dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let full = kb_commit(git, reads, &sha, budgets()?, &CANCELLED)?
         .filter(|id| id.as_str().starts_with(&sha))

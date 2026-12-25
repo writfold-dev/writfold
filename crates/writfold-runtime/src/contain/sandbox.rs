@@ -268,6 +268,17 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     if kb != tree {
         keep(cmd, kb);
     }
+    // The KB's repository may be a linked one that lies, wherever the KB
+    // does, in a folder the command writes (#1440). Elsewhere it is read-only
+    // already, and keeping it would show what may be hidden.
+    for place in super::gitdir::holding(kb) {
+        let written = holders
+            .iter()
+            .any(|at| std::fs::canonicalize(at).is_ok_and(|at| place.starts_with(at)));
+        if written {
+            keep(cmd, &place);
+        }
+    }
 }
 
 /// The sandbox alone. Outside this crate a command is built by

@@ -217,13 +217,13 @@ impl Worktree {
         let mut git = program.at(top, self.bound.saturating_mul(10));
         git.silence()?;
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-        let workers = format!("checkout.workers={}", cores.min(WORKERS));
+        let workers = cores.min(WORKERS).to_string();
         let folder = Path::new(&made.path);
         let claimed = claims.path(writfold_harness::wants::Act::Write, folder)?;
         let add = [
-            "-c", &workers, "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
+            "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
         ];
-        let said = git.change(&claimed, &add)?;
+        let said = git.change_with(&claimed, &[("checkout.workers", &workers)], &add)?;
         if !said.ok {
             return Err(format!("git worktree add failed: {}", said.err));
         }

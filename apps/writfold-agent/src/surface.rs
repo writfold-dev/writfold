@@ -265,29 +265,15 @@ impl Surface {
         asked.extend(composed.words.iter().flat_map(|&(a, b, _)| [a, b]));
         let shown = drawn::prompt(&composed.text, &asked);
         let at = shown.at.first().copied().unwrap_or_default();
-        let pairs = |places: &[usize]| -> Vec<(usize, usize)> {
-            let (pairs, _) = places.as_chunks::<2>();
-            pairs.iter().map(|&[from, to]| (from, to)).collect()
-        };
         let paths = pairs(shown.at.get(1..places).unwrap_or_default());
         let words = pairs(shown.at.get(places..).unwrap_or_default());
         let draft = shown.text.as_str();
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure, &words);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
-        // In open the prompt's frame is in the warning colour and names it.
-        let open = (status.iter().flat_map(Line::runs)).any(|(tone, _)| tone == Tone::ModeOpen);
-        let tone = if open { Tone::Warn } else { Tone::Faint };
-        let rule = Line::new(tone, "─".repeat(width));
+        let (above, below) = rules(&status, width);
         let mut out = self.working.clone();
-        out.push(match open {
-            true => Line::parts(&[
-                (Tone::Warn, "──"),
-                (Tone::ModeOpen, " OPEN "),
-                (Tone::Warn, &"─".repeat(width.saturating_sub(8))),
-            ]),
-            false => rule.clone(),
-        });
+        out.push(above);
         let top = out.len();
         let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
@@ -312,7 +298,7 @@ impl Surface {
         }
         // The prompt's rows carry no chrome of their own to the screen.
         out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
-        out.push(rule);
+        out.push(below);
         out.extend(self.menu.iter().cloned());
         out.extend(status);
         out.extend(agents);
@@ -326,3 +312,23 @@ impl Surface {
 
 #[cfg(test)]
 mod tests;
+
+/// The places two by two: where each piece begins and ends.
+fn pairs(places: &[usize]) -> Vec<(usize, usize)> {
+    let (pairs, _) = places.as_chunks::<2>();
+    pairs.iter().map(|&[from, to]| (from, to)).collect()
+}
+
+/// The rules above and below the prompt. In open they are in the warning
+/// colour and the upper one names it.
+fn rules(status: &[Line], width: usize) -> (Line, Line) {
+    let open = (status.iter().flat_map(Line::runs)).any(|(tone, _)| tone == Tone::ModeOpen);
+    let tone = if open { Tone::Warn } else { Tone::Faint };
+    let rule = Line::new(tone, "─".repeat(width));
+    let named = Line::parts(&[
+        (Tone::Warn, "──"),
+        (Tone::ModeOpen, " OPEN "),
+        (Tone::Warn, &"─".repeat(width.saturating_sub(8))),
+    ]);
+    (if open { named } else { rule.clone() }, rule)
+}
