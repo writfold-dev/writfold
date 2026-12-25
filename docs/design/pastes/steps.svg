@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="542" viewBox="0 0 1036 542" role="img" aria-label="Step by step: Moving over the paste is one step, and so is removing it. The first backspace only goes onto it, the second takes it away: two keys, as for everything that loses work. `ctrl+y` puts it back, as it does for any deletion.">
+<title>Step by step: Moving over the paste is one step, and so is removing it. The first backspace only goes onto it, the second takes it away: two keys, as for everything that loses work. `ctrl+y` puts it back, as it does for any deletion.</title>
+<rect width="1036" height="542" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M228 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h17M220 161.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="194" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M194 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="326" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<path d="M18 425.0h17M270 425.0H1018" stroke="#3B3935"/>
+<path d="M18 447.0h1000" stroke="#3B3935"/>
+<path d="M18 491.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the cursor is after it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">← or backspace: on it</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">← again: before it</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?█</tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="429" fill="#918D84" font-style="italic">backspace while on it: gone</text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? █</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">                                     removed paste 1</tspan><tspan x="866.4" fill="#918D84">  ctrl+y undoes</tspan></text>
+</g>
+</svg>

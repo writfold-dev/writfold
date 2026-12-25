@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="630" viewBox="0 0 1036 630" role="img" aria-label="After sending: The message keeps the words and the paste where they stood. Under it one dim row says what is folded away and the key that shows it, as under a long command. The row is the harness’s and is never part of a copy.">
+<title>After sending: The message keeps the words and the paste where they stood. Under it one dim row says what is folded away and the key that shows it, as under a long command. The row is the harness’s and is never part of a copy.</title>
+<rect width="1036" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="396.0" y="18" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 161.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h1000" stroke="#3B3935"/>
+<path d="M18 315.0h17M253 315.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="326" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="34.8" y="326" width="226.8" height="22" fill="#3B3832"/>
+<rect x="396.0" y="326" width="285.6" height="22" fill="#3B3832"/>
+<path d="M18 403.0h17M480 403.0H1018" stroke="#3B3935"/>
+<rect x="270.0" y="436" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 491.0h1000" stroke="#3B3935"/>
+<path d="M18 535.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#FAF8F2"> Nobody else uses the store.</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">… 180 pasted lines · Ctrl+O</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  is never free, and after 155 seconds the writer gives up.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">two pastes in one message</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#FAF8F2"> is from before </tspan><tspan x="396.0" fill="#E8E4DA"> paste 2 · diff · 2 files, +14 −6 </tspan><tspan x="681.6" fill="#FAF8F2">. What changed?</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">… 221 lines in 2 pastes · Ctrl+O</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">sent while the agent works: it waits over the prompt</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(1m 12s · ↓ 3.1k tokens)</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯ And this is the second run:</tspan><tspan x="270.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#66625B">queued: sent with the next request · ↑ takes it back</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

@@ -8,7 +8,7 @@ short rules, so a change can be checked against them without reading 1,200 lines
 
 Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
 
-1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md), [paths.md](paths.md), [approval.md](approval.md), [modes.md](modes.md), [effort.md](effort.md), [statusline.md](statusline.md) or [decisions.md](decisions.md) and read its
+1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md), [paths.md](paths.md), [approval.md](approval.md), [modes.md](modes.md), [effort.md](effort.md), [statusline.md](statusline.md), [pastes.md](pastes.md) or [decisions.md](decisions.md) and read its
    state: what is built and what is open work.
 2. Check the change against [language.md](language.md) and use only tones from
    [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
@@ -43,9 +43,10 @@ frames here are the readable form.
 | [modes.md](modes.md) | A proposal of 24 December 2026, not built: how much the agent asks. The mode and its words on the status line, the switch, `/mode`, work folders and worktrees, the outside, push and network boxes, one yes for several requests, and a session without a sandbox, at 120 and 80 columns; [one picture](modes/overview.svg) shows them all, from `src/modes.overview.txt` |
 | [effort.md](effort.md) | `/effort` as a slider, and `/model` with the same slider under its list ([#1375](https://github.com/writfold-dev/writfold/issues/1375)). The level in use and the cursor, the model's own default beside the scale, three to seven levels, a model that takes none, what the transcript and the status line say, the same slider in `/model`, 60 columns, ASCII, and three variants; [one picture](effort/overview.svg) shows them all, from `src/effort.overview.txt` |
 | [statusline.md](statusline.md) | Decided on 24 December 2026 and built ([#1380](https://github.com/writfold-dev/writfold/issues/1380)): the rows under the prompt in three columns (where I am, how it runs, what is left), next to the box it replaced. Every state, the four modes, the effort, a plan and a context that run low, one place for news with an update that waits for a restart, the keys of every state, several providers, every width from 200 to 40 columns, a short terminal, ASCII, a light terminal with the light table of tones, and the two variants that were not chosen; [one picture](statusline/overview.svg) shows them, from `src/statusline.overview.txt` |
+| [pastes.md](pastes.md) | A proposal of 25 December 2026, not built ([#918](https://github.com/writfold-dev/writfold/issues/918)): a long paste stands in the prompt as one word, `paste 1 · log · 180 lines`. The cursor on it with a card of its first and last lines, unfolded in place and edited, several pastes, a diff, a table, one long line, an `@name` in a paste, after sending and in the pager, too large, control characters, 60 and 40 columns, a short terminal, ASCII, and the two styles it was compared with; [one picture](pastes/onepage.svg) shows them, from `src/pastes.onepage.txt` |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `paths/`, `approval/`, `install/`, `modes/`, `effort/`, `statusline/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `paths/`, `approval/`, `install/`, `modes/`, `effort/`, `statusline/`, `pastes/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
@@ -58,7 +59,7 @@ day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model'
 box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`, `{h1:…}` to `{h3:…}` the heat steps; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{here:…}`, `{wait:…}`, `{yes:…}`, `{no:…}`, `{leaf:…}`, `{open:…}` a tab with its fill; `{>}` sends the rest to the right edge; a leading `{band}`, `{focus}`, `{leaf}` or `{leaffocus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
-the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`, `paths`, `install`, `modes`, `effort`, `statusline`) carries its own title and introduction before its first scene. A scene whose head ends in `| sheet` is also drawn on that page's `onepage.svg`. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`, `paths`, `install`, `modes`, `effort`, `statusline`, `pastes`) carries its own title and introduction before its first scene. A scene whose head ends in `| sheet` is also drawn on that page's `onepage.svg`. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.
 
 The mocks come from the writfold-dev website, where they were replaced by one screenshot. The

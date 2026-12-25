@@ -1,0 +1,887 @@
+# Pastes in the prompt
+
+A proposal of 25 December 2026, not built: a long paste stands in the prompt as one word that says what it is, `paste 1 · log · 180 lines`, and not as 180 lines. It is the picture of one item of #918. [One picture](pastes/onepage.svg) shows the main frames and the two styles that were compared. This page says how it looks; when a paste folds, the keys, what the model is given and what is proved are designed apart from it, and where that design and a picture differ, the design wins.
+
+**What the pictures assume** (all of it is for the behaviour design to decide)
+
+| # | Assumed here | Where it shows |
+|---|---|---|
+| 1 | 180 lines fold and a one-line error message does not. Where the line lies between them is not said | [one](#one), [several](#several) |
+| 2 | Pastes are numbered in the order they were pasted, from 1 in each prompt. A number is not given again when a paste is removed | [several](#several) |
+| 3 | The cursor goes over a folded paste in one step, and stops on it | [steps](#steps) |
+| 4 | On a paste: `esc` closes the card and puts the cursor after it, `tab` unfolds, `ctrl+o` opens it whole, `backspace` removes it. A turn that runs is stopped by the next `esc`, as with a list. `enter` sends the prompt, as everywhere in it | [on](#on) |
+| 5 | A backspace right after a paste goes onto it and removes nothing; `ctrl+y` puts a removed paste back | [steps](#steps) |
+| 6 | An unfolded paste is edited as text; `esc` folds it, and it is then called `edited` | [unfolded](#unfolded) |
+| 7 | An unfolded paste gets nine rows, more than the six the prompt has today | [unfolded](#unfolded) |
+| 8 | The kinds are `log`, `diff`, `JSON` and `table`, each found by its form alone; everything else is `text` | [kinds](#kinds) |
+| 9 | One limit holds for a prompt with its pastes. 256 KB is only an example | [toolarge](#toolarge) |
+| 10 | A paste that is over the limit does not go in at all; nothing is cut | [toolarge](#toolarge) |
+| 11 | Characters a terminal would act on are kept, counted and shown as text. What the model gets for them is left open | [control](#control) |
+| 12 | No `@name` in a paste is a path, folded or not, as today | [atname](#atname) |
+
+**Recommended: style A, the word**, with the card of style C only while the cursor is on it.
+
+- **The sentence stays a sentence.** The paste stands where it was put, so `paste 1 is from before paste 2` can be read, by the operator and later in the transcript.
+- **Nothing moves while you type.** A paste adds no row of its own. The card opens only for the cursor, in the place of the lists.
+- **It says what it is.** Number, kind, size. Claude Code and pi say the number and the lines; the kind shows at a glance that the right thing was in the clipboard.
+- **One look everywhere**: in the prompt, in a queued message, after sending.
+
+**What it is made of**
+
+| Part | Look | Without colour |
+|---|---|---|
+| A folded paste | a word on the fill `TabWait`, one cell free at each end | `[paste 1 - log - 180 lines]` |
+| The cursor is on it | the same cells on the fill `TabOpen`, and the card under the prompt | `>paste 1 - log - 180 lines<` |
+| Something in it to know about | `!` as its first sign | the same |
+| Its text, in the card, unfolded and in the pager | behind a faint `│` with dim line numbers; `┆` where one line goes on | `\|` and `:` |
+| What is left out | a dim count: `… 175 more lines` | the same |
+
+**Accent means that the keys act on the paste as one thing.** Unfolded, the keys act on letters, so its name is grey again.
+
+**No new tone and no new sign.** `TabWait` and `TabOpen` get one more use, as `TabWait` has on the status line for `flow`; [palette.md](palette.md) names it when this is accepted. In sixteen colours, where `TabWait` has no fill, the square brackets stand there too. A picked path keeps its own tone, periwinkle, because it means something else: the harness will read that file.
+
+**The size is in lines and KB, never in tokens.** The harness has no count of its own, and an estimate is not shown.
+
+**Widths.** The word is never broken over two rows. Below 48 columns the kind goes. In the card and in an unfolded paste a long line ends in `…`; the pager wraps it. With fewer than 14 rows the card is one row and the window is three lines.
+
+**Today** a paste goes into the prompt as text, six rows of it are shown, and a paste that would take the prompt over 8,192 bytes is dropped without a word (`editor.rs`). [Too large](#toolarge) is what is said in place of that silence.
+
+**Taken from others.** Claude Code writes `[Pasted text #1 +180 lines]` and pi `[paste #1 +180 lines]` in the line. Oh My Pi puts a short mark in the line and a band of small cards over its editor, each with four lines of twelve cells, and asks for very long pastes what to do with them. The word in the line comes from the first two, the first lines from the third; that they show only for the cursor, the last lines, the kind and the first and last line numbers are ours. No question is asked after a paste.
+
+**Open in the look**
+
+- On the band of a sent message the fill of the word is only a little lighter than the band. The dim row under the message says it too, but on a poor screen the word may read as plain text there.
+- `code` and prose are both `text`, because telling them apart is a guess. A wrong word would do little harm, so this can go the other way.
+- Without colour, words typed by hand as `[paste 1 - log - 180 lines]` look like a paste. The cursor tells them apart, because it goes through them letter by letter.
+
+The project, the paths, the pasted texts and all figures are examples.
+
+## one | A paste in a sentence | planned | A proposal. The whole session, a moment after the paste, then as the sentence goes on. | 119
+The paste is one word of the sentence, on a fill, and says three things: which paste, what kind, how much. No row is added, so the transcript does not move. For one key the place for news confirms what arrived and names the key that shows it.
+x {ac:●} The loader reads its files in batches of twelve and writes each batch in one transaction. The unit tests load
+x   one batch, so nothing here covers a second one.
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines }█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {ok:✓ pasted 180 lines}{dim:  ← to see it}
+
+~ the sentence goes on
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines } Nobody else uses the store.█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## one60 | A paste in a sentence, at sixty columns | planned | A proposal. | 60
+The paste is never broken over two rows: where it has no room it goes to the next row whole.
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {wait: paste 1 · log · 180 lines }█
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {ok:✓ pasted 180 lines}
+
+~ the sentence goes on
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {wait: paste 1 · log · 180 lines } Nobody else uses the store.█
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+## narrow | At forty columns | planned | A proposal. | 40
+Below 48 columns the kind goes, then the word `lines`. The number and the count stay.
+=
+x {ac:❯} Why does it stop at batch 2?
+x   {wait: paste 1 · 180 lines }█
+=
+x   {b:harbor}  fix/load-batches
+x   {ok:auto}     {b:gpt-6.3-astra}  medium
+x   esc esc{dim: rewind}   {ok:✓ pasted 180 lines}
+
+## stylea | Style A, the word: recommended | planned | A proposal. | 119
+All of it is in the sentence. It adds no row of its own, three pastes read as one sentence, and it looks the same after sending. What it does not show, the first lines, the card shows when the cursor is on it.
+~ one paste: no row for it
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines } Nobody else uses the store.█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ three pastes: no rows for them
+=
+x {ac:❯} The log in {wait: paste 1 · log · 180 lines } is from before {wait: paste 2 · diff · 2 files, +14 −6 } and the settings
+x   of both runs are {wait: paste 3 · JSON · 96 lines }. Which of the two changed the order?█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## styleb | Style B, the ledger | planned | For comparison. | 119
+A short name in the sentence and one row under it for each paste, with its first line. The eye goes back and forth between the two, and each paste moves the transcript by a row.
+~ one paste: one row for it
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 } Nobody else uses the store.█
+x   {f:│} paste 1  {dim:log}   {dim:180 lines}          2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ three pastes: three rows for them
+=
+x {ac:❯} The log in {wait: paste 1 } is from before {wait: paste 2 } and the settings of both runs are {wait: paste 3 }. Which of the two
+x   changed the order?█
+x   {f:│} paste 1  {dim:log}   {dim:180 lines}          2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} paste 2  {dim:diff}  {dim:2 files, +14 −6}    diff --git a/src/loader/batch.rs b/src/loader/batch.rs
+x   {f:│} paste 3  {dim:JSON}  {dim:96 lines}           { "loader": { "files": 48, "batch": 12,
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## stylec | Style C, the card | planned | For comparison. | 119
+Each paste shows its first lines all the time. Clear for one paste; three of them take eighteen rows, which is more than the prompt itself has, and the end of the log is still not seen.
+~ one paste: six rows for it
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 } Nobody else uses the store.█
+x   {f:╭─} paste 1{dim:  log · 180 lines · 12 KB}
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│}  {dim:… 177 more lines}
+x   {f:╰─}
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ three pastes: eighteen rows for them
+=
+x {ac:❯} The log in {wait: paste 1 } is from before {wait: paste 2 } and the settings of both runs are {wait: paste 3 }. Which of the two
+x   changed the order?█
+x   {f:╭─} paste 1{dim:  log · 180 lines · 12 KB}
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│}  {dim:… 177 more lines}
+x   {f:╰─}
+x   {f:╭─} paste 2{dim:  diff · 2 files, +14 −6 · 1.6 KB}
+x   {f:│}  diff --git a/src/loader/batch.rs b/src/loader/batch.rs
+x   {f:│}  index 41c09e2..8d2f7ab 100644
+x   {f:│}  --- a/src/loader/batch.rs
+x   {f:│}  {dim:… 38 more lines}
+x   {f:╰─}
+x   {f:╭─} paste 3{dim:  JSON · 96 lines · 2.2 KB}
+x   {f:│}  {
+x   {f:│}    "loader": {
+x   {f:│}      "files": 48,
+x   {f:│}  {dim:… 93 more lines}
+x   {f:╰─}
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## styles60 | The three styles at sixty columns | planned | For comparison. | 60
+Three pastes in one prompt, three ways.
+~ A, the word
+=
+x {ac:❯} The log in {wait: paste 1 · log · 180 lines } is from
+x   before {wait: paste 2 · diff · 2 files, +14 −6 } and the
+x   settings of both runs are {wait: paste 3 · JSON · 96 lines }.
+x   Which of the two changed the order?█
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+~ B, the ledger
+=
+x {ac:❯} The log in {wait: paste 1 } is from before {wait: paste 2 } and
+x   the settings of both runs are {wait: paste 3 }. Which of the
+x   two changed the order?█
+x   {f:│} paste 1  {dim:log}   {dim:180 lines}          2026-12-25 09:14:02 I…
+x   {f:│} paste 2  {dim:diff}  {dim:2 files, +14 −6}    diff --git a/src/load…
+x   {f:│} paste 3  {dim:JSON}  {dim:96 lines}           { "loader": { "files"…
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+~ C, the card
+=
+x {ac:❯} The log in {wait: paste 1 } is from before {wait: paste 2 } and
+x   the settings of both runs are {wait: paste 3 }. Which of the
+x   two changed the order?█
+x   {f:╭─} paste 1{dim:  log · 180 lines · 12 KB}
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: 48 files to load in …
+x   {f:│}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 fil…
+x   {f:│}  2026-12-25 09:14:02 DEBUG store: opened fixtures/order…
+x   {f:│}  {dim:… 177 more lines}
+x   {f:╰─}
+x   {f:╭─} paste 2{dim:  diff · 2 files, +14 −6 · 1.6 KB}
+x   {f:│}  diff --git a/src/loader/batch.rs b/src/loader/batch.rs
+x   {f:│}  index 41c09e2..8d2f7ab 100644
+x   {f:│}  --- a/src/loader/batch.rs
+x   {f:│}  {dim:… 38 more lines}
+x   {f:╰─}
+x   {f:╭─} paste 3{dim:  JSON · 96 lines · 2.2 KB}
+x   {f:│}  {
+x   {f:│}    "loader": {
+x   {f:│}      "files": 48,
+x   {f:│}  {dim:… 93 more lines}
+x   {f:╰─}
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+## on | The cursor on a paste | planned | A proposal. ← or → onto the paste; it is one step of the cursor, not twenty-four. | 119
+The paste turns to the accent fill and the text cursor is gone: the keys act on the whole of it. A card opens where every list opens, under the prompt: the size, the first three lines and the last two, because the end of a log is where it went wrong. The next step of the cursor closes it.
+=
+x {ac:❯} Why does the run stop at the second batch? {here: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {b:paste 1}{dim:  log · 180 lines · 12 KB}
+x   {f:│} {dim:  1}  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│} {dim:  …  175 more lines}
+x   {f:│} {dim:179}  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked
+x   {f:│} {dim:180}  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+## on60 | The cursor on a paste, at sixty columns | planned | A proposal. | 60
+The same card. A line with no room ends in `…`; `ctrl+o` has it whole.
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {here: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {b:paste 1}{dim:  log · 180 lines · 12 KB}
+x   {f:│} {dim:  1}  2026-12-25 09:14:02 INFO  loader: 48 files to loa…
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1…
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/…
+x   {f:│} {dim:  …  175 more lines}
+x   {f:│} {dim:179}  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: t…
+x   {f:│} {dim:180}  2026-12-25 09:16:41 INFO  loader: stopped, 12 of …
+
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc{dim: close}        tab{dim: unfold}          {dim:Using ChatGPT plan}
+
+## steps | Step by step | planned | A proposal. Only the prompt and the place for news are drawn. | 119
+Moving over the paste is one step, and so is removing it. The first backspace only goes onto it, the second takes it away: two keys, as for everything that loses work. `ctrl+y` puts it back, as it does for any deletion.
+~ the cursor is after it
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines }█
+=
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ ← or backspace: on it
+=
+x {ac:❯} Why does the run stop at the second batch? {here: paste 1 · log · 180 lines }
+=
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+~ ← again: before it
+=
+x {ac:❯} Why does the run stop at the second batch?█{wait: paste 1 · log · 180 lines }
+=
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ backspace while on it: gone
+=
+x {ac:❯} Why does the run stop at the second batch? █
+=
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     removed paste 1{dim:  ctrl+y undoes}
+
+## unfolded | Unfolded in place | planned | A proposal. `tab` on the paste unfolds it, `esc` folds it again. | 119
+The words around it stay where they are. The fill is grey again, because the keys now act on letters: accent always means the paste as one thing. The text is a window of nine rows behind the gutter of quoted text, with its own line numbers; what is above and below is counted, and the place for news says where the cursor is. It is edited like the rest of the prompt.
+~ just unfolded
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines }
+x   {f:│} {dim:  1}  {rev:2}026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│} {dim:  4}  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1
+x   {f:│} {dim:  5}  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded
+x   {f:│} {dim:  6}  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files
+x   {f:│} {dim:  7}  2026-12-25 09:14:05 DEBUG store: writer waits for the lock
+x   {f:│} {dim:  8}  2026-12-25 09:14:06 DEBUG store: writer waits for the lock, try 2
+x   {f:│} {dim:  …  172 more lines}
+x   Nobody else uses the store.
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: fold}         ↑↓{dim: move}   pgup pgdn{dim: a page}   ctrl+o{dim: the whole paste}                {dim:line 1 of 180}
+
+~ further down, one line edited
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines · edited }
+x   {f:│} {dim:  …  95 earlier lines}
+x   {f:│} {dim: 96}  2026-12-25 09:15:31 DEBUG store: writer waits for the lock, try 87
+x   {f:│} {dim: 97}  2026-12-25 09:15:32 DEBUG store: reader 3 still holds a read from batch 1
+x   {f:│} {dim: 98}  2026-12-25 09:15:32 DEBUG store: writer waits, 88 tries so far█
+x   {f:│} {dim: 99}  2026-12-25 09:15:33 DEBUG store: writer waits for the lock, try 89
+x   {f:│} {dim:100}  2026-12-25 09:15:34 DEBUG store: writer waits for the lock, try 90
+x   {f:│} {dim:101}  2026-12-25 09:15:35 DEBUG store: writer waits for the lock, try 91
+x   {f:│} {dim:102}  2026-12-25 09:15:36 DEBUG store: writer waits for the lock, try 92
+x   {f:│} {dim:  …  78 more lines}
+x   Nobody else uses the store.
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: fold}         ↑↓{dim: move}   pgup pgdn{dim: a page}   ctrl+o{dim: the whole paste}                {dim:line 98 of 180}
+
+~ folded again: it says that it is no longer what was pasted
+=
+x {ac:❯} Why does the run stop at the second batch? {here: paste 1 · log · 180 lines · edited }
+x   Nobody else uses the store.
+=
+x   {b:paste 1}{dim:  log · 180 lines · 12 KB · line 98 edited}
+x   {f:│} {dim:  1}  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│} {dim:  …  175 more lines}
+x   {f:│} {dim:179}  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked
+x   {f:│} {dim:180}  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+## unfolded60 | Unfolded in place, at sixty columns | planned | A proposal. | 60
+The paste has a row of its own. Lines are cut at the edge here and not wrapped, so nine rows stay nine lines; the line with the cursor scrolls sideways.
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {wait: paste 1 · log · 180 lines }
+x   {f:│} {dim:  1}  {rev:2}026-12-25 09:14:02 INFO  loader: 48 files to loa…
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1…
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/…
+x   {f:│} {dim:  4}  2026-12-25 09:14:03 DEBUG store: writer took the …
+x   {f:│} {dim:  5}  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 do…
+x   {f:│} {dim:  6}  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 1…
+x   {f:│} {dim:  7}  2026-12-25 09:14:05 DEBUG store: writer waits for…
+x   {f:│} {dim:  8}  2026-12-25 09:14:06 DEBUG store: writer waits for…
+x   {f:│} {dim:  …  172 more lines}
+x   Nobody else uses the store.
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc{dim: fold}         ↑↓{dim: move}             {dim:line 1 of 180}
+
+## several | Several pastes in one prompt | planned | A proposal. | 119
+Each has its number, so the sentence can speak of `paste 2`. A short paste stays text: the error message here was pasted too, and only its words matter.
+~ a short paste stays in the line, a long one folds
+=
+x {ac:❯} The test prints `store is locked (code 5)` and the log says more: {wait: paste 1 · log · 180 lines }█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {ok:✓ pasted 180 lines}{dim:  ← to see it}
+
+~ three folded, the cursor on the second
+=
+x {ac:❯} The log in {wait: paste 1 · log · 180 lines } is from before {here: paste 2 · diff · 2 files, +14 −6 } and the settings
+x   of both runs are {wait: paste 3 · JSON · 96 lines }. Which of the two changed the order of the batches?
+=
+x   {b:paste 2}{dim:  diff · 2 files, +14 −6 · 41 lines · 1.6 KB}
+x   {f:│} {dim: 5}  @@ -88,9 +88,12 @@ fn load(&mut self, batch: Batch)
+x   {f:│} {dim: 6}       let readers = self.store.readers();
+x   {f:│} {dim: 7}  {err:-}    let rows = read_all(&readers, &batch);
+x   {f:│} {dim: 8}  {ok:+}    let rows = read_all(&readers, &batch)?;
+x   {f:│} {dim: 9}  {ok:+}    drop(readers);
+x   {f:│} {dim: …  32 more lines · also src/loader/mod.rs}
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+## several60 | Several pastes, at sixty columns | planned | A proposal. | 60
+The same prompt. A paste keeps its number, its kind and its size at this width.
+=
+x {ac:❯} The log in {wait: paste 1 · log · 180 lines } is from
+x   before {wait: paste 2 · diff · 2 files, +14 −6 } and the
+x   settings of both runs are {wait: paste 3 · JSON · 96 lines }.
+x   Which of the two changed the order of the batches?█
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+## kinds | A diff, a table, one long line | planned | A proposal. The status line is left out here; it is the one of the frame above. | 119
+The kind is named only where the text has that form from its first line to its last; everything else is `text`, code and prose alike. The third fact is the one that tells the size of that kind, and the card of a diff starts at its first change. A line that goes on is marked `┆`, as in the pager.
+~ a diff: its files and its counts
+=
+x {ac:❯} Is this safe to merge? {here: paste 1 · diff · 2 files, +14 −6 }
+=
+x   {b:paste 1}{dim:  diff · 2 files, +14 −6 · 41 lines · 1.6 KB}
+x   {f:│} {dim: 5}  @@ -88,9 +88,12 @@ fn load(&mut self, batch: Batch)
+x   {f:│} {dim: 6}       let readers = self.store.readers();
+x   {f:│} {dim: 7}  {err:-}    let rows = read_all(&readers, &batch);
+x   {f:│} {dim: 8}  {ok:+}    let rows = read_all(&readers, &batch)?;
+x   {f:│} {dim: 9}  {ok:+}    drop(readers);
+x   {f:│} {dim: …  32 more lines · also src/loader/mod.rs}
+
+~ a table: rows and columns, laid out in columns
+=
+x {ac:❯} Which file is slow, and why? {here: paste 1 · table · 24 rows }
+=
+x   {b:paste 1}{dim:  table · 24 rows, 4 columns · 0.8 KB}
+x   {f:│} {dim: 1}  {b:file         }{f: │ }{b:batch}{f: │ }{b:seconds}{f: │ }{b:state }
+x   {f:│} {dim: 2}  orders-01.csv{f: │ }    1{f: │ }    0.2{f: │ }done  
+x   {f:│} {dim: 3}  orders-02.csv{f: │ }    1{f: │ }    0.3{f: │ }done  
+x   {f:│} {dim: 4}  orders-03.csv{f: │ }    1{f: │ }    0.2{f: │ }done  
+x   {f:│} {dim: …  20 more lines}
+x   {f:│} {dim:25}  orders-24.csv{f: │ }    2{f: │ }  155.0{f: │ }locked
+
+~ one very long line: characters, not lines
+=
+x {ac:❯} Where do the 155 seconds go? {here: paste 1 · JSON · 14,208 characters }
+=
+x   {b:paste 1}{dim:  JSON · one line · 14,208 characters}
+x   {f:│} {dim:1}  {"trace":"4f2a91c","spans":[{"name":"load","ms":155031,"batch":2,"state":"locked","tries":155},{"name":"read",
+x   {f:┆}    "ms":2904,"batch":1},{"name":"commit","ms":18,"batch":1},{"name":"read","ms":3120,"batch":2}
+x   {f:│} {dim:…  14,006 more characters}
+
+## kinds60 | A diff, a table, one long line, at sixty columns | planned | A proposal. | 60
+The same cards.
+~ a diff: its files and its counts
+=
+x {ac:❯} Is this safe to merge?
+x   {here: paste 1 · diff · 2 files, +14 −6 }
+=
+x   {b:paste 1}{dim:  diff · 2 files, +14 −6 · 41 lines · 1.6 KB}
+x   {f:│} {dim: 5}  @@ -88,9 +88,12 @@ fn load(&mut self, batch: Batch)
+x   {f:│} {dim: 6}       let readers = self.store.readers();
+x   {f:│} {dim: 7}  {err:-}    let rows = read_all(&readers, &batch);
+x   {f:│} {dim: 8}  {ok:+}    let rows = read_all(&readers, &batch)?;
+x   {f:│} {dim: 9}  {ok:+}    drop(readers);
+x   {f:│} {dim: …  32 more lines}
+
+~ a table: rows and columns, laid out in columns
+=
+x {ac:❯} Which file is slow, and why?
+x   {here: paste 1 · table · 24 rows }
+=
+x   {b:paste 1}{dim:  table · 24 rows, 4 columns · 0.8 KB}
+x   {f:│} {dim: 1}  {b:file         }{f: │ }{b:batch}{f: │ }{b:seconds}{f: │ }{b:state }
+x   {f:│} {dim: 2}  orders-01.csv{f: │ }    1{f: │ }    0.2{f: │ }done  
+x   {f:│} {dim: 3}  orders-02.csv{f: │ }    1{f: │ }    0.3{f: │ }done  
+x   {f:│} {dim: 4}  orders-03.csv{f: │ }    1{f: │ }    0.2{f: │ }done  
+x   {f:│} {dim: …  20 more lines}
+x   {f:│} {dim:25}  orders-24.csv{f: │ }    2{f: │ }  155.0{f: │ }locked
+
+~ one very long line: characters, not lines
+=
+x {ac:❯} Where do the 155 seconds go?
+x   {here: paste 1 · JSON · 14,208 characters }
+=
+x   {b:paste 1}{dim:  JSON · one line · 14,208 characters}
+x   {f:│} {dim:1}  {"trace":"4f2a91c","spans":[{"name":"load","ms":155
+x   {f:┆}    031,"batch":2,"state":"locked","tries":155},{"name"
+x   {f:┆}    :"read","ms":2904,"batch":1},{"name":"commit","ms":
+x   {f:│} {dim:…  14,055 more characters}
+
+## atname | An @name inside a paste | planned | A proposal. Nothing in a paste is read as a path; that is so today. | 119
+A path you picked has the tone of what the harness will do, and is counted at the right. The names inside the paste are plain, folded and unfolded, are not counted, and the card says why.
+=
+x {ac:❯} Does {ho:@src/store/lock.rs} still do what my notes say? {here: paste 1 · text · 16 lines }
+=
+x   {b:paste 1}{dim:  text · 16 lines · 0.7 KB}
+x   {f:│} {dim: 1}  Notes from the first run
+x   {f:│} {dim: 2}  - the lock is taken in @src/store/lock.rs
+x   {f:│} {dim: 3}  - ask again when @types/node is updated
+x   {f:│} {dim: …  13 more lines}
+x   {dim:An @name inside a paste is text: no file is read for it.}
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {ho:1 path goes with it}
+
+## sent | After sending | planned | A proposal. | 119
+The message keeps the words and the paste where they stood. Under it one dim row says what is folded away and the key that shows it, as under a long command. The row is the harness’s and is never part of a copy.
+x {band}{dim:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines } Nobody else uses the store.
+x   {dim:… 180 pasted lines · Ctrl+O}
+
+x {ac:●} The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock
+x   is never free, and after 155 seconds the writer gives up.
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ two pastes in one message
+x {band}{dim:❯} {wait: paste 1 · log · 180 lines } is from before {wait: paste 2 · diff · 2 files, +14 −6 }. What changed?
+x   {dim:… 221 lines in 2 pastes · Ctrl+O}
+
+~ sent while the agent works: it waits over the prompt
+x {ac:✶ Working…} {dim:(1m 12s · ↓ 3.1k tokens)}
+x {dim:❯ And this is the second run:} {wait: paste 1 · log · 180 lines }
+x   {f:queued: sent with the next request · ↑ takes it back}
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## sentopen | Opened with ctrl+o | planned | A proposal. | 119
+In the pager the paste stands whole under its message, behind its gutter and with the line numbers the answer can name. From the prompt, `ctrl+o` on a paste shows that paste alone, so it can be read before it is sent.
+~ the transcript, after sending
+x {band}{dim:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines } Nobody else uses the store.
+x   {b:paste 1}{dim:  log · 180 lines · 12 KB}
+x   {f:│} {dim:  1}  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│} {dim:  4}  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1
+x   {f:│} {dim:  5}  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded
+x   {f:│} {dim:  6}  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files
+~ the picture leaves out lines 7 to 177; the pager does not
+x   {f:│} {dim:178}  2026-12-25 09:16:40 DEBUG store: writer gave up after 155 seconds
+x   {f:│} {dim:179}  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked
+x   {f:│} {dim:180}  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded
+
+x {ac:●} The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock
+x   is never free, and after 155 seconds the writer gives up.
+
+x   esc{dim: back}         ↑↓{dim: scroll}   pgup pgdn{dim: a page}   g G{dim: the ends}                        {dim:output · rows 24–43 of 218}
+
+~ from the prompt, on the paste
+x   {b:paste 1}{dim:  log · 180 lines · 12 KB}
+x   {f:│} {dim: 96}  2026-12-25 09:15:31 DEBUG store: writer waits for the lock, try 87
+x   {f:│} {dim: 97}  2026-12-25 09:15:32 DEBUG store: reader 3 still holds a read from batch 1
+x   {f:│} {dim: 98}  2026-12-25 09:15:32 DEBUG store: writer waits for the lock, try 88
+x   {f:│} {dim: 99}  2026-12-25 09:15:33 DEBUG store: writer waits for the lock, try 89
+x   {f:│} {dim:100}  2026-12-25 09:15:34 DEBUG store: writer waits for the lock, try 90
+x   {f:│} {dim:101}  2026-12-25 09:15:35 DEBUG store: writer waits for the lock, try 91
+
+x   esc{dim: back}         ↑↓{dim: scroll}   pgup pgdn{dim: a page}   g G{dim: the ends}                        {dim:paste 1 · lines 96–101 of 180}
+
+## sent60 | After sending, at sixty columns | planned | A proposal. | 60
+The same message.
+x {band}{dim:❯} Why does the run stop at the second batch?
+x {band}  {wait: paste 1 · log · 180 lines } Nobody else uses the store.
+x   {dim:… 180 pasted lines · Ctrl+O}
+
+x {ac:●} The writer waits for a reader that batch 1 left open:
+x   line 97 names it, reader 3.
+
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+## toolarge | Too large | planned | A proposal. The limit and the sizes are examples; the behaviour design sets them. | 119
+Said under the prompt, where the lists stand: first what did not happen, then the limit, then one way on. It stays until a key. Nothing is ever cut without a word: a paste goes in whole or not at all.
+~ too large to go in: the prompt keeps its words
+=
+x {ac:❯} Which of these requests was slow? █
+=
+x   {err:✗ not pasted: 41,204 lines, 3.1 MB.} One prompt takes at most 256 KB, pastes included.
+x   {warn:next: save it as a file in the project and name it with @, or paste the part that matters}
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ each one fits, together they do not: Enter sends nothing and nothing is lost
+=
+x {ac:❯} Compare {wait: paste 1 · log · 2,610 lines } with {wait: paste 2 · log · 1,604 lines }█
+=
+x   {err:✗ not sent: the prompt is 291 KB.} One prompt takes at most 256 KB; paste 1 is 180 KB and paste 2 is 111 KB.
+x   {warn:next: remove one, or unfold it and delete what is not needed}
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## toolarge60 | Too large, at sixty columns | planned | A proposal. | 60
+The words wrap and are never cut.
+~ too large to go in
+=
+x {ac:❯} Which of these requests was slow? █
+=
+x   {err:✗ not pasted: 41,204 lines, 3.1 MB.}
+x     One prompt takes at most 256 KB, pastes included.
+x   {warn:next: save it as a file in the project and name it}
+x   {warn:      with @, or paste the part that matters}
+
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+~ together too large
+=
+x {ac:❯} Compare {wait: paste 1 · log · 2,610 lines } with
+x   {wait: paste 2 · log · 1,604 lines }█
+=
+x   {err:✗ not sent: the prompt is 291 KB.}
+x     One prompt takes at most 256 KB; paste 1 is 180 KB
+x     and paste 2 is 111 KB.
+x   {warn:next: remove one, or unfold it and delete what is}
+x   {warn:      not needed}
+
+x   {b:harbor}  fix/load-bat…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+## control | Characters the terminal must not get | planned | A proposal. Showing them as text is the rule the transcript has (#1315). | 119
+The paste carries a `!` from the moment it is there, also after it was sent. The card shows each such character as text, in the warning tone, and says how many there are. What the model is given is for the behaviour design; the pictures do not say it.
+~ just pasted
+=
+x {ac:❯} Why does batch 2 fail? {wait: ! paste 1 · text · 64 lines }█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {warn:! 131 control characters}
+
+~ the cursor on it
+=
+x {ac:❯} Why does batch 2 fail? {here: ! paste 1 · text · 64 lines }
+=
+x   {b:paste 1}{dim:  text · 64 lines · 2.4 KB}
+x   {f:│} {dim: 1}  {warn:\x1b}[1mRunning 48 loads{warn:\x1b}[0m
+x   {f:│} {dim: 2}  {warn:\x1b}[32mok{warn:\x1b}[0m   batch 1
+x   {f:│} {dim: 3}  {warn:\x1b}[31mfail{warn:\x1b}[0m batch 2{warn:\x07}
+x   {f:│} {dim: …  59 more lines}
+x   {f:│} {dim:63}  name: orders{warn:\u202e}bd.selif
+x   {f:│} {dim:64}  done
+x   {warn:! 131 characters a terminal would act on.} Here they are shown as text, and nothing acts on them.
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/load-batches{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+## ascii | Without colour, in ASCII | planned | A proposal. `NO_COLOR` with `WRITFOLD_ASCII=1`. | 119
+Square brackets stand where the fill was, as on the status line for `[flow]`. With the cursor on it the brackets turn into arrowheads that point at it. Both take the two cells the fill has at its ends, so nothing moves.
+~ just pasted: square brackets are the fill
+x -----------------------------------------------------------------------------------------------------------------------
+x > Why does the run stop at the second batch? [paste 1 - log - 180 lines]_
+x -----------------------------------------------------------------------------------------------------------------------
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     v pasted 180 lines  <- to see it
+
+~ the cursor on it: arrowheads, in the same cells
+x -----------------------------------------------------------------------------------------------------------------------
+x > Why does the run stop at the second batch? >paste 1 - log - 180 lines< Nobody else uses the store.
+x -----------------------------------------------------------------------------------------------------------------------
+x   paste 1  log - 180 lines - 12 KB
+x   |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   |   ~  175 more lines
+x   | 179  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked
+x   | 180  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded
+
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}   backspace{dim: remove}             {dim:Using ChatGPT plan}
+
+~ unfolded: the terminal’s own cursor is on the 2
+x -----------------------------------------------------------------------------------------------------------------------
+x > Why does the run stop at the second batch? [paste 1 - log - 180 lines]
+x   |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   |   4  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1
+x   |   5  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded
+x   |   6  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files
+x   |   7  2026-12-25 09:14:05 DEBUG store: writer waits for the lock
+x   |   8  2026-12-25 09:14:06 DEBUG store: writer waits for the lock, try 2
+x   |   ~  172 more lines
+x   Nobody else uses the store.
+x -----------------------------------------------------------------------------------------------------------------------
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc{dim: fold}         up/down{dim: move}   pgup pgdn{dim: a page}   ctrl+o{dim: the whole paste}           line 1 of 180
+
+~ control characters
+x -----------------------------------------------------------------------------------------------------------------------
+x > Why does batch 2 fail? >! paste 1 - text - 64 lines<
+x -----------------------------------------------------------------------------------------------------------------------
+x   paste 1  text - 64 lines - 2.4 KB
+x   |  1  \x1b[1mRunning 48 loads\x1b[0m
+x   |  2  \x1b[32mok\x1b[0m   batch 1
+x   |  3  \x1b[31mfail\x1b[0m batch 2\x07
+x   |  ~  59 more lines
+x   | 63  name: orders\u202ebd.selif
+x   | 64  done
+x   ! 131 characters a terminal would act on. Here they are shown as text, and nothing acts on them.
+
+~ sent
+x > Why does the run stop at the second batch? [paste 1 - log - 180 lines] Nobody else uses the store.
+x   ~ 180 pasted lines - Ctrl+O
+
+## ascii60 | Without colour, in ASCII, at sixty columns | planned | A proposal. | 60
+The same signs.
+~ just pasted: square brackets are the fill
+x ------------------------------------------------------------
+x > Why does the run stop at the second batch?
+x   [paste 1 - log - 180 lines]_
+x ------------------------------------------------------------
+x   harbor  fix/load-bat~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      v pasted 180 lines
+
+~ the cursor on it: arrowheads, in the same cells
+x ------------------------------------------------------------
+x > Why does the run stop at the second batch?
+x   >paste 1 - log - 180 lines< Nobody else uses the store.
+x ------------------------------------------------------------
+x   paste 1  log - 180 lines - 12 KB
+x   |   1  2026-12-25 09:14:02 INFO  loader: 48 files to loa~
+x   |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1~
+x   |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/~
+x   |   ~  175 more lines
+x   | 179  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: t~
+x   | 180  2026-12-25 09:16:41 INFO  loader: stopped, 12 of ~
+
+x   harbor  fix/load-bat~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc{dim: close}        tab{dim: unfold}          {dim:Using ChatGPT plan}
+
+~ unfolded: the terminal’s own cursor is on the 2
+x ------------------------------------------------------------
+x > Why does the run stop at the second batch?
+x   [paste 1 - log - 180 lines]
+x   |   1  2026-12-25 09:14:02 INFO  loader: 48 files to loa~
+x   |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1~
+x   |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/~
+x   |   4  2026-12-25 09:14:03 DEBUG store: writer took the ~
+x   |   5  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 do~
+x   |   6  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 1~
+x   |   7  2026-12-25 09:14:05 DEBUG store: writer waits for~
+x   |   8  2026-12-25 09:14:06 DEBUG store: writer waits for~
+x   |   ~  172 more lines
+x   Nobody else uses the store.
+x ------------------------------------------------------------
+x   harbor  fix/load-bat~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc{dim: fold}         up/down{dim: move}        line 1 of 180
+
+~ control characters
+x ------------------------------------------------------------
+x > Why does batch 2 fail?
+x   >! paste 1 - text - 64 lines<
+x ------------------------------------------------------------
+x   paste 1  text - 64 lines - 2.4 KB
+x   |  1  \x1b[1mRunning 48 loads\x1b[0m
+x   |  2  \x1b[32mok\x1b[0m   batch 1
+x   |  3  \x1b[31mfail\x1b[0m batch 2\x07
+x   |  ~  59 more lines
+x   | 63  name: orders\u202ebd.selif
+x   | 64  done
+x   ! 131 characters a terminal would act on.
+x     Here they are shown as text, and nothing acts on them.
+
+~ sent
+x > Why does the run stop at the second batch?
+x   [paste 1 - log - 180 lines] Nobody else uses the store.
+x   ~ 180 pasted lines - Ctrl+O
+
+## short | A short terminal | planned | A proposal. Fewer than 14 rows, where the status line is one row. | 119
+The paste in the sentence is the same at any height. The card gives way to one row with the size and the first line, and the window of an unfolded paste to three lines. `ctrl+o` has the whole screen.
+~ folded, twelve rows in all
+
+
+x {ac:●} The loader writes each batch in one transaction.
+
+x {ac:●} The unit tests load one batch, so nothing covers a second.
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {ok:auto}     esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                            {dim:Using ChatGPT plan}
+
+~ the cursor on it: a card of one row
+
+x {ac:●} The loader writes each batch in one transaction.
+
+x {ac:●} The unit tests load one batch, so nothing covers a second.
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch? {here: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {b:paste 1}{dim:  12 KB  }{f:│} 2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {ok:auto}     esc{dim: close}        tab{dim: unfold}   ctrl+o{dim: the whole paste}                       {dim:Using ChatGPT plan}
+
+~ unfolded: three lines at a time
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch? {wait: paste 1 · log · 180 lines }
+x   {f:│} {dim:  1}  {rev:2}026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer
+x   {f:│} {dim:  …  177 more lines}
+x   Nobody else uses the store.
+=
+x   {ok:auto}     esc{dim: fold}         ↑↓{dim: move}   pgup pgdn{dim: a page}                                {dim:line 1 of 180}
+
+## short60 | A short terminal, at sixty columns | planned | A proposal. | 60
+The same, narrow.
+~ folded, twelve rows in all
+
+x {ac:●} The loader writes each batch in one transaction.
+
+x {ac:●} The unit tests load one batch, so nothing covers a second.
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {wait: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {ok:auto}     esc esc{dim: rewind}              {dim:Using ChatGPT plan}
+
+~ the cursor on it: a card of one row
+x {ac:●} The loader writes each batch in one transaction.
+
+x {ac:●} The unit tests load one batch, so nothing covers a second.
+
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {here: paste 1 · log · 180 lines } Nobody else uses the store.
+=
+x   {b:paste 1}{dim:  12 KB  }{f:│} 2026-12-25 09:14:02 INFO  loader: 48 …
+x   {ok:auto}     esc{dim: close}                   {dim:Using ChatGPT plan}
+
+~ unfolded: three lines at a time
+x {dim:✻ Worked for 48s · 6 calls · ↓ 2.1k tokens}
+
+=
+x {ac:❯} Why does the run stop at the second batch?
+x   {wait: paste 1 · log · 180 lines }
+x   {f:│} {dim:  1}  {rev:2}026-12-25 09:14:02 INFO  loader: 48 files to loa…
+x   {f:│} {dim:  2}  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1…
+x   {f:│} {dim:  3}  2026-12-25 09:14:02 DEBUG store: opened fixtures/…
+x   {f:│} {dim:  …  177 more lines}
+x   Nobody else uses the store.
+=
+x   {ok:auto}     esc{dim: fold}                    {dim:line 1 of 180}
