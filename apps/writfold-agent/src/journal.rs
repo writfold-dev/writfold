@@ -58,9 +58,20 @@ pub fn path(git_dir: &Path, session: &str) -> PathBuf {
 /// Append one line the host wrote itself (#456): a call that resume
 /// reconciled to the receipt its gate filed. One whole write.
 pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), String> {
-    let mut bytes = serde_json::json!({"reconciled": {"call": call.0, "receipt": receipt}})
-        .to_string()
-        .into_bytes();
+    append(
+        at,
+        &serde_json::json!({"reconciled": {"call": call.0, "receipt": receipt}}),
+    )
+}
+
+/// The same for a call whose attempt the operator recorded as failed
+/// (#1542). A binary from before this line refuses a journal that holds it.
+pub fn append_abandoned(at: &Path, call: CallId) -> Result<(), String> {
+    append(at, &serde_json::json!({"abandoned": {"call": call.0}}))
+}
+
+fn append(at: &Path, line: &serde_json::Value) -> Result<(), String> {
+    let mut bytes = line.to_string().into_bytes();
     bytes.push(b'\n');
     let mut file = OpenOptions::new()
         .append(true)
@@ -276,6 +287,8 @@ pub struct Read {
     /// Each call a resume reconciled, with the receipt it named (#456), in
     /// the order written.
     pub reconciled: Vec<(CallId, String)>,
+    /// Each call whose attempt the operator recorded as failed (#1542).
+    pub abandoned: Vec<CallId>,
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
@@ -317,6 +330,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
         match &line {
             Line::Applied(event) => read.events.push(event.clone()),
             Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
+            Line::Abandoned { call } => read.abandoned.push(*call),
             Line::Released(_) | Line::Report(_) | Line::Stood(_) => {}
             Line::Intent {
                 call,
@@ -332,13 +346,26 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
 
 impl Read {
     /// The calls that are uncertain: journaled as about to run, with no
-    /// return, and no resume reconciled them. Every reader asks here, so a
-    /// call one resume settled is settled for the next and for the list of
-    /// sessions (#1539).
+    /// return, that no resume reconciled and the operator did not abandon.
+    /// Every reader asks here, so a call that was settled once is settled
+    /// for the next resume and for the list of sessions (#1539, #1542).
     pub fn uncertain(&self) -> Vec<CallId> {
         let calls: Vec<_> = self.intents.iter().map(|(call, ..)| *call).collect();
-        let settled: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
-        writfold_harness::replay::uncertain(&calls, &self.events, &settled)
+        let mut over: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
+        over.extend(self.given_up());
+        writfold_harness::replay::uncertain(&calls, &self.events, &over)
+    }
+
+    /// The gate runs with no return whose attempt the operator recorded as
+    /// failed. Like a reconciliation, the line counts only for a gate run;
+    /// a call that was reconciled to a receipt is not abandoned.
+    pub fn given_up(&self) -> Vec<CallId> {
+        let gates = (self.intents.iter()).filter(|(_, tool, subject)| is_gate_run(tool, subject));
+        let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
+        let filed: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
+        let mut open = writfold_harness::replay::uncertain(&calls, &self.events, &filed);
+        open.retain(|call| self.abandoned.contains(call));
+        open
     }
 
     /// The calls a resume settled, each with the receipt it named first: the

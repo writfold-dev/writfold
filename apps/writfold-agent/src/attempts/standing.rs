@@ -36,16 +36,23 @@ pub enum Held {
 }
 
 impl Held {
-    /// The reason, in Core's words, and the one next step.
-    pub fn words(&self) -> (String, String) {
-        let next = "send reads, searches and read-only kb verbs, or ask; the operator settles it \
-                    with the request in the box, or `writfold kb gate` shows the receipts"
-            .to_owned();
+    /// The reason, in Core's words, and the one next step: the operator's
+    /// answer, with the command that opens `session` at a terminal for a
+    /// sitting that has no operator (#1542).
+    pub fn words(&self, session: &str) -> (String, String) {
+        let next = format!(
+            "send reads, searches and read-only kb verbs, or ask; the operator settles it with \
+             the request in the box; with no operator, open the session at a terminal and answer \
+             it there: writfold --resume {session}"
+        );
         let reason = match self {
             Held::Open(open) => format!(
-                "attempts do not reconcile: attempt {} of gate {} (run {}) was begun and has no filing; receipt {} {}",
+                "attempts do not reconcile: attempt {} of gate {}{} (run {}) was begun and has no filing; receipt {} {}",
                 open.id,
                 open.gate,
+                open.call
+                    .map(|call| format!(", call {call}"))
+                    .unwrap_or_default(),
                 open.run,
                 open.receipt,
                 if open.exists {
@@ -63,6 +70,15 @@ impl Held {
         };
         (reason, next)
     }
+
+    /// What holds, as one word: what was said once is not said again.
+    pub fn key(&self) -> String {
+        match self {
+            Held::Open(open) => format!("open {}", open.id),
+            Held::Cut { run, .. } => format!("cut {run}"),
+            Held::Gap { .. } => "gap".to_owned(),
+        }
+    }
 }
 
 /// The session's attempts as they stand.
@@ -77,9 +93,9 @@ impl Standing {
     }
 }
 
-/// What the journal says of the session's gate calls. Each is one of four:
-/// returned (filed, when its return names a receipt), settled by a resume
-/// (filed), cut, or still running.
+/// What the journal says of the session's gate calls. Each is one of five:
+/// returned (filed, when its return names a receipt), reconciled to a
+/// receipt (filed), abandoned by the operator, cut, or still running.
 #[derive(Default)]
 struct Calls {
     /// Gate calls with no return that this process may still be running:
@@ -90,6 +106,7 @@ struct Calls {
     filed: u64,
     /// Gate calls that were cut and that nothing settled (#1542): their
     /// intent lies before the last resume, and they never get a return.
+    /// And the ones the operator abandoned: an attempt and no filing.
     uncertain: u64,
 }
 
@@ -118,7 +135,7 @@ fn calls(read: &Read) -> Calls {
             out.filed += 1;
         }
     }
-    for call in read.cut() {
+    for call in read.cut().into_iter().chain(read.given_up()) {
         if out.running.remove(&call.0) {
             out.uncertain += 1;
         }

@@ -190,9 +190,12 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         }
         return;
     }
-    if let Some(receipt) = block.tail.strip_prefix(crate::scene::RECONCILED) {
+    let filed = (block.tail.strip_prefix(crate::scene::RECONCILED))
+        .map(|receipt| format!("interrupted · its gate filed {receipt}"));
+    let failed = || "interrupted · its attempt was recorded as failed".to_owned();
+    let given_up = (block.tail == crate::scene::ABANDONED).then(failed);
+    if let Some(words) = filed.or(given_up) {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
-        let words = format!("interrupted · its gate filed {receipt}");
         layout::rows(out, look, &words, room);
         if trailer {
             raw(out, &block.tail, room);

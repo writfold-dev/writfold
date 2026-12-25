@@ -716,13 +716,38 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   (`may_continue`). Calls that write, run, gate, publish or spawn are then
   refused with `not run: attempts do not reconcile: ...; next: ...`;
   reads, searches, read-only `kb` verbs and `ask` still work.
+- **A call that a kill cut is cut, not running** (#1542). A gate call with
+  no return whose intent lies before the journal's last resume was running
+  in a process that is gone: its open attempt holds the session, and so
+  does a ledger that no longer holds it. A call with no return after the
+  last resume may still be running and holds nothing. Stopping a gate
+  with `esc`, and a session that a signal ends, close the attempt
+  themselves; only a process that died at once leaves one open.
 - **The operator's way out.** When there is an operator, the refusal also
-  raises a request in the decision box: the reason, the open attempt and
-  whether its receipt was found, with the answers `reconcile to FILE` (only
-  where exactly one receipt was found), `abandon the attempt` (recorded as
-  failed, closing the line), `forget the unreadable lines`, `accept the
-  gap` or `leave it open`. The answer is journaled; nothing is ever run
-  again for it.
+  raises a request in the decision box: the reason, the open attempt with
+  its call and whether its receipt was found, with the answers `reconcile
+  to FILE` (only where exactly one receipt was found), `abandon the
+  attempt` (recorded as failed, closing the line), `forget the unreadable
+  lines`, `accept the gap` or `leave it open`. Nothing is ever run again
+  for it. `reconcile to FILE` and `abandon the attempt` end the call's
+  uncertainty for good and at once: after Core's ledger the journal gets
+  its own line (`reconciled`, or `{"abandoned": {"call": N}}`), the call
+  leaves the count of uncertain calls, and no later resume names it. An
+  answer that reached the ledger and not the journal, before a kill, is
+  read from the ledger at the next resume (`abandoned: call N had its
+  attempt recorded as failed; it is not run again`). `forget the
+  unreadable lines` and `accept the gap` let the session go on and learn
+  nothing about a call: it stays uncertain.
+- **With no operator** the refusal names the one step: open the session
+  at a terminal and answer the request there, with the exact command
+  (`writfold --resume SESSION`). There is no verb for it: one that an
+  agent can type would let it answer for the person.
+- **In `open` it is said, not refused.** What one yes of yours would let
+  pass is not held there: the first call that would have been refused
+  runs, under one quiet line that names the attempt and its call, and the
+  later ones run without it. No box is drawn, the ledger and the journal
+  are as they were, and the call stays uncertain. The other modes refuse
+  as above.
 
 ## The trailer
 

@@ -3,7 +3,21 @@
 //! run, gate, publish or spawn are refused, and reads, searches,
 //! read-only `kb` verbs and `ask` keep working.
 use super::CorePolicy;
-use writfold_harness::{site::Verdict, tool::Call, tool::Kind};
+use std::collections::BTreeSet;
+use writfold_core::guard::Decision;
+use writfold_harness::{event::View, site::Verdict, tool::Call, tool::Kind};
+
+/// What the session's attempts keep between calls (#1542).
+#[derive(Default)]
+pub(crate) struct Kept {
+    /// The session is in `open`, as the host last said: what one yes of
+    /// the operator would let pass is said, not refused.
+    pub(crate) open: bool,
+    /// What holds and was said once in `open`.
+    said: BTreeSet<String>,
+    /// What an answer of the operator ended, for the view; the host takes it.
+    pub(crate) shown: Vec<View>,
+}
 
 /// Whether a `kb` line's verb writes, in the words the tool would run: a
 /// quoted verb is the verb. A line that does not split runs nothing.
@@ -47,37 +61,50 @@ impl CorePolicy {
     }
 
     /// The way out for a call that attempts refused: the request the
-    /// operator is shown.
+    /// operator is shown. None in `open`, where nothing was refused and no
+    /// box is drawn.
     pub(crate) fn attempts_way_out(
         &self,
         call: &Call,
     ) -> Option<writfold_harness::question::Question> {
-        if !changes(call) {
+        if !changes(call) || self.attempts.open {
             return None;
         }
         crate::attempts::way::question(&self.attempts_held()?)
     }
 
-    /// Carry out the operator's choice against what holds the session now.
-    pub(crate) fn attempts_settle(&self, label: &str) -> String {
-        match self.attempts_held() {
-            Some(held) => crate::attempts::way::settle(&self.ws, &self.session, &held, label),
-            None => "nothing holds the session now".to_owned(),
-        }
+    /// Carry out the operator's choice against what holds the session now;
+    /// what it ended for good is the host's to show (`attempts::way::answer`).
+    pub(crate) fn attempts_settle(&mut self, label: &str) -> String {
+        let Some(held) = self.attempts_held() else {
+            return "nothing holds the session now".to_owned();
+        };
+        let (said, view) = crate::attempts::way::answer(&self.ws, &self.session, &held, label);
+        self.attempts.shown.extend(view);
+        said
     }
 
     /// The refusal for a call that changes something while attempts do not
-    /// reconcile: `not run: attempts do not reconcile: ...; next: ...`.
-    pub(super) fn attempts_checked(&self, call: &Call) -> Verdict {
+    /// reconcile: `not run: attempts do not reconcile: ...; next: ...`. In
+    /// `open` it is no refusal: the site asks once for what holds, which
+    /// the engine lets through with a line that says so, and passes after.
+    pub(super) fn attempts_checked(&mut self, call: &Call) -> Verdict {
         if !changes(call) {
             return Verdict::pass();
         }
-        match self.attempts_held() {
-            None => Verdict::pass(),
-            Some(held) => {
-                let (reason, next) = held.words();
-                Verdict::deny(&reason, &next)
-            }
+        let Some(held) = self.attempts_held() else {
+            return Verdict::pass();
+        };
+        let (reason, next) = held.words(&self.session);
+        if !self.attempts.open {
+            return Verdict::deny(&reason, &next);
+        }
+        if !self.attempts.said.insert(held.key()) {
+            return Verdict::pass();
+        }
+        Verdict {
+            decision: Decision::Ask,
+            ..Verdict::deny(&reason, &next)
         }
     }
 }

@@ -84,6 +84,7 @@ pub struct CorePolicy {
     /// What the session read and wrote, shared with `read` and `edit`;
     /// a read counts once its ledger line is written (#455).
     pub seen: crate::seen::Seen,
+    pub(crate) attempts: attempts_site::Kept,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -155,6 +156,7 @@ impl CorePolicy {
             children: BTreeMap::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
+            attempts: Default::default(),
         })
     }
 

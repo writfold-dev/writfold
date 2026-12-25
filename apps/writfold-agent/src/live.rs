@@ -141,6 +141,8 @@ fn follow(
         file.broke()
             .and_then(|at| crate::faults::journal(&place, at)),
     );
+    // What an answer of the operator's ended is shown at once (#1542).
+    views.append(&mut policy.attempts.shown);
     if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
         policy.rewound();
     }
@@ -210,6 +212,8 @@ fn work(
         while let Ok(msg) = from.try_recv() {
             hear(msg, &mut driver, &cancel, &mut later);
         }
+        // The policy is told the mode: in `open` it says what holds (#1542).
+        policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
             policy: &mut policy,

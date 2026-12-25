@@ -322,8 +322,10 @@ fn reconcile_is_on_offer_only_where_exactly_one_receipt_was_found() {
 fn reconciling_closes_the_attempt_as_the_filing_and_runs_nothing() {
     let w = world("way-reconcile");
     let held = held_open(&w, true);
-    let said = way::settle(&w.ws, SESSION, &held, "reconcile to a-1.json");
+    let (said, ended) = way::settle(&w.ws, SESSION, &held, "reconcile to a-1.json");
     assert!(said.contains("nothing was run"), "{said}");
+    let receipt = "runs/r1/gates/a-1.json".to_owned();
+    assert_eq!(ended, Some(way::Ended::Reconciled { call: 1, receipt }));
     let led = writfold_kb::gate::attempts::read(&w.ws, "r1");
     assert_eq!(
         (led.open(), led.claimed()),
@@ -335,14 +337,15 @@ fn reconciling_closes_the_attempt_as_the_filing_and_runs_nothing() {
 fn abandoning_records_the_attempt_as_failed_and_leaving_changes_nothing() {
     let w = world("way-abandon");
     let held = held_open(&w, false);
-    let said = way::settle(&w.ws, SESSION, &held, "leave it open");
-    assert!(said.contains("stay refused"), "{said}");
+    let (said, ended) = way::settle(&w.ws, SESSION, &held, "leave it open");
+    assert!(said.contains("stay refused") && ended.is_none(), "{said}");
     assert_eq!(writfold_kb::gate::attempts::read(&w.ws, "r1").open(), 1);
     // Reconciling is refused when no receipt exists, whatever the label.
-    let said = way::settle(&w.ws, SESSION, &held, "reconcile to a-1.json");
-    assert!(said.contains("not settled"), "{said}");
-    let said = way::settle(&w.ws, SESSION, &held, "abandon the attempt");
+    let (said, ended) = way::settle(&w.ws, SESSION, &held, "reconcile to a-1.json");
+    assert!(said.contains("not settled") && ended.is_none(), "{said}");
+    let (said, ended) = way::settle(&w.ws, SESSION, &held, "abandon the attempt");
     assert!(said.contains("recorded as failed"), "{said}");
+    assert_eq!(ended, Some(way::Ended::Abandoned { call: 1 }));
     let led = writfold_kb::gate::attempts::read(&w.ws, "r1");
     assert_eq!(led.open(), 0);
     assert!(led.claimed().is_empty());
@@ -357,7 +360,9 @@ fn a_gap_is_accepted_by_the_operator_and_not_before() {
     let filed = w.journal(&[(1, End::Returned(FILED))]);
     let held = standing(&w.ws, SESSION, &filed).held[0].clone();
     assert_eq!(labels(&held), ["accept the gap", "leave it open"]);
-    way::settle(&w.ws, SESSION, &held, "accept the gap");
+    let (_, ended) = way::settle(&w.ws, SESSION, &held, "accept the gap");
+    // Nothing was learned about a call: none is ended by it.
+    assert!(ended.is_none());
     assert!(standing(&w.ws, SESSION, &filed).may_continue());
 }
 
@@ -385,3 +390,5 @@ fn a_cut_call_a_resume_reconciled_is_done_and_counts_as_filed() {
         vec![Held::Gap { missing: 1 }]
     );
 }
+
+mod answers;

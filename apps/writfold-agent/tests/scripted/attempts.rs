@@ -202,77 +202,6 @@ fn a_reconciled_call_stays_reconciled_when_the_ledger_is_torn_afterwards() -> Te
     Ok(())
 }
 
-/// A session whose gate call was killed after its intent, with Core's
-/// ledger as `ledger` leaves it; then resumed with a script that reads a
-/// file and changes it. What the resume said, its exit code, and whether
-/// the file was changed.
-fn cut_then_change(
-    name: &str,
-    ledger: impl Fn(&Path) -> TestResult,
-) -> TestResult<(String, i32, bool)> {
-    let (_dir, kb, run) = gate_world(name)?;
-    let (said, code) = agent(&kb, &run, "s-cut")?;
-    assert_eq!(code, 0, "{said}");
-    let at = journal_of(&kb, "s-cut");
-    let whole = std::fs::read_to_string(&at)?;
-    let cut = whole
-        .lines()
-        .position(|line| line.contains("\"intent\""))
-        .ok_or("no intent line")?;
-    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
-    std::fs::write(&at, kept.join("\n") + "\n")?;
-    ledger(&ledger_of(&kb, &run))?;
-    put(&script_of(&kb), CHANGE_SCRIPT)?;
-    let (said, code) = agent(&kb, &run, "s-cut")?;
-    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
-    Ok((said, code, config.contains("DEFAULT_MS: u64 = 6")))
-}
-
-#[test]
-fn a_cut_gate_call_whose_ledger_is_gone_holds_the_session_after_a_resume() -> TestResult {
-    if !writfold_runtime::contain::available() {
-        return Ok(());
-    }
-    // The ledger is gone: the journal records a gate call it does not hold.
-    let (said, code, changed) = cut_then_change("cut-gone", |at| Ok(std::fs::remove_file(at)?))?;
-    assert!(
-        said.contains("attempts do not reconcile") && !changed,
-        "the ledger is gone: exit {code}, the file was changed: {changed}\n{said}"
-    );
-    Ok(())
-}
-
-#[test]
-fn a_cut_gate_call_with_an_open_attempt_holds_the_session_after_a_resume() -> TestResult {
-    if !writfold_runtime::contain::available() {
-        return Ok(());
-    }
-    // The attempt is open and the receipt it names is gone: nothing settles it.
-    let (said, code, changed) = cut_then_change("cut-open", |at| {
-        let ledger = std::fs::read_to_string(at)?;
-        let open: Vec<&str> = (ledger.lines())
-            .filter(|l| !l.contains("\"closed\""))
-            .collect();
-        for receipt in std::fs::read_dir(at.ancestors().nth(4).ok_or("no kb")?.join("runs"))?
-            .flatten()
-            .flat_map(|run| {
-                std::fs::read_dir(run.path().join("gates"))
-                    .into_iter()
-                    .flatten()
-            })
-            .flatten()
-        {
-            std::fs::remove_file(receipt.path())?;
-        }
-        Ok(std::fs::write(at, open.join("\n") + "\n")?)
-    })?;
-    assert!(
-        said.contains("attempts do not reconcile") && !changed,
-        "the attempt is open: exit {code}, the file was changed: {changed}\n{said}"
-    );
-    Ok(())
-}
-
 #[test]
 fn a_call_no_resume_could_settle_is_said_at_every_resume() -> TestResult {
     if !writfold_runtime::contain::available() {
@@ -357,3 +286,6 @@ fn attempts_that_do_not_reconcile_refuse_what_changes_something_and_nothing_else
     assert!(config.contains("DEFAULT_MS: u64 = 6"), "{said}");
     Ok(())
 }
+
+#[path = "attempts/cut.rs"]
+mod cut;
