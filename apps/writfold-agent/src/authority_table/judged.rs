@@ -197,8 +197,11 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
     let agent = match at.0 {
         Said::Child => child(&mut engine, rows::plain_spawn()).ok_or("no child was started")?,
         Said::Writer => child(&mut engine, rows::writing_spawn()).ok_or("no writer was started")?,
-        said @ (Said::EveryRight | Said::NoNetwork) => {
-            let (profile, spawn) = rows::profiled(said == Said::EveryRight);
+        said @ (Said::EveryRight | Said::NoNetwork | Said::NamesNetwork) => {
+            let (mut profile, spawn) = rows::profiled(said == Said::EveryRight);
+            if said == Said::NamesNetwork {
+                profile.askable = writfold_harness::profile::grants_named(["network"]);
+            }
             engine.step(Event::Profiles(vec![profile]));
             child(&mut engine, spawn).ok_or("no child of the profile was started")?
         }

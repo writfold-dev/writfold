@@ -91,7 +91,7 @@ impl Engine {
         else {
             return;
         };
-        if !self.may_ask(agent, super::effect::of(&held)) {
+        if !self.may_ask_for(&held) {
             let (reason, fix) = self.may_not_ask(&held);
             self.refuse_call(agent, pos, &reason, &fix, out);
             self.settle_call(agent, pos, consult, false, out);
@@ -142,10 +142,10 @@ impl Engine {
             // at all; anything else is approved once.
             argv: self
                 .held_reach(&held)
-                .filter(|_| owed.is_none() && lent.is_none())
+                .filter(|_| owed.is_none() && lent.is_empty())
                 .and_then(|_| session_words(&held)),
             question: None,
-            detail: Box::new(self.boxed(agent, &held, owed, lent)),
+            detail: Box::new(self.boxed(agent, &held, owed, &lent)),
         }));
     }
 
@@ -186,7 +186,7 @@ impl Engine {
             .is_some_and(|held| held.owed.is_some());
         // There is no session form of an owed step, nor of what the agent
         // was not given.
-        let once = owed || self.lent(open.agent, pos).is_some();
+        let once = owed || !self.lent(open.agent, pos).is_empty();
         if answer == Answer::Session && !once {
             self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);

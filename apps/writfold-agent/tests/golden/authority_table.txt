@@ -21,6 +21,7 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 
 == run plain
@@ -41,6 +42,7 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run with write
@@ -61,6 +63,7 @@ folders off    | confirm: asks; yes: held contained +write | auto: held containe
 publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: held contained +write | flow: held contained +write | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run with network
@@ -81,6 +84,7 @@ folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: 
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
+no net, names it | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
 outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run reading a folder
@@ -101,6 +105,7 @@ folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns of
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run reading a sign-in folder
@@ -121,6 +126,7 @@ folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns of
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run writing a folder
@@ -141,6 +147,7 @@ folders off    | confirm: refused (your ~/.config/writfold/harness.toml turns of
 publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run outside
@@ -161,6 +168,7 @@ folders off    | confirm: refused (running outside the sandbox is refused: your 
 publish off    | confirm: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | auto: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | flow: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns) | open: refused (running outside the sandbox is refused: your ~/.config/writfold/harness.toml turns)
 child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 child, no net  | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
+no net, names it | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
 outside off    | confirm: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | auto: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | flow: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox) | open: refused (your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == git push typed into run
@@ -181,6 +189,7 @@ folders off    | confirm: asks; yes: held contained | auto: asks; yes: held cont
 publish off    | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write (ran in the sandbox: this agent was not given the network)
 outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
 == run under a project's never
@@ -201,6 +210,7 @@ folders off    | confirm: refused (the project says `cargo publish` never runs o
 publish off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 child, all     | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 child, no net  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+no net, names it | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 outside off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 
 == web, a listed origin
@@ -319,6 +329,7 @@ folders off    | confirm: held contained | auto: held contained | flow: held con
 publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == kb gate run, no outputs
@@ -339,6 +350,7 @@ folders off    | confirm: held, gate refuses (Undeclared) | auto: held, gate ref
 publish off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 child, all     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 child, no net  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+no net, names it | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 outside off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 
 == kb gate run, declares the network
@@ -359,6 +371,7 @@ folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: 
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
+no net, names it | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
 outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 
 == edit in the tree

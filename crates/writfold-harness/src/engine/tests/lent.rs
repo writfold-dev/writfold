@@ -185,6 +185,123 @@ fn a_child_that_may_not_ask_is_refused_in_every_mode() {
     }
 }
 
+/// A child without write and without the network, naming `names`.
+fn without_two(engine: &mut Engine, names: &[&str]) -> AgentId {
+    let child = without_network(engine, MAIN, 1, false);
+    if let (Some(state), Some(named)) = (
+        engine.agents.get_mut(&child),
+        crate::profile::grants_named(names.iter().copied()),
+    ) {
+        state.grants.write = false;
+        state.askable = named;
+    }
+    child
+}
+
+fn writes_and_reaches() -> Wanted {
+    super::modes::wanted(
+        "run",
+        Kind::Shell,
+        "curl -o a x.dev",
+        r#"{"network":true,"write":true,"why":"x"}"#,
+    )
+}
+
+/// The box names every right the yes lends, whether the child may ask by the
+/// call's kind or by naming each.
+#[test]
+fn a_box_names_every_right_it_lends() {
+    for names in [&["shell"][..], &["write", "network"]] {
+        let mut engine = engine(Standing::Held);
+        let child = without_two(&mut engine, names);
+        let out = judged(&mut engine, child, writes_and_reaches());
+        let rows = boxed(&out)
+            .map(|(detail, _)| detail.once)
+            .unwrap_or_default();
+        let said = "was started without write and the network:";
+        assert!(
+            rows.iter().any(|row| row.contains(said)),
+            "{names:?}: {out:?}"
+        );
+    }
+}
+
+/// Naming one of two rights the call lacks is not enough, and the line names
+/// the other.
+#[test]
+fn a_call_that_lacks_two_rights_needs_both_named() {
+    for (named, other) in [("network", "write"), ("write", "network")] {
+        let mut engine = engine(Standing::Held);
+        let child = without_two(&mut engine, &[named]);
+        let out = judged(&mut engine, child, writes_and_reaches());
+        assert!(boxed(&out).is_none() && !ran(&out), "{named}: {out:?}");
+        let why = format!("{out:?}");
+        let line = format!("holds no {other} grant and may not ask");
+        assert!(why.contains(&line), "{named}: {why}");
+    }
+}
+
+/// The right alone is enough to name, and a call that lacks nothing still
+/// goes by its kind.
+#[test]
+fn a_child_that_names_the_right_is_asked() {
+    let mut engine = engine(Standing::Ask);
+    let child = without_network(&mut engine, MAIN, 1, false);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.askable.network = true;
+    }
+    let out = judged(&mut engine, child, network());
+    assert!(lent(&out), "{out:?}");
+    settled(&mut engine, 1, Answer::Once);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.grants.network = true;
+    }
+    let out = judged(&mut engine, child, network());
+    assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
+}
+
+/// What the child lacks may change between a call's dispatch and its start:
+/// the refusal there speaks of rights, not of the free run as one.
+#[test]
+fn a_free_run_refused_at_its_start_says_why() {
+    let mut engine = engine(Standing::Held);
+    let spawn = super::modes::wanted(
+        "spawn",
+        Kind::Spawn,
+        "fixer",
+        r#"{"task":"fix","write":true}"#,
+    );
+    let mut started = judged(&mut engine, MAIN, spawn);
+    let child = started.iter().find_map(|command| match command {
+        Command::Show(View::AgentAdded { agent, .. }) => Some(*agent),
+        _ => None,
+    });
+    let child = child.unwrap_or(MAIN);
+    super::ask::pass_all(&mut engine, &mut started);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.grants = crate::profile::grants_named([
+            "read", "write", "shell", "network", "kb", "gate", "plan", "skill", "spawn", "mail",
+            "deliver", "publish", "commit", "ask",
+        ])
+        .unwrap_or(state.grants);
+        state.askable = state.grants;
+    }
+    let out = judged(&mut engine, child, super::modes::outside());
+    assert!(boxed(&out).is_some(), "{out:?}");
+    let given = answer(&engine, 1, Answer::Once);
+    let after = engine.step(given);
+    let dispatched = permit(&after);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.grants.network = false;
+    }
+    let why = dispatched.and_then(|permit| engine.at_start(permit.call()).err());
+    assert!(
+        why.as_ref().is_some_and(|why| why
+            .contains("was not given the network, so it has no command outside the sandbox")),
+        "{after:?} {why:?}"
+    );
+}
+
 /// With nobody to ask, the refusal still says what the child was not given.
 #[test]
 fn with_no_operator_the_refusal_names_the_missing_grant() {
@@ -228,9 +345,9 @@ fn no_branch_approval_covers_a_childs_commit() {
     };
     assert!(engine.branch_covered(&call), "the approval is in force");
     assert_eq!(engine.covered_now(&call), []);
-    let branch = |lent| engine.boxed(child, &call, None, lent).commit?.branch;
-    assert_eq!(branch(Some("commit")), None);
-    assert_eq!(branch(None).as_deref(), Some("fix/x"));
+    let branch = |lent: &[&str]| engine.boxed(child, &call, None, lent).commit?.branch;
+    assert_eq!(branch(&["commit"]), None);
+    assert_eq!(branch(&[]).as_deref(), Some("fix/x"));
 }
 
 /// A box about what the child lacks offers no folder for the session either.
