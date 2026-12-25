@@ -1341,6 +1341,19 @@ markdown = false # the model's answers are shown as it wrote them
 
 `WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session.
 
+### A light terminal
+
+The colours are made for a dark background. On a white one, say so in your own harness file, or with `WRITFOLD_THEME=light` for one session ([#1433](https://github.com/writfold-dev/writfold/issues/1433)):
+
+```toml
+schema = "writfold-harness/1"
+
+[screen]
+theme = "light"
+```
+
+Every tone that is words then has a contrast of at least 4.5:1 on white. Your own messages, the focused row and the rows of a diff keep their dark fills and the colours on them. `dark` is the default, and Writfold does not ask the terminal what its background is.
+
 A paste is one edit and never sends the prompt. It is kept as it came, tabs and control characters included, with every line end made one line feed, and the model gets it byte for byte: only its drawing is made safe. Where it is drawn a tab takes four cells, and a character that a terminal would act on or draws as nothing stands as text in the warning colour, such as `\x1b` or `\u{202e}`; the status line says how many of each kind a paste brought. Two rules decide what is named. **A command, why it is asked, a name, a path and a prompt** are shown whole: ESC and the other controls, the direction controls, and every code point that Unicode says may be left undrawn, zero-width characters and tags among them. Variation selectors are left, since they pick the form of the sign before them (U+FE0F makes an emoji of it). In a prompt, and only there, one joiner between two signs that are not ASCII, punctuation, a space or another joiner is left too, so that an emoji of several parts and a script that joins its letters read as written; a command names every joiner. **An agent's reply, a web page, a program's or a file's output** name the controls and direction marks only: a soft hyphen, a BOM, variation selectors, joiners and the other harmlessly invisible characters are left as the terminal has them. A paste that holds a NUL is not text and does not go in. In the mail line each line end is a space. The prompt holds 256 KiB; a paste that does not fit is refused as a whole, with a line that says so and stays until a key. A prompt of more than 8 KiB is recalled with Up until the session ends and is not written to the history file. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 
 A paste of more than 6 lines or 480 characters stands in the prompt as one word, such as `paste 1 · 180 lines`, on a fill, or in brackets where the terminal has no fill. It is still in the message byte for byte; only its drawing is folded. `!` in front of it says that it holds characters that are drawn as text.
@@ -1382,7 +1395,7 @@ An answer is laid out as it arrives. A construct is drawn once its end has arriv
 
 A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn, without gutters and wraps. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
 
-Code in a fenced block that names its language, and in the rows of a diff, is coloured. Where `COLORFGBG` says the background is light, fenced blocks stay in the terminal's own colour; on a light terminal that does not say so they can be hard to read until there is a light theme, and `NO_COLOR` turns colours off.
+Code in a fenced block that names its language, and in the rows of a diff, is coloured. On a light terminal, choose [the light theme](#a-light-terminal). Without it, fenced blocks stay in the terminal's own colour where `COLORFGBG` says the background is light. `NO_COLOR` turns colours off in either theme.
 
 ### The model
 

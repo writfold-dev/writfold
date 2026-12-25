@@ -77,7 +77,9 @@ pub fn play(
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
     let term = Terminal::enter()?;
-    let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
+    let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
+    let theme = Theme::detect().on_paper(light);
+    let mut screen = Inline::with_theme(io::stdout(), theme);
     let mut table = Table {
         term: &term,
         screen: &mut screen,
