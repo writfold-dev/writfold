@@ -39,6 +39,10 @@ pub const RESOLVES: usize = 5;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+/// The note that a hook's view over a sibling's index was too slow here
+/// (#1357, [`super::lens`]). An index put in place removes it.
+pub const SLOW_VIEW: &str = "sibling-view-slow";
+
 /// The index files of one KB root for this binary's schema and extractor.
 pub struct Place {
     pub(super) dir: PathBuf,
@@ -302,6 +306,7 @@ impl Place {
         let file = self.fresh();
         std::fs::rename(temporary, &file)?;
         probe("named");
+        remove(&self.dir.join(SLOW_VIEW));
         let synced = match self.point(&file, probe) {
             Ok(synced) => synced,
             Err(error) => {

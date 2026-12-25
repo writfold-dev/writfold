@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
+    engine::Engine,
     event::{Command, Event, ModelChoice, View},
     id::AgentId,
     port::Model,
@@ -243,7 +244,7 @@ fn work(
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Work(words) => work_typed(&words, (&at, &set), (&mut driver, &seen)),
+            Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -303,7 +304,7 @@ fn waited(
 /// and looked at here, and the engine decides.
 fn work_typed(
     words: &str,
-    (at, set): (&Where, &crate::tools::CoreTools),
+    (at, set, engine): (&Where, &crate::tools::CoreTools, &Engine),
     (driver, seen): (&mut Driver, &Sender<Vec<View>>),
 ) {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
@@ -317,7 +318,8 @@ fn work_typed(
     match crate::work::typed(words, session) {
         Ok(ask) => {
             let (text, done) = crate::work::used(&ask, &at.cwd);
-            if let Some(text) = text {
+            let linked = crate::work::linked(&ask, session, engine.may_contain());
+            for text in text.into_iter().chain(linked) {
                 let agent = AgentId::MAIN;
                 drop(seen.send(vec![View::Notice { agent, text }]));
             }
@@ -370,7 +372,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         session::journaled(&policy, &at.session, &mut driver, (model, &mut found, true))?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
-    first.extend(lines.chain(session::exposed(&at.cwd)).map(|text| {
+    first.extend(lines.chain(session::exposed(at, &engine)).map(|text| {
         Command::Show(View::Notice {
             agent: AgentId::MAIN,
             text,

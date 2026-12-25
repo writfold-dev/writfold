@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="674" viewBox="0 0 1036 674" role="img" aria-label="Opened with ctrl+o: In the pager the paste stands whole under its message, behind its gutter and with the line numbers the answer can name. From the prompt, `ctrl+o` on a paste shows that paste alone, so it can be read before it is sent.">
+<title>Opened with ctrl+o: In the pager the paste stands whole under its message, behind its gutter and with the line numbers the answer can name. From the prompt, `ctrl+o` on a paste shows that paste alone, so it can be read before it is sent.</title>
+<rect width="1036" height="674" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M287 29.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="40" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="396.0" y="40" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 227.0h17M522 227.0H1018" stroke="#3B3935"/>
+<path d="M18 447.0h17M287 447.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the transcript, after sending</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#FAF8F2"> Nobody else uses the store.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  4</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  5</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  6</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">the picture leaves out lines 7 to 177; the pager does not</text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">178</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:40 DEBUG store: writer gave up after 155 seconds</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">179</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">180</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  is never free, and after 155 seconds the writer gives up.</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> scroll</tspan><tspan x="253.2" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="354.0" fill="#918D84"> a page</tspan><tspan x="412.8" fill="#E8E4DA">   g G</tspan><tspan x="463.2" fill="#918D84"> the ends</tspan><tspan x="740.4" fill="#918D84">output · rows 24–43 of 218</tspan></text>
+<text x="43.2" y="451" fill="#918D84" font-style="italic">from the prompt, on the paste</text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 96</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:31 DEBUG store: writer waits for the lock, try 87</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 97</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: reader 3 still holds a read from batch 1</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 98</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: writer waits for the lock, try 88</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 99</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:33 DEBUG store: writer waits for the lock, try 89</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">100</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:34 DEBUG store: writer waits for the lock, try 90</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">101</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:35 DEBUG store: writer waits for the lock, try 91</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> scroll</tspan><tspan x="253.2" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="354.0" fill="#918D84"> a page</tspan><tspan x="412.8" fill="#E8E4DA">   g G</tspan><tspan x="463.2" fill="#918D84"> the ends</tspan><tspan x="740.4" fill="#918D84">paste 1 · lines 96–101 of 180</tspan></text>
+</g>
+</svg>

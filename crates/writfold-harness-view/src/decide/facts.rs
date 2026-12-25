@@ -75,7 +75,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         put(
             "kept",
             Tone::Dim,
-            "Writfold's own folder inside it stays read-only",
+            "Writfold's own folder inside it is shown empty",
         );
     }
     for (name, value) in detail.commit.iter().flat_map(|commit| &commit.rows) {

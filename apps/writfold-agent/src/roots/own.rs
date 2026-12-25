@@ -2,9 +2,11 @@
 //! the operator's folder, which no tool writes; the credential in it, and
 //! the harness's own process, which no file tool opens. Nothing here holds
 //! against a command that runs outside the sandbox.
+use std::collections::BTreeSet;
 use std::fs::Metadata;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
+use writfold_runtime::contain::own::links;
 
 /// `path` with its links followed as far as it exists; `None` when a part
 /// that is not there is climbed out of, or a link leads nowhere.
@@ -47,31 +49,54 @@ pub fn inside(path: &Path, home: Option<&Path>) -> bool {
     folders(home).iter().any(|own| path.starts_with(own))
 }
 
-/// Whether writing `path` would write the operator's folder: it lies in it,
-/// or is a folder that no sandbox can keep it read-only in.
+/// Whether writing `path` would write the operator's folder, or could put
+/// another in its place: it lies in it, holds it deeper than its own
+/// entries, or holds a link on the way to it. The home folder and what holds
+/// it are bound by no sandbox, so they are judged as any folder is.
 pub fn written(path: &Path, home: Option<&Path>) -> bool {
-    inside(path, home) || unkept(path, home)
+    taken(path, home) || (!whole(path, home) && !links_in(path, home).is_empty())
 }
 
-/// Whether the folder `path` holds the operator's folder deeper than its own
-/// entries, or a link to it that could be replaced. The home folder and what
-/// holds it are bound by no sandbox, so they are judged as any folder is.
-fn unkept(path: &Path, home: Option<&Path>) -> bool {
-    if writfold_runtime::contain::holds_home(path, home) {
-        return false;
-    }
-    names(home).iter().any(|name| {
-        let deeper = followed(name).is_some_and(|real| {
-            real != path && real.starts_with(path) && real.parent() != Some(path)
-        });
-        let link = name.symlink_metadata().is_ok_and(|meta| meta.is_symlink())
-            && (name.parent().and_then(followed)).is_some_and(|at| at.starts_with(path));
-        deeper || link
+/// [`written`] for the tree's companions, the work folders: a link there is
+/// said at the session's start ([`linked`]) and refuses nothing.
+pub fn taken(path: &Path, home: Option<&Path>) -> bool {
+    let deeper = || {
+        (folders(home).iter())
+            .any(|own| own != path && own.starts_with(path) && own.parent() != Some(path))
+    };
+    inside(path, home) || (!whole(path, home) && deeper())
+}
+
+fn whole(path: &Path, home: Option<&Path>) -> bool {
+    writfold_runtime::contain::holds_home(path, home)
+}
+
+/// The links on the way to the operator's folder that lie in `folder`.
+fn links_in(folder: &Path, home: Option<&Path>) -> Vec<PathBuf> {
+    let names = names(home);
+    let all = names.iter().flat_map(|name| links(name));
+    all.filter(|at| at != folder && at.starts_with(folder))
+        .collect()
+}
+
+/// The one line a session starts with when a link on the way to the
+/// operator's folder lies in a folder of `written`, those its commands write.
+pub fn linked(written: &[PathBuf], home: Option<&Path>) -> Option<String> {
+    let found: BTreeSet<PathBuf> = (written.iter())
+        .filter_map(|folder| std::fs::canonicalize(folder).ok())
+        .flat_map(|folder| links_in(&folder, home))
+        .collect();
+    let named: Vec<String> = found.iter().map(|at| at.display().to_string()).collect();
+    (!named.is_empty()).then(|| {
+        format!(
+            "a link to Writfold's own folder lies where commands write, and a command in the sandbox could replace it: {}",
+            named.join(" ")
+        )
     })
 }
 
 /// Whether the folder `path` holds the operator's folder, which a command
-/// that writes it therefore finds read-only.
+/// that is shown it therefore finds empty.
 pub fn held_in(path: &Path, home: Option<&Path>) -> bool {
     (folders(home).iter()).any(|own| own != path && own.starts_with(path))
 }

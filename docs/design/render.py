@@ -572,7 +572,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline', 'pastes') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -646,6 +646,8 @@ def build():
                 page += ['On a light terminal with the light table of tones (planned):', '', f'![{s["title"]}, on a light terminal with the light table]({name}/{s["id"]}-paper.svg)', '']
         if (whole := HERE / f'src/{name}.overview.txt').exists():
             write(files, f'{name}/overview.svg', overview(whole, scenes))
+        if (whole := HERE / f'src/{name}.onepage.txt').exists():  # the same, for a page that calls it so
+            write(files, f'{name}/onepage.svg', overview(whole, scenes))
         if (moments := HERE / f'src/{name}.story.txt').exists():
             write(files, f'{name}/story.svg', story(moments))
         chosen = [s for s in scenes if s['sheet']]
