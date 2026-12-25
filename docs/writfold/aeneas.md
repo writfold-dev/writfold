@@ -1312,8 +1312,10 @@ rounds). After the round: 685 theorems, 393 required claims (377 before),
   the precondition (`newer-reads-past-end`, `better-past-end-underflows`,
   `char-step-stretches-out`, `path-step-stretches-out`).
 
-`proofs/Total.lean` (not part of the gate) lists the theorems of the total
-shape; `proofs/tauten_gate.py` runs it after the unchanged gate.
+`proofs/Total.lean` lists the theorems of the total shape. The gate runs it
+through `proofs/total_check.py` directly after the audit and refuses a claim
+whose `total` theorem is not listed with the claim's function;
+`proofs/tauten_gate.py` runs it again for `cargo tauten proofs`.
 
 ### The find rows round (20 November 2026)
 

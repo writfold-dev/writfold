@@ -4,8 +4,9 @@ import Writfold
 /-!
 # Total theorems (tauten adapter; docs/writfold/tauten-adoption.md)
 
-Not part of the `proofs` gate (`proofs/gate.sh`); `proofs/tauten_gate.py`
-runs it after the gate passes, for `cargo tauten proofs`.
+The `proofs` gate (`proofs/gate.sh`) runs it after the audit, through
+`proofs/total_check.py`, which refuses a claim's `total` that is not listed;
+`proofs/tauten_gate.py` runs it again for `cargo tauten proofs`.
 
 A theorem under `Writfold.Core` of the shape
 `∀ (x₁ : α₁) … (xₙ : αₙ), f x₁ … xₙ ⦃ _ ⦄`, where no `αᵢ` is a proposition

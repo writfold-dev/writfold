@@ -282,6 +282,10 @@ theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path :
     native.approval.within granted path ⦃ r => r = true ⦄ := by
   sorry
 
+theorem approval_within_of_lists (granted : Slice (alloc.vec.Vec U64)) (path : Slice U64) :
+    native.approval.within granted path ⦃ r => r = true ⦄ := by
+  sorry
+
 theorem by_another_form : ∀ x, Total (native.approval.within x) := by
   sorry
 end Writfold.Core.Conform
@@ -297,7 +301,36 @@ end Writfold.Core.Conform
         self.assertIn("is about `native.approval.within_loop`", wrong[0])
 
     def test_a_triple_about_the_function_passes(self):
-        self.assertEqual(self.decide("approval_within_implements"), ([], []))
+        self.assertEqual(self.decide("approval_within_of_lists"), ([], []))
+
+    def test_variables_out_of_the_functions_order_are_refused(self):
+        """The statement that stopped dev.91.1 after every mutant had run."""
+        then = """theorem mode_next_implements (current most : native.approval.Mode) (cycle : Bool) :
+    native.mode.next current cycle most ⦃ r =>
+      approvalModeOf r = x ⦄ := by
+"""
+        now = then.replace("(current most : native.approval.Mode) (cycle : Bool)",
+                           "(current : native.approval.Mode) (cycle : Bool)\n    (most : native.approval.Mode)")
+        claim = {"lean": "writfold_core.native.mode.next", "total": "mode_next_implements"}
+        wrong, undecided = pre.total_subjects([claim], pre.lean_statements(then))
+        self.assertEqual(undecided, [])
+        self.assertIn("`current cycle most` and quantifies `current most cycle`", wrong[0])
+        self.assertEqual(pre.total_subjects([claim], pre.lean_statements(now)), ([], []))
+
+    def test_a_hypothesis_is_refused_unless_the_claim_assumes_it(self):
+        wrong, _ = self.decide("approval_within_implements")
+        self.assertIn("with no hypothesis", wrong[0])
+
+    def test_the_gate_compares_totals_with_total_lean(self):
+        spec = importlib.util.spec_from_file_location("total_check", HERE.parent / "proofs/total_check.py")
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        claim = {"lean": "writfold_core.native.mode.next", "total": "C.mode_next_implements"}
+        listed = "info: Total.lean:1:0: TOTAL C.mode_next_implements writfold_core.native.mode.next\n"
+        self.assertEqual(check.refused([claim], listed), [])
+        self.assertIn("in order", check.refused([claim], listed.replace("TOTAL", "SPEC"))[0])
+        other = check.refused([claim], listed.replace("mode.next\n", "mode.step\n"))
+        self.assertIn("is total over `writfold_core.native.mode.step`", other[0])
 
     def test_what_the_text_does_not_show_is_said_and_not_refused(self):
         for total in ("by_another_form", "not_in_any_file"):
@@ -1093,7 +1126,8 @@ class CoreMutantFailure(unittest.TestCase):
 
     def test_core_mutants_run_before_the_kernel_ones(self):
         gate = (HERE.parent / "proofs/gate.sh").read_text()
-        order = [gate.index(text) for text in ('lake env lean Audit.lean', 'python3 laws/core_mutants.py --only',
+        order = [gate.index(text) for text in ('lake env lean Audit.lean', 'python3 proofs/total_check.py',
+                                               'python3 laws/core_mutants.py --only',
                                                'python3 proofs/mutants.py "$@"', 'stamp "proofs gate: OK"')]
         self.assertEqual(order, sorted(order))
 

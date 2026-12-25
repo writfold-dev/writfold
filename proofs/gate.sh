@@ -2,7 +2,8 @@
 # The `proofs` gate (docs/writfold/aeneas.md), run at container start in the image
 # proofs/Dockerfile builds: regenerate the translation and refuse drift
 # against the committed proofs/Extracted/, build the proofs, audit every
-# theorem's axioms, then calibrate with mutants that must fail: the calculus's
+# theorem's axioms, refuse a claim whose `total` theorem tauten would not
+# accept (proofs/total_check.py), then calibrate with mutants that must fail: the calculus's
 # core mutants, which take seconds each, then the kernel's. Arguments go
 # to proofs/mutants.py: none runs every mutant; `--only a,b` runs those
 # (the `[gate] try` form `cargo tauten proofs --level ship` uses, #91).
@@ -39,6 +40,9 @@ lake build
 stamp "axiom audit"
 lake env lean Audit.lean
 cd ..
+
+stamp "total theorems"
+python3 proofs/total_check.py
 
 stamp "law coverage"
 python3 laws/law_coverage.py
