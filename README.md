@@ -14,7 +14,7 @@ checks still apply.
 **Writfold Core** is that memory alone, without the agent. It also works
 under Claude Code, through its hooks.
 
-> **Pre-release (`v0.6.0-dev.91.1`).** Built in public, for one person and their
+> **Pre-release (`v0.6.0-dev.91.2`).** Built in public, for one person and their
 > agents; formats and commands may still change. Linux x86_64 or WSL2.
 
 Your files stay in your Git; Writfold has no server and no account of its
@@ -34,7 +34,7 @@ The installer brings `writfold`, the command you type, and the coding agent it s
 curl -fsSL https://writfold.dev/install.sh | sh
 ```
 
-Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.91.1/writfold-x86_64-linux-musl)
+Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.91.2/writfold-x86_64-linux-musl)
 and its checksum by hand; [Installing](docs/guide/install.md) has the steps,
 the Claude Code plugin and building from source.
 

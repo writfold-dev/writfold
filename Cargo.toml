@@ -22,7 +22,7 @@ resolver = "3"
 layers = ["kernel", "domain", "adapter", "composition", "presentation", "application", "tool"]
 
 [workspace.package]
-version = "0.6.0-dev.91.1"
+version = "0.6.0-dev.91.2"
 edition = "2024"
 rust-version = "1.98"
 repository = "https://github.com/writfold-dev/writfold"
