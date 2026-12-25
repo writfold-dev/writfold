@@ -14,6 +14,7 @@
 mod inert;
 mod programs;
 mod record;
+pub(crate) use programs::own_files;
 pub use programs::{configured, names_a_program};
 
 use super::start;

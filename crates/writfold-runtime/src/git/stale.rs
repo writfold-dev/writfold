@@ -15,6 +15,30 @@ use std::time::Duration;
 /// The longest a refresh is waited for.
 const WAIT: Duration = Duration::from_secs(2);
 
+/// Which of the stored data that a copy changes Git compares.
+#[derive(Clone, Copy)]
+struct Compared {
+    inode: bool,
+    change_time: bool,
+}
+
+impl Compared {
+    /// As `core.checkStat` and `core.trustctime` have it; `get` asks Git
+    /// for one setting.
+    fn of(get: impl Fn(&[&str]) -> Option<Vec<u8>>) -> Self {
+        let said = |args: &[&str]| {
+            let out = get(args).unwrap_or_default();
+            String::from_utf8_lossy(&out).trim().to_ascii_lowercase()
+        };
+        let minimal = said(&["--get", "core.checkStat"]) == "minimal";
+        let trusted = said(&["--type=bool", "--get", "core.trustctime"]) != "false";
+        Compared {
+            inode: !minimal,
+            change_time: !minimal && trusted,
+        }
+    }
+}
+
 /// The most entries that are compared.
 const SAMPLE: usize = 16;
 
@@ -71,20 +95,27 @@ fn low(number: impl TryInto<u64>) -> u32 {
 /// modification time has another inode or change time, and they are at
 /// least half of the sample. A file that was edited or touched is not
 /// compared, so a tree that was worked in is never said to be stale.
-fn looks_stale(listing: &[u8], top: &Path) -> bool {
+fn looks_stale(listing: &[u8], top: &Path, by: Compared) -> bool {
     let entries = entries(listing);
     let step = entries.len().div_ceil(SAMPLE).max(1);
     let (mut sampled, mut compared, mut differ) = (0_usize, 0_usize, 0_usize);
     for stored in entries.iter().step_by(step) {
+        let now = std::fs::symlink_metadata(top.join(stored.path));
+        // A directory is a submodule's entry, which holds no file's data.
+        if now.as_ref().is_ok_and(std::fs::Metadata::is_dir) {
+            continue;
+        }
         sampled = sampled.saturating_add(1);
-        let Ok(now) = std::fs::symlink_metadata(top.join(stored.path)) else {
+        let Ok(now) = now else {
             continue;
         };
         if low(now.size()) != stored.size || low(now.mtime()) != stored.modified {
             continue;
         }
         compared = compared.saturating_add(1);
-        if low(now.ino()) != stored.inode || low(now.ctime()) != stored.changed {
+        if by.inode && low(now.ino()) != stored.inode
+            || by.change_time && low(now.ctime()) != stored.changed
+        {
             differ = differ.saturating_add(1);
         }
     }
@@ -106,22 +137,44 @@ pub fn kb_index_stale(
     };
     let args = ["ls-files", LISTING[0], LISTING[1], "--", pathspec];
     let listing = read(executable, repository, &args, &[], budgets, cancelled)?;
-    Ok(looks_stale(&listing, top))
+    // An unset setting is an exit code of its own: the default.
+    let compared = Compared::of(|args| {
+        let args = [&["config"], args].concat();
+        read(executable, repository, &args, &[], budgets, cancelled).ok()
+    });
+    Ok(looks_stale(&listing, top, compared))
+}
+
+/// What became of [`refresh_stale`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refreshed {
+    Nothing,
+    Done,
+    /// It took longer than [`WAIT`] and was left to finish by itself, so
+    /// that Git still removes its lock.
+    Left,
+}
+
+/// Whether the Git directory `git_dir` can be written by this process.
+pub fn writable(git_dir: &Path) -> bool {
+    rustix::fs::access(git_dir, rustix::fs::Access::WRITE_OK).is_ok()
 }
 
 /// Refresh the stored data of the repository found from each of `dirs`, once,
 /// when it is stale as a whole: what any `git status` there does. Nothing is
 /// done where its Git directory cannot be written or another Git holds the
-/// index, and no lock is waited for. True when one was done. Where all of them
-/// take longer than [`WAIT`] it is false, and they are left to finish by
-/// themselves, so that Git still removes its lock.
-pub fn refresh_stale(dirs: &[&Path]) -> bool {
+/// index, and no lock is waited for.
+pub fn refresh_stale(dirs: &[&Path]) -> Refreshed {
     let dirs: Vec<PathBuf> = dirs.iter().map(|dir| (*dir).to_owned()).collect();
     let done = within(WAIT, move || {
         let done = (dirs.iter()).map(|dir| refresh(dir) == Some(true));
         done.collect::<Vec<_>>().contains(&true)
     });
-    done.unwrap_or(false)
+    match done {
+        None => Refreshed::Left,
+        Some(true) => Refreshed::Done,
+        Some(false) => Refreshed::Nothing,
+    }
 }
 
 /// What `work` came to, if it came within `wait`; it goes on otherwise.
@@ -149,22 +202,22 @@ fn refresh(dir: &Path) -> Option<bool> {
     let found = String::from_utf8(found).ok()?;
     let mut lines = found.lines().map(PathBuf::from);
     let (top, git_dir) = (lines.next()?, lines.next()?);
-    let writable = rustix::fs::access(&git_dir, rustix::fs::Access::WRITE_OK).is_ok();
-    if !writable || git_dir.join("index.lock").exists() {
+    if !writable(&git_dir) || git_dir.join("index.lock").exists() {
         return Some(false);
     }
     let tree = Does::Tree(Programs::Off);
     let listing = out(tree, "ls-files", &LISTING, &top)?;
-    if !looks_stale(&listing, &top) {
+    let compared = Compared::of(|args| out(Does::Reads, "config", args, &top));
+    if !looks_stale(&listing, &top, compared) {
         return Some(false);
     }
-    let does = Does::Refresh(Programs::Checked);
+    let does = Does::Refresh(Programs::Off);
     out(does, "update-index", &["-q", "--refresh"], &top).map(|_| true)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{looks_stale, refresh_stale, within};
+    use super::{Compared, Refreshed, looks_stale, refresh_stale, within};
     use crate::testdir::{self, Dir};
     use std::path::Path;
     use std::sync::mpsc;
@@ -185,7 +238,11 @@ mod tests {
 
     fn stale(top: &Path) -> TestResult<bool> {
         let listing = run(top, "git", &["ls-files", "--debug", "-z"])?;
-        Ok(looks_stale(&listing, top))
+        let all = Compared {
+            inode: true,
+            change_time: true,
+        };
+        Ok(looks_stale(&listing, top, all))
     }
 
     /// `name/tree`, committed, with `split` in a split index.
@@ -204,6 +261,24 @@ mod tests {
         let commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm"];
         run(&tree, "git", &[&commit[..], &["one"]].concat())?;
         Ok(dir)
+    }
+
+    #[test]
+    fn only_what_git_compares_makes_a_tree_stale() -> TestResult {
+        let dir = repository("compared", false)?;
+        let tree = dir.join("tree");
+        run(&dir, "cp", &["-a", "tree", "copy"])?;
+        let copy = dir.join("copy");
+        run(&copy, "git", &["config", "core.checkStat", "minimal"])?;
+        assert_eq!(refresh_stale(&[&copy]), Refreshed::Nothing, "minimal");
+        // Only the change time moves.
+        std::thread::sleep(Duration::from_millis(1100));
+        run(&tree, "sh", &["-c", "chmod u+x sub/* && chmod u-x sub/*"])?;
+        run(&tree, "git", &["config", "core.trustctime", "false"])?;
+        assert_eq!(refresh_stale(&[&tree]), Refreshed::Nothing, "trustctime");
+        run(&tree, "git", &["config", "core.trustctime", "true"])?;
+        assert_eq!(refresh_stale(&[&tree]), Refreshed::Done);
+        Ok(())
     }
 
     #[test]
@@ -241,15 +316,16 @@ mod tests {
             let copy = dir.join("copy");
             assert!(stale(&copy)?, "{name}: copied");
             std::fs::write(copy.join(".git/index.lock"), "")?;
-            assert!(
-                !refresh_stale(&[&copy]),
+            assert_eq!(
+                refresh_stale(&[&copy]),
+                Refreshed::Nothing,
                 "{name}: another Git holds the index"
             );
             assert!(copy.join(".git/index.lock").exists() && stale(&copy)?);
             std::fs::remove_file(copy.join(".git/index.lock"))?;
-            assert!(refresh_stale(&[&copy]), "{name}");
+            assert_eq!(refresh_stale(&[&copy]), Refreshed::Done, "{name}");
             assert!(!stale(&copy)?, "{name}: refreshed");
-            assert!(!refresh_stale(&[&copy]), "{name}: once");
+            assert_eq!(refresh_stale(&[&copy]), Refreshed::Nothing, "{name}: once");
         }
         Ok(())
     }

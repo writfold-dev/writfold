@@ -46,7 +46,7 @@ fn git(top: &Path, args: &[&str]) -> Result<String, String> {
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
     // With every filter off: `.gitattributes` in the work tree selects
     // among them, and a diff would run `clean`.
-    let does = Does::reading(subcommand, rest, Programs::Off);
+    let does = Does::reading(subcommand, rest, Programs::Checked);
     let mut child = start::operator(top, does, subcommand)?
         .setting("core.quotePath", "false")
         .args(rest)

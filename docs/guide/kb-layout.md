@@ -576,7 +576,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 
 ## A copied or restored KB
 
-Git's index stores each file's inode and change time. A copy or a restore changes both, so every `git status` that may not write the index compares the content of every file, and every `writfold kb` command and guard hook does that with it ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` then says `git-stat: stale`. Run `git update-index -q --refresh` there once; any `git status` or `git add` does the same. The harness does it when a session starts, where the Git directory can be written and no `index.lock` is there, and says so. The session waits two seconds for it at most; one that takes longer is left to finish and nothing is said.
+Git's index stores each file's inode and change time. A copy or a restore changes both, so every `git status` that may not write the index compares the content of every file, and every `writfold kb` command and guard hook does that with it ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` then says `git-stat: stale`, comparing what Git compares (`core.checkStat`, `core.trustctime`, as the repository's own configuration has them). Run `git update-index -q --refresh` there once; any `git status` or `git add` does the same. The harness does it when a session starts, where the Git directory can be written and no `index.lock` is there, and says so. The session waits two seconds for it at most; one that takes longer is left to finish, and a line says so: a Git write meanwhile can find the index locked.
 
 ## Git filters and line ends
 

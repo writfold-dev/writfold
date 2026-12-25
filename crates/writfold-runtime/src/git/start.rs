@@ -8,7 +8,10 @@
 //! a Git started anywhere else.
 mod environment;
 mod programs;
+mod submodules;
 mod table;
+#[cfg(test)]
+mod tests;
 
 pub use environment::{Env, KEPT};
 pub use programs::may_name;
@@ -44,6 +47,9 @@ pub enum Refused {
     /// The call asks for more than it said it does. A fault of Writfold's.
     #[error("Writfold does not run this Git command: {0}")]
     Call(String),
+    /// An `add` named a submodule.
+    #[error("{0} is a submodule, which Writfold does not add; next: add it with your own git")]
+    Submodule(String),
     #[error("git could not be run: {0}")]
     Io(#[from] io::Error),
 }
@@ -95,6 +101,10 @@ pub struct GitCommand {
     /// Settings, which Git reads before its subcommand.
     settings: Vec<OsString>,
     refused: Option<String>,
+    /// Whether the environment starts from none.
+    cleared: bool,
+    /// The submodules an `add` left out.
+    left_out: Vec<String>,
 }
 
 /// The first `git` in `search` that can be run, from a full folder that
@@ -135,6 +145,14 @@ pub fn start(
     }
     built.does = does;
     subcommand.clone_into(&mut built.subcommand);
+    // No Git start of Writfold's looks into a submodule.
+    let apart: &[&str] = match subcommand {
+        "status" | "diff" => &["--ignore-submodules=dirty"],
+        "checkout" | "switch" => &["-q"],
+        "commit" => &["--allow-empty"],
+        _ => &[],
+    };
+    built.rest.extend(apart.iter().map(OsString::from));
     // A diff shows what is in the files, through no program of anyone's.
     if matches!(subcommand, "diff" | "log") {
         built
@@ -177,6 +195,8 @@ pub fn init(git: &Path, dir: &Path) -> GitCommand {
         rest: vec!["-q".into(), dir.into()],
         settings: Vec::new(),
         refused: None,
+        cleared: false,
+        left_out: Vec::new(),
     }
 }
 
@@ -218,10 +238,14 @@ fn base(git: Git<'_>, env: Env<'_>, at: At<'_>, no_hooks: bool) -> Result<GitCom
     if matches!(env, Env::Closed) {
         environment::closed_args(&mut command);
     }
+    command.arg("--no-pager");
     for setting in [
+        "submodule.recurse=false",
+        "status.submoduleSummary=false",
+        "diff.submodule=short",
         "core.fsmonitor=false",
         "core.pager=cat",
-        // A submodule's `.git` is a file in the tree: never run Git inside one.
+        // No Git start of Writfold's looks into a submodule.
         "diff.ignoreSubmodules=dirty",
     ] {
         command.args(["-c", setting]);
@@ -236,6 +260,8 @@ fn base(git: Git<'_>, env: Env<'_>, at: At<'_>, no_hooks: bool) -> Result<GitCom
         rest: Vec::new(),
         settings: Vec::new(),
         refused: None,
+        cleared: !matches!(env, Env::Operator),
+        left_out: Vec::new(),
     })
 }
 
@@ -303,6 +329,9 @@ impl GitCommand {
             return Err(Refused::Call(why.clone()));
         }
         table::arguments(self.does, &self.subcommand, &self.rest)?;
+        if self.subcommand == "add" {
+            submodules::keep_out(self)?;
+        }
         let before: Vec<OsString> = (self.settings.drain(..))
             .flat_map(|one| [OsString::from("-c"), one])
             .collect();
@@ -314,6 +343,11 @@ impl GitCommand {
                 .args(self.rest.drain(..));
         }
         Ok(&mut self.command)
+    }
+
+    /// The submodules an `add` that was started did not record.
+    pub fn left_out(&self) -> &[String] {
+        &self.left_out
     }
 
     pub fn output(&mut self) -> Result<Output, Refused> {

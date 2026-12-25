@@ -106,12 +106,57 @@ pub(super) fn allowed(does: Does, subcommand: &str) -> Result<(), Refused> {
     }
 }
 
+/// Whether `arg` is `full`, or shortened as Git takes it.
+fn shortens(arg: &str, full: &str) -> bool {
+    let name = arg.split('=').next().unwrap_or_default();
+    name.len() >= 4 && name.starts_with("--") && full.starts_with(name)
+}
+
+/// Whether `arg` could have a call look into a submodule.
+fn looks_in(arg: &str) -> bool {
+    let left_alone = matches!(
+        arg,
+        "--ignore-submodules=dirty" | "--ignore-submodules=all" | "--ignore-submodules"
+    );
+    shortens(arg, "--ignore-submodules") && !left_alone
+}
+
+/// Whether `arg` has a reading command write a file, run a program or read
+/// more than it says.
+fn does_more(arg: &str) -> bool {
+    const MORE: [&str; 6] = [
+        "--output",
+        "--ext-diff",
+        "--textconv",
+        "--filters",
+        "--show-signature",
+        "--submodule",
+    ];
+    // The one form that only names the commits.
+    if arg == "--submodule=short" {
+        return false;
+    }
+    arg.contains("%G") || MORE.iter().any(|full| shortens(arg, full))
+}
+
 /// What the subcommand's name alone does not say.
 pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
     let has = |one: &str| args.iter().any(|arg| arg == one);
     let plain = (args.iter())
         .filter(|arg| !arg.as_encoded_bytes().starts_with(b"-"))
         .count();
+    let options: Vec<_> = (args.iter())
+        .take_while(|arg| *arg != "--")
+        .map(|arg| arg.to_string_lossy())
+        .collect();
+    if let Some(one) = options.iter().find(|one| looks_in(one)) {
+        return Err(Refused::Call(format!("no call passes {one}")));
+    }
+    if !matches!(does, Does::Writes(_))
+        && let Some(one) = options.iter().find(|one| does_more(one))
+    {
+        return Err(Refused::Call(format!("{does:?} does not pass {one}")));
+    }
     let writes = match (does, subcommand) {
         (Does::Reads, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
             .iter()
@@ -181,5 +226,37 @@ mod tests {
         let refresh = Does::Refresh(Programs::Off);
         assert!(ask(refresh, "update-index", &["-q", "--refresh"]));
         assert!(!ask(refresh, "update-index", &["--add", "f"]));
+        let diff = |arg| ask(Does::Tree(Programs::Off), "diff", &[arg]);
+        for more in [
+            "--output=f",
+            "--outp=f",
+            "--ext-diff",
+            "--textc",
+            "--filters",
+            "--show-sig",
+            "--submodule=diff",
+            "--format=%G?",
+            "--ignore-submodules=none",
+            "--ignore-sub=untracked",
+        ] {
+            assert!(!diff(more), "{more}");
+        }
+        for fine in [
+            "--no-ext-diff",
+            "--no-textconv",
+            "--ignore-submodules=all",
+            "--ignore-space-change",
+            "--output-indicator-new=+",
+            "--show-toplevel",
+            "--submodule=short",
+        ] {
+            assert!(diff(fine), "{fine}");
+        }
+        assert!(diff("--") && ask(Does::Reads, "log", &["--", "--output"]));
+        assert!(!ask(
+            Does::Writes(Programs::Off),
+            "switch",
+            &["--ignore-submodules=none"]
+        ));
     }
 }

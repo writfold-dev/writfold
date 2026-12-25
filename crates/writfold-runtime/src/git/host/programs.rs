@@ -23,28 +23,16 @@ pub fn names_a_program(key: &str) -> bool {
 /// a session can write: it would run outside the sandbox. `search` is the
 /// `PATH` Git has.
 pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), String> {
-    let writable = |path: &Path| {
-        std::fs::canonicalize(path).is_ok_and(|real| {
-            real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
-        })
-    };
+    own_files(top, fields)?;
     for pair in fields.chunks(2) {
-        let [origin, entry] = pair else { continue };
-        if let Some(file) = origin.strip_prefix("file:")
-            && writable(&top.join(file))
-        {
-            return Err(format!(
-                "Git reads configuration from {file}, inside the work tree"
-            ));
-        }
+        let [_, entry] = pair else { continue };
         let Some((key, value)) = entry.split_once('\n') else {
             continue;
         };
-        if !names_a_program(key) {
+        if !names_a_program(key) || LFS.contains(&(key, value)) {
             continue;
         }
-        let words = value.split(|c: char| c.is_whitespace() || "\"'=;|&()<>".contains(c));
-        for word in words.filter(|word| !word.is_empty()) {
+        for word in may_run(value) {
             let on_path = || {
                 std::env::split_paths(search)
                     .map(|dir| top.join(dir).join(word))
@@ -53,7 +41,7 @@ pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), S
             let found = Some(top.join(word))
                 .filter(|path| path.is_file())
                 .or_else(|| (!word.contains('/')).then(on_path).flatten());
-            if found.is_some_and(|path| writable(&path)) {
+            if found.is_some_and(|path| writable(top, &path)) {
                 return Err(format!(
                     "`{key}` runs `{word}`, a file inside the work tree"
                 ));
@@ -61,6 +49,57 @@ pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), S
         }
     }
     Ok(())
+}
+
+/// Whether `path` is a file of the tree at `top` that a session can write.
+fn writable(top: &Path, path: &Path) -> bool {
+    std::fs::canonicalize(path).is_ok_and(|real| {
+        real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
+    })
+}
+
+/// Refuse a configuration that is read from a file of the work tree.
+pub(crate) fn own_files(top: &Path, fields: &[String]) -> Result<(), String> {
+    for origin in fields.iter().step_by(2) {
+        if let Some(file) = origin.strip_prefix("file:")
+            && writable(top, &top.join(file))
+        {
+            return Err(format!(
+                "Git reads configuration from {file}, inside the work tree"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// What runs the words it is given.
+const RUNNERS: [&str; 13] = [
+    "sh", "bash", "dash", "zsh", "env", "exec", "python", "python3", "perl", "ruby", "node",
+    "nice", ".",
+];
+
+/// The words of a command line that can be a file that runs: each program
+/// word, each word that is written as a file's name, and every word handed
+/// to a shell or an interpreter.
+fn may_run(value: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for segment in value.split([';', '|', '&', '(', ')', '\n']) {
+        let words = segment.split(|c: char| c.is_whitespace() || "\"'<>".contains(c));
+        let mut program = None;
+        for word in words.filter(|word| !word.is_empty()) {
+            let first = program.is_none() && !word.contains('=');
+            if first {
+                program = Some(word.rsplit('/').next().unwrap_or(word));
+            }
+            let all = program.is_some_and(|name| RUNNERS.contains(&name));
+            out.extend(
+                word.split('=')
+                    .filter(|part| !part.is_empty())
+                    .filter(|part| first || all || part.contains(['/', '.'])),
+            );
+        }
+    }
+    out
 }
 
 /// What Git LFS puts under `filter.lfs`: known, and said nothing of.
@@ -187,6 +226,51 @@ mod tests {
         assert_eq!(crate::git::host::named_programs(&dir), [""; 0]);
         assert!(git(&["config", "filter.x.smudge", "SECRET"])?.success());
         assert_eq!(crate::git::host::named_programs(&dir), ["filter.x.smudge"]);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod word_tests {
+    use super::configured;
+    use crate::testdir::Dir;
+
+    #[test]
+    fn a_word_that_is_no_program_and_no_path_names_no_file() -> std::io::Result<()> {
+        let dir = Dir::new("words")?;
+        let top = std::fs::canonicalize(&dir)?;
+        for name in [
+            "clean",
+            "smudge",
+            "filter-process",
+            "git-lfs",
+            "run",
+            "f.sh",
+            "r",
+        ] {
+            std::fs::write(top.join(name), "")?;
+        }
+        let refused = |key: &str, value: &str| {
+            let fields = ["command line:".to_owned(), format!("{key}\n{value}")];
+            configured(&top, &fields, "".as_ref()).is_err()
+        };
+        for (key, value) in super::LFS {
+            assert!(!refused(key, value), "{value}");
+        }
+        assert!(!refused("filter.a.clean", "mytool clean -- %f"));
+        for value in [
+            "./run",
+            "run --fast",
+            "A=1 run",
+            "true; run",
+            "sh run",
+            "python3 -u r",
+            "tool f.sh",
+            "tool --with=./r",
+            "git-lfs clean -- %f ; run",
+        ] {
+            assert!(refused("filter.a.clean", value), "{value}");
+        }
         Ok(())
     }
 }

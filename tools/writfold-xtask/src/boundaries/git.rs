@@ -1,6 +1,8 @@
 //! A Git is started in one place (#1440): the runtime's `git::start`. Any
 //! other code that names a `git` to run is refused, tests apart. Not seen:
-//! a name inside a macro's arguments, or one held in a variable.
+//! a name inside a macro's arguments, one held in a variable or built from
+//! pieces, a `git` that a shell or another program starts, and what a
+//! dependency starts.
 use super::tree::{Source, test_only};
 use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};

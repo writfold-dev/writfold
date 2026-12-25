@@ -93,6 +93,20 @@ pub(super) fn make(env: Env<'_>, command: &mut Command) {
         }
     }
     command.env("GIT_TERMINAL_PROMPT", "0");
+    command.env("GIT_NO_LAZY_FETCH", "1");
+    // What Git starts of its own is not found where a session can write.
+    let search = match env {
+        Env::Closed => return,
+        Env::Operator => std::env::var_os("PATH"),
+        Env::Given(vars) => (vars.iter().find(|(name, _)| name == "PATH")).map(|(_, v)| v.clone()),
+    };
+    if let Some(search) = search {
+        let kept = std::env::split_paths(&search)
+            .filter(|dir| dir.is_absolute() && !crate::git::host::open_to_session(dir));
+        if let Ok(kept) = std::env::join_paths(kept) {
+            command.env("PATH", kept);
+        }
+    }
 }
 
 /// What the closed environment adds before the settings every start has.
