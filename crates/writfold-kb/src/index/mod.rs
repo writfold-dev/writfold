@@ -8,6 +8,7 @@
 //! time ([`lock`]).
 pub mod build;
 pub mod busy;
+pub mod compare;
 pub mod derive;
 pub mod grams;
 pub mod lens;

@@ -24,6 +24,11 @@ pub enum Unseen {
     Moving,
     /// The index was busy in every try the hook had.
     Busy,
+    /// Another work tree's index could not be read in the time a hook has
+    /// for that (#1357).
+    Slow,
+    /// An earlier hook here found the same, of the same file.
+    Tried,
     /// An error on the way, after every try that the hook had.
     Failed(String),
 }
@@ -43,6 +48,16 @@ impl Unseen {
             Self::Moving => {
                 Some("the KB or its index changed during each of the hook's reads".into())
             }
+            Self::Slow => Some(
+                "reading another work tree's index took more than a second; no hook tries that \
+                 again"
+                    .into(),
+            ),
+            Self::Tried => Some(
+                "reading another work tree's index took more than a second before, and is not \
+                 tried again"
+                    .into(),
+            ),
             Self::Failed(error) => Some(error.clone()),
         }
     }

@@ -284,9 +284,34 @@ from the index the first put in place. Where the file system has no locks
 both copy, each into a temporary of its own, and each pointer swap leaves a
 whole index.
 
-**What a hook says.** A hook copies nothing. When there is a sibling to
+**A guard's hook copies nothing; it looks through the sibling's index.** A
+takeover in a hook was tried and dropped: the copy and its check take
+seconds on a large KB. A hook whose rules need only what a hook's view
+covers (`run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`,
+`invocation.prepared:…`, `kb.published`, `never`) puts that view (#1285) in
+front of the sibling's index instead (`index/lens/borrowed.rs`,
+`spec/KbSiblingView.tla`). The sibling is of the same repository, the same
+KB root (the pointer's name) and the same schema and extractor. The rows of
+an index depend on the paths and bytes of the KB's files and on no setting
+of a work tree, so every file of this tree is compared by digest, additions
+and removals included, and the view derives those that differ: a file only
+the sibling has is not in it. The hook looks at the KB with Git once, after
+the reads, and finds no file written and no path come or gone since before
+them. In one read transaction on the sibling's file it then reads the pin,
+the rows it kept and the pointer; a file that was written, replaced or
+removed meanwhile is looked at again. Nothing is written to either index, so
+no check of a copy is owed. A rule that needs another fact is told there is
+no index, as before.
+
+The try has one second. One that outlasts it leaves
+`sibling-view-slow`, naming the sibling's file, in this work tree's
+`<git dir>/writfold/`; no later hook tries that file, a new file of the
+sibling is tried once, and an index put in place here removes the note.
+
+**What a hook says.** When a hook cannot decide and there is a sibling to
 take, its "there is no index yet" also says that `writfold kb brief` takes
-it over, how large it is and about how long that takes.
+it over, how large it is and about how long that takes, and why the hook did
+not look through it.
 
 **Room.** A copy that does not fit in the free space of the index
 directory, with a quarter of its size (64 MiB at least) for the refresh,
