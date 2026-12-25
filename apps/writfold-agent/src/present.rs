@@ -265,6 +265,17 @@ impl Present {
         })
     }
 
+    /// What every input changes, whatever it is.
+    fn noted(&mut self, input: &Input) {
+        self.page_key = true;
+        self.armed = false;
+        self.ask.last_input = self.ask.now;
+        self.ask.typing |= matches!(
+            input,
+            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
+        );
+    }
+
     /// Take one input; edits and the pager are handled here.
     pub fn input<W: Write>(
         &mut self,
@@ -279,13 +290,7 @@ impl Present {
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
         };
-        self.page_key = true;
-        self.armed = false;
-        self.ask.last_input = self.ask.now;
-        self.ask.typing |= matches!(
-            input,
-            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
-        );
+        self.noted(&input);
         // The empty draft that follows an Enter whose text was put back is
         // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
@@ -294,11 +299,10 @@ impl Present {
             self.surface.load(&text);
             return Ok(Step::Continue);
         }
-        if let Input::Draft { text, .. } = &input {
-            self.drafted(text);
-        }
-        if let Input::Submit(text) | Input::Prompt(text) = &input {
-            self.brings(text);
+        match &input {
+            Input::Draft { text, .. } => self.drafted(text),
+            Input::Submit(text) | Input::Prompt(text) => self.brings(text),
+            _ => {}
         }
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);

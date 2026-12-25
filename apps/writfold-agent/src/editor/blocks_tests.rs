@@ -29,14 +29,15 @@ fn folded(draft: &Draft) -> Vec<(usize, usize, usize, bool)> {
 fn with_log() -> Result<Draft, Refused> {
     let mut draft = Draft::default();
     draft.insert("see ")?;
-    let pasted = draft.paste(LOG)?;
-    assert_eq_pasted(pasted);
+    draft.paste(LOG)?;
     Ok(draft)
 }
 
-#[track_caller]
-fn assert_eq_pasted(pasted: Pasted) {
-    debug_assert_eq!(pasted.folded, Some((7, LOG.len())));
+#[test]
+fn a_folded_paste_says_its_lines_and_its_length() -> Result<(), Refused> {
+    let pasted = Draft::default().paste(LOG)?;
+    assert_eq!(pasted.folded, Some((7, LOG.len())));
+    Ok(())
 }
 
 #[test]
