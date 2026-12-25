@@ -6,6 +6,7 @@
 //! under the git dir and its citation pins the source only. Tested only.
 use std::path::{Path, PathBuf};
 use writfold_fetch::snapshot::SUFFIX;
+use writfold_runtime::git::start::{self, Does, Programs};
 
 /// The one attached store with a clone here: its name and work tree.
 pub struct Attached {
@@ -28,15 +29,17 @@ pub fn attached(kb: &Path, cwd: &Path) -> Option<Attached> {
     found.next().is_none().then_some(one)
 }
 
+/// `args`, the first of them the subcommand, in the store's clone.
 fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
-    let out = writfold_runtime::git::host::command(tree)?
-        .args([
-            "-c",
-            "user.name=writfold-web",
-            "-c",
-            "user.email=web@writfold.invalid",
-        ])
-        .args(args)
+    let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
+    let does = match *subcommand {
+        "add" | "commit" => Does::Writes(Programs::Checked),
+        _ => Does::reading(subcommand, rest, Programs::Checked),
+    };
+    let out = start::operator(tree, does, subcommand)?
+        .setting("user.name", "writfold-web")
+        .setting("user.email", "web@writfold.invalid")
+        .args(rest)
         .output()
         .map_err(|e| e.to_string())?;
     if out.status.success() {

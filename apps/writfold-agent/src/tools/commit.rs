@@ -129,7 +129,8 @@ impl Commit {
             }
         };
         if let (Some(_), Some(branch)) = (shown.fresh, &shown.branch) {
-            done(git.run(&["switch", "-q", "-c", branch])?, "switch")?;
+            let said = git.write(&[], &["switch", "-q", "-c", branch], "")?;
+            done(said, "switch")?;
         }
         let files: Vec<&str> = shown.files.iter().map(|(path, _)| path.as_str()).collect();
         // A file already removed from the index has nothing to add.
@@ -142,11 +143,11 @@ impl Commit {
             }
         }
         if staged.len() > 3 {
-            done(git.run(&staged)?, "add")?;
+            done(git.write(&[], &staged, "")?, "add")?;
         }
         let mut commit = vec!["commit", "-q", "--no-verify", "-F", "-", "--"];
         commit.extend(&files);
-        done(git.fed(&commit, &asked.message)?, "commit")?;
+        done(git.write(&[], &commit, &asked.message)?, "commit")?;
         self.result(&git, shown, &files)
     }
 

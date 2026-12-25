@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
-use writfold_runtime::git::host;
+use writfold_runtime::git::start::{self, Does, GitCommand, Programs};
 
 /// What a child's tree came to when its turn ended.
 #[derive(Clone, Debug, Default)]
@@ -47,19 +47,24 @@ struct Inner {
 #[derive(Clone, Debug, Default)]
 pub struct Trees(Arc<Mutex<Inner>>);
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = host::command(dir)?
-        .args([
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .output()
-        .map_err(|why| format!("git: {why}"))?;
+/// `args`, the first of them the subcommand, in a tree of the session's.
+/// Commits are Writfold's own and unsigned; code keeps its filters.
+fn git_at(dir: &Path, args: &[&str], writes: bool) -> Result<GitCommand, String> {
+    let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
+    let does = match writes {
+        true => Does::Writes(Programs::Checked),
+        false => Does::reading(subcommand, rest, Programs::Checked),
+    };
+    let mut git = start::operator(dir, does, subcommand)?;
+    git.setting("commit.gpgsign", "false")
+        .setting("user.name", "writfold")
+        .setting("user.email", "writfold@localhost")
+        .args(rest);
+    Ok(git)
+}
+
+fn said(mut git: GitCommand, args: &[&str]) -> Result<String, String> {
+    let out = git.output().map_err(|why| why.to_string())?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
     } else {
@@ -68,13 +73,23 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// A command that only reads.
+fn read(dir: &Path, args: &[&str]) -> Result<String, String> {
+    said(git_at(dir, args, false)?, args)
+}
+
+/// A command that writes: the index, an object, a ref or a tree.
+fn write(dir: &Path, args: &[&str]) -> Result<String, String> {
+    said(git_at(dir, args, true)?, args)
+}
+
 /// A commit of the work tree as it is now (tracked changes and untracked,
 /// non-ignored files) on top of HEAD, made in a temporary index so neither
 /// the index nor HEAD moves; the commit is HEAD itself when nothing differs.
 /// The snapshot and the HEAD it was taken on.
 fn snapshot(main: &Path) -> Result<(String, String), String> {
-    let head = git(main, &["rev-parse", "HEAD"])?;
-    let real = git(
+    let head = read(main, &["rev-parse", "HEAD"])?;
+    let real = read(
         main,
         &["rev-parse", "--path-format=absolute", "--git-path", "index"],
     )?;
@@ -96,16 +111,12 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
         }
         indexed(main, &temp_name, &["add", "-A"])?;
         let tree = indexed(main, &temp_name, &["write-tree"])?;
-        if tree == git(main, &["rev-parse", "HEAD^{tree}"])? {
+        if tree == read(main, &["rev-parse", "HEAD^{tree}"])? {
             return Ok::<String, String>(head.clone());
         }
-        git(
+        write(
             main,
             &[
-                "-c",
-                "user.name=writfold",
-                "-c",
-                "user.email=writfold@localhost",
                 "commit-tree",
                 &tree,
                 "-p",
@@ -125,19 +136,9 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
 
 /// `git` with a temporary index in place of the real one.
 fn indexed(dir: &Path, index: &str, args: &[&str]) -> Result<String, String> {
-    let out = host::command(dir)?
-        .env("GIT_INDEX_FILE", index)
-        .args(["-c", "core.fsmonitor=false"])
-        .args(["-c", "core.hooksPath=/dev/null"])
-        .args(args)
-        .output()
-        .map_err(|why| format!("git: {why}"))?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
-    } else {
-        let said = String::from_utf8_lossy(&out.stderr);
-        Err(format!("git {}: {}", args.join(" "), said.trim()))
-    }
+    let mut git = git_at(dir, args, true)?;
+    git.env("GIT_INDEX_FILE", index);
+    said(git, args)
 }
 
 fn short(sha: &str) -> &str {
@@ -210,7 +211,7 @@ impl Trees {
             std::fs::create_dir_all(path.parent().ok_or("no parent")?)
                 .map_err(|why| why.to_string())?;
             let at = path.display().to_string();
-            git(&main, &["worktree", "add", "--detach", &at, &base])?;
+            write(&main, &["worktree", "add", "--detach", &at, &base])?;
             Ok::<(String, String), String>((base, head))
         })();
         let kid = match made {
@@ -242,22 +243,14 @@ impl Trees {
             _ => return String::new(),
         };
         let sealed = (|| {
-            git(&path, &["add", "-A"])?;
-            if git(&path, &["diff", "--cached", "--quiet"]).is_ok() {
+            write(&path, &["add", "-A"])?;
+            if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
                 return Ok::<Sealed, String>(Sealed::default());
             }
             let message = format!("writfold: the work of agent {}", agent.0);
-            let identity = [
-                "-c",
-                "user.name=writfold",
-                "-c",
-                "user.email=writfold@localhost",
-            ];
-            let mut commit = vec!["commit", "-q", "--no-verify", "-m", &message];
-            commit.splice(0..0, identity);
-            git(&path, &commit)?;
-            let at = git(&path, &["rev-parse", "HEAD"])?;
-            let paths = git(&path, &["diff", "--name-only", &base, &at])?;
+            write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
+            let at = read(&path, &["rev-parse", "HEAD"])?;
+            let paths = read(&path, &["diff", "--name-only", &base, &at])?;
             Ok(Sealed {
                 commit: Some(at),
                 paths: paths.lines().map(str::to_owned).collect(),
@@ -302,7 +295,7 @@ impl Trees {
         let Some(commit) = sealed.commit else {
             return Err("it changed no file: there is nothing to adopt".into());
         };
-        let ancestor = git(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
+        let ancestor = read(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
         let clean = ancestor && self.unchanged_since(main, &base, &sealed.paths);
         match fleet::adopt(done, ancestor, clean) {
             Adopt::Apply => {}
@@ -320,14 +313,10 @@ impl Trees {
                 );
             }
         }
-        let patch = host::command(&path)?
-            .args(["-c", "core.fsmonitor=false"])
-            .args(["diff", "--binary", &base, &commit])
+        let patch = git_at(&path, &["diff", "--binary", &base, &commit], false)?
             .output()
             .map_err(|why| why.to_string())?;
-        let mut apply = host::command(main)?
-            .args(["-c", "core.fsmonitor=false"])
-            .args(["apply", "--whitespace=nowarn"])
+        let mut apply = git_at(main, &["apply", "--whitespace=nowarn"], true)?
             .stdin(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .spawn()
@@ -356,10 +345,10 @@ impl Trees {
     fn unchanged_since(&self, main: &Path, base: &str, paths: &[String]) -> bool {
         paths.iter().all(|path| {
             let there = main.join(path);
-            match git(main, &["rev-parse", &format!("{base}:{path}")]) {
+            match read(main, &["rev-parse", &format!("{base}:{path}")]) {
                 Ok(blob) => {
                     there.is_file()
-                        && git(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
+                        && read(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
                 }
                 Err(_) => !there.exists(),
             }
@@ -376,10 +365,10 @@ impl Trees {
             }
         };
         let at = path.display().to_string();
-        let removed = git(&main, &["worktree", "remove", "--force", &at]);
+        let removed = write(&main, &["worktree", "remove", "--force", &at]);
         if removed.is_err() {
             std::fs::remove_dir_all(&path).unwrap_or_default();
-            git(&main, &["worktree", "prune"]).unwrap_or_default();
+            write(&main, &["worktree", "prune"]).unwrap_or_default();
         }
     }
 }
@@ -393,12 +382,12 @@ impl Drop for Inner {
         for kid in self.kids.values() {
             if kid.path.exists() {
                 let at = kid.path.display().to_string();
-                if git(&main, &["worktree", "remove", "--force", &at]).is_err() {
+                if write(&main, &["worktree", "remove", "--force", &at]).is_err() {
                     std::fs::remove_dir_all(&kid.path).unwrap_or_default();
                 }
             }
         }
-        git(&main, &["worktree", "prune"]).unwrap_or_default();
+        write(&main, &["worktree", "prune"]).unwrap_or_default();
     }
 }
 

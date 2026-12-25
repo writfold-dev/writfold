@@ -13,9 +13,17 @@ impl Drop for Dir {
 }
 
 fn run(at: &Path, args: &[&str]) -> Result<String, String> {
-    let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
-    all.extend(args);
-    git(at, &all)
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(args)
+        .output()
+        .map_err(|why| why.to_string())?;
+    match done.status.success() {
+        true => Ok(String::from_utf8_lossy(&done.stdout).into_owned()),
+        false => Err(String::from_utf8_lossy(&done.stderr).into_owned()),
+    }
 }
 
 /// A repository with four committed files.

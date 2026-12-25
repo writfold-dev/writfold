@@ -7,7 +7,22 @@ use writfold_runtime::testdir::Dir;
 type TestResult = Result<(), String>;
 
 fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
-    git(dir, args)
+    let done = writfold_runtime::testdir::command("git")
+        .args([
+            "-c",
+            "user.name=writfold",
+            "-c",
+            "user.email=writfold@localhost",
+        ])
+        .args(["-c", "commit.gpgsign=false"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .map_err(|why| why.to_string())?;
+    match done.status.success() {
+        true => Ok(String::from_utf8_lossy(&done.stdout).trim_end().to_owned()),
+        false => Err(String::from_utf8_lossy(&done.stderr).into_owned()),
+    }
 }
 
 /// A repository with one commit and the files `a`, `b` and `c`.

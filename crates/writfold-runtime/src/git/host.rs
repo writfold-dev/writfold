@@ -453,17 +453,10 @@ pub fn reads_safely(dir: &Path) -> bool {
     configured(&top, &fields, &search).is_ok()
 }
 
-/// `git` in `dir`, for the host; [`aim`]ed.
-pub fn command(dir: &Path) -> Result<Command, String> {
-    let mut git = Command::new("git");
-    aim(&mut git, dir)?;
-    Ok(git)
-}
-
 /// Point a `git` the host is about to start at `dir`. In a fenced place the
 /// repository is named outright, so nothing on the way can choose another;
 /// where there is none to trust, the line that says so.
-pub fn aim(git: &mut Command, dir: &Path) -> Result<(), String> {
+pub(super) fn aim(git: &mut Command, dir: &Path) -> Result<(), String> {
     let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_owned());
     if !fences().covers(&real) {
         git.arg("-C").arg(dir);

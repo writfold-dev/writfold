@@ -217,10 +217,11 @@ impl Worktree {
         let mut git = program.at(top, self.bound.saturating_mul(10));
         git.silence()?;
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-        let workers = format!("checkout.workers={}", cores.min(WORKERS));
-        let said = git.run(&[
-            "-c", &workers, "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
-        ])?;
+        let workers = cores.min(WORKERS).to_string();
+        let add = [
+            "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
+        ];
+        let said = git.write(&[("checkout.workers", &workers)], &add, "")?;
         if !said.ok {
             return Err(format!("git worktree add failed: {}", said.err));
         }
@@ -284,7 +285,7 @@ fn refresh(git: &mut Git) -> Result<bool, String> {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     let into = now.map_or(0, |now| u64::from(now.subsec_millis()));
     std::thread::sleep(Duration::from_millis(1010_u64.saturating_sub(into)));
-    Ok(git.run(&["update-index", "-q", "--refresh"])?.ok)
+    Ok(git.write(&[], &["update-index", "-q", "--refresh"], "")?.ok)
 }
 
 /// The new folder `named`: one that does not exist, beside the repository at

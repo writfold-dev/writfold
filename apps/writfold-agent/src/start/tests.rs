@@ -1,5 +1,6 @@
 use super::*;
 use std::path::Path;
+use std::process::Command;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;

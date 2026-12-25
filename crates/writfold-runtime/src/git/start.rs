@@ -155,6 +155,14 @@ pub fn hooks_dir(git: Git<'_>, env: Env<'_>, at: At<'_>) -> Result<GitCommand, R
     Ok(built)
 }
 
+/// [`start`] as the operator, with the host's own Git, in the repository
+/// found from `dir`.
+pub fn operator(dir: &Path, does: Does, subcommand: &str) -> Result<GitCommand, Refused> {
+    let program = host_git()?;
+    let git = Git::Found(&program);
+    start(git, Env::Operator, At::Folder(dir), does, subcommand)
+}
+
 /// `git init -q DIR`: there is no repository yet to judge, and the operator
 /// asked for one by name.
 pub fn init(git: &Path, dir: &Path) -> GitCommand {
