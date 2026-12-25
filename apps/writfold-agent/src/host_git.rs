@@ -79,7 +79,7 @@ fn contained(place: &Place, script: &str) -> TestResult {
     let argv = ["sh".to_owned(), "-ec".to_owned(), script.to_owned()];
     let (more, tools) = (Folders::default(), Tools::default());
     let _writing = host::writing(std::slice::from_ref(&place.tree));
-    let done = sandbox::command(&Spec {
+    let done = host::sandboxed(&Spec {
         tree: &place.tree,
         kb: &place.kb,
         write: true,
