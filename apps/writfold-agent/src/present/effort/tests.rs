@@ -1,10 +1,10 @@
 //! What `/effort` and `/model` leave for the next session (#1382).
 use crate::present::{Present, Step};
 use crate::providers::models::known;
+use std::{fs::Permissions, os::unix::fs::PermissionsExt as _};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{scene::Scene, status::Fields};
 use writfold_runtime::testdir::Dir;
-use std::{fs::Permissions, os::unix::fs::PermissionsExt as _};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
