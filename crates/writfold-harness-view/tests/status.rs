@@ -32,7 +32,20 @@ fn frames(state: &states::State) -> String {
             width,
             measure: if ascii { ascii_cells } else { cells },
         };
-        let lines = status::lines(&state.fields, state.held, state.asked, room);
+        let lines = status::lines(&state.fields, state.held, state.asked, room, 40);
+        out.push_str(&render_lines("status", &lines, ascii));
+    }
+    // A short terminal: the one row.
+    let short = [119, 80, 48].map(|width| (width, false));
+    for (width, ascii) in short.into_iter().chain([(80, true)]) {
+        let title = if ascii { " ascii" } else { "" };
+        out.push_str(&format!("######## {width}x12{title}\n"));
+        let room = Room {
+            draw: if ascii { Draw::Marks } else { Draw::Full },
+            width,
+            measure: if ascii { ascii_cells } else { cells },
+        };
+        let lines = status::lines(&state.fields, state.held, state.asked, room, 12);
         out.push_str(&render_lines("status", &lines, ascii));
     }
     out

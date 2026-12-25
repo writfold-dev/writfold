@@ -148,15 +148,16 @@ impl Present {
         }
     }
 
-    /// The status line: its three rows. `opened`: the rows of an opened
+    /// The status line: its three rows, or one in a terminal `height` rows
+    /// tall that is short. `opened`: the rows of an opened
     /// agent's transcript that show.
     pub(super) fn status(
         &self,
         scene: &Scene,
         opened: Option<OpenRows>,
         rows: usize,
-        room: Room,
-    ) -> [Line; 3] {
+        (room, height): (Room, usize),
+    ) -> Vec<Line> {
         let held = self.held(scene, rows > 0);
         let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
         let fields = self.fields(scene, held, opened);
@@ -166,7 +167,7 @@ impl Present {
             width: room.width.saturating_add(1),
             ..room
         };
-        status::lines(&fields, held, asked.as_deref(), terminal)
+        status::lines(&fields, held, asked.as_deref(), terminal, height)
     }
 }
 

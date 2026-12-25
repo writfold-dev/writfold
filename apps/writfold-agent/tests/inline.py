@@ -68,7 +68,7 @@ class Pane:
         raise RuntimeError(('lost key or missing paint', draft, self.prompt()))
 
     def close(self):
-        subprocess.run(['tmux', '-S', self.sock, 'kill-server'], capture_output=True, timeout=5)
+        own_home.kill_server(self.sock)
 
 
 def launch(root, cols, extra):

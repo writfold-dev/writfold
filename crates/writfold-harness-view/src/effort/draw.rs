@@ -110,7 +110,7 @@ struct Marks<'a> {
 
 /// The cells of a name left of its stop.
 fn half(name: &str) -> usize {
-    name.len().saturating_sub(1) / 2
+    name.len().saturating_sub(1).div_euclid(2)
 }
 
 /// The cell of each row's stop, `default` first.

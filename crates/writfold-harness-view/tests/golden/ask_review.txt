@@ -41,8 +41,8 @@ F|│  ❯ 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · enter sends 3 answers · esc back, nothing sent
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc back, nothing sent   enter sends 3 answers   ←→ request   ↑↓ move
+ :fff   ddddddddddddddddddd        dddddddddddddddd     dddddddd     ddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -93,8 +93,8 @@ F|│  ❯ 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · enter sends 3 answers
- :fffdddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc back, nothing sent   enter sends 3 answers
+ :fff   ddddddddddddddddddd        dddddddddddddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -145,8 +145,8 @@ F||  > 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
  ||
  :f
- |+- left/right request - up/down move - enter sends 3 answers - esc back, nothing sent
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc back, nothing sent   enter sends 3 answers   left/right request   up/down move
+ :fff   ddddddddddddddddddd        dddddddddddddddd             dddddddd          ddddd
 == pager (3 rows)
 B|> push it
  :ddSSSSSSS

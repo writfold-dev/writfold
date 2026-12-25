@@ -93,7 +93,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -245,4 +245,4 @@ sent = json.dumps(asked(count + 1))
 if 'untracked' in sent or 'zzqqxx' in sent or 'DEFAULT_MS: u64 = 50' in sent:
     fail(f'a look reached the model: {sent}')
 print('ok   /kb reads, refuses a verb that writes, and neither reached the ledger or the model')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

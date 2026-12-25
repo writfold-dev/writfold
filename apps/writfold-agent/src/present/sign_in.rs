@@ -260,7 +260,7 @@ impl Present {
         open.pane
             .painted(laid.rows.clone(), (0, laid.rows.len()), 0);
         if let (Some(copying), Some(keys)) = (copying, laid.rows.last_mut()) {
-            *keys = status::copy_row(&copying, ("", Some(keys.text.trim())), &[], room);
+            *keys = status::copy_row(&copying, ("", Some(keys.text.trim())), room);
         }
         let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
         for (at, line) in laid.rows.iter().enumerate() {

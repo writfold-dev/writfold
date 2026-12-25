@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc back         up/down scroll      1-10 of 10
  :     ddddd                ddddddd      dddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail   rows 1–10 of 10, following
+ :  gggg        ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd   dddddddddddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc back         ↑↓ scroll   tab next agent     1–10 of 10
+ :  gggg        ddddd           ddddddd      ddddddddddd     dddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     1–10 of 10
+ :  gggg                     dddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc back         up/down scroll                 1-10 of 10
+ :  gggg        ddddd                ddddddd                 dddddddddd

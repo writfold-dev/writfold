@@ -116,7 +116,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -142,7 +142,7 @@ def leave():
     tmux('send-keys', 'C-c')
     tmux('send-keys', 'C-c')
     wait_for('exit=')
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     time.sleep(0.3)
 
 
@@ -338,6 +338,6 @@ start('s-refused', '--open')
 wait_for('open is refused')
 wait_for('exit=')
 print('ok   and --open is refused at start')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 server.shutdown()
 print('mode: all ok')

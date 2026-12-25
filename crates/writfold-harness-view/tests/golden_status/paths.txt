@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc interrupt                        2 paths go with it
  :     dddddddddd                        hhhhhhhhhhhhhhhhhh
+######## 119x12
+== status (1 rows)
+ |  auto     esc interrupt    alt+enter a new line   ctrl+c clear                       2 paths go with it
+ :  gggg        dddddddddd             ddddddddddd         dddddd                       hhhhhhhhhhhhhhhhhh
+######## 80x12
+== status (1 rows)
+ |  auto     esc interrupt    alt+enter a new line           2 paths go with it
+ :  gggg        dddddddddd             ddddddddddd           hhhhhhhhhhhhhhhhhh
+######## 48x12
+== status (1 rows)
+ |  auto                     2 paths go with it
+ :  gggg                     hhhhhhhhhhhhhhhhhh
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc interrupt    alt+enter a new line           2 paths go with it
+ :  gggg        dddddddddd             ddddddddddd           hhhhhhhhhhhhhhhhhh

@@ -22,7 +22,7 @@
 
 
 
-usage · session · ← → tab · esc or q back
+  esc back         ←→ tab                                                       usage · session
 ######## 60x24
   Usage       Overview   ❯ Session     Models
 ────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ usage · session · ← → tab · esc or q back
 
 
 
-usage · session · ← → tab · esc or q back
+  esc back         ←→ tab               usage · session
 ######## 100x24 ascii
   Usage       Overview   > Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ usage · session · ← → tab · esc or q back
 
 
 
-usage - session - <- -> tab - esc or q back
+  esc back         left/right tab                                               usage - session
 ######## 40x24
   Usage     Overview ❯ Session   Models
 ────────────────────────────────────────
@@ -97,4 +97,4 @@ usage - session - <- -> tab - esc or q back
 
 
 
-esc or q back
+  esc back          usage · session

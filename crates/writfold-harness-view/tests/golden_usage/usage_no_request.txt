@@ -22,7 +22,7 @@
 
 
 
-usage · session · ← → tab · esc or q back
+  esc back         ←→ tab                                                       usage · session
 ######## 60x24
   Usage       Overview   ❯ Session     Models
 ────────────────────────────────────────────────────────────
@@ -47,4 +47,4 @@ usage · session · ← → tab · esc or q back
 
 
 
-usage · session · ← → tab · esc or q back
+  esc back         ←→ tab               usage · session

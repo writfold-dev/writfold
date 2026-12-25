@@ -170,7 +170,7 @@ impl Surface {
         &self,
         mut frame: Frame,
         room: Room,
-        status: [Line; 3],
+        status: Vec<Line>,
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> Frame {
@@ -191,7 +191,7 @@ impl Surface {
     pub fn chrome(
         &self,
         room: Room,
-        status: [Line; 3],
+        status: Vec<Line>,
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> (Vec<Line>, (usize, usize)) {
@@ -277,7 +277,7 @@ mod tests {
         }
     }
 
-    fn bar(width: usize) -> [Line; 3] {
+    fn bar(width: usize) -> Vec<Line> {
         let fields = Fields {
             model: Some("scripted mock".into()),
             ..Fields::default()
@@ -286,7 +286,7 @@ mod tests {
             working: false,
             rows: false,
         };
-        status::lines(&fields, idle, None, room(width))
+        status::lines(&fields, idle, None, room(width), 40)
     }
 
     /// In open the prompt's frame names it, at a width where the mode stands
@@ -298,7 +298,7 @@ mod tests {
                 mode: writfold_harness::event::Mode::Open,
                 ..Fields::default()
             };
-            let status = status::lines(&fields, Held::Mail, None, room(width));
+            let status = status::lines(&fields, Held::Mail, None, room(width), 40);
             let (rows, _) = typed("", 0).chrome(room(width), status, Vec::new(), None);
             assert!(
                 rows.iter().any(|row| row.text.starts_with("── OPEN ──")),

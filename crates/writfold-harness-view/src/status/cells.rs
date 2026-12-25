@@ -7,6 +7,8 @@
 /// The narrowest width that is laid out; a narrower terminal gets that
 /// layout, cut at its edge.
 pub const LEAST: usize = 40;
+/// A terminal with fewer rows has a status line of one row.
+pub const SHORT: usize = 14;
 /// Where the left column starts.
 pub const LEFT: usize = 2;
 /// The cells between the left column and what follows it.
@@ -32,7 +34,7 @@ const COUNT: usize = 11;
 /// `99 changed`.
 const FEW: usize = 10;
 
-/// Which columns there are: a function of the width alone.
+/// Which rows and columns there are: a function of the terminal's size.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Form {
     /// Three columns, the meters and the words of the mode.
@@ -45,9 +47,16 @@ pub enum Form {
     Two,
     /// No rows for the shares.
     One,
+    /// A short terminal: one row, the mode, the keys and the news.
+    Row,
 }
 
-pub fn form(width: usize) -> Form {
+/// The height alone says whether the line is one row, the width alone what
+/// its three rows hold.
+pub fn form(width: usize, height: usize) -> Form {
+    if height < SHORT {
+        return Form::Row;
+    }
     match width {
         117.. => Form::Wide,
         96.. => Form::Words,
@@ -69,15 +78,17 @@ pub struct Columns {
     pub right: usize,
 }
 
-pub fn columns(width: usize) -> Columns {
-    let form = form(width);
+pub fn columns(width: usize, height: usize) -> Columns {
+    let form = form(width, height);
     let width = width.max(LEAST);
-    let right = width.saturating_sub(if form == Form::Wide { 33 } else { 21 });
+    // The place for news is the longer one where the widest form fits.
+    let wide = matches!(form, Form::Wide | Form::Row) && width >= 117;
+    let right = width.saturating_sub(if wide { 33 } else { 21 });
     let middle = match form {
         Form::Wide => Some(width.saturating_sub(74).min(66)),
         Form::Words => Some(width.saturating_sub(61).min(66)),
         Form::Names => Some(width.saturating_sub(45)),
-        Form::Two | Form::One => None,
+        Form::Two | Form::One | Form::Row => None,
     };
     Columns {
         form,
@@ -97,7 +108,7 @@ impl Columns {
     pub fn left_end(self) -> usize {
         match (self.middle, self.form) {
             (Some(middle), _) => middle.saturating_sub(GUTTER),
-            (None, Form::One) => self.edge(),
+            (None, Form::One | Form::Row) => self.edge(),
             (None, _) => self.right.saturating_sub(GUTTER),
         }
     }
@@ -132,7 +143,7 @@ impl Columns {
 
     /// Whether the right column has rows of its own.
     pub fn shares(self) -> bool {
-        self.form != Form::One
+        !matches!(self.form, Form::One | Form::Row)
     }
 
     /// Whether the middle column says what the mode asks.

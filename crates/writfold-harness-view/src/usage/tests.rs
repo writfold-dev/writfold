@@ -184,7 +184,7 @@ fn no_row_is_wider_than_the_width() {
                     let used = cells(&line.text, room);
                     assert!(used <= width, "{width}: {used} {:?}", line.text);
                 }
-                for line in screen(&Reading::default(), &scene, &about, room, 16) {
+                for line in screen(&Reading::default(), &scene, &about, room, 16, None) {
                     assert!(cells(&line.text, room) <= width, "{:?}", line.text);
                 }
             }
@@ -329,7 +329,7 @@ fn scrolling_never_loses_a_row() {
                 let mut seen: Vec<&str> = Vec::new();
                 let mut next = 0;
                 loop {
-                    let painted = screen(&reading, &scene, &about, room, height);
+                    let painted = screen(&reading, &scene, &about, room, height, None);
                     assert_eq!(painted.len(), height);
                     let (top, end) = reading.window(body.len(), page);
                     assert!(top <= next, "{height}: rows {next}..{top} were skipped");
