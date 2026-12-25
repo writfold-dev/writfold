@@ -35,7 +35,7 @@ pub fn configured(
     let next = match after_sandbox {
         false => "or run this in open mode (`/mode open`)",
         true => {
-            "or do this with your own git: open runs it only while no command of the session ran in the sandbox, and one has"
+            "or do this with your own git: open runs it only while no command of the session ran in the sandbox and no child was held there, and one has"
         }
     };
     own_files(top, fields)?;

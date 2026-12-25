@@ -252,3 +252,23 @@ fn a_filter_of_the_tree_runs_only_unchecked() -> TestResult {
     assert!(mark.exists());
     Ok(())
 }
+
+#[test]
+fn a_python_gets_the_safe_path_only_where_programs_are_checked() -> TestResult {
+    let dir = Dir::new("safe-path")?;
+    run(&dir, &["init", "-q"])?;
+    let module = "python3 -m a_module";
+    run(&dir, &["config", "filter.py.clean", module])?;
+    for (programs, set) in [
+        (Programs::Checked, true),
+        (Programs::CheckedAfterSandbox, true),
+        (Programs::Unchecked, false),
+        (Programs::Off, false),
+    ] {
+        let git = super::operator(&dir, Does::Writes(programs), "add")?;
+        let mut envs = git.command.get_envs();
+        let found = envs.any(|(name, value)| name == "PYTHONSAFEPATH" && value.is_some());
+        assert_eq!(found, set, "{programs:?}");
+    }
+    Ok(())
+}

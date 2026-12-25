@@ -291,6 +291,7 @@ impl Engine {
         if admitted == Admit::Lend {
             self.writer = Some(child);
         }
+        let at = out.len();
         let Some(state) = self.agents.get_mut(&child) else {
             return;
         };
@@ -305,6 +306,10 @@ impl Engine {
                 });
             }
             _ => {}
+        }
+        // Said before its tree is made.
+        if !self.lacks(child).is_empty() {
+            out.insert(at, Command::HeldIn);
         }
     }
 

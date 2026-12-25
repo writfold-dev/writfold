@@ -166,6 +166,10 @@ impl Tools for CoreTools {
         }
     }
 
+    fn held_in(&self) {
+        writfold_runtime::git::host::child_held_in();
+    }
+
     fn mode(&self, shown: &writfold_harness::event::ModeShown) {
         crate::filters::follow(shown);
     }

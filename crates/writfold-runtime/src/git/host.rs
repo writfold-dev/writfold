@@ -15,7 +15,7 @@ mod contained;
 mod inert;
 mod programs;
 mod record;
-pub use contained::sandbox_has_written;
+pub use contained::{child_held_in, sandbox_has_written};
 pub(crate) use programs::own_files;
 pub(crate) use programs::wants_safe_path;
 pub use programs::{configured, names_a_program};
