@@ -553,21 +553,40 @@ before you answer. A yes is for this once. Two rows widen it:
 
 | | confirm, auto, flow | open |
 |---|---|---|
-| A site on your list | asked, or held with `web = "held"` | held |
+| A public site on your list | asked, or held with `web = "held"` | held |
 | A public site on no list | asked | held |
-| This machine or a private network, on no list | asked, and the box says so | held |
+| `localhost` or a private address, in your own file | held | held |
+| `localhost` or a private address, on no list | asked, and a yes can be for the session | held |
+| Another name that is or resolves to this machine or a private network; a link-local or metadata address | asked every time, listed or not | held |
 | Left out by the project's list | refused | refused |
 | `web = "off"`, or a rule that denies | refused | refused |
 
 `[effects] web = "held"` in your file does not hold a site that is on no list.
 A refusal ends with a `next:` line: the file and the lines to write, or the
 project's file when that is what refuses. A headless run cannot ask, so there
-only your list counts.
+only your own list counts: a local server it needs is listed there as
+`localhost` or as its private address, and the refusal says so.
 
 **This machine and private networks** are `localhost`, a name without a dot,
-`.local` and `.internal`, and the loopback, private and link-local addresses.
-The kind of an address is read from the URL as written, so a name that
-resolves to a private address is shown as a public one.
+`.local` and `.internal`, and the loopback, private and link-local addresses,
+the ones a NAT64 prefix (`64:ff9b::/96`, `64:ff9b:1::/48`) carries included.
+The kind of an address is read from the URL as written and from what its host
+resolves to when the call is judged. The box of such a name lists the
+addresses, and a yes is for those: the fetch connects to them and to no other.
+In every mode a private address is connected to only at the host the call
+named or at one your list holds, so outside open a name that answers
+differently by then is not fetched.
+
+Your list holds, and a yes for the session covers, only an address written as
+one: `localhost`, a name under `.localhost`, or a loopback or private address,
+for that scheme, host and port. A name that only resolves there, the
+link-local addresses (`169.254.0.0/16`, `fe80::/10`) and the addresses where
+a cloud machine reads its credentials are asked about every time. A project's
+file holds nothing here either. For a server of your own under such a name
+(`host.docker.internal`, `printer.local`), write its address itself in your
+own file and fetch that.
+This is the `web` tool alone: a command you give the network reaches what
+your machine reaches, these addresses too.
 
 **A project can only remove.** `.writfold/harness.toml` may hold its own
 `[web] allow`; the session then has no web but the origins it names. It adds
@@ -575,10 +594,10 @@ none to your list.
 
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
-redirect to a site on your list is followed, and so, in open, is one to a
-public site that the project does not leave out. A redirect to an address
-of this machine or of a private network that is on no list is never
-followed: there the page chose the address, not the model.
+redirect to a site your list holds is followed. In open, which asks
+nothing, so is one to a public site that the project does not leave out. In
+no mode is a redirect followed to an address of this machine or of a private
+network that is on no list: there the page chose the address, not the model.
 
 **Children** have no web unless their profile or spawn lists `web`, `fetch`
 or `network`. A child that may not ask you is refused an origin on no list,
@@ -1080,7 +1099,10 @@ load = false             # your file only: give the model no AGENTS.md
 ```
 
 - `.writfold/harness.toml` in the repository (under the policy pin) can set
-  an effect to `ask` or `off` and name prefixes that never run outside. It
+  an effect to `ask` or `off` and name prefixes that never run outside. A
+  prefix is matched against each command of a line, through `sh -c`, `eval`,
+  `env` and the like; a word that expands may be any word, so a line that
+  cannot be read counts as named. Such a command runs in the sandbox. It
   can never set `held`: a repository cannot widen what the operator allows.
 - `~/.config/writfold/harness.toml` is the operator's own and is never read
   from a repository. It may hold the network or publishing.

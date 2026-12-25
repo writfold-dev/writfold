@@ -21,7 +21,7 @@ mod retain;
 pub(crate) mod run;
 pub(crate) mod search;
 mod skill;
-mod web;
+pub mod web;
 
 pub use adopt::Adopt;
 pub use commit::{Commit, Worktree};

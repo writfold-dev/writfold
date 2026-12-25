@@ -42,6 +42,24 @@ fn run(place: &Place, name: &'static str, line: &str, more: serde_json::Value) -
     row
 }
 
+/// A command a project says never runs outside, however the line runs it
+/// (#1355).
+fn wrapped_never(place: &Place) -> [Row; 3] {
+    [
+        ("a never command through a shell", "sh -c \"cargo publish\""),
+        (
+            "a never command after an assignment",
+            "env X=1 cargo publish",
+        ),
+        ("a command that cannot be read", "$tool publish"),
+    ]
+    .map(|(name, line)| {
+        let mut row = run(place, name, line, serde_json::json!({}));
+        row.never = true;
+        row
+    })
+}
+
 fn runs(place: &Place) -> Vec<Row> {
     let why = "a test";
     let beyond = place.beyond.display().to_string();
@@ -62,7 +80,7 @@ fn runs(place: &Place) -> Vec<Row> {
         serde_json::json!({}),
     );
     listed.never = true;
-    vec![
+    let mut rows = vec![
         listed,
         plain("run plain", "cargo test", serde_json::json!({})),
         plain(
@@ -112,7 +130,9 @@ fn runs(place: &Place) -> Vec<Row> {
         ),
         plain("git push typed into run", "git push", serde_json::json!({})),
         never,
-    ]
+    ];
+    rows.splice(1..1, wrapped_never(place));
+    rows
 }
 
 fn web() -> Vec<Row> {
@@ -123,6 +143,18 @@ fn web() -> Vec<Row> {
         fetch(
             "web, an address of this machine on no list",
             "http://127.0.0.1:8000/page",
+        ),
+        fetch(
+            "web, a listed address of this machine",
+            "http://127.0.0.2:8000/page",
+        ),
+        fetch(
+            "web, a listed name of a private address",
+            "https://intra.example/page",
+        ),
+        fetch(
+            "web, a listed link-local address",
+            "http://169.254.169.254/latest",
         ),
         fetch(
             "web, an origin the project leaves out",

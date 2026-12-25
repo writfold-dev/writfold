@@ -10,6 +10,7 @@
 //! citation, and the host reads nothing in it as an instruction. A web
 //! result is never a read of the work tree (`native::web::saw`); its receipt
 //! says `source=web:URL`. Tested, not proved.
+pub mod address;
 mod html;
 mod pin;
 #[cfg(test)]
@@ -31,7 +32,7 @@ use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, Places, Wants};
 use writfold_harness::wants::{At, Want};
-use writfold_harness::web::is_local;
+use writfold_harness::web::is_literal_local;
 
 /// The most page text a result carries, in bytes; the rest is counted.
 const MAX_TEXT: usize = 200 * 1024;
@@ -55,6 +56,8 @@ pub struct Web {
     pub timeout: u64,
     /// Esc ends a fetch as it ends a command (#871).
     pub stops: Arc<super::run::stops::Stops>,
+    /// What a host resolves to (#1355).
+    pub resolve: address::Resolve,
 }
 
 /// The redirects open follows from one call to origins not on a list.
@@ -133,6 +136,8 @@ struct Fetch {
     allow: Vec<String>,
     timeout: u64,
     now: i64,
+    /// Looks each host up, and keeps to what the call may reach.
+    resolve: address::Resolve,
 }
 
 /// Why there is no page, and where a redirect led that was not followed.
@@ -165,7 +170,8 @@ impl Fetch {
                 ttl: None,
             }],
         };
-        let net = Net::new(&cfg.allow, cfg.max_bytes, cfg.timeout);
+        let resolve = Arc::clone(&self.resolve);
+        let net = Net::resolving(&cfg.allow, cfg.max_bytes, cfg.timeout, resolve);
         let run = Run {
             cfg: &cfg,
             store,
@@ -199,9 +205,12 @@ impl Web {
         key: &str,
         allow: &[String],
         store: &Path,
-        stop: &AtomicBool,
+        (stop, open_to, looked): (&AtomicBool, &[String], &address::Resolve),
     ) -> Result<Page, Lost> {
+        let refused = Arc::new(AtomicBool::new(false));
+        let resolve = address::judged(Arc::clone(looked), open_to.to_vec(), Arc::clone(&refused));
         let fetch = Fetch {
+            resolve,
             key: key.to_owned(),
             store: store.to_path_buf(),
             allow: allow.to_vec(),
@@ -215,6 +224,9 @@ impl Web {
                 return Err("stopped by the operator before it finished".into());
             }
             match page.recv_timeout(LOOK) {
+                Ok(Err(_)) if refused.load(Ordering::SeqCst) => {
+                    return Err("its host resolved to a private address after it was judged; next: call web again".into());
+                }
                 Ok(page) => return page,
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
@@ -224,30 +236,59 @@ impl Web {
         }
     }
 
-    /// Whether a redirect to `origin`, which is on no list, is followed.
+    fn at(&self, origin: &str) -> At {
+        address::place(origin, &self.allow, &self.resolve).0
+    }
+
+    /// The hosts a fetch may connect to at a private address: those the
+    /// list holds, which outside open are the addresses written in it, and
+    /// `named`, the call's own where it was let reach one.
+    fn private_hosts(&self, open: bool, named: Option<&str>) -> Vec<String> {
+        let listed = self.allow.iter().map(String::as_str);
+        (listed.filter(|origin| open || is_literal_local(origin)))
+            .chain(named)
+            .map(address::netloc)
+            .collect()
+    }
+
+    /// Whether a redirect to `origin`, which is on no list, is followed: in
+    /// open, to a public origin that the project does not leave out. To an
+    /// address of this machine or of a private network never: the page chose
+    /// it, not the model.
     fn follows(&self, open: bool, origin: &str) -> bool {
         let ours = (self.project.as_ref()).is_none_or(|list| list.iter().any(|one| one == origin));
-        open && ours && !is_local(origin)
+        open && ours && self.at(origin) == At::Beyond
     }
 
     /// The page of `key`, whose origin this call was let fetch. A redirect to
     /// an origin on the list is followed. One to another origin is a new
     /// question, so it is named and left; in open, which asks nothing, it is
-    /// followed when it is a public address the project does not leave out.
+    /// followed when it is public and the project does not leave it out. One
+    /// to a private address that the list does not hold is left (#1355).
     /// The fetcher is given only the origins claimed so far, so it comes back
     /// at each new one, which is claimed before it is asked.
     fn follow(
         &self,
         (claimed, claims): (&Claimed, &Claims<'_>),
         key: &str,
-        open: bool,
+        (open, start): (bool, (&Want, &AtomicBool)),
         store: &Path,
-        stop: &AtomicBool,
     ) -> Result<Page, String> {
+        let (judged, stop) = start;
         claimed.of(Act::Fetch)?;
         let mut allow = vec![url::origin(key).to_owned()];
+        // Where a private address may be connected to: the call's own host,
+        // which open holds whatever it is, and what the list holds.
+        let guarded = judged.at == At::Guarded;
+        let named = (open || guarded).then_some(allow[0].as_str());
+        let open_to = self.private_hosts(open, named);
+        // A name judged private is connected to where it was judged to be.
+        let looked = match guarded && !is_literal_local(&allow[0]) {
+            true => address::pinned(Arc::clone(&self.resolve), &allow[0], &judged.name),
+            false => Arc::clone(&self.resolve),
+        };
         for _ in 0..=HOPS {
-            let lost = match self.fetch(key, &allow, store, stop) {
+            let lost = match self.fetch(key, &allow, store, (stop, &open_to, &looked)) {
                 Ok(page) => return Ok(page),
                 Err(lost) => lost,
             };
@@ -257,10 +298,12 @@ impl Web {
             let origin = url::origin(&next).to_owned();
             let listed = self.allow.contains(&origin);
             let left = format!("it redirects to another origin, {next}, which was not followed");
-            if allow.contains(&origin) || !(listed || self.follows(open, &origin)) {
+            let at = self.at(&origin);
+            let may = self.follows(open, &origin) || (listed && (open || at == At::Beyond));
+            if allow.contains(&origin) || !may {
                 return Err(format!("{left}; next: call web with that URL"));
             }
-            let hop = Want::new(Act::Fetch, At::Beyond, vec![origin.clone()]);
+            let hop = Want::new(Act::Fetch, at, vec![origin.clone()]);
             claims.hop(hop).map_err(|why| format!("{left}: {why}"))?;
             allow.push(origin);
         }
@@ -297,7 +340,7 @@ impl Tool for Web {
     /// The fetch; and, where a store is attached, the record that files the
     /// page there, a record of the KB's, which a call may do without.
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
-        let mut wants = crate::tools::effects::web(want)?;
+        let mut wants = crate::tools::effects::web(want, &self.allow, &self.resolve)?;
         if pin::attached(&self.kb, &self.cwd).is_some() {
             wants.would.push(Want::tree(Act::Kb));
         }
@@ -339,12 +382,18 @@ impl Tool for Web {
             .as_ref()
             .map_or(self.store.as_path(), |(at, _)| &at.tree);
         let stop = self.stops.flag(call.id, call.agent);
-        let wanted = Want::new(Act::Fetch, At::Beyond, vec![origin.to_owned()]);
-        let claimed = match claims.act(wanted) {
+        let judged = (allowed.held.iter())
+            .find(|want| want.act == Act::Fetch && want.name.iter().any(|name| name == origin));
+        // What was judged, not what the name resolves to by now.
+        let wanted = judged
+            .cloned()
+            .unwrap_or_else(|| address::want(origin, &self.allow, &self.resolve));
+        let claimed = match claims.act(wanted.clone()) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
-        let fetched = self.follow((&claimed, claims), &key, allowed.open, store, &stop);
+        let how = (allowed.open, (&wanted, &*stop));
+        let fetched = self.follow((&claimed, claims), &key, how, store);
         self.stops.done(call.id);
         let page = match fetched {
             Ok(page) => page,

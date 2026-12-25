@@ -236,7 +236,9 @@ impl Engine {
             By::NoOperator => self.nobody_lends(call, want).unwrap_or_else(|| {
                 let why = format!("{words} needs the operator's approval and there is no operator");
                 let fix = match crate::web::origin_of(&call.subject) {
-                    Some(origin) if call.kind == crate::tool::Kind::Web => self.lists(&origin),
+                    Some(origin) if call.kind == crate::tool::Kind::Web => {
+                        self.web_unasked(call, &origin)
+                    }
                     _ => "none without an operator".into(),
                 };
                 (why, fix)

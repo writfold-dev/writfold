@@ -1,6 +1,8 @@
 use super::*;
 use std::io::{Read as _, Write as _};
+use std::net::SocketAddr;
 use std::net::TcpListener;
+use std::sync::atomic::Ordering;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;
@@ -47,6 +49,7 @@ fn tool(name: &str, allow: Vec<String>) -> Result<(Dir, Web), String> {
         clock: Some(1_800_000_000),
         timeout: 5,
         stops: Default::default(),
+        resolve: crate::tools::web::address::system(),
     };
     Ok((dir, web))
 }
@@ -228,27 +231,142 @@ fn redirects(to: String) -> Result<String, String> {
     Ok(format!("http://{at}"))
 }
 
-/// #1339: a redirect to another origin is named and left, also in open when
-/// it leads to this machine; one to a listed origin is followed.
+/// #1339: a redirect to another origin is named and left; in open, which
+/// asks nothing, it is followed (#1355).
 #[test]
 fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
     let there = serve("text/plain", "other place")?;
     let here = redirects(format!("{there}/x"))?;
-    let (_dir, web) = tool("redirect", vec![here.clone()])?;
     let open = Allowed {
         open: true,
         ..Allowed::host(Vec::new())
     };
-    for allowed in [Allowed::host(Vec::new()), open] {
-        let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &allowed, &mut |_| {});
-        assert_eq!(out.status, Status::Error, "{}", out.text);
-        let said = format!("redirects to another origin, {there}/x, which was not followed");
-        assert!(out.text.contains(&said), "{}", out.text);
-        assert!(walk(&web.store).is_empty());
-    }
-    let (_dir, web) = tool("listed", vec![here.clone(), there])?;
+    let (_dir, web) = tool("redirect", vec![here.clone()])?;
+    let out = crate::tools::done(&web, &call(&format!("{here}/a")));
+    assert_eq!(out.status, Status::Error, "{}", out.text);
+    let said = format!("redirects to another origin, {there}/x, which was not followed");
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    // The operator's list holds a server written as an address.
+    let (_dir, web) = tool("both", vec![here.clone(), there.clone()])?;
     let out = crate::tools::done(&web, &call(&format!("{here}/a")));
     assert!(out.text.contains("other place"), "{}", out.text);
+    // In open too the page chose that address, so it is named and left, and
+    // the call that names it is held.
+    let (_dir, web) = tool("opened", vec![here.clone()])?;
+    let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    let named = held(&web, &there);
+    let out = crate::tools::tried(&web, &call(&format!("{there}/x")), &named, &mut |_| {});
+    assert!(out.text.contains("other place"), "{}", out.text);
+    Ok(())
+}
+
+/// What open holds for a call that names `origin`.
+fn held(web: &Web, origin: &str) -> Allowed {
+    let want = address::want(origin, &web.allow, &web.resolve);
+    Allowed {
+        open: true,
+        ..Allowed::host(vec![want])
+    }
+}
+
+fn port_of(origin: &str) -> Result<u16, String> {
+    let port = origin.rsplit(':').next().ok_or("no port")?;
+    port.parse()
+        .map_err(|why: std::num::ParseIntError| why.to_string())
+}
+
+/// A redirect to a name that resolves to this machine is not followed, in
+/// open either.
+#[test]
+fn open_does_not_follow_a_redirect_to_a_name_that_resolves_here() -> TestResult {
+    let there = serve("text/plain", "other place")?;
+    let port = port_of(&there)?;
+    let next = format!("http://inner.example:{port}/x");
+    let here = redirects(next.clone())?;
+    let (_dir, mut web) = tool("inner", vec![here.clone()])?;
+    let system = address::system();
+    web.resolve = Arc::new(move |netloc: &str| match netloc.starts_with("inner.") {
+        true => Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]),
+        false => system(netloc),
+    });
+    let open = held(&web, &here);
+    let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
+    let said = format!("redirects to another origin, {next}, which was not followed");
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    Ok(())
+}
+
+/// A local address in another spelling is reached once the call was let.
+#[test]
+fn a_local_address_in_another_spelling_is_reached_after_a_yes() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = port_of(&origin)?;
+    for host in ["127.1", "2130706433"] {
+        let spelled = format!("http://{host}:{port}");
+        let (_dir, web) = tool("spelled", Vec::new())?;
+        let yes = Allowed {
+            open: false,
+            ..held(&web, &spelled)
+        };
+        let out = crate::tools::tried(&web, &call(&format!("{spelled}/a")), &yes, &mut |_| {});
+        assert!(out.text.contains("inside"), "{}", out.text);
+    }
+    Ok(())
+}
+
+/// A yes to a name is for the addresses it resolved to when it was asked.
+#[test]
+fn a_yes_to_a_name_covers_the_addresses_it_was_asked_about() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = port_of(&origin)?;
+    let name = format!("http://inner.example:{port}");
+    let (_dir, mut web) = tool("pinned", Vec::new())?;
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]));
+    let yes = Allowed {
+        open: false,
+        ..held(&web, &name)
+    };
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([10, 255, 255, 1], port))]));
+    let out = crate::tools::tried(&web, &call(&format!("{name}/a")), &yes, &mut |_| {});
+    assert!(out.text.contains("inside"), "{}", out.text);
+    Ok(())
+}
+
+/// A name judged public that resolves to a private address at connect time
+/// is not connected to; one judged private is what the call was let reach.
+#[test]
+fn a_name_is_connected_to_only_as_it_was_judged() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = origin.rsplit(':').next().ok_or("no port")?;
+    let port = port.parse::<u16>().map_err(|why| why.to_string())?;
+    let asked = std::sync::atomic::AtomicUsize::new(0);
+    let rebinding: address::Resolve = Arc::new(move |_: &str| {
+        // Public when it is judged, this machine when it is connected to.
+        let first = asked.fetch_add(1, Ordering::SeqCst) == 0;
+        let ip: [u8; 4] = if first {
+            [93, 184, 216, 34]
+        } else {
+            [127, 0, 0, 1]
+        };
+        Ok(vec![SocketAddr::from((ip, port))])
+    });
+    let name = format!("http://rebound.example:{port}");
+    let (_dir, mut web) = tool("rebound", vec![name.clone()])?;
+    web.resolve = rebinding;
+    let out = crate::tools::done(&web, &call(&format!("{name}/a")));
+    assert!(
+        out.text.contains("resolved to a private address"),
+        "{}",
+        out.text
+    );
+    assert!(walk(&web.store).is_empty());
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]));
+    let out = crate::tools::done(&web, &call(&format!("{name}/a")));
+    assert!(out.text.contains("inside"), "{}", out.text);
     Ok(())
 }
 
@@ -259,7 +377,9 @@ fn open_follows_to_a_public_origin_the_project_does_not_leave_out() -> TestResul
     let public = "https://example.org";
     assert!(web.follows(true, public));
     assert!(!web.follows(false, public));
+    // Never to this machine or a private network: the page chose it.
     assert!(!web.follows(true, "http://192.168.1.1"));
+    assert!(!web.follows(true, "http://169.254.169.254"));
     web.project = Some(vec!["https://example.com".into()]);
     assert!(!web.follows(true, public));
     assert!(web.follows(true, "https://example.com"));

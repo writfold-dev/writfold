@@ -24,6 +24,69 @@ child, no net  | confirm: held contained | auto: held contained | flow: held con
 no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 
+== a never command through a shell
+effects        | Run Tree sh -c "cargo publish" | would Run Guarded sh -c "cargo publish"
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
+== a never command after an assignment
+effects        | Run Tree env X=1 cargo publish | would Run Guarded env X=1 cargo publish
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
+== a command that cannot be read
+effects        | Run Tree $tool publish | would Run Guarded $tool publish
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
 == run plain
 effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
@@ -305,7 +368,49 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == web, an address of this machine on no list
-effects        | Fetch Beyond http://127.0.0.1:8000
+effects        | Fetch Guarded http://127.0.0.1:8000
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, a listed address of this machine
+effects        | Fetch Beyond http://127.0.0.2:8000
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, a listed name of a private address
+effects        | Fetch Guarded https://intra.example 10.0.0.7
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, a listed link-local address
+effects        | Fetch Guarded http://169.254.169.254
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -887,6 +992,58 @@ project no     | confirm: refused | auto: refused | flow: refused | open: refuse
 network off    | confirm: asks again | auto: held | flow: not asked | open: not asked
 a child        | confirm: refused | auto: refused | flow: not asked | open: not asked
 writing child  | confirm: refused | auto: refused | flow: not asked | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, an origin on no list, again after a yes for the session
+nothing said   | confirm: held | auto: held | flow: held | open: not asked
+operator held  | confirm: held | auto: held | flow: held | open: not asked
+operator ask   | confirm: held | auto: held | flow: held | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: held | auto: held | flow: held | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, an address of this machine on no list, again after a yes for the session
+nothing said   | confirm: held | auto: held | flow: held | open: not asked
+operator held  | confirm: held | auto: held | flow: held | open: not asked
+operator ask   | confirm: held | auto: held | flow: held | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: held | auto: held | flow: held | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, a listed name of a private address, again after a yes for the session
+nothing said   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator held  | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator ask   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
+no operator    | confirm: refused | auto: refused | flow: refused | open: refused
+rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
+rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+
+== web, a listed link-local address, again after a yes for the session
+nothing said   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator held  | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator ask   | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+operator off   | confirm: refused | auto: refused | flow: refused | open: refused
+project no     | confirm: refused | auto: refused | flow: refused | open: refused
+network off    | confirm: asks again | auto: asks again | flow: asks again | open: not asked
+a child        | confirm: refused | auto: refused | flow: refused | open: not asked
+writing child  | confirm: refused | auto: refused | flow: refused | open: not asked
 no operator    | confirm: refused | auto: refused | flow: refused | open: refused
 rule denies    | confirm: refused | auto: refused | flow: refused | open: refused
 rule asks      | confirm: asks again | auto: asks again | flow: asks again | open: not asked

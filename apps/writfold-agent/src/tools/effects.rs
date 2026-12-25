@@ -5,6 +5,7 @@ pub(crate) mod places;
 pub(crate) use places::Paths;
 
 use crate::tools::run::args;
+use crate::tools::web::address;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Call;
 use writfold_harness::wants::{Act, At, Places, Want, Wants};
@@ -79,11 +80,17 @@ pub(crate) fn scripted(call: &Call) -> Vec<Want> {
     wants.map(|wants| wants.must).unwrap_or_default()
 }
 
-pub(crate) fn web(want: &Call) -> Result<Wants, String> {
+/// The fetch of one origin, guarded where it is this machine or a private
+/// network that `listed`, the operator's origins, does not hold (#1355).
+pub(crate) fn web(
+    want: &Call,
+    listed: &[String],
+    resolve: &address::Resolve,
+) -> Result<Wants, String> {
     let url = want.subject.trim();
     let origin = writfold_harness::web::origin_of(url)
         .ok_or_else(|| format!("web: {url} is not an http or https address"))?;
-    let fetch = Want::new(Act::Fetch, At::Beyond, vec![origin]);
+    let fetch = address::want(&origin, listed, resolve);
     Ok(Wants::must(vec![fetch]))
 }
 
