@@ -121,7 +121,7 @@ def painted():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -193,9 +193,10 @@ MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
 def turn_over():
-    """The footer says `done` once a turn has ended. The mode word beside it
-    is there all along, and a `ctrl+d` while a turn runs leaves nothing."""
-    wait_for('» done')
+    """The status line offers the rewind again, so a turn has ended: a
+    `ctrl+d` while one runs leaves nothing."""
+    time.sleep(1)
+    wait_for('esc esc rewind')
 
 
 def to_session():
@@ -217,10 +218,10 @@ def session(mode, look, state=STATE):
     command = (f'{ENV} XDG_STATE_HOME={state} {inline} "{AGENT}" --kb "{KB}" --run {RUN} --session {name} '
                '--model openai; echo "exit=$?"; sleep 120')
     tmux('new-session', '-d', '-s', 'u', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c', command)
-    wait_for('│  ')
+    wait_for('esc esc rewind')
     keys('BTab')
     keys('BTab')
-    wait_for('confirm ·')
+    wait_for('confirm  asks before every change')
     if look:
         line('/usage')
         to_session()
@@ -246,7 +247,7 @@ def session(mode, look, state=STATE):
             expect(has('gpt-') and has('not counted'), f'{mode}: the record by model')
         keys('1', 'Right')
         wait_for('❯ Session')
-        wait_for('usage · session · ← → tab · esc or q back')
+        wait_for('usage · session')
         expect(has('This session') and has('tokens in') and has('120') and has('reported'),
                f'{mode}: the screen shows what the provider reported')
         expect(has('OpenAI · API key') and not has('PTY-SENTINEL') and not has('sk-test'),
@@ -268,10 +269,10 @@ def session(mode, look, state=STATE):
         keys('g')
         wait_for('Context')
         tmux('resize-window', '-t', 'u', '-x', '110', '-y', '40')
-        wait_for('usage · session · ← → tab · esc or q back')
+        wait_for('usage · session')
         keys('C-c')
         gone('❯ Session')
-        wait_for('confirm ·')
+        wait_for('confirm  asks before every change')
     gate = threading.Event()
     ANSWERS.append((RUN_CALL, gate))
     line('run it')

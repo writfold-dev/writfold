@@ -341,6 +341,39 @@ inductive native.approval.Standing where
 | Ask : native.approval.Standing
 | Off : native.approval.Standing
 
+/-- [writfold_core::native::authority::Act]
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 59:0-81:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.authority.Act where
+| Read : native.authority.Act
+| Write : native.authority.Act
+| Run : native.authority.Act
+| Reach : native.authority.Act
+| Fetch : native.authority.Act
+| Send : native.authority.Act
+| Commit : native.authority.Act
+| Push : native.authority.Act
+| Publish : native.authority.Act
+| Deliver : native.authority.Act
+| Report : native.authority.Act
+| Kb : native.authority.Act
+| Gate : native.authority.Act
+| Plan : native.authority.Act
+| Skill : native.authority.Act
+| Spawn : native.authority.Act
+| Mail : native.authority.Act
+| Ask : native.authority.Act
+
+/-- [writfold_core::native::authority::Name]
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 204:0-210:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.authority.Name where
+| Any : native.authority.Name
+| Under : alloc.vec.Vec Std.U64 → native.authority.Name
+| But : alloc.vec.Vec (alloc.vec.Vec Std.U64) → native.authority.Name
+
 /-- [writfold_core::native::budget::Verdict]
     Source: 'crates/writfold-core/src/native/budget.rs', lines 47:0-57:1
     Visibility: public -/
@@ -431,6 +464,14 @@ inductive native.grants.Class where
 | Publish : native.grants.Class
 | Commit : native.grants.Class
 | Ask : native.grants.Class
+
+/-- [writfold_core::native::instructions::Name]
+    Source: 'crates/writfold-core/src/native/instructions.rs', lines 27:0-30:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.instructions.Name where
+| Agents : native.instructions.Name
+| Claude : native.instructions.Name
 
 /-- [writfold_core::native::instructions::Place]
     Source: 'crates/writfold-core/src/native/instructions.rs', lines 34:0-41:1

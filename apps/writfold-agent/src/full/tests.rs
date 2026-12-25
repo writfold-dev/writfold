@@ -203,7 +203,7 @@ fn a_selection_across_a_code_block() {
         let picked = status::Picked::of(&copy);
         let selecting = status::Copying::Selecting(picked);
         let mut frame = marked(&full);
-        frame.push(status::copy_row(&selecting, ("╰─ ", None), &[], room).text);
+        frame.push(status::copy_row(&selecting, ("╰─ ", None), room).text);
         assert_eq!(frame.join("\n"), want, "at {width}");
         assert_eq!(
             copy,

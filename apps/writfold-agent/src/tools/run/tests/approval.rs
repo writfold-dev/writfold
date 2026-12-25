@@ -11,11 +11,10 @@ fn named_dir(what: &str) -> Result<(Dir, PathBuf), String> {
     Ok((at, canon))
 }
 
-/// What the engine's dispatch certifies is the operator's approval of this
-/// exact call: without it a rung above standing is refused; with it the
-/// call runs once, and the approval is spent.
+/// A call runs with what the engine dispatched it with: an effect beyond
+/// the tree that is not among them is refused; the operator's yes holds it.
 #[test]
-fn an_approved_call_runs_its_rung_once_and_a_call_nobody_approved_does_not() -> TestResult {
+fn a_call_nobody_approved_does_not_run_its_rung() -> TestResult {
     if !contained() {
         return Ok(());
     }
@@ -29,13 +28,6 @@ fn an_approved_call_runs_its_rung_once_and_a_call_nobody_approved_does_not() -> 
     run.approve(&asked);
     let ran = run.run_given(&asked, &mut |_| {});
     assert!(ran.text.starts_with("x\n"), "{}", ran.text);
-    let again = run.run_given(&asked, &mut |_| {});
-    assert_eq!(
-        again.status,
-        Status::Error,
-        "an approval is spent: {}",
-        again.text
-    );
     Ok(())
 }
 

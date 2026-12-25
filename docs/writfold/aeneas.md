@@ -355,7 +355,8 @@ must be one of them) and calibrates the semantic mutants in
 A mutant's build is `lake build Writfold` plus the translation modules it
 changed, not the default targets (`Audit` imports `Writfold`, so it cannot
 build under a killed mutant); the calculus's core mutants
-(`laws/core_mutants.py`) are a stage of their own after them.
+(`laws/core_mutants.py`) are a stage of their own before them: each takes
+seconds, so one that breaks more than it names stops the gate at once.
 
 **Import cones** (#361, #362, [RFC](../rfcs/2026-12-04-release-speed-2.md)).
 A ship-level claims run reuses a mutant's verdict while the files of its
@@ -1311,8 +1312,10 @@ rounds). After the round: 685 theorems, 393 required claims (377 before),
   the precondition (`newer-reads-past-end`, `better-past-end-underflows`,
   `char-step-stretches-out`, `path-step-stretches-out`).
 
-`proofs/Total.lean` (not part of the gate) lists the theorems of the total
-shape; `proofs/tauten_gate.py` runs it after the unchanged gate.
+`proofs/Total.lean` lists the theorems of the total shape. The gate runs it
+through `proofs/total_check.py` directly after the audit and refuses a claim
+whose `total` theorem is not listed with the claim's function;
+`proofs/tauten_gate.py` runs it again for `cargo tauten proofs`.
 
 ### The find rows round (20 November 2026)
 

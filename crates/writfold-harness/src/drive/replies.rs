@@ -118,15 +118,18 @@ impl Driver {
                     args,
                 } if !failed => {
                     at.get_or_insert(self.queue.len());
-                    wanted.push(Wanted {
+                    let mut want = Wanted {
                         net: tools.needs_network(agent, &tool, &subject),
                         shows: tools.shows(agent, &tool, &args),
                         commit: tools.plans(agent, &tool, &args).map(Box::new),
+                        wants: None,
                         tool,
                         kind,
                         subject,
                         args,
-                    });
+                    };
+                    want.wants = effects(tools, agent, &want);
+                    wanted.push(want);
                 }
                 ModelStep::Call { .. } => {}
                 ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
@@ -155,6 +158,17 @@ impl Driver {
             );
         }
     }
+}
+
+/// What the call's tool says of its effects; the one time it is asked.
+fn effects(
+    tools: &dyn crate::port::Tools,
+    agent: crate::id::AgentId,
+    want: &Wanted,
+) -> Option<crate::event::Said> {
+    let tool = tools.find(&want.tool)?;
+    let wants = tool.effects(agent, &want.asked(agent), tools.places());
+    Some(wants.map(Box::new))
 }
 
 /// Why the model-request site holds a request of these exact bytes; none

@@ -7,6 +7,7 @@ inherits, so a test reads and writes nothing of the operator's.
 import atexit
 import glob
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -56,3 +57,40 @@ for name in FOLDERS:
 def binary(position):
     """The binary named by the script's argument at `position`."""
     return os.path.abspath(sys.argv[position])
+
+
+KEYS_ROW = re.compile(r'^  (esc |\[esc|alt\+enter |ctrl\+[oc] |Stop )')
+
+
+def keys_row(rows):
+    """Where the last row of the status line stands: its keys are at the
+    left, and no agent row starts with one."""
+    found = [at for at, row in enumerate(rows) if KEYS_ROW.match(row)]
+    return found[-1] if found else None
+
+
+def status_line(text):
+    """The three rows of the status line as they are now, each with its runs
+    of blanks as one, joined: where, how, what is left, the keys, the news."""
+    rows = text.splitlines()
+    at = keys_row(rows)
+    return '' if at is None else ' '.join(' '.join(row.split()) for row in rows[max(at - 2, 0):at + 1])
+
+
+def idle(text):
+    """No turn runs: the status line offers the rewind and no working line
+    stands over the prompt. A turn that was never seen to run leaves no
+    closing line in the transcript, so none is waited for."""
+    return 'esc esc rewind' in status_line(text) and '… (' not in text
+
+
+def kill_server(sock):
+    """End the tmux server on `sock`, so that a new one may start there.
+    `kill-server` returns before the old server has gone, and a `new-session`
+    that reaches it fails with `server exited unexpectedly`: without the
+    socket file the next client starts its own."""
+    subprocess.run(['tmux', '-S', sock, 'kill-server'], capture_output=True, timeout=5)
+    try:
+        os.unlink(sock)
+    except FileNotFoundError:
+        pass

@@ -23,7 +23,10 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 /// The most a search shows, and the default.
 const HARD_LIMIT: u64 = 1000;
@@ -224,11 +227,15 @@ impl Tool for Search {
         Kind::Read
     }
 
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::search(agent, want, places)
+    }
+
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let stop = self.stops.flag(call.id, call.agent);
         let outcome = self.search(call, &stop);
         self.stops.done(call.id);

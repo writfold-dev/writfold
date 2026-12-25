@@ -13,6 +13,7 @@ the first failure.
 import http.server
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -89,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -131,18 +132,30 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's place and facts, as they are now."""
-    rows = pane(name).splitlines()
-    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
+    """The status line, as it is now."""
+    return own_home.status_line(pane(name))
 
 
 def until_bar(name, word):
     for _ in range(60):
-        if word in bar(name):
+        if word.replace(' · ', ' ') in bar(name):
             return
         time.sleep(0.25)
     print(pane(name))
     fail(f'{name}: the status box never said {word}')
+
+
+def session_id(name):
+    """The session's ID, as `/status` says it."""
+    before = pane(name).count('session  ')
+    line(name, '/status')
+    for _ in range(60):
+        said = re.findall(r'^\s*session\s+(\S+) · ', pane(name), re.M)
+        if pane(name).count('session  ') > before and said:
+            return said[-1]
+        time.sleep(0.25)
+    print(pane(name))
+    fail(f'{name}: /status named no session')
 
 
 def line(name, words):
@@ -160,14 +173,15 @@ def asked(count):
 
 
 start('one', f'--run {RUN} --session first')
-until_bar('one', 'first')
+until_bar('one', 'esc esc rewind')
 line('one', '/resume')
 until('one', 'no earlier session in this work tree')
 tmux('send-keys', '-t', 'one', 'C-c')
 time.sleep(0.4)
 line('one', 'Check the first thing.')
 until('one', 'Café is open.')
-until('one', 'done')
+time.sleep(1)
+until_bar('one', 'esc esc rewind')
 print('ok   a first session, with none before it')
 
 second = subprocess.run(['sh', '-c', command(f'--run {RUN} --resume first')], cwd=KB,
@@ -185,13 +199,10 @@ time.sleep(0.6)
 tmux('send-keys', '-t', 'one', 'BTab')
 until_bar('one', 'confirm')
 line('one', '/new')
-for _ in range(60):
-    if bar('one') and 'first' not in bar('one'):
-        break
-    time.sleep(0.25)
-fresh = bar('one').split(' │ ')[0].split()[-1]
+time.sleep(1)
+fresh = session_id('one')
 if fresh == 'first' or len(fresh) != 8:
-    fail(f'/new gave no new session: {bar("one")}')
+    fail(f'/new gave no new session: {fresh}')
 until_bar('one', 'confirm')
 line('one', '/approvals')
 until('one', 'no approval')
@@ -215,7 +226,6 @@ print('ok   the list: how each ended, and a damaged one that is off')
 tmux('send-keys', '-t', 'one', '-l', 'first')
 time.sleep(0.5)
 tmux('send-keys', '-t', 'one', 'Enter')
-until_bar('one', 'first')
 until('one', 'the branch moved: fix/limit → moved')
 shown = pane('one')
 if shown.count('Check the first thing.') < 2:
@@ -232,7 +242,7 @@ time.sleep(1)
 line('one', '/resume broken')
 tmux('send-keys', '-t', 'one', 'Enter')
 until('one', '  the journal is damaged at line')
-if 'first' not in bar('one'):
+if session_id('one') != 'first':
     fail('a refused /resume ended the session')
 print('ok   a damaged session is refused and ends nothing')
 
@@ -277,7 +287,6 @@ time.sleep(0.5)
 tmux('new-session', '-d', '-s', 'two', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
      f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state "{WRITFOLD}" --resume --kb "{KB}"; '
      'echo "exit=$?"; sleep 120')
-until_bar('two', 'first')
 until('two', 'Something slow.')
 print('ok   writfold --resume opens the last one a person had, after its process was killed')
 if MET in pane('two'):
@@ -289,7 +298,8 @@ tmux('send-keys', '-t', 'two', '-l', 'robot')
 time.sleep(0.5)
 tmux('send-keys', '-t', 'two', 'Enter')
 until('two', MET)
-until_bar('two', 'robot')
+if session_id('two') != 'robot':
+    fail('the list opened another session')
 # Left without a prompt: the opening alone takes it.
 subprocess.call(['tmux', '-S', SOCK, 'kill-session', '-t', 'two'])
 time.sleep(1)
@@ -297,4 +307,4 @@ code, said = program('--resume robot --prompt "Again?"')
 if code != 2 or f'session robot {REFUSED}' not in said:
     fail(f'a session a person opened still went on: {code} {said}')
 print('ok   a person who opens a program\'s session is told, and the program is refused')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

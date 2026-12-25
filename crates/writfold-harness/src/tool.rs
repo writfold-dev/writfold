@@ -5,6 +5,7 @@
 //! already print (`coverage=`, a source pin, what is left).
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
+use crate::wants::{Act, At, Places, Want, Wants};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
@@ -104,6 +105,9 @@ pub struct Receipt {
     pub lines: Option<Lines>,
 }
 
+/// The project's harness file, as a person would name it.
+pub const PROJECT_FILE: &str = "this project's .writfold/harness.toml";
+
 /// What a tool returned.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Outcome {
@@ -159,15 +163,102 @@ impl Receipt {
     }
 }
 
-/// What a call runs with (#1202): the grants its agent held when the engine
-/// let it go, with write as its tree allows, and whether the operator said
-/// yes to this very call. A tool has no grants of its own.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Rights {
-    pub held: Grants,
+/// What a call was judged to hold (#1350): what the engine hands a tool
+/// whose effect it bounds. A tool has no grants of its own.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Allowed {
+    /// The effects of the call that passed.
+    pub held: Vec<Want>,
+    /// What it would also have used and a `no` took away, and whose.
+    pub dropped: Vec<Dropped>,
+    /// The agent's own grants, with write as its tree allows (#1202).
+    pub agent: Grants,
+    /// The operator said yes to this very call.
     pub answered: bool,
-    /// The call was judged in open: no sandbox, within the grants.
+    /// The call was judged in open: nothing is asked of it.
     pub open: bool,
+}
+
+impl Allowed {
+    /// What a call the engine did not dispatch holds: nothing, and no grant.
+    /// The host's own verbs run with it.
+    pub fn none() -> Self {
+        Allowed {
+            held: Vec::new(),
+            dropped: Vec::new(),
+            agent: Grants {
+                read: false,
+                write: false,
+                shell: false,
+                network: false,
+                kb: false,
+                gate: false,
+                plan: false,
+                skill: false,
+                spawn: false,
+                mail: false,
+                deliver: false,
+                publish: false,
+                commit: false,
+                ask: false,
+            },
+            answered: false,
+            open: false,
+        }
+    }
+
+    /// Whether an effect of `act` at `at` is held.
+    pub fn holds(&self, act: Act, at: At) -> bool {
+        (self.held.iter()).any(|want| want.act == act && want.at == at)
+    }
+
+    /// Whether an effect of `act` is held, wherever it lies.
+    pub fn does(&self, act: Act) -> bool {
+        self.held.iter().any(|want| want.act == act)
+    }
+
+    /// The free run: no sandbox.
+    pub fn free(&self) -> bool {
+        self.holds(Act::Run, At::Guarded)
+    }
+}
+
+/// An effect a `no` took from a call, and why.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Dropped {
+    pub want: Want,
+    pub why: Kept,
+}
+
+/// Why a command judged in open stays in the sandbox.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Kept {
+    /// A file turns this off.
+    Off { what: &'static str, by: String },
+    /// The agent was not given this.
+    Lacks(&'static str),
+    /// The project says commands beginning so never run outside.
+    Never(String),
+}
+
+impl Kept {
+    /// The result's first line.
+    /// The same, for a call that is not run at all.
+    pub fn refused(&self) -> String {
+        let line = self.line();
+        line.strip_prefix("ran in the sandbox: ")
+            .map_or_else(|| line.clone(), str::to_owned)
+    }
+
+    pub fn line(&self) -> String {
+        match self {
+            Kept::Off { what, by } => format!("ran in the sandbox: {by} turns off {what}"),
+            Kept::Lacks(what) => format!("ran in the sandbox: this agent was not given {what}"),
+            Kept::Never(command) => {
+                format!("ran in the sandbox: {PROJECT_FILE} says `{command}` never runs outside it")
+            }
+        }
+    }
 }
 
 /// A tool adapter. It performs one effect of its declared kind and
@@ -175,23 +266,63 @@ pub struct Rights {
 pub trait Tool: Sync {
     fn name(&self) -> &'static str;
     fn kind(&self) -> Kind;
-    /// Run the call. `progress` receives output as it is produced; it is a
-    /// view of the work, never the evidence.
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome;
+    /// Every effect this call would have (#1350). There is no default. The
+    /// host calls it once, when the model's call arrives; an `Err` is why
+    /// the call cannot be read, and is its refusal.
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String>;
+    /// Run the call with what it was judged to hold. There is no default,
+    /// so every tool has the permit in its hand. A dispatched call reaches
+    /// its tool only through [`perform`]; the host's own verbs call this
+    /// with [`Allowed::none`].
+    /// `progress` receives output as it is produced; it is a view of the
+    /// work, never the evidence.
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;
+    /// Whether this tool can run a call without an effect it would also
+    /// have used: it runs it contained instead. Only such a tool says so;
+    /// for every other, a call that lost an effect is not run ([`perform`]).
+    fn does_without(&self, _lost: &Want) -> bool {
+        false
+    }
     /// The operator stopped the call while it ran (#529): end the work it
     /// started, every descendant included. Called from the edge's
     /// supervisor, possibly while [`Tool::run`] is blocked on another
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
-    /// The caller's rights for this exact call, given just before
-    /// [`Tool::run`]. A tool whose effect they bound refuses a call that
-    /// was given none.
-    fn rights(&self, _call: &Call, _rights: Rights) {}
-    /// The operator's approval cleared this exact call: the engine only
-    /// dispatches a call above standing after one, or after a standing the
-    /// operator holds. Called just before [`Tool::run`] for that call.
-    fn approve(&self, _call: &Call) {}
+}
+
+/// A call that did not run, and why.
+pub(crate) fn failed(text: String) -> Outcome {
+    Outcome {
+        did: Vec::new(),
+        status: Status::Error,
+        text,
+        receipt: Receipt {
+            record: None,
+            source: None,
+            coverage: Coverage::Unknown,
+            lines: None,
+        },
+    }
+}
+
+/// The one way a dispatched call reaches its tool, the same for all of them:
+/// a permit that holds nothing, or that dropped an effect the tool cannot do
+/// without, runs nothing, and the result says why.
+pub fn perform(
+    tool: &dyn Tool,
+    call: &Call,
+    allowed: &Allowed,
+    progress: &mut dyn FnMut(&str),
+) -> Outcome {
+    if allowed.held.is_empty() {
+        return failed("not run: the call's effects were not judged".into());
+    }
+    let needed = (allowed.dropped.iter()).find(|dropped| !tool.does_without(&dropped.want));
+    if let Some(dropped) = needed {
+        return failed(format!("not run: {}", dropped.why.refused()));
+    }
+    tool.run(call, allowed, progress)
 }
 
 #[cfg(test)]

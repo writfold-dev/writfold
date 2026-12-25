@@ -2,16 +2,17 @@
 //! a later call is covered for, and why a box offers no answer for the
 //! session. Every cover is decided in `native::approval`; this only interns
 //! the paths.
-use super::super::{Engine, ask::numbers, questions::argv};
+use super::super::{Engine, judge::numbers, questions::argv};
 use super::web_cover::session_words;
 use crate::{
     event::{Command, Shown},
-    standings::{Reach, reaches},
-    tool::Call,
+    standings::Reach,
+    tool::{Call, Kind},
 };
 use writfold_core::native::{
     absent::{self, Giver},
     approval::{self, Folder, Standing},
+    authority::{self, By},
 };
 
 /// Folders the operator let calls read until the session ends.
@@ -41,11 +42,6 @@ pub(super) fn folder(shown: &Shown) -> Folder {
 }
 
 impl Engine {
-    fn stands(&self, reach: Reach) -> Standing {
-        let declared = Some(self.standings.declared(reach));
-        approval::standing(self.mode(), reach.class(), declared)
-    }
-
     /// Whether a session approval counts in this sitting: Core's proved
     /// `native::absent::counts` (#1071). No journal line says who gave one,
     /// and only an operator can give one here.
@@ -55,7 +51,7 @@ impl Engine {
 
     /// Whether a session approval covers every folder the call asks for,
     /// and the calling agent may read them.
-    fn folders_covered(&self, call: &Call) -> bool {
+    pub(in crate::engine) fn folders_covered(&self, call: &Call) -> bool {
         let granted: Vec<Vec<u64>> = (self.kept.iter())
             .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
             .chain(self.work.iter().map(|work| components(&work.path)))
@@ -78,7 +74,7 @@ impl Engine {
     /// the operator and a session approval covers them. A folder rung that
     /// is off stays off.
     pub(in crate::engine) fn reaching(&self, call: &Call) -> Vec<Reach> {
-        let mut all = reaches(call);
+        let mut all = self.reaches_of(call);
         if !all.contains(&Reach::Folders) {
             return all;
         }
@@ -121,7 +117,7 @@ impl Engine {
 
     /// The folders the call asks for that are shown already.
     pub(in crate::engine) fn already_shown(&self, call: &Call) -> Vec<String> {
-        let covered = reaches(call).contains(&Reach::Folders)
+        let covered = self.reaches_of(call).contains(&Reach::Folders)
             && !self.reaching(call).contains(&Reach::Folders);
         if !covered {
             return Vec::new();
@@ -158,7 +154,7 @@ impl Engine {
             let auto = approval::standing(approval::Mode::Auto, reach.class(), Some(declared));
             auto != Standing::Ask
         };
-        let mut rows: Vec<String> = (self.reaching(call).into_iter())
+        let rows: Vec<String> = (self.reaching(call).into_iter())
             .filter(|reach| self.stands(*reach) == Standing::Ask)
             .map(|reach| match reach {
                 Reach::Outside => format!("{}: always asked", reach.words()),
@@ -180,8 +176,32 @@ impl Engine {
             })
             .collect();
         if rows.is_empty() {
-            rows.push("a rule of this project asks".to_owned());
+            return self.asked_otherwise(call);
         }
+        rows
+    }
+
+    /// The row when nothing the session's settings hold at `ask` explains a
+    /// box: who asked, by what was noted of the call and Core's word on each
+    /// effect asked about. Nobody is named who did not ask, so there may be
+    /// none: a lent right has its own row.
+    fn asked_otherwise(&self, call: &Call) -> Vec<String> {
+        let row = |text: &str| vec![text.to_owned()];
+        if call.shows.iter().any(|shown| shown.signin) {
+            return row("a folder that may hold a sign-in: asked every time");
+        }
+        if self.ruled(call) {
+            return row("a rule of this project asks");
+        }
+        if call.kind == Kind::Worktree {
+            return row("every new worktree is asked about");
+        }
+        let said = self.said_of(call);
+        let mut rows: Vec<String> = (self.asks_of(call).iter())
+            .filter_map(|asked| asker(authority::decide(&said, asked, true, true).by))
+            .map(str::to_owned)
+            .collect();
+        rows.dedup();
         rows
     }
 
@@ -213,7 +233,7 @@ impl Engine {
         }
         if asked.contains(&Reach::Outside) || asked.contains(&Reach::Network) {
             match session_words(call).map(|words| words.len()) {
-                _ if Self::held_reach(call).is_none() => {}
+                _ if self.held_reach(call).is_none() => {}
                 None if argv(call).is_none() => rows.push(
                     "this command is read by a shell, so its words cannot be remembered".to_owned(),
                 ),
@@ -222,5 +242,18 @@ impl Engine {
             }
         }
         rows
+    }
+}
+
+/// Whose word asked, as a box says it. A `rule` here is one the engine said
+/// for itself, since a site's is noted; a lacked right has its own row.
+fn asker(by: By) -> Option<&'static str> {
+    match by {
+        By::Mode(_) => Some("confirm mode is on"),
+        By::OwnFile => Some("your settings say it asks"),
+        By::Project => Some("this project's settings say it asks"),
+        By::Rule(_) | By::Parent | By::Reserved | By::Answer(_) | By::NoOperator | By::Nobody => {
+            None
+        }
     }
 }

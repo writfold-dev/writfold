@@ -52,21 +52,6 @@ pub(crate) struct Approval {
     pub digest: String,
 }
 
-/// A word as the proved kernel reads it: a number that is equal exactly
-/// when the words are equal (FNV-1a over its bytes).
-fn number(word: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in word.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0100_0000_01b3);
-    }
-    hash
-}
-
-pub(super) fn numbers(words: &[String]) -> Vec<u64> {
-    words.iter().map(|word| number(word)).collect()
-}
-
 impl Engine {
     /// A request waits at most this long for the operator (`ask.wait_s`).
     pub fn with_ask_wait(mut self, wait_ms: Option<u64>) -> Self {
@@ -106,14 +91,14 @@ impl Engine {
         else {
             return;
         };
-        if !self.may_ask(agent, super::effect::of(&held)) {
-            let reason = "this agent may not ask the operator for that effect";
-            self.refuse_call(agent, pos, reason, "name it in the spawn's askable", out);
+        if !self.may_ask_for(&held) {
+            let (reason, fix) = self.may_not_ask(&held);
+            self.refuse_call(agent, pos, &reason, &fix, out);
             self.settle_call(agent, pos, consult, false, out);
             return;
         }
         // An approval of something else meets nothing owed.
-        if owed.is_none() && self.covered(&held) {
+        if owed.is_none() && self.covered(&held) && self.answered_by_words(agent, pos, &held) {
             out.push(Command::Show(View::Notice {
                 agent,
                 text: format!("call {} is covered by a session approval", call.0),
@@ -127,6 +112,8 @@ impl Engine {
             self.settle_call(agent, pos, consult, false, out);
             return;
         }
+        self.note_asks(agent, pos, &held);
+        let lent = self.lent(agent, pos);
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
         let at = asked::raise_at(self.asks.len()).min(self.asks.len());
@@ -153,26 +140,12 @@ impl Engine {
             subject: held.subject.clone(),
             // A session approval exists for the network and for no sandbox
             // at all; anything else is approved once.
-            argv: Self::held_reach(&held)
-                .filter(|_| owed.is_none())
+            argv: self
+                .held_reach(&held)
+                .filter(|_| owed.is_none() && lent.is_empty())
                 .and_then(|_| session_words(&held)),
             question: None,
-            detail: Box::new({
-                let reaching = self.reaching(&held);
-                let mut detail =
-                    crate::detail::of_reaching(&held, self.digest.of(&held), &reaching);
-                crate::detail::publishing(&mut detail, &held, &self.standings);
-                if owed.is_none() {
-                    detail.asks = self.why_asked(&held);
-                    detail.once = self.why_once(&held);
-                    detail.offered = self.offered(&held);
-                    (detail.work, detail.work_repos) = self.work_offer(&held);
-                    detail.shown = self.already_shown(&held);
-                    self.worked_already(&held, &mut detail.instead);
-                }
-                detail.owed = owed;
-                detail
-            }),
+            detail: Box::new(self.boxed(agent, &held, owed, &lent)),
         }));
     }
 
@@ -211,18 +184,22 @@ impl Engine {
         let owed = (self.agents.get(&open.agent))
             .and_then(|state| state.calls.get(pos))
             .is_some_and(|held| held.owed.is_some());
-        // There is no session form of an owed step.
-        if answer == Answer::Session && !owed {
+        // There is no session form of an owed step, nor of what the agent
+        // was not given.
+        let once = owed || !self.lent(open.agent, pos).is_empty();
+        if answer == Answer::Session && !once {
             self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);
         }
-        if folders && allowed && !owed {
+        if folders && allowed && !once {
             self.keep_work(&open.call, out);
             self.keep(&open.call, out);
         }
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);
-            let detail = crate::detail::of(&open.call, self.digest.of(&open.call));
+            let reaches = self.reaches_of(&open.call);
+            let digest = self.digest.of(&open.call);
+            let detail = crate::detail::of_reaching(&open.call, digest, &reaches);
             self.once.push(crate::event::Granted {
                 id: self.next_approval,
                 once: true,
@@ -251,6 +228,9 @@ impl Engine {
             (self.agents.get_mut(&open.agent)).and_then(|state| state.calls.get_mut(pos))
         {
             held.answered = allowed;
+            if allowed {
+                held.answers.append(&mut held.asked);
+            }
         }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
     }
@@ -386,7 +366,7 @@ impl Engine {
     /// command. A command that is not one plain argv, or has fewer words
     /// than a prefix needs, is allowed this once only.
     fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let (Some(all), Some(reach)) = (session_words(call), Self::held_reach(call)) else {
+        let (Some(all), Some(reach)) = (session_words(call), self.held_reach(call)) else {
             return;
         };
         if all.len() < MIN_WORDS {
@@ -463,7 +443,7 @@ impl Engine {
         else {
             return;
         };
-        let (id, site) = (held.call.id, gate(&held.call));
+        let (id, site) = (held.call.id, gate(held));
         // A refused `outside` call that named folders has a smaller rung.
         let smaller = crate::rung::next(&held.call.args);
         let fix = smaller.as_deref().unwrap_or(fix);

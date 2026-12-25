@@ -2,6 +2,7 @@
 //! runs Git there, and not in what a contained command made.
 use super::*;
 use writfold_harness::event::{WorkAsk, WorkBy, WorkPlace};
+use writfold_harness::tool::Allowed;
 use writfold_runtime::git::host;
 
 /// A tool in a tree with no repository, as a session that began there.
@@ -77,7 +78,7 @@ fn commit(run: &Guarded<Run>, home: &Dir) -> Result<String, String> {
         subject: "one".into(),
         args: args.into(),
     };
-    let done = tool.run(&call, &mut |_| {});
+    let done = tool.run(&call, &Allowed::none(), &mut |_| {});
     match done.status {
         Status::Ok => Ok(done.text),
         _ => Err(done.text),
@@ -93,17 +94,7 @@ fn open_git_init_then_commit_needs_no_new_start() -> TestResult {
     let run = plain("open-commit")?;
     let home = Dir::new("run-open-home").map_err(|e| e.to_string())?;
     let made = call(MADE, serde_json::json!({}));
-    let held = Grants {
-        network: true,
-        ..given::SESSION_GRANTS
-    };
-    let rights = Rights {
-        held,
-        answered: false,
-        open: true,
-    };
-    run.rights(&made, rights);
-    let out = run.run(&made, &mut |_| {});
+    let out = run.run_open(&made, &mut |_| {});
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     commit(&run, &home)?;
     Ok(())

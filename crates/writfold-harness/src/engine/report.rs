@@ -3,7 +3,7 @@
 //! it counted, never from the model. The claims it may make are the proved
 //! kernel's (`native::receipt::{report, report_cut}`).
 use crate::id::CallId;
-use crate::standings::{Reach, reaches};
+use crate::standings::Reach;
 use crate::tool::{Call, Coverage, Kind, Status};
 use crate::turn::Ended;
 use writfold_core::native::receipt::{self, End, Kept, Standing};
@@ -130,8 +130,7 @@ pub(crate) struct Counting {
 /// Whether a call stopped while it ran may have changed something
 /// (#972): the proved `native::stopped::uncertain`, over what the call
 /// reaches for. The `kb` tool writes without asking to, so it may have.
-pub(crate) fn unsettled(call: &Call) -> bool {
-    let reached = reaches(call);
+pub(crate) fn unsettled(call: &Call, reached: &[Reach]) -> bool {
     let has = |wanted: Reach| reached.contains(&wanted);
     stopped::uncertain(
         call.kind == Kind::Kb || has(Reach::Change),
@@ -146,14 +145,14 @@ impl super::Engine {
     pub fn may_have_changed(&self, call: CallId) -> bool {
         (self.agents.values().flat_map(|agent| &agent.calls))
             .find(|held| held.call.id == call)
-            .is_none_or(|held| unsettled(&held.call))
+            .is_none_or(|held| unsettled(&held.call, &self.reaches_of(&held.call)))
     }
 }
 
 /// What a report says of a call that was running when the turn was stopped.
-pub(crate) fn stopped_note(call: &Call) -> String {
+pub(crate) fn stopped_note(call: &Call, uncertain: bool) -> String {
     let title = super::turns::title(&call.tool);
-    let what = if unsettled(call) {
+    let what = if uncertain {
         "was interrupted. Effects unknown. No result was recorded."
     } else {
         "was stopped. It could not write; only its output is unknown."

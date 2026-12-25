@@ -1,17 +1,16 @@
 //! What the engine makes of a `commit` call (#853): the proved
 //! `native::commit::admit` over what the host planned, and the session
 //! approval of commits on one branch.
-use super::super::{Engine, ask::numbers};
+use super::super::{Engine, judge::numbers};
 use crate::{
     event::{Command, Granted},
     site::Verdict,
-    standings::Reach,
     tool::{Call, Kind},
 };
 use writfold_core::guard::Decision;
 use writfold_core::native::{
-    approval::standing,
-    commit::{self, Admission, Approval, Fresh, Refusal},
+    approval::Standing,
+    commit::{self, Admission, Fresh, Refusal},
     grants::Effect,
 };
 
@@ -134,44 +133,43 @@ impl Engine {
         }
         let mut held = self.held_for(call.agent, Effect::Commit);
         held.write = self.held_for(call.agent, Effect::Write).write;
-        let declared = self.standings.declared(Reach::Commit);
-        let folder = plan.folder.as_deref();
-        let branch = plan.branch.as_deref().map(|name| on(folder, name));
-        let approval = (self.commits.iter())
-            .map(|held| on(held.folder.as_deref(), &held.name))
-            .find(|held| Some(*held) == branch)
-            .map(Approval::Session);
         let asked = commit::Call {
             fresh: (plan.fresh).map(|(well_formed, exists)| Fresh {
                 well_formed,
                 exists,
             }),
-            branch,
+            branch: None,
             digest: named(&self.digest.of(call)),
         };
-        let admitted = commit::admit(
+        // Only the faults of the call itself are refused here: who may
+        // commit is `permit`'s, as for every call.
+        match commit::admit(
             held,
             verdict.decision,
-            standing(self.mode(), Reach::Commit.class(), Some(declared)),
+            Standing::Held,
             &plan.places,
             asked,
-            approval,
+            None,
             !self.no_operator,
-        );
-        match admitted {
-            Admission::Commit => None,
-            Admission::Ask if verdict.decision == Decision::Ask => None,
-            Admission::Ask => Some(said(
-                verdict,
-                Decision::Ask,
-                "committing needs the operator's approval",
-                "",
-            )),
+        ) {
+            Admission::Commit | Admission::Ask => None,
             Admission::Refuse(refusal) => {
                 let (reason, fix) = why(refusal);
                 Some(said(verdict, Decision::Deny, reason, fix))
             }
         }
+    }
+
+    /// Whether a session approval covers the branch this call commits on.
+    pub(in crate::engine) fn branch_covered(&self, call: &Call) -> bool {
+        let Some(plan) = call.commit.as_deref() else {
+            return false;
+        };
+        let folder = plan.folder.as_deref();
+        let branch = plan.branch.as_deref().map(|name| on(folder, name));
+        self.approvals_count()
+            && (self.commits.iter())
+                .any(|held| Some(on(held.folder.as_deref(), &held.name)) == branch)
     }
 
     /// The operator said yes to commits on this call's branch.

@@ -4,6 +4,7 @@ use crate::{
     mock::{MockPolicy, ScriptedModel},
     port::{ModelStep, Tools},
     tool::{Coverage, Kind, Receipt, Status},
+    wants::{Places, Wants},
 };
 use std::sync::{Mutex, mpsc::RecvTimeoutError};
 
@@ -20,7 +21,11 @@ impl Tool for Slow {
         Kind::Shell
     }
 
-    fn run(&self, _call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(crate::wants::Act::Run))
+    }
+
+    fn run(&self, _call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         progress("building\n");
         let told = (self.0.lock().ok()).map(|told| told.recv_timeout(Duration::from_secs(20)));
         let ok = matches!(told, Some(Ok(()) | Err(RecvTimeoutError::Disconnected)));

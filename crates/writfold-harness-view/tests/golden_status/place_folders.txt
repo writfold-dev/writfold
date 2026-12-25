@@ -1,0 +1,136 @@
+######## 200
+== status (3 rows)
+ |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
+ |  main  7 changed  +2 folders  ahead 2  behind 1                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddd  dddddddddd  ddddddddddddddddd                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+######## 160
+== status (3 rows)
+ |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
+ |  main  7 changed  +2 folders  ahead 2  behind 1                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddd  dddddddddd  ddddddddddddddddd                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+######## 119
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  7 changed  +2 folders                gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddd  dddddddddd                SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 117
+== status (3 rows)
+ |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  7 changed  +2 folders              gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :        ddddddddd  dddddddddd              SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+######## 116
+== status (3 rows)
+ |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  main  7 changed  +2 folders  ahead 2  behind 1       gpt-6.3-astra  medium                   context    74% left
+ :        ddddddddd  dddddddddd  ddddddddddddddddd       SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+######## 96
+== status (3 rows)
+ |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  main  7 changed  +2 folders      gpt-6.3-astra  medium                   context    74% left
+ :        ddddddddd  dddddddddd      SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+######## 95
+== status (3 rows)
+ |  ~/src/harbor                                    auto                    weekly     38% left
+ :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
+ |  main  7 changed  +2 folders                     gpt-6.3-astra  medium   context    74% left
+ :        ddddddddd  dddddddddd                     SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
+######## 80
+== status (3 rows)
+ |  ~/src/harbor                     auto                    weekly     38% left
+ :  ddddddSSSSSS                     gggg                    dddddd        ddddd
+ |  main  7 changed  +2 folders      gpt-6.3-astra  medium   context    74% left
+ :        ddddddddd  dddddddddd      SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 79
+== status (3 rows)
+ |  ~/src/harbor  main  7 changed  +2 folders               weekly     38% left
+ :  ddddddSSSSSS        ddddddddd  dddddddddd               dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
+######## 60
+== status (3 rows)
+ |  ha…  main  7 changed  +2 folders     weekly     38% left
+ :  SSS        ddddddddd  dddddddddd     dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 59
+== status (3 rows)
+ |  ~/src/harbor  main  7 changed  +2 folders
+ :  ddddddSSSSSS        ddddddddd  dddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   shift+tab mode     Using ChatGPT plan
+ :         ddddddd            ddddd     dddddddddddddddddd
+######## 40
+== status (3 rows)
+ |  harbor  main  7 changed  +2 folders
+ :  SSSSSS        ddddddddd  dddddddddd
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   Using ChatGPT plan
+ :         ddddddd   dddddddddddddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+ :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  main  7 changed  +2 folders                gpt-6.3-astra  medium                    context    74% left   #######...
+ :        ddddddddd  dddddddddd                SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~/src/harbor                     auto                    weekly     38% left
+ :  ddddddSSSSSS                     gggg                    dddddd        ddddd
+ |  main  7 changed  +2 folders      gpt-6.3-astra  medium   context    74% left
+ :        ddddddddd  dddddddddd      SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 60 ascii
+== status (3 rows)
+ |  ha~  main  7 changed  +2 folders     weekly     38% left
+ :  SSS        ddddddddd  dddddddddd     dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
+ :  gggg            ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd

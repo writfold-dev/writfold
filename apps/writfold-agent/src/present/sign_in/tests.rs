@@ -64,9 +64,7 @@ impl Session {
         self.now = self.now.saturating_add(2_000);
         self.present.clock.mark(Cause::Stream);
         let (screen, scene) = (&mut self.screen, &self.scene);
-        self.present
-            .paint(self.now, screen, scene, SIZE, "idle")
-            .map(drop)
+        self.present.paint(self.now, screen, scene, SIZE).map(drop)
     }
 
     fn input(&mut self, input: Input) -> io::Result<Step> {
@@ -258,9 +256,7 @@ impl Session {
         self.now = self.now.saturating_add(ms);
         self.present.clock.mark(Cause::Stream);
         let (screen, scene) = (&mut self.screen, &self.scene);
-        self.present
-            .paint(self.now, screen, scene, SIZE, "idle")
-            .map(drop)
+        self.present.paint(self.now, screen, scene, SIZE).map(drop)
     }
 }
 

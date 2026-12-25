@@ -23,6 +23,7 @@ fn spawned(engine: &mut Engine, args: &str) -> (Vec<Command>, AgentId) {
 
 fn adopt(engine: &mut Engine, who: AgentId, address: &str) -> Vec<Command> {
     let wanted = crate::event::Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

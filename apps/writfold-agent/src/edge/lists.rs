@@ -1,5 +1,5 @@
 //! The keys of the lists under the prompt (#847), on the input thread: the
-//! commands and the prompts to rewind to.
+//! commands, the effort slider and the prompts to rewind to.
 use super::{Input, Reader, Rewind};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use writfold_harness_view::list;
@@ -41,7 +41,7 @@ impl Reader {
     /// begins as a command does and Esc has not closed the list.
     pub(super) fn menu(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
         use writfold_harness_view::{
-            models,
+            effort, models,
             slash::{self, Key as Slash},
         };
         let text = self.draft.text();
@@ -50,9 +50,10 @@ impl Reader {
             return None;
         }
         // At the list of models, and not at one model's efforts.
-        let models = text.strip_prefix(models::WORD);
-        let listing = models.is_some_and(|rest| !rest.contains(' '));
-        if listing && key.modifiers == KeyModifiers::CONTROL && key.code == KeyCode::Char('s') {
+        if effort::listed(text)
+            && key.modifiers == KeyModifiers::CONTROL
+            && key.code == KeyCode::Char('s')
+        {
             return Some(vec![Input::Menu(Slash::Allow)]);
         }
         match key.code {
@@ -61,6 +62,17 @@ impl Reader {
                 Some(vec![Input::Menu(Slash::Esc)])
             }
             KeyCode::Tab => Some(vec![Input::Menu(Slash::Tab)]),
+            // ← → are the slider's while it shows; letters stay text.
+            KeyCode::Left | KeyCode::Right
+                if key.modifiers.is_empty()
+                    && (text.starts_with(effort::WORD) || text.starts_with(models::WORD)) =>
+            {
+                let which = match key.code {
+                    KeyCode::Left => Slash::Lower,
+                    _ => Slash::Higher,
+                };
+                Some(vec![Input::Menu(which)])
+            }
             _ => {
                 let key = listed(key)?;
                 let mut out = vec![Input::Menu(Slash::List(key))];

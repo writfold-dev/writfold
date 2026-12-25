@@ -1,6 +1,6 @@
 # The status line
 
-Decided on 24 December 2026, not built: the three rows under the prompt, in three columns. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [#1380](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
+Decided on 24 December 2026 and built: the three rows under the prompt, in three columns. What is still planned is said on its frame: an update (#1381), several providers, the light table of tones. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [#1380](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
 
 **Variant A, three columns.** Left where I am, in the middle how it runs, right what is left. Every part has its own column, so the eye learns one place for each, and nothing moves when a value changes. It needs the same three rows as today.
 
@@ -91,7 +91,7 @@ A copy that failed takes all of row 3 until a key, as today, because its reason 
 
 The project, the paths, the model names and all figures are examples.
 
-## idle | Idle | planned | The recommended variant, under the end of an answer. | 119 | light | paper
+## idle | Idle | built | The recommended variant, under the end of an answer. | 119 | light | paper
 Left the place, in the middle how it runs, right what is left: of the plan, and of the context before it is cut. `idle` is gone: with no working line over the prompt that is plain. The session id is gone too; it belongs in `/status` and `/resume`.
 p ● The default in config.rs is 5 ms where the documentation says 5 s. I made it a duration with its unit and
 p   changed the one test that relied on it.
@@ -111,7 +111,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## working | A long command runs | planned | The command stands in the transcript already. | 119
+## working | A long command runs | built | The command stands in the transcript already. | 119
 Today the call is written on the last row, and a long one pushes every key off it, also `esc interrupt`. Proposed: the call is not repeated, and the keys stay where they were.
 x {am:●} {b:Run}(docker compose -f deploy/compose.test.yml run --rm gateway cargo test --workspace --no-fail-fast
 p       -- --test-threads 2)
@@ -133,7 +133,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## commands | Where a command stands on the line today | planned | Six places, all from the code of join/91.2. | 119
+## commands | Where a command stands on the line today | built | Six places, all from the code of join/91.2. | 119
 A running call (`scene/agents.rs:61` and `:66`, written by `status.rs:380`), a stop that waits for its answer (`openview.rs:75`), and the next step of an owed gate (`status.rs:189` and `scene.rs:391`), which is on two rows at once. The question of a stop names the agent only: its row is in focus right under the line and says what runs.
 ~ today: a short call
 x {f:╰─ }{ac:» }{ac:Run(cargo test -p harbor timeout)}{dim: · esc interrupt}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}{dim: · shift+tab mode}
@@ -152,7 +152,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {warn:! work is owed}{dim:  /status}
 
-## question | A question is open | planned | The box has the keys and names them on its own last row. | 119
+## question | A question is open | built | The box has the keys and names them on its own last row. | 119
 The line repeats none of them. It names the one key the box does not: where the whole request is. That somebody is waited for is said by the box.
 x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request} 
 x {f:│}  {b:main wants the network for one command}
@@ -175,7 +175,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   ctrl+o{dim: the whole request}                                                            {dim:Using ChatGPT plan}
 
-## agents | Subagents and a background task | planned | The rows under the line stay as they are. | 119
+## agents | Subagents and a background task | built | The rows under the line stay as they are. | 119
 The rows are the count, so the count goes. `↓ agents` comes last, so no other key moves when an agent starts.
 x {ac:✶ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
 
@@ -200,7 +200,7 @@ x     {f:○} {am:reviewer}  {dim:Read(src/client/config.rs)}{>}{dim: 3/20}{f: �
 x     {f:○} {am:scout}     {dim:Search("timeout_ms" in src)}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens} 
 x     {f:○} {am:task 1}    {dim:npm run dev -- --port 4010}{>}{dim:running 34m}{f: · }{dim:   214 lines} 
 
-## modes | The four modes | planned | Each has a colour of its own, a word and what it asks. | 119 | light | paper
+## modes | The four modes | built | Each has a colour of its own, a word and what it asks. | 119 | light | paper
 `open` keeps its yellow ground, which nothing else has. Without colour the two modes that ask less than the default have brackets. Shift+Tab changes the two words and moves nothing.
 ~ today
 x {f:│  }{ac:confirm · asks before every change}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
@@ -233,7 +233,7 @@ x   {dim:~/src/}{b:harbor}                              {wait: flow }    network
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## effort | The effort by strength | planned | The warmer, the stronger. The word says it without colour. | 119
+## effort | The effort by strength | built | The warmer, the stronger. The word says it without colour. | 119
 It stands right after the model, without the word `effort`. When the model’s own effort is in use nothing is written, as today.
 ~ today
 x {f:│  }{dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort low}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
@@ -247,7 +247,7 @@ x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  {ac:xhig
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  {ac:max}                       {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}                            {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 
-## plan | The plan, nearly used up | planned | Calm, yellow from 20% left, red from 5% left. | 119
+## plan | The plan, nearly used up | built | Calm, yellow from 20% left, red from 5% left. | 119
 The meter empties. A `!` stands before the number once it is low, in a cell that is always kept free. Used up, the reset takes the place of the word and the meter. A shorter window that is low takes the place of the week, as today.
 ~ today
 x {f:│  }{dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}
@@ -278,7 +278,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## context | The context, nearly full | planned | The same words, direction and thresholds as the plan. | 119
+## context | The context, nearly full | built | The same words, direction and thresholds as the plan. | 119
 What is left before the context is cut, as a share of the cut and not of the window: by default the cut is at 70% of the window, so 18% of the window used is 74% left. The meter empties as the plan’s does, yellow from 20% left and red from 5%. Today `a context cut is due` stands on the last row and moves the keys.
 ~ today
 x {f:│  }{dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:ctx 71%}{f: · }{dim:weekly 38% left}
@@ -333,7 +333,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {ho:◆ updated to 0.6.1}
 
-## newsorder | One place for news | planned | The first that applies stands there. | 119
+## newsorder | One place for news | built | The first that applies stands there. | 119
 Ctrl+C, a copy, picked paths, work owed or uncertain calls, a low share of another provider, an update, the way of paying. Today a copy and Ctrl+C take the front of the last row and push the keys to the right.
 ~ ctrl+c pressed once
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     ctrl+c{dim: again to exit}
@@ -354,7 +354,7 @@ x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}           
 ~ nothing of these
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## apikey | An API key instead of a plan | planned | No plan, so nothing stands there. | 119
+## apikey | An API key instead of a plan | built | No plan, so nothing stands there. | 119
 Where the provider states no limit the place stays empty, and the context does not move up. Where it states one, that window stands there as a plan’s does.
 ~ today
 x {f:╭─}{f: }~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}                                                       {f:s-20261224-a41c}
@@ -371,7 +371,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:kimi/k3.1-pro}                            {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:API key}
 
-## slider | A slider or a list is open | planned | Only the keys change. | 119
+## slider | A slider or a list is open | built | Only the keys change. | 119
 `esc` is always first and always in the same place: it interrupts, goes back or closes. Enter comes next, so both stay on a narrow terminal. Every state is in [the table of keys](#keys).
 =
 x {ac:❯} /effort █
@@ -398,7 +398,7 @@ x   esc{dim: close}        enter{dim: set}   ←→{dim: move}                  
 ~ proposed: the list of commands
 x   esc{dim: close}        enter{dim: run}   ↑↓{dim: move}   tab{dim: complete}                                 {dim:Using ChatGPT plan}
 
-## still | Nothing jumps | planned | Six moments of one session, one under the other. | 119
+## still | Nothing jumps | built | Six moments of one session, one under the other. | 119
 Every part has its own column. What grows has cells kept free for it: three digits and the `!`. Only a change of the model, of the branch or of the terminal’s width moves anything.
 ~ idle
 x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
@@ -430,7 +430,7 @@ x   {dim:~/src/}{b:harbor}                               {ho:confirm}  {dim:asks
 x   fix/timeout-default{dim:  128 changed}           {b:gpt-6.3-astra}  {ac:xhigh}                     {dim:context  } 100%{dim: left}   {am:▰▰▰▰▰▰▰▰▰▰}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {ho:◆ restart to update}{dim: to 0.6.1}
 
-## long160 | A long path and branch | planned | Everything is shown. | 160
+## long160 | A long path and branch | built | Everything is shown. | 160
 The last folder and the count of changes are always kept.
 ~ today
 x {f:╭─}{f: }~/work/platform/services/harbor-gateway/crates/client{f: · }{dim:feature/retry-budget-per-upstream-host}{f: · }{dim:14 changed}{f: · }{dim:ahead 2}{f: · }{dim:behind 1}              {f:s-20261224-a41c}
@@ -442,7 +442,7 @@ x   {dim:~/work/platform/services/harbor-gateway/crates/}{b:client}           {o
 x   feature/retry-budget-per-upstream-host{dim:  14 changed}              {b:gpt-6.3-astra}  medium                                        {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                                                              {dim:Using ChatGPT plan}
 
-## long119 | A long path and branch | planned | The path loses its beginning, the branch its end; ahead and behind go first. | 119
+## long119 | A long path and branch | built | The path loses its beginning, the branch its end; ahead and behind go first. | 119
 The last folder and the count of changes are always kept.
 ~ today
 x {f:╭─}{f: }~/work/platform/services/harbor-gateway/crates/client{f: · }{dim:feature/retry-budget-per-upstream-host}{f: · }{dim:14 changed}
@@ -454,7 +454,7 @@ x   {dim:…/services/harbor-gateway/crates/}{b:client}    {ok:auto}     {dim:as
 x   feature/retry-budget-per-u…{dim:  14 changed}    {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
 
-## long80 | A long path and branch | planned | The meters and the words of the mode are gone. A branch that is cut keeps room for a count of three digits. | 80
+## long80 | A long path and branch | built | The meters and the words of the mode are gone. A branch that is cut keeps room for a count of three digits. | 80
 The last folder and the count of changes are always kept.
 ~ today
 x {f:╭─}{f: }client{f: · }{dim:feature/retry-budget-per-upstream-host}{f: · }{dim:14 changed}
@@ -466,7 +466,7 @@ x   {dim:…/harbor-gateway/crates/}{b:client}   {ok:auto}                    {d
 x   feature/retry-bu…{dim:  14 changed}    {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}          {dim:Using ChatGPT plan}
 
-## long60 | A long path and branch | planned | The middle goes under the left. The folder is its last name. | 60
+## long60 | A long path and branch | built | The middle goes under the left. The folder is its last name. | 60
 The last folder and the count of changes are always kept.
 ~ today
 x {f:╭─}{f: }client{f: · }{dim:feature/retry-budget-per-upstream-…}{f: · }{dim:14 changed}
@@ -478,7 +478,7 @@ x   {b:client}  feature/retr…{dim:  14 changed}    {dim:weekly   }  38%{dim: l
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
 
-## idle200 | Idle | planned | The middle stays at the 67th column and the right at the edge. | 200
+## idle200 | Idle | built | The middle stays at the 67th column and the right at the edge. | 200
 The same parts in the same places.
 ~ today
 x {f:╭─}{f: }~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}                                                                                                                                        {f:s-20261224-a41c}
@@ -490,7 +490,7 @@ x   {dim:~/src/}{b:harbor}                                                    {o
 x   fix/timeout-default{dim:  2 changed}                                  {b:gpt-6.3-astra}  medium                                                                                {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                                                                                                      {dim:Using ChatGPT plan}
 
-## idle160 | Idle | planned | The middle stays near the left, so the eye does not have to travel. | 160
+## idle160 | Idle | built | The middle stays near the left, so the eye does not have to travel. | 160
 The same parts in the same places.
 ~ today
 x {f:╭─}{f: }~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}                                                                                                {f:s-20261224-a41c}
@@ -502,7 +502,7 @@ x   {dim:~/src/}{b:harbor}                                                    {o
 x   fix/timeout-default{dim:  2 changed}                                  {b:gpt-6.3-astra}  medium                                        {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                                                              {dim:Using ChatGPT plan}
 
-## idle80 | Idle | planned | The meters go below 117 columns, the words of the mode below 96. | 80
+## idle80 | Idle | built | The meters go below 117 columns, the words of the mode below 96. | 80
 The same parts in the same places.
 ~ today
 x {f:╭─}{f: }~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}                {f:s-20261224-a41c}
@@ -514,7 +514,7 @@ x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim
 x   fix/timeout-default{dim:  2 changed}   {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}          {dim:Using ChatGPT plan}
 
-## idle60 | Idle | planned | Below 80 columns the middle goes under the left. The right stays. | 60
+## idle60 | Idle | built | Below 80 columns the middle goes under the left. The right stays. | 60
 The same parts in the same places.
 ~ today
 x {f:╭─}{f: }~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
@@ -526,7 +526,7 @@ x   {b:harbor}  fix/timeout-…{dim:  2 changed}     {dim:weekly   }  38%{dim: l
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
 
-## idle40 | Idle | planned | Below 60 columns the right column has no rows of its own. | 40
+## idle40 | Idle | built | Below 60 columns the right column has no rows of its own. | 40
 The same parts in the same places.
 ~ today
 x {f:╭─}{f: }harbor{f: · }{dim:fix/timeout-def…}{f: · }{dim:2 changed}
@@ -538,7 +538,7 @@ x   {b:harbor}  fix/timeout-def…{dim:  2 changed}
 x   {ok:auto}     {b:gpt-6.3-astra}  medium
 x   esc esc{dim: rewind}   {dim:Using ChatGPT plan}
 
-## states80 | The other states at 80 columns | planned | The same order of giving way for every state. | 80
+## states80 | The other states at 80 columns | built | The same order of giving way for every state. | 80
 Keys go whole, `ctrl+o` first and `esc` never. The `!` with its number and the name of the mode are never dropped. The meters and the words of the mode are gone; the numbers keep their column.
 ~ working
 x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
@@ -600,7 +600,7 @@ x   {dim:~/src/}{b:harbor}                     {ok:auto}
 x   fix/timeout-default{dim:  2 changed}   {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}          {dim:API key}
 
-## states60 | The other states at 60 columns | planned | The same order of giving way for every state. | 60
+## states60 | The other states at 60 columns | built | The same order of giving way for every state. | 60
 Keys go whole, `ctrl+o` first and `esc` never. The `!` with its number and the name of the mode are never dropped. `no sandbox` and `network on` stand in the place for news while nothing else needs it.
 ~ working
 x   {b:harbor}  fix/timeout-…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
@@ -662,7 +662,7 @@ x   {b:harbor}  fix/timeout-…{dim:  2 changed}
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:API key}
 
-## states48 | The other states at 48 columns | planned | The same order of giving way for every state. | 48
+## states48 | The other states at 48 columns | built | The same order of giving way for every state. | 48
 Keys go whole, `ctrl+o` first and `esc` never. The `!` with its number and the name of the mode are never dropped. The right column has no rows of its own: a low share stands in the place for news, a share that is not low is in `/usage` and `/status`. One key stays.
 ~ working
 x   {dim:~/src/}{b:harbor}  fix/timeout-default{dim:  2 changed}
@@ -724,7 +724,7 @@ x   {dim:~/src/}{b:harbor}  fix/timeout-default{dim:  2 changed}
 x   {ok:auto}     {b:gpt-6.3-astra}  medium
 x   esc esc{dim: rewind}           {dim:API key}
 
-## short | A short terminal | planned | Fewer than 14 rows: one row, so the transcript keeps its room. | 119
+## short | A short terminal | built | Fewer than 14 rows: one row, so the transcript keeps its room. | 119
 The mode, the keys and the place for news. The place, the model and the two shares are in `/status`; a low share stands in the place for news. It depends on the height alone, as the rest depends on the width alone.
 ~ idle, 119 columns
 x   {ok:auto}     esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                            {dim:Using ChatGPT plan}
@@ -741,7 +741,7 @@ x   {ok:auto}     esc esc{dim: rewind}   shift+tab{dim: mode}                 {d
 ~ idle, 48 columns
 x   {ok:auto}                     {dim:Using ChatGPT plan}
 
-## keys | The keys, state by state | planned | One row for each state that has the keys. `esc` is first wherever it acts. | 119
+## keys | The keys, state by state | built | One row for each state that has the keys. `esc` is first wherever it acts. | 119
 The key in the terminal’s own colour, what it does dim, three cells between two pairs. The same act has the same word: `close` for a list or a slider, `back` for the agent list and a screen, `move` in a list, `scroll` in a text.
 ~ the prompt, idle
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
@@ -787,7 +787,7 @@ x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks
 x   fix/timeout-default{dim:  2 changed}             {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}   ↓{dim: agents}                          {err:! kimi 4% left}
 
-## ascii119 | Without colour, in ASCII | planned | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 119
+## ascii119 | Without colour, in ASCII | built | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 119
 The place, the word and the `!` say what the colour says elsewhere. The key is always the first word of its pair.
 ~ today
 x +- ~/src/harbor - fix/timeout-default - 2 changed                                                       s-20261224-a41c
@@ -839,7 +839,7 @@ x   ~/src/harbor                               auto     asks beyond the work tre
 x   fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
 x   esc close        enter set   <--> move                                              Using ChatGPT plan
 
-## ascii80 | Without colour, in ASCII | planned | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 80
+## ascii80 | Without colour, in ASCII | built | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 80
 The place, the word and the `!` say what the colour says elsewhere. The key is always the first word of its pair.
 ~ today
 x +- ~/src/harbor - fix/timeout-default - 2 changed                s-20261224-a41c
@@ -871,7 +871,7 @@ x   ~/src/harbor                     auto                    weekly     38% left
 x   fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
 x   esc esc rewind   shift+tab mode   ctrl+o output          + restart to update
 
-## ascii60 | Without colour, in ASCII | planned | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 60
+## ascii60 | Without colour, in ASCII | built | `NO_COLOR` with `WRITFOLD_ASCII=1`. | 60
 The place, the word and the `!` say what the colour says elsewhere. The key is always the first word of its pair.
 ~ today
 x +- ~/src/harbor - fix/timeout-default - 2 changed

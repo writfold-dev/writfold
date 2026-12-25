@@ -36,13 +36,11 @@ fn tool(name: &str) -> Result<Guarded<Run>, String> {
         trees: Default::default(),
         kb: tree.clone(),
         tree,
-        given: Default::default(),
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
         known: Default::default(),
         roots: Default::default(),
-        approvals: Default::default(),
         session: "s1".into(),
     };
     Ok(Guarded::new(run, dir))

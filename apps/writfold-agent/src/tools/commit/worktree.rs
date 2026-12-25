@@ -12,10 +12,14 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+use writfold_harness::tool::Allowed;
 use writfold_harness::{
     event::{NewTree, PlannedCommit},
-    id::AgentId,
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
+};
+use writfold_harness::{
+    id::AgentId,
+    wants::{Places, Wants},
 };
 use writfold_runtime::git::host::names_a_program;
 
@@ -341,7 +345,11 @@ impl Tool for Worktree {
         Kind::Worktree
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, agent: AgentId, call: &Call, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::worktree(agent, call, places))
+    }
+
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let outcome = self
             .make(call)
             .unwrap_or_else(|why| failed(format!("no worktree made: {why}")));

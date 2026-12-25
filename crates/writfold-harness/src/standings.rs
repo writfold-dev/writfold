@@ -7,8 +7,14 @@
 //! passes only when its site passed and every effect it needs is held, and
 //! with no operator a question is a deny) and `approval::effective` (the
 //! stricter of the project file's standing and the operator's).
-use crate::tool::{Call, Kind};
-use writfold_core::native::approval::{Class, Mode, Standing, standing};
+use writfold_core::guard::Decision;
+use writfold_core::native::approval::{Class, Mode, Standing};
+use writfold_core::native::authority::{self, Effect};
+
+mod words;
+use crate::wants::{Act, At, Want};
+pub(crate) use words::done;
+pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
 
 /// One thing a call reaches for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -79,36 +85,30 @@ impl Reach {
     }
 }
 
-/// The reading of a `run` call's flags, as the provider's decoder writes
-/// them (`serde_json` compact: `"network":true`, `"read":["~/x"]`).
-fn flag(args: &str, key: &str) -> bool {
-    args.contains(&format!("\"{key}\":true"))
-}
-
-fn listed(args: &str, key: &str) -> bool {
-    let open = format!("\"{key}\":[");
-    args.find(&open).is_some_and(|at| {
-        let from = at.saturating_add(open.len());
-        !args.get(from..).unwrap_or_default().starts_with(']')
-    })
-}
-
 /// Whether a command line holds a commit or a push, as Core's reader sees
 /// it (#469): `git commit` and `git push` with git's own options set
 /// aside, and any `git` whose subcommand is not plain text, which cannot be
 /// told from one. A command the reader cannot follow is a miss for the
 /// guard, so it is the delivery guard at the publish site that refuses it.
 pub fn posts(command: &str) -> bool {
+    let (commit, push) = posted(command);
+    commit || push
+}
+
+/// The two apart, as (commit, push). A `git` whose subcommand is not plain
+/// text counts as a push, the farther of them.
+pub fn posted(command: &str) -> (bool, bool) {
     let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
     let (commit, push) = (words(&["git", "commit"]), words(&["git", "push"]));
-    writfold_core::command::read_invocations(command, "/", None)
-        .iter()
-        .any(|(inv, expands)| {
-            writfold_core::command::matches(&commit, &inv.words)
-                || writfold_core::command::matches(&push, &inv.words)
-                || (inv.words.first().is_some_and(|name| name == "git")
-                    && expands.get(1).copied().unwrap_or(false))
-        })
+    let read = writfold_core::command::read_invocations(command, "/", None);
+    let commits =
+        (read.iter()).any(|(inv, _)| writfold_core::command::matches(&commit, &inv.words));
+    let pushes = read.iter().any(|(inv, expands)| {
+        writfold_core::command::matches(&push, &inv.words)
+            || (inv.words.first().is_some_and(|name| name == "git")
+                && expands.get(1).copied().unwrap_or(false))
+    });
+    (commits, pushes)
 }
 
 /// Whether a command line stages or commits by hand. A contained command
@@ -134,73 +134,59 @@ pub fn adds_a_worktree(command: &str) -> bool {
         .any(|(inv, _)| writfold_core::command::matches(&add, &inv.words))
 }
 
-/// Whether a command may write in the work tree. Arguments that name
-/// `write` and do not say `false` count as asking to.
-fn writes(args: &str) -> bool {
-    args.contains("\"write\"") && !args.contains("\"write\":false")
+/// The reach the operator's words name an effect by; `None` for what needs
+/// no name of its own, as a read of the tree.
+pub(crate) fn reach_of(want: &Want) -> Option<Reach> {
+    let beyond = matches!(want.at, At::Beyond | At::Guarded);
+    Some(match want.act {
+        Act::Write if beyond => Reach::Folders,
+        Act::Read if beyond => Reach::Folders,
+        Act::Write => Reach::Change,
+        Act::Run if want.at == At::Guarded => Reach::Outside,
+        Act::Reach => Reach::Network,
+        Act::Fetch => Reach::Web,
+        Act::Push | Act::Publish => Reach::Publish,
+        Act::Commit => Reach::Commit,
+        Act::Deliver => Reach::Deliver,
+        Act::Read
+        | Act::Run
+        | Act::Send
+        | Act::Report
+        | Act::Kb
+        | Act::Gate
+        | Act::Plan
+        | Act::Skill
+        | Act::Spawn
+        | Act::Mail
+        | Act::Ask => return None,
+    })
 }
 
-/// Everything a call reaches for, never empty. A call may need several
-/// rungs at once; the operator is asked about all of them in one box, and
-/// one answer covers exactly those (#969).
-pub fn reaches(call: &Call) -> Vec<Reach> {
-    match call.kind {
-        Kind::Shell => shell(call),
-        Kind::Write | Kind::Worktree => vec![Reach::Change],
-        Kind::Kb if call.net => vec![Reach::Network],
-        Kind::Deliver => vec![Reach::Deliver],
-        Kind::Publish => vec![Reach::Publish],
-        Kind::Commit => vec![Reach::Commit],
-        Kind::Web => vec![Reach::Web],
-        Kind::Read
-        | Kind::Kb
-        | Kind::Skill
-        | Kind::Spawn
-        | Kind::Mail
-        | Kind::Ask
-        | Kind::Report => {
-            vec![Reach::Observe]
-        }
-    }
-}
-
-fn shell(call: &Call) -> Vec<Reach> {
-    let mut all = Vec::new();
-    // A commit or a push typed into `run` is a publish, asked about as one,
-    // whatever sandbox rung it also asks for.
-    if posts(&call.subject) {
-        all.push(Reach::Publish);
-    }
-    if flag(&call.args, "outside") {
-        // No sandbox is every other rung at once.
-        all.push(Reach::Outside);
-        return all;
-    }
-    if flag(&call.args, "network") {
-        all.push(Reach::Network);
-    }
-    if listed(&call.args, "read") || listed(&call.args, "write") {
-        all.push(Reach::Folders);
-    }
-    if writes(&call.args) {
-        all.push(Reach::Change);
-    }
-    // The work tree is read-only for a command that did not ask to write.
+/// The reaches of what a call does, never empty, in the order a box names
+/// them. With no sandbox, its network, folders and changes are that.
+pub(crate) fn reaches_in(musts: &[Want]) -> Vec<Reach> {
+    let found: Vec<Reach> = musts.iter().filter_map(reach_of).collect();
+    let outside = found.contains(&Reach::Outside);
+    let order = [
+        Reach::Publish,
+        Reach::Outside,
+        Reach::Network,
+        Reach::Folders,
+        Reach::Change,
+        Reach::Deliver,
+        Reach::Commit,
+        Reach::Web,
+    ];
+    let within = |reach| matches!(reach, Reach::Network | Reach::Folders | Reach::Change);
+    let mut all: Vec<Reach> = (order.into_iter())
+        .filter(|reach| found.contains(reach) && !(outside && within(*reach)))
+        // What a publish asks about covers the commit typed with it.
+        .filter(|reach| *reach != Reach::Commit || !found.contains(&Reach::Publish))
+        .collect();
     if all.is_empty() {
         all.push(Reach::Observe);
     }
     all
-}
-
-/// Whether a call asks for a rung above what a contained command has: the
-/// network, folders beyond the tree, or no sandbox at all.
-pub fn above_standing(call: &Call) -> bool {
-    reaches(call).iter().any(|reach| {
-        matches!(
-            reach,
-            Reach::Network | Reach::Folders | Reach::Outside | Reach::Web
-        )
-    })
 }
 
 /// An MCP server the operator's file names.
@@ -240,21 +226,16 @@ impl Default for ModeSet {
     }
 }
 
-/// The standing of each effect for a session.
+/// What the files say of each effect for a session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standings {
-    pub change: Standing,
-    pub network: Standing,
-    pub folders: Standing,
-    pub deliver: Standing,
-    pub publish: Standing,
-    /// The `commit` tool (#853).
-    pub commit: Standing,
-    pub web: Standing,
+    /// The operator's own file.
+    pub operator: Words,
+    /// The projects' files: each can only narrow.
+    pub project: Words,
     /// Posting a report about Writfold itself (#892). No call reaches for
     /// it: the host posts, so it is not a [`Reach`].
     pub report: Standing,
-    pub outside: Standing,
     /// The origins the operator's own file lets `web` reach (`[web] allow`).
     /// Empty: no web at all (#677).
     pub web_operator: Vec<String>,
@@ -286,45 +267,49 @@ impl Standings {
 
     /// How an effect stands in a mode, as the kernel gives it, in a word.
     pub fn word(&self, reach: Reach, mode: Mode) -> &'static str {
-        let declared = match reach {
-            Reach::Observe => Standing::Held,
-            Reach::Change => self.change,
-            Reach::Network => self.network,
-            Reach::Folders => self.folders,
-            Reach::Outside => self.outside,
-            Reach::Deliver => self.deliver,
-            Reach::Publish => self.publish,
-            Reach::Commit => self.commit,
-            // No origin until the operator's own file names one.
-            Reach::Web if self.web_operator.is_empty() => Standing::Off,
-            Reach::Web => self.web,
+        // No origin until the operator's own file names one.
+        if reach == Reach::Web && self.web_operator.is_empty() {
+            return "off";
+        }
+        let mut said = self.statements();
+        said.extend(authority::mode(mode));
+        let (act, at) = words::done(reach);
+        let effect = Effect {
+            act,
+            at,
+            name: Vec::new(),
+            call: 0,
         };
-        match standing(mode, reach.class(), Some(declared)) {
-            Standing::Held => "held",
-            Standing::Ask => "asks",
-            Standing::Off => "off",
+        match authority::decide(&said, &effect, true, true).word {
+            Decision::Pass => "held",
+            Decision::Ask => "asks",
+            Decision::Deny => "off",
         }
     }
 }
 
 impl Default for Standings {
-    /// Everything inside a session's own authority is held; only `outside`
-    /// asks, as the kernel makes it. The host sets the rest.
+    /// Everything inside a session's own authority is held by the
+    /// operator's word; only `outside` asks. The host reads the files.
     fn default() -> Self {
+        let held = Some(Standing::Held);
         Standings {
-            change: Standing::Held,
-            network: Standing::Held,
-            folders: Standing::Held,
-            deliver: Standing::Held,
-            publish: Standing::Held,
-            commit: Standing::Held,
-            web: Standing::Held,
+            operator: Words {
+                change: held,
+                network: held,
+                folders: held,
+                deliver: held,
+                publish: held,
+                commit: held,
+                web: held,
+                outside: Some(Standing::Ask),
+            },
+            project: Words::default(),
             // Held would post without a reader; only the operator says so.
             report: Standing::Ask,
             web_operator: Vec::new(),
             web_project: None,
             servers: Vec::new(),
-            outside: Standing::Ask,
             never_outside: Vec::new(),
             modes: ModeSet::default(),
             ask_wait_s: None,
@@ -333,21 +318,6 @@ impl Default for Standings {
 }
 
 impl Standings {
-    /// The declared standing of a reach.
-    pub fn declared(&self, reach: Reach) -> Standing {
-        match reach {
-            Reach::Observe => Standing::Held,
-            Reach::Change => self.change,
-            Reach::Network => self.network,
-            Reach::Folders => self.folders,
-            Reach::Deliver => self.deliver,
-            Reach::Publish => self.publish,
-            Reach::Commit => self.commit,
-            Reach::Web => self.web,
-            Reach::Outside => self.outside,
-        }
-    }
-
     /// Whether `origin` may be fetched (#677): the operator lists it and the
     /// project, if it lists any, lists it too (Core's `native::web::allowed`,
     /// proved). With no operator list there is no web.
@@ -374,62 +344,6 @@ impl Standings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::id::{AgentId, CallId};
-
-    fn call(kind: Kind, subject: &str, args: &str) -> Call {
-        Call {
-            net: false,
-            shows: Vec::new(),
-            commit: None,
-            id: CallId(1),
-            agent: AgentId::MAIN,
-            tool: "run".into(),
-            kind,
-            subject: subject.into(),
-            args: args.into(),
-        }
-    }
-
-    #[test]
-    fn a_call_is_read_as_everything_it_reaches_for() {
-        let run = |args: &str| reaches(&call(Kind::Shell, "cargo test", args));
-        assert_eq!(run(""), [Reach::Observe]);
-        assert_eq!(run(r#"{"write":false}"#), [Reach::Observe]);
-        assert_eq!(run(r#"{"why":"to \"write\" it"}"#), [Reach::Observe]);
-        assert_eq!(run(r#"{"write":true}"#), [Reach::Change]);
-        assert_eq!(run(r#"{"write": true}"#), [Reach::Change], "not compact");
-        assert_eq!(run(r#"{"network":true,"why":"x"}"#), [Reach::Network]);
-        assert_eq!(run(r#"{"read":["~/.config/gh"]}"#), [Reach::Folders]);
-        assert_eq!(run(r#"{"read":[]}"#), [Reach::Observe]);
-        assert_eq!(
-            run(r#"{"network":true,"read":["/x"],"write":true}"#),
-            [Reach::Network, Reach::Folders, Reach::Change]
-        );
-        assert_eq!(run(r#"{"network":true,"outside":true}"#), [Reach::Outside]);
-        let push = |args: &str| reaches(&call(Kind::Shell, "git push", args));
-        assert_eq!(
-            push(r#"{"outside":true}"#),
-            [Reach::Publish, Reach::Outside]
-        );
-        assert_eq!(
-            push(r#"{"network":true,"write":["/x/.git"]}"#),
-            [
-                Reach::Publish,
-                Reach::Network,
-                Reach::Folders,
-                Reach::Change
-            ]
-        );
-        for (kind, reach) in [
-            (Kind::Read, Reach::Observe),
-            (Kind::Write, Reach::Change),
-            (Kind::Publish, Reach::Publish),
-            (Kind::Ask, Reach::Observe),
-        ] {
-            assert_eq!(reaches(&call(kind, "a", "")), [reach]);
-        }
-    }
-
     #[test]
     fn a_project_names_commands_that_never_run_outside() {
         let standings = Standings {

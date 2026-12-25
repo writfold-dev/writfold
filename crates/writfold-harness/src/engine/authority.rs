@@ -1,0 +1,299 @@
+//! The session's one authority (#1350): what the files and the mode say, as
+//! Core's statements, and what each thing a call reaches for is under them.
+//! A file's word is that file's statement; what a session approval covers
+//! is an answer, said while it is in force ([`super::judge`]).
+use super::Engine;
+use crate::id::AgentId;
+use crate::standings::{DECLARED, Reach, done};
+use crate::tool::{Allowed, Call, Dropped, Kept};
+use crate::wants::{At, Want};
+use writfold_core::guard::Decision;
+use writfold_core::native::approval::Mode;
+use writfold_core::native::approval::Standing;
+use writfold_core::native::authority::{self, Act, By, Effect, Said};
+use writfold_core::native::grants;
+
+fn effect(reach: Reach) -> Effect {
+    let (act, at) = done(reach);
+    Effect {
+        act,
+        at,
+        name: Vec::new(),
+        call: 0,
+    }
+}
+
+impl Engine {
+    /// Everything said about what the session may do.
+    pub(super) fn authority(&self) -> Vec<Said> {
+        self.authority_in(self.mode())
+    }
+
+    fn authority_in(&self, mode: Mode) -> Vec<Said> {
+        let mut all = vec![authority::reserved()];
+        all.extend(self.standings.statements());
+        all.extend(authority::mode(mode));
+        all
+    }
+
+    /// Everything said about what `agent` may do: what a child was not given
+    /// it is asked for, that call only, and in open refused. The mode is read
+    /// once, since the kernel's laws are over one mode's statements.
+    pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
+        let mode = self.mode();
+        let mut all = self.authority_in(mode);
+        let lacks: Vec<Act> = (self.lacks(agent).into_iter())
+            .map(|(act, _)| act)
+            .collect();
+        all.extend(authority::attenuate(&lacks, &lacks, mode));
+        all
+    }
+
+    /// What a child was not given, in the acts and in words; nothing for
+    /// the session's own agent.
+    pub(super) fn lacks(&self, agent: AgentId) -> Vec<(Act, &'static str)> {
+        let Some(state) = self.agents.get(&agent).filter(|one| one.parent.is_some()) else {
+            return Vec::new();
+        };
+        let held = state.grants;
+        let all = [
+            (held.read, Act::Read, "read"),
+            (self.may_write(agent), Act::Write, "write"),
+            (held.network, Act::Reach, "the network"),
+            (held.network, Act::Fetch, "the network"),
+            (held.commit, Act::Commit, "commit"),
+            (held.publish, Act::Publish, "publish"),
+            (held.publish, Act::Push, "publish"),
+            (held.deliver, Act::Deliver, "deliver"),
+            (held.gate, Act::Gate, "gates"),
+            (held.plan, Act::Plan, "the plan"),
+        ];
+        (all.into_iter())
+            .filter(|(has, ..)| !has)
+            .map(|(_, act, words)| (act, words))
+            .collect()
+    }
+
+    /// `reach` as a file's `no`, naming the file.
+    fn off(&self, reach: Reach) -> Option<Kept> {
+        let by = self.standings.turned_off_by(reach)?;
+        Some(Kept::Off {
+            what: reach.words(),
+            by,
+        })
+    }
+
+    /// Why a command of `call` may not run with no sandbox, if something
+    /// keeps it: the project's `never`, or a `no` about anything a free run
+    /// could do (#1371).
+    pub(super) fn kept_in(&self, call: &Call) -> Option<Kept> {
+        if let Some(command) = self.standings.forbidden_outside(&call.subject) {
+            return Some(Kept::Never(command));
+        }
+        // The free run is what the call would use: a `no` over it, or over
+        // anything it could do, drops it.
+        let free = Effect {
+            call: call.id.0,
+            ..effect(Reach::Outside)
+        };
+        let said = self.said_of(call);
+        let permitted = authority::permit(&said, &[], &[free], true, true);
+        permitted.dropped.first()?;
+        if let Some(off) = self.off(Reach::Outside) {
+            return Some(off);
+        }
+        let lacking = || self.lacks(call.agent).first().map(|(_, what)| *what);
+        let off = self.off_elsewhere().and_then(|reach| self.off(reach));
+        Some(off.unwrap_or_else(|| Kept::Lacks(lacking().unwrap_or("every right"))))
+    }
+
+    /// The reach a file turns off that a command with no sandbox could do
+    /// anyway, if any (#1371). Fetching a page is not one.
+    pub(super) fn off_elsewhere(&self) -> Option<Reach> {
+        DECLARED.into_iter().find(|reach| {
+            !matches!(reach, Reach::Web | Reach::Outside)
+                && self.standings.declared(*reach) == Standing::Off
+        })
+    }
+
+    /// What the call at `pos` of `agent` holds as everything stands now:
+    /// what `permit` returns for what its tool declared.
+    pub(super) fn allowed_at(&self, agent: AgentId, pos: usize) -> Allowed {
+        let held = self
+            .agents
+            .get(&agent)
+            .and_then(|state| state.calls.get(pos));
+        match held {
+            Some(held) => self.allowed_for(&held.call, held.answered),
+            None => self.nothing(agent),
+        }
+    }
+
+    fn nothing(&self, agent: AgentId) -> Allowed {
+        Allowed {
+            held: Vec::new(),
+            dropped: Vec::new(),
+            agent: self.held_for(agent, grants::Effect::Write),
+            answered: false,
+            open: self.mode() == Mode::Open,
+        }
+    }
+
+    pub(super) fn allowed_for(&self, call: &Call, answered: bool) -> Allowed {
+        let mut allowed = Allowed {
+            answered,
+            ..self.nothing(call.agent)
+        };
+        // A call whose effects were not read holds none.
+        let Ok(wants) = self.wants(call) else {
+            return allowed;
+        };
+        let (musts, permitted) = self.permitted(call, &wants);
+        for named in &permitted.held {
+            let list = if named.would { &wants.would } else { &musts };
+            allowed.held.extend(list.get(named.at).cloned());
+        }
+        // Only open has a free run to lose.
+        for named in permitted.dropped.iter().filter(|_| allowed.open) {
+            if let Some(want) = wants.would.get(named.at) {
+                let why = self.why_kept(call, named.by);
+                let want = want.clone();
+                allowed.dropped.push(Dropped { want, why });
+            }
+        }
+        if allowed.open && !allowed.dropped.is_empty() {
+            self.spare(call, &mut allowed);
+        }
+        allowed
+    }
+
+    /// The words for a `no` that took what a call would also use.
+    fn why_kept(&self, call: &Call, by: By) -> Kept {
+        if by == By::Parent {
+            let lacking = self.lacks(call.agent).first().map(|(_, what)| *what);
+            return Kept::Lacks(lacking.unwrap_or("every right"));
+        }
+        self.kept_in(call).unwrap_or(Kept::Lacks("every right"))
+    }
+
+    /// What a dispatched call holds as it starts: it is judged again in the
+    /// mode it starts in. One that now needs the operator's answer, or is
+    /// refused, does not start.
+    pub(crate) fn at_start(&self, call: &Call) -> Result<Allowed, String> {
+        let Some(held) = self.record(call) else {
+            return Err("not run: the call is no longer held".into());
+        };
+        let wants = self.wants(call)?;
+        let (musts, permitted) = self.permitted(call, &wants);
+        match permitted.word {
+            Decision::Pass => Ok(self.allowed_for(call, held.answered)),
+            Decision::Ask => Err(
+                "not run: the mode changed before it started and it now needs the operator's approval; ask for it again".into(),
+            ),
+            Decision::Deny => Err(self.start_refusal(call, &musts, &permitted)),
+        }
+    }
+
+    /// A command kept in the sandbox in open also gets what nothing turns
+    /// off: the work tree and the network, decided as what it would use.
+    fn spare(&self, call: &Call, allowed: &mut Allowed) {
+        let more = [
+            Want::new(Act::Write, At::Tree, Vec::new()),
+            Want::new(Act::Reach, At::Beyond, Vec::new()),
+        ];
+        let would: Vec<Effect> = (more.iter())
+            .map(|want| super::judge::effect(call.id.0, want))
+            .collect();
+        let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
+        for named in &permitted.held {
+            if let Some(want) = more.get(named.at)
+                && !allowed.holds(want.act, want.at)
+            {
+                allowed.held.push(want.clone());
+            }
+        }
+    }
+
+    /// How `reach` stands now.
+    pub(super) fn stands(&self, reach: Reach) -> Standing {
+        let decided = authority::decide(&self.authority(), &effect(reach), true, true);
+        match decided.word {
+            Decision::Pass => Standing::Held,
+            Decision::Ask => Standing::Ask,
+            Decision::Deny => Standing::Off,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::standings::{Standings, Words};
+    use writfold_core::native::approval::{self, Mode};
+
+    /// On every mode, reach and word of a file the one authority says what
+    /// the standing kernel said.
+    #[test]
+    fn the_authority_says_what_the_standing_said() {
+        for mode in [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open] {
+            for reach in DECLARED {
+                for word in [Standing::Held, Standing::Ask, Standing::Off] {
+                    let all = DECLARED.map(|reach| (reach, word));
+                    let standings = Standings::default().says(&all);
+                    let mut engine = Engine::new().0.with_standings(standings);
+                    engine.mode = Some(mode);
+                    let was = approval::standing(mode, reach.class(), Some(word));
+                    assert_eq!(engine.stands(reach), was, "{mode:?} {reach:?} {word:?}");
+                    // Reading the tree is held whatever a file says.
+                    assert_eq!(engine.stands(Reach::Observe), Standing::Held);
+                }
+            }
+        }
+    }
+
+    /// What no file says is no statement: the mode answers, as the standing
+    /// kernel did with the built-in word, but that flow holds a commit.
+    #[test]
+    fn a_built_in_standing_is_no_statement() {
+        let silent = Standings {
+            operator: Words::default(),
+            ..Standings::default()
+        };
+        assert!(silent.statements().is_empty());
+        for mode in [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open] {
+            let mut engine = Engine::new().0.with_standings(silent.clone());
+            engine.mode = Some(mode);
+            for reach in DECLARED {
+                let mut was = approval::standing(mode, reach.class(), None);
+                if mode == Mode::Flow && reach == Reach::Commit {
+                    was = Standing::Held;
+                }
+                assert_eq!(engine.stands(reach), was, "{mode:?} {reach:?}");
+            }
+        }
+    }
+
+    /// One reach turned off and the rest at their defaults: only a command
+    /// outside the sandbox changes with it, and not for a web page (#1371).
+    #[test]
+    fn a_no_on_one_reach_bars_the_free_run_and_nothing_else() {
+        let cases = DECLARED.map(|reach| {
+            let off = Standings::default().says(&[(reach, Standing::Off)]);
+            (reach, off)
+        });
+        for mode in [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open] {
+            for (turned, standings) in &cases {
+                let mut engine = Engine::new().0.with_standings(standings.clone());
+                engine.mode = Some(mode);
+                for reach in DECLARED {
+                    let word = Some(standings.declared(reach));
+                    let mut was = approval::standing(mode, reach.class(), word);
+                    if reach == Reach::Outside && *turned != Reach::Web {
+                        was = Standing::Off;
+                    }
+                    assert_eq!(engine.stands(reach), was, "{mode:?} {turned:?} {reach:?}");
+                }
+            }
+        }
+    }
+}

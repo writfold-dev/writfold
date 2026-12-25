@@ -33,6 +33,8 @@ fn pressed(what: Pressed) -> Key {
             list::Key::Enter => KeyCode::Enter,
         }),
         Pressed::Complete => key(KeyCode::Tab),
+        Pressed::Slide => key(KeyCode::Left),
+        Pressed::Allow => Key::Key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL)),
         Pressed::Close => key(KeyCode::Esc),
         Pressed::Newline => Key::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT)),
         Pressed::Recall => key(KeyCode::Up),
@@ -57,6 +59,8 @@ fn held(held: Held) -> Reader {
         Held::Pager => reader.shared.paged(),
         Held::Usage => reader.shared.set_screen(true),
         Held::Menu => typed(&mut reader, "/"),
+        Held::Slider { .. } => typed(&mut reader, "/effort "),
+        Held::Models { .. } => typed(&mut reader, "/model "),
         Held::Editing => reader.recall.remember("sent before"),
         Held::Files { .. } => typed(&mut reader, "@"),
         _ => {}
@@ -94,6 +98,8 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Mail,
         Held::Decide(writfold_harness_view::decide::Deciding::ALL),
         Held::Menu,
+        Held::Slider { levels: true },
+        Held::Models { levels: true },
         Held::Rewind,
         Held::Files { folder: true },
         Held::Files { folder: false },
@@ -102,7 +108,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Usage,
     ];
     for state in states {
-        for hint in status::hints(state) {
+        for hint in [status::hints(state), status::help_only(state)].concat() {
             for what in hint.pressed {
                 let inputs = held(state).read(pressed(*what));
                 let acted = inputs.iter().any(|input| match input {

@@ -8,7 +8,9 @@ use super::failed;
 use crate::{seen::Seen, trees::Trees};
 use std::path::PathBuf;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 pub struct Adopt {
     /// The session's tree: where an adopted commit lands.
@@ -26,7 +28,11 @@ impl Tool for Adopt {
         Kind::Write
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(writfold_harness::wants::Act::Write))
+    }
+
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let Ok(child) = call.args.trim().parse::<u32>() else {
             return failed("adopt: the engine names the child by number".into());
         };

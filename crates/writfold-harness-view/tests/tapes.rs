@@ -319,6 +319,8 @@ fn concat(parts: Vec<Vec<Step>>) -> Vec<Step> {
 
 #[path = "tapes/decide.rs"]
 mod decide;
+#[path = "tapes/declared.rs"]
+mod declared;
 #[path = "tapes/folder.rs"]
 mod folder;
 #[path = "tapes/more.rs"]

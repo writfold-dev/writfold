@@ -2,19 +2,22 @@
 //! focused one, Esc closes it. A parsed enum and nothing more: no plugin
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
-use crate::{
-    decide::Deciding,
-    layout::Room,
-    line::{Line, Tone},
-    list::{self, Around, List, Pick, Row},
-    status::{self, Held},
-};
+mod help;
+mod screen;
 use crate::{
     declared::{self, Declared},
     drafts::{self, Drafts},
+    effort,
     models::{self, Models},
     sessions::{self, Sessions},
 };
+use crate::{
+    layout::Room,
+    line::Line,
+    list::{self, Around, List, Pick, Row},
+};
+pub use help::help;
+pub use screen::Screen;
 use std::collections::BTreeSet;
 use writfold_harness::event::{Granted, ModelChoice};
 
@@ -58,6 +61,10 @@ pub enum Command {
     /// The model to use, and whether it was insisted on with `--force`:
     /// then neither its name nor its effort is checked.
     Model(ModelChoice, bool),
+    /// `/effort`: open the slider (#1375).
+    Efforts,
+    /// The effort of the model in use; `None` is `default`.
+    Effort { word: Option<String>, force: bool },
     /// Open the list of earlier sessions.
     Sessions,
     /// Open the list of report drafts (#890).
@@ -79,7 +86,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 18] = [
+const COMMANDS: [(&str, &str); 19] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -89,6 +96,10 @@ const COMMANDS: [(&str, &str); 18] = [
     ("/approvals", "the approvals given, with their digests"),
     ("/mode", "how much you are asked: confirm, auto, flow, open"),
     ("/model", "the model and its effort"),
+    (
+        "/effort",
+        "how hard the model thinks: a slider, or /effort WORD",
+    ),
     (
         "/work",
         "work folders: /work DIR adds one, /work drop N ends one",
@@ -145,6 +156,20 @@ fn model(words: &[&str]) -> Option<Command> {
     Some(Command::Model(choice, force))
 }
 
+/// `WORD [--force]` after `/effort` or `/thinking`.
+fn effort_of(words: &[&str]) -> Option<Command> {
+    let (word, force) = match words {
+        [word, "--force"] => (*word, true),
+        [word] => (*word, false),
+        _ => return None,
+    };
+    if word == "--force" {
+        return None;
+    }
+    let word = (word != effort::DEFAULT).then(|| word.to_owned());
+    Some(Command::Effort { word, force })
+}
+
 /// Read a submitted line.
 pub fn parse(line: &str) -> Result<Command, Refused> {
     let line = line.trim();
@@ -171,6 +196,11 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         }
         ["/model"] => Ok(Command::Models),
         ["/model", words @ ..] => model(words).ok_or_else(|| Refused::Unknown(line.to_owned())),
+        // `/thinking` is what the hand may look for: read as `/effort`.
+        ["/effort" | "/thinking"] => Ok(Command::Efforts),
+        ["/effort" | "/thinking", words @ ..] => {
+            effort_of(words).ok_or_else(|| Refused::Unknown(line.to_owned()))
+        }
         ["/diff"] => Ok(Command::Diff),
         ["/mode"] => Ok(Command::Mode(None)),
         ["/mode", name] => crate::scene::mode::named(name)
@@ -225,8 +255,9 @@ pub struct Known<'a> {
 /// `/agents ` what is declared. A row's identity is the line it runs.
 pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     let typed = typed.trim_start();
-    let listed = models::rows(known.models, typed);
+    let listed = effort::rows(known.models, typed);
     if let Some(found) = listed
+        .or_else(|| models::rows(known.models, typed))
         .or_else(|| sessions::rows(known.sessions, typed))
         .or_else(|| drafts::rows(known.drafts, typed))
         .or_else(|| declared::rows(known.declared, known.loaded, typed))
@@ -235,7 +266,9 @@ pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     }
     let within = typed.starts_with("/approvals");
     let commands = (COMMANDS.iter())
-        .filter(|(run, _)| run.starts_with(typed))
+        .filter(|(run, _)| {
+            run.starts_with(typed) || *run == "/effort" && "/thinking".starts_with(typed)
+        })
         .map(|(run, help)| command_row(run, help));
     let revokes = (known.approvals.iter())
         .filter(|held| within && !held.once)
@@ -267,6 +300,9 @@ pub enum Key {
     Esc,
     /// Allow or disallow the model in focus for subagents (#1010).
     Allow,
+    /// ← and → on the slider.
+    Lower,
+    Higher,
 }
 
 /// What a key asks for.
@@ -282,17 +318,13 @@ pub enum Did {
     Allow(String),
 }
 
-/// The text of the list one step back, from a model's efforts to the models.
-fn up(typed: &str) -> Option<String> {
-    let rest = typed.strip_prefix(models::WORD)?;
-    rest.contains(' ').then(|| models::WORD.to_owned())
-}
-
 /// The state of the command list: the row in focus, and whether Esc closed
 /// it for the text as it stands.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Menu {
     list: List,
+    /// The cursor of the slider under the list of models.
+    level: List,
     closed: bool,
 }
 
@@ -316,18 +348,22 @@ impl Menu {
     /// One key. Enter runs the focused row, or what is typed when nothing
     /// begins with it.
     pub fn key(&mut self, key: Key, typed: &str, rows: &[Row]) -> Option<Did> {
+        if let Some((head, letters)) = effort::letters(typed)
+            && !rows.is_empty()
+            && key != Key::Esc
+        {
+            return self.slid(key, (typed, head, letters), rows);
+        }
         match key {
-            Key::Esc => match up(typed) {
-                Some(text) => Some(Did::Fill(text)),
-                None => {
-                    self.closed = true;
-                    None
-                }
-            },
+            Key::Esc => {
+                self.closed = true;
+                None
+            }
             Key::Tab => {
                 let row = rows.get(self.list.at(rows)?)?;
                 Some(Did::Fill(row.id.clone()))
             }
+            Key::Lower | Key::Higher => None,
             Key::Allow => {
                 let line = self.on(rows)?;
                 let id = line.strip_prefix(models::WORD)?.trim_end();
@@ -335,14 +371,54 @@ impl Menu {
                 listed.then(|| Did::Allow(id.to_owned()))
             }
             Key::List(key) => match self.list.key(key, rows) {
-                // A model typed whole is chosen without its efforts.
-                Some(Pick::Row(run)) if run.ends_with(' ') && run.trim_end() != typed => {
-                    Some(Did::Fill(run))
-                }
                 Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
                 Some(Pick::Off(why)) => Some(Did::Say(why)),
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
             },
+        }
+    }
+
+    /// The slider's cursor: the row moved to, else where it starts.
+    pub fn cursor(&self, typed: &str, rows: &[Row]) -> Option<usize> {
+        let moved = (self.list.focused()).and_then(|id| rows.iter().position(|row| row.id == id));
+        let (_, letters) = effort::letters(typed)?;
+        moved.or_else(|| effort::start(rows, effort::used_word(rows), letters))
+    }
+
+    /// One key of the slider. ↑ and ↓ do nothing, so the prompt's history
+    /// cannot replace the text under it.
+    fn slid(
+        &mut self,
+        key: Key,
+        (typed, head, letters): (&str, &str, &str),
+        rows: &[Row],
+    ) -> Option<Did> {
+        let cursor = self.cursor(typed, rows);
+        // With no cursor, a move starts where the slider opens.
+        let from = cursor.or_else(|| effort::start(rows, effort::used_word(rows), ""))?;
+        let on = |at: usize| rows.get(at).map(|row| row.id.clone());
+        match key {
+            Key::Lower | Key::Higher => {
+                let last = rows.len().saturating_sub(1);
+                let to = if matches!(key, Key::Lower) {
+                    from.saturating_sub(1)
+                } else {
+                    from.saturating_add(1).min(last)
+                };
+                self.list = List::on(on(to)?);
+                (!letters.is_empty()).then(|| Did::Fill(head.to_owned()))
+            }
+            Key::List(key @ (list::Key::PageUp | list::Key::PageDown)) => {
+                self.list = List::on(on(from)?);
+                self.list.key(key, rows);
+                None
+            }
+            Key::List(list::Key::Enter) => {
+                let run = cursor.and_then(on);
+                Some(Did::Run(run.unwrap_or_else(|| typed.trim().to_owned())))
+            }
+            Key::Tab => cursor.and_then(on).map(Did::Fill),
+            Key::List(list::Key::Up | list::Key::Down) | Key::Allow | Key::Esc => None,
         }
     }
 
@@ -357,63 +433,6 @@ impl Menu {
         self.list.lines(rows, around, room)
     }
 }
-
-/// `/help`: the version, the commands as the list has them, and the keys
-/// from the table the status hints use, so it names no key nothing reads.
-pub fn help(version: &str) -> Vec<Line> {
-    let mut out = vec![Line::new(Tone::Strong, format!("Writfold {version}"))];
-    let mut section = |title: &str, rows: Vec<(String, String)>| {
-        let wide = |key: &String| key.chars().count();
-        let width = rows.iter().map(|(key, _)| wide(key)).max().unwrap_or(0);
-        out.push(Line::new(Tone::Plain, ""));
-        out.push(Line::new(Tone::Strong, title));
-        for (key, does) in rows {
-            let mut line = Line::new(Tone::Plain, "  ");
-            line.push(Tone::Accent, &format!("{key:<width$}"));
-            line.push(Tone::Plain, &format!("  {does}"));
-            out.push(line);
-        }
-    };
-    let commands = COMMANDS
-        .iter()
-        .map(|(run, does)| (run.to_string(), does.to_string()));
-    section("Commands", commands.collect());
-    for (title, states) in KEYS {
-        let mut rows: Vec<(String, String)> = Vec::new();
-        for hint in states.iter().flat_map(|held| status::hints(*held)) {
-            let row = (hint.keys.to_owned(), hint.does.to_owned());
-            if !rows.contains(&row) {
-                rows.push(row);
-            }
-        }
-        section(title, rows);
-    }
-    out
-}
-
-/// The states whose keys `/help` lists, under the name of each.
-const KEYS: [(&str, &[Held]); 7] = [
-    (
-        "At the prompt",
-        &[
-            Held::Editing,
-            Held::Prompt {
-                working: false,
-                rows: true,
-            },
-            Held::Prompt {
-                working: true,
-                rows: false,
-            },
-        ],
-    ),
-    ("In a list under the prompt", &[Held::Menu, Held::Rewind]),
-    ("In the agent list", &[Held::List]),
-    ("In an opened agent", &[Held::Open]),
-    ("In a box that asks you", &[Held::Decide(Deciding::ALL)]),
-    ("In the pager", &[Held::Pager]),
-    ("On the /usage screen", &[Held::Usage]),
-];
 
 fn rest(line: &str, command: &str) -> String {
     let rest = line.trim_start().strip_prefix(command);

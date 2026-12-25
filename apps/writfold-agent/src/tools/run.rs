@@ -42,17 +42,17 @@ use writfold_core::native::run::{
     with_work,
 };
 use writfold_harness::did::Did;
+use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Act, At, Want};
+use writfold_harness::wants::{Places, Wants};
 
 pub struct Run {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
     pub kb: PathBuf,
-    /// What the engine gave each call that is about to run: its agent's own
-    /// grants (#1202). A call that was given none does not run.
-    pub given: std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>,
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
@@ -66,9 +66,6 @@ pub struct Run {
     pub known: inventory::Known,
     /// Toolchains under home, bound read-only (#548).
     pub roots: crate::roots::Shared,
-    /// Calls the operator's approval cleared (the engine's dispatch of a
-    /// call above standing): each is spent by the run it clears.
-    pub approvals: std::sync::Mutex<std::collections::BTreeSet<u64>>,
     /// The session's ID, exported to every command as `WRITFOLD_SESSION`, so
     /// a Git hook it starts is never unnamed (`sites.whole`, #745).
     pub session: String,
@@ -79,19 +76,13 @@ impl Run {
     /// whether it runs open; else why it does not run.
     pub(crate) fn admitted(
         &self,
-        call: &Call,
         want: &args::Asked,
-        contained: Fact,
+        (allowed, contained, args): (&Allowed, Fact, &str),
     ) -> Result<(bool, bool, bool), String> {
-        let rights = self.given.lock().ok();
-        let Some(Rights {
-            held,
-            answered,
-            open,
-        }) = rights.and_then(|mut given| given.remove(&call.id.0))
-        else {
-            return Err("error: not run: no rights were given for this call".into());
-        };
+        let held = allowed.agent;
+        if !allowed.does(Act::Run) {
+            return Err("error: not run: the call's effects were not judged".into());
+        }
         // What it asks to reach in a work folder is part of the tree.
         let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
         let writes = want
@@ -99,33 +90,34 @@ impl Run {
             .iter()
             .any(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
-        if !open && needs_why(want, held, covered) && want.why.is_none() {
+        if !allowed.open && needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        // Judged in open, a command runs with no sandbox; an agent that may
-        // not write or has no network stays contained, so that no child is
-        // above its grants.
-        let unsandboxed = open && held.write && held.network;
+        // The sandbox gives what is held: what the call asked and the
+        // engine let pass, and in open what nothing turns off. With the free
+        // run held there is no sandbox.
+        let free = allowed.free();
+        let tree = allowed.open && allowed.holds(Act::Write, At::Tree);
+        let reached = allowed.does(Act::Reach);
         let reach = Reach {
-            write: want.write || writes || unsandboxed,
-            network: want.network,
+            write: want.write || writes || tree || free,
+            network: want.network || (allowed.open && reached),
             folders: want.names_folders(),
-            outside: want.outside || unsandboxed,
+            outside: want.outside || free,
         };
         let reach = with_work(reach, covered, writes);
-        // Cleared says a standing or an approval let the call's reach pass.
         // Write is the agent's own, or the operator's yes to this very call.
-        // The network also needs the clearance, and leaving the sandbox is
-        // both at once.
-        let cleared = self.approved(call);
+        // The network is never the grant alone: it was held as an effect too.
         let approved = Approved {
-            write: answered || unsandboxed,
-            network: answered || (cleared && held.network),
+            write: allowed.answered || free || tree,
+            network: allowed.answered || (reached && held.network),
             // A folder to write beyond the tree is a write too.
-            folders: answered
-                || unsandboxed
-                || (cleared && (want.folders.is_empty() || held.write)),
-            outside: answered || unsandboxed || (cleared && held.write && held.network),
+            folders: allowed.answered
+                || free
+                || !want.names_folders()
+                || ((allowed.does(Act::Read) || allowed.does(Act::Write))
+                    && (want.folders.is_empty() || held.write)),
+            outside: allowed.answered || free,
         };
         // Every agent that may use the shell may run a command; what it may
         // change is its grants' word.
@@ -142,15 +134,24 @@ impl Run {
                 contained,
                 ..
             } => Ok((write, network, !contained)),
-            Admission::Refused(why) => Err(barred::said(why, &call.args)),
+            Admission::Refused(why) => Err(barred::said(why, args)),
         }
     }
+}
 
-    /// Whether the operator approved this exact call, spending the approval.
-    fn approved(&self, call: &Call) -> bool {
-        self.approvals
-            .lock()
-            .is_ok_and(|mut held| held.remove(&call.id.0))
+/// Whether the sandbox can be had here.
+fn containment() -> Fact {
+    if sandbox::available() {
+        Fact::Met
+    } else {
+        Fact::Unmet
+    }
+}
+
+/// What a `no` took from a command judged in open is said first.
+fn say_first(kept: Option<&Kept>, text: &mut String) {
+    if let Some(why) = kept {
+        text.insert_str(0, &format!("{}\n", why.line()));
     }
 }
 
@@ -187,36 +188,30 @@ impl Tool for Run {
         Kind::Shell
     }
 
+    /// A free run a `no` took is one it can do without: it runs contained.
+    fn does_without(&self, lost: &Want) -> bool {
+        lost.act == Act::Run && lost.at == At::Guarded
+    }
+
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::run(agent, want, places)
+    }
+
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
     }
 
-    fn rights(&self, call: &Call, rights: Rights) {
-        if let Ok(mut given) = self.given.lock() {
-            given.insert(call.id.0, rights);
-        }
-    }
-
-    fn approve(&self, call: &Call) {
-        if let Ok(mut held) = self.approvals.lock() {
-            held.insert(call.id.0);
-        }
-    }
-
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let want = match args::parse(&call.args) {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
-        let (write, network, open) = match self.admitted(call, &want, contained) {
-            Ok(admitted) => admitted,
-            Err(why) => return failed(why),
-        };
+        let kept = allowed.dropped.first().map(|dropped| &dropped.why);
+        let (write, network, open) =
+            match self.admitted(&want, (allowed, containment(), &call.args)) {
+                Ok(admitted) => admitted,
+                Err(why) => return failed(why),
+            };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let judged = |more| folders::as_judged(call, &more).map(|()| more);
         let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
@@ -290,6 +285,7 @@ impl Tool for Run {
         }
         self.roots_note(&mut text);
         self.lost_note(&mut text);
+        say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,

@@ -59,7 +59,10 @@ fn a_project_that_turns_changes_off_refuses_an_edit_without_a_question() -> Test
         "schema = \"writfold-harness/1\"\n[effects]\nchange = \"off\"\n",
     )?;
     let (said, _) = agent(&kb, &run, "s-off")?;
-    assert!(said.contains("turned off for this session"), "{said}");
+    assert!(
+        said.contains("this project's .writfold/harness.toml turns off"),
+        "{said}"
+    );
     let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
     assert!(config.contains("DEFAULT_MS: u64 = 5;"), "{config}");
     Ok(())

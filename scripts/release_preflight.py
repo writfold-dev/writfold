@@ -262,37 +262,71 @@ def lean_statements(source: str) -> dict[str, str]:
     return found
 
 
-def triple_head(statement: str) -> str | None:
-    """The name applied in the conclusion's triple, `head args ⦃ … ⦄`; None
-    when the text does not show one."""
+def triple_words(statement: str) -> list[str]:
+    """The words of the conclusion's triple, `head args ⦃ … ⦄`: the head and
+    what it is applied to; empty when the text does not show one."""
     depth, start = 0, None
     for at, char in enumerate(statement):
         if statement.startswith(":=", at) and depth == 0:
-            return None
+            return []
         if char == "⦃" and depth == 0 and start is not None:
             word = statement[start:at].split()
-            return word[0] if word and re.fullmatch(r"[\w.']+", word[0]) else None
+            return word if word and re.fullmatch(r"[\w.']+", word[0]) else []
         if char in "([{⦃⟨":
             depth += 1
         elif char in ")]}⦄⟩":
             depth -= 1
         elif depth == 0 and (char == "→" or (char == ":" and start is None) or (char == "," and start is not None)):
             start = at + 1
-    return None
+    return []
+
+
+def quantified(statement: str) -> list[str] | None:
+    """The variables a theorem quantifies, in order; None unless the text
+    shows all of them: explicit `(names : type)` binders before the colon and
+    no `∀` after it."""
+    names: list[str] = []
+    at = 0
+    while True:
+        while at < len(statement) and statement[at].isspace():
+            at += 1
+        if statement.startswith(":", at):
+            conclusion = statement[at + 1:].split("⦃")[0]
+            return None if "∀" in conclusion else names
+        if not statement.startswith("(", at):
+            return None
+        depth, end = 0, None
+        for here in range(at, len(statement)):
+            depth += {"(": 1, ")": -1}.get(statement[here], 0)
+            if depth == 0:
+                end = here
+                break
+        if end is None or ":" not in statement[at:end]:
+            return None
+        names += statement[at + 1:end].split(":", 1)[0].split()
+        at = end + 1
 
 
 def total_subjects(claims: list[dict], statements: dict[str, str]) -> tuple[list[str], list[str]]:
     """For each claim with a `total` theorem: those whose triple is about
-    another function than the claim's `lean`, and those the text does not
+    another function than the claim's `lean` or does not apply it to the
+    theorem's variables in their order, and those the text does not
     decide."""
     wrong, undecided = [], []
     for claim in claims:
         total, lean = claim.get("total"), claim.get("lean", "")
         if not total:
             continue
-        head = triple_head(statements[total]) if total in statements else None
+        words = triple_words(statements[total]) if total in statements else []
+        head, args = (words[0], words[1:]) if words else (None, [])
         name = lean.rsplit(".", 1)[-1]
         if head is not None and (lean == head or lean.endswith("." + head)):
+            # A claim with `assumes` has hypotheses, which are not applied.
+            names = None if claim.get("assumes") else quantified(statements[total])
+            if names is not None and args != names and all(arg in names for arg in args):
+                wrong.append(f"{total} applies `{head}` to `{' '.join(args)}` and quantifies "
+                             f"`{' '.join(names)}`: a total theorem applies the function to all its "
+                             "variables, in order, with no hypothesis")
             continue
         if head is not None and ("." in head or re.fullmatch(re.escape(name) + r"_loop\d*", head)):
             wrong.append(f"{total} is about `{head}`, not `{lean}`: `total` names a triple about the claim's "
@@ -303,7 +337,8 @@ def total_subjects(claims: list[dict], statements: dict[str, str]) -> tuple[list
 
 
 def check_totals(c: Context) -> Check:
-    """Each claim's `total` theorem states a triple about its own function."""
+    """Each claim's `total` theorem states a triple about its own function,
+    applied to the theorem's variables in order."""
     claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
     statements: dict[str, str] = {}
     for file in sorted((c.root / "proofs").rglob("*.lean")):
@@ -532,6 +567,8 @@ CHECKS = [
     ("rustfmt", command_check("rustfmt", ["cargo", "fmt", "--all", "--check"], "formatted")),
     ("mutant-sites", command_check("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"],
                                    "every kernel mutant site matches once")),
+    ("claims-mutants", command_check("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"],
+                                     "claims.toml declares every mutant")),
     ("core-mutant-sites", command_check("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"],
                                         "every core mutant site matches once")),
     ("amends", check_amends),

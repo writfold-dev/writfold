@@ -39,6 +39,8 @@ enum Said {
     PublishOff,
     EveryRight,
     NoNetwork,
+    OutsideOff,
+    NamesNetwork,
 }
 
 const SAID: [(Said, &str); 11] = [
@@ -56,12 +58,14 @@ const SAID: [(Said, &str); 11] = [
 ];
 
 /// What a command or a gate could get around: asked of those rows only.
-const OF_COMMANDS: [(Said, &str); 5] = [
+const OF_COMMANDS: [(Said, &str); 7] = [
     (Said::ChangeOff, "change off"),
     (Said::FoldersOff, "folders off"),
     (Said::PublishOff, "publish off"),
     (Said::EveryRight, "child, all"),
     (Said::NoNetwork, "child, no net"),
+    (Said::NamesNetwork, "no net, names it"),
+    (Said::OutsideOff, "outside off"),
 ];
 
 const GOLDEN: &str = concat!(
@@ -74,10 +78,15 @@ fn printed() -> Result<String, String> {
     let mut out = String::from(
         "What each call gets: the engine's judgement, then the tool's admission;\n\
          after `yes:`, what it runs as once the operator allowed it once.\n\
+         `effects` is what the call does, by its tool: act, place, target.\n\
          `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.\n",
     );
     for row in rows::rows(&place) {
         writeln!(out, "\n== {}", row.name).map_err(|why| why.to_string())?;
+        // What the call does, as its tool says it (#1350).
+        if let Some(effects) = place.effects(&row) {
+            writeln!(out, "effects        | {effects}").map_err(|why| why.to_string())?;
+        }
         let commands =
             matches!(row.wanted.tool.as_str(), "run") || row.wanted.subject.starts_with("gate ");
         let more = if commands { &OF_COMMANDS[..] } else { &[] };

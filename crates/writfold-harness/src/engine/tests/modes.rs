@@ -6,11 +6,16 @@
 use super::batch::{started, waits};
 use super::children::pass;
 use crate::engine::Engine;
+use crate::engine::Permit;
 use crate::event::{Command, Event, Mode, Released, View, Wanted};
 use crate::id::AgentId;
 use crate::site::Verdict;
+use crate::standings::Reach;
 use crate::standings::Standings;
+use crate::standings::Words;
 use crate::tool::Kind;
+use crate::tool::{Dropped, Kept};
+use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 
@@ -20,8 +25,9 @@ mod models;
 
 const MAIN: AgentId = AgentId::MAIN;
 
-fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
+pub(super) fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,
@@ -32,7 +38,7 @@ fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     }
 }
 
-fn read() -> Wanted {
+pub(super) fn read() -> Wanted {
     wanted("read", Kind::Read, "src/lib.rs", "")
 }
 
@@ -44,7 +50,7 @@ fn contained() -> Wanted {
     wanted("run", Kind::Shell, "cargo test", "{}")
 }
 
-fn outside() -> Wanted {
+pub(super) fn outside() -> Wanted {
     wanted(
         "run",
         Kind::Shell,
@@ -53,7 +59,7 @@ fn outside() -> Wanted {
     )
 }
 
-fn network() -> Wanted {
+pub(super) fn network() -> Wanted {
     wanted(
         "run",
         Kind::Shell,
@@ -63,7 +69,7 @@ fn network() -> Wanted {
 }
 
 /// What the engine did when the site passed (or answered `verdict`) for one call.
-fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
+pub(super) fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
     let out = engine.step(Event::ModelCalls {
         agent: MAIN,
         calls: vec![call],
@@ -81,11 +87,11 @@ fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
     all
 }
 
-fn asked(out: &[Command]) -> bool {
+pub(super) fn asked(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Ask { .. }))
 }
 
-fn ran(out: &[Command]) -> bool {
+pub(super) fn ran(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Dispatch { .. }))
 }
 
@@ -101,12 +107,11 @@ fn refusal(out: &[Command]) -> Option<String> {
     })
 }
 
-fn asking() -> Engine {
-    started().with_standings(Standings {
-        network: Standing::Ask,
-        folders: Standing::Ask,
-        ..Standings::default()
-    })
+pub(super) fn asking() -> Engine {
+    started().with_standings(Standings::default().says(&[
+        (Reach::Network, Standing::Ask),
+        (Reach::Folders, Standing::Ask),
+    ]))
 }
 
 #[test]
@@ -131,17 +136,14 @@ fn auto_stops_at_outside_and_at_what_the_standings_ask() {
 
 #[test]
 fn a_standing_held_by_the_operator_lets_the_network_run_but_never_outside() {
-    let mut engine = started().with_standings(Standings {
-        network: Standing::Held,
-        outside: Standing::Held,
-        ..Standings::default()
-    });
+    let mut engine = started().with_standings(Standings::default().says(&[
+        (Reach::Network, Standing::Held),
+        (Reach::Outside, Standing::Held),
+    ]));
     let out = judged(&mut engine, network(), Verdict::pass());
     assert!(ran(&out) && !asked(&out), "{out:?}");
-    let mut engine = started().with_standings(Standings {
-        outside: Standing::Held,
-        ..Standings::default()
-    });
+    let mut engine =
+        started().with_standings(Standings::default().says(&[(Reach::Outside, Standing::Held)]));
     let out = judged(&mut engine, outside(), Verdict::pass());
     assert!(asked(&out), "outside is never held: {out:?}");
 }
@@ -163,13 +165,11 @@ fn with_no_operator_outside_is_refused_and_asks_nothing() {
 
 #[test]
 fn a_standing_that_is_off_refuses_without_a_question() {
-    let mut engine = started().with_standings(Standings {
-        network: Standing::Off,
-        ..Standings::default()
-    });
+    let mut engine =
+        started().with_standings(Standings::default().says(&[(Reach::Network, Standing::Off)]));
     let out = judged(&mut engine, network(), Verdict::pass());
     assert!(!asked(&out) && !ran(&out));
-    assert!(refusal(&out).unwrap_or_default().contains("turned off"));
+    assert!(refusal(&out).unwrap_or_default().contains("turns off"));
 }
 
 #[test]
@@ -250,33 +250,8 @@ fn the_mode_survives_the_hosts_standings_after_a_replay() {
     assert_eq!(engine.mode(), Mode::Confirm);
 }
 
-/// A dispatch certifies the call's reach was cleared: a standing the
-/// operator holds, or their approval of this call. A call that asked for
-/// nothing above the sandbox has nothing to clear.
-#[test]
-fn a_dispatched_call_above_standing_is_cleared_and_one_below_is_not() {
-    let held = || {
-        started().with_standings(Standings {
-            network: Standing::Held,
-            ..Standings::default()
-        })
-    };
-    let cleared = |out: &[Command]| {
-        out.iter().find_map(|c| match c {
-            Command::Dispatch { permit } => Some(permit.cleared()),
-            _ => None,
-        })
-    };
-    let out = judged(&mut held(), network(), Verdict::pass());
-    assert_eq!(cleared(&out), Some(true));
-    for call in [read(), contained(), edit()] {
-        let out = judged(&mut held(), call, Verdict::pass());
-        assert_eq!(cleared(&out), Some(false));
-    }
-}
-
 /// An engine in open, as the operator's yes leaves it.
-fn opened(standings: Standings) -> Engine {
+pub(super) fn opened(standings: Standings) -> Engine {
     let mut engine = started().with_standings(standings);
     engine.step(Event::AllowOpen { keep: false });
     engine.step(Event::Mode(Mode::Open));
@@ -298,10 +273,11 @@ fn open_is_reached_only_after_the_operator_allowed_it() {
 #[test]
 fn open_asks_nothing_and_still_holds_denies_off_and_never() {
     let held = Standings {
-        network: Standing::Ask,
-        outside: Standing::Ask,
         never_outside: vec![vec!["rm".into()]],
-        ..Standings::default()
+        ..Standings::default().says(&[
+            (Reach::Network, Standing::Ask),
+            (Reach::Outside, Standing::Ask),
+        ])
     };
     for call in [edit(), contained(), network()] {
         let mut engine = opened(held.clone());
@@ -312,23 +288,67 @@ fn open_asks_nothing_and_still_holds_denies_off_and_never() {
     let deny = Verdict::deny("rule no-push denies it", "choose another call");
     let out = judged(&mut engine, edit(), deny);
     assert!(!asked(&out) && !ran(&out), "{out:?}");
-    // In open every command runs uncontained, so `never` covers one that
-    // asks for nothing.
-    let plain = wanted("run", Kind::Shell, "rm -r build", "{}");
+    // In open a command that asks for nothing runs uncontained, unless a
+    // `never` covers it: then it runs contained, and says so (#1371).
+    let mut plain = wanted("run", Kind::Shell, "rm -r build", "{}");
+    plain.wants = Some(Ok(Box::new(Wants {
+        must: vec![Want::new(Act::Run, At::Tree, Vec::new())],
+        would: vec![Want::new(Act::Run, At::Guarded, Vec::new())],
+    })));
     let mut engine = opened(held);
     let out = judged(&mut engine, plain, Verdict::pass());
-    assert!(!asked(&out) && !ran(&out), "{out:?}");
-    assert!(
-        refusal(&out)
-            .unwrap_or_default()
-            .contains("never runs outside")
-    );
-    let mut engine = opened(Standings {
-        network: Standing::Off,
-        ..Standings::default()
+    assert!(!asked(&out) && ran(&out), "{out:?}");
+    let kept = out.iter().any(|command| {
+        matches!(command, Command::Dispatch { permit }
+            if matches!(permit.allowed().dropped.first(), Some(Dropped { why: Kept::Never(_), .. })))
     });
+    assert!(kept, "{out:?}");
+    let mut engine = opened(Standings::default().says(&[(Reach::Network, Standing::Off)]));
     let out = judged(&mut engine, network(), Verdict::pass());
     assert!(!asked(&out) && !ran(&out), "{out:?}");
+}
+
+/// A command with no sandbox to drop, as its tool says it.
+pub(super) fn removes() -> Wanted {
+    let mut plain = wanted("run", Kind::Shell, "rm -r build", "{}");
+    plain.wants = Some(Ok(Box::new(Wants {
+        must: vec![Want::new(Act::Run, At::Tree, Vec::new())],
+        would: vec![Want::new(Act::Run, At::Guarded, Vec::new())],
+    })));
+    plain
+}
+
+pub(super) fn permit(out: &[Command]) -> Option<&Permit> {
+    out.iter().find_map(|command| match command {
+        Command::Dispatch { permit } => Some(permit),
+        _ => None,
+    })
+}
+
+#[test]
+fn outside_off_alone_keeps_a_command_in_open_in_the_sandbox() {
+    let free = |standings| {
+        let out = judged(&mut opened(standings), removes(), Verdict::pass());
+        permit(&out).map(|permit| (permit.allowed().free(), permit.allowed().dropped.clone()))
+    };
+    let silent = Standings {
+        operator: Words::default(),
+        ..Standings::default()
+    };
+    assert!(free(silent.clone()).is_some_and(|(free, dropped)| free && dropped.is_empty()));
+    let off = silent.says(&[(Reach::Outside, Standing::Off)]);
+    let (free, dropped) = free(off).unwrap_or_default();
+    assert!(!free, "{dropped:?}");
+    assert!(
+        matches!(
+            dropped.first(),
+            Some(Dropped {
+                why: Kept::Off { .. },
+                ..
+            })
+        ),
+        "{dropped:?}"
+    );
 }
 
 #[test]

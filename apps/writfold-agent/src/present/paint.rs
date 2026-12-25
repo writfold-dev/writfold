@@ -1,6 +1,7 @@
 //! When to paint, and the frame: the screen on top, or the transcript with
 //! the prompt, the status box and the agent rows.
 use super::*;
+use writfold_harness_view::status;
 
 /// The rows a decision box and the status box under it need at the least.
 const BOX_ROWS: usize = 25;
@@ -13,7 +14,6 @@ impl Present {
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
-        doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
@@ -26,9 +26,14 @@ impl Present {
             return Ok(Some(bytes));
         }
         let room = self.room(size);
-        let rows = self.menu_rows(scene, room);
-        self.surface.set_menu(rows);
         let roster = Self::roster(scene);
+        let taken = self
+            .working(scene, now_ms, room)
+            .len()
+            .saturating_add(agent_rows::agent_rows_with(scene, room, None).0.len());
+        let rows = self.menu_rows(scene, room, (size.height, taken));
+        let listed = rows.len();
+        self.surface.set_menu(rows);
         self.shared.set_rows(!roster.is_empty());
         let was = self.picker.mode;
         if self.picker.settle(&roster) {
@@ -55,11 +60,17 @@ impl Present {
         };
         let boxed = self.decide(scene, room, over, screen)?;
         let working = self.working(scene, now_ms, room);
+        // The status line has one row where the terminal is short.
+        let under = status::rows(size.height);
+        let missing = 3_usize.saturating_sub(under);
         let above = if boxed > 0 {
-            // The status box under it is three rows.
-            boxed.saturating_add(3)
+            boxed.saturating_add(under)
         } else {
-            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
+            // A tall list, like the slider, takes the transcript's rows.
+            (PROMPT_ROWS.saturating_add(CHROME_ROWS))
+                .saturating_sub(missing)
+                .max(listed.saturating_add(3).saturating_add(under))
+                .saturating_add(working.len())
         };
         self.surface.set_working(working);
         let chrome = above.saturating_add(agents.len());
@@ -70,7 +81,7 @@ impl Present {
         };
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
-        let bar = self.status(scene, doing, roster.len(), room);
+        let bar = self.status(scene, None, roster.len(), (room, size.height));
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;

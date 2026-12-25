@@ -21,8 +21,8 @@ F|│  ❯ 2  No     not now
  :fffaadddbb
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y to Yes · n no · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No   ↑↓ move   y to Yes   n no
+ :fff   ddd                ddddddddd     ddddd    ddddddd    ddd
 == pager (1 rows)
 B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
@@ -51,8 +51,8 @@ F|│  ❯ 2  No     not now
  :fffaadddbb
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y to Yes · n no · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No   ↑↓ move   y to Yes
+ :fff   ddd                ddddddddd     ddddd    ddddddd
 == pager (1 rows)
 B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
@@ -79,8 +79,8 @@ F||  > 2  No     not now
  :fffaadddbb
  ||
  :f
- |+- up/down move - enter sends No - y to Yes - n no - esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no           enter sends No   up/down move   y to Yes   n no
+ :fff   ddd                ddddddddd          ddddd    ddddddd    ddd
 == pager (1 rows)
 B|> open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS

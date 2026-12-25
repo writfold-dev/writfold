@@ -51,8 +51,8 @@ F|│  ❯ 4  [x] This branch  commits on fix/timeout-default
  :fffaadddaaaaSSSSSSSSSSSSS
  |│
  :f
- |╰─ ↑↓ move · space untick · enter unticks · y yes · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter unticks   ↑↓ move   space untick   y yes   n no   o other
+ :fff   ddd                dddddddd     ddddd        ddddddd    dddd    ddd    dddddd
 == replies (1 rows)
  |request 1: Session, 2 words, said None, chose None
 == pager (2 rows)
@@ -123,8 +123,8 @@ F|│  ❯ 4  [x] This branch  commits on fix/timeout-default
  :fffaadddaaaaSSSSSSSSSSSSS
  |│
  :f
- |╰─ ↑↓ move · space untick · enter unticks · y yes · n no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter unticks   ↑↓ move   space untick
+ :fff   ddd                dddddddd     ddddd        ddddddd
 == replies (1 rows)
  |request 1: Session, 2 words, said None, chose None
 == pager (2 rows)
@@ -185,8 +185,8 @@ F||  > 4  [x] This branch  commits on fix/timeout-default
  :fffaadddaaaaSSSSSSSSSSSSS
  ||
  :f
- |+- up/down move - space untick - enter unticks - y yes - n no - o other - esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no           enter unticks   up/down move   space untick   y yes   n no   o other
+ :fff   ddd                dddddddd          ddddd        ddddddd    dddd    ddd    dddddd
 == replies (1 rows)
  |request 1: Session, 2 words, said None, chose None
 == pager (2 rows)

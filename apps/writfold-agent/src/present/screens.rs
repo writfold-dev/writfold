@@ -3,7 +3,9 @@ use super::{PAGER_MS, Present, Size};
 use crate::{edge::Page, inline::Inline, pager::Pager};
 use std::io::{self, Write};
 use writfold_harness::id::AgentId;
-use writfold_harness_view::{clock::Cause, line::Line, openview, rows as agent_rows, scene::Scene};
+use writfold_harness_view::{
+    clock::Cause, line::Line, openview, rows as agent_rows, scene::Scene, status::OpenRows,
+};
 
 impl Present {
     /// A key or the wheel moved the pager.
@@ -89,16 +91,13 @@ impl Present {
         let focus = Some(agent);
         let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
-        let name = (scene.agents.iter())
-            .find(|row| row.agent == agent)
-            .map_or("agent", |row| row.name.as_str());
         let to = self.addressee(scene);
         let roster = Self::roster(scene).len();
         let rows_below = self
             .surface
             .chrome(
                 room,
-                self.status(scene, "", roster, room),
+                self.status(scene, None, roster, (room, size.height)),
                 agents.clone(),
                 Some(&to),
             )
@@ -112,9 +111,14 @@ impl Present {
             .max(1);
         let (top, end, following) = pager.window(rows.len(), page);
         let from = top.saturating_add(1).min(end);
-        let words = openview::doing(name, (from, end, following), rows.len());
+        let shown = OpenRows {
+            from,
+            end,
+            total: rows.len(),
+            following,
+        };
         let crumb = openview::crumb(scene, agent, room);
-        let bar = self.status(scene, &words, roster, room);
+        let bar = self.status(scene, Some(shown), roster, (room, size.height));
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen((&crumb, rows, &below), (room, size.height), screen.theme())
     }
@@ -174,7 +178,7 @@ mod tests {
             present.input(Input::Page(Page::Open), &mut screen, &scene, SIZE)?;
         }
         present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, SIZE, "idle")?;
+        present.paint(0, &mut screen, &scene, SIZE)?;
         scene.apply(&View::Text {
             agent,
             text: "zebra-last-line".into(),
@@ -190,7 +194,7 @@ mod tests {
         let mut was = 0;
         for now in (100..3_000).step_by(30) {
             present.follow_turn(&mut scene, (was, now));
-            present.paint(now, &mut screen, &scene, SIZE, "idle")?;
+            present.paint(now, &mut screen, &scene, SIZE)?;
             was = now;
         }
         let open = present.pager.is_some();

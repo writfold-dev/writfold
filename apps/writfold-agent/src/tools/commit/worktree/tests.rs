@@ -118,7 +118,11 @@ fn the_worktree_is_made_at_the_base_and_no_hook_runs() -> TestResult {
     assert_eq!(made.path, new.display().to_string());
     assert_eq!(made.repository, repo.display().to_string());
     assert!(!new.exists(), "planning makes nothing");
-    let done = tool.run(&shown, &mut |_| {});
+    let done = tool.run(
+        &shown,
+        &writfold_harness::tool::Allowed::none(),
+        &mut |_| {},
+    );
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert_eq!(done.receipt.coverage, Coverage::Whole, "{}", done.text);
     assert!(
@@ -176,7 +180,11 @@ fn each_refusal_has_its_line_and_makes_nothing() -> TestResult {
         let what = args.to_string();
         let shown = call(&tool, args);
         assert!(barred(&shown).contains(line), "{what}: {}", barred(&shown));
-        let done = tool.run(&shown, &mut |_| {});
+        let done = tool.run(
+            &shown,
+            &writfold_harness::tool::Allowed::none(),
+            &mut |_| {},
+        );
         assert_ne!(done.status, Status::Ok, "{what}");
     }
     assert!(!fixture.at.join("x").exists());
@@ -197,7 +205,11 @@ fn a_work_folders_repository_takes_one_too() -> TestResult {
     let plan = shown.commit.as_deref().ok_or("not planned")?;
     assert_eq!(plan.barred, None);
     assert_eq!(plan.folder, Some(other.display().to_string()));
-    let done = tool.run(&shown, &mut |_| {});
+    let done = tool.run(
+        &shown,
+        &writfold_harness::tool::Allowed::none(),
+        &mut |_| {},
+    );
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert!(fixture.at.join("other-topic/a").is_file());
     Ok(())
@@ -229,7 +241,11 @@ fn a_change_since_it_was_shown_refuses_it() -> TestResult {
     let shown = call(&tool, topic("../repo-topic"));
     std::fs::write(repo.join("a"), "two\n")?;
     fixture.git(&repo, &["commit", "-qam", "moved"])?;
-    let done = tool.run(&shown, &mut |_| {});
+    let done = tool.run(
+        &shown,
+        &writfold_harness::tool::Allowed::none(),
+        &mut |_| {},
+    );
     assert!(done.text.contains("changed since"), "{}", done.text);
     assert!(!fixture.at.join("repo-topic").exists());
     Ok(())

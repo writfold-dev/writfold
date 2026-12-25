@@ -110,13 +110,15 @@ fn child(engine: &mut Engine, spawn: Wanted) -> Option<AgentId> {
 }
 
 fn judged(
-    engine: &mut Engine,
+    (engine, place): (&mut Engine, &Place),
     (agent, row): (AgentId, &Row),
     rule: &Verdict,
 ) -> Result<Judged, String> {
+    let mut wanted = row.wanted.clone();
+    wanted.wants = place.said(row).map(|said| said.map(Box::new));
     let first = engine.step(Event::ModelCalls {
         agent,
-        calls: vec![row.wanted.clone()],
+        calls: vec![wanted],
     });
     let all = settle(engine, first, rule);
     if all.is_empty() {
@@ -195,15 +197,18 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
     let agent = match at.0 {
         Said::Child => child(&mut engine, rows::plain_spawn()).ok_or("no child was started")?,
         Said::Writer => child(&mut engine, rows::writing_spawn()).ok_or("no writer was started")?,
-        said @ (Said::EveryRight | Said::NoNetwork) => {
-            let (profile, spawn) = rows::profiled(said == Said::EveryRight);
+        said @ (Said::EveryRight | Said::NoNetwork | Said::NamesNetwork) => {
+            let (mut profile, spawn) = rows::profiled(said == Said::EveryRight);
+            if said == Said::NamesNetwork {
+                profile.askable = writfold_harness::profile::grants_named(["network"]);
+            }
             engine.step(Event::Profiles(vec![profile]));
             child(&mut engine, spawn).ok_or("no child of the profile was started")?
         }
         _ => AgentId::MAIN,
     };
     let rule = ruled(at.0);
-    Ok(match judged(&mut engine, (agent, row), &rule)? {
+    Ok(match judged((&mut engine, place), (agent, row), &rule)? {
         Judged::Asks(request, digest) => {
             let asked = (request, digest);
             let then = allowed((place, row), (&mut engine, agent), asked, &rule)?;
