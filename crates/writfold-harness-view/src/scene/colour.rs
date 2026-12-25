@@ -67,7 +67,13 @@ fn wanted(block: &Block) -> Option<(usize, Want)> {
             let path = path.to_owned();
             Some((1, Want::Edit { path, rows }))
         }
-        _ => None,
+        BlockKind::Call
+        | BlockKind::Prompt
+        | BlockKind::Refusal
+        | BlockKind::Notice
+        | BlockKind::Chosen
+        | BlockKind::Host
+        | BlockKind::Report => None,
     }
 }
 
