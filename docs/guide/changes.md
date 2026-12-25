@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.3
+
+- **fix: a command in the sandbox now finds Writfold's folder empty, and where that folder lies inside the work tree the folders above it stay in place** ([#1450](https://github.com/writfold-dev/writfold/issues/1450)).
+
 ## v0.6.0-dev.91.2
 
 Open now means open: no call needs your permission there. What stops one is a
