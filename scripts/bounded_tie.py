@@ -197,3 +197,8 @@ def check(root: Path) -> int:
     for line in faults + notes:
         print(f"bounded: {line}")
     return 1 if faults else 0
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/bounded_tie.py is a module: run scripts/bounded")
