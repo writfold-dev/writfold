@@ -336,7 +336,12 @@ impl Place {
     /// The door of a gate run through the agent, as `writfold-kb` asks it.
     fn gate(&self, permit: &Permit, declared: bool, network: bool) -> String {
         let approved = crate::tools::network_approved(permit.allowed());
-        match gate_plan(Door::Agent, true, declared, network, approved) {
+        // A free run takes the command-line door for an undeclared gate.
+        let door = match permit.allowed().free() && !declared {
+            true => Door::Cli,
+            false => Door::Agent,
+        };
+        match gate_plan(door, true, declared, network, approved) {
             Plan::Contained { network: false } => " contained".into(),
             Plan::Contained { network: true } => " contained +network".into(),
             Plan::Open => " free".into(),
