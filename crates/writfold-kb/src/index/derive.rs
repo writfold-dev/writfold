@@ -4,7 +4,10 @@
 //! yields. The keys (records, aliases, duplicates) are always recomputed;
 //! the edges are rewritten as [`writfold_core::graph::plan`] decides: not at
 //! all, or only for the affected files (#59, #65).
-use super::schema::{EDGE_CANDIDATES, PHASE_B_EDGES, PHASE_B_EDGES_OF, PHASE_B_RECORDS};
+use super::schema::{
+    EDGE_CANDIDATES, MENTION_EDGES, MENTION_EDGES_OF, PHASE_B_EDGES, PHASE_B_EDGES_OF,
+    PHASE_B_RECORDS,
+};
 use crate::layout::{first_segment, project_name};
 use rusqlite::{Transaction, types::ValueRef};
 use sha2::{Digest, Sha256};
@@ -33,7 +36,7 @@ pub fn keys(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 pub fn whole(tx: &Transaction<'_>) -> rusqlite::Result<(usize, usize)> {
     let deleted = tx.execute("DELETE FROM edges", [])?;
     let mut written = 0;
-    for sql in PHASE_B_EDGES {
+    for sql in PHASE_B_EDGES.into_iter().chain(MENTION_EDGES) {
         written += tx.execute(sql, [])?;
     }
     Ok((deleted, written))
@@ -53,7 +56,7 @@ pub fn of(tx: &Transaction<'_>, paths: &[String]) -> rusqlite::Result<(usize, us
     )?;
     tx.execute_batch(EDGE_CANDIDATES)?;
     let mut written = 0;
-    for sql in PHASE_B_EDGES_OF {
+    for sql in PHASE_B_EDGES_OF.into_iter().chain(MENTION_EDGES_OF) {
         written += tx.execute(sql, [])?;
     }
     tx.execute_batch("DELETE FROM temp.affected; DELETE FROM temp.candidates;")?;
@@ -130,7 +133,8 @@ pub fn keys_before(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 /// duplicate ID, and the files holding a token that now resolves
 /// differently (an ID added or removed, a record's path moved, an alias
 /// that became, stopped being or changed its unique record), found through
-/// the `refs(token)` index. Every other file's edges are unchanged.
+/// the `refs(token)` index and the key of `mentions`. Every other file's
+/// edges are unchanged.
 pub fn moved(tx: &Transaction<'_>) -> rusqlite::Result<(BTreeSet<String>, BTreeSet<String>)> {
     const NEW_ALIAS: &str = "SELECT alias, min(record_id) AS id FROM main.aliases GROUP BY alias HAVING COUNT(DISTINCT record_id) = 1";
     tx.execute_batch(&format!(
@@ -155,7 +159,10 @@ pub fn moved(tx: &Transaction<'_>) -> rusqlite::Result<(BTreeSet<String>, BTreeS
          UNION SELECT path FROM (SELECT path FROM main.dups EXCEPT SELECT path FROM temp.old_dups)",
     )?;
     let tokens = paths(
-        "SELECT DISTINCT r.path FROM temp.moved_tokens m JOIN main.refs r ON r.token = m.token",
+        "SELECT r.path FROM temp.moved_tokens t JOIN main.refs r ON r.token = t.token
+         UNION SELECT n.path FROM temp.moved_tokens t
+           CROSS JOIN main.mentions m ON m.token = t.token
+           CROSS JOIN main.names n ON n.row = m.file",
     )?;
     tx.execute_batch(
         "DROP TABLE temp.moved_tokens; DROP TABLE temp.old_ids; DROP TABLE temp.old_alias;

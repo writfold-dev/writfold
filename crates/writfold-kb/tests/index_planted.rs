@@ -40,7 +40,7 @@ const fn planter(table: &'static str, change: &'static str, added: &'static str)
 
 /// One per table of [`CANONICAL`]; a full-text table is planted in its
 /// stored text.
-const PLANTERS: [Planter; 15] = [
+const PLANTERS: [Planter; 16] = [
     planter("files", "heading", "path"),
     planter("claims", "title", "path"),
     planter("claim_aliases", "source", "path"),
@@ -53,10 +53,15 @@ const PLANTERS: [Planter; 15] = [
     planter("words", "norm", "word"),
     planter("citations", "raw", "path"),
     planter("refs", "status", "path"),
+    planter("mentions", "line", "token"),
     planter("edges", "status", "src"),
     planter("fts", "c3", "c4"),
     planter("names", "title", "path"),
 ];
+
+/// The key of the first candidate of the first file that has one.
+const FIRST_MENTION: &str = "(SELECT m.token, m.file FROM mentions m \
+     JOIN names n ON n.row = m.file ORDER BY n.path, m.token LIMIT 1)";
 
 /// The statements that change one value, delete one row and add one row.
 fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
@@ -80,10 +85,17 @@ fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
             "id = (SELECT rowid FROM {} ORDER BY path, id LIMIT 1)",
             p.table
         ),
+        // The first row in the order the table is compared in, which for
+        // `mentions` is not the order of its key.
+        false if table == "mentions" => format!("(token, file) = {FIRST_MENTION}"),
         false => {
             let keys = keys.join(", ");
             format!("({keys}) = (SELECT {keys} FROM {table} ORDER BY {keys} LIMIT 1)")
         }
+    };
+    let from = match table.as_str() {
+        "mentions" => format!("{table} WHERE {row}"),
+        _ => format!("{table} LIMIT 1"),
     };
     let added: Vec<String> = columns
         .iter()
@@ -98,7 +110,7 @@ fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
         format!("UPDATE {table} SET {} = '~planted' WHERE {row}", p.change),
         format!("DELETE FROM {table} WHERE {row}"),
         format!(
-            "INSERT INTO {table} SELECT {} FROM {table} LIMIT 1",
+            "INSERT INTO {table} SELECT {} FROM {from}",
             added.join(", ")
         ),
     ])
@@ -150,6 +162,36 @@ fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
             clean(&w, &format!("{table} {n}, repaired"))?;
             std::fs::write(w.index()?, &good)?;
         }
+    }
+    Ok(())
+}
+
+/// `mentions` names a file by its row in `names`, and the tables are
+/// compared by path. A candidate under a number that no file has is a
+/// row without a path, which no rebuild has: it is found, whether the
+/// candidate was left behind or the file's number was taken from under it.
+#[test]
+fn a_candidate_whose_number_no_file_has_is_found() -> TestResult {
+    let (w, _file) = planted_world()?;
+    clean(&w, "as built")?;
+    let plants = [
+        "INSERT INTO mentions VALUES ('left-behind-1', 999999, 1)",
+        "UPDATE names SET row = 999998 WHERE row = (SELECT min(file) FROM mentions)",
+    ];
+    for sql in plants {
+        let conn = open(&w.index()?)?;
+        assert_eq!(conn.execute(sql, [])?, 1, "{sql}");
+        drop(conn);
+        let (text, exit) = check(&w)?;
+        assert_eq!(exit, 1, "check, {sql}: {text}");
+        assert!(text.contains("table mentions [differs]"), "{sql}: {text}");
+        let (text, exit) = verify(&w)?;
+        assert_eq!(exit, 1, "{sql}: {text}");
+        assert!(
+            text.contains("table mentions [differs]") && text.contains("the rebuild replaced it"),
+            "{sql}: {text}"
+        );
+        clean(&w, "repaired")?;
     }
     Ok(())
 }

@@ -9,12 +9,13 @@ table forms [equal] rows=102 sha256=ae0be4d0e41a
 table heads [equal] rows=22 sha256=c62d23e13bc2
 table words [equal] rows=346 sha256=87d394e5861e
 table citations [equal] rows=10 sha256=9bcd3546b51e
-table refs [equal] rows=82 sha256=8560df81e31a
+table refs [equal] rows=41 sha256=d05ee670008c
+table mentions [equal] rows=41 sha256=e03a67f027fe
 table edges [equal] rows=40 sha256=e2496bf969f2
 table fts [equal] rows=28 sha256=ce2a3fbd5446
 table names [equal] rows=28 sha256=d9558dea0de7
 check fts-integrity [ok]
 check trigram-index [equal] documents=28 entries=5894
 check substring-probes [equal] texts=32
-# coverage=complete records=28/28 shown=18 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
+# coverage=complete records=28/28 shown=19 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
 # exit=0

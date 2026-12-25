@@ -28,7 +28,7 @@ pub fn build(
     conn.execute_batch(&ddl(full_text))?;
     let tx = conn.transaction()?;
     for input in inputs {
-        derive_file(&tx, input, Some(full_text))?;
+        derive_file(&tx, input, Some(full_text), None)?;
     }
     derive::phase_b(&tx)?;
     let mut statement = tx.prepare("INSERT INTO meta(key, value) VALUES (?1, ?2)")?;
@@ -42,14 +42,31 @@ pub fn build(
     tx.commit()
 }
 
-/// Remove the Phase A rows of `path`, those of `refs` aside.
-pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
+/// Remove the Phase A rows of `path`, those of `refs` and `mentions`
+/// aside, which are written where they differ. The row the file had in
+/// `names`: its candidates stay under that number until [`renew_file`]
+/// or [`forget_file`] has dealt with them.
+pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<Option<i64>> {
+    let row = tx
+        .prepare_cached("SELECT row FROM names WHERE path = ?1")?
+        .query_row([path], |r| r.get(0))
+        .optional()?;
     delete_trigrams(tx, path)?;
     super::forms::heads_drop(tx, path)?;
     for sql in DELETE_FILE {
         tx.prepare_cached(sql)?.execute([path])?;
     }
-    Ok(())
+    Ok(row)
+}
+
+/// What is left of a file that is no input any more, after
+/// [`delete_file`] gave `row`: its references and its candidates.
+pub fn forget_file(tx: &Transaction<'_>, path: &str, row: Option<i64>) -> rusqlite::Result<bool> {
+    super::refs::replace(tx, path, &[])?;
+    match row {
+        Some(row) => super::mentions::replace(tx, row, &[]),
+        None => Ok(false),
+    }
 }
 
 /// Remove the file's row of `tri`, whose words are worked out again from the
@@ -87,9 +104,16 @@ pub fn digest(bytes: &Result<Vec<u8>, String>) -> Vec<u8> {
         .unwrap_or_default()
 }
 
-/// Derive and insert every Phase A row of one file.
+/// Derive and insert every Phase A row of one file that has none.
 pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
-    derive_file(tx, input, Some(true))
+    derive_file(tx, input, Some(true), None).map(|_| ())
+}
+
+/// Derive and insert every Phase A row of one file after [`delete_file`]
+/// gave `row`: the file keeps that row, and its candidates are written
+/// where they differ. Whether they differ.
+pub fn renew_file(tx: &Transaction<'_>, input: Input, row: Option<i64>) -> rusqlite::Result<bool> {
+    derive_file(tx, input, Some(true), row)
 }
 
 /// Derive and insert the rows of one file that the keys and a record's
@@ -99,12 +123,19 @@ pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
 /// covers neither ([`super::lens`], #1285), and they are what a large
 /// file costs.
 pub fn insert_structure(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
-    derive_file(tx, input, None)
+    derive_file(tx, input, None, None).map(|_| ())
 }
 
 /// Phase A of one file. `text`: with full-text indexes or with plain
 /// tables in their place; `None` leaves the references and the text out.
-fn derive_file(tx: &Transaction<'_>, input: Input, text: Option<bool>) -> rusqlite::Result<()> {
+/// `row`: the row the file had in `names`. Whether its candidates are
+/// others than those stored under that row.
+fn derive_file(
+    tx: &Transaction<'_>,
+    input: Input,
+    text: Option<bool>,
+    row: Option<i64>,
+) -> rusqlite::Result<bool> {
     let Input { path, kind, bytes } = input;
     let digest = digest(&bytes);
     let parse = match text {
@@ -138,19 +169,18 @@ fn derive_file(tx: &Transaction<'_>, input: Input, text: Option<bool>) -> rusqli
             &heading,
         ))?;
     match (status, text) {
-        ("ok", _) => insert_facts(tx, &path, facts, text)?,
-        (_, Some(_)) => super::refs::replace(tx, &path, &[])?,
-        (_, None) => {}
+        ("ok", _) => insert_facts(tx, &path, facts, (text, row)),
+        (_, Some(_)) => forget_file(tx, &path, row),
+        (_, None) => Ok(false),
     }
-    Ok(())
 }
 
 fn insert_facts(
     tx: &Transaction<'_>,
     path: &str,
     facts: Facts,
-    text: Option<bool>,
-) -> rusqlite::Result<()> {
+    (text, row): (Option<bool>, Option<i64>),
+) -> rusqlite::Result<bool> {
     let mut source = format!("doc:{path}");
     let (mut title, mut summary) = (None, None);
     if let Some(record) = &facts.record {
@@ -163,8 +193,9 @@ fn insert_facts(
                 .execute((&path, &alias, &origin))?;
         }
     }
+    let (authored, candidates) = super::mentions::apart(facts.references);
     if text.is_some() {
-        super::refs::replace(tx, path, &facts.references)?;
+        super::refs::replace(tx, path, &authored)?;
     }
     for (ord, section) in facts.sections.iter().enumerate() {
         tx.prepare_cached("INSERT INTO sections VALUES (?1, ?2, ?3, ?4, ?5)")?
@@ -182,7 +213,7 @@ fn insert_facts(
         .execute(&[&path as &dyn rusqlite::ToSql, &ord, &c.line, &c.kind, &c.repo, &c.rev, &c.path, &c.first, &c.last, &c.blob, &c.span, &c.seen, &c.ttl, &c.state, &c.marked, &c.illustrative, &c.complete, &c.malformed, &c.fields, &c.raw][..])?;
     }
     let Some(full_text) = text else {
-        return Ok(());
+        return Ok(false);
     };
     let text = Text {
         id: &source,
@@ -191,7 +222,8 @@ fn insert_facts(
         body: &facts.body,
         path,
     };
-    text.insert(tx, full_text)
+    let row = text.insert_at(tx, full_text, row)?;
+    super::mentions::replace(tx, row, &candidates)
 }
 
 /// What the full-text tables and `names` hold of one file.
@@ -205,10 +237,29 @@ pub struct Text<'a> {
 
 impl Text<'_> {
     /// Insert the file's row into `fts` and `names` and, with `full_text`,
-    /// its trigrams into `tri`, all under one rowid.
+    /// its trigrams into `tri`, all under one rowid that no file has.
     pub fn insert(&self, conn: &Connection, full_text: bool) -> rusqlite::Result<()> {
-        conn.prepare_cached("INSERT INTO fts VALUES (?1, ?2, ?3, ?4, ?5)")?
-            .execute((self.id, self.title, self.summary, self.body, self.path))?;
+        self.insert_at(conn, full_text, None).map(|_| ())
+    }
+
+    /// [`Self::insert`] under the row the file had, if it had one; the row.
+    ///
+    /// This is where a file gets its number, and `mentions` names the file
+    /// by it. So a file that is derived again keeps the number: its
+    /// candidates then stay where they are and only the differences are
+    /// written. A number is given up only with the candidates under it
+    /// ([`forget_file`]). `index verify` finds a candidate whose number no
+    /// file has.
+    pub fn insert_at(
+        &self,
+        conn: &Connection,
+        full_text: bool,
+        row: Option<i64>,
+    ) -> rusqlite::Result<i64> {
+        let insert = "INSERT INTO fts(rowid, id, title, summary, body, path) \
+                      VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+        let values = (row, self.id, self.title, self.summary, self.body, self.path);
+        conn.prepare_cached(insert)?.execute(values)?;
         let row = conn.last_insert_rowid();
         if full_text {
             let title = self.title.unwrap_or_default();
@@ -218,7 +269,7 @@ impl Text<'_> {
         }
         conn.prepare_cached("INSERT INTO names VALUES (?1, ?2, ?3, ?4)")?
             .execute((row, self.path, self.id, self.title))?;
-        Ok(())
+        Ok(row)
     }
 }
 
