@@ -244,3 +244,44 @@ fn a_name_and_a_path_find_their_language() {
     assert_eq!(Language::of_path("a/Cargo.lock"), Some(Language::Toml));
     assert_eq!(Language::of_path("a.d/Makefile"), None);
 }
+
+/// The first span of `class` that holds `word`, and what it spans.
+fn spanned(text: &str, language: Language, class: Class) -> Vec<&str> {
+    (highlight(text, language).iter())
+        .filter(|span| span.class == class)
+        .filter_map(|span| text.get(span.start..span.end))
+        .collect()
+}
+
+#[test]
+fn an_escape_stands_apart_in_its_string() {
+    let text = r#"a("x\ny\u{1f600}z")"#;
+    assert_eq!(spanned(text, Language::Rust, Class::Number), [r"\n", r"\u{1f600}"]);
+    assert_eq!(spanned(text, Language::Rust, Class::String), ["\"x", "y", "z\""]);
+    assert!(spanned(r#"r"\n""#, Language::Python, Class::Number).is_empty());
+}
+
+#[test]
+fn code_in_a_shell_string_does_not_end_it() {
+    for text in [r#""a $(echo "b") c""#, r#""${x:-"y"} z""#] {
+        assert_eq!(spanned(text, Language::Shell, Class::String), [text]);
+    }
+}
+
+/// Go, C++ and Java had no real files to compare: the shapes that trouble a
+/// lexer in each, written for it.
+#[test]
+fn go_cpp_and_java_read_their_own_shapes() {
+    let go = "func Map[T any](in []T) rune {\n\tr := '\\''\n\ts := `a \" // no\n\\`\n\treturn r // yes\n}\n";
+    assert_eq!(spanned(go, Language::Go, Class::Comment), ["// yes"]);
+    assert_eq!(spanned(go, Language::Go, Class::Keyword).first(), Some(&"func"));
+    assert!(spanned(go, Language::Go, Class::String).contains(&"`a \" // no\n\\`"));
+    assert!(spanned(go, Language::Go, Class::Type).contains(&"rune"));
+    let cpp = "#include <vector>\n#define N 1'000\ntemplate <class T> std::vector<std::vector<T>> f() {\n  auto s = R\"(a \" /* no )\"; // yes\n}\n";
+    assert_eq!(spanned(cpp, Language::Cpp, Class::Comment), ["// yes"]);
+    assert!(spanned(cpp, Language::Cpp, Class::Keyword).contains(&"#include"));
+    assert!(spanned(cpp, Language::Cpp, Class::String).contains(&"R\"(a \" /* no )\""));
+    let java = "class A<T extends B> {\n  String s = \"\"\"\n    \"q\" // no\n    \"\"\";\n  char c = '\"'; // yes\n}\n";
+    assert_eq!(spanned(java, Language::Java, Class::Comment), ["// yes"]);
+    assert!(spanned(java, Language::Java, Class::Type).contains(&"String"));
+}

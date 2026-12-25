@@ -51,8 +51,20 @@ pub(crate) fn quoted(bytes: &[u8], skip: usize, quote: &Quote) -> usize {
     let mut at = skip.saturating_add(quote.open.len());
     let first_line = |from: usize| from.saturating_add(line(bytes.get(from..).unwrap_or_default()));
     let opened = at;
+    // The brackets open in the code of a `$(` or `${`.
+    let mut holes = 0_usize;
     while let Some(rest) = bytes.get(at..).filter(|rest| !rest.is_empty()) {
-        if rest.starts_with(quote.close) {
+        if quote.holes && (rest.starts_with(b"$(") || rest.starts_with(b"${")) {
+            (holes, at) = (holes.saturating_add(1), at.saturating_add(2));
+            continue;
+        }
+        if holes > 0 {
+            match rest.first() {
+                Some(b'(' | b'{') => holes = holes.saturating_add(1),
+                Some(b')' | b'}') => holes = holes.saturating_sub(1),
+                _ => {}
+            }
+        } else if rest.starts_with(quote.close) {
             return at.saturating_add(quote.close.len());
         }
         if rest.starts_with(b"\n") && !quote.lines {
@@ -66,13 +78,18 @@ pub(crate) fn quoted(bytes: &[u8], skip: usize, quote: &Quote) -> usize {
 
 /// A string by the table's marks. A quote right after a letter is an
 /// apostrophe or something like it, and opens nothing.
-fn string(scan: &Scan<'_>) -> Option<Token> {
+fn string(scan: &mut Scan<'_>) -> Option<Token> {
     let rest = scan.rest();
     let quote = (scan.table.quotes.iter()).find(|q| rest.starts_with(q.open.as_bytes()))?;
     if quote.open.starts_with('\'') && wordy(scan.before()) {
         return Some((1, None));
     }
-    Some((quoted(rest, 0, quote), Some(Class::String)))
+    let len = quoted(rest, 0, quote);
+    Some(if quote.escape {
+        scan.literal(len)
+    } else {
+        (len, Some(Class::String))
+    })
 }
 
 fn number(bytes: &[u8]) -> usize {
@@ -309,7 +326,13 @@ pub(crate) fn python(scan: &mut Scan<'_>) -> Token {
     if prefixed
         && let Some(quote) = (scan.table.quotes.iter()).find(|q| after.starts_with(q.open.as_bytes()))
     {
-        return (quoted(rest, len, quote), Some(Class::String));
+        let raw = (rest.iter().take(len)).any(|b| b"rR".contains(b));
+        let all = quoted(rest, len, quote);
+        return if raw {
+            (all, Some(Class::String))
+        } else {
+            scan.literal(all)
+        };
     }
     // A decorator.
     if scan.peek(0) == b'@' && matches!(scan.last, b'\n' | b':' | b')' | b'a') {
@@ -388,7 +411,10 @@ fn expression(scan: &Scan<'_>) -> Option<usize> {
 
 pub(crate) fn script(scan: &mut Scan<'_>) -> Token {
     match scan.peek(0) {
-        b'`' => (template(scan.rest()), Some(Class::String)),
+        b'`' => {
+            let len = template(scan.rest());
+            scan.literal(len)
+        }
         b'/' => match comment(scan).or_else(|| expression(scan).map(|len| (len, Some(Class::String)))) {
             Some(token) => token,
             None => mark(scan),

@@ -39,16 +39,28 @@ author's machine: the share of all tokens that got the same class.
 
 | Language | Files | Agree | Where they differ most |
 |---|---|---|---|
-| Rust | 80 | 95% | escapes inside strings are string here; method calls inside macros are coloured here |
-| Python | 60 | 98% | escapes; `self` outside a signature is coloured here |
-| TypeScript | 60 | 99% | methods of an interface are functions here |
-| JavaScript | 10 | 99% | |
-| C | 6 | 94% | escapes; some operators |
-| Shell | 60 | 90% | `$(...)` inside a string is string here |
-| JSON | 40 | 99% | escapes |
+| Rust | 80 | 97% | method calls inside macros are coloured here |
+| Python | 60 | 99% | `self` outside a signature is coloured here |
+| TypeScript | 60 | 98% | methods of an interface are functions here |
+| JavaScript | 10 | 98% | |
+| C | 6 | 94% | escapes, which this lexer marks and that one does not; some operators |
+| Shell | 60 | 92% | `$(...)` inside a string stays in the string's colour |
+| JSON | 40 | 99% | |
 | TOML | 60 | 99% | |
 | YAML | 50 | 90% | a key is coloured as a keyword here, on purpose |
 | HTML | 7 | 90% | an attribute's quotes are string here |
 | CSS | 3 | 93% | a hex colour is a number here; selectors' punctuation |
+| Go | | not compared | |
+| C++ | | not compared | |
+| Java | | not compared | |
 
-Go and C++ had one short file each and Java none, so nothing is claimed for them from real files.
+Go, C++ and Java are tested with short files written for them: generics, raw strings, text
+blocks, runes and preprocessor lines. SQL, Lean and Markdown have no grammar to compare with.
+
+## A light terminal
+
+There is no light table in code yet ([#1380](https://github.com/writfold-dev/writfold/issues/1380)),
+so a light terminal gets the dark hues. In a diff they stand on the dark red and green and read as
+they do anywhere. Outside one, in a fenced block, yellow, green and cyan have under 2:1 against
+white and are hard to read; `NO_COLOR` gives the plain text. The light values above are for that
+table.

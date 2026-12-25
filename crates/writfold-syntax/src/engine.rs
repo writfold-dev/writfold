@@ -40,6 +40,9 @@ pub(crate) struct Quote {
     pub(crate) close: &'static [u8],
     /// Whether `\` takes the next character with it.
     pub(crate) escape: bool,
+    /// Whether `$(` and `${` open code in it: its closing mark inside that
+    /// code does not end it.
+    pub(crate) holes: bool,
     /// Whether it may run over lines. One that does not, or does not close,
     /// ends with its line.
     pub(crate) lines: bool,
@@ -51,6 +54,7 @@ pub(crate) const fn quote(open: &'static str, close: &'static [u8], escape: bool
         close,
         escape,
         lines,
+        holes: false,
     }
 }
 
@@ -136,12 +140,39 @@ pub(crate) struct Scan<'a> {
     pub(crate) heredocs: Vec<&'a [u8]>,
     /// Inside a tag of markup, a block of CSS, or the like.
     pub(crate) inside: usize,
+    /// Where the string with escapes that is being read ends.
+    literal: usize,
     /// Closing marks that are not in the rest of the text, so that each is
     /// looked for to the end only once.
     absent: Vec<&'static [u8]>,
 }
 
 impl<'a> Scan<'a> {
+    /// The next `len` bytes are a string in which `\` escapes: it is given
+    /// in pieces, each escape apart.
+    pub(crate) fn literal(&mut self, len: usize) -> Token {
+        self.literal = self.at.saturating_add(len);
+        self.piece()
+    }
+
+    fn piece(&self) -> Token {
+        let left = self.literal.saturating_sub(self.at);
+        let rest = self.rest().get(..left).unwrap_or_else(|| self.rest());
+        if !rest.starts_with(b"\\") {
+            let plain = rest.iter().position(|byte| *byte == b'\\');
+            return (plain.unwrap_or(left), Some(Class::String));
+        }
+        let len = match rest.get(1) {
+            Some(b'x') => 4,
+            Some(b'u') if rest.get(2) == Some(&b'{') => (rest.iter().take(12))
+                .position(|byte| *byte == b'}')
+                .map_or(2, |at| at.saturating_add(1)),
+            Some(b'u') => 6,
+            _ => 2,
+        };
+        (len.min(left), Some(Class::Number))
+    }
+
     pub(crate) fn rest(&self) -> &'a [u8] {
         self.bytes.get(self.at..).unwrap_or_default()
     }
@@ -207,10 +238,15 @@ pub(crate) fn spans(text: &str, table: &'static Table) -> Vec<Span> {
         heredocs: Vec::new(),
         inside: 0,
         absent: Vec::new(),
+        literal: 0,
     };
     let mut out: Vec<Span> = Vec::new();
     while scan.at < scan.bytes.len() {
-        let (len, class) = (table.rule)(&mut scan);
+        let (len, class) = if scan.at < scan.literal {
+            scan.piece()
+        } else {
+            (table.rule)(&mut scan)
+        };
         let end = advance(scan.bytes, scan.at, len);
         if let Some(class) = class {
             match out.last_mut() {
@@ -231,6 +267,11 @@ pub(crate) fn spans(text: &str, table: &'static Table) -> Vec<Span> {
 /// Keep what the next step may ask of this one.
 fn remember(scan: &mut Scan<'_>, end: usize, class: Option<Class>) {
     let token = scan.bytes.get(scan.at..end).unwrap_or_default();
+    // A string given in pieces is one string to whatever follows it.
+    if scan.at < scan.literal {
+        (scan.last, scan.word_before) = (b'"', b"");
+        return;
+    }
     if class == Some(Class::Comment) || token.iter().all(u8::is_ascii_whitespace) {
         return;
     }

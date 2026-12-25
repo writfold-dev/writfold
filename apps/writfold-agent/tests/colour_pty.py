@@ -4,7 +4,8 @@
 
 A model on this machine asks to edit a Rust file and then answers with a
 fenced block. The box that asks, the edit's rows and the block are coloured;
-with NO_COLOR the same session shows the same text. Exits 1 on the first
+with NO_COLOR, and in sixteen colours, the same session shows the same text,
+and sixteen colours leave a diff its own red and green. Exits 1 on the first
 failure.
 """
 import http.server
@@ -176,4 +177,14 @@ _, plain = session('none', 'NO_COLOR=1')
 expect('38;2;' not in plain, 'NO_COLOR writes no colour')
 expect(bare(plain) == bare(done) and len(bare(done)) >= 5,
        f'the same text with and without: {bare(plain)} {bare(done)}')
+_, few = session('few', 'COLORTERM= TERM=xterm')
+expect('38;2;' not in few and '38;5;' not in few, 'sixteen colours write no other')
+codes = re.compile('\x1b\\[([0-9;]*)m')
+expect(any('35' in code.split(';') for code in codes.findall(row(few, 'def wait():'))),
+       'and colour the fenced block')
+expect(not any(part in ('32', '33', '35', '36', '93', '95')
+               for code in codes.findall(row(few, 'let ms = 250;'))[1:]
+               for part in code.split(';')),
+       f'and no code on a diff\'s row: {row(few, "let ms = 250;")!r}')
+expect(bare(few) == bare(done), 'with the same text')
 print('colour_pty: all ok')

@@ -172,7 +172,10 @@ const SHELL: Table = Table {
     rule: rules::shell,
     line: &["#"],
     quotes: &[
-        quote("\"", b"\"", true, true),
+        Quote {
+            holes: true,
+            ..quote("\"", b"\"", true, true)
+        },
         quote("'", b"'", false, true),
     ],
     keywords: "case declare do done elif else esac export fi for function if in local readonly select then typeset unset until while",
