@@ -3,7 +3,7 @@
 //! A diff is coloured from the whole text before and after, so that a row
 //! inside a long comment or string is coloured as one. The rows say what
 //! changed; the file says what stands around it.
-use super::{Language, Painted, tone};
+use super::{Language, Painted, tone, work};
 use crate::{drawn, markdown, tab};
 use writfold_syntax::highlight;
 
@@ -14,8 +14,9 @@ pub enum Want {
     Edit { path: String, rows: Vec<String> },
     /// A box's `- old` and `+ new` rows; the file holds the text before.
     Change { path: String, rows: Vec<String> },
-    /// The fenced blocks of a text as it is drawn.
-    Fences { text: String },
+    /// Fenced blocks of a text as it is drawn: the piece that starts at byte
+    /// `at` of it, from the first of them to the end of the last.
+    Fences { at: usize, text: String },
 }
 
 /// How one character of a text is drawn.
@@ -48,7 +49,7 @@ impl Want {
     pub fn paint(&self, file: Option<&str>) -> Painted {
         let mut painted = Painted::default();
         match self {
-            Want::Fences { text } => fences(text, &mut painted),
+            Want::Fences { text, .. } => fences(text, &mut painted),
             Want::Edit { rows, .. } => {
                 if let (Some(language), Some(after)) = (self.language(), file) {
                     edit(language, after, rows, &mut painted);
@@ -60,6 +61,7 @@ impl Want {
                 }
             }
         }
+        painted.index();
         painted
     }
 }
@@ -263,10 +265,62 @@ fn shown_tab(letter: char) -> String {
     }
 }
 
-/// Whether `text` holds a fenced block that has closed and names a language
-/// that is coloured; and how many such there are.
-pub(crate) fn closed_fences(text: &str) -> usize {
-    blocks(text).len()
+/// How far into a growing text the fences have been followed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct Followed {
+    /// The bytes of the whole lines read.
+    read: usize,
+    /// The bytes looked through for the end of a line: a line that arrives
+    /// in many pieces is searched once.
+    looked: usize,
+    /// The fence that is open: where its first line starts, and whether its
+    /// language is coloured.
+    open: Option<(markdown::Fence, usize, bool)>,
+}
+
+impl Followed {
+    /// Read the lines of `text` that are new; the last one counts once it
+    /// has its end, or once the text is `ended`. What stands from the first
+    /// to the last of the fenced blocks that closed in them and are
+    /// coloured, and where.
+    pub(crate) fn closed(&mut self, text: &str, ended: bool) -> Option<(usize, usize)> {
+        // A text that got shorter is another text.
+        if text.len() < self.looked {
+            *self = Followed::default();
+        }
+        let mut found: Option<(usize, usize)> = None;
+        while self.read < text.len() {
+            let new = text.get(self.looked..).unwrap_or_default();
+            work::count(new.find('\n').map_or(new.len(), |n| n.saturating_add(1)));
+            let (end, next) = match new.find('\n') {
+                Some(n) => {
+                    let end = self.looked.saturating_add(n);
+                    (end, end.saturating_add(1))
+                }
+                None if ended => (text.len(), text.len()),
+                None => {
+                    self.looked = text.len();
+                    break;
+                }
+            };
+            let line = text.get(self.read..end).unwrap_or_default();
+            match self.open {
+                Some((fence, start, coloured)) if markdown::closes(line, fence) => {
+                    self.open = None;
+                    if coloured {
+                        found = Some((found.map_or(start, |(first, _)| first), end));
+                    }
+                }
+                Some(_) => {}
+                None => {
+                    self.open = markdown::opens(line)
+                        .map(|(fence, info)| (fence, self.read, Language::named(info).is_some()));
+                }
+            }
+            (self.read, self.looked) = (next, next);
+        }
+        found
+    }
 }
 
 /// Each closed fenced block of a known language, as written.
