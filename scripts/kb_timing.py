@@ -140,7 +140,7 @@ def judge(rows: dict[str, dict[str, float]], budget: dict[str, float]) -> list[s
 def report(rows: dict[str, dict[str, float]], budget: dict[str, float]) -> None:
     for name, row in rows.items():
         limit = budget.get(name)
-        said = f"budget {limit:g} ms" if limit is not None else "reported only"
+        said = f"mark {limit:g} ms" if limit is not None else "reported only"
         print(f"{name:<22} median {row['median']:>7} ms  p95 {row['p95']:>7} ms  "
               f"({row['calls']} calls; {said})")
 
