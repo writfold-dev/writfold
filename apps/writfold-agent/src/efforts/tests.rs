@@ -21,7 +21,10 @@ fn a_line_is_added_changed_and_taken_out_and_others_are_kept() -> TestResult {
     assert!(!file(dir.path()).exists(), "nothing to take out");
     keep(dir.path(), "gpt-6.3-astra", Some("high"))?;
     assert_eq!(held(dir.path()), "openai/gpt-6.3-astra high\n");
-    std::fs::write(file(dir.path()), "# mine, three words\nopenai/gpt-6.3-astra high\n")?;
+    std::fs::write(
+        file(dir.path()),
+        "# mine, three words\nopenai/gpt-6.3-astra high\n",
+    )?;
     keep(dir.path(), "openai/gpt-6.3-astra", Some("low"))?;
     keep(dir.path(), "gpt-6.2-sol", Some("medium"))?;
     assert_eq!(
@@ -52,7 +55,10 @@ fn the_declared_word_is_first_then_the_remembered_one() -> TestResult {
     );
     assert_eq!(start("gpt-none-of-these"), None);
     // `[model] effort` is for its `id`, or the default, and no other.
-    std::fs::write(&harness, "schema = \"writfold-harness/1\"\n[model]\neffort = \"medium\"\n")?;
+    std::fs::write(
+        &harness,
+        "schema = \"writfold-harness/1\"\n[model]\neffort = \"medium\"\n",
+    )?;
     assert_eq!(
         start("gpt-6.3-astra"),
         Some(("medium".to_owned(), DECLARED))

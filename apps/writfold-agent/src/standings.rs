@@ -255,28 +255,21 @@ pub fn screen(home: Option<&Path>) -> crate::roots::Screen {
 
 /// The model of a new session (#848), and the operator's own list for
 /// `/model`: the one `asked` for on the command line, else the operator's
-/// `[model]`, else the default. Its effort is [`crate::efforts`]'s.
+/// `[model]`, else the default. It has no effort here: that is
+/// `efforts`' word, which also remembers.
 pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
     use crate::providers::short;
     let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
-    let named = set.id.map(|id| short(&id));
-    let id = (asked.map(|id| short(&id)).or(named))
-        .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    let (asked, named) = (asked.map(|id| short(&id)), set.id.map(|id| short(&id)));
+    let id = (asked.or(named)).unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
     let ids = set.ids.iter().map(|id| short(id)).collect();
-    let effort = crate::efforts::Kept::open(home).start(&id);
-    let effort = effort.map(|(word, _)| word);
-    (ModelChoice { id, effort }, ids)
+    (ModelChoice { id, effort: None }, ids)
 }
 
-/// The model the operator's `[model] effort` is for, which is its `id` or
-/// else the default, and the word.
-pub fn declared_effort(home: Option<&Path>) -> Option<(String, String)> {
-    let set = mine(home).model.map(|(set, _)| set)?;
-    let id = set.id.map_or_else(
-        || crate::provider::DEFAULT_MODEL.to_owned(),
-        |id| crate::providers::short(&id),
-    );
-    set.effort.map(|word| (id, word))
+/// The `id` and the `effort` of the operator's `[model]`.
+pub fn declared_model(home: Option<&Path>) -> (Option<String>, Option<String>) {
+    let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
+    (set.id.map(|id| crate::providers::short(&id)), set.effort)
 }
 
 /// What the operator's own file says of reports (#892). A list that cannot

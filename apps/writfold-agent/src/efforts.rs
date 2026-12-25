@@ -6,6 +6,7 @@
 use crate::providers::{self, models};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use writfold_harness::event::ModelChoice;
 use writfold_harness_view::models::Efforts;
 
 /// Where a starting effort is from, as `/status` says it.
@@ -75,6 +76,15 @@ fn takes(id: &str) -> Vec<&'static str> {
     }
 }
 
+/// The model of a new session and its effort, with the operator's own list
+/// for `/model`.
+pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
+    let (mut choice, ids) = crate::standings::model(home, asked);
+    let start = Kept::open(home).start(&choice.id);
+    choice.effort = start.map(|(word, _)| word);
+    (choice, ids)
+}
+
 /// What the operator's files say of efforts.
 #[derive(Clone, Debug, Default)]
 pub struct Kept {
@@ -86,9 +96,12 @@ pub struct Kept {
 
 impl Kept {
     pub fn open(home: Option<&Path>) -> Self {
+        // `[model] effort` is for its `id`, or else the default.
+        let (id, effort) = crate::standings::declared_model(home);
+        let id = id.unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
         Kept {
             home: home.map(Path::to_path_buf),
-            declared: crate::standings::declared_effort(home),
+            declared: effort.map(|word| (id, word)),
             remembered: home.map(read).unwrap_or_default(),
         }
     }
@@ -106,9 +119,7 @@ impl Kept {
     /// the model's own.
     pub fn start(&self, id: &str) -> Option<(String, &'static str)> {
         let (word, from) = self.said(id)?;
-        takes(id)
-            .contains(&word)
-            .then(|| (word.to_owned(), from))
+        takes(id).contains(&word).then(|| (word.to_owned(), from))
     }
 
     /// What the start says of a word that `id` does not take.
@@ -140,9 +151,7 @@ impl Kept {
         if let Some((of, declared)) = &self.declared
             && *of == name
         {
-            return Some(format!(
-                "this session only: harness.toml sets {declared}"
-            ));
+            return Some(format!("this session only: harness.toml sets {declared}"));
         }
         let home = self.home.as_deref()?;
         Some(match keep(home, id, word) {

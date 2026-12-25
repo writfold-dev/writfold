@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+- **The effort you set for a model is remembered for new sessions** ([#1382](https://github.com/writfold-dev/writfold/issues/1382)). `/effort` and `/model` keep the word for each model in `~/.config/writfold/efforts`, and `/status` says `(remembered)`.
+  - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
+  - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
+
 ## v0.6.0-dev.91.4
 
 Code in color, and a KB index that is a third smaller and answers `find` several times faster. **Every repository builds its KB index once after this update:** run `writfold kb brief` once in one work tree before the agents start.
