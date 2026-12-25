@@ -161,3 +161,32 @@ fn a_folder_that_cannot_keep_writfolds_own_is_not_written() -> TestResult {
     );
     Ok(())
 }
+
+/// Every link on the way counts, not only the last name; a work folder is
+/// not refused for one, and the session says it once.
+#[test]
+fn a_link_on_the_way_to_writfolds_own_is_not_written_and_is_said() -> TestResult {
+    let said = |why: std::io::Error| why.to_string();
+    let own = own()?;
+    let root = own.home.parent().ok_or("no parent")?;
+    let (config, a, b) = (own.home.join(".config"), root.join("a"), root.join("b"));
+    std::fs::create_dir_all(&a).map_err(said)?;
+    std::fs::create_dir_all(&b).map_err(said)?;
+    std::fs::rename(&config, b.join("config")).map_err(said)?;
+    symlink(b.join("config"), a.join("config")).map_err(said)?;
+    symlink(a.join("config"), &config).map_err(said)?;
+    let home = Some(own.home.as_path());
+    assert!(crate::roots::own::written(&a, home), "a middle link");
+    assert!(!crate::roots::own::taken(&a, home), "as a work folder");
+    let line = crate::roots::own::linked(std::slice::from_ref(&a), home).ok_or("no line")?;
+    assert!(
+        line.ends_with(&a.join("config").display().to_string()),
+        "{line}"
+    );
+    assert_eq!(line.lines().count(), 1);
+    assert_eq!(
+        crate::roots::own::linked(std::slice::from_ref(&own.tree), home),
+        None
+    );
+    Ok(())
+}

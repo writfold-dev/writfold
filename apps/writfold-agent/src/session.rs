@@ -88,13 +88,19 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
-pub(crate) fn exposed(tree: &Path) -> Vec<String> {
-    writfold_runtime::contain::gitdir::remotes_with_a_secret(tree)
-        .into_iter()
-        .map(|name| {
-            format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
-        })
-        .collect()
+pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
+    let remotes = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
+    let remotes = remotes.into_iter().map(|name| {
+        format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
+    });
+    // In open no command is held, so there is nothing to say of a link.
+    let open = at.mode == Some(writfold_core::native::approval::Mode::Open);
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let work = engine.work_folders().into_iter().chain(at.work.clone());
+    let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
+    let written: Vec<PathBuf> = written.filter(|_| !open).collect();
+    let linked = crate::roots::own::linked(&written, home.as_deref());
+    remotes.chain(linked).collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -275,7 +281,7 @@ fn one_prompt(
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
-    for line in exposed(&at.cwd) {
+    for line in exposed(at, &engine) {
         writeln!(out, "{line}")?;
     }
     let mut scene = Scene::default();

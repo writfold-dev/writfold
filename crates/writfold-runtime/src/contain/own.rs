@@ -1,6 +1,8 @@
-//! Writfold's own folder inside a sandbox (#1350): where a folder that holds
-//! it is bound, it is read-only there and its stored sign-in reads as empty.
-use std::path::{Path, PathBuf};
+//! Writfold's own folder inside a sandbox (#1350, #1450): whatever folder a
+//! contained command is given, this one is an empty read-only folder to it,
+//! and no folder above it that the command may write can be renamed.
+use std::collections::BTreeSet;
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
 /// The operator's folders as they are named: `~/.config/writfold`, and the
@@ -17,9 +19,39 @@ pub fn named(home: Option<&Path>, xdg: Option<&Path>) -> Vec<PathBuf> {
 }
 
 /// [`named`] for this process.
-pub(super) fn here() -> Vec<PathBuf> {
+pub fn here() -> Vec<PathBuf> {
     let var = |name| std::env::var_os(name).map(PathBuf::from);
     named(var("HOME").as_deref(), var("XDG_CONFIG_HOME").as_deref())
+}
+
+/// How many links one path is followed through, as the kernel does.
+const MOST_LINKS: usize = 40;
+
+/// Where each link on the way to `path`, an absolute one, lies: the links of
+/// every part of it, and of every part of what they lead to.
+pub fn links(path: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut left: Vec<PathBuf> = path.components().map(part).rev().collect();
+    let mut at = PathBuf::new();
+    while let Some(next) = left.pop() {
+        if next == Path::new("..") {
+            at.pop();
+            continue;
+        }
+        let here = at.join(&next);
+        match std::fs::read_link(&here) {
+            Ok(target) if found.len() < MOST_LINKS => {
+                found.push(here);
+                left.extend(target.components().map(part).rev());
+            }
+            _ => at = here,
+        }
+    }
+    found
+}
+
+fn part(component: Component<'_>) -> PathBuf {
+    PathBuf::from(component.as_os_str())
 }
 
 /// Where `folder` lies, links followed; a folder that is not there yet is
@@ -31,69 +63,59 @@ fn lies(folder: &Path) -> Option<PathBuf> {
     })
 }
 
-/// Bind each folder between a writable one of `holders` and each of
-/// `folders` onto itself, the outermost first: a folder a mount stands on
-/// cannot be renamed, so none can be put in the place of Writfold's own. A
-/// bind here covers what was bound below it, so this comes before what the
-/// sandbox keeps read-only there.
-pub(super) fn pin(cmd: &mut Command, folders: &[PathBuf], holders: &[PathBuf]) {
-    let mut between = std::collections::BTreeSet::new();
-    for at in folders.iter().filter_map(|folder| lies(folder)) {
-        for holder in holders.iter().filter(|holder| at.starts_with(holder)) {
-            let above = at.ancestors().skip(1);
-            let inside = above.take_while(|folder| *folder != holder.as_path());
-            between.extend(inside.filter(|folder| folder.is_dir()).map(Path::to_owned));
+/// The folders strictly between `holder` and `own`, the outermost first:
+/// built downward from the holder, so none is at or above it. Nothing when
+/// `own` does not lie below the holder.
+fn between(holder: &Path, own: &Path) -> Vec<PathBuf> {
+    let Ok(below) = own.strip_prefix(holder) else {
+        return Vec::new();
+    };
+    let above_own = below.components().count().saturating_sub(1);
+    let mut at = holder.to_owned();
+    (below.components().take(above_own))
+        .map(|next| {
+            at.push(next);
+            at.clone()
+        })
+        .collect()
+}
+
+/// The folders a sandbox that may write `holders` holds in place for
+/// `folders`, a folder before what is in it.
+pub fn pinned(folders: &[PathBuf], holders: &[PathBuf]) -> Vec<PathBuf> {
+    let mut all = BTreeSet::new();
+    for own in folders.iter().filter_map(|folder| lies(folder)) {
+        for holder in holders {
+            all.extend(between(holder, &own));
         }
     }
-    // A set of paths is in order of their parts: a folder before what is in it.
-    for folder in between {
+    all.into_iter().filter(|folder| folder.is_dir()).collect()
+}
+
+/// Bind each of [`pinned`] onto itself: a folder a mount stands on cannot be
+/// renamed, so none can be put in the place of Writfold's own, also when a
+/// later mount covers this one. A bind here covers what was bound below it,
+/// so this comes before what the sandbox keeps read-only there.
+pub(super) fn pin(cmd: &mut Command, folders: &[PathBuf], holders: &[PathBuf]) {
+    for folder in pinned(folders, holders) {
         cmd.arg("--bind").arg(&folder).arg(&folder);
     }
 }
 
-/// The stored sign-in in `folder` and the files beside it that hold or held
-/// one, which no file tool opens either.
-fn secrets(folder: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    let secret = |name: &str| name.starts_with("auth.json") || name.starts_with(".auth.json");
-    let found = entries.filter_map(Result::ok);
-    found
-        .filter(|entry| entry.file_name().to_str().is_some_and(secret))
-        .filter_map(|entry| std::fs::canonicalize(entry.path()).ok())
-        .filter(|file| file.is_file())
-        .collect()
-}
-
-/// Keep each of `folders` as it is in the sandbox `cmd` builds, after every
-/// bind: `shown` are the folders bound, each with whether it is writable. A
-/// folder that is not there yet is made first, so that the command cannot
-/// make it with a settings file in it.
-pub(super) fn keep(cmd: &mut Command, folders: &[PathBuf], shown: &[(PathBuf, bool)]) {
-    let holding = |at: &Path| {
-        let holders = shown.iter().filter(|(folder, _)| at.starts_with(folder));
-        holders.map(|(_, write)| *write).reduce(|a, b| a || b)
-    };
-    for folder in folders {
-        let Some(at) = lies(folder) else {
-            continue;
-        };
-        let Some(write) = holding(&at) else {
-            continue;
-        };
-        if write {
-            // Made already, or a link that leads nowhere: then there is
-            // nothing to bind, and the judge refused the call.
+/// Cover each of `folders` with an empty read-only folder in the sandbox
+/// `cmd` builds, after every bind: nothing in it is read, nothing that
+/// appears there later either, and nothing is made in it. One that is not
+/// there yet and lies in a folder of `written` is made first, so that the
+/// command cannot make it.
+pub(super) fn cover(cmd: &mut Command, folders: &[PathBuf], written: &[PathBuf]) {
+    for at in folders.iter().filter_map(|folder| lies(folder)) {
+        if written.iter().any(|holder| at.starts_with(holder)) {
+            // Made already, or a link that leads nowhere, which the judge
+            // refused.
             drop(std::fs::create_dir(&at));
-            if at.is_dir() {
-                cmd.arg("--ro-bind").arg(&at).arg(&at);
-            }
         }
-        for secret in secrets(&at) {
-            if holding(&secret).is_some() {
-                cmd.arg("--ro-bind").arg("/dev/null").arg(secret);
-            }
+        if at.is_dir() {
+            cmd.arg("--tmpfs").arg(&at).arg("--remount-ro").arg(&at);
         }
     }
 }

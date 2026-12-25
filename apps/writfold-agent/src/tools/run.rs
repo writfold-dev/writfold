@@ -19,6 +19,7 @@ pub mod folders;
 mod group;
 mod inventory;
 mod keep;
+mod own;
 mod repos;
 mod said;
 pub(crate) mod sandbox;
@@ -249,7 +250,8 @@ impl Tool for Run {
         // A work folder can change only under a command that writes.
         let beside = self.folders_before(&mut more, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
-        let guards = host_guards((open, write), &tree, &more);
+        let written = written(write, &tree, &more);
+        let guards = host_guards(open, &written);
         let command = launch(
             (open, write, network),
             (&tree, &kb, program),
@@ -273,11 +275,9 @@ impl Tool for Run {
         };
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
-        if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            self.failure_notes(call, (words.as_deref(), &roots), &mut text);
-        }
-        self.roots_note(open, &mut text);
-        self.lost_note(&mut text);
+        let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
+        let ran = (words.as_deref(), &roots, written.as_slice());
+        self.under(call, (open, failed), ran, &mut text);
         say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
@@ -291,21 +291,39 @@ impl Tool for Run {
 /// What the host Git fence is told while a command runs
 /// (`writfold_runtime::git::host`): what can write where, or that it is
 /// outside and what it makes is the operator's.
-fn host_guards(
-    (open, write): (bool, bool),
-    tree: &Path,
-    more: &sandbox::Folders,
-) -> (Option<host::Writing>, Option<host::Outside>) {
+fn host_guards(open: bool, written: &[PathBuf]) -> (Option<host::Writing>, Option<host::Outside>) {
     let outside = open.then(host::outside);
+    ((!open).then(|| host::writing(written)), outside)
+}
+
+/// Every folder the contained command may write.
+fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
     let own = write.then(|| std::iter::once(tree).chain(more.work.iter().map(PathBuf::as_path)));
-    let writable: Vec<_> = (own.into_iter().flatten())
+    (own.into_iter().flatten())
         .map(Path::to_owned)
         .chain(more.write.iter().cloned())
-        .collect();
-    ((!open).then(|| host::writing(&writable)), outside)
+        .collect()
 }
 
 impl Run {
+    /// The notes that go under what the command printed.
+    fn under(
+        &self,
+        call: &Call,
+        (open, failed): (bool, bool),
+        (words, roots, written): (Option<&[String]>, &crate::roots::Roots, &[PathBuf]),
+        text: &mut String,
+    ) {
+        if !open {
+            if failed {
+                self.failure_notes(call, (words, roots), text);
+            }
+            own::notes((&call.subject, failed), written, text);
+        }
+        self.roots_note(open, text);
+        self.lost_note(text);
+    }
+
     /// What to add under a contained command that failed: why the sandbox
     /// or the shell may be the reason.
     fn failure_notes(
