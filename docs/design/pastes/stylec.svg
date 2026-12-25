@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="916" viewBox="0 0 1036 916" role="img" aria-label="Style C, the card: Each paste shows its first lines all the time. Clear for one paste; three of them take eighteen rows, which is more than the prompt itself has, and the end of the log is still not seen.">
+<title>Style C, the card: Each paste shows its first lines all the time. Clear for one paste; three of them take eighteen rows, which is more than the prompt itself has, and the end of the log is still not seen.</title>
+<rect width="1036" height="916" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M262 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 337.0h17M346 337.0H1018" stroke="#3B3935"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<rect x="127.2" y="370" width="75.6" height="22" fill="#3B3832"/>
+<rect x="337.2" y="370" width="75.6" height="22" fill="#3B3832"/>
+<rect x="706.8" y="370" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 821.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">one paste: six rows for it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 </tspan><tspan x="471.6" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 1</tspan><tspan x="118.8" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 177 more lines</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">three pastes: eighteen rows for them</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 </tspan><tspan x="202.8" fill="#E8E4DA"> is from before </tspan><tspan x="337.2" fill="#E8E4DA"> paste 2 </tspan><tspan x="412.8" fill="#E8E4DA"> and the settings of both runs are </tspan><tspan x="706.8" fill="#E8E4DA"> paste 3 </tspan><tspan x="782.4" fill="#E8E4DA">. Which of the two</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  changed the order?█</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 1</tspan><tspan x="118.8" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 177 more lines</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 2</tspan><tspan x="118.8" fill="#918D84">  diff · 2 files, +14 −6 · 1.6 KB</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  diff --git a/src/loader/batch.rs b/src/loader/batch.rs</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  index 41c09e2..8d2f7ab 100644</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  --- a/src/loader/batch.rs</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 38 more lines</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 3</tspan><tspan x="118.8" fill="#918D84">  JSON · 96 lines · 2.2 KB</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  {</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">    &quot;loader&quot;: {</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">      &quot;files&quot;: 48,</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 93 more lines</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
