@@ -152,8 +152,49 @@ def native.authority.free.implies
   (scope : native.authority.Scope) (call : Std.U64) : Result Bool := do
   native.authority.free.implies_loop scope call false 0#usize
 
+/-- [writfold_core::native::authority::free::implied_act]: loop body 0:
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 78:4-84:5 -/
+@[rust_loop_body]
+def native.authority.free.implied_act_loop.body
+  (act : native.authority.Act) (found : Bool) (index : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  let s ← lift (Array.to_slice native.authority.free.IMPLIED)
+  let i := Slice.len s
+  if index < i
+  then
+    let p ← Array.index_usize native.authority.free.IMPLIED index
+    let (implied, _) := p
+    let i1 ← native.authority.number implied
+    let i2 ← native.authority.number act
+    let found1 ← if i1 = i2
+                   then ok true
+                   else ok found
+    let index1 ← index + 1#usize
+    ok (cont (found1, index1))
+  else ok (done found)
+
+/-- [writfold_core::native::authority::free::implied_act]: loop 0:
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 78:4-84:5 -/
+@[rust_loop]
+def native.authority.free.implied_act_loop
+  (act : native.authority.Act) (found : Bool) (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (found1, index1) => native.authority.free.implied_act_loop.body act
+      found1 index1)
+    (found, index)
+
+/-- [writfold_core::native::authority::free::implied_act]:
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 75:0-86:1 -/
+@[reducible]
+def native.authority.free.implied_act
+  (act : native.authority.Act) : Result Bool := do
+  native.authority.free.implied_act_loop act false 0#usize
+
 /-- [writfold_core::native::authority::free::bars]: loop body 0:
-    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 79:4-86:5
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 93:4-100:5
     Visibility: public -/
 @[rust_loop_body]
 def native.authority.free.bars_loop.body
@@ -189,7 +230,7 @@ def native.authority.free.bars_loop.body
   else ok (done found)
 
 /-- [writfold_core::native::authority::free::bars]: loop 0:
-    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 79:4-86:5
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 93:4-100:5
     Visibility: public -/
 @[rust_loop]
 def native.authority.free.bars_loop
@@ -203,7 +244,7 @@ def native.authority.free.bars_loop
     (found, index)
 
 /-- [writfold_core::native::authority::free::bars]:
-    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 76:0-88:1
+    Source: 'crates/writfold-core/src/native/authority/free.rs', lines 90:0-102:1
     Visibility: public -/
 @[reducible]
 def native.authority.free.bars

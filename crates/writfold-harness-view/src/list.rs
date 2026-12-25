@@ -73,6 +73,11 @@ impl List {
         List { focus: Some(id) }
     }
 
+    /// The row moved to, by identity; none before a key moved.
+    pub(crate) fn focused(&self) -> Option<&str> {
+        self.focus.as_deref()
+    }
+
     /// Where the focus is among `rows`: its own row, else the first that
     /// can be picked, else the first.
     pub fn at(&self, rows: &[Row]) -> Option<usize> {

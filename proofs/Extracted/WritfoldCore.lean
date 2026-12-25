@@ -94,6 +94,7 @@ public import Extracted.WritfoldCore.Native.Attempt
 public import Extracted.WritfoldCore.Native.Attempt.Types
 public import Extracted.WritfoldCore.Native.Authority
 public import Extracted.WritfoldCore.Native.Authority.Answer
+public import Extracted.WritfoldCore.Native.Authority.Child
 public import Extracted.WritfoldCore.Native.Authority.Decide
 public import Extracted.WritfoldCore.Native.Authority.Free
 public import Extracted.WritfoldCore.Native.Authority.Types

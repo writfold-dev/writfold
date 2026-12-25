@@ -113,8 +113,8 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "damage", "layout", "decide", "list", "declared", "drafts", "login",
-  "markdown", "models", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "scene",
+  "clock", "glyph", "line", "closing", "damage", "layout", "decide", "list", "declared", "drafts", "login",
+  "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "scene",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
   "working", "result", "rows", "openview", "tape", "usage", "crate",
 ]
@@ -131,8 +131,7 @@ against = [
   { from = "layout", to = "working", sites = 1 },
   { from = "scene", to = "live", sites = 1 },
   { from = "scene", to = "result", sites = 1 },
-  { from = "scene", to = "rows", sites = 2 },
-  { from = "status", to = "usage", sites = 2 },
+  { from = "scene", to = "rows", sites = 1 },
 ]
 
 [crate.writfold-harness]

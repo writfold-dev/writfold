@@ -2,7 +2,8 @@
 # The `proofs` gate (docs/writfold/aeneas.md), run at container start in the image
 # proofs/Dockerfile builds: regenerate the translation and refuse drift
 # against the committed proofs/Extracted/, build the proofs, audit every
-# theorem's axioms, then calibrate with mutants that must fail. Arguments go
+# theorem's axioms, then calibrate with mutants that must fail: the calculus's
+# core mutants, which take seconds each, then the kernel's. Arguments go
 # to proofs/mutants.py: none runs every mutant; `--only a,b` runs those
 # (the `[gate] try` form `cargo tauten proofs --level ship` uses, #91).
 # WRITFOLD_MUTANTS_FIRST (set by scripts/release claims) names the mutants
@@ -13,7 +14,9 @@
 # stage: WRITFOLD_CORE_MUTANTS=all runs every one, =none only their static
 # checks, =a,b those (#390); unset means all. scripts/release claims sets it
 # to the core mutants whose entry or calculus import cone changed since the
-# proof record's commit (laws/core_mutants.py --stale).
+# proof record's commit (laws/core_mutants.py --stale). It runs before the
+# kernel mutants: a core mutant that breaks more than it names stops the gate
+# in seconds, not after hours of kernel mutants.
 set -eu
 cd "$(dirname "$0")/.."
 started="$(date +%s)"
@@ -40,9 +43,6 @@ cd ..
 stamp "law coverage"
 python3 laws/law_coverage.py
 
-stamp "mutant calibration"
-python3 proofs/mutants.py "$@"
-
 case "${WRITFOLD_CORE_MUTANTS:-all}" in
     none)
         stamp "core mutants: static checks only (no entry or calculus cone changed since the record)"
@@ -61,5 +61,8 @@ case "${WRITFOLD_CORE_MUTANTS:-all}" in
         python3 laws/core_mutants.py --only "$WRITFOLD_CORE_MUTANTS"
         ;;
 esac
+
+stamp "mutant calibration"
+python3 proofs/mutants.py "$@"
 
 stamp "proofs gate: OK"

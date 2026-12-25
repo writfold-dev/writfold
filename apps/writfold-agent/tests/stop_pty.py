@@ -137,13 +137,13 @@ time.sleep(1.2)
 
 
 def status():
-    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
+    return own_home.status_line('\n'.join(screen()))
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if word in status():
+        if word.replace(' · ', ' ') in status():
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
@@ -179,7 +179,7 @@ wait_for('running \u00b7 ')
 print('ok   a call that takes long says how long it has run')
 tmux('send-keys', 'Escape')
 began = time.time()
-while not any('interrupted' in line or 'stopped by' in line for line in screen()):
+while not any('interrupted' in line or 'Stopped by you' in line for line in screen()):
     if time.time() - began > 10:
         fail('Esc did not stop the search')
     time.sleep(0.05)
@@ -187,7 +187,7 @@ took = time.time() - began
 if took > 2:
     fail(f'Esc took {took:.1f} s')
 time.sleep(0.5)
-if 'idle' not in '\n'.join(screen()) and 'interrupt' in '\n'.join(screen()[-3:]):
+if not own_home.idle('\n'.join(screen())):
     fail('the turn goes on after Esc')
 tmux('send-keys', '-l', 'and now')
 time.sleep(0.5)

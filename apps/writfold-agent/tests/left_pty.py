@@ -17,6 +17,7 @@ import threading
 import time
 
 import own_home
+import re
 
 AGENT = own_home.binary(1)
 WRITFOLD = own_home.binary(2)
@@ -177,15 +178,16 @@ os.environ.pop('OPENAI_API_KEY', None)
 # One address, however it is written.
 account(MINE.upper())
 start('s-left')
-wait('the status line says what is left', lambda: has('· weekly 38% left'))
-print(next(row for row in screen() if 'weekly 38% left' in row))
+wait('the status line says what is left', lambda: re.search(r'weekly +38% left', '\n'.join(screen())))
+print(next(row for row in screen() if re.search(r'weekly +38% left', row)))
 if runs() != 1:
     fail('one question for the status line')
 before = zones()
 if before == 0:
     fail('the zone is asked when the session starts')
 line('hello')
-wait('the turn ends', lambda: has('» done'))
+time.sleep(1)
+wait('the turn ends', lambda: own_home.idle('\n'.join(screen())))
 for word in 'painted many times':
     tmux('send-keys', '-l', word)
     time.sleep(0.1)
@@ -247,7 +249,7 @@ if not (has('b…@example.invalid') and has('a…@example.invalid')) or has(THEI
     fail('whose plan it is, shortened')
 keys('Escape')
 wait('the session is back', lambda: has('esc esc rewind'))
-if has('% left'):
+if re.search(r'weekly +!? *\d+% left', '\n'.join(screen())):
     fail("another account's share is on the status line")
 print('ok   the status line has no number of another account')
 keys('C-d')
@@ -270,8 +272,10 @@ for attempt in range(4):
     before = len(REQUESTS)
     ALIVE.clear()
     line('hello again')
-    wait('the turn ends', lambda: len(REQUESTS) > before and has('» done'))
-    if has('% left'):
+    wait('the request', lambda: len(REQUESTS) > before)
+    time.sleep(1)
+    wait('the turn ends', lambda: own_home.idle('\n'.join(screen())))
+    if re.search(r'weekly +!? *\d+% left', '\n'.join(screen())):
         fail('a number with nothing stated')
     keys('C-d')
     wait('the session ends', lambda: has(f'--resume s-hang{attempt}') or has('exit=0'))

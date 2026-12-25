@@ -13,6 +13,7 @@ use crate::{
     scene::{Block, Fact, Scene},
 };
 use writfold_harness::event::Mode;
+use writfold_harness::id::AgentId;
 use writfold_harness::{
     event::ModelChoice,
     standings::{Reach, Standings},
@@ -156,6 +157,17 @@ fn asked(scene: &Scene) -> Option<Fact> {
     (!scene.asked.is_empty()).then(|| fact("asked", all.join(" · ")))
 }
 
+/// The step each agent that owes one has next, as its refusal's `next:`
+/// line has it; an agent but the root is named.
+fn owes(scene: &Scene) -> impl Iterator<Item = Fact> + '_ {
+    scene
+        .owing()
+        .map(|(agent, step)| match agent == AgentId::MAIN {
+            true => fact("owes", step),
+            false => fact("owes", format!("{}: {step}", scene.name(agent))),
+        })
+}
+
 /// The rows of `/status`.
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
@@ -180,6 +192,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
         session.push(plural(scene.uncertain(), "uncertain call"));
     }
     facts.push(fact("session", session.join(" · ")));
+    facts.extend(owes(scene));
     facts.extend(unsure(scene));
     facts.extend(asked(scene));
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));

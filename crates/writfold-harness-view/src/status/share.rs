@@ -1,0 +1,67 @@
+//! A share of the right column: what is left of the plan, or of the context
+//! before it is cut.
+use super::{
+    cells::{self, Columns, Form, Level},
+    row::{Row, cells as wide, cut},
+};
+use crate::{layout::Room, line::Tone};
+
+/// What is left of something, in percent.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Share {
+    pub label: String,
+    pub left: u8,
+    /// Said at 0% in place of ` left` and the meter, where there is room.
+    pub instead: Option<String>,
+}
+
+pub(super) fn tone(level: Level) -> Tone {
+    match level {
+        Level::Fine => Tone::Plain,
+        Level::Low => Tone::Warn,
+        Level::Last => Tone::Bad,
+    }
+}
+
+impl Share {
+    /// The share from the right column's first cell.
+    pub(super) fn draw(&self, row: &mut Row, columns: Columns, room: Room) {
+        let level = cells::level(self.left);
+        let low = level != Level::Fine;
+        let (number, word, lit) = match low {
+            true => (tone(level), tone(level), tone(level)),
+            false => (Tone::Plain, Tone::Dim, Tone::Amber),
+        };
+        let at = columns.right;
+        row.to(at);
+        row.push(Tone::Dim, &cut(&self.label, cells::LABEL, room.measure));
+        row.to(at.saturating_add(cells::LABEL));
+        if low {
+            row.push(number, "!");
+        }
+        let percent = format!("{}%", self.left.min(100));
+        let end = at
+            .saturating_add(cells::LABEL)
+            .saturating_add(1)
+            .saturating_add(cells::NUMBER);
+        // The `!` stays beside the label's end and the number is
+        // right-aligned in its cells.
+        row.to(end.saturating_sub(wide(&percent, room.measure)));
+        row.push(number, &percent);
+        let wide_form = columns.form == Form::Wide;
+        if self.left == 0
+            && wide_form
+            && let Some(words) = &self.instead
+        {
+            row.push(word, &format!(" {words}"));
+            return;
+        }
+        row.push(word, " left");
+        if wide_form {
+            let full = cells::lit(self.left);
+            row.to(end.saturating_add(5).saturating_add(cells::BEFORE_METER));
+            row.push(lit, &"▰".repeat(full));
+            row.push(Tone::Faint, &"▱".repeat(cells::METER.saturating_sub(full)));
+        }
+    }
+}

@@ -45,6 +45,42 @@ pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: R
     }
 }
 
+/// The row of a choice, `◆ effort high · ID · …`: the value after the first
+/// word is bold, what follows it dim.
+pub(crate) fn chosen(out: &mut Vec<Line>, text: &str, room: Room) {
+    const GLYPH: &str = "◆ ";
+    let top = out.len();
+    rows(
+        out,
+        Look::new(GLYPH, "  ", Tone::Host, Tone::Plain),
+        text,
+        room,
+    );
+    let value = text.find(' ').map_or(0, |at| at.saturating_add(1));
+    let rest = text.find(" ·").unwrap_or(text.len());
+    let inner = (room.width).saturating_sub(GLYPH.chars().map(room.measure).sum());
+    let wrapped = spans(text, inner, room.measure);
+    for (index, ((start, row), line)) in (wrapped.into_iter())
+        .zip(out.iter_mut().skip(top))
+        .enumerate()
+    {
+        let (gutter, tone) = match index {
+            0 => (GLYPH, Tone::Host),
+            _ => ("  ", Tone::Faint),
+        };
+        let within = |at: usize| at.saturating_sub(start).min(row.len());
+        let (plain, after) = row.split_at(within(value));
+        let (bold, dim) = after.split_at(within(rest).saturating_sub(within(value)));
+        *line = Line::parts(&[
+            (tone, gutter),
+            (Tone::Plain, plain),
+            (Tone::Strong, bold),
+            (Tone::Dim, dim),
+        ])
+        .laid(line.chrome, line.joins);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -13,6 +13,6 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * medium in use - v high from the next request</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/src/harbor - fix/timeout-default - 2 changed</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  auto - gpt-6.3-astra - effort medium - weekly 38% left</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - &lt;--&gt; move - enter set - esc close</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - esc close - enter set - &lt;--&gt; move</tspan></text>
 </g>
 </svg>
