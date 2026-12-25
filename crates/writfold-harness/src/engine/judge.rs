@@ -145,7 +145,19 @@ impl Engine {
         let named = |effect: &Effect| match effect.act {
             Act::Reach | Act::Fetch | Act::Publish | Act::Push => true,
             Act::Run => outside && effect.at == At::Guarded,
-            _ => false,
+            Act::Read
+            | Act::Write
+            | Act::Send
+            | Act::Commit
+            | Act::Deliver
+            | Act::Report
+            | Act::Kb
+            | Act::Gate
+            | Act::Plan
+            | Act::Skill
+            | Act::Spawn
+            | Act::Mail
+            | Act::Ask => false,
         };
         let lacks = self.lacks(agent);
         let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
