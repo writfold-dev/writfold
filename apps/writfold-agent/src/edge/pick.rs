@@ -47,6 +47,9 @@ pub struct Shared {
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
     rewinding: AtomicBool,
+    /// A key of the command list is with the loop, which may answer it by
+    /// writing the prompt (#1500).
+    pub(super) menu: AtomicBool,
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,

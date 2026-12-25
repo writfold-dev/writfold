@@ -19,7 +19,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
 - **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
+- **fix: what you type while a session is starting is read as you typed it** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). An `enter` pressed before the prompt was drawn became a new line in the prompt and sent nothing. It now sends; several lines typed then still stand in the prompt to be sent.
 - **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
 - **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
 - **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
@@ -44,6 +46,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
   - An effort you name is remembered also when it is the one in use. `/model ID` without a word changes this session's model and remembers nothing, and its row says so.
   - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
+- **fix: what you type or paste right after a command key goes after what it wrote** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). Typed fast after `tab` or `enter` in the command list, or pasted after any text put back in the prompt, it could vanish, a second `enter` could do nothing, and a command that had run could come back into the prompt.
 
 ## v0.6.0-dev.91.4
 

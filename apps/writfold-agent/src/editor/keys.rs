@@ -186,7 +186,7 @@ impl Draft {
         for mut block in restored.collect::<Vec<_>>() {
             (block.from, block.to) = (at.saturating_add(block.from), at.saturating_add(block.to));
             // Put back twice, the second is another paste.
-            if self.blocks.list.iter().any(|b| b.number == block.number) {
+            if block.number == 0 || self.blocks.list.iter().any(|b| b.number == block.number) {
                 block.number = self.blocks.number();
             }
             block.folded = true;
@@ -317,8 +317,16 @@ impl Draft {
 
     /// Empty the prompt. What was last deleted can still be put back.
     pub fn clear(&mut self) {
+        let mut killed = std::mem::take(&mut self.killed);
+        // A number that goes with this text, sent or not, is spent: put back
+        // later, that paste is a new one (#1511).
+        for block in &mut killed.blocks {
+            if self.blocks.list.iter().any(|b| b.number == block.number) {
+                block.number = 0;
+            }
+        }
         *self = Draft {
-            killed: std::mem::take(&mut self.killed),
+            killed,
             blocks: Blocks {
                 given: self.blocks.given,
                 ..Blocks::default()

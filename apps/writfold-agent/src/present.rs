@@ -310,7 +310,10 @@ impl Present {
             Outcome::Box(key) => Ok(self.box_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
-                self.answered_here(step, screen, size)
+                let step = self.answered_here(step, screen, size);
+                // After it: a screen it opened has the keys by now.
+                self.shared.menu_done();
+                step
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
@@ -424,3 +427,5 @@ mod tests {
         Ok(())
     }
 }
+#[cfg(test)]
+mod load_tests;

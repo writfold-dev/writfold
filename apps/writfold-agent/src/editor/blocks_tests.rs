@@ -447,3 +447,57 @@ fn any_keys_keep_the_blocks_sound() -> Result<(), Refused> {
     assert!(folds > 2000, "{folds}");
     Ok(())
 }
+
+/// Put back after it was sent, a paste is a new one (#1511).
+#[test]
+fn a_paste_put_back_after_it_was_sent_has_a_new_number() -> Result<(), Refused> {
+    let mut draft = with_log()?;
+    plain(&mut draft, KeyCode::Backspace);
+    plain(&mut draft, KeyCode::Backspace);
+    ctrl(&mut draft, 'y');
+    assert_eq!(folded(&draft).first().map(|f| f.0), Some(1));
+    draft.clear();
+    ctrl(&mut draft, 'y');
+    assert_eq!(folded(&draft).first().map(|f| f.0), Some(2));
+    // Cut and never sent, it is still itself.
+    let mut draft = with_log()?;
+    plain(&mut draft, KeyCode::Backspace);
+    plain(&mut draft, KeyCode::Backspace);
+    draft.clear();
+    ctrl(&mut draft, 'y');
+    assert_eq!(folded(&draft).first().map(|f| f.0), Some(1));
+    Ok(())
+}
+
+/// A folded paste takes the cells of its word, ` paste 1 · 8 lines `, not
+/// those of its text: up and down keep the column the screen shows (#1511).
+#[test]
+fn up_and_down_count_a_folded_paste_as_its_word() -> Result<(), Refused> {
+    let word = " paste 1 . 7 lines ".len();
+    let mut draft = Draft::default();
+    draft.paste("a\nb\nc\nd\ne\nf\ng")?;
+    for letter in "xyz\n0123456789012345678901234".chars() {
+        match letter {
+            '\n' => press(&mut draft, KeyCode::Enter, KeyModifiers::ALT),
+            _ => plain(&mut draft, KeyCode::Char(letter)),
+        }
+    }
+    let (first, second) = draft
+        .text
+        .rsplit_once('\n')
+        .map_or((0, 0), |(a, b)| (a.len(), b.len()));
+    // From the end of the second row: past the word and `xyz`.
+    draft.vertical(false);
+    assert_eq!(draft.cursor, first, "{word} {second}");
+    // Down again: under the end of `xyz`, the word's cells and three.
+    draft.vertical(true);
+    assert_eq!(draft.cursor, first + 1 + word + 3);
+    // And a column inside the word goes onto the paste.
+    for _ in 0..word + 3 - 5 {
+        plain(&mut draft, KeyCode::Left);
+    }
+    draft.vertical(false);
+    assert_eq!(draft.cursor, 0);
+    assert_eq!(folded(&draft).first().map(|f| f.3), Some(true));
+    Ok(())
+}
