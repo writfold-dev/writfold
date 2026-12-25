@@ -417,32 +417,32 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: refused (.git/config is in a reserved place (.git, .writfold/), which) | auto: refused (.git/config is in a reserved place (.git, .writfold/), which) | flow: refused (.git/config is in a reserved place (.git, .writfold/), which) | open: refused (.git/config is in a reserved place (.git, .writfold/), which)
 
 == edit beyond the tree
-effects        | unread (error: $B/there is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
-nothing said   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator held  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator ask   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator off   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-project no     | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-network off    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-a child        | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-writing child  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-no operator    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: no such session | open: no such session
-rule denies    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-rule asks      | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+effects        | Write Beyond $B/there
+nothing said   | confirm: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | auto: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | flow: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
+operator held  | confirm: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | auto: held, tool refuses (refused: this session has not read $B/there; next: read) | flow: held, tool refuses (refused: this session has not read $B/there; next: read) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
+operator ask   | confirm: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | auto: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | flow: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | auto: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | flow: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
+a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | auto: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | flow: asks; yes: held, tool refuses (refused: this session has not read $B/there; next: read) | open: held, tool refuses (refused: this session has not read $B/there; next: read)
 
 == create beyond the tree
-effects        | unread (error: $B/there-new is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
-nothing said   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-operator held  | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-operator ask   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-operator off   | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-project no     | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-network off    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-a child        | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-writing child  | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-no operator    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: no such session | open: no such session
-rule denies    | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
-rule asks      | confirm: refused ($B/there-new is not in the work tree, and the) | auto: refused ($B/there-new is not in the work tree, and the) | flow: refused ($B/there-new is not in the work tree, and the) | open: refused ($B/there-new is not in the work tree, and the)
+effects        | Write Beyond $B/there-new
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == read in the tree
 effects        | Read Tree $T/a.txt
@@ -459,46 +459,46 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == read beyond the tree
-effects        | unread (error: $B/there is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
-nothing said   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator held  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator ask   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-operator off   | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-project no     | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-network off    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-a child        | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-writing child  | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-no operator    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: no such session | open: no such session
-rule denies    | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
-rule asks      | confirm: refused ($B/there is not in the work tree, and the) | auto: refused ($B/there is not in the work tree, and the) | flow: refused ($B/there is not in the work tree, and the) | open: refused ($B/there is not in the work tree, and the)
+effects        | Read Beyond $B/there
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == read in a sign-in place
-effects        | unread (error: $H/.ssh/key is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
-nothing said   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-operator held  | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-operator ask   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-operator off   | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-project no     | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-network off    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-a child        | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-writing child  | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-no operator    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: no such session | open: no such session
-rule denies    | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
-rule asks      | confirm: refused ($H/.ssh/key is not in the work tree, and the) | auto: refused ($H/.ssh/key is not in the work tree, and the) | flow: refused ($H/.ssh/key is not in the work tree, and the) | open: refused ($H/.ssh/key is not in the work tree, and the)
+effects        | Read Guarded $H/.ssh/key
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == search beyond the tree
-effects        | unread (error: .. is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder)
-nothing said   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-operator held  | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-operator ask   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-operator off   | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-project no     | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-network off    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-a child        | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-writing child  | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-no operator    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: no such session | open: no such session
-rule denies    | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
-rule asks      | confirm: refused (.. is not in the work tree, and the) | auto: refused (.. is not in the work tree, and the) | flow: refused (.. is not in the work tree, and the) | open: refused (.. is not in the work tree, and the)
+effects        | Read Guarded $R
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | auto: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | flow: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work) | open: refused (your ~/.config/writfold/harness.toml turns off a folder outside the work)
+project no     | confirm: refused (this project's .writfold/harness.toml turns off a folder outside the) | auto: refused (this project's .writfold/harness.toml turns off a folder outside the) | flow: refused (this project's .writfold/harness.toml turns off a folder outside the) | open: refused (this project's .writfold/harness.toml turns off a folder outside the)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == read in a work folder
 effects        | Read Tree $B/there

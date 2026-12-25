@@ -155,19 +155,34 @@ fn files(place: &Place) -> Vec<Row> {
         "{\"path\":\"..\"}".into(),
     );
     search.then = Then::Search;
+    // What the box of a path beyond the tree would name: its folder.
+    let shown = |mut row: Row, key: &str, folder: &std::path::Path| {
+        let asked = serde_json::json!({ key: [folder.display().to_string()] });
+        row.wanted.shows = place.shows(&asked.to_string());
+        row
+    };
+    let new = serde_json::json!({"create": "x"});
     vec![
         edit("edit in the tree", "a.txt", change.clone()),
         edit("edit of a reserved place", ".git/config", change.clone()),
-        edit("edit beyond the tree", &beyond, change),
-        edit(
-            "create beyond the tree",
-            &format!("{beyond}-new"),
-            serde_json::json!({"create": "x"}),
+        shown(
+            edit("edit beyond the tree", &beyond, change),
+            "write",
+            &place.beyond,
+        ),
+        shown(
+            edit("create beyond the tree", &format!("{beyond}-new"), new),
+            "write",
+            &place.beyond,
         ),
         read("read in the tree", "a.txt"),
-        read("read beyond the tree", &beyond),
-        read("read in a sign-in place", &sign_in),
-        search,
+        shown(read("read beyond the tree", &beyond), "read", &place.beyond),
+        shown(
+            read("read in a sign-in place", &sign_in),
+            "read",
+            &place.home.join(".ssh"),
+        ),
+        shown(search, "read", &place.root),
         work(place),
     ]
 }

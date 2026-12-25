@@ -58,7 +58,7 @@ fn written(wants: &Wants) -> String {
 
 pub(super) struct Place {
     _guard: Dir,
-    root: PathBuf,
+    pub(super) root: PathBuf,
     pub tree: PathBuf,
     pub beyond: PathBuf,
     pub home: PathBuf,
@@ -227,7 +227,7 @@ impl Place {
                     kb: self.tree.clone(),
                     seen: self.seen(call.agent)?,
                 };
-                Ok(self.ran(&edit, call))
+                Ok(self.ran(&edit, permit))
             }
             Then::Read => {
                 let read = crate::tools::Read {
@@ -238,7 +238,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, call))
+                Ok(self.ran(&read, permit))
             }
             Then::Shown => {
                 let work = crate::work::Folders::default();
@@ -251,7 +251,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, call))
+                Ok(self.ran(&read, permit))
             }
             Then::Search => {
                 let search = crate::tools::Search {
@@ -260,7 +260,7 @@ impl Place {
                     trees: Default::default(),
                     stops: Default::default(),
                 };
-                Ok(self.ran(&search, call))
+                Ok(self.ran(&search, permit))
             }
         }
     }
@@ -280,8 +280,9 @@ impl Place {
     }
 
     /// The file tools decide as they run: ran over the folders of this test.
-    fn ran(&self, tool: &dyn Tool, call: &writfold_harness::tool::Call) -> String {
-        let outcome = tool.run(call, &Allowed::none(), &mut |_| {});
+    fn ran(&self, tool: &dyn Tool, permit: &Permit) -> String {
+        let call = permit.call();
+        let outcome = tool.run(call, permit.allowed(), &mut |_| {});
         let created = self.beyond.join("there-new");
         if created.exists() {
             // The next cell creates it again.

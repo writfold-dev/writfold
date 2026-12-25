@@ -11,7 +11,7 @@ use crate::tools::{failed, read::bound::guttered};
 use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
 use writfold_harness::did::Did;
-use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
+use writfold_harness::tool::{Allowed, Call, Coverage, Outcome, Receipt, Status};
 
 /// The replacements a call asks for, or why it asks for none.
 pub(super) fn replacements(args: &serde_json::Value) -> Result<Vec<Replace>, String> {
@@ -173,12 +173,13 @@ fn report(subject: &str, text: &[u8], list: &[Replace], was: &[u8], now: &[u8]) 
 
 impl Edit {
     /// Apply `list` to the file as one all-or-nothing edit.
-    pub(super) fn replace(&self, call: &Call, list: &[Replace]) -> Outcome {
-        let file = match self.file(call, &call.subject) {
-            Ok(file) => file,
+    pub(super) fn replace(&self, call: &Call, allowed: &Allowed, list: &[Replace]) -> Outcome {
+        let target = match self.file(call, allowed, &call.subject) {
+            Ok(target) => target,
             Err(why) => return failed(why),
         };
-        let text = match std::fs::read(&file) {
+        let file = target.file;
+        let text = match std::fs::read(&target.io) {
             Ok(text) => text,
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };
@@ -201,7 +202,7 @@ impl Edit {
                     return failed(refusal(balk, &call.subject, &text, list, at));
                 }
             };
-        if let Err(why) = publish(&file, &bytes, &now) {
+        if let Err(why) = publish(&target.io, &bytes, &now) {
             return failed(format!("{}: not edited: {why}", call.subject));
         }
         let new = digest(&bytes);

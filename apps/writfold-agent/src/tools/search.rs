@@ -26,6 +26,7 @@ use std::sync::{
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
+use writfold_harness::wants::Act;
 use writfold_harness::wants::{Places, Wants};
 
 /// The most a search shows, and the default.
@@ -235,16 +236,16 @@ impl Tool for Search {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let stop = self.stops.flag(call.id, call.agent);
-        let outcome = self.search(call, &stop);
+        let outcome = self.search(call, allowed, &stop);
         self.stops.done(call.id);
         outcome
     }
 }
 
 impl Search {
-    fn search(&self, call: &Call, stop: &AtomicBool) -> Outcome {
+    fn search(&self, call: &Call, allowed: &Allowed, stop: &AtomicBool) -> Outcome {
         let want = asked(call);
         let folder = self.work.named(&want.root);
         let root = match folder
@@ -257,7 +258,16 @@ impl Search {
         let Ok(tree) = std::fs::canonicalize(&root) else {
             return failed("the work tree cannot be resolved".into());
         };
-        let root = std::fs::canonicalize(tree.join(&want.root)).ok();
+        let apart = super::beyond::held((call, allowed), Act::Read, (&tree, &want.root));
+        let outside = apart.is_some();
+        // Beyond the trees the judged folder is the whole of what is looked
+        // at; a file is looked for in its folder.
+        let tree = match &apart {
+            Some(real) if real.is_dir() => real.clone(),
+            Some(real) => real.parent().map_or(tree, Path::to_owned),
+            None => tree,
+        };
+        let root = apart.or_else(|| std::fs::canonicalize(tree.join(&want.root)).ok());
         let Some(root) = root.filter(|root| root.starts_with(&tree)) else {
             return failed(format!(
                 "error: {} is not a path in the work tree; next: {}",
@@ -287,10 +297,17 @@ impl Search {
         };
         let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());
         let bounds = walk::Bounds::standard(stop);
-        let walked = walk::files(&tree, &root, glob.as_deref(), &bounds);
+        let walked = match outside {
+            true => walk::without_git(&tree, &root, glob.as_deref(), &bounds),
+            false => walk::files(&tree, &root, glob.as_deref(), &bounds),
+        };
         let looked = u64::try_from(walked.files.len()).unwrap_or(u64::MAX);
         let matches = |rel: &&String| (glob.as_deref()).is_none_or(|glob| walk::matches(glob, rel));
-        let files: Vec<String> = walked.files.iter().filter(matches).cloned().collect();
+        let mut files: Vec<String> = walked.files.iter().filter(matches).cloned().collect();
+        // Nothing reached through a link swapped in during the walk.
+        if outside {
+            files.retain(|rel| super::beyond::open(&tree.join(rel)).is_ok());
+        }
         let mut scan = if want.paths_only {
             let rows: Vec<String> = files.clone();
             Scan {
@@ -307,6 +324,12 @@ impl Search {
             self.scan((&tree, stop), &want, &matcher, &files)
         };
         scan.skipped[3] = walked.ignored;
+        // A path beyond the trees is named whole, so that it can be read.
+        if outside {
+            for row in &mut scan.rows {
+                *row = format!("{}/{row}", tree.display());
+            }
+        }
         scan.skipped[2] = scan.skipped[2].saturating_add(walked.unreadable);
         if stop.load(Ordering::SeqCst) {
             return failed("stopped by the operator before it finished".into());

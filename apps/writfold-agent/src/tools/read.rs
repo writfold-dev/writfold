@@ -34,7 +34,7 @@ use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Places, Wants};
+use writfold_harness::wants::{Act, Places, Wants};
 
 pub struct Read {
     pub tree: PathBuf,
@@ -100,13 +100,43 @@ fn coverage(cover: Cover, lines: Lines) -> Coverage {
 struct Loaded {
     bytes: Vec<u8>,
     file: Option<PathBuf>,
+    /// A file beyond the trees: Git is not run there to pin it.
+    apart: bool,
 }
 
 impl Read {
-    fn load(&self, call: &Call, tree: &Path) -> Result<Loaded, String> {
+    /// The judged file beyond the trees.
+    fn load_beyond(call: &Call, real: PathBuf) -> Result<Loaded, String> {
+        let why = |why: String| format!("{}: {why}", call.subject);
+        let mut open = super::beyond::open(&real).map_err(why)?;
+        let kind = open.metadata().map_err(|e| why(e.to_string()))?;
+        if kind.is_dir() {
+            return Err(format!(
+                "error: {} is a folder; next: search {}",
+                call.subject,
+                serde_json::json!({"path": call.subject})
+            ));
+        }
+        if !kind.is_file() {
+            return Err(why("not a regular file".to_owned()));
+        }
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut open, &mut bytes).map_err(|e| why(e.to_string()))?;
+        Ok(Loaded {
+            bytes,
+            file: Some(real),
+            apart: true,
+        })
+    }
+
+    fn load(&self, call: &Call, allowed: &Allowed, tree: &Path) -> Result<Loaded, String> {
         if let Some(agent) = agent_of(&call.subject) {
             return match self.retained.transcript(agent) {
-                Ok(bytes) => Ok(Loaded { bytes, file: None }),
+                Ok(bytes) => Ok(Loaded {
+                    bytes,
+                    file: None,
+                    apart: false,
+                }),
                 Err(why) => Err(format!(
                     "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
                     call.subject
@@ -114,7 +144,12 @@ impl Read {
             };
         }
         if let Some(id) = call_of(&call.subject) {
-            return (self.retained.get(id).map(|bytes| Loaded { bytes, file: None })).ok_or_else(
+            let kept = |bytes| Loaded {
+                bytes,
+                file: None,
+                apart: false,
+            };
+            return (self.retained.get(id).map(kept)).ok_or_else(
                 || {
                     format!(
                         "error: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
@@ -126,6 +161,9 @@ impl Read {
         // A work folder's file is named whole, and judged in that folder.
         let folder = self.work.named(&call.subject);
         let tree = folder.as_deref().unwrap_or(tree);
+        if let Some(real) = super::beyond::held((call, allowed), Act::Read, (tree, &call.subject)) {
+            return Self::load_beyond(call, real);
+        }
         let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
             .ok()
@@ -151,6 +189,7 @@ impl Read {
         Ok(Loaded {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
+            apart: false,
         })
     }
 }
@@ -177,12 +216,12 @@ impl Tool for Read {
         crate::tools::effects::read(agent, want, places)
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let tree = match self.trees.root(call.agent, &self.tree) {
             Ok(tree) => tree,
             Err(why) => return failed(why),
         };
-        let Loaded { bytes, file } = match self.load(call, &tree) {
+        let Loaded { bytes, file, apart } = match self.load(call, allowed, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
@@ -223,7 +262,10 @@ impl Tool for Read {
             Some(_) => format!(
                 "{}@{}#L{}-L{last}",
                 call.subject,
-                self.pins.at(&tree, &call.subject),
+                match apart {
+                    true => "worktree".to_owned(),
+                    false => self.pins.at(&tree, &call.subject),
+                },
                 lines.first
             ),
             None => format!("{}#L{}-L{last}", call.subject, lines.first),

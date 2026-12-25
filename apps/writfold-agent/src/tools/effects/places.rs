@@ -11,7 +11,7 @@ use writfold_harness::wants::{At, Places};
 
 /// `path` with its links followed as far as it exists; `None` when a part
 /// that is not there is climbed out of, or a link leads nowhere.
-fn followed(path: &Path) -> Option<PathBuf> {
+pub(crate) fn followed(path: &Path) -> Option<PathBuf> {
     let (there, real) =
         (path.ancestors()).find_map(|at| Some((at, std::fs::canonicalize(at).ok()?)))?;
     let rest = path.strip_prefix(there).ok()?;
@@ -23,7 +23,11 @@ fn followed(path: &Path) -> Option<PathBuf> {
     if first.is_some_and(|first| there.join(first).symlink_metadata().is_ok()) {
         return None;
     }
-    Some(real.join(rest))
+    // Joining nothing would end a file's path with `/`.
+    Some(match rest.as_os_str().is_empty() {
+        true => real,
+        false => real.join(rest),
+    })
 }
 
 /// Whether `path`, in the tree or work folder `root`, is what no tool may
@@ -54,10 +58,15 @@ pub(crate) struct Paths<'a> {
 
 /// Where `path`, a followed one, lies beyond every tree.
 fn beyond(path: &Path, paths: Paths<'_>) -> At {
-    let home = paths.home;
     if crate::work::reserved(path, paths.tree, paths.kb) {
         return At::Reserved;
     }
+    far(path, paths)
+}
+
+/// The same for a path that is only read there.
+fn far(path: &Path, paths: Paths<'_>) -> At {
+    let home = paths.home;
     let added = paths.roots.now().signin;
     let whole = path == Path::new("/") || home.is_some_and(|home| path == home);
     if whole || signin::holds_signin(path, &signin::places(home, &added)) {
@@ -68,7 +77,7 @@ fn beyond(path: &Path, paths: Paths<'_>) -> At {
 }
 
 /// The place of `path` as the agent whose tree is `base` named it.
-fn place(paths: Paths<'_>, base: &Path, path: &str) -> Option<(At, PathBuf)> {
+fn place(paths: Paths<'_>, base: &Path, path: &str) -> Option<(At, PathBuf, bool)> {
     let written = match (path.strip_prefix("~/"), paths.home) {
         (Some(rest), Some(home)) => home.join(rest),
         _ => base.join(path),
@@ -89,10 +98,11 @@ fn place(paths: Paths<'_>, base: &Path, path: &str) -> Option<(At, PathBuf)> {
         Some(_) => At::Tree,
         None => beyond(&real, paths),
     };
-    Some((at, real))
+    let inside = within.is_some();
+    Some((at, real, inside))
 }
 
-fn parts(path: &Path) -> Vec<String> {
+pub(crate) fn parts(path: &Path) -> Vec<String> {
     (path.components())
         .filter_map(|part| match part {
             Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
@@ -106,24 +116,42 @@ impl Places for Paths<'_> {
         let found =
             (self.trees.root(agent, self.tree).ok()).and_then(|base| place(*self, &base, path));
         match found {
-            Some((at, real)) => (at, parts(&real)),
+            Some((at, real, _)) => (at, parts(&real)),
             None => (At::Guarded, vec![path.to_owned()]),
+        }
+    }
+
+    fn reading(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
+        let found =
+            (self.trees.root(agent, self.tree).ok()).and_then(|base| place(*self, &base, path));
+        match found {
+            Some((At::Reserved, real, false)) => (far(&real, *self), parts(&real)),
+            _ => self.path(agent, path),
         }
     }
 }
 
-impl Places for CoreTools {
-    fn path(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
+impl CoreTools {
+    fn classified<T>(&self, read: impl FnOnce(Paths<'_>) -> T) -> T {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let paths = Paths {
+        read(Paths {
             home: home.as_deref(),
             tree: &self.run.tree,
             kb: &self.run.kb,
             work: &self.run.work,
             trees: &self.trees,
             roots: &self.run.roots,
-        };
-        paths.path(agent, path)
+        })
+    }
+}
+
+impl Places for CoreTools {
+    fn path(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
+        self.classified(|paths| paths.path(agent, path))
+    }
+
+    fn reading(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
+        self.classified(|paths| paths.reading(agent, path))
     }
 }
 

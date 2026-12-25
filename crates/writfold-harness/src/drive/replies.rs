@@ -120,7 +120,7 @@ impl Driver {
                     at.get_or_insert(self.queue.len());
                     let mut want = Wanted {
                         net: tools.needs_network(agent, &tool, &subject),
-                        shows: tools.shows(agent, &tool, &args),
+                        shows: tools.shows(agent, &tool, (&subject, &args)),
                         commit: tools.plans(agent, &tool, &args).map(Box::new),
                         wants: None,
                         tool,
