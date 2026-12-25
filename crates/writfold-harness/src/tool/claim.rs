@@ -129,9 +129,10 @@ impl<'a> Claims<'a> {
     }
 
     fn classified(&self, act: Act, path: &str) -> Want {
-        let (at, name) = match act {
-            Act::Read => self.places.reading(self.agent(), path),
-            _ => self.places.path(self.agent(), path),
+        let (at, name) = if act == Act::Read {
+            self.places.reading(self.agent(), path)
+        } else {
+            self.places.path(self.agent(), path)
         };
         Want::new(act, at, name)
     }
