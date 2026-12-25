@@ -2,7 +2,7 @@
 use super::*;
 use writfold_core::native::approval::Mode;
 use writfold_harness::engine::Engine;
-use writfold_harness::event::{Command, Event, Wanted};
+use writfold_harness::event::{Command, Event, Named, Recorded, Wanted};
 use writfold_harness::site::Verdict;
 use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{At, Unread};
@@ -86,16 +86,21 @@ fn in_open(run: &Run, call: &Call) -> Allowed {
     engine.step(Event::AllowOpen { keep: false });
     engine.step(Event::Mode(Mode::Open));
     let wants = run.effects(call.agent, call, &Unread);
-    let wanted = Wanted {
+    let named = Named {
         tool: call.tool.clone(),
         kind: call.kind,
         subject: call.subject.clone(),
         args: call.args.clone(),
-        net: call.net,
-        shows: call.shows.clone(),
-        commit: call.commit.clone(),
-        wants: Some(wants.map(Box::new)),
     };
+    let wanted = Wanted::recorded(
+        named,
+        Recorded {
+            net: call.net,
+            shows: call.shows.clone(),
+            commit: call.commit.clone(),
+            wants: Some(wants.map(Box::new)),
+        },
+    );
     let first = engine.step(Event::ModelCalls {
         agent: call.agent,
         calls: vec![wanted],
