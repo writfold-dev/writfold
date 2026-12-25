@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="It goes on with other work: The word stays, the number becomes three. The new row is a task, on this machine, so it stands before the watches. Nothing else on the line has moved.">
+<title>It goes on with other work: The word stays, the number becomes three. The new row is a task, on this machine, so it stands before the watches. Nothing else on the line has moved.</title>
+<rect width="1036" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/retry.rs)</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="51.6" fill="#918D84">edited · L88-L97 · #26</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo test -p harbor retry)</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#918D84">started: task 1</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#918D84">running in the background · #27</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(docs/retry.md)</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(6m 40s · ↓ 9.3k tokens)</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="900.0" fill="#918D84">1m</tspan><tspan x="916.8" fill="#66625B"> · </tspan><tspan x="942.0" fill="#918D84">48 lines</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="900.0" fill="#918D84">5m</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="900.0" fill="#918D84">4m</tspan></text>
+</g>
+</svg>

@@ -1,23 +1,26 @@
 //! The derived index schema. No derived table holds a clock value or an
 //! auto-assigned row ID, so equal inputs give equal rows.
 //!
-//! Phase A tables (`files`, `claims`, `claim_aliases`, `sections`,
-//! `citations`, `refs`, `fts`, `tri`) are a pure function of one file and are
+//! Phase A tables (`files`, `claims`, `claim_aliases`, `sections`, `heads`,
+//! `citations`, `refs`, `mentions`, `fts`, `tri`) are a pure function of one file and are
 //! replaced per file on refresh. Phase B tables (`records`, `aliases`,
-//! `dups`, `edges`) are a pure function of all Phase A rows and are
-//! recomputed in full whenever any file changed. `meta` and `cite_checks`
+//! `dups`, `forms`, `edges`) are a pure function of all Phase A rows and are
+//! recomputed in full whenever any file changed. `words` is a function of
+//! `forms` and `heads` ([`super::forms`]). `meta` and `cite_checks`
 //! are outside the equality claim, and so are the row numbers of `names`, an access path
 //! that records the full-text row of each file so a refresh deletes it by
 //! row ID (an FTS5 delete by an unindexed column scans the whole table).
+//! `mentions` names a file by that number, and is compared by the path
+//! the number stands for.
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "9";
+pub const SCHEMA: &str = "10";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 /// Every table but the two full-text ones.
 const TABLES: &str = "
-PRAGMA user_version = 9;
+PRAGMA user_version = 10;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -38,6 +41,18 @@ CREATE TABLE dups(path TEXT PRIMARY KEY, id TEXT NOT NULL);
 CREATE TABLE sections(path TEXT NOT NULL, ord INTEGER NOT NULL, name TEXT NOT NULL,
                       line_first INTEGER NOT NULL, line_last INTEGER NOT NULL,
                       PRIMARY KEY(path, ord));
+-- The names `find` compares a question with, in the form it compares
+-- them in (`writfold_core::find::norm`), so that a question reads the
+-- names it could match and normalizes none (#1242). `forms`: a record's
+-- ID, its ID after the typed prefix, its last segment and its title
+-- (ranks 0 to 3) and its aliases (4). `heads`: a section's name. `words`:
+-- each part of each form of the two.
+CREATE TABLE forms(norm TEXT NOT NULL, rank INTEGER NOT NULL, id TEXT NOT NULL,
+                   form TEXT NOT NULL, PRIMARY KEY(norm, rank, id, form)) WITHOUT ROWID;
+CREATE TABLE heads(norm TEXT NOT NULL, path TEXT NOT NULL, ord INTEGER NOT NULL,
+                   PRIMARY KEY(norm, path, ord)) WITHOUT ROWID;
+CREATE TABLE words(word TEXT NOT NULL, norm TEXT NOT NULL,
+                   PRIMARY KEY(word, norm)) WITHOUT ROWID;
 CREATE TABLE citations(path TEXT NOT NULL, ord INTEGER NOT NULL, line INTEGER NOT NULL,
                        kind TEXT, repo TEXT, rev TEXT, cpath TEXT, l_first INTEGER, l_last INTEGER,
                        blob TEXT, span TEXT, seen TEXT, ttl TEXT, state TEXT, marked TEXT,
@@ -46,6 +61,7 @@ CREATE TABLE citations(path TEXT NOT NULL, ord INTEGER NOT NULL, line INTEGER NO
                        PRIMARY KEY(path, ord));
 -- Checked-token fallback visits matching occurrences in preference order (#422).
 CREATE INDEX citations_raw ON citations(raw, path, ord);
+-- What an author wrote: fields, links and citations.
 CREATE TABLE refs(path TEXT NOT NULL, line INTEGER NOT NULL, ord INTEGER NOT NULL,
                   src TEXT NOT NULL, rel TEXT NOT NULL, token TEXT NOT NULL,
                   origin TEXT NOT NULL, status TEXT NOT NULL, cite_ord INTEGER,
@@ -61,9 +77,21 @@ CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
 CREATE INDEX edges_prov ON edges(prov_path);
 -- A key change finds the files whose tokens now resolve differently (#65).
 CREATE INDEX refs_token ON refs(token);
--- The few references that are not mentions, so that `index status` counts
--- the unresolved ones without reading the mentions (#1259).
-CREATE INDEX refs_authored ON refs(path, line, src, rel, origin) WHERE origin <> 'mention';
+-- What `index status` reads to count the unresolved references (#1259).
+CREATE INDEX refs_authored ON refs(path, line, src, rel, origin);
+-- Every token of a file's prose that could be a record's ID
+-- (`parse::mention`), once for a file, with the line it first stands on
+-- (#1364). Nine in ten name nothing, so a candidate is no row of `refs`:
+-- it is its token, its file and its line, found by the token when a key
+-- appears or goes. `file` is the file's row in `names`, which a file
+-- keeps for as long as it has one (`build::Text::insert_at`). The edge a
+-- candidate gives is the edge a row of `refs` with the relation
+-- `mentions`, the origin `mention` and the status `inferred` gave.
+CREATE TABLE mentions(token TEXT NOT NULL, file INTEGER NOT NULL, line INTEGER NOT NULL,
+                      PRIMARY KEY(token, file)) WITHOUT ROWID;
+-- A file's candidates: a refresh replaces them where they differ, and
+-- the edges of one file are made from them. It holds the whole row.
+CREATE INDEX mentions_file ON mentions(file, line);
 ";
 
 /// The full-text tables, as a rebuild and the live index hold them.
@@ -136,7 +164,8 @@ INSERT OR IGNORE INTO aliases SELECT a.alias, c.id, a.source
   WHERE a.path NOT IN (SELECT path FROM dups);
 ";
 
-/// Phase B, edges: a token resolves to a record ID exactly; else through an
+/// Phase B, the edges of what an author wrote ([`MENTION_EDGES`] for the
+/// candidates): a token resolves to a record ID exactly; else through an
 /// alias that names one record only; `path:<file>` names the records of a
 /// file; `code:`, `commit:` and `pr:` tokens are nodes outside the KB, and so are the
 /// `kind:`, `relation:` and `lifecycle:` tokens of a `kind=vocab` citation (#306). A
@@ -147,7 +176,7 @@ pub const PHASE_B_EDGES: [&str; 4] = [
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
   FROM refs r JOIN records rec ON rec.id = r.token
-  WHERE r.path NOT IN (SELECT path FROM dups) AND (r.origin <> 'mention' OR r.src <> rec.id)
+  WHERE r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord, rec.id",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, a.id, r.origin, r.status, r.path, r.line, r.cite_ord
@@ -156,7 +185,6 @@ pub const PHASE_B_EDGES: [&str; 4] = [
         HAVING COUNT(DISTINCT record_id) = 1) a ON a.alias = r.token
   WHERE r.path NOT IN (SELECT path FROM dups)
     AND NOT EXISTS (SELECT 1 FROM records WHERE id = r.token)
-    AND (r.origin <> 'mention' OR r.src <> a.id)
   ORDER BY r.path, r.ord",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
@@ -172,10 +200,62 @@ pub const PHASE_B_EDGES: [&str; 4] = [
   ORDER BY r.path, r.ord",
 ];
 
+/// Phase B, the edges of the candidates: a token that is a record's ID,
+/// or an alias that names one record only, is a `mentions` edge from the
+/// file's record (`names.id`: the record the file claims, or `doc:<path>`)
+/// at the token's line, unless it names that record itself.
+///
+/// A candidate is letters, digits and `_ . / -`, with one of
+/// `parse::mention`'s typed prefixes or none, so it never has a prefix
+/// that names a file or a node outside the KB: the third and fourth of
+/// [`PHASE_B_EDGES`] have nothing to read here.
+///
+/// The joins are in the order they are written in (`CROSS JOIN`): from
+/// the keys to the candidates that name them, or from the affected files
+/// to their candidates, and never through every candidate.
+///
+/// No order is asked for. An edge's key holds its file and its line, and
+/// what a candidate's edge holds besides the key is the same for every
+/// candidate, so two candidates of a file that reach one record on one
+/// line give one and the same row, whichever comes first.
+pub const MENTION_EDGES: [&str; 2] = [
+    "INSERT OR IGNORE INTO edges
+  SELECT n.id, 'mentions', rec.id, 'mention', 'inferred', n.path, m.line, NULL
+  FROM records rec CROSS JOIN mentions m ON m.token = rec.id
+  CROSS JOIN names n ON n.row = m.file
+  WHERE n.path NOT IN (SELECT path FROM dups) AND n.id <> rec.id",
+    "INSERT OR IGNORE INTO edges
+  SELECT n.id, 'mentions', a.id, 'mention', 'inferred', n.path, m.line, NULL
+  FROM (SELECT alias, min(record_id) AS id FROM aliases GROUP BY alias
+        HAVING COUNT(DISTINCT record_id) = 1) a
+  CROSS JOIN mentions m ON m.token = a.alias CROSS JOIN names n ON n.row = m.file
+  WHERE n.path NOT IN (SELECT path FROM dups)
+    AND NOT EXISTS (SELECT 1 FROM records WHERE id = m.token) AND n.id <> a.id",
+];
+
+/// [`MENTION_EDGES`] restricted to the files in `temp.affected`, read
+/// through `mentions_file`.
+pub const MENTION_EDGES_OF: [&str; 2] = [
+    "INSERT OR IGNORE INTO edges
+  SELECT n.id, 'mentions', rec.id, 'mention', 'inferred', n.path, m.line, NULL
+  FROM temp.affected f CROSS JOIN names n ON n.path = f.path
+  CROSS JOIN mentions m INDEXED BY mentions_file ON m.file = n.row
+  CROSS JOIN records rec ON rec.id = m.token
+  WHERE n.path NOT IN (SELECT path FROM dups) AND n.id <> rec.id",
+    "INSERT OR IGNORE INTO edges
+  SELECT n.id, 'mentions', a.id, 'mention', 'inferred', n.path, m.line, NULL
+  FROM temp.affected f CROSS JOIN names n ON n.path = f.path
+  CROSS JOIN mentions m INDEXED BY mentions_file ON m.file = n.row
+  CROSS JOIN (SELECT alias, min(record_id) AS id FROM aliases GROUP BY alias
+        HAVING COUNT(DISTINCT record_id) = 1) a ON a.alias = m.token
+  WHERE n.path NOT IN (SELECT path FROM dups)
+    AND NOT EXISTS (SELECT 1 FROM records WHERE id = m.token) AND n.id <> a.id",
+];
+
 /// The rows of `refs`, among the files in `temp.affected`, that any of
 /// [`PHASE_B_EDGES`] could turn into an edge: a token that is a record ID or
-/// an alias, or has one of the prefixes. Most of what a file mentions may
-/// name nothing (#1331), and four statements would each read all of it.
+/// an alias, or has one of the prefixes: four statements would each read
+/// all of a file's rows.
 pub const EDGE_CANDIDATES: &str = "
 CREATE TEMP TABLE IF NOT EXISTS candidates(path TEXT, line INTEGER, ord INTEGER, src TEXT,
   rel TEXT, token TEXT, origin TEXT, status TEXT, cite_ord INTEGER);
@@ -199,7 +279,7 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
   FROM temp.candidates r JOIN records rec ON rec.id = r.token
-  WHERE r.path NOT IN (SELECT path FROM dups) AND (r.origin <> 'mention' OR r.src <> rec.id)
+  WHERE r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord, rec.id",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, a.id, r.origin, r.status, r.path, r.line, r.cite_ord
@@ -208,7 +288,6 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
         HAVING COUNT(DISTINCT record_id) = 1) a ON a.alias = r.token
   WHERE r.path NOT IN (SELECT path FROM dups)
     AND NOT EXISTS (SELECT 1 FROM records WHERE id = r.token)
-    AND (r.origin <> 'mention' OR r.src <> a.id)
   ORDER BY r.path, r.ord",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
@@ -227,7 +306,7 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
 /// Every derived table in canonical order, as `(name, select, key
 /// columns)`: the index equals a rebuild when these selects return equal
 /// rows. The key columns name a row in a mismatch report.
-pub const CANONICAL: [(&str, &str, usize); 12] = [
+pub const CANONICAL: [(&str, &str, usize); 16] = [
     ("files", "SELECT * FROM files ORDER BY path", 1),
     ("claims", "SELECT * FROM claims ORDER BY path", 1),
     (
@@ -243,8 +322,23 @@ pub const CANONICAL: [(&str, &str, usize); 12] = [
     ),
     ("dups", "SELECT * FROM dups ORDER BY path", 1),
     ("sections", "SELECT * FROM sections ORDER BY path, ord", 2),
+    (
+        "forms",
+        "SELECT * FROM forms ORDER BY norm, rank, id, form",
+        4,
+    ),
+    ("heads", "SELECT * FROM heads ORDER BY norm, path, ord", 3),
+    ("words", "SELECT * FROM words ORDER BY word, norm", 2),
     ("citations", "SELECT * FROM citations ORDER BY path, ord", 2),
     ("refs", "SELECT * FROM refs ORDER BY path, ord", 3),
+    // By the path its file's number stands for. A candidate whose number
+    // no file has is a row without a path, which no rebuild has.
+    (
+        "mentions",
+        "SELECT n.path, m.token, m.line FROM mentions m LEFT JOIN names n ON n.row = m.file \
+         ORDER BY n.path, m.token",
+        2,
+    ),
     (
         "edges",
         "SELECT * FROM edges ORDER BY src, rel, dst, origin, prov_path, prov_line",

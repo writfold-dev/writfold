@@ -1,0 +1,862 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3268" height="9230" viewBox="0 0 3268 9230" role="img" aria-label="Pastes in the prompt: a long paste is one word of the sentence">
+<title>Pastes in the prompt: a long paste is one word of the sentence</title>
+<rect width="3268" height="9230" fill="#0F0E0D"/>
+<text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">Pastes in the prompt: a long paste is one word of the sentence</text>
+<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">A proposal, not built. Style A is recommended; part 1 shows it beside the other two. When a paste folds, and what the model gets, is designed apart from the pictures. All texts and figures are examples.</text>
+<text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
+<text x="78" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Three styles, side by side</text>
+<text x="78" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A is recommended. B gives each paste a row, C a card that always stands there.</text>
+<text x="40" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style A, the word: recommended · 119 columns</text>
+<svg x="40" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="388" viewBox="0 0 1036 388" role="img" aria-label="Style A, the word: recommended">
+<title>Style A, the word: recommended</title>
+<rect width="1036" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M245 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h17M295 205.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<rect x="127.2" y="238" width="226.8" height="22" fill="#3B3832"/>
+<rect x="488.4" y="238" width="285.6" height="22" fill="#3B3832"/>
+<rect x="177.6" y="260" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 293.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">one paste: no row for it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">three pastes: no rows for them</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="354.0" fill="#E8E4DA"> is from before </tspan><tspan x="488.4" fill="#E8E4DA"> paste 2 · diff · 2 files, +14 −6 </tspan><tspan x="774.0" fill="#E8E4DA"> and the settings</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  of both runs are </tspan><tspan x="177.6" fill="#E8E4DA"> paste 3 · JSON · 96 lines </tspan><tspan x="404.4" fill="#E8E4DA">. Which of the two changed the order?█</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style B, the ledger · 119 columns</text>
+<svg x="1116" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="Style B, the ledger">
+<title>Style B, the ledger</title>
+<rect width="1036" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M253 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 117.0h1000" stroke="#3B3935"/>
+<path d="M18 227.0h17M320 227.0H1018" stroke="#3B3935"/>
+<path d="M18 249.0h1000" stroke="#3B3935"/>
+<rect x="127.2" y="260" width="75.6" height="22" fill="#3B3832"/>
+<rect x="337.2" y="260" width="75.6" height="22" fill="#3B3832"/>
+<rect x="706.8" y="260" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 381.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">one paste: one row for it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 </tspan><tspan x="471.6" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA"> paste 1  </tspan><tspan x="127.2" fill="#918D84">log</tspan><tspan x="177.6" fill="#918D84">180 lines</tspan><tspan x="253.2" fill="#E8E4DA">          2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">three pastes: three rows for them</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 </tspan><tspan x="202.8" fill="#E8E4DA"> is from before </tspan><tspan x="337.2" fill="#E8E4DA"> paste 2 </tspan><tspan x="412.8" fill="#E8E4DA"> and the settings of both runs are </tspan><tspan x="706.8" fill="#E8E4DA"> paste 3 </tspan><tspan x="782.4" fill="#E8E4DA">. Which of the two</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  changed the order?█</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA"> paste 1  </tspan><tspan x="127.2" fill="#918D84">log</tspan><tspan x="177.6" fill="#918D84">180 lines</tspan><tspan x="253.2" fill="#E8E4DA">          2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA"> paste 2  </tspan><tspan x="127.2" fill="#918D84">diff</tspan><tspan x="177.6" fill="#918D84">2 files, +14 −6</tspan><tspan x="303.6" fill="#E8E4DA">    diff --git a/src/loader/batch.rs b/src/loader/batch.rs</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA"> paste 3  </tspan><tspan x="127.2" fill="#918D84">JSON</tspan><tspan x="177.6" fill="#918D84">96 lines</tspan><tspan x="244.8" fill="#E8E4DA">           { &quot;loader&quot;: { &quot;files&quot;: 48, &quot;batch&quot;: 12,</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="2192" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style C, the card · 119 columns</text>
+<svg x="2192" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="916" viewBox="0 0 1036 916" role="img" aria-label="Style C, the card">
+<title>Style C, the card</title>
+<rect width="1036" height="916" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M262 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 337.0h17M346 337.0H1018" stroke="#3B3935"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<rect x="127.2" y="370" width="75.6" height="22" fill="#3B3832"/>
+<rect x="337.2" y="370" width="75.6" height="22" fill="#3B3832"/>
+<rect x="706.8" y="370" width="75.6" height="22" fill="#3B3832"/>
+<path d="M18 821.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">one paste: six rows for it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 </tspan><tspan x="471.6" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 1</tspan><tspan x="118.8" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 177 more lines</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">three pastes: eighteen rows for them</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 </tspan><tspan x="202.8" fill="#E8E4DA"> is from before </tspan><tspan x="337.2" fill="#E8E4DA"> paste 2 </tspan><tspan x="412.8" fill="#E8E4DA"> and the settings of both runs are </tspan><tspan x="706.8" fill="#E8E4DA"> paste 3 </tspan><tspan x="782.4" fill="#E8E4DA">. Which of the two</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  changed the order?█</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 1</tspan><tspan x="118.8" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 177 more lines</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 2</tspan><tspan x="118.8" fill="#918D84">  diff · 2 files, +14 −6 · 1.6 KB</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  diff --git a/src/loader/batch.rs b/src/loader/batch.rs</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  index 41c09e2..8d2f7ab 100644</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  --- a/src/loader/batch.rs</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 38 more lines</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#66625B">╭─</tspan><tspan x="51.6" fill="#E8E4DA"> paste 3</tspan><tspan x="118.8" fill="#918D84">  JSON · 96 lines · 2.2 KB</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">  {</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">    &quot;loader&quot;: {</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="43.2" fill="#E8E4DA">      &quot;files&quot;: 48,</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">… 93 more lines</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="34.8" fill="#66625B">╰─</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="1210" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">2</text>
+<text x="78" y="1198" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">A paste in a sentence</text>
+<text x="78" y="1222" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Which one, what kind, how much. No row is added, and the place for news confirms what arrived.</text>
+<text x="40" y="1256" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A paste in a sentence · 119 columns</text>
+<svg x="40" y="1266" xmlns="http://www.w3.org/2000/svg" width="1036" height="454" viewBox="0 0 1036 454" role="img" aria-label="A paste in a sentence">
+<title>A paste in a sentence</title>
+<rect width="1036" height="454" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 139.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="150" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M211 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="326" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The loader reads its files in batches of twelve and writes each batch in one transaction. The unit tests load</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  one batch, so nothing here covers a second one.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA">█</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#5DBB74">✓ pasted 180 lines</tspan><tspan x="891.6" fill="#918D84">  ← to see it</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">the sentence goes on</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="1256" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A paste in a sentence, at sixty columns · 60 columns</text>
+<svg x="1116" y="1266" xmlns="http://www.w3.org/2000/svg" width="540" height="388" viewBox="0 0 540 388" role="img" aria-label="A paste in a sentence, at sixty columns">
+<title>A paste in a sentence, at sixty columns</title>
+<rect width="540" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 205.0h17M211 205.0H522" stroke="#3B3935"/>
+<path d="M18 227.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="260" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 293.0h504" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#5DBB74">✓ pasted 180 lines</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the sentence goes on</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1696" y="1256" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At forty columns · 40 columns</text>
+<svg x="1696" y="1266" xmlns="http://www.w3.org/2000/svg" width="372" height="190" viewBox="0 0 372 190" role="img" aria-label="At forty columns">
+<title>At forty columns</title>
+<rect width="372" height="190" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h336" stroke="#3B3935"/>
+<rect x="34.8" y="62" width="176.4" height="22" fill="#3B3832"/>
+<path d="M18 95.0h336" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does it stop at batch 2?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · 180 lines </tspan><tspan x="211.2" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-batches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#5DBB74">✓ pasted 180 lines</tspan></text>
+</g>
+</svg>
+<text x="40" y="1800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">3</text>
+<text x="78" y="1788" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The cursor on it</text>
+<text x="78" y="1812" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The accent fill says that the keys act on the whole of it. A card shows the first lines and the last.</text>
+<text x="40" y="1846" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The cursor on a paste · 119 columns</text>
+<svg x="40" y="1856" xmlns="http://www.w3.org/2000/svg" width="1036" height="344" viewBox="0 0 1036 344" role="img" aria-label="The cursor on a paste">
+<title>The cursor on a paste</title>
+<rect width="1036" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="40" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 73.0h1000" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  175 more lines</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">179</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">180</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="1846" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The cursor on a paste, at sixty columns · 60 columns</text>
+<svg x="1116" y="1856" xmlns="http://www.w3.org/2000/svg" width="540" height="366" viewBox="0 0 540 366" role="img" aria-label="The cursor on a paste, at sixty columns">
+<title>The cursor on a paste, at sixty columns</title>
+<rect width="540" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="62" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to loa…</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1…</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/…</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  175 more lines</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">179</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: t…</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">180</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 INFO  loader: stopped, 12 of …</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="2264" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Step by step · 119 columns</text>
+<svg x="40" y="2274" xmlns="http://www.w3.org/2000/svg" width="1036" height="542" viewBox="0 0 1036 542" role="img" aria-label="Step by step">
+<title>Step by step</title>
+<rect width="1036" height="542" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M228 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h17M220 161.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="194" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M194 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="326" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<path d="M18 425.0h17M270 425.0H1018" stroke="#3B3935"/>
+<path d="M18 447.0h1000" stroke="#3B3935"/>
+<path d="M18 491.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the cursor is after it</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">← or backspace: on it</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">← again: before it</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?█</tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="429" fill="#918D84" font-style="italic">backspace while on it: gone</text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? █</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">                                     removed paste 1</tspan><tspan x="866.4" fill="#918D84">  ctrl+y undoes</tspan></text>
+</g>
+</svg>
+<text x="1116" y="2264" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A short terminal · 119 columns</text>
+<svg x="1116" y="2274" xmlns="http://www.w3.org/2000/svg" width="1036" height="938" viewBox="0 0 1036 938" role="img" aria-label="A short terminal">
+<title>A short terminal</title>
+<rect width="1036" height="938" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M262 29.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="238" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<path d="M18 337.0h17M337 337.0H1018" stroke="#3B3935"/>
+<path d="M18 513.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="524" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 557.0h1000" stroke="#3B3935"/>
+<path d="M18 645.0h17M304 645.0H1018" stroke="#3B3935"/>
+<path d="M18 733.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="744" width="226.8" height="22" fill="#3B3832"/>
+<rect x="93.6" y="767" width="8.4" height="20" fill="#E8E4DA"/>
+<path d="M18 887.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">folded, twelve rows in all</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The loader writes each batch in one transaction.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The unit tests load one batch, so nothing covers a second.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">the cursor on it: a card of one row</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The loader writes each batch in one transaction.</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The unit tests load one batch, so nothing covers a second.</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#E8E4DA"> Nobody else uses the store.</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  12 KB  </tspan><tspan x="169.2" fill="#66625B">│</tspan><tspan x="177.6" fill="#E8E4DA"> 2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> close</tspan><tspan x="186.0" fill="#E8E4DA">        tab</tspan><tspan x="278.4" fill="#918D84"> unfold</tspan><tspan x="337.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="412.8" fill="#918D84"> the whole paste</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="649" fill="#918D84" font-style="italic">unfolded: three lines at a time</text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 48s · 6 calls · ↓ 2.1k tokens</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="781" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="93.6" fill="#1A1917">2</tspan><tspan x="102.0" fill="#E8E4DA">026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  177 more lines</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> fold</tspan><tspan x="177.6" fill="#E8E4DA">         ↑↓</tspan><tspan x="270.0" fill="#918D84"> move</tspan><tspan x="312.0" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="412.8" fill="#918D84"> a page</tspan><tspan x="740.4" fill="#918D84">line 1 of 180</tspan></text>
+</g>
+</svg>
+<text x="40" y="3292" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">4</text>
+<text x="78" y="3280" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Unfolded, edited, folded again</text>
+<text x="78" y="3304" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Tab unfolds it where it stands, esc folds it. A paste that was changed says so.</text>
+<text x="40" y="3338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Unfolded in place · 119 columns</text>
+<svg x="40" y="3348" xmlns="http://www.w3.org/2000/svg" width="1036" height="1180" viewBox="0 0 1036 1180" role="img" aria-label="Unfolded in place">
+<title>Unfolded in place</title>
+<rect width="1036" height="1180" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M152 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="62" width="226.8" height="22" fill="#3B3832"/>
+<rect x="93.6" y="85" width="8.4" height="20" fill="#E8E4DA"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<path d="M18 425.0h17M287 425.0H1018" stroke="#3B3935"/>
+<path d="M18 447.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="458" width="302.4" height="22" fill="#3B3832"/>
+<path d="M18 711.0h1000" stroke="#3B3935"/>
+<path d="M18 821.0h17M530 821.0H1018" stroke="#3B3935"/>
+<path d="M18 843.0h1000" stroke="#3B3935"/>
+<rect x="396.0" y="854" width="302.4" height="22" fill="#D97757"/>
+<path d="M18 909.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">just unfolded</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="93.6" fill="#1A1917">2</tspan><tspan x="102.0" fill="#E8E4DA">026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  4</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  5</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  6</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  7</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 DEBUG store: writer waits for the lock</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  8</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:06 DEBUG store: writer waits for the lock, try 2</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  172 more lines</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="337.2" fill="#918D84"> a page</tspan><tspan x="396.0" fill="#E8E4DA">   ctrl+o</tspan><tspan x="471.6" fill="#918D84"> the whole paste</tspan><tspan x="740.4" fill="#918D84">line 1 of 180</tspan></text>
+<text x="43.2" y="429" fill="#918D84" font-style="italic">further down, one line edited</text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines · edited </tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  95 earlier lines</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 96</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:31 DEBUG store: writer waits for the lock, try 87</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 97</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: reader 3 still holds a read from batch 1</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 98</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: writer waits, 88 tries so far█</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 99</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:33 DEBUG store: writer waits for the lock, try 89</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">100</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:34 DEBUG store: writer waits for the lock, try 90</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">101</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:35 DEBUG store: writer waits for the lock, try 91</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">102</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:36 DEBUG store: writer waits for the lock, try 92</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  78 more lines</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="337.2" fill="#918D84"> a page</tspan><tspan x="396.0" fill="#E8E4DA">   ctrl+o</tspan><tspan x="471.6" fill="#918D84"> the whole paste</tspan><tspan x="740.4" fill="#918D84">line 98 of 180</tspan></text>
+<text x="43.2" y="825" fill="#918D84" font-style="italic">folded again: it says that it is no longer what was pasted</text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#1A1917" font-weight="700"> paste 1 · log · 180 lines · edited </tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="935" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB · line 98 edited</tspan></text>
+<text y="957" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="979" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="1001" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="1023" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  175 more lines</tspan></text>
+<text y="1045" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">179</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">180</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="1133" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="3338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Unfolded in place, at sixty columns · 60 columns</text>
+<svg x="1116" y="3348" xmlns="http://www.w3.org/2000/svg" width="540" height="410" viewBox="0 0 540 410" role="img" aria-label="Unfolded in place, at sixty columns">
+<title>Unfolded in place, at sixty columns</title>
+<rect width="540" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="62" width="226.8" height="22" fill="#3B3832"/>
+<rect x="93.6" y="85" width="8.4" height="20" fill="#E8E4DA"/>
+<path d="M18 315.0h504" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="93.6" fill="#1A1917">2</tspan><tspan x="102.0" fill="#E8E4DA">026-12-25 09:14:02 INFO  loader: 48 files to loa…</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1…</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/…</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  4</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:03 DEBUG store: writer took the …</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  5</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 do…</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  6</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 1…</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  7</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 DEBUG store: writer waits for…</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  8</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:06 DEBUG store: writer waits for…</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  …  172 more lines</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="345.6" fill="#918D84">line 1 of 180</tspan></text>
+</g>
+</svg>
+<text x="40" y="4608" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
+<text x="78" y="4596" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Several, and other kinds</text>
+<text x="78" y="4620" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A short paste stays text. A diff counts its files, a table its rows, one long line its characters.</text>
+<text x="40" y="4654" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several pastes in one prompt · 119 columns</text>
+<svg x="40" y="4664" xmlns="http://www.w3.org/2000/svg" width="1036" height="564" viewBox="0 0 1036 564" role="img" aria-label="Several pastes in one prompt">
+<title>Several pastes in one prompt</title>
+<rect width="1036" height="564" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M455 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="589.2" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h17M362 205.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<rect x="127.2" y="238" width="226.8" height="22" fill="#3B3832"/>
+<rect x="488.4" y="238" width="285.6" height="22" fill="#D97757"/>
+<rect x="177.6" y="260" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 293.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">a short paste stays in the line, a long one folds</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The test prints `store is locked (code 5)` and the log says more: </tspan><tspan x="589.2" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="816.0" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#5DBB74">✓ pasted 180 lines</tspan><tspan x="891.6" fill="#918D84">  ← to see it</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">three folded, the cursor on the second</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="354.0" fill="#E8E4DA"> is from before </tspan><tspan x="488.4" fill="#1A1917" font-weight="700"> paste 2 · diff · 2 files, +14 −6 </tspan><tspan x="774.0" fill="#E8E4DA"> and the settings</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  of both runs are </tspan><tspan x="177.6" fill="#E8E4DA"> paste 3 · JSON · 96 lines </tspan><tspan x="404.4" fill="#E8E4DA">. Which of the two changed the order of the batches?</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 2</tspan><tspan x="93.6" fill="#918D84">  diff · 2 files, +14 −6 · 41 lines · 1.6 KB</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 5</tspan><tspan x="68.4" fill="#E8E4DA">  @@ -88,9 +88,12 @@ fn load(&amp;mut self, batch: Batch)</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 6</tspan><tspan x="68.4" fill="#E8E4DA">       let readers = self.store.readers();</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 7</tspan><tspan x="85.2" fill="#FF6B80">-</tspan><tspan x="93.6" fill="#E8E4DA">    let rows = read_all(&amp;readers, &amp;batch);</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 8</tspan><tspan x="85.2" fill="#5DBB74">+</tspan><tspan x="93.6" fill="#E8E4DA">    let rows = read_all(&amp;readers, &amp;batch)?;</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 9</tspan><tspan x="85.2" fill="#5DBB74">+</tspan><tspan x="93.6" fill="#E8E4DA">    drop(readers);</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> …  32 more lines · also src/loader/mod.rs</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="4654" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several pastes, at sixty columns · 60 columns</text>
+<svg x="1116" y="4664" xmlns="http://www.w3.org/2000/svg" width="540" height="234" viewBox="0 0 540 234" role="img" aria-label="Several pastes, at sixty columns">
+<title>Several pastes, at sixty columns</title>
+<rect width="540" height="234" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<rect x="127.2" y="40" width="226.8" height="22" fill="#3B3832"/>
+<rect x="93.6" y="62" width="285.6" height="22" fill="#3B3832"/>
+<rect x="253.2" y="84" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 139.0h504" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> The log in </tspan><tspan x="127.2" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="354.0" fill="#E8E4DA"> is from</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  before </tspan><tspan x="93.6" fill="#E8E4DA"> paste 2 · diff · 2 files, +14 −6 </tspan><tspan x="379.2" fill="#E8E4DA"> and the</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  settings of both runs are </tspan><tspan x="253.2" fill="#E8E4DA"> paste 3 · JSON · 96 lines </tspan><tspan x="480.0" fill="#E8E4DA">.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Which of the two changed the order of the batches?█</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="5270" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A diff, a table, one long line · 119 columns</text>
+<svg x="40" y="5280" xmlns="http://www.w3.org/2000/svg" width="1036" height="740" viewBox="0 0 1036 740" role="img" aria-label="A diff, a table, one long line">
+<title>A diff, a table, one long line</title>
+<rect width="1036" height="740" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M312 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="228.0" y="62" width="285.6" height="22" fill="#D97757"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M430 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<rect x="278.4" y="326" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<path d="M18 557.0h17M388 557.0H1018" stroke="#3B3935"/>
+<path d="M18 579.0h1000" stroke="#3B3935"/>
+<rect x="278.4" y="590" width="302.4" height="22" fill="#D97757"/>
+<path d="M18 623.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">a diff: its files and its counts</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Is this safe to merge? </tspan><tspan x="228.0" fill="#1A1917" font-weight="700"> paste 1 · diff · 2 files, +14 −6 </tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  diff · 2 files, +14 −6 · 41 lines · 1.6 KB</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 5</tspan><tspan x="68.4" fill="#E8E4DA">  @@ -88,9 +88,12 @@ fn load(&amp;mut self, batch: Batch)</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 6</tspan><tspan x="68.4" fill="#E8E4DA">       let readers = self.store.readers();</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 7</tspan><tspan x="85.2" fill="#FF6B80">-</tspan><tspan x="93.6" fill="#E8E4DA">    let rows = read_all(&amp;readers, &amp;batch);</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 8</tspan><tspan x="85.2" fill="#5DBB74">+</tspan><tspan x="93.6" fill="#E8E4DA">    let rows = read_all(&amp;readers, &amp;batch)?;</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 9</tspan><tspan x="85.2" fill="#5DBB74">+</tspan><tspan x="93.6" fill="#E8E4DA">    drop(readers);</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> …  32 more lines · also src/loader/mod.rs</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">a table: rows and columns, laid out in columns</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Which file is slow, and why? </tspan><tspan x="278.4" fill="#1A1917" font-weight="700"> paste 1 · table · 24 rows </tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  table · 24 rows, 4 columns · 0.8 KB</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 1</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">file         </tspan><tspan x="194.4" fill="#66625B"> │ </tspan><tspan x="219.6" fill="#FAF8F2" font-weight="700">batch</tspan><tspan x="261.6" fill="#66625B"> │ </tspan><tspan x="286.8" fill="#FAF8F2" font-weight="700">seconds</tspan><tspan x="345.6" fill="#66625B"> │ </tspan><tspan x="370.8" fill="#FAF8F2" font-weight="700">state </tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="68.4" fill="#E8E4DA">  orders-01.csv</tspan><tspan x="194.4" fill="#66625B"> │ </tspan><tspan x="219.6" fill="#E8E4DA">    1</tspan><tspan x="261.6" fill="#66625B"> │ </tspan><tspan x="286.8" fill="#E8E4DA">    0.2</tspan><tspan x="345.6" fill="#66625B"> │ </tspan><tspan x="370.8" fill="#E8E4DA">done  </tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="68.4" fill="#E8E4DA">  orders-02.csv</tspan><tspan x="194.4" fill="#66625B"> │ </tspan><tspan x="219.6" fill="#E8E4DA">    1</tspan><tspan x="261.6" fill="#66625B"> │ </tspan><tspan x="286.8" fill="#E8E4DA">    0.3</tspan><tspan x="345.6" fill="#66625B"> │ </tspan><tspan x="370.8" fill="#E8E4DA">done  </tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 4</tspan><tspan x="68.4" fill="#E8E4DA">  orders-03.csv</tspan><tspan x="194.4" fill="#66625B"> │ </tspan><tspan x="219.6" fill="#E8E4DA">    1</tspan><tspan x="261.6" fill="#66625B"> │ </tspan><tspan x="286.8" fill="#E8E4DA">    0.2</tspan><tspan x="345.6" fill="#66625B"> │ </tspan><tspan x="370.8" fill="#E8E4DA">done  </tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> …  20 more lines</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">25</tspan><tspan x="68.4" fill="#E8E4DA">  orders-24.csv</tspan><tspan x="194.4" fill="#66625B"> │ </tspan><tspan x="219.6" fill="#E8E4DA">    2</tspan><tspan x="261.6" fill="#66625B"> │ </tspan><tspan x="286.8" fill="#E8E4DA">  155.0</tspan><tspan x="345.6" fill="#66625B"> │ </tspan><tspan x="370.8" fill="#E8E4DA">locked</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">one very long line: characters, not lines</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Where do the 155 seconds go? </tspan><tspan x="278.4" fill="#1A1917" font-weight="700"> paste 1 · JSON · 14,208 characters </tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  JSON · one line · 14,208 characters</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="60.0" fill="#E8E4DA">  {&quot;trace&quot;:&quot;4f2a91c&quot;,&quot;spans&quot;:[{&quot;name&quot;:&quot;load&quot;,&quot;ms&quot;:155031,&quot;batch&quot;:2,&quot;state&quot;:&quot;locked&quot;,&quot;tries&quot;:155},{&quot;name&quot;:&quot;read&quot;,</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#66625B">┆</tspan><tspan x="43.2" fill="#E8E4DA">    &quot;ms&quot;:2904,&quot;batch&quot;:1},{&quot;name&quot;:&quot;commit&quot;,&quot;ms&quot;:18,&quot;batch&quot;:1},{&quot;name&quot;:&quot;read&quot;,&quot;ms&quot;:3120,&quot;batch&quot;:2}</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">…  14,006 more characters</tspan></text>
+</g>
+</svg>
+<text x="1116" y="5270" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An @name inside a paste · 119 columns</text>
+<svg x="1116" y="5280" xmlns="http://www.w3.org/2000/svg" width="1036" height="322" viewBox="0 0 1036 322" role="img" aria-label="An @name inside a paste">
+<title>An @name inside a paste</title>
+<rect width="1036" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h1000" stroke="#3B3935"/>
+<rect x="471.6" y="40" width="226.8" height="22" fill="#D97757"/>
+<path d="M18 73.0h1000" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Does </tspan><tspan x="76.8" fill="#A9B4F4">@src/store/lock.rs</tspan><tspan x="228.0" fill="#E8E4DA"> still do what my notes say? </tspan><tspan x="471.6" fill="#1A1917" font-weight="700"> paste 1 · text · 16 lines </tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  text · 16 lines · 0.7 KB</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 1</tspan><tspan x="68.4" fill="#E8E4DA">  Notes from the first run</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="68.4" fill="#E8E4DA">  - the lock is taken in @src/store/lock.rs</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="68.4" fill="#E8E4DA">  - ask again when @types/node is updated</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> …  13 more lines</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">An @name inside a paste is text: no file is read for it.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#A9B4F4">1 path goes with it</tspan></text>
+</g>
+</svg>
+<text x="40" y="6100" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
+<text x="78" y="6088" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">After sending</text>
+<text x="78" y="6112" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The message keeps the word where it stood; ctrl+o has the whole text.</text>
+<text x="40" y="6146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">After sending · 119 columns</text>
+<svg x="40" y="6156" xmlns="http://www.w3.org/2000/svg" width="1036" height="630" viewBox="0 0 1036 630" role="img" aria-label="After sending">
+<title>After sending</title>
+<rect width="1036" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="396.0" y="18" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 161.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h1000" stroke="#3B3935"/>
+<path d="M18 315.0h17M253 315.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="326" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="34.8" y="326" width="226.8" height="22" fill="#3B3832"/>
+<rect x="396.0" y="326" width="285.6" height="22" fill="#3B3832"/>
+<path d="M18 403.0h17M480 403.0H1018" stroke="#3B3935"/>
+<rect x="270.0" y="436" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 491.0h1000" stroke="#3B3935"/>
+<path d="M18 535.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#FAF8F2"> Nobody else uses the store.</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">… 180 pasted lines · Ctrl+O</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  is never free, and after 155 seconds the writer gives up.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">two pastes in one message</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#FAF8F2"> is from before </tspan><tspan x="396.0" fill="#E8E4DA"> paste 2 · diff · 2 files, +14 −6 </tspan><tspan x="681.6" fill="#FAF8F2">. What changed?</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">… 221 lines in 2 pastes · Ctrl+O</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">sent while the agent works: it waits over the prompt</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(1m 12s · ↓ 3.1k tokens)</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯ And this is the second run:</tspan><tspan x="270.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#66625B">queued: sent with the next request · ↑ takes it back</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="6146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Opened with ctrl+o · 119 columns</text>
+<svg x="1116" y="6156" xmlns="http://www.w3.org/2000/svg" width="1036" height="674" viewBox="0 0 1036 674" role="img" aria-label="Opened with ctrl+o">
+<title>Opened with ctrl+o</title>
+<rect width="1036" height="674" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M287 29.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="40" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<rect x="396.0" y="40" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 227.0h17M522 227.0H1018" stroke="#3B3935"/>
+<path d="M18 447.0h17M287 447.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the transcript, after sending</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does the run stop at the second batch? </tspan><tspan x="396.0" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="622.8" fill="#FAF8F2"> Nobody else uses the store.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  1</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  2</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  3</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  4</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  5</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">  6</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">the picture leaves out lines 7 to 177; the pager does not</text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">178</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:40 DEBUG store: writer gave up after 155 seconds</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">179</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">180</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The writer waits for a reader that batch 1 left open: line 97 names it, reader 3. It is never dropped, so the lock</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  is never free, and after 155 seconds the writer gives up.</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> scroll</tspan><tspan x="253.2" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="354.0" fill="#918D84"> a page</tspan><tspan x="412.8" fill="#E8E4DA">   g G</tspan><tspan x="463.2" fill="#918D84"> the ends</tspan><tspan x="740.4" fill="#918D84">output · rows 24–43 of 218</tspan></text>
+<text x="43.2" y="451" fill="#918D84" font-style="italic">from the prompt, on the paste</text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  log · 180 lines · 12 KB</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 96</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:31 DEBUG store: writer waits for the lock, try 87</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 97</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: reader 3 still holds a read from batch 1</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 98</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:32 DEBUG store: writer waits for the lock, try 88</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 99</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:33 DEBUG store: writer waits for the lock, try 89</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">100</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:34 DEBUG store: writer waits for the lock, try 90</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">101</tspan><tspan x="76.8" fill="#E8E4DA">  2026-12-25 09:15:35 DEBUG store: writer waits for the lock, try 91</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> scroll</tspan><tspan x="253.2" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="354.0" fill="#918D84"> a page</tspan><tspan x="412.8" fill="#E8E4DA">   g G</tspan><tspan x="463.2" fill="#918D84"> the ends</tspan><tspan x="740.4" fill="#918D84">paste 1 · lines 96–101 of 180</tspan></text>
+</g>
+</svg>
+<text x="2192" y="6146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">After sending, at sixty columns · 60 columns</text>
+<svg x="2192" y="6156" xmlns="http://www.w3.org/2000/svg" width="540" height="322" viewBox="0 0 540 322" role="img" aria-label="After sending, at sixty columns">
+<title>After sending, at sixty columns</title>
+<rect width="540" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<rect x="12.0" y="40" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<rect x="34.8" y="40" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 183.0h504" stroke="#3B3935"/>
+<path d="M18 227.0h504" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does the run stop at the second batch?</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#FAF8F2"> Nobody else uses the store.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#918D84">… 180 pasted lines · Ctrl+O</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The writer waits for a reader that batch 1 left open:</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  line 97 names it, reader 3.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="6910" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
+<text x="78" y="6898" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">What cannot go in, and what must not reach the terminal</text>
+<text x="78" y="6922" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Said under the prompt at once, with one way on. A paste goes in whole or not at all.</text>
+<text x="40" y="6956" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Too large · 119 columns</text>
+<svg x="40" y="6966" xmlns="http://www.w3.org/2000/svg" width="1036" height="498" viewBox="0 0 1036 498" role="img" aria-label="Too large">
+<title>Too large</title>
+<rect width="1036" height="498" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M430 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 271.0h17M682 271.0H1018" stroke="#3B3935"/>
+<path d="M18 293.0h1000" stroke="#3B3935"/>
+<rect x="102.0" y="304" width="243.6" height="22" fill="#3B3832"/>
+<rect x="396.0" y="304" width="243.6" height="22" fill="#3B3832"/>
+<path d="M18 337.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">too large to go in: the prompt keeps its words</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Which of these requests was slow? █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not pasted: 41,204 lines, 3.1 MB.</tspan><tspan x="328.8" fill="#E8E4DA"> One prompt takes at most 256 KB, pastes included.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: save it as a file in the project and name it with @, or paste the part that matters</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="275" fill="#918D84" font-style="italic">each one fits, together they do not: Enter sends nothing and nothing is lost</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Compare </tspan><tspan x="102.0" fill="#E8E4DA"> paste 1 · log · 2,610 lines </tspan><tspan x="345.6" fill="#E8E4DA"> with </tspan><tspan x="396.0" fill="#E8E4DA"> paste 2 · log · 1,604 lines </tspan><tspan x="639.6" fill="#E8E4DA">█</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not sent: the prompt is 291 KB.</tspan><tspan x="312.0" fill="#E8E4DA"> One prompt takes at most 256 KB; paste 1 is 180 KB and paste 2 is 111 KB.</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: remove one, or unfold it and delete what is not needed</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="6956" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Characters the terminal must not get · 119 columns</text>
+<svg x="1116" y="6966" xmlns="http://www.w3.org/2000/svg" width="1036" height="564" viewBox="0 0 1036 564" role="img" aria-label="Characters the terminal must not get">
+<title>Characters the terminal must not get</title>
+<rect width="1036" height="564" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M136 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<rect x="228.0" y="62" width="243.6" height="22" fill="#3B3832"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h17M178 205.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<rect x="228.0" y="238" width="243.6" height="22" fill="#D97757"/>
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">just pasted</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does batch 2 fail? </tspan><tspan x="228.0" fill="#E8E4DA"> ! paste 1 · text · 64 lines </tspan><tspan x="471.6" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! 131 control characters</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the cursor on it</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does batch 2 fail? </tspan><tspan x="228.0" fill="#1A1917" font-weight="700"> ! paste 1 · text · 64 lines </tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  text · 64 lines · 2.4 KB</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 1</tspan><tspan x="85.2" fill="#E5B454">\x1b</tspan><tspan x="118.8" fill="#E8E4DA">[1mRunning 48 loads</tspan><tspan x="278.4" fill="#E5B454">\x1b</tspan><tspan x="312.0" fill="#E8E4DA">[0m</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="85.2" fill="#E5B454">\x1b</tspan><tspan x="118.8" fill="#E8E4DA">[32mok</tspan><tspan x="169.2" fill="#E5B454">\x1b</tspan><tspan x="202.8" fill="#E8E4DA">[0m   batch 1</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="85.2" fill="#E5B454">\x1b</tspan><tspan x="118.8" fill="#E8E4DA">[31mfail</tspan><tspan x="186.0" fill="#E5B454">\x1b</tspan><tspan x="219.6" fill="#E8E4DA">[0m batch 2</tspan><tspan x="312.0" fill="#E5B454">\x07</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84"> …  59 more lines</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">63</tspan><tspan x="68.4" fill="#E8E4DA">  name: orders</tspan><tspan x="186.0" fill="#E5B454">\u202e</tspan><tspan x="236.4" fill="#E8E4DA">bd.selif</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#918D84">64</tspan><tspan x="68.4" fill="#E8E4DA">  done</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#E5B454">! 131 characters a terminal would act on.</tspan><tspan x="379.2" fill="#E8E4DA"> Here they are shown as text, and nothing acts on them.</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="2192" y="6956" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Too large, at sixty columns · 60 columns</text>
+<svg x="2192" y="6966" xmlns="http://www.w3.org/2000/svg" width="540" height="630" viewBox="0 0 540 630" role="img" aria-label="Too large, at sixty columns">
+<title>Too large, at sixty columns</title>
+<rect width="540" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M194 29.0H522" stroke="#3B3935"/>
+<path d="M18 51.0h504" stroke="#3B3935"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 315.0h17M194 315.0H522" stroke="#3B3935"/>
+<path d="M18 337.0h504" stroke="#3B3935"/>
+<rect x="102.0" y="348" width="243.6" height="22" fill="#3B3832"/>
+<rect x="34.8" y="370" width="243.6" height="22" fill="#3B3832"/>
+<path d="M18 403.0h504" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">too large to go in</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Which of these requests was slow? █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not pasted: 41,204 lines, 3.1 MB.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    One prompt takes at most 256 KB, pastes included.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: save it as a file in the project and name it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#E5B454">      with @, or paste the part that matters</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">together too large</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Compare </tspan><tspan x="102.0" fill="#E8E4DA"> paste 1 · log · 2,610 lines </tspan><tspan x="345.6" fill="#E8E4DA"> with</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 2 · log · 1,604 lines </tspan><tspan x="278.4" fill="#E8E4DA">█</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not sent: the prompt is 291 KB.</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    One prompt takes at most 256 KB; paste 1 is 180 KB</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    and paste 2 is 111 KB.</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: remove one, or unfold it and delete what is</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#E5B454">      not needed</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="7676" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
+<text x="78" y="7664" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Without colour, in ASCII</text>
+<text x="78" y="7688" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Square brackets for the fill, arrowheads when the cursor is on it, in the same cells.</text>
+<text x="40" y="7722" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Without colour, in ASCII · 119 columns</text>
+<svg x="40" y="7732" xmlns="http://www.w3.org/2000/svg" width="1036" height="1312" viewBox="0 0 1036 1312" role="img" aria-label="Without colour, in ASCII">
+<title>Without colour, in ASCII</title>
+<rect width="1036" height="1312" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M388 29.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M438 205.0H1018" stroke="#3B3935"/>
+<path d="M18 557.0h17M438 557.0H1018" stroke="#3B3935"/>
+<path d="M18 953.0h17M194 953.0H1018" stroke="#3B3935"/>
+<path d="M18 1239.0h17M77 1239.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">just pasted: square brackets are the fill</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines]_</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">                                     v pasted 180 lines  &lt;- to see it</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the cursor on it: arrowheads, in the same cells</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? &gt;paste 1 - log - 180 lines&lt; Nobody else uses the store.</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  log - 180 lines - 12 KB</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  175 more lines</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 179  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: the store is locked</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 180  2026-12-25 09:16:41 INFO  loader: stopped, 12 of 48 files loaded</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="261.6" fill="#E8E4DA">   ctrl+o</tspan><tspan x="337.2" fill="#918D84"> the whole paste</tspan><tspan x="471.6" fill="#E8E4DA">   backspace</tspan><tspan x="572.4" fill="#918D84"> remove</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">unfolded: the terminal’s own cursor is on the 2</text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines]</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to load in 4 batches</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 12 files</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/orders.db, 4 readers and 1 writer</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   4  2026-12-25 09:14:03 DEBUG store: writer took the lock for batch 1</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   5  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 done, 12 of 48 files loaded</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   6  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 12 files</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   7  2026-12-25 09:14:05 DEBUG store: writer waits for the lock</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   8  2026-12-25 09:14:06 DEBUG store: writer waits for the lock, try 2</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  172 more lines</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/load-batches  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         up/down</tspan><tspan x="236.4" fill="#918D84"> move</tspan><tspan x="278.4" fill="#E8E4DA">   pgup pgdn</tspan><tspan x="379.2" fill="#918D84"> a page</tspan><tspan x="438.0" fill="#E8E4DA">   ctrl+o</tspan><tspan x="513.6" fill="#918D84"> the whole paste</tspan><tspan x="648.0" fill="#E8E4DA">           line 1 of 180</tspan></text>
+<text x="43.2" y="957" fill="#918D84" font-style="italic">control characters</text>
+<text y="979" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="1001" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does batch 2 fail? &gt;! paste 1 - text - 64 lines&lt;</tspan></text>
+<text y="1023" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">-----------------------------------------------------------------------------------------------------------------------</tspan></text>
+<text y="1045" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  text - 64 lines - 2.4 KB</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  1  \x1b[1mRunning 48 loads\x1b[0m</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  2  \x1b[32mok\x1b[0m   batch 1</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  3  \x1b[31mfail\x1b[0m batch 2\x07</tspan></text>
+<text y="1133" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  ~  59 more lines</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 63  name: orders\u202ebd.selif</tspan></text>
+<text y="1177" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 64  done</tspan></text>
+<text y="1199" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ! 131 characters a terminal would act on. Here they are shown as text, and nothing acts on them.</tspan></text>
+<text x="43.2" y="1243" fill="#918D84" font-style="italic">sent</text>
+<text y="1265" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch? [paste 1 - log - 180 lines] Nobody else uses the store.</tspan></text>
+<text y="1287" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~ 180 pasted lines - Ctrl+O</tspan></text>
+</g>
+</svg>
+<text x="1116" y="7722" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Without colour, in ASCII, at sixty columns · 60 columns</text>
+<svg x="1116" y="7732" xmlns="http://www.w3.org/2000/svg" width="540" height="1444" viewBox="0 0 540 1444" role="img" aria-label="Without colour, in ASCII, at sixty columns">
+<title>Without colour, in ASCII, at sixty columns</title>
+<rect width="540" height="1444" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M388 29.0H522" stroke="#3B3935"/>
+<path d="M18 227.0h17M438 227.0H522" stroke="#3B3935"/>
+<path d="M18 601.0h17M438 601.0H522" stroke="#3B3935"/>
+<path d="M18 1019.0h17M194 1019.0H522" stroke="#3B3935"/>
+<path d="M18 1349.0h17M77 1349.0H522" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">just pasted: square brackets are the fill</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch?</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  [paste 1 - log - 180 lines]_</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/load-bat~  2 changed     weekly     38% left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">      v pasted 180 lines</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">the cursor on it: arrowheads, in the same cells</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch?</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  &gt;paste 1 - log - 180 lines&lt; Nobody else uses the store.</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  log - 180 lines - 12 KB</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to loa~</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1~</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/~</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  175 more lines</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 179  2026-12-25 09:16:41 ERROR loader: batch 2 of 4: t~</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 180  2026-12-25 09:16:41 INFO  loader: stopped, 12 of ~</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/load-bat~  2 changed     weekly     38% left</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        tab</tspan><tspan x="202.8" fill="#918D84"> unfold</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="605" fill="#918D84" font-style="italic">unfolded: the terminal’s own cursor is on the 2</text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch?</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  [paste 1 - log - 180 lines]</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   1  2026-12-25 09:14:02 INFO  loader: 48 files to loa~</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   2  2026-12-25 09:14:02 INFO  loader: batch 1 of 4, 1~</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   3  2026-12-25 09:14:02 DEBUG store: opened fixtures/~</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   4  2026-12-25 09:14:03 DEBUG store: writer took the ~</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   5  2026-12-25 09:14:05 INFO  loader: batch 1 of 4 do~</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   6  2026-12-25 09:14:05 INFO  loader: batch 2 of 4, 1~</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   7  2026-12-25 09:14:05 DEBUG store: writer waits for~</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   8  2026-12-25 09:14:06 DEBUG store: writer waits for~</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |   ~  172 more lines</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Nobody else uses the store.</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="935" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/load-bat~  2 changed     weekly     38% left</tspan></text>
+<text y="957" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="979" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> fold</tspan><tspan x="102.0" fill="#E8E4DA">         up/down</tspan><tspan x="236.4" fill="#918D84"> move</tspan><tspan x="278.4" fill="#E8E4DA">        line 1 of 180</tspan></text>
+<text x="43.2" y="1023" fill="#918D84" font-style="italic">control characters</text>
+<text y="1045" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does batch 2 fail?</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  &gt;! paste 1 - text - 64 lines&lt;</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">------------------------------------------------------------</tspan></text>
+<text y="1133" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  paste 1  text - 64 lines - 2.4 KB</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  1  \x1b[1mRunning 48 loads\x1b[0m</tspan></text>
+<text y="1177" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  2  \x1b[32mok\x1b[0m   batch 1</tspan></text>
+<text y="1199" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  3  \x1b[31mfail\x1b[0m batch 2\x07</tspan></text>
+<text y="1221" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  |  ~  59 more lines</tspan></text>
+<text y="1243" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 63  name: orders\u202ebd.selif</tspan></text>
+<text y="1265" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | 64  done</tspan></text>
+<text y="1287" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ! 131 characters a terminal would act on.</tspan></text>
+<text y="1309" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    Here they are shown as text, and nothing acts on them.</tspan></text>
+<text x="43.2" y="1353" fill="#918D84" font-style="italic">sent</text>
+<text y="1375" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; Why does the run stop at the second batch?</tspan></text>
+<text y="1397" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  [paste 1 - log - 180 lines] Nobody else uses the store.</tspan></text>
+<text y="1419" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~ 180 pasted lines - Ctrl+O</tspan></text>
+</g>
+</svg>
+</svg>

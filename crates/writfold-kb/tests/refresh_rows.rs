@@ -89,11 +89,11 @@ fn edits_that_move_rows_leave_the_index_of_a_rebuild() -> TestResult {
     Ok(())
 }
 
-/// The pages of `refs` and of its indexes.
+/// The pages of `refs` and of `mentions`, and of their indexes.
 fn pages_of_refs(conn: &Connection) -> rusqlite::Result<BTreeSet<usize>> {
     conn.prepare(
         "SELECT pageno FROM dbstat WHERE name IN \
-         (SELECT name FROM sqlite_schema WHERE tbl_name = 'refs')",
+         (SELECT name FROM sqlite_schema WHERE tbl_name IN ('refs', 'mentions'))",
     )?
     .query_map([], |r| r.get(0))?
     .collect()
@@ -118,7 +118,7 @@ fn an_appended_line_writes_no_page_of_refs() -> TestResult {
     run(&w, Verb::IndexStatus)?;
     let file = index(&w)?;
     let refs = pages_of_refs(&Connection::open(&file)?)?;
-    assert!(refs.len() > 100, "{}", refs.len());
+    assert!(refs.len() > 50, "{}", refs.len());
     let before = std::fs::read(&file)?;
     refresh(&w, Some(&format!("{text}One more line.\n")))?;
     let after = std::fs::read(&file)?;

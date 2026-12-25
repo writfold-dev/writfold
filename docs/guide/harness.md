@@ -443,6 +443,31 @@ be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 
+### Waiting for an outside job
+
+When the agent's turn ends, its work stops: no command runs on, and nothing
+wakes it before your next prompt. Its instructions say so, and tell it not to
+promise that it will watch something. To have it wait for a job that runs
+elsewhere, such as the checks of a pull request, ask it to run the command that
+watches the job and to go on when that returns:
+
+```
+run gh pr checks 41 --watch {"network": true, "timeout_s": 3600, "why": "…"}
+```
+
+The working line shows the command and how long it has run, no request is made
+to the model meanwhile, and Esc stops it. 3600 seconds is the most one call
+gets; a longer job needs the call again.
+
+- **In `open`** the command runs as you, with your sign-ins, unless your files
+  keep it in the sandbox.
+- **In the other modes** the network is asked for, and the home folder is empty
+  in the sandbox, so `gh` finds no sign-in there. Allow the call outside the
+  sandbox (`"outside": true`) when it asks.
+- **`gh pr checks --watch` ends with an error** for more than one reason: a check
+  failed, the connection was lost, or no check has been reported yet, as right
+  after a push. The agent should read its output, not only its exit.
+
 ## Work folders
 
 A work folder is a second folder the session treats as its work tree: a sibling
@@ -1355,7 +1380,7 @@ A real model reaches all of this through the provider's tool list: `spawn` (`pro
 
 A child that should write while others work gets a tree of its own (#526): `{"task": "...", "tree": "own"}`, or `tree = "own"` in its profile. The harness makes a detached Git worktree of a snapshot of the session tree as it is now (tracked changes and untracked files that are not ignored, committed to an object in a temporary index so neither HEAD nor the index moves; HEAD itself when nothing is uncommitted) under the repository's private directory (`<git-dir>/writfold/trees/`, never in the operator's checkout), roots the child's `read`, `search`, `edit` and `run` in it (a `run` is contained to it), and keeps what the child reads and writes apart from every other agent's (the read witness is per agent). When the child's turn ends its tree is sealed as one commit, and its report names it: `# tree=own base=<sha> commit=<sha> changed=N: paths` (the base is the snapshot). The parent takes the work with `adopt AGENT` (for example `adopt main/alpha`), a write call judged at `pre-tool` like `edit`. The engine asks the proved `native::fleet::taking` first: only the child's parent may adopt, only a child that had a tree of its own, only once it ended and was sealed. The edge then asks `native::fleet::adopt`: the commit the snapshot was taken on must still be an ancestor of the parent's tree, no path the child's commit changes may differ from the snapshot in the parent's tree as it is now (a change made after the snapshot counts, committed or not; a file the child created must not exist there), and a commit is taken once. The patch is applied whole or not at all; a conflict is refused with nothing changed, and the harness never merges. A tree is removed after its adoption and every tree left goes with the session. A tree that cannot be made (no repository) refuses the child's calls with the reason. Tested, not proved: making and removing the worktree and the Git plumbing. The child's `kb` verbs run with its tree as their working directory against the session's KB, a skill's plan is spliced the same way (the skill definitions are the session's, pinned at start), and Core's policy judges and records the child's calls from its tree: a rule's paths are read against it and a read is recorded at the file in that tree. The work tree a child is given is a snapshot of the parent's tree, uncommitted changes and untracked files included.
 
-A child may ask the operator only for what its spawn names (#552). The spawn's arguments take an `askable` list of effect names (`{"task": "...", "askable": ["ask", "shell"]}`); the default is empty. A declared profile can name its own list (`askable = ["network"]` in `.writfold/agents/NAME.toml`): a child spawned from it takes the profile's list, and the spawn's list, when it has one, can only narrow it; a profile with no `askable` leaves it to the spawn, and `askable = []` names nothing. The set is the meet of that list and what the parent may ask for (`native::grants::askable_child`, Lean `askable_narrow` and `askable_narrow_trans`), at any depth, and the spawn's result line says what the child may ask for. A permission request for an effect outside the set is refused at once with no box (`request_within_askable`), and an `ask` call by an agent whose set lacks `ask` is refused the same way (`ask_needs_ask`). A request that is raised carries its agent's address and joins the session's one queue; stopping or interrupting an agent withdraws its requests, at every depth. A session approval never enters a child's grants.
+A child may ask the operator only for what its spawn names (#552). The spawn's arguments take an `askable` list of effect names (`{"task": "...", "askable": ["ask", "shell"]}`); the default is empty. A declared profile can name its own list (`askable = ["network"]` in `.writfold/agents/NAME.toml`): a child spawned from it takes the profile's list, and the spawn's list, when it has one, can only narrow it; a profile with no `askable` leaves it to the spawn, and `askable = []` names nothing. The set is the meet of that list and what the parent may ask for (`native::grants::askable_child`, Lean `askable_narrow` and `askable_narrow_trans`), at any depth, and the spawn's result line says what the child may ask for. A right the child was not given is asked for only when the set names that right: `askable = ["shell"]` does not lend the network to a command that needs it ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). A permission request for an effect outside the set is refused at once with no box (`request_within_askable`), and an `ask` call by an agent whose set lacks `ask` is refused the same way (`ask_needs_ask`). A request that is raised carries its agent's address and joins the session's one queue; stopping or interrupting an agent withdraws its requests, at every depth. A session approval never enters a child's grants.
 
 **The report is bound to its invocation** ([#531](https://github.com/writfold-dev/writfold/issues/531), [#527](https://github.com/writfold-dev/writfold/issues/527)). The `subagent-start` site keeps the invocation `agent prepare` made. When the spawn returns, the site records the result as any post-tool result, then looks in `.writfold/deliveries/` for the modes that list `invocation.bound` with `agent = "<this profile>"`. With exactly one, the child's own final message, exactly (not the host's first line or manifest), is filed as a delivery candidate of that mode naming the invocation, as `writfold kb deliver prepare --mode MODE --from REPORT --invocation ID` does; `invocation.bound` then judges the records, never what the report says. The mode's other checks (prose rules, claims in text, script gates, the attestations it owes) then run over the report's own bytes, with the evaluation `writfold kb deliver check` runs ([#475](https://github.com/writfold-dev/writfold/issues/475)), and the receipts are recorded as there; what is not yet met is shown to the parent as a note beside the report (a person's attestation is owed, for one), never used to withhold it. A check that cannot run refuses the return. With none, nothing is required or recorded. With several, or when the child ended without a final message, or when the candidate cannot be filed, the spawn's return is refused at `subagent-return` with the reason and the CLI command to run by hand (an undecided site never passes). A batch refused for having too many calls now gives each item a call id and a `refused` released line.
 

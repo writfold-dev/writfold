@@ -17,6 +17,7 @@ use writfold_core::guard::{Decision, Fact};
 use writfold_core::native::policy::{Prereq, judge, prerequisite};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::tool::Allowed;
+use writfold_harness::wants::{Act, Want};
 use writfold_harness::{
     id::CallId,
     site::{Injection, Verdict},
@@ -33,6 +34,17 @@ pub(super) const REPORTING: &str = "Reports: when a Writfold tool does something
 /// RFC's rule) rather than judging it again at once. The owner's open
 /// question; `prerequisite`'s `once`.
 pub const ONCE: bool = true;
+
+/// What the host's own load of a skill for `agent` holds: the plan for the
+/// session's own agent, and nothing for a child, which is given the text.
+/// Its rights are not known here, and it may call `skill` itself.
+fn hosts(agent: writfold_harness::id::AgentId) -> Allowed {
+    let mut allowed = Allowed::none();
+    if agent == writfold_harness::id::AgentId::MAIN {
+        allowed.held.push(Want::tree(Act::Plan));
+    }
+    allowed
+}
 
 impl CorePolicy {
     /// The first prompt of the session: Core's session-start packet, and
@@ -179,7 +191,7 @@ impl CorePolicy {
         if judged.decision != Decision::Pass {
             return Err(refused(judged));
         }
-        let now = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let now = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
         if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
             return Err(format!("skill {id} is already in the conversation"));
         }
@@ -271,7 +283,7 @@ impl CorePolicy {
             args: String::new(),
             ..call.clone()
         };
-        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let done = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
         if done.status != Status::Ok {
             return Err(Verdict::deny(
                 &format!(
@@ -303,7 +315,7 @@ impl CorePolicy {
             subject: id.to_owned(),
             args: String::new(),
         };
-        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let done = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
         if done.status != Status::Ok {
             return Err(done.text);
         }
