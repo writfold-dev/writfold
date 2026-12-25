@@ -21,8 +21,34 @@ The picture is drawn from the highlighter's own spans in a browser, not from a t
 - Colour changes no text, width, wrap, copy or journal byte: it is a pass over finished rows.
 - A diff is coloured from the whole file, so a row inside a long comment is a comment.
 - Rows are drawn plain until their colours are there, and stay plain where there are none:
-  an unknown language, a text over 1 MiB or nested past 512 brackets, a parse that is late.
+  an unknown language or a text over 1 MiB.
 - `NO_COLOR` draws none. In sixteen colours a diff keeps its red and green text and is not
   coloured, because there it has no other fill.
-- SQL, Lean and Markdown are read by a small lexer: comments, strings and keywords, and for
-  Markdown headings, code and link addresses.
+
+## How it reads
+
+One small lexer of our own with a table for each language (`crates/writfold-syntax`): comments,
+strings, numbers, keywords, and how a function, a type and a parameter are known. No grammar, no
+C, no regular expression, no dependency. It colours what it is sure of: a quote that does not
+close ends with its line, a quote right after a letter opens nothing, and what may or may not be a
+regular expression stays plain. A parameter is known by where it stands, so some stay uncoloured
+(a closure's in Rust, a method's without a type in JavaScript).
+
+It was compared by hand with tree-sitter's grammars on tracked files of the repositories on the
+author's machine: the share of all tokens that got the same class.
+
+| Language | Files | Agree | Where they differ most |
+|---|---|---|---|
+| Rust | 80 | 95% | escapes inside strings are string here; method calls inside macros are coloured here |
+| Python | 60 | 98% | escapes; `self` outside a signature is coloured here |
+| TypeScript | 60 | 99% | methods of an interface are functions here |
+| JavaScript | 10 | 99% | |
+| C | 6 | 94% | escapes; some operators |
+| Shell | 60 | 90% | `$(...)` inside a string is string here |
+| JSON | 40 | 99% | escapes |
+| TOML | 60 | 99% | |
+| YAML | 50 | 90% | a key is coloured as a keyword here, on purpose |
+| HTML | 7 | 90% | an attribute's quotes are string here |
+| CSS | 3 | 93% | a hex colour is a number here; selectors' punctuation |
+
+Go and C++ had one short file each and Java none, so nothing is claimed for them from real files.

@@ -28,6 +28,7 @@ frames here are the readable form.
 |---|---|
 | [language.md](language.md) | The design language: layout, the one line that moves, receipts, refusals, boxes, colour, widths, keys |
 | [palette.md](palette.md) | Every tone and fill with its meaning and hex, where it lives in code, and where the site differs |
+| [syntax.md](syntax.md) | The colours of code, on the dark ground and in 16 colours, and what colouring never changes |
 | [screens.md](screens.md) | The 31 screens of the final design, at 100 columns, one at 60 and one in ASCII |
 | [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box; then, planned, a report about the tool: its draft, `/reports` and the box that sends one; last, planned, an answer with markdown at 80 and 60 columns, in ASCII and while it arrives |
 | [agents.md](agents.md) | The rows under the status box: an agent row with its time and tokens in a column at the right edge, at 100 and 60 columns and in ASCII, an opened agent and a spawn in the transcript |

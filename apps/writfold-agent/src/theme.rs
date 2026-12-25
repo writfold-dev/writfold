@@ -28,7 +28,7 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 21] = [
+const TONES: [Tone; 29] = [
     Tone::Plain,
     Tone::Dim,
     Tone::Faint,
@@ -50,6 +50,14 @@ const TONES: [Tone; 21] = [
     Tone::TabYes,
     Tone::TabNo,
     Tone::ModeOpen,
+    Tone::SynText,
+    Tone::SynComment,
+    Tone::SynKeyword,
+    Tone::SynFunction,
+    Tone::SynVariable,
+    Tone::SynString,
+    Tone::SynNumber,
+    Tone::SynType,
 ];
 
 const FILLS: [Fill; 5] = [
@@ -87,6 +95,16 @@ fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
         Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
         Tone::Heat2 => Some((0xA0, 0x76, 0x53)),
         Tone::Heat3 => Some((0xC9, 0x9A, 0x6E)),
+        // Code (docs/design/syntax.md). `SynText` is the rest of a row on a
+        // diff's fill; elsewhere that text is `Plain`.
+        Tone::SynText => Some((0xF8, 0xF8, 0xF2)),
+        Tone::SynComment => Some((0x75, 0x71, 0x5E)),
+        Tone::SynKeyword => Some((0xF9, 0x26, 0x72)),
+        Tone::SynFunction => Some((0xA6, 0xE2, 0x2E)),
+        Tone::SynVariable => Some((0xFD, 0x97, 0x1F)),
+        Tone::SynString => Some((0xE6, 0xDB, 0x74)),
+        Tone::SynNumber => Some((0xBE, 0x84, 0xFF)),
+        Tone::SynType => Some((0x66, 0xD9, 0xEF)),
     }
 }
 
@@ -114,7 +132,15 @@ fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
         | Tone::Code
         | Tone::Subhead
         | Tone::Slant
-        | Tone::Strong => None,
+        | Tone::Strong
+        | Tone::SynText
+        | Tone::SynComment
+        | Tone::SynKeyword
+        | Tone::SynFunction
+        | Tone::SynVariable
+        | Tone::SynString
+        | Tone::SynNumber
+        | Tone::SynType => None,
     }
 }
 
@@ -164,6 +190,14 @@ fn ansi16(tone: Tone) -> &'static str {
         | Tone::ModeOpen => "39",
         Tone::Code => "36",
         Tone::Subhead => "90",
+        Tone::SynText => "39",
+        Tone::SynComment => "90",
+        Tone::SynKeyword => "35",
+        Tone::SynFunction => "32",
+        Tone::SynVariable => "33",
+        Tone::SynString => "93",
+        Tone::SynNumber => "95",
+        Tone::SynType => "36",
     }
 }
 
@@ -214,6 +248,7 @@ pub struct Theme {
     fills: Vec<(String, String)>,
     pub ascii: bool,
     depth: Depth,
+    comment_on_fill: String,
 }
 
 impl Theme {
@@ -257,11 +292,18 @@ impl Theme {
                 ),
             })
             .collect();
+        let comment_on_fill = match depth {
+            Depth::True | Depth::Ansi256 => {
+                format!("\x1b[{}m", color(depth, 3, (0xA5, 0x9F, 0x85)))
+            }
+            Depth::Ansi16 | Depth::None => String::new(),
+        };
         Theme {
             tones,
             fills,
             ascii,
             depth,
+            comment_on_fill,
         }
     }
 
@@ -333,6 +375,38 @@ impl Theme {
     pub fn tone(&self, tone: Tone) -> &str {
         let index = TONES.iter().position(|t| *t == tone).unwrap_or(0);
         self.tones.get(index).map_or("", String::as_str)
+    }
+
+    /// The sequences of a run of `tone` on `fill`, after the fill's own
+    /// background: the tone's, and what goes over it.
+    pub fn run(&self, tone: Tone, fill: Fill) -> (&str, &str) {
+        let (_, on_fill) = self.fill(fill);
+        let diff = matches!(fill, Fill::Added | Fill::Removed);
+        match tone {
+            Tone::Plain | Tone::Strong | Tone::Slant => (self.tone(tone), on_fill),
+            // Sixteen colours have no fill for a diff: its red or green text
+            // is what says which it is, so code on it is not coloured.
+            Tone::SynText
+            | Tone::SynComment
+            | Tone::SynKeyword
+            | Tone::SynFunction
+            | Tone::SynVariable
+            | Tone::SynString
+            | Tone::SynNumber
+            | Tone::SynType
+                if diff && self.depth == Depth::Ansi16 =>
+            {
+                (self.tone(Tone::Plain), on_fill)
+            }
+            // A comment's grey is lost on the red and the green.
+            Tone::SynComment if diff && !self.comment_on_fill.is_empty() => {
+                (self.tone(tone), self.comment_on_fill.as_str())
+            }
+            // Outside a diff the rest of a row keeps the terminal's own
+            // foreground, which a light terminal can read.
+            Tone::SynText if !diff => (self.tone(Tone::Plain), ""),
+            _ => (self.tone(tone), ""),
+        }
     }
 
     /// A fill's background, and plain text's foreground on it.

@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.4
+
+- **Code is coloured** ([#1457](https://github.com/writfold-dev/writfold/issues/1457)): the rows of an edit, a fenced block that names its language, and the change in the box that asks about it. Only the colour differs: the text, the widths, the wrapping and what a copy gives are the same, and `NO_COLOR` draws none. In sixteen colours diffs are not coloured. See [the colours of code](../design/syntax.md).
+
 ## v0.6.0-dev.91.3
 
 - **A guard that could not decide says why its hook did not read the changed files itself** ([#1441](https://github.com/writfold-dev/writfold/issues/1441)). A hook whose rules require only `run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`, `invocation.prepared:…`, `kb.published` or `never` reads the changed files itself and waits for no index ([#1285](https://github.com/writfold-dev/writfold/issues/1285)). When it could not, it said nothing about that and opened the index as before; in a comparison of 1,248 such decisions beside files of 70,000 references one ended as `its index is 16 files behind, with more references in the changed files than a hook derives`, and nobody could tell why the hook had not read those files itself.

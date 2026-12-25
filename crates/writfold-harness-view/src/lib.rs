@@ -20,6 +20,7 @@
 
 pub mod cache;
 pub mod clock;
+pub mod colour;
 mod closing;
 pub mod damage;
 pub mod decide;

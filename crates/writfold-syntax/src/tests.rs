@@ -37,7 +37,7 @@ fn holds(text: &str, language: Language) {
 }
 
 /// A sample of each language: a comment, a string or a keyword of its own
-/// is found, so its grammar and its query load.
+/// is found, so its table is its own.
 #[test]
 fn every_language_colours_its_sample() {
     let samples: [(Language, &str, &str, Class); 18] = [
@@ -78,7 +78,7 @@ fn every_language_colours_its_sample() {
         ),
         (Language::Json, "{\"a\": 1}", "1", Class::Number),
         (Language::Toml, "# c\na = 1\n", "# c", Class::Comment),
-        (Language::Yaml, "# c\na: 1\n", "# c", Class::Comment),
+        (Language::Yaml, "# c\nab: 1\n", "ab", Class::Keyword),
         (Language::Html, "<a href=\"b\">c</a>", "a", Class::Keyword),
         (
             Language::Css,
@@ -166,14 +166,72 @@ fn any_text_keeps_the_boundary() {
     }
 }
 
+/// Real code broken the ways a half-written or a mangled file is: cut,
+/// with bytes turned, nested very deep. Every language gets all of them.
+#[test]
+fn broken_source_keeps_the_boundary_in_every_language() {
+    const SOURCES: [&str; 6] = [
+        "#include <a.h>\nint main(void) { /* c */ return \"x\"[0] + 1; }\n",
+        "def f(a: int = 1) -> str:\n    \"\"\"d\"\"\"\n    return f'{a!r:>{a}}'\n",
+        "fn f<'a>(x: &'a str) -> impl Fn() + 'a { r#\"y\"#; move || {} }\n",
+        "<a b='c'><script>let d = `${e}`</script><style>f{g:1}</style></a>\n",
+        "a:\n  - &b {c: |\n      d\n  , e: *b}\n[f.g]\nh = \"\"\"\n",
+        "cat <<'EOF' | while read -r l; do echo \"${l#*/}\" $((1<<2)); done\nEOF\n",
+    ];
+    const OPENERS: [&str; 8] = ["(", "[", "{", "<a>", "/*", "\"${", "if x:\n ", "- "];
+    let mut seed = 0xD1B5_4A32_D192_ED03_u64;
+    let mut next = move |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        usize::try_from(seed % 1_000_003).unwrap_or(0) % below.max(1)
+    };
+    let started = std::time::Instant::now();
+    for language in ALL {
+        for source in SOURCES {
+            for _ in 0..12 {
+                let mut bytes = source.repeat(1 + next(6)).into_bytes();
+                for _ in 0..next(6) {
+                    let at = next(bytes.len());
+                    if let Some(byte) = bytes.get_mut(at) {
+                        *byte ^= 1 << next(7);
+                    }
+                }
+                let text = String::from_utf8_lossy(&bytes);
+                let mut cut = next(text.len() + 1);
+                while !text.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                let (head, tail) = text.split_at(cut);
+                holds(head, language);
+                holds(tail, language);
+            }
+        }
+        for opener in OPENERS {
+            holds(&opener.repeat(400), language);
+            holds(&format!("{}x", opener.repeat(4_000)), language);
+        }
+        // A rule that runs slow stops the test rather than the minute.
+        assert!(
+            started.elapsed().as_secs() < 60,
+            "{language:?} ran out of time"
+        );
+    }
+}
+
 #[test]
 fn past_a_bound_there_are_no_spans_and_it_is_said_at_once() {
     let long = "// a\n".repeat(MAX_BYTES);
     assert!(highlight(&long, Language::Rust).is_empty());
-    let deep = "(".repeat(200_000);
+    // Time is linear: what would make a lexer go back and forth does not.
     let started = std::time::Instant::now();
-    assert!(highlight(&deep, Language::Rust).is_empty());
-    assert!(started.elapsed().as_secs() < 2);
+    for opener in ["(", "/*", "\"", "'", "`", "/", "<a ", "${", "r#", "<<a ", "|\n ", "[]("] {
+        let text = opener.repeat(100_000 / opener.len());
+        for language in ALL {
+            holds(&text, language);
+        }
+    }
+    assert!(started.elapsed().as_secs() < 30);
     let row = format!("let a = \"{}\";", "界".repeat(100_000));
     holds(&row, Language::Rust);
 }

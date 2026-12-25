@@ -78,6 +78,13 @@ The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to y
 green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The
 256-colour fallback is the nearest cube or grey step. `NO_COLOR` paints none.
 
+## Code
+
+Eight tones for code (#1457), used only on the text of a fenced block and of a diff's rows:
+`SynText` (the rest of a row on a diff's fill), `SynComment`, `SynKeyword`, `SynFunction`,
+`SynVariable`, `SynString`, `SynNumber` and `SynType`. Their values, and what each paints, are in
+[syntax.md](syntax.md).
+
 ## Fills
 
 A fill is a background for a whole row; plain text on it takes the fill's own foreground.

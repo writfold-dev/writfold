@@ -280,6 +280,7 @@ mod tests {
             since: None,
             ran_s: 0,
             live: false,
+            colour: Default::default(),
         }
     }
 
