@@ -69,7 +69,8 @@ impl Present {
         let replies = boxed.key(key, &scene.asks);
         // With everything answered the keys are the prompt's again.
         let done = boxed.drafts.iter().all(|draft| draft.sent());
-        self.shared.set_box(!done, boxed.typing(&scene.asks));
+        let keys = boxed.armed() && !done;
+        self.shared.set_box(keys, boxed.typing(&scene.asks));
         if replies.is_empty() {
             Step::Continue
         } else {

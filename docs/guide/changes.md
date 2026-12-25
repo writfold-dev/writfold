@@ -12,6 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
   - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
   - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
