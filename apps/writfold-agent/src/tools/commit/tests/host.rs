@@ -109,7 +109,9 @@ fn a_hook_the_configuration_declares_is_switched_off_and_named() -> TestResult {
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     assert!(!marker.exists(), "{}", out.text);
     let said = std::fs::read_to_string(&log)?;
-    let commit = said.split("PATH=").find(|run| run.contains(" commit -q "));
+    let commit = said
+        .split("PATH=")
+        .find(|run| run.contains(" commit --allow-empty -q "));
     let commit = commit.ok_or("no commit was run")?;
     for line in [
         "GIT_CONFIG_COUNT=2",
@@ -165,12 +167,11 @@ fn a_repository_inside_the_tree_runs_nothing_of_its_own() -> TestResult {
                 "{registered} {paths:?}: {} {ran_by}",
                 out.text
             );
-            assert_eq!(
-                out.status,
-                Status::Ok,
-                "{registered} {paths:?}: {}",
-                out.text
-            );
+            // A submodule that is named is refused by that name.
+            let named = registered > 0 && paths.contains(&"x");
+            let status = if named { Status::Error } else { Status::Ok };
+            assert_eq!(out.status, status, "{registered} {paths:?}: {}", out.text);
+            assert_eq!(named, out.text.contains("x is a submodule"), "{}", out.text);
             // A repository that was never a submodule is not made one.
             if registered == 0 {
                 let index = fixture.git(&["ls-files", "-s"])?;

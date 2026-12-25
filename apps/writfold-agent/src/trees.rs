@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
-use writfold_runtime::git::host;
+use writfold_runtime::git::start::{self, Does, GitCommand, Programs};
 
 /// What a child's tree came to when its turn ended.
 #[derive(Clone, Debug, Default)]
@@ -31,6 +31,8 @@ struct Kid {
     /// The commit the parent's tree was on when the snapshot was taken.
     head: String,
     sealed: Option<Sealed>,
+    /// The submodules the snapshot did not record.
+    left_out: Vec<String>,
     /// Why the tree could not be made: every call of the child refuses.
     problem: Option<String>,
 }
@@ -47,19 +49,24 @@ struct Inner {
 #[derive(Clone, Debug, Default)]
 pub struct Trees(Arc<Mutex<Inner>>);
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = host::command(dir)?
-        .args([
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .output()
-        .map_err(|why| format!("git: {why}"))?;
+/// `args`, the first of them the subcommand, in a tree of the session's.
+/// Commits are Writfold's own and unsigned; code keeps its filters.
+fn git_at(dir: &Path, args: &[&str], writes: bool) -> Result<GitCommand, String> {
+    let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
+    let does = match writes {
+        true => Does::Writes(Programs::Checked),
+        false => Does::reading(subcommand, rest, Programs::Checked),
+    };
+    let mut git = start::operator(dir, does, subcommand)?;
+    git.setting("commit.gpgsign", "false")
+        .setting("user.name", "writfold")
+        .setting("user.email", "writfold@localhost")
+        .args(rest);
+    Ok(git)
+}
+
+fn said(mut git: GitCommand, args: &[&str]) -> Result<String, String> {
+    let out = git.output().map_err(|why| why.to_string())?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
     } else {
@@ -68,20 +75,32 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// A command that only reads.
+fn read(dir: &Path, args: &[&str]) -> Result<String, String> {
+    said(git_at(dir, args, false)?, args)
+}
+
+/// A command that writes: the index, an object, a ref or a tree.
+fn write(dir: &Path, args: &[&str]) -> Result<String, String> {
+    said(git_at(dir, args, true)?, args)
+}
+
 /// A commit of the work tree as it is now (tracked changes and untracked,
 /// non-ignored files) on top of HEAD, made in a temporary index so neither
 /// the index nor HEAD moves; the commit is HEAD itself when nothing differs.
-/// The snapshot and the HEAD it was taken on.
-fn snapshot(main: &Path) -> Result<(String, String), String> {
-    let head = git(main, &["rev-parse", "HEAD"])?;
-    let real = git(
+/// The snapshot, the HEAD it was taken on and the submodules it left out.
+fn snapshot(main: &Path) -> Result<(String, String, Vec<String>), String> {
+    let head = read(main, &["rev-parse", "HEAD"])?;
+    let real = read(
         main,
         &["rev-parse", "--path-format=absolute", "--git-path", "index"],
     )?;
     static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let nth = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // A name nothing else can have put there first.
+    let salt = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), nth);
     let temp = std::env::temp_dir().join(format!(
-        "writfold-snapshot-{}-{nth}.index",
+        "writfold-snapshot-{}-{salt:016x}.index",
         std::process::id()
     ));
     let temp_name = temp.display().to_string();
@@ -94,18 +113,14 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
         if std::fs::copy(&real, &temp).is_err() {
             indexed(main, &temp_name, &["read-tree", "HEAD"])?;
         }
-        indexed(main, &temp_name, &["add", "-A"])?;
+        let left_out = add_all(main, Some(&temp_name))?;
         let tree = indexed(main, &temp_name, &["write-tree"])?;
-        if tree == git(main, &["rev-parse", "HEAD^{tree}"])? {
-            return Ok::<String, String>(head.clone());
+        if tree == read(main, &["rev-parse", "HEAD^{tree}"])? {
+            return Ok::<_, String>((head.clone(), left_out));
         }
-        git(
+        let made = write(
             main,
             &[
-                "-c",
-                "user.name=writfold",
-                "-c",
-                "user.email=writfold@localhost",
                 "commit-tree",
                 &tree,
                 "-p",
@@ -113,31 +128,39 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
                 "-m",
                 "writfold: the parent's tree when its child began",
             ],
-        )
+        )?;
+        Ok((made, left_out))
     })();
     #[expect(
         clippy::let_underscore_must_use,
         reason = "a leftover temporary file does not change what is reported"
     )]
     let _ = std::fs::remove_file(&temp);
-    Ok((made?, head))
+    let (base, left_out) = made?;
+    Ok((base, head, left_out))
+}
+
+/// `git add -A` in `dir`, into `index` when one is named. The submodules it
+/// did not record come back.
+fn add_all(dir: &Path, index: Option<&str>) -> Result<Vec<String>, String> {
+    let args = ["add", "-A"];
+    let mut git = git_at(dir, &args, true)?;
+    if let Some(index) = index {
+        git.env("GIT_INDEX_FILE", index);
+    }
+    let out = git.output().map_err(|why| why.to_string())?;
+    if !out.status.success() {
+        let said = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("git add -A: {}", said.trim()));
+    }
+    Ok(git.left_out().to_vec())
 }
 
 /// `git` with a temporary index in place of the real one.
 fn indexed(dir: &Path, index: &str, args: &[&str]) -> Result<String, String> {
-    let out = host::command(dir)?
-        .env("GIT_INDEX_FILE", index)
-        .args(["-c", "core.fsmonitor=false"])
-        .args(["-c", "core.hooksPath=/dev/null"])
-        .args(args)
-        .output()
-        .map_err(|why| format!("git: {why}"))?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
-    } else {
-        let said = String::from_utf8_lossy(&out.stderr);
-        Err(format!("git {}: {}", args.join(" "), said.trim()))
-    }
+    let mut git = git_at(dir, args, true)?;
+    git.env("GIT_INDEX_FILE", index);
+    said(git, args)
 }
 
 fn short(sha: &str) -> &str {
@@ -206,18 +229,19 @@ impl Trees {
             .join("writfold/trees")
             .join(format!("{session}-{number}"));
         let made = (|| {
-            let (base, head) = snapshot(&main)?;
+            let (base, head, left_out) = snapshot(&main)?;
             std::fs::create_dir_all(path.parent().ok_or("no parent")?)
                 .map_err(|why| why.to_string())?;
             let at = path.display().to_string();
-            git(&main, &["worktree", "add", "--detach", &at, &base])?;
-            Ok::<(String, String), String>((base, head))
+            write(&main, &["worktree", "add", "--detach", &at, &base])?;
+            Ok::<_, String>((base, head, left_out))
         })();
         let kid = match made {
-            Ok((base, head)) => Kid {
+            Ok((base, head, left_out)) => Kid {
                 path,
                 base,
                 head,
+                left_out,
                 sealed: None,
                 problem: None,
             },
@@ -225,6 +249,7 @@ impl Trees {
                 path,
                 base: String::new(),
                 head: String::new(),
+                left_out: Vec::new(),
                 sealed: None,
                 problem: Some(format!(
                     "this agent's tree of its own could not be made: {why}"
@@ -237,27 +262,21 @@ impl Trees {
     /// Seal what `agent` wrote in its tree as one commit, and say what it
     /// came to for its report.
     pub fn seal(&self, agent: AgentId) -> String {
-        let (path, base) = match self.lock().kids.get(&agent) {
-            Some(kid) if kid.problem.is_none() => (kid.path.clone(), kid.base.clone()),
+        let (path, base, mut left_out) = match self.lock().kids.get(&agent) {
+            Some(kid) if kid.problem.is_none() => {
+                (kid.path.clone(), kid.base.clone(), kid.left_out.clone())
+            }
             _ => return String::new(),
         };
         let sealed = (|| {
-            git(&path, &["add", "-A"])?;
-            if git(&path, &["diff", "--cached", "--quiet"]).is_ok() {
+            left_out.extend(add_all(&path, None)?);
+            if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
                 return Ok::<Sealed, String>(Sealed::default());
             }
             let message = format!("writfold: the work of agent {}", agent.0);
-            let identity = [
-                "-c",
-                "user.name=writfold",
-                "-c",
-                "user.email=writfold@localhost",
-            ];
-            let mut commit = vec!["commit", "-q", "--no-verify", "-m", &message];
-            commit.splice(0..0, identity);
-            git(&path, &commit)?;
-            let at = git(&path, &["rev-parse", "HEAD"])?;
-            let paths = git(&path, &["diff", "--name-only", &base, &at])?;
+            write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
+            let at = read(&path, &["rev-parse", "HEAD"])?;
+            let paths = read(&path, &["diff", "--name-only", &base, &at])?;
             Ok(Sealed {
                 commit: Some(at),
                 paths: paths.lines().map(str::to_owned).collect(),
@@ -276,6 +295,12 @@ impl Trees {
             ),
             Ok(_) => format!("# tree=own base={} commit=none changed=0", short(&base)),
             Err(why) => format!("# tree=own base={} commit=failed: {why}", short(&base)),
+        };
+        left_out.sort();
+        left_out.dedup();
+        let line = match left_out.is_empty() {
+            true => line,
+            false => format!("{line}\n# submodules left out: {}", left_out.join(", ")),
         };
         if let Some(kid) = self.lock().kids.get_mut(&agent) {
             kid.sealed = Some(sealed.unwrap_or_default());
@@ -302,7 +327,7 @@ impl Trees {
         let Some(commit) = sealed.commit else {
             return Err("it changed no file: there is nothing to adopt".into());
         };
-        let ancestor = git(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
+        let ancestor = read(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
         let clean = ancestor && self.unchanged_since(main, &base, &sealed.paths);
         match fleet::adopt(done, ancestor, clean) {
             Adopt::Apply => {}
@@ -320,14 +345,10 @@ impl Trees {
                 );
             }
         }
-        let patch = host::command(&path)?
-            .args(["-c", "core.fsmonitor=false"])
-            .args(["diff", "--binary", &base, &commit])
+        let patch = git_at(&path, &["diff", "--binary", &base, &commit], false)?
             .output()
             .map_err(|why| why.to_string())?;
-        let mut apply = host::command(main)?
-            .args(["-c", "core.fsmonitor=false"])
-            .args(["apply", "--whitespace=nowarn"])
+        let mut apply = git_at(main, &["apply", "--whitespace=nowarn"], true)?
             .stdin(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .spawn()
@@ -356,10 +377,10 @@ impl Trees {
     fn unchanged_since(&self, main: &Path, base: &str, paths: &[String]) -> bool {
         paths.iter().all(|path| {
             let there = main.join(path);
-            match git(main, &["rev-parse", &format!("{base}:{path}")]) {
+            match read(main, &["rev-parse", &format!("{base}:{path}")]) {
                 Ok(blob) => {
                     there.is_file()
-                        && git(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
+                        && read(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
                 }
                 Err(_) => !there.exists(),
             }
@@ -376,10 +397,10 @@ impl Trees {
             }
         };
         let at = path.display().to_string();
-        let removed = git(&main, &["worktree", "remove", "--force", &at]);
+        let removed = write(&main, &["worktree", "remove", "--force", &at]);
         if removed.is_err() {
             std::fs::remove_dir_all(&path).unwrap_or_default();
-            git(&main, &["worktree", "prune"]).unwrap_or_default();
+            write(&main, &["worktree", "prune"]).unwrap_or_default();
         }
     }
 }
@@ -393,12 +414,12 @@ impl Drop for Inner {
         for kid in self.kids.values() {
             if kid.path.exists() {
                 let at = kid.path.display().to_string();
-                if git(&main, &["worktree", "remove", "--force", &at]).is_err() {
+                if write(&main, &["worktree", "remove", "--force", &at]).is_err() {
                     std::fs::remove_dir_all(&kid.path).unwrap_or_default();
                 }
             }
         }
-        git(&main, &["worktree", "prune"]).unwrap_or_default();
+        write(&main, &["worktree", "prune"]).unwrap_or_default();
     }
 }
 

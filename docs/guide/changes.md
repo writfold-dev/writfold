@@ -10,6 +10,11 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.5
 
+- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
+  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
+  - A session says in one line which keys of a repository's configuration name programs.
+  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+
 **In the harness**
 
 - **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.

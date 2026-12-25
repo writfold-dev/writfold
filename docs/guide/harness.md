@@ -610,6 +610,14 @@ On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked
 
 The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
 
+## Writfold's own Git calls
+
+Every Git that Writfold starts, from `writfold kb`, a guard's hook or the harness, is started by one function and passes the same settings ([#1440](https://github.com/writfold-dev/writfold/issues/1440)): no file system monitor, no hook, no pager, no terminal prompt, no submodule looked into, and a subcommand held to what the call does, so a call that reads cannot write. Of your `GIT_` variables it keeps these and clears the others: the author's and committer's names and dates, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`, `GIT_ASKPASS`, `GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_SSH_VARIANT`, `GIT_PROXY_COMMAND`, the `GIT_SSL_` certificate and key variables and `GIT_CEILING_DIRECTORIES`. Where code is hashed, compared or committed, your filters run; a filter whose program is a file inside the work tree refuses the call. The KB's own reads [run none](kb-layout.md#git-filters-and-line-ends).
+
+No Git start of Writfold's looks into a submodule, so `commit` does not take one, and a child's own tree says which it left out. Settings you give Git through `GIT_CONFIG_COUNT` pairs or `GIT_CONFIG_PARAMETERS` (a `safe.directory`, say) are cleared with the other variables: put them in a Git configuration file. A repository's `.lfsconfig` is read by `git-lfs` itself, and Writfold does not check it.
+
+When a repository's own configuration names programs, a session starts with one line that names the keys, never their values. It says nothing for Git LFS as `git lfs install` writes it. Nothing is refused and nothing is asked.
+
 ## Worktrees
 
 `git worktree add` in `run` is refused before anyone is asked. The model calls

@@ -573,3 +573,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `hook subagent-start` | never | yes | no | `writfold kb hook subagent-start` leaves `HEAD` and `git status` unchanged |
 | `hook subagent-stop` | never | yes | no | `writfold kb hook subagent-stop` leaves `HEAD` and `git status` unchanged |
 <!-- effects:end -->
+
+## Git filters and line ends
+
+`writfold kb` reads which KB files changed, and hashes them, with every filter that the Git configuration names switched off, `required` ones too, so reading a KB runs no program ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). A KB file under a filter (`.gitattributes`) is therefore compared as it lies on disk. One that was written again since its checkout can show as changed (`+dirty`) when only the filter would have made it equal; it is never read as other content than the file holds. Keep KB files out of filters. Line-end conversion (`core.autocrlf`, `text`, `eol`) is Git's own and stays as before.

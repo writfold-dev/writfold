@@ -54,6 +54,7 @@ fn every_path_out_leaves_no_directory_and_no_registered_worktree() -> TestResult
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: None,
+        programs: writfold_runtime::git::start::Programs::Off,
     };
     let commit =
         kb_commit(&exe, reads, "HEAD", budgets()?, &CANCELLED)?.ok_or("the commit exists")?;
@@ -104,6 +105,7 @@ fn a_damaged_worktree_is_still_cleared_the_directory_and_the_record() -> TestRes
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: None,
+        programs: writfold_runtime::git::start::Programs::Off,
     };
     let commit =
         kb_commit(&exe, reads, "HEAD", budgets()?, &CANCELLED)?.ok_or("the commit exists")?;

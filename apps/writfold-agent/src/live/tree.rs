@@ -6,7 +6,7 @@ use std::{
     collections::BTreeSet,
     io::Read,
     path::Path,
-    process::{Command, Stdio},
+    process::{Child, Stdio},
     sync::mpsc::{self, Receiver, Sender},
     time::Duration,
 };
@@ -15,6 +15,7 @@ use writfold_harness::{
     id::{AgentId, CallId},
 };
 use writfold_runtime::git::host;
+use writfold_runtime::git::start::{self, Does, GitCommand, Programs};
 
 /// How long Git may take before the tree is said not to be counted.
 const LIMIT: Duration = Duration::from_secs(2);
@@ -94,24 +95,25 @@ fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
     }
 }
 
-pub(crate) fn command(cwd: &Path) -> Result<Command, String> {
-    let mut git = host::command(cwd)?;
-    // A repository's own configuration must not name a program to start.
-    git.args(["--no-pager", "--no-optional-locks"])
-        .args(["-c", "core.fsmonitor=false"])
-        .args(["status", "--porcelain=v2", "--branch", "-z"])
+pub(crate) fn command(cwd: &Path) -> Result<GitCommand, String> {
+    let does = Does::Tree(Programs::Checked);
+    let mut git = start::operator(cwd, does, "status")?;
+    git.args(["--porcelain=v2", "--branch", "-z"])
         .arg("--untracked-files=normal");
     Ok(git)
 }
 
 /// What `git` says within `limit`; past it, the process is ended.
-pub(crate) fn read(mut git: Command, limit: Duration) -> Tree {
-    let spawned = git
-        .stdin(Stdio::null())
+pub(crate) fn read(mut git: GitCommand, limit: Duration) -> Tree {
+    git.stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
-    let Ok(mut child) = spawned else {
+        .stderr(Stdio::null());
+    heard(git.spawn().ok(), limit)
+}
+
+/// What a started command says of the tree within `limit`.
+fn heard(spawned: Option<Child>, limit: Duration) -> Tree {
+    let Some(mut child) = spawned else {
         return Tree::Unknown;
     };
     let (done, wait) = mpsc::channel();

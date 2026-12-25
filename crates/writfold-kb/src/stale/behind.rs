@@ -15,6 +15,7 @@ use std::path::Path;
 use writfold_core::referent::{Relation, settle};
 use writfold_core::verdict::Verdict as Kernel;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_beyond, kb_is_ancestor};
 
 /// The kernel's word for a verdict.
@@ -46,6 +47,7 @@ fn relation(
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let (b, c) = (budgets()?, &CANCELLED);
     if kb_is_ancestor(git, reads, cited, target, b, c)? {
@@ -75,6 +77,7 @@ fn relations(
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let walked = match ahead.together && !others.is_empty() {
         true => kb_beyond(git, reads, &others, target, budgets()?, &CANCELLED).ok(),

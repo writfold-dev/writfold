@@ -20,6 +20,7 @@ use crate::session::Session;
 use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Value, json};
 use writfold_core::life::{Way, way_of};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{KbRepository, kb_commit};
 
 /// Why an edge is off the table, or `None` when it is on it.
@@ -170,6 +171,7 @@ fn changes(
     let reads = KbRepository {
         git_dir: &repo.git_dir,
         work_tree: Some(&repo.work_tree),
+        programs: Programs::Off,
     };
     let Some(commit) = kb_commit(git, reads, rev, budgets()?, &CANCELLED)? else {
         answer.unknown = Some("history-not-local");

@@ -5,6 +5,7 @@
 //! the verification worktree writes worktree metadata into it and nothing
 //! else.
 use super::kb::{object_id, read, write};
+use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable, KbRepository};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -33,6 +34,7 @@ pub fn gate_ls_tree(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = ["ls-tree", "-r", "-z", "--full-tree", commit.as_str()];
     let output = read(executable, repository, &args, &[], budgets, cancelled)?;
@@ -78,6 +80,7 @@ pub fn store_ls_tree(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = ["ls-tree", "-r", "-l", "-z", "--full-tree", commit.as_str()];
     let output = read(executable, repository, &args, &[], budgets, cancelled)?;
@@ -116,6 +119,7 @@ pub fn gate_hash_paths(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
     work_tree: &Path,
+    programs: Programs,
     paths: &[String],
     budgets: GitBudgets,
     cancelled: &AtomicBool,
@@ -134,6 +138,7 @@ pub fn gate_hash_paths(
     let repository = KbRepository {
         git_dir,
         work_tree: Some(work_tree),
+        programs,
     };
     let args = ["hash-object", "--stdin-paths"];
     let output = read(executable, repository, &args, &input, budgets, cancelled)?;
@@ -157,6 +162,7 @@ pub fn kb_blob_id(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = ["hash-object", "--stdin", "--no-filters"];
     let output = read(executable, repository, &args, bytes, budgets, cancelled)?;
@@ -186,6 +192,7 @@ pub fn edit_hash_bytes(
     let repository = KbRepository {
         git_dir,
         work_tree: Some(work_tree),
+        programs: Programs::Checked,
     };
     let named = format!("--path={path}");
     let args = ["hash-object", "--stdin", named.as_str()];
@@ -221,6 +228,7 @@ pub fn gate_worktree_add(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = [
         "worktree",
@@ -248,6 +256,7 @@ pub fn gate_worktree_remove(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = ["worktree", "remove", "--force", "--force", target];
     write(executable, repository, &args, &[], budgets, cancelled)?;
@@ -266,6 +275,7 @@ pub fn gate_worktree_prune(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     write(
         executable,
@@ -311,6 +321,7 @@ pub fn gate_merge_base(
     let repository = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let spec = format!("{revision}^{{commit}}");
     let resolved = ["rev-parse", "--verify", "--quiet", spec.as_str()];
