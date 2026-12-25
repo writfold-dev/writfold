@@ -46,7 +46,9 @@ use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{
+    Allowed, Call, Coverage, Dropped, Kind, Outcome, Receipt, Status, Tool,
+};
 use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
 use writfold_runtime::git::host;
@@ -152,8 +154,8 @@ fn containment() -> Fact {
 }
 
 /// What a `no` took from a command judged in open is said first.
-fn say_first(kept: Option<&Kept>, text: &mut String) {
-    if let Some(why) = kept {
+fn say_first(dropped: Option<&Dropped>, text: &mut String) {
+    if let Some(Dropped { why, .. }) = dropped {
         text.insert_str(0, &format!("{}\n", why.line()));
     }
 }
@@ -221,7 +223,6 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let kept = allowed.dropped.first().map(|dropped| &dropped.why);
         let (write, network, open) =
             match self.admitted(&want, (allowed, containment(), &call.args)) {
                 Ok(admitted) => admitted,
@@ -289,7 +290,7 @@ impl Tool for Run {
             (&tree, &written, &more.keep),
             &mut text,
         );
-        say_first(kept, &mut text);
+        say_first(allowed.dropped.first(), &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
