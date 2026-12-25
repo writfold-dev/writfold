@@ -45,6 +45,30 @@ a pilot); giving every statement on the hook's connection to a step of
 the model is not built
 ([#1505](https://github.com/writfold-dev/writfold/issues/1505)).
 
+**A run that passes says something only of what it reached.** Since
+[#1530](https://github.com/writfold-dev/writfold/issues/1530) each
+configuration that must pass is recorded with the actions it never took,
+the parts of its model it never evaluated, and the implications in its
+invariants whose premise it never saw hold; each needs a reason in
+`bounded.toml`, and `scripts/bounded reach Model` prints them. Three
+things this does not find, in plain words:
+
+- **An invariant whose premise never happens.** "If a result is late, it
+  is kept" holds in every state when no result is ever late. Where a
+  premise held in some states and not in others, the record shows that by
+  itself. The tool prints nothing that tells a premise that always held
+  from one that never did, so those are listed for a person to say
+  which, with the run that shows the premise or the words `no probe yet`.
+  Only a run in which the premise is seen to hold settles it, as
+  `HarnessSite.late.cfg` and its probe do for the late result.
+- **A combination that no run had.** Every part of `RunGraph.tla` is
+  evaluated by some run that passes: `RunGraph.same.cfg` drifts and
+  crashes, `RunGraph.cfg` merges two clones. No run that ended did both,
+  and no count of parts shows that. `RunGraph.narrow.cfg` exists because
+  somebody read the two configurations side by side.
+- **With which values.** A part that was evaluated once is counted as
+  reached, whatever the state was.
+
 **Drawing has no proof.** The layout kernel is an accepted RFC
 ([#1397](https://github.com/writfold-dev/writfold/issues/1397)) whose
 crate does not exist; none of its steps is started. What drawing has today
