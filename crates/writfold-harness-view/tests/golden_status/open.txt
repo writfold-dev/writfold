@@ -118,3 +118,19 @@
  : MMMMMM    SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      no sandbox
  :         ddddddd            ddddd      wwwwwwwwww
+######## 119x12
+== status (1 rows)
+ |  OPEN     esc esc rewind   shift+tab mode   ctrl+o output                            no sandbox
+ : MMMMMM           ddddddd            ddddd         ddddddd                            wwwwwwwwww
+######## 80x12
+== status (1 rows)
+ |  OPEN     esc esc rewind   shift+tab mode                 no sandbox
+ : MMMMMM           ddddddd            ddddd                 wwwwwwwwww
+######## 48x12
+== status (1 rows)
+ |  OPEN                     no sandbox
+ : MMMMMM                    wwwwwwwwww
+######## 80x12 ascii
+== status (1 rows)
+ | [OPEN]    esc esc rewind   shift+tab mode                 no sandbox
+ : MMMMMM           ddddddd            ddddd                 wwwwwwwwww

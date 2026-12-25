@@ -267,7 +267,8 @@ in [commands.md](commands.md#markdown), and the
   ([#1380](https://github.com/writfold-dev/writfold/issues/1380)): from 117 columns everything; below
   117 no meters; below 96 no words of the mode (`no sandbox` and `network on` stay); below 80 the
   mode and the model go under the place; below 60 the two shares have no rows and a low one stands in
-  the place for news. With fewer than 14 rows the line is to be one row (planned). Never dropped from
+  the place for news. With fewer than 14 rows the line is one row at any width: the mode, the
+  keys and the place for news. Never dropped from
   40 columns: the name of the mode, a low share with its `!`, and `esc`. `no sandbox` and
   `network on` stand from 80 columns always, and below where the place for news is free; the yellow
   ground of `OPEN` says the mode at every width. The table is in [statusline.md](statusline.md).
@@ -294,9 +295,10 @@ One owner has the keys at a time: the prompt, the agent list (which includes an 
 box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The habits to keep:
 
 - `Esc` interrupts at the prompt and goes back everywhere else; `q` also goes back.
-- **A row of keys names `esc` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380);
-  the pager's, `/usage`'s and a box's rows are planned), then `enter`, then the keys that
-  move, then the rest. The key is in the terminal's own colour and what it does is dim, with three
+- **A row of keys names `esc` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380)),
+  then `enter`, then the keys that
+  move, then the rest. A screen says where it is (`output · rows 7–9 of 12`) in the place for news, and
+  loses the screen's name before the row count where that place is short. The key is in the terminal's own colour and what it does is dim, with three
   cells between two pairs and no dots. The same act has the same word wherever it is named:
   `esc interrupt` while a turn runs, `esc close` for a list or a slider under the prompt, `esc back`
   for the agent list, an opened agent and a screen, `esc cancel` for mail, `esc keep` for a stop that

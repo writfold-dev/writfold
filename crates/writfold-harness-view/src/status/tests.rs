@@ -68,18 +68,33 @@ fn a_meter_is_empty_only_of_nothing_and_full_only_of_all() {
     }
 }
 
-/// The pager's last row never wraps: a wrapped one scrolls the first line
-/// off the screen. How to close it is the last hint to go.
+/// A screen's last row never wraps: a wrapped one scrolls the first line
+/// off the screen. `esc` never goes, and no key moves when the rows shown do.
 #[test]
-fn the_pagers_row_fits_and_keeps_how_to_close_it() {
+fn a_screens_row_fits_keeps_esc_and_holds_still() {
+    let pager = hints(Held::Pager);
+    let at = |width, from: usize| {
+        let place = [format!("help · rows {from}–55 of 55"), format!("{from}–55")];
+        screen_row((&pager, &[]), &place, None, room(width)).text
+    };
     for width in 10..140 {
-        let text = paged("help · rows 1–55 of 55", room(width)).text;
+        let text = at(width, 1);
         assert!(text.chars().count() <= width, "{width}: {text}");
-        assert!(width < 60 || text.contains("closes"), "{width}: {text}");
+        assert!(
+            width < 39 || text.starts_with("  esc back"),
+            "{width}: {text}"
+        );
+        let keys = |row: &str| {
+            row.split("help")
+                .next()
+                .map(str::trim_end)
+                .map(str::to_owned)
+        };
+        if width >= 117 {
+            assert_eq!(keys(&at(width, 1)), keys(&at(width, 44)), "{width}");
+        }
     }
-    assert!(
-        paged("help · rows 1–55 of 55", room(140))
-            .text
-            .ends_with("the top, the end")
-    );
+    let wide = at(160, 1);
+    assert!(wide.contains("g G the top, the end"), "{wide}");
+    assert!(wide.ends_with("help · rows 1–55 of 55"), "{wide}");
 }

@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      API key
  :         ddddddd            ddddd      ddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            API key
+ :  gggg            ddddddd            ddddd         ddddddd                            ddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 API key
+ :  gggg            ddddddd            ddddd                 ddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     API key
+ :  gggg                     ddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 API key
+ :  gggg            ddddddd            ddddd                 ddddddd

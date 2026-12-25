@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=422 declared_out=312 remainder=0 of 734`
+`LAW_COVERAGE judged=422 declared_out=313 remainder=0 of 735`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -5249,7 +5249,7 @@ protected_push_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) : 
 ```
 
 - Implemented by: `native.approval.decision`, `native.approval.standing`
-- Caught by: `approval-law-flow-ignores-ask`, `approval-law-guarded-held`
+- Caught by: `approval-law-ask-passes`, `approval-law-flow-ignores-ask`, `approval-law-guarded-held`
 
 ### `Calculus.Approval.open_holds_all_but_off`
 
@@ -5271,7 +5271,7 @@ project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing
 ```
 
 - Implemented by: `native.approval.worded`
-- Caught by: `approval-law-worded-project-unheard`
+- Caught by: `approval-law-effective-project-wins`, `approval-law-worded-project-unheard`
 
 ### `Calculus.Approval.project_word_only_narrows`
 
@@ -5282,7 +5282,7 @@ project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing) (h : p 
 ```
 
 - Implemented by: `native.approval.worded`
-- Caught by: `approval-law-flow-ignores-ask`
+- Caught by: `approval-law-effective-project-wins`, `approval-law-flow-ignores-ask`
 
 ### `Calculus.Approval.project_never_widens`
 
@@ -5763,7 +5763,7 @@ cycle_needs_allowance (allowed kept : Bool) (current most : Mode) (h : next curr
 ```
 
 - Implemented by: `native.mode.in_cycle`
-- Caught by: `mode-law-cycle-always`
+- Caught by: `mode-law-cycle-always`, `mode-law-key-reaches-open`
 
 ### `Calculus.Mode.open_starts_by_flag`
 
@@ -6643,6 +6643,7 @@ With nothing to lend, each missing right is a no.
 attenuate_none (lacks : List Act) (md : Mode) : attenuate lacks [] md = lacks.map lack
 ```
 
+- Caught by: `authority-law-lend-any-act`
 
 ### `Calculus.Authority.attenuate_mem`
 
@@ -6652,6 +6653,7 @@ What a child's missing rights say.
 attenuate_mem (lacks askable : List Act) (md : Mode) (s : Said) (h : s ∈ attenuate lacks askable md) : ∃ a ∈ lacks, (md ≠ .open ∧ a ∈ askable ∧ (s = asked a ∨ (s = unfree ∧ impliedAct a = true))) ∨ (¬ (md ≠ .open ∧ a ∈ askable) ∧ s = lack a)
 ```
 
+- Caught by: `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unbarred`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`
 
 ### `Calculus.Authority.attenuate_never_holds`
 
@@ -6661,6 +6663,7 @@ A child's statements hold nothing.
 attenuate_never_holds (lacks askable : List Act) (md : Mode) : ∀ s ∈ attenuate lacks askable md, s.word ≠ .hold
 ```
 
+- Caught by: `authority-law-lend-holds`
 
 ### `Calculus.Authority.attenuate_narrows`
 
@@ -6671,7 +6674,7 @@ attenuate_narrows (l : List Said) (lacks askable : List Act) (md : Mode) (e : Ef
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-lend-holds`
+- Derived: no_holds_only_narrow over attenuate_never_holds: authority-law-lend-holds breaks attenuate_never_holds; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.attenuate_trans`
 
@@ -6682,7 +6685,7 @@ attenuate_trans (l : List Said) (a x b y : List Act) (md : Mode) (e : Effect) (p
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-lend-holds`
+- Derived: attenuate_narrows of a longer list: authority-law-lend-holds; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.lacking_is_denied`
 
@@ -6773,7 +6776,7 @@ What each mode reaches on each rung.
 top_mode (md : Mode) (e : Effect) : top e (mode md) = modeTop md e.act e.far
 ```
 
-- Caught by: `authority-law-open-yields`, `authority-law-confirm-beyond`, `authority-law-flow-stops`
+- Caught by: `authority-law-open-yields`, `authority-law-confirm-skips-beyond`, `authority-law-confirm-asks-all-beyond`, `authority-law-confirm-beyond`, `authority-law-flow-stops`
 
 ### `Calculus.Authority.mode_monotone`
 
@@ -6806,7 +6809,7 @@ guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀
 ```
 
 - Implemented by: `native.authority.answer.answer`, `native.authority.far`
-- Caught by: `authority-law-project-holds`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
+- Caught by: `authority-law-project-holds`, `authority-law-confirm-skips-beyond`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
 
 ### `Calculus.Authority.prefix_take`
 
@@ -6896,7 +6899,7 @@ A mode's statements with a file's word decide what `standing` decides, on every 
 decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) (hb : ¬ (e.act = .write ∧ e.far = .beyond)) : (decide' (mode md ++ filed e.act d) e true true).word = (Approval.standing md (classOf e.far) d).decision
 ```
 
-- Caught by: `authority-law-confirm-asks-all-beyond`
+- Derived: top_mode and top_filed: authority-law-confirm-asks-all-beyond and authority-law-file-unclipped break them; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.confirm_asks_before_a_change`
 
@@ -6907,7 +6910,7 @@ confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool) (h : (Far
 ```
 
 - Implemented by: `native.authority.mode`
-- Caught by: `authority-law-confirm-skips-beyond`
+- Derived: top_mode and top_attained: authority-law-confirm-skips-beyond breaks top_mode; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.write_beyond_is_reach_and_change`
 
@@ -6918,7 +6921,7 @@ write_beyond_is_reach_and_change (md : Mode) (d : Option Standing) (e : Effect) 
 ```
 
 - Implemented by: `native.authority.mode`
-- Caught by: `authority-law-confirm-skips-beyond`
+- Derived: top_mode and top_filed: authority-law-confirm-skips-beyond and authority-law-file-unclipped break them; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.standingAt_decision`
 
@@ -7083,7 +7086,7 @@ child_free_needs_all (l : List Said) (lacks askable : List Act) (md : Mode) (e :
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-child-lacks-less`, `authority-law-lend-unbarred`
+- Caught by: `authority-law-child-lacks-less`, `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unbarred`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`
 
 ### `Calculus.Authority.lent_only_by_answer`
 
@@ -7094,7 +7097,7 @@ lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mode) (e : 
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-lend-in-open`, `authority-law-lend-unsaid`, `authority-law-lend-holds`
+- Caught by: `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
 
 ### `Calculus.Authority.lent_is_asked`
 
@@ -7105,7 +7108,7 @@ lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
+- Caught by: `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
 
 ### `Calculus.Authority.top_sends`
 
@@ -12402,6 +12405,7 @@ and the theorem that says what the absent key does.
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
+| `native.authority.child.fits_twice` | whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
 | `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |

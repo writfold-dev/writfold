@@ -118,3 +118,19 @@
  : WWWWWW    SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      network on
  :         ddddddd            ddddd
+######## 119x12
+== status (1 rows)
+ |  flow     esc esc rewind   shift+tab mode   ctrl+o output                            network on
+ : WWWWWW           ddddddd            ddddd         ddddddd
+######## 80x12
+== status (1 rows)
+ |  flow     esc esc rewind   shift+tab mode                 network on
+ : WWWWWW           ddddddd            ddddd
+######## 48x12
+== status (1 rows)
+ |  flow                     network on
+ : WWWWWW
+######## 80x12 ascii
+== status (1 rows)
+ | [flow]    esc esc rewind   shift+tab mode                 network on
+ : WWWWWW           ddddddd            ddddd

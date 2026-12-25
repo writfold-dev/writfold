@@ -111,7 +111,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -199,6 +199,6 @@ while subprocess.run(['tmux', '-S', SOCK, 'capture-pane', '-p'], capture_output=
         fail('leaving waits for the start')
     time.sleep(0.05)
 print('ok   leaving does not wait')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)
 print('starting: all ok')

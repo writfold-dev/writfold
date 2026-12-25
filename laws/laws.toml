@@ -1551,6 +1551,10 @@ function = "native.authority.free.implied_act"
 why = "whether a free run implies an act, used inside attenuate; authority_implied_act_implements proves it is Calculus.Authority.impliedAct"
 
 [[out]]
+function = "native.authority.child.fits_twice"
+why = "whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it"
+
+[[out]]
 function = "native.authority.free.free_run"
 why = "whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun"
 

@@ -110,7 +110,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -196,6 +196,6 @@ if not any('and now' in line for line in screen()):
 if len(REQUESTS) != 1:
     fail('the model was asked again after Esc')
 print(f'ok   Esc gives the prompt back ({took:.1f} s)')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)
 print('stop: all ok')
