@@ -168,11 +168,15 @@ fn a_repository_inside_the_tree_runs_nothing_of_its_own() -> TestResult {
                 "{registered} {paths:?}: {} {ran_by}",
                 out.text
             );
-            // A submodule that is named is refused by that name.
-            let named = registered > 0 && paths.contains(&"x");
+            // A repository that is named is refused, a submodule as one.
+            let named = paths.contains(&"x");
             let status = if named { Status::Error } else { Status::Ok };
             assert_eq!(out.status, status, "{registered} {paths:?}: {}", out.text);
-            assert_eq!(named, out.text.contains("x is a submodule"), "{}", out.text);
+            let why = match registered {
+                0 => "x is a repository of its own",
+                _ => "x is a submodule",
+            };
+            assert_eq!(named, out.text.contains(why), "{}", out.text);
             // A repository that was never a submodule is not made one.
             if registered == 0 {
                 let index = fixture.git(&["ls-files", "-s"])?;
@@ -313,8 +317,13 @@ fn a_nested_work_folder_reserves_what_the_tree_reserves() -> TestResult {
     nested(&fixture, "lib")?;
     let tool = fixture.tool(tree.clone());
     let full = |path: &str| tree.join(path).display().to_string();
-    let both = judged(&tool, &["a", "lib/f"]);
-    assert!(both.is_err_and(|why| why.contains("committed apart")));
+    for paths in [&["a", "lib/f"][..], &["lib"], &["a", "lib"]] {
+        let said = judged(&tool, paths);
+        assert!(
+            said.is_err_and(|why| why.contains("committed apart")),
+            "{paths:?}"
+        );
+    }
     work(&tool, &tree, "lib")?;
     fixture.write("lib/.writfold/x", "x\n")?;
     fixture.write(".writfold/x", "x\n")?;

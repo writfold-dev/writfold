@@ -112,16 +112,19 @@ impl Driver {
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
     ) -> Outcome {
-        let places = ports.tools.places();
+        let tools = ports.tools;
+        let places = tools.places();
         let work = move |rows: &mpsc::Sender<Event>| {
-            crate::tool::perform(tool, call, (allowed, places), &mut |chunk| {
+            let mut row = |chunk: &str| {
                 let event = Event::ToolOutput {
                     call: call.id,
                     chunk: chunk.to_owned(),
                 };
                 // The other end is held until the call has returned.
                 rows.send(event).ok();
-            })
+            };
+            tools.ready(&mut row);
+            crate::tool::perform(tool, call, (allowed, places), &mut row)
         };
         let kept = (engine, ports.journal.as_deref_mut(), ports.tools);
         self.beside(work, kept, aside)

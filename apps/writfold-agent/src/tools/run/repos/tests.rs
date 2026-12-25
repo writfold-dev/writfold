@@ -64,7 +64,7 @@ fn repository(at: &Path, args: &[&str]) -> TestResult {
     done.status.success().then_some(()).ok_or("git init".into())
 }
 
-fn kept(tree: &Path, session: &Mutex<BTreeSet<PathBuf>>) -> Vec<PathBuf> {
+fn kept(tree: &Path, session: &Mutex<Kept>) -> Vec<PathBuf> {
     let held = inventory::take(tree, &tree.join("kb"));
     let mut more = Folders::default();
     protect(&mut more, tree, &held, session);
@@ -218,7 +218,7 @@ fn what_was_there_at_the_start_stays_kept_over_a_later_ignore_rule() -> TestResu
     remember(&tree, &tree.join("kb"), &session);
     // As the write tool would, before any command ran: no tool runs before
     // the look is done.
-    settled(&session);
+    settled(&session, &mut |_| {});
     std::fs::write(tree.join(".gitignore"), "lib/\n")?;
     assert!(kept(&tree, &session).contains(&tree.join("lib/one/.git")));
     Ok(())
@@ -247,4 +247,44 @@ fn a_rename_that_failed_is_told_in_any_tools_words() -> TestResult {
         "{text}"
     );
     Ok(())
+}
+
+#[test]
+fn with_no_list_of_what_is_ignored_nothing_is_taken_and_it_is_said_once() -> TestResult {
+    let dir = Dir::new("repos-unlisted")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("lib/one"), &[])?;
+    std::fs::write(tree.join(".git/config"), "[core\n")?;
+    let session = Session::default();
+    remember(&tree, &tree.join("kb"), &session);
+    let mut said = Vec::new();
+    for _ in 0..2 {
+        settled(&session, &mut |line| said.push(line.to_owned()));
+    }
+    assert!(session.lock().is_ok_and(|kept| kept.paths.is_empty()));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("did not list what it ignores"), "{said:?}");
+    Ok(())
+}
+
+#[test]
+fn a_wait_of_more_than_a_second_is_said() {
+    let session = Session::default();
+    let held = Arc::clone(&session);
+    let (taken, has) = std::sync::mpsc::channel();
+    let look = std::thread::spawn(move || {
+        let guard = held.lock();
+        taken.send(()).ok();
+        std::thread::sleep(QUIET + Duration::from_millis(200));
+        drop(guard);
+    });
+    has.recv().ok();
+    let mut said = Vec::new();
+    settled(&session, &mut |line| said.push(line.to_owned()));
+    assert!(
+        said.concat().starts_with("waiting for the look"),
+        "{said:?}"
+    );
+    look.join().ok();
 }

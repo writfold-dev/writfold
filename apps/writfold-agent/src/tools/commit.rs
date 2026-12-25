@@ -97,8 +97,9 @@ impl Commit {
     /// them is reserved there that is not in the tree (#1337).
     fn kb_of<'a>(&'a self, folder: Option<&'a PathBuf>) -> &'a Path {
         let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let tree = real(&self.tree);
         match folder {
-            Some(folder) if real(&self.kb) == real(&self.tree) => folder,
+            Some(folder) if real(&self.kb) == tree && real(folder).starts_with(&tree) => folder,
             _ => &self.kb,
         }
     }

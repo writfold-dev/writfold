@@ -148,8 +148,6 @@ impl Tools for CoreTools {
     }
 
     fn find(&self, name: &str) -> Option<&dyn Tool> {
-        // No tool writes an ignore rule under the look at the start (#1337).
-        self.run.settled();
         match name {
             "read" => Some(&self.read),
             "edit" => Some(&self.edit),
@@ -166,6 +164,11 @@ impl Tools for CoreTools {
             "report" => Some(&self.report),
             _ => None,
         }
+    }
+
+    fn ready(&self, say: &mut dyn FnMut(&str)) {
+        // No tool writes an ignore rule under the look at the start (#1337).
+        self.run.settled(say);
     }
 
     fn work(&self, folders: &[String]) {

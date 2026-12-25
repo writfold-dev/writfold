@@ -17,7 +17,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
+use std::time::{Duration, Instant};
 use writfold_runtime::contain::gitdir;
 use writfold_runtime::contain::own::pinned;
 use writfold_runtime::contain::sandbox::Folders;
@@ -192,6 +193,18 @@ fn kept_for(tree: &Path, found: Vec<PathBuf>) -> BTreeSet<PathBuf> {
     kept
 }
 
+/// What a session keeps.
+#[derive(Debug, Default)]
+pub struct Kept {
+    paths: BTreeSet<PathBuf>,
+    /// The look at the start had no list of what Git ignores, and that has
+    /// not been said.
+    unlisted: bool,
+}
+
+/// The repositories a session keeps.
+pub type Session = Arc<Mutex<Kept>>;
+
 /// At a session's start: what is there is remembered before anything of the
 /// session can write an ignore rule over it (#1337). The look runs beside the
 /// start, which it would otherwise hold up; it has `session` before this
@@ -208,20 +221,39 @@ pub fn remember(tree: &Path, kb: &Path, session: &Session) {
         let Ok(tree) = std::fs::canonicalize(tree) else {
             return;
         };
-        let ignored = crate::tools::ignored::folders(&tree, &kb).unwrap_or_default();
+        // With no list, a walk would take every ignored folder's repository.
+        let Some(ignored) = crate::tools::ignored::folders(&tree, &kb) else {
+            before.unlisted = true;
+            return;
+        };
         let (found, _) = walked(&tree, &|from| ignored.contains(from), WALK);
-        before.extend(kept_for(&tree, found));
+        before.paths.extend(kept_for(&tree, found));
     });
     taken.recv().ok();
 }
 
-/// Wait for the look at the session's start.
-pub fn settled(session: &Session) {
-    drop(session.lock());
-}
+/// How long the look is waited for before that is said.
+const QUIET: Duration = Duration::from_secs(1);
 
-/// The repositories a session keeps.
-pub type Session = Arc<Mutex<BTreeSet<PathBuf>>>;
+/// Wait for the look at the session's start, and say what there is to say
+/// of it.
+pub fn settled(session: &Session, say: &mut dyn FnMut(&str)) {
+    let began = Instant::now();
+    while matches!(session.try_lock(), Err(TryLockError::WouldBlock)) {
+        if began.elapsed() >= QUIET {
+            say("waiting for the look at the repositories in the work tree\n");
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if let Ok(mut before) = session.lock()
+        && std::mem::take(&mut before.unlisted)
+    {
+        say(
+            "note: Git did not list what it ignores when the session started, so no repository in the tree was noted then\n",
+        );
+    }
+}
 
 /// Keep the repositories nested in the work tree, for a command that may
 /// write there, and watch those that stay writable. `session` is what was
@@ -230,7 +262,7 @@ pub fn protect(
     more: &mut Folders,
     tree: &Path,
     held: &Inventory,
-    session: &Mutex<BTreeSet<PathBuf>>,
+    session: &Mutex<Kept>,
 ) -> Watched {
     let (found, cut) = match held.complete {
         true => (listed(tree, held), false),
@@ -238,6 +270,7 @@ pub fn protect(
     };
     let mut kept = kept_for(tree, found);
     if let Ok(mut before) = session.lock() {
+        let before = &mut before.paths;
         before.retain(|at| std::fs::symlink_metadata(at).is_ok());
         kept.extend(before.iter().filter(|at| at.starts_with(tree)).cloned());
         before.extend(kept.iter().cloned());

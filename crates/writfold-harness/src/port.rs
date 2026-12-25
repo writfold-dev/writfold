@@ -214,6 +214,10 @@ pub trait Tools: Sync {
         &crate::wants::Unread
     }
 
+    /// Waited for on a call's own thread before its tool runs: what the
+    /// host must have done first. `say` is a row of the call's output.
+    fn ready(&self, _say: &mut dyn FnMut(&str)) {}
+
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
     /// calls with the reason.
