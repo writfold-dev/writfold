@@ -211,7 +211,7 @@ pub fn note(failed: bool, tree: &Path, kept: &[PathBuf], text: &mut String) {
     if let Some(from) = named {
         let from = from.display();
         text.push_str(&format!(
-            "\nnote: {from} is read-only in the sandbox, as the work tree's own .git is, and the folders above it stay in place\n"
+            "\nnote: {from} is read-only in the sandbox, as the work tree's own .git is, and the folders above it stay in place; next: to commit or re-clone there, do it under a folder Git ignores, or ask for `outside`\n"
         ));
     }
 }

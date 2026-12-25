@@ -2,7 +2,7 @@
 use super::*;
 
 /// A tool over a tree with one tracked file and an ignored `target/`.
-fn built(name: &str) -> Result<Guarded<Run>, String> {
+pub(super) fn built(name: &str) -> Result<Guarded<Run>, String> {
     let run = tool(name)?;
     let put = |path: &str, text: &str| {
         std::fs::create_dir_all(run.tree.join(path).parent().ok_or("no parent")?)
@@ -142,6 +142,20 @@ fn measure_the_inventory_saving() -> TestResult {
     times.sort();
     let inventory = last.ok_or("no walk")?;
     let median = times[times.len() / 2];
+    // What a command that may write adds (#1337): the nested repositories
+    // of the walk, and those under ignored folders.
+    let mut adds: Vec<Duration> = (0..7)
+        .map(|_| {
+            let at = Instant::now();
+            let mut more = sandbox::Folders::default();
+            let watched = super::repos::protect(&mut more, &root, &inventory);
+            let (kept, took) = (more.keep.len(), at.elapsed());
+            eprintln!("kept {kept}, watched changed {}", watched.changed().len());
+            took
+        })
+        .collect();
+    adds.sort();
+    eprintln!("nested repositories: median {:?}", adds[adds.len() / 2]);
     let known = inventory::Known::default();
     let whole = |limit| {
         let at = Instant::now();
@@ -172,51 +186,10 @@ fn measure_the_inventory_saving() -> TestResult {
 }
 
 /// A repository at `at`, with `ignored` in the tree's `.gitignore`.
-fn repository(at: &Path, ignored: &str, tree: &Path) -> TestResult {
+pub(super) fn repository(at: &Path, ignored: &str, tree: &Path) -> TestResult {
     std::fs::write(tree.join(".gitignore"), ignored).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join(".git/hooks")).map_err(|e| e.to_string())?;
     std::fs::write(at.join(".git/config"), "[core]\n").map_err(|e| e.to_string())
-}
-
-/// A repository nested in the tree is read-only as the tree's own `.git` is,
-/// and the folders above it stay in place (#1337).
-#[test]
-fn a_nested_repository_is_read_only_and_held_where_it_is() -> TestResult {
-    if !contained() {
-        return Ok(());
-    }
-    let run = built("nested-git")?;
-    repository(&run.tree.join("lib/vendor"), "out/\n", &run.tree)?;
-    let ask =
-        |line: &str| run.run_given(&call(line, serde_json::json!({"write": true})), &mut |_| {});
-    for line in [
-        "echo x > lib/vendor/.git/hooks/pre-commit",
-        "echo x >> lib/vendor/.git/config",
-        "echo ../x > lib/vendor/.git/commondir",
-        "rm -rf lib/vendor/.git",
-        "mv lib/vendor lib/other",
-        "mv lib other",
-    ] {
-        let kept = ask(line);
-        let refused = ["Read-only file system", "Device or resource busy"];
-        assert!(
-            refused.iter().any(|words| kept.text.contains(words)),
-            "{line}: {}",
-            kept.text
-        );
-        assert!(!kept.text.contains("violation"), "{line}: {}", kept.text);
-    }
-    let said = ask("echo x > lib/vendor/.git/hooks/pre-commit");
-    assert!(
-        said.text.contains("note: lib/vendor/.git is read-only"),
-        "{}",
-        said.text
-    );
-    let beside = ask("echo x > lib/vendor/source");
-    assert_eq!(beside.status, Status::Ok, "{}", beside.text);
-    let config = std::fs::read_to_string(run.tree.join("lib/vendor/.git/config"));
-    assert_eq!(config.ok().as_deref(), Some("[core]\n"));
-    Ok(())
 }
 
 /// Run `line`, and have another program write `path` once it has started.

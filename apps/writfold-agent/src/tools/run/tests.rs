@@ -400,6 +400,7 @@ mod folders;
 mod given;
 mod guarded;
 mod linked;
+mod nested;
 mod observed;
 mod outside_git;
 mod reported;
