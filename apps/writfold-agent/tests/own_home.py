@@ -82,3 +82,15 @@ def idle(text):
     stands over the prompt. A turn that was never seen to run leaves no
     closing line in the transcript, so none is waited for."""
     return 'esc esc rewind' in status_line(text) and '… (' not in text
+
+
+def kill_server(sock):
+    """End the tmux server on `sock`, so that a new one may start there.
+    `kill-server` returns before the old server has gone, and a `new-session`
+    that reaches it fails with `server exited unexpectedly`: without the
+    socket file the next client starts its own."""
+    subprocess.run(['tmux', '-S', sock, 'kill-server'], capture_output=True, timeout=5)
+    try:
+        os.unlink(sock)
+    except FileNotFoundError:
+        pass

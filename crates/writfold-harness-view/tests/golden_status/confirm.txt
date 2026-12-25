@@ -118,3 +118,19 @@
  :  hhhhhhh  SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      Using ChatGPT plan
  :         ddddddd            ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  confirm  esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
+ :  hhhhhhh         ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  confirm  esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  hhhhhhh         ddddddd            ddddd                 dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  confirm                  Using ChatGPT plan
+ :  hhhhhhh                  dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  confirm  esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  hhhhhhh         ddddddd            ddddd                 dddddddddddddddddd

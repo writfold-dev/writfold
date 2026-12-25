@@ -356,7 +356,9 @@ fn a_short_terminal_keeps_the_marked_model_and_its_effort() {
                         let at = format!("{count} {marked} {taken} {height} {said:?}");
                         let listed = ("models", rows.as_slice());
                         let screen = menu.screen(&models, listed, said, room(100), (height, taken));
-                        holds(&screen, (count, marked), height - taken.min(height), &at);
+                        let chrome = 4 + crate::status::rows(height);
+                        let space = height.saturating_sub(taken + chrome);
+                        holds(&screen, (count, marked), space, &at);
                     }
                 }
             }
@@ -364,9 +366,8 @@ fn a_short_terminal_keeps_the_marked_model_and_its_effort() {
     }
 }
 
-fn holds(screen: &crate::slash::Screen, (count, marked): (usize, usize), left: usize, at: &str) {
+fn holds(screen: &crate::slash::Screen, (count, marked): (usize, usize), space: usize, at: &str) {
     let text: Vec<&str> = screen.lines.iter().map(|line| line.text.as_str()).collect();
-    let space = left.saturating_sub(7);
     if screen.short {
         assert!(space < 3, "{at}: {text:?}");
         assert!(text.len() == 1 && text[0].contains("too short"), "{at}");

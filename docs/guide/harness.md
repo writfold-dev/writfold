@@ -1233,6 +1233,10 @@ The line does not say what the session is doing: the working line over the promp
 
 A value that changes moves nothing: every part has its own cells, and what shows depends on the terminal's width alone. From 117 columns all of it; below 117 the meters go; below 96 the words of the mode; below 80 the mode and the model go under the folder; below 60 the two numbers go, and a low one is said in the place for news. The mode's name, a low number and `esc` stay.
 
+In a terminal with fewer than 14 rows the three rows are one, at any width: the mode, the keys and the place for news, where a low number, `no sandbox` and `network on` are said too. The place, the model and both numbers are in `/status`.
+
+The other rows of keys look the same, `esc` first: under a pager, under `/usage` and on a box's last row. A pager and `/usage` say which rows show at the right end; a copy takes that place until the next key.
+
 ### The agent rows
 
 While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.

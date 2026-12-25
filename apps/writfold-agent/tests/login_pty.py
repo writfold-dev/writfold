@@ -170,7 +170,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     shutil.rmtree(ROOT, ignore_errors=True)
     sys.exit(1)
 
@@ -339,7 +339,7 @@ tmux('send-keys', '-l', '/usage')
 tmux('send-keys', 'Enter')
 wait_for('usage · overview')
 tmux('send-keys', '2')
-wait_for('usage · session · ← → tab · esc or q back')
+wait_for('usage · session')
 wait_for_row('reported 2')
 wait_for_row('on gpt-6.2-sol 1')
 tmux('send-keys', 'Escape')
@@ -383,5 +383,5 @@ for word in ('"auth_changed":"api_key"', '"auth_changed":"none"'):
     if word not in journal:
         fail(f'the journal has no {word}')
 print('ok   the journal says the mode changed, and only the mode')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)

@@ -121,7 +121,7 @@ def painted():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -247,7 +247,7 @@ def session(mode, look, state=STATE):
             expect(has('gpt-') and has('not counted'), f'{mode}: the record by model')
         keys('1', 'Right')
         wait_for('❯ Session')
-        wait_for('usage · session · ← → tab · esc or q back')
+        wait_for('usage · session')
         expect(has('This session') and has('tokens in') and has('120') and has('reported'),
                f'{mode}: the screen shows what the provider reported')
         expect(has('OpenAI · API key') and not has('PTY-SENTINEL') and not has('sk-test'),
@@ -269,7 +269,7 @@ def session(mode, look, state=STATE):
         keys('g')
         wait_for('Context')
         tmux('resize-window', '-t', 'u', '-x', '110', '-y', '40')
-        wait_for('usage · session · ← → tab · esc or q back')
+        wait_for('usage · session')
         keys('C-c')
         gone('❯ Session')
         wait_for('confirm  asks before every change')

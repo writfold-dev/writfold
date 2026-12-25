@@ -4,7 +4,7 @@ use super::states::{self, IDLE, State, at, counted, share};
 use writfold_harness::event::Mode;
 use writfold_harness_view::{
     layout::Room,
-    line::Line,
+    line::{Line, Tone},
     markdown::Draw,
     status::{self, Fields, Held, News, Pay},
     tape::cells,
@@ -18,8 +18,21 @@ fn room(width: usize) -> Room {
     }
 }
 
+fn three(fields: &Fields, held: Held, asked: Option<&str>, width: usize) -> [Line; 3] {
+    let lines = status::lines(fields, held, asked, room(width), 40);
+    assert_eq!(lines.len(), 3, "{width}");
+    let row = |at: usize| lines.get(at).cloned();
+    [0, 1, 2].map(|at| row(at).unwrap_or_else(|| Line::new(Tone::Plain, "")))
+}
+
 fn drawn(state: &State, width: usize) -> [Line; 3] {
-    status::lines(&state.fields, state.held, state.asked, room(width))
+    three(&state.fields, state.held, state.asked, width)
+}
+
+fn short(fields: &Fields, held: Held, asked: Option<&str>, width: usize) -> Line {
+    let mut lines = status::lines(fields, held, asked, room(width), 13);
+    assert_eq!(lines.len(), 1, "{width}");
+    lines.remove(0)
 }
 
 fn wide(text: &str) -> usize {
@@ -91,7 +104,7 @@ fn the_mode_and_a_low_number_are_whole_from_forty_columns() {
 /// Where each part of the line starts: folder, mode, words, branch, model,
 /// plan, context, keys and news.
 fn starts(fields: &Fields, held: Held, width: usize) -> Vec<Option<usize>> {
-    let [first, second, third] = status::lines(fields, held, None, room(width));
+    let [first, second, third] = three(fields, held, None, width);
     let two = width < 80;
     let mode_row = if two { &second } else { &first };
     let branch_row = if two { &first } else { &second };
@@ -225,5 +238,65 @@ fn esc_stays_at_every_width_from_forty() {
                 );
             }
         }
+    }
+}
+
+/// Below 14 rows the line is one row at every width: no wider than the
+/// terminal, its mode in the first cells, its keys and its news in cells
+/// that no value moves.
+#[test]
+fn a_short_terminal_has_one_row_that_holds_still() {
+    assert_eq!(status::rows(13), 1);
+    assert_eq!(status::rows(14), 3);
+    for width in 1..=200 {
+        for state in states::all() {
+            let row = short(&state.fields, state.held, state.asked, width);
+            assert!(
+                wide(&row.text) < width,
+                "{width} {}: {}",
+                state.name,
+                row.text
+            );
+        }
+    }
+    for width in 40..=200 {
+        let right = width - if width >= 117 { 33 } else { 21 };
+        let starts = |fields: &Fields, held| {
+            let row = short(fields, held, None, width);
+            let news = cell_of(&row, "Using ").or_else(|| cell_of(&row, "! "));
+            (cell_of(&row, "esc"), news)
+        };
+        for (name, fields, held) in changes() {
+            let (keys, news) = starts(&fields, held);
+            assert!(keys.is_none_or(|at| at == 11), "{width} {name}: {keys:?}");
+            assert!(
+                news.is_none_or(|at| at == right),
+                "{width} {name}: {news:?}"
+            );
+        }
+        let row = short(&states::base(), IDLE, None, width);
+        assert_eq!(cell_of(&row, "auto "), Some(2), "{width}");
+        assert_eq!(cell_of(&row, "esc"), (width >= 49).then_some(11), "{width}");
+    }
+}
+
+/// Every screen and every box names `esc` first where `esc` acts, and
+/// `/help` can say a screen's other keys beside it.
+#[test]
+fn esc_is_the_first_key_wherever_it_acts() {
+    let mut held: Vec<Held> = states::all().iter().map(|state| state.held).collect();
+    held.extend([Held::Pager, Held::Usage, Held::Editing]);
+    held.extend([false, true].map(|back| Held::Slider { levels: true, back }));
+    for held in held {
+        let keys = status::hints(held);
+        let esc = keys.iter().position(|hint| hint.keys.starts_with("esc"));
+        assert!(esc.is_none_or(|at| at == 0), "{held:?}");
+    }
+    for (held, names) in [(Held::Pager, "q, ctrl+o"), (Held::Usage, "q")] {
+        assert!(
+            status::help_only(held)
+                .iter()
+                .any(|hint| hint.keys == names)
+        );
     }
 }

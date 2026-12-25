@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      ctrl+c again to exit
  :         ddddddd            ddddd            dddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ctrl+c again to exit
+ :  gggg            ddddddd            ddddd         ddddddd                                  dddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ctrl+c again to exit
+ :  gggg            ddddddd            ddddd                       dddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     ctrl+c again to exit
+ :  gggg                           dddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ctrl+c again to exit
+ :  gggg            ddddddd            ddddd                       dddddddddddddd

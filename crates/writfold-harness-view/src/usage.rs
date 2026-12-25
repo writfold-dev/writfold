@@ -12,7 +12,7 @@ use crate::{
     layout::{self, Room},
     line::{Line, Tone},
     scene::Scene,
-    status::{self, Held, Hint},
+    status::{self, Copying, Held, Hint, Pressed},
 };
 
 pub mod asked;
@@ -213,6 +213,7 @@ pub fn screen(
     about: &About,
     room: Room,
     height: usize,
+    copying: Option<&Copying>,
 ) -> Vec<Line> {
     let body = body(reading.tab(), scene, about, room);
     let page = page(height);
@@ -222,7 +223,7 @@ pub fn screen(
     out.resize(page.saturating_add(2), Line::new(Tone::Plain, ""));
     let scrolled = (body.len() > page).then_some((top.saturating_add(1), end, body.len()));
     let asks = reading.tab() == Tab::Overview && about.codex.is_some();
-    out.push(key_line(reading.tab(), scrolled, asks, room));
+    out.push(key_line(reading.tab(), (scrolled, asks), copying, room));
     out.truncate(height);
     out
 }
@@ -303,36 +304,37 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
 fn acting(scrolls: bool, asks: bool) -> Vec<Hint> {
     let all = status::hints(Held::Usage);
     all.into_iter()
-        .filter(|hint| match hint.keys {
-            "↑↓" => scrolls,
-            "r" => asks,
-            keys => keys == "← →" || keys == "esc or q",
+        .filter(|hint| {
+            let paging = hint.pressed.contains(&Pressed::Scroll)
+                || hint.pressed.contains(&Pressed::Page)
+                || hint.pressed.contains(&Pressed::Ends);
+            match () {
+                () if hint.keys == "r" => asks,
+                () if paging => scrolls,
+                () => true,
+            }
         })
         .collect()
 }
 
-/// `usage · session · rows 1–10 of 21 · ↑↓ scroll · esc or q back`. A
-/// narrow line gives up the scroll keys, then the screen's name; the rows
-/// shown and the way back stay.
-fn key_line(tab: Tab, scrolled: Option<(usize, usize, usize)>, asks: bool, room: Room) -> Line {
+/// The last row: the keys, and in the place for news the tab and the rows
+/// shown. Where they do not all fit, `g G` goes first and `pgup pgdn` next.
+fn key_line(
+    tab: Tab,
+    (scrolled, asks): (Option<(usize, usize, usize)>, bool),
+    copying: Option<&Copying>,
+    room: Room,
+) -> Line {
     let name = format!("usage · {}", tab.name().to_lowercase());
-    let rows = scrolled.map(|(from, end, total)| format!("rows {from}–{end} of {total}"));
-    let hints: Vec<String> = acting(rows.is_some(), asks)
-        .iter()
-        .map(Hint::text)
-        .collect();
-    let back = hints.last().cloned();
-    let whole = [Some(name), rows.clone()]
-        .into_iter()
-        .flatten()
-        .chain(hints);
-    let short = [rows, back].into_iter().flatten();
-    let joined = |parts: Vec<String>| parts.join(" · ");
-    let text = joined(whole.collect());
-    let text = if cells(&text, room) <= room.width {
-        text
-    } else {
-        joined(short.collect())
+    let place = match scrolled {
+        Some((from, end, total)) => vec![
+            format!("{name} · rows {from}–{end} of {total}"),
+            format!("rows {from}–{end} of {total}"),
+            format!("{from}–{end} of {total}"),
+        ],
+        None => vec![name],
     };
-    layout::fit_line(Line::new(Tone::Dim, text), room)
+    let keys = acting(scrolled.is_some(), asks);
+    let leave = [Pressed::Ends, Pressed::Page];
+    status::screen_row((&keys, &leave), &place, copying, room)
 }

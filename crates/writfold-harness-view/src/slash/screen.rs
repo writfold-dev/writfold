@@ -8,11 +8,12 @@ use crate::{
     line::{Line, Tone},
     list::{self, Around, List, Row},
     models::{self, Models},
+    status,
 };
 
-/// The rows of the screen that are never the list's or the slider's: a row of
-/// the transcript, the prompt and the status line.
-const CHROME: usize = 7;
+/// The rows of the screen that are never the list's or the slider's, besides
+/// the status line's: a row of the transcript and the prompt.
+const CHROME: usize = 4;
 
 /// What is drawn under the list of models.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -118,7 +119,8 @@ impl Menu {
         let height_left = height.saturating_sub(taken);
         lines.extend(effort::under(models, line, at, room, height_left));
         lines.push(blank());
-        let space = height_left.saturating_sub(CHROME);
+        let chrome = CHROME.saturating_add(status::rows(height));
+        let space = height_left.saturating_sub(chrome);
         if lines.len() <= space {
             return Screen {
                 lines,

@@ -400,9 +400,10 @@ impl Menu {
         match key {
             Key::Lower | Key::Higher => {
                 let last = rows.len().saturating_sub(1);
-                let to = match key {
-                    Key::Lower => from.saturating_sub(1),
-                    _ => from.saturating_add(1).min(last),
+                let to = if matches!(key, Key::Lower) {
+                    from.saturating_sub(1)
+                } else {
+                    from.saturating_add(1).min(last)
                 };
                 self.list = List::on(on(to)?);
                 (!letters.is_empty()).then(|| Did::Fill(head.to_owned()))

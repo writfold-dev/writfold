@@ -29,8 +29,8 @@ F|│  ❯ 1  1 ms                      as fast as the clock allows
  :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends this answer · o other · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends this answer   ↑↓ move   o other
+ :fff   dddddddd           dddddddddddddddddd     ddddd    dddddd
 == pager (2 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -73,8 +73,8 @@ F|│  ❯ 1  1 ms                      as fast as the clock
  :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends this answer · o other · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends this answer   ↑↓ move
+ :fff   dddddddd           dddddddddddddddddd     ddddd
 == pager (3 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -113,8 +113,8 @@ F||  > 1  1 ms                      as fast as the clock allows
  :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - enter sends this answer - o other - esc dismiss
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc dismiss      enter sends this answer   up/down move   o other
+ :fff   dddddddd           dddddddddddddddddd          ddddd    dddddd
 == pager (2 rows)
 B|> pick it
  :ddSSSSSSS

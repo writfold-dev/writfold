@@ -37,8 +37,8 @@ F|│  ❯ 3  Other   use git stash█
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ enter sends No, with these words · ↑ back to the choices · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No, with these words   ↑ back to the choices
+ :fff   ddd                ddddddddddddddddddddddddddd    dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
@@ -91,8 +91,8 @@ F|│  ❯ 3  Other   use git stash█
  :fffddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ enter sends No, with these words · ↑ back to the choices
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No, with these words
+ :fff   ddd                ddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
@@ -139,8 +139,8 @@ F||  > 3  Other   use git stash_
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- enter sends No, with these words - up/ back to the choices - esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no           enter sends No, with these words   up/ back to the choices
+ :fff   ddd                ddddddddddddddddddddddddddd      dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)

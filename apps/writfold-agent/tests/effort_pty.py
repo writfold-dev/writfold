@@ -96,7 +96,7 @@ def fail(what):
     print(screen())
     for body in REQUESTS:
         print(body.get('model'), body.get('reasoning'))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -253,11 +253,11 @@ for columns, rows in (('80', '20'), ('60', '16')):
     until('[default]')
     until('❯ gpt-6.2-sol')
     show(f'{columns}x{rows}, the models and the slider')
-tmux('resize-window', '-t', 'one', '-x', '80', '-y', '9')
+tmux('resize-window', '-t', 'one', '-x', '80', '-y', '7')
 until('too short to choose here')
 keys('Enter')
 until('too short to choose here')
-show('80x9, too short')
+show('80x7, too short')
 tmux('resize-window', '-t', 'one', '-x', '119', '-y', '42')
 until('gpt-6.2-sol is not in use')
 keys('Up', 'Right', 'Right')
@@ -268,5 +268,5 @@ gone('Effort of')
 if KEY in screen():
     fail('the key is on the screen')
 
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok: /effort opens, moves, sets and closes; /model is one screen')

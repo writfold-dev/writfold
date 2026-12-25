@@ -57,7 +57,7 @@ def expect(ok, what):
         print('FAIL:', what)
         print('\n'.join(screen()))
         print('answers:', answers())
-        tmux('kill-server')
+        own_home.kill_server(SOCK)
         sys.exit(1)
     print('ok  ', what)
 
@@ -127,7 +127,7 @@ expect(got[2].startswith('3 Refuse') and 'use git stash' in got[2], 'the words g
 expect(got[3] == '4 chose Picks([2])', 'and the pick with the question')
 expect(not shown('Review'), 'no box is left')
 expect(any('❯ To' in l and ' y' in l for l in screen()), 'the draft typed before the box came back with the prompt')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 # The same rows on a narrow terminal, where they wrap.
 os.remove(LOG)
 tmux('new-session', '-d', '-x', '60', '-y', '40', AGENT, '--load-live', '90', '--load-decide', LOG)
@@ -136,7 +136,7 @@ time.sleep(1.2)
 expect(shown('asked each time, unless you answer for this') and shown('│           command'), 'at 60 columns the scope row wraps whole')
 keys('Right', 'Right')
 expect(shown('instead  make ~/src/harbor-sdk a work folder'), 'and the instead row is shown')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 
 
 def a_script(width, height):
@@ -175,7 +175,7 @@ for width, height in [('80', '24'), ('120', '50')]:
     expect(shown('step_40') and not shown('✓ agent-2'), f'{size}: {presses} presses reach the last row and answer nothing')
     keys('Enter')
     expect(shown('✓ agent-2'), f'{size}: then Enter keeps Yes')
-    tmux('kill-server')
+    own_home.kill_server(SOCK)
 
 # Read in the pager, the command is read.
 a_script('80', '24')
@@ -185,5 +185,5 @@ keys('C-o')
 expect(not shown('after the last row'), 'read to its end in the pager, Yes is on')
 keys('y', 'Enter')
 expect(shown('✓ agent-2'), 'and Enter keeps it')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('decide: all ok')

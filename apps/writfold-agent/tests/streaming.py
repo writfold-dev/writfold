@@ -180,7 +180,7 @@ def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
     evidence()
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -243,5 +243,5 @@ print('ok   the journal holds the reply once, not the deltas')
 tmux('send-keys', 'C-c')
 tmux('send-keys', 'C-c')
 wait_for('exit=')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('streaming: all ok')

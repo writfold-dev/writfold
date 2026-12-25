@@ -18,7 +18,7 @@
 
 
 
-usage · models · ← → tab · esc or q back
+  esc back         ←→ tab                                                       usage · models
 ######## 60x22
   Usage       Overview     Session   ❯ Models
 ────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ usage · models · ← → tab · esc or q back
 
 
 
-usage · models · ← → tab · esc or q back
+  esc back         ←→ tab               usage · models
 ######## 100x20 ascii
   Usage       Overview     Session   > Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -62,4 +62,4 @@ usage · models · ← → tab · esc or q back
 
 
 
-usage - models - <- -> tab - esc or q back
+  esc back         left/right tab                                               usage - models

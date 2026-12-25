@@ -16,7 +16,7 @@
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   no request yet this session                  Dec
-usage · overview · rows 1–15 of 31 · ← → tab · ↑↓ scroll · r asks again · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page   r asks again         rows 1–15 of 31
 ######## 80x18
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ usage · overview · rows 1–15 of 31 · ← → tab · ↑↓ scroll · r asks
   Today       7 requests  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
-rows 1–15 of 40 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–15 of 40
 ######## 60x18
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -54,7 +54,7 @@ rows 1–15 of 40 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
-rows 1–15 of 40 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–15 of 40
 ######## 100x18 ascii
   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -73,4 +73,4 @@ rows 1–15 of 40 · esc or q back
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   no request yet this session                  Dec
-usage - overview - rows 1-15 of 31 - <- -> tab - up/down scroll - r asks again - esc or q back
+  esc back         left/right tab   up/down scroll   r asks again               rows 1-15 of 31

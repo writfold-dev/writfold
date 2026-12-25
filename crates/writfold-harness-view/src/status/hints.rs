@@ -81,6 +81,16 @@ pub fn hints(held: Held) -> Vec<Hint> {
 
 /// The keys of a state that `/help` names and the status line does not.
 pub fn help_only(held: Held) -> Vec<Hint> {
+    let other = hint(&[Pressed::Close], "q", "back");
+    if held == Held::Usage {
+        return vec![other];
+    }
+    if held == Held::Pager {
+        return vec![
+            hint(&[Pressed::Close], "q, ctrl+o", "back"),
+            hint(&[Pressed::Scroll], "j k", "scroll"),
+        ];
+    }
     let Held::Prompt { rows, .. } = held else {
         return Vec::new();
     };
@@ -143,14 +153,17 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
         () if boxed.question => "dismiss",
         () => "no",
     };
-    let leave = press("esc", esc);
+    // `esc` first, then `enter`, then what moves, then the rest.
+    let mut out = vec![press("esc", esc)];
+    out.extend(enter);
     if boxed.typing {
-        let mut out: Vec<Hint> = enter.into_iter().collect();
-        out.extend([press("↑", "back to the choices"), leave]);
+        out.push(press("↑", "back to the choices"));
         return out;
     }
+    // With several requests the way between them is a mover; with one tab
+    // beside the box's own it is one of the rest.
     let first = boxed.tabs == Some(true);
-    let mut out: Vec<Hint> = tabs.filter(|_| first).into_iter().collect();
+    out.extend(tabs.filter(|_| first));
     out.push(press("↑↓", "move"));
     if boxed.more {
         out.push(press("pgdn", "more"));
@@ -161,7 +174,6 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
     if boxed.words && boxed.space.is_some() {
         out.push(press("[ ]", "change the words"));
     }
-    out.extend(enter);
     if let Some(moves) = boxed.yes {
         out.push(press("y", if moves { "to Yes" } else { "yes" }));
     }
@@ -171,7 +183,6 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
     if boxed.other {
         out.push(press("o", "other"));
     }
-    out.push(leave);
     out.extend(tabs.filter(|_| !first));
     out
 }
@@ -219,8 +230,8 @@ fn screens(held: Held) -> Vec<Hint> {
             ),
         ],
         Held::Pager => vec![
-            hint(&[Pressed::Close], "esc, q or ctrl+o", "closes"),
-            hint(&[Pressed::Scroll], "↑↓ j k", "scroll"),
+            hint(&[Pressed::Close], "esc", "back"),
+            hint(&[Pressed::Scroll], "↑↓", "scroll"),
             hint(&[Pressed::Page], "pgup pgdn", "a page"),
             hint(&[Pressed::Ends], "g G", "the top, the end"),
         ],
@@ -268,15 +279,15 @@ fn models(levels: bool) -> Vec<Hint> {
     out
 }
 
-/// The keys of the `/usage` screen. Its key line shows those that act now.
+/// The keys of the `/usage` screen. Its key row shows those that act now.
 fn usage() -> Vec<Hint> {
     vec![
-        hint(&[Pressed::Turn], "← →", "tab"),
+        hint(&[Pressed::Close], "esc", "back"),
+        hint(&[Pressed::Turn], "←→", "tab"),
         hint(&[Pressed::Scroll], "↑↓", "scroll"),
         hint(&[Pressed::Page], "pgup pgdn", "a page"),
         hint(&[Pressed::Ends], "g G", "the top, the end"),
         hint(&[], "r", "asks again"),
-        hint(&[Pressed::Close], "esc or q", "back"),
     ]
 }
 
