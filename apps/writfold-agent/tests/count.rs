@@ -119,13 +119,22 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
                        "edit: not read first": 1});
     assert_eq!(tools["edit"]["failures"], edits, "{told}");
     assert_eq!(tools["read"]["failures"], json!({"not there": 1}), "{told}");
-    let runs = json!({"refused by the harness": 2, "timeout": 1});
+    // Without a sandbox, as in the unit gate's container, `run` starts no
+    // command: request 5, `exit 3` and the one that is timed out, fails too.
+    let (runs, non_zero, all_failed) = match writfold_runtime::contain::available() {
+        true => (json!({"refused by the harness": 2, "timeout": 1}), 1, 2),
+        false => (json!({"refused by the harness": 2, "unknown": 2}), 0, 3),
+    };
     assert_eq!(tools["run"]["failures"], runs, "{told}");
-    assert_eq!(tools["run"]["ended_non_zero"], 1, "{told}");
+    assert_eq!(
+        tools["run"]["ended_non_zero"].as_u64().unwrap_or_default(),
+        non_zero,
+        "{told}"
+    );
     // Requests 2 (both edits) and 6 (both refused) had every call fail; the
     // read after the failed edits is not one with nothing in between.
     let wasted = &counted["wasted"];
-    assert_eq!(wasted["every_call_failed"], 2, "{told}");
+    assert_eq!(wasted["every_call_failed"], all_failed, "{told}");
     assert_eq!(wasted["requests_with_calls"], 8, "{told}");
     assert_eq!(wasted["read_again"], 2, "{told}");
     assert_eq!(counted["turns"], 1);
