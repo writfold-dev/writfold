@@ -30,9 +30,8 @@ enum File {
 }
 
 /// What `host:port` resolves to.
-pub type Resolve = std::sync::Arc<
-    dyn Fn(&str) -> std::io::Result<Vec<std::net::SocketAddr>> + Send + Sync,
->;
+pub type Resolve =
+    std::sync::Arc<dyn Fn(&str) -> std::io::Result<Vec<std::net::SocketAddr>> + Send + Sync>;
 
 pub struct Net<'a> {
     agent: ureq::Agent,

@@ -96,6 +96,34 @@ pub fn posts(command: &str) -> bool {
     commit || push
 }
 
+/// Whether one command of a line may be what `prefix` names (#1355): a word
+/// that expands, or one the reader did not follow, may be any word, so a
+/// command that cannot be read is covered by every prefix.
+fn may_be(prefix: &[String], inv: &writfold_core::command::Invocation, expands: &[bool]) -> bool {
+    let runs_text = (inv.words.first()).is_some_and(|name| SHELLS.contains(&name.as_str()));
+    if inv.unread || (runs_text && expands.iter().skip(1).any(|one| *one)) {
+        return true;
+    }
+    let mut words = inv.words.clone();
+    for (at, word) in words.iter_mut().enumerate().take(prefix.len()) {
+        if expands.get(at).copied().unwrap_or(false) {
+            // It may be this word of the prefix, and every one after it.
+            return prefix.iter().zip(&inv.words).take(at).all(|(a, b)| a == b);
+        }
+        if at == 0 {
+            // A command is known by its name, however its path was written.
+            let named = prefix.first().map(|first| first.rsplit('/').next());
+            if named.flatten() == Some(word.as_str()) {
+                word.clone_from(&prefix[0]);
+            }
+        }
+    }
+    writfold_core::command::matches(prefix, &words)
+}
+
+/// The commands that run the words they are given.
+const SHELLS: [&str; 6] = ["sh", "bash", "zsh", "dash", "ksh", "eval"];
+
 /// The two apart, as (commit, push). A `git` whose subcommand is not plain
 /// text counts as a push, the farther of them.
 pub fn posted(command: &str) -> (bool, bool) {
@@ -334,11 +362,12 @@ impl Standings {
 
     /// Whether a project says this command never runs outside the sandbox.
     pub fn forbidden_outside(&self, command: &str) -> Option<String> {
-        let words: Vec<&str> = command.split_whitespace().collect();
-        self.never_outside
-            .iter()
+        let read = writfold_core::command::read_invocations(command, "/", None);
+        let words: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
+        (self.never_outside.iter())
             .find(|prefix| {
-                prefix.len() <= words.len() && prefix.iter().zip(&words).all(|(a, b)| a == b)
+                words.starts_with(prefix)
+                    || (read.iter()).any(|(inv, expands)| may_be(prefix, inv, expands))
             })
             .map(|prefix| prefix.join(" "))
     }
@@ -347,6 +376,31 @@ impl Standings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_named_command_is_read_however_the_line_runs_it() {
+        let standings = Standings {
+            never_outside: vec![vec!["git".into(), "push".into()]],
+            ..Standings::default()
+        };
+        for line in [
+            "sh -c 'git push'",
+            "bash -c \"cd x && git push origin\"",
+            "env X=1 git push",
+            "X=1 /usr/bin/git -C y push",
+            "true; git push",
+            "echo $(git push)",
+            "$tool push",
+            "git $verb",
+            "sh -c \"$script\"",
+            "eval $line",
+        ] {
+            assert!(standings.forbidden_outside(line).is_some(), "{line}");
+        }
+        for line in ["git status", "echo git push", "echo $x"] {
+            assert!(standings.forbidden_outside(line).is_none(), "{line}");
+        }
+    }
+
     #[test]
     fn a_project_names_commands_that_never_run_outside() {
         let standings = Standings {

@@ -2,8 +2,8 @@
 use super::records::kb_verb;
 use super::world::*;
 
-/// A redirect to a second listed server: each origin is claimed before it is
-/// asked.
+/// A redirect to a second server, in open: each origin is claimed before it
+/// is asked.
 pub(super) fn a_page_fetched_through_a_redirect() -> TestResult {
     let world = World::new("web")?;
     let (session, home) = (session(), world.root.join("home"));
@@ -27,8 +27,8 @@ pub(super) fn a_page_fetched_through_a_redirect() -> TestResult {
         resolve: crate::tools::web::address::system(),
     };
     let claims = [
-        format!("fetch beyond {here}"),
-        format!("fetch beyond {there}"),
+        format!("fetch guarded {here}"),
+        format!("fetch guarded {there}"),
     ];
     let claims: Vec<&str> = claims.iter().map(String::as_str).collect();
     let row = Row {

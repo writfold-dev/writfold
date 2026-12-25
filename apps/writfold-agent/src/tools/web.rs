@@ -239,6 +239,15 @@ impl Web {
         }
     }
 
+    /// Where a fetch of `origin` lies: guarded when it is this machine or a
+    /// private network.
+    fn at(&self, origin: &str) -> At {
+        match address::guarded(origin, &self.resolve) {
+            true => At::Guarded,
+            false => At::Beyond,
+        }
+    }
+
     /// Whether a redirect to `origin`, which is on no list, is followed.
     fn follows(&self, open: bool, origin: &str) -> bool {
         let ours = (self.project.as_ref()).is_none_or(|list| list.iter().any(|one| one == origin));
@@ -256,20 +265,17 @@ impl Web {
         &self,
         (claimed, claims): (&Claimed, &Claims<'_>),
         key: &str,
-        open: bool,
+        (open, start): (bool, (At, &AtomicBool)),
         store: &Path,
-        stop: &AtomicBool,
     ) -> Result<Page, String> {
+        let stop = start.1;
         claimed.of(Act::Fetch)?;
         let mut allow = vec![url::origin(key).to_owned()];
         // Where a private address may be connected to: anywhere in open,
-        // else the one guarded origin this call was let fetch.
-        let guarded = |want: &&Want| want.act == Act::Fetch && want.at == At::Guarded;
-        let held = claims.held.iter().filter(guarded);
-        let open_to = (!open).then(|| {
-            held.flat_map(|want| want.name.iter().map(|name| address::netloc(name)))
-                .collect::<Vec<_>>()
-        });
+        // else the origin this call claimed as a guarded one.
+        let held = start.0 == At::Guarded;
+        let open_to = (!open)
+            .then(|| (held.then(|| address::netloc(&allow[0])).into_iter()).collect::<Vec<_>>());
         for _ in 0..=HOPS {
             let lost = match self.fetch(key, &allow, store, (stop, &open_to)) {
                 Ok(page) => return Ok(page),
@@ -281,15 +287,11 @@ impl Web {
             let origin = url::origin(&next).to_owned();
             let listed = self.allow.contains(&origin);
             let left = format!("it redirects to another origin, {next}, which was not followed");
-            let guarded = address::guarded(&origin, &self.resolve);
-            let may = self.follows(open, &origin) || (listed && !guarded);
+            let at = self.at(&origin);
+            let may = self.follows(open, &origin) || (listed && at == At::Beyond);
             if allow.contains(&origin) || !may {
                 return Err(format!("{left}; next: call web with that URL"));
             }
-            let at = match guarded {
-                true => At::Guarded,
-                false => At::Beyond,
-            };
             let hop = Want::new(Act::Fetch, at, vec![origin.clone()]);
             claims.hop(hop).map_err(|why| format!("{left}: {why}"))?;
             allow.push(origin);
@@ -371,13 +373,15 @@ impl Tool for Web {
         let stop = self.stops.flag(call.id, call.agent);
         let judged = (allowed.held.iter())
             .find(|want| want.act == Act::Fetch && want.name.iter().any(|name| name == origin));
-        let at = judged.map_or(At::Beyond, |want| want.at);
+        // What was judged, not what the name resolves to by now.
+        let at = judged.map_or_else(|| self.at(origin), |want| want.at);
         let wanted = Want::new(Act::Fetch, at, vec![origin.to_owned()]);
         let claimed = match claims.act(wanted) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
-        let fetched = self.follow((&claimed, claims), &key, allowed.open, store, &stop);
+        let how = (allowed.open, (at, &*stop));
+        let fetched = self.follow((&claimed, claims), &key, how, store);
         self.stops.done(call.id);
         let page = match fetched {
             Ok(page) => page,

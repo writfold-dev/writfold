@@ -240,7 +240,8 @@ pub(super) fn check_as(
     };
     allowed.agent.write = !without.contains(&Act::Write);
     allowed.agent.plan = !without.contains(&Act::Plan);
-    allowed.open = row.call.kind == Kind::Shell;
+    // A redirect to a server of this machine is followed in open alone.
+    allowed.open = matches!(row.call.kind, Kind::Shell | Kind::Web);
     allowed.answered = true;
     let before = world.files();
     std::fs::write(world.root.join("log"), "")?;

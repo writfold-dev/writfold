@@ -1,6 +1,8 @@
 use super::*;
 use std::io::{Read as _, Write as _};
+use std::net::SocketAddr;
 use std::net::TcpListener;
+use std::sync::atomic::Ordering;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;
@@ -229,27 +231,62 @@ fn redirects(to: String) -> Result<String, String> {
     Ok(format!("http://{at}"))
 }
 
-/// #1339: a redirect to another origin is named and left, also in open when
-/// it leads to this machine; one to a listed origin is followed.
+/// #1339: a redirect to another origin is named and left; in open, which
+/// asks nothing, it is followed (#1355).
 #[test]
 fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
     let there = serve("text/plain", "other place")?;
     let here = redirects(format!("{there}/x"))?;
-    let (_dir, web) = tool("redirect", vec![here.clone()])?;
     let open = Allowed {
         open: true,
         ..Allowed::host(Vec::new())
     };
-    for allowed in [Allowed::host(Vec::new()), open] {
-        let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &allowed, &mut |_| {});
+    // Listed too: outside open this machine is asked about every time.
+    for listed in [vec![here.clone()], vec![here.clone(), there.clone()]] {
+        let (_dir, web) = tool("redirect", listed)?;
+        let out = crate::tools::done(&web, &call(&format!("{here}/a")));
         assert_eq!(out.status, Status::Error, "{}", out.text);
         let said = format!("redirects to another origin, {there}/x, which was not followed");
         assert!(out.text.contains(&said), "{}", out.text);
         assert!(walk(&web.store).is_empty());
     }
-    let (_dir, web) = tool("listed", vec![here.clone(), there])?;
-    let out = crate::tools::done(&web, &call(&format!("{here}/a")));
+    let (_dir, web) = tool("opened", vec![here.clone()])?;
+    let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
     assert!(out.text.contains("other place"), "{}", out.text);
+    Ok(())
+}
+
+/// A name judged public that resolves to a private address at connect time
+/// is not connected to; one judged private is what the call was let reach.
+#[test]
+fn a_name_is_connected_to_only_as_it_was_judged() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = origin.rsplit(':').next().ok_or("no port")?;
+    let port = port.parse::<u16>().map_err(|why| why.to_string())?;
+    let asked = std::sync::atomic::AtomicUsize::new(0);
+    let rebinding: address::Resolve = Arc::new(move |_: &str| {
+        // Public when it is judged, this machine when it is connected to.
+        let first = asked.fetch_add(1, Ordering::SeqCst) == 0;
+        let ip: [u8; 4] = if first {
+            [93, 184, 216, 34]
+        } else {
+            [127, 0, 0, 1]
+        };
+        Ok(vec![SocketAddr::from((ip, port))])
+    });
+    let name = format!("http://rebound.example:{port}");
+    let (_dir, mut web) = tool("rebound", vec![name.clone()])?;
+    web.resolve = rebinding;
+    let out = crate::tools::done(&web, &call(&format!("{name}/a")));
+    assert!(
+        out.text.contains("resolved to a private address"),
+        "{}",
+        out.text
+    );
+    assert!(walk(&web.store).is_empty());
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]));
+    let out = crate::tools::done(&web, &call(&format!("{name}/a")));
+    assert!(out.text.contains("inside"), "{}", out.text);
     Ok(())
 }
 
@@ -260,7 +297,8 @@ fn open_follows_to_a_public_origin_the_project_does_not_leave_out() -> TestResul
     let public = "https://example.org";
     assert!(web.follows(true, public));
     assert!(!web.follows(false, public));
-    assert!(!web.follows(true, "http://192.168.1.1"));
+    // In open nothing is asked, of this machine or a private network too.
+    assert!(web.follows(true, "http://192.168.1.1"));
     web.project = Some(vec!["https://example.com".into()]);
     assert!(!web.follows(true, public));
     assert!(web.follows(true, "https://example.com"));
