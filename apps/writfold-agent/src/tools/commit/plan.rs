@@ -6,6 +6,7 @@ use crate::tools::landed;
 use std::path::{Component, Path, PathBuf};
 use writfold_core::native::{commit::Place, run::Landed};
 use writfold_harness::event::PlannedCommit;
+use writfold_harness_view::inert::{Rule, written};
 use writfold_runtime::git::host;
 
 /// The hooks a commit and a new branch would run.
@@ -95,6 +96,9 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
     let mut files = Vec::new();
     if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
         files = changed(git, parent.is_some(), &asked.paths)?;
+        if let Some(why) = elsewhere(&tree, &asked.paths, &files) {
+            return Err(why);
+        }
         if files.is_empty() {
             return Err("nothing to commit under these paths".to_owned());
         }
@@ -122,6 +126,42 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         barred: None,
         made: None,
     })
+}
+
+/// Why a commit that names a repository of its own inside this one, or a
+/// file of one, is not made here: it is committed there, and the step is named
+/// (#1337).
+fn elsewhere(tree: &Path, paths: &[String], files: &[(String, String)]) -> Option<String> {
+    // The nearest repository at or above a path, below the tree.
+    let holder = |path: &String| {
+        let at = flat(tree, path);
+        let above = at.ancestors();
+        let inside = above.take_while(|above| *above != tree && above.starts_with(tree));
+        let held = inside
+            .into_iter()
+            .find(|above| above.join(".git").exists())?;
+        let held = std::fs::canonicalize(held).ok()?;
+        Some((held, at))
+    };
+    let kept_here = |at: &Path| {
+        files
+            .iter()
+            .any(|(file, _)| tree.join(file).starts_with(at))
+    };
+    let mut theirs = (paths.iter().filter_map(holder)).filter(|(_, at)| !kept_here(at));
+    let (nested, first) = theirs.next()?;
+    // A name of the tree is shown with nothing in it that draws as other text.
+    let shown = |path: &Path| written(Rule::Whole, &path.display().to_string());
+    let full: Vec<String> = std::iter::once(first)
+        .chain(theirs.filter(|(held, _)| *held == nested).map(|(_, at)| at))
+        .map(|at| shown(&at))
+        .collect();
+    Some(format!(
+        "{} is a repository of its own, committed apart; next: the operator types /work {}, then call commit with these full paths and no others: {}",
+        shown(nested.strip_prefix(tree).unwrap_or(&nested)),
+        shown(&nested),
+        full.join(", ")
+    ))
 }
 
 /// Whether `path` itself is recorded as a submodule.

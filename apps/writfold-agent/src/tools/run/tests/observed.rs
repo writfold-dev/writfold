@@ -2,7 +2,7 @@
 use super::*;
 
 /// A tool over a tree with one tracked file and an ignored `target/`.
-fn built(name: &str) -> Result<Guarded<Run>, String> {
+pub(super) fn built(name: &str) -> Result<Guarded<Run>, String> {
     let run = tool(name)?;
     let put = |path: &str, text: &str| {
         std::fs::create_dir_all(run.tree.join(path).parent().ok_or("no parent")?)
@@ -142,6 +142,20 @@ fn measure_the_inventory_saving() -> TestResult {
     times.sort();
     let inventory = last.ok_or("no walk")?;
     let median = times[times.len() / 2];
+    // What a command that may write adds (#1337): the nested repositories
+    // of the walk, and those under ignored folders.
+    let mut adds: Vec<Duration> = (0..7)
+        .map(|_| {
+            let at = Instant::now();
+            let mut more = sandbox::Folders::default();
+            let watched = super::repos::protect(&mut more, &root, &inventory, &Default::default());
+            let (kept, took) = (more.keep.len(), at.elapsed());
+            eprintln!("kept {kept}, watched changed {}", watched.changed().len());
+            took
+        })
+        .collect();
+    adds.sort();
+    eprintln!("nested repositories: median {:?}", adds[adds.len() / 2]);
     let known = inventory::Known::default();
     let whole = |limit| {
         let at = Instant::now();
@@ -169,6 +183,13 @@ fn measure_the_inventory_saving() -> TestResult {
         median + cheap,
     );
     Ok(())
+}
+
+/// A repository at `at`, with `ignored` in the tree's `.gitignore`.
+pub(super) fn repository(at: &Path, ignored: &str, tree: &Path) -> TestResult {
+    std::fs::write(tree.join(".gitignore"), ignored).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(at.join(".git/hooks")).map_err(|e| e.to_string())?;
+    std::fs::write(at.join(".git/config"), "[core]\n").map_err(|e| e.to_string())
 }
 
 /// Run `line`, and have another program write `path` once it has started.
@@ -222,15 +243,29 @@ fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResu
     if !contained() {
         return Ok(());
     }
-    // A nested repository's `.git` is writable in a tree that is.
-    let run = built("nested-git")?;
-    std::fs::create_dir_all(run.tree.join("vendor/.git")).map_err(|e| e.to_string())?;
+    // A repository under a folder Git ignores is writable (#1337).
+    let run = built("ignored-git")?;
+    repository(&run.tree.join("out/clone"), "out/\n", &run.tree)?;
     let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {});
-    let nested = ask(
-        "echo x > vendor/.git/hook",
+    let hooked = ask(
+        "echo x > out/clone/.git/hooks/pre-commit",
         serde_json::json!({"write": true}),
     );
-    assert!(nested.text.contains("violation"), "{}", nested.text);
+    assert!(hooked.text.contains("violation"), "{}", hooked.text);
+    assert!(
+        hooked.text.contains("out/clone/.git/hooks/pre-commit"),
+        "{}",
+        hooked.text
+    );
+    // The same bytes again are no change, and its removal is none.
+    for line in [
+        "cp out/clone/.git/config c && cp c out/clone/.git/config && rm c",
+        "rm -rf out",
+    ] {
+        let quiet = ask(line, serde_json::json!({"write": true}));
+        assert_eq!(quiet.status, Status::Ok, "{line}: {}", quiet.text);
+        assert!(!quiet.text.contains("violation"), "{line}: {}", quiet.text);
+    }
     // So is a `.writfold/` that was not there to be bound.
     let run = built("made-writfold")?;
     std::fs::remove_dir_all(run.tree.join(".writfold")).map_err(|e| e.to_string())?;
@@ -263,6 +298,8 @@ fn a_kb_below_a_folder_that_was_moved_is_not_guarded() -> TestResult {
         contained: true,
         write: true,
         folders: &[],
+        kept: &[],
+        watched: &Default::default(),
     };
     let record = std::path::Path::new("docs/kb/record");
     let before = inventory::whole(&tree, inventory::LIMIT);

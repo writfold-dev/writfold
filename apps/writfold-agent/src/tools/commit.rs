@@ -92,13 +92,25 @@ impl Commit {
         }
     }
 
+    /// The KB as a commit in `folder` reads it. One that is the session's
+    /// tree is the tree's own files, in a work folder inside it too: none of
+    /// them is reserved there that is not in the tree (#1337).
+    fn kb_of<'a>(&'a self, folder: Option<&'a PathBuf>) -> &'a Path {
+        let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let tree = real(&self.tree);
+        match folder {
+            Some(folder) if real(&self.kb) == tree && real(folder).starts_with(&tree) => folder,
+            _ => &self.kb,
+        }
+    }
+
     /// What the call would make, as things are now.
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
         let asked = plan::asked(args)?;
         let (at, folder) = self.place_of(agent, &asked).ok()?;
         let program = self.program();
         let mut git = program.at(&at, self.bound);
-        let mut plan = plan::plan(&mut git, &self.kb, &asked);
+        let mut plan = plan::plan(&mut git, self.kb_of(folder.as_ref()), &asked);
         plan.folder = folder.map(|folder| folder.display().to_string());
         Some(plan)
     }
@@ -113,7 +125,7 @@ impl Commit {
         if let Some(why) = &shown.barred {
             return Err(why.clone());
         }
-        let mut now = plan::plan(&mut git, &self.kb, &asked);
+        let mut now = plan::plan(&mut git, self.kb_of(folder.as_ref()), &asked);
         now.folder = folder.map(|folder| folder.display().to_string());
         if now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
