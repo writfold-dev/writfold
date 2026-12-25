@@ -17,14 +17,21 @@
 (* never starts the gate again. Whose receipt it really is, is a ghost the *)
 (* resume does not read.                                                   *)
 (*                                                                         *)
-(* Mutants (each must fail ReconciledIsMine): NewestReceipt (the newest    *)
-(* receipt of the gate is taken, whoever filed it), IgnoreTorn (a ledger   *)
-(* line cut by a crash is read as no line). Probe Reconciles: a           *)
-(* reconciliation is reachable.                                            *)
+(* The process may be killed at any moment, also before the intent is     *)
+(* written and after the outcome is (#1537): a resume then judges nothing  *)
+(* (`view = "none"`) or reads the call as done, and names no receipt.      *)
+(*                                                                         *)
+(* Mutants: NewestReceipt (the newest receipt of the gate is taken,        *)
+(* whoever filed it) and AnyReceipt (the gate's only receipt is taken)     *)
+(* must fail ReconciledIsMine; SkipOutcome (the outcome is not read, a     *)
+(* finished call is judged like an open one) must fail FinishedIsDone;     *)
+(* JudgeUnwritten (a call with no intent is judged like an open one) must  *)
+(* fail UnwrittenIsNothing. Probe Reconciles: a reconciliation is          *)
+(* reachable.                                                              *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS MaxOthers, NewestReceipt, AnyReceipt
+CONSTANTS MaxOthers, NewestReceipt, AnyReceipt, SkipOutcome, JudgeUnwritten
 
 Me == "me"
 Them == "them"
@@ -86,9 +93,10 @@ Outcome ==
   /\ journal' = "outcome" /\ phase' = "Returned"
   /\ UNCHANGED <<receipts, ledger, next, others, starts, named, view>>
 
-(* The process is killed at any moment. A line being written is left torn. *)
+(* The process is killed at any moment: before the intent is written and  *)
+(* after the outcome is as well (#1537). A line being written is left torn. *)
 Crash ==
-  /\ phase \notin {"Down", "Resumed", "Idle", "Returned"}
+  /\ phase \notin {"Down", "Resumed"}
   /\ phase' = "Down"
   /\ \/ UNCHANGED ledger
      \/ \E a \in ledger : a.tag = Me /\ ledger' = (ledger \ {a}) \cup {[a EXCEPT !.torn = TRUE]}
@@ -115,13 +123,15 @@ Cut == {a \in ledger : a.torn}
 Newest == {r \in receipts : \A q \in receipts : q.id <= r.id}
 
 (* Resume reads the journal: an outcome is done; an intent without one is *)
-(* uncertain, and is reconciled against the attempt ledger. Nothing is    *)
-(* started. A torn line is one nothing can be read from.                  *)
+(* uncertain, and is reconciled against the attempt ledger; a call with   *)
+(* no intent is not judged. Nothing is started. A torn line is one        *)
+(* nothing can be read from.                                              *)
 Resume ==
   /\ phase = "Down"
   /\ phase' = "Resumed"
-  /\ IF journal = "outcome" THEN view' = "done" /\ named' = 0
-     ELSE IF journal = "intent"
+  /\ IF journal = "outcome" /\ ~SkipOutcome THEN view' = "done" /\ named' = 0
+     \* An outcome comes past the line above only under SkipOutcome.
+     ELSE IF journal = "intent" \/ journal = "outcome" \/ JudgeUnwritten
        THEN IF NewestReceipt /\ receipts # {}
               THEN view' = "reconciled" /\ named' = (CHOOSE r \in Newest : TRUE).id
             ELSE IF AnyReceipt /\ Cardinality(receipts) = 1
@@ -153,6 +163,15 @@ NeverRerun == starts <= 1
 
 (* A call whose receipt was not told apart stays uncertain, never done. *)
 NoSilentPass == (phase = "Resumed" /\ journal = "intent") => view \in {"uncertain", "reconciled"}
+
+(* A call whose outcome is in the journal is done at a resume, and no     *)
+(* receipt is named for it. Mutant SkipOutcome.                            *)
+FinishedIsDone == (phase = "Resumed" /\ journal = "outcome") => (view = "done" /\ named = 0)
+
+(* A call that was never written down is not judged: there is no view of  *)
+(* it and no receipt is named, whatever others filed. Mutant               *)
+(* JudgeUnwritten.                                                         *)
+UnwrittenIsNothing == (phase = "Resumed" /\ journal = "none") => (view = "none" /\ named = 0)
 
 (* Probe target: nothing is ever reconciled. Expected to be violated. *)
 NoReconcile == view # "reconciled"

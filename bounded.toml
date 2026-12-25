@@ -204,16 +204,14 @@ name = "HarnessGate"
 pass = ["HarnessGate.cfg"]
 [model.violates]
 "HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-JudgeUnwritten.cfg" = "UnwrittenIsNothing"
 "HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-SkipOutcome.cfg" = "FinishedIsDone"
 "HarnessGate.probe-Reconciles.cfg" = "NoReconcile"
 [model.unreached]
 "only the mutants NewestReceipt and AnyReceipt reconcile by a receipt alone; both are FALSE in HarnessGate.cfg" = [
   "Resume: named' = (CHOOSE r \\in Newest : TRUE).id",
   "Resume: named' = (CHOOSE r \\in receipts : TRUE).id",
-]
-"not covered: the model's Crash leaves out the time before the intent is written and after the outcome is, so a resume never reads an empty journal or a finished one" = [
-  "Resume: view' = \"done\"",
-  "Resume: view' = \"none\"",
 ]
 
 [[model]]
