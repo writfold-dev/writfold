@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
+use writfold_harness::port::Grown;
 use writfold_runtime::git::start::{self, Does, GitCommand};
 
 /// What a child's tree came to when its turn ended.
@@ -128,7 +129,9 @@ fn snapshot(main: &Path) -> Result<(String, String, Vec<String>), String> {
                 "-p",
                 &head,
                 "-m",
-                "writfold: the parent's tree when its child began",
+                snapshot::SUBJECT,
+                "-m",
+                snapshot::BODY,
             ],
         )?;
         Ok((made, left_out))
@@ -223,8 +226,10 @@ impl Trees {
 
     /// Make tree `number` for `agent`: a detached worktree at the session
     /// tree's present commit.
-    pub fn grow(&self, agent: AgentId, number: u64) -> Option<String> {
-        let (main, git_dir, session) = self.lock().home.clone()?;
+    pub fn grow(&self, agent: AgentId, number: u64) -> Grown {
+        let Some((main, git_dir, session)) = self.lock().home.clone() else {
+            return Grown::default();
+        };
         let path = git_dir
             .join("writfold/trees")
             .join(format!("{session}-{number}"));
@@ -258,9 +263,16 @@ impl Trees {
                 )),
             },
         };
-        let said = said::not_in_the_snapshot(&kid.left_out);
+        let made = kid.problem.is_none();
+        let left_out = said::not_in_the_snapshot(&kid.left_out);
         self.lock().kids.insert(agent, kid);
-        said
+        Grown {
+            child: made.then(|| match &left_out {
+                Some(line) => format!("{}\n{line}", snapshot::NOTE),
+                None => snapshot::NOTE.to_owned(),
+            }),
+            operator: left_out,
+        }
     }
 
     /// Seal what `agent` wrote in its tree as one commit, and say what it
@@ -274,13 +286,23 @@ impl Trees {
         };
         let mut still = Vec::new();
         let sealed = (|| {
+            // A branch of the child's holds what was approved for it and
+            // nothing more: what is sealed goes on a detached HEAD.
+            if read(&path, &["symbolic-ref", "-q", "HEAD"]).is_ok() {
+                write(&path, &["switch", "-q", "--detach"])?;
+            }
             still = add_all(&path, None)?;
-            if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
+            let changed = read(&path, &["diff", "--cached", "--quiet"]).is_err();
+            if changed {
+                let message = format!("writfold: the work of agent {}", agent.0);
+                write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
+            }
+            // What the child committed itself is its work too.
+            let at = read(&path, &["rev-parse", "HEAD"])?;
+            let own = read(&path, &["merge-base", "--is-ancestor", &base, &at]).is_ok();
+            if !changed && (at == base || !own) {
                 return Ok::<Sealed, String>(Sealed::default());
             }
-            let message = format!("writfold: the work of agent {}", agent.0);
-            write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
-            let at = read(&path, &["rev-parse", "HEAD"])?;
             let paths = read(&path, &["diff", "--name-only", &base, &at])?;
             Ok(Sealed {
                 commit: Some(at),
@@ -425,5 +447,7 @@ impl Drop for Inner {
 }
 
 mod said;
+mod snapshot;
+pub use snapshot::{EARLIER, SUBJECT, Snapshot};
 #[cfg(test)]
 mod tests;

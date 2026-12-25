@@ -205,6 +205,15 @@ pub trait Policy {
     }
 }
 
+/// What is said of a tree of a child's own as it is made.
+#[derive(Debug, Default)]
+pub struct Grown {
+    /// What the child is to read with its first result.
+    pub child: Option<String>,
+    /// What the operator should know.
+    pub operator: Option<String>,
+}
+
 /// The tools a session has. A name outside it cannot be dispatched.
 pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
@@ -220,10 +229,9 @@ pub trait Tools: Sync {
 
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
-    /// calls with the reason. What the operator should know of the tree
-    /// comes back.
-    fn grow(&self, _agent: AgentId, _number: u64) -> Option<String> {
-        None
+    /// calls with the reason. What is to be said of the tree comes back.
+    fn grow(&self, _agent: AgentId, _number: u64) -> Grown {
+        Grown::default()
     }
 
     /// Whether a call the model asked for needs the network without

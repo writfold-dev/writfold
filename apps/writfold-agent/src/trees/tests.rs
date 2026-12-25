@@ -359,7 +359,7 @@ fn a_new_repository_of_the_parent_is_said_as_the_tree_is_made() -> TestResult {
     inner(&main.join("held"), true)?;
     inner(&main.join("bare"), false)?;
     let trees = trees_for(&main);
-    let said = trees.grow(KID, 1).unwrap_or_default();
+    let said = trees.grow(KID, 1).operator.unwrap_or_default();
     assert!(said.ends_with(": \"bare\", \"held\""), "{said}");
     let root = trees.root(KID, &main)?;
     assert!(!root.join("held").exists() && !root.join("bare").exists());
