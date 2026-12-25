@@ -1,0 +1,188 @@
+use super::*;
+
+const ALL: [Language; 18] = [
+    Language::Rust,
+    Language::Python,
+    Language::JavaScript,
+    Language::TypeScript,
+    Language::Tsx,
+    Language::Go,
+    Language::C,
+    Language::Cpp,
+    Language::Java,
+    Language::Shell,
+    Language::Json,
+    Language::Toml,
+    Language::Yaml,
+    Language::Html,
+    Language::Css,
+    Language::Sql,
+    Language::Markdown,
+    Language::Lean,
+];
+
+fn holds(text: &str, language: Language) {
+    let mut end = 0;
+    for span in highlight(text, language) {
+        assert!(
+            span.start >= end && span.start < span.end,
+            "{language:?} {text:?}"
+        );
+        assert!(
+            text.get(span.start..span.end).is_some(),
+            "{language:?} {text:?}"
+        );
+        end = span.end;
+    }
+}
+
+/// A sample of each language: a comment, a string or a keyword of its own
+/// is found, so its grammar and its query load.
+#[test]
+fn every_language_colours_its_sample() {
+    let samples: [(Language, &str, &str, Class); 18] = [
+        (Language::Rust, "fn f() { \"a\" }", "fn", Class::Keyword),
+        (
+            Language::Python,
+            "def f(a):\n    return 1\n",
+            "def",
+            Class::Keyword,
+        ),
+        (
+            Language::JavaScript,
+            "const a = 'b';",
+            "const",
+            Class::Keyword,
+        ),
+        (
+            Language::TypeScript,
+            "const a: string = 'b';",
+            "string",
+            Class::Type,
+        ),
+        (
+            Language::Tsx,
+            "const a = <b>c</b>;",
+            "const",
+            Class::Keyword,
+        ),
+        (Language::Go, "func main() {}", "func", Class::Keyword),
+        (Language::C, "return 1;", "1", Class::Number),
+        (Language::Cpp, "class A {};", "class", Class::Keyword),
+        (Language::Java, "class A {}", "class", Class::Keyword),
+        (
+            Language::Shell,
+            "if true; then echo 'a'; fi",
+            "if",
+            Class::Keyword,
+        ),
+        (Language::Json, "{\"a\": 1}", "1", Class::Number),
+        (Language::Toml, "# c\na = 1\n", "# c", Class::Comment),
+        (Language::Yaml, "# c\na: 1\n", "# c", Class::Comment),
+        (Language::Html, "<a href=\"b\">c</a>", "a", Class::Keyword),
+        (
+            Language::Css,
+            "/* c */ a { b: 1px }",
+            "/* c */",
+            Class::Comment,
+        ),
+        (Language::Sql, "SELECT 'a' FROM t", "SELECT", Class::Keyword),
+        (Language::Markdown, "# Title\n", "# Title", Class::Keyword),
+        (
+            Language::Lean,
+            "theorem t : True := by trivial",
+            "theorem",
+            Class::Keyword,
+        ),
+    ];
+    for (language, text, word, class) in samples {
+        let spans = highlight(text, language);
+        let found = spans
+            .iter()
+            .any(|s| s.class == class && text.get(s.start..s.end) == Some(word));
+        assert!(found, "{language:?}: {word} is not {class:?} in {spans:?}");
+    }
+}
+
+/// Any text made of the pieces that trouble a reader keeps the promise.
+#[test]
+fn any_text_keeps_the_boundary() {
+    const PIECES: [&str; 40] = [
+        "a",
+        "B",
+        "1",
+        " ",
+        "\t",
+        "\n",
+        "\r",
+        "\0",
+        "\u{1b}",
+        "é",
+        "e\u{301}",
+        "界",
+        "👩\u{200d}👧",
+        "\u{202e}",
+        "\"",
+        "'",
+        "`",
+        "```",
+        "/*",
+        "*/",
+        "//",
+        "#",
+        "--",
+        "/-",
+        "-/",
+        "(",
+        ")",
+        "{",
+        "}",
+        "[",
+        "]",
+        "<",
+        ">",
+        "=",
+        "\\",
+        "fn ",
+        "def ",
+        "select ",
+        "<<EOF\n",
+        "${",
+    ];
+    let mut seed = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = move |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        usize::try_from(seed % 1_000_003).unwrap_or(0) % below
+    };
+    for round in 0..1_500 {
+        let text: String = (0..next(120))
+            .filter_map(|_| PIECES.get(next(PIECES.len())).copied())
+            .collect();
+        if let Some(language) = ALL.get(round % ALL.len()) {
+            holds(&text, *language);
+        }
+    }
+}
+
+#[test]
+fn past_a_bound_there_are_no_spans_and_it_is_said_at_once() {
+    let long = "// a\n".repeat(MAX_BYTES);
+    assert!(highlight(&long, Language::Rust).is_empty());
+    let deep = "(".repeat(200_000);
+    let started = std::time::Instant::now();
+    assert!(highlight(&deep, Language::Rust).is_empty());
+    assert!(started.elapsed().as_secs() < 2);
+    let row = format!("let a = \"{}\";", "界".repeat(100_000));
+    holds(&row, Language::Rust);
+}
+
+#[test]
+fn a_name_and_a_path_find_their_language() {
+    assert_eq!(Language::named("rust,no_run"), Some(Language::Rust));
+    assert_eq!(Language::named("text"), None);
+    assert_eq!(Language::of_path("a/b.d/c.py"), Some(Language::Python));
+    assert_eq!(Language::of_path("a/Cargo.lock"), Some(Language::Toml));
+    assert_eq!(Language::of_path("a.d/Makefile"), None);
+}
