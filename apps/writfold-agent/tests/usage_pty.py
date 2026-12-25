@@ -8,8 +8,9 @@ and it scrolls. A request that needs the operator closes it and shows its
 box. The requests of a session are byte for byte the same with and without
 it, and `--prompt /usage` prints the same rows without a terminal. No key
 or part of one is on the screen. Each response adds a line to the record of
-use (#883), which holds no key, path, branch, session or prompt; with the
-record off or unwritable the requests are the same. Exits 1 on the first failure.
+use (#883), which holds no key, path, branch, session or prompt;
+`usage_record_pty.py` turns that record off and makes it unwritable. Exits 1
+on the first failure.
 """
 import http.server
 import json
@@ -121,6 +122,11 @@ def painted():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
+    if in_prompt('/'):
+        # A command still stands in the prompt: was its Enter late, or lost?
+        time.sleep(10)
+        print('10 s later:')
+        print('\n'.join(screen()))
     own_home.kill_server(SOCK)
     sys.exit(1)
 
@@ -135,20 +141,22 @@ def has(word):
     return any(word in line for line in screen())
 
 
-def wait_for(word, tries=60):
-    for _ in range(tries):
-        time.sleep(0.25)
-        if has(word):
-            return
-    fail(f'never showed: {word}')
+def until(ok, what, seconds=30):
+    """Wait for what the screen or the provider has to show; no pause stands
+    for work the program has not done yet."""
+    end = time.monotonic() + seconds
+    while not ok():
+        if time.monotonic() > end:
+            fail(what)
+        time.sleep(0.05)
 
 
-def gone(word, tries=60):
-    for _ in range(tries):
-        time.sleep(0.25)
-        if not has(word):
-            return
-    fail(f'still showing: {word}')
+def wait_for(word):
+    until(lambda: has(word), f'never showed: {word}')
+
+
+def gone(word):
+    until(lambda: not has(word), f'still showing: {word}')
 
 
 def settled():
@@ -163,28 +171,36 @@ def settled():
     fail('the screen never settled')
 
 
-def keys(*names):
+def send(*names):
     for name in names:
         tmux('send-keys', '-t', 'u', name)
-        time.sleep(0.3)
+
+
+def keys(*names):
+    """Keys that each change the screen; the next is sent once one has."""
+    for name in names:
+        before = painted()
+        send(name)
+        until(lambda: painted() != before, f'{name} changed nothing')
+
+
+def in_prompt(words):
+    return any(row.startswith('❯') and words in row for row in screen())
 
 
 def text(words):
     tmux('send-keys', '-t', 'u', '-l', words)
-    time.sleep(0.4)
+    until(lambda: in_prompt(words), f'the prompt never held {words}')
 
 
 def line(words):
+    """Enter only once the prompt holds the line."""
     text(words)
-    keys('Enter')
+    send('Enter')
 
 
 def asked(count):
-    for _ in range(80):
-        if len(REQUESTS) >= count:
-            return
-        time.sleep(0.25)
-    fail(f'request {count} never came')
+    until(lambda: len(REQUESTS) >= count, f'request {count} never came')
 
 
 STATE = f'{ROOT}/state'
@@ -192,11 +208,11 @@ ENV = f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE}'
 MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
-def turn_over():
-    """The status line offers the rewind again, so a turn has ended: a
-    `ctrl+d` while one runs leaves nothing."""
-    time.sleep(1)
-    wait_for('esc esc rewind')
+def turn_over(replies):
+    """The session has that many replies and no turn runs: a `ctrl+d` while
+    one runs leaves nothing."""
+    until(lambda: sum('is open.' in row for row in screen()) >= replies
+          and own_home.idle('\n'.join(screen())), f'reply {replies} never ended')
 
 
 def to_session():
@@ -230,8 +246,7 @@ def session(mode, look, state=STATE):
         gone('❯ Session')
     line('how is the door')
     asked(start + 1)
-    wait_for('is open.')
-    turn_over()
+    turn_over(1)
     if look:
         before = settled()
         line('/usage')
@@ -245,7 +260,8 @@ def session(mode, look, state=STATE):
             keys('3')
             wait_for('kept in')
             expect(has('gpt-') and has('not counted'), f'{mode}: the record by model')
-        keys('1', 'Right')
+        send('1')  # already there when `3` was not looked at
+        keys('Right')
         wait_for('❯ Session')
         wait_for('usage · session')
         expect(has('This session') and has('tokens in') and has('120') and has('reported'),
@@ -253,8 +269,11 @@ def session(mode, look, state=STATE):
         expect(has('OpenAI · API key') and not has('PTY-SENTINEL') and not has('sk-test'),
                f'{mode}: it names the sign-in and no key')
         frame = painted()
-        text('hello x')
-        keys('Up', 'Down', 'Enter', 'C-o', 'C-d')
+        tmux('send-keys', '-t', 'u', '-l', 'hello x')
+        send('Up', 'Down', 'Enter', 'C-o', 'C-d')
+        # The one pause: nothing shows that a key which does nothing has
+        # been read.
+        time.sleep(1)
         expect(painted() == frame, f'{mode}: no other key does anything')
         keys('Escape')
         gone('❯ Session')
@@ -285,9 +304,9 @@ def session(mode, look, state=STATE):
     if look:
         expect(not has('❯ Session'), f'{mode}: a box closes the screen and is shown')
     wait_for('n no')  # its keys are named once it takes them
-    keys('n', 'Enter')
+    send('n', 'Enter')  # the box takes both; the turn's next request shows it
     asked(start + 3)
-    turn_over()
+    turn_over(2)
     if look:
         line('/usage')
         wait_for('❯ Overview')
@@ -301,7 +320,7 @@ def session(mode, look, state=STATE):
         gone('❯ Session')
     keys('C-d')
     wait_for('exit=0') if mode == 'inline' else wait_for(f'--resume {name}')
-    tmux('kill-session', '-t', 'u')
+    own_home.kill_server(SOCK)
     return REQUESTS[start:]
 
 
@@ -330,39 +349,33 @@ def differ(mode, plain, looked):
 
 
 os.environ.pop('WRITFOLD_SCREEN', None)
-for mode in ('full', 'inline'):
-    plain = session(mode, False)
-    looked = session(mode, True)
-    looked_full = looked if mode == 'full' else looked_full
-    if len(plain) != 3 or plain != looked:
-        differ(mode, plain, looked)
-    print('ok  ', f'{mode}: the requests are the same with and without /usage')
 
-rows = recorded()
-expect(len(rows) == 12 and all(json.loads(row)['via'] == 'key' for row in rows),
-       'the record holds one line for each response')
-secrets = ('PTY-SENTINEL', 'sk-test', ROOT, 'BRANCH-SENTINEL', 's-full', 's-inline', RUN,
-           'config.rs', 'how is the door')
-expect(not any(word in row for row in rows for word in secrets),
-       'and no key, path, branch, session, run or prompt')
 
-count = len(REQUESTS)
-out = subprocess.check_output(
-    ['sh', '-c', f'{ENV} "{AGENT}" --kb "{KB}" --run {RUN} --session s-inline '
-     '--model openai --prompt /usage'], cwd=KB, text=True, stdin=subprocess.DEVNULL)
-expect('This session' in out and 'main' in out and '440' in out and len(REQUESTS) == count,
-       '--prompt /usage prints the session\'s rows and sends nothing')
-expect('PTY-SENTINEL' not in out and 'sk-test' not in out, 'and no key')
+def main():
+    for mode in ('full', 'inline'):
+        plain = session(mode, False)
+        looked = session(mode, True)
+        if len(plain) != 3 or plain != looked:
+            differ(mode, plain, looked)
+        print('ok  ', f'{mode}: the requests are the same with and without /usage')
 
-# The operator's file turns it off: nothing is added and nothing else differs.
-put(MINE, 'schema = "writfold-harness/1"\n[usage]\nrecord = false\n')
-off = session('full', True)
-expect(off == looked_full and recorded() == rows,
-       'with the record off the requests are the same and no line is added')
-os.remove(MINE)
-# A record that cannot be written stops nothing.
-put(f'{ROOT}/plain', 'a file where a folder should be')
-broken = session('full', True, state=f'{ROOT}/plain')
-expect(broken == looked_full, 'an unwritable record changes no request')
+    rows = recorded()
+    expect(len(rows) == 12 and all(json.loads(row)['via'] == 'key' for row in rows),
+           'the record holds one line for each response')
+    secrets = ('PTY-SENTINEL', 'sk-test', ROOT, 'BRANCH-SENTINEL', 's-full', 's-inline', RUN,
+               'config.rs', 'how is the door')
+    expect(not any(word in row for row in rows for word in secrets),
+           'and no key, path, branch, session, run or prompt')
 
-print('all ok')
+    count = len(REQUESTS)
+    out = subprocess.check_output(
+        ['sh', '-c', f'{ENV} "{AGENT}" --kb "{KB}" --run {RUN} --session s-inline '
+         '--model openai --prompt /usage'], cwd=KB, text=True, stdin=subprocess.DEVNULL)
+    expect('This session' in out and 'main' in out and '440' in out and len(REQUESTS) == count,
+           '--prompt /usage prints the session\'s rows and sends nothing')
+    expect('PTY-SENTINEL' not in out and 'sk-test' not in out, 'and no key')
+    print('all ok')
+
+
+if __name__ == '__main__':
+    main()
