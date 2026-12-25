@@ -184,6 +184,16 @@ impl Trees {
         trees
     }
 
+    /// Trees of the session `session` of the work tree `main` is in, kept
+    /// under the private directory its repository's work trees share; none
+    /// where it is in no repository.
+    pub fn of(main: &Path, session: &str) -> Self {
+        let asked = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+        read(main, &asked)
+            .map(|git_dir| Self::new(main, Path::new(&git_dir), session))
+            .unwrap_or_default()
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.0
             .lock()
