@@ -192,9 +192,6 @@ impl Reader {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
         }
-        if let Some(text) = self.shared.take_loaded() {
-            self.brought_back(&text);
-        }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
         }
@@ -335,6 +332,10 @@ impl Reader {
         if self.hushed(&event) {
             return Vec::new();
         }
+        // Before a paste as before a key: both go after what the loop wrote.
+        if let Some(text) = self.shared.take_loaded() {
+            self.brought_back(&text);
+        }
         if self.shared.screen() {
             return self.under_screen(event, at);
         }
@@ -377,11 +378,12 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
+    let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
             at::answer(&mut state)
         } else {
-            match shared.next_event() {
+            match early.next().map_or_else(|| shared.next_event(), Ok) {
                 Ok(event) => state.read(event),
                 Err(_) => return,
             }
@@ -393,6 +395,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
                 return;
             }
         }
+        shared.await_menu();
     }
 }
 
@@ -442,6 +445,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+mod early;
 mod gone;
 mod input;
 mod lists;

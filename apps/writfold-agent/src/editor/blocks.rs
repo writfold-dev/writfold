@@ -21,6 +21,25 @@ pub struct Block {
 }
 
 impl Block {
+    /// What it counts, as its word says it: `8` `lines`, `14,652`
+    /// `characters`.
+    pub fn counted(&self) -> (String, &'static str) {
+        match self.lines {
+            0 | 1 => (grouped(self.characters), "characters"),
+            lines => (grouped(lines), "lines"),
+        }
+    }
+
+    /// The cells of its word where the terminal is wide enough for all of
+    /// it: `paste 1 · 8 lines` with a cell on each side, and `! ` before a
+    /// paste with a character that is not drawn.
+    fn cells(&self) -> usize {
+        let (count, unit) = self.counted();
+        let words = format!("paste {} . {count} {unit}", self.number);
+        let mark = if self.unseen { 2 } else { 0 };
+        words.chars().count().saturating_add(mark).saturating_add(2)
+    }
+
     fn range(&self) -> (usize, usize) {
         (self.from, self.to)
     }
@@ -41,6 +60,19 @@ pub struct Folded {
     pub block: Block,
     /// The cursor is on it.
     pub on: bool,
+}
+
+/// 14652 as `14,652`.
+fn grouped(count: usize) -> String {
+    let digits = count.to_string();
+    let mut out = String::new();
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && digits.len().saturating_sub(at).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
 }
 
 /// What of a draft's pastes the screen needs.
@@ -79,6 +111,26 @@ impl Blocks {
 
     pub fn ending(&self, at: usize) -> Option<Block> {
         self.folded().find(|block| block.to == at).copied()
+    }
+
+    /// What stands in `row`, which begins at byte `start`: where each thing
+    /// is in it, and the cells it takes. A character takes one, and a folded
+    /// paste what its word does, not what it holds (#1511).
+    pub fn across<'a>(
+        &'a self,
+        row: &'a str,
+        start: usize,
+    ) -> impl Iterator<Item = (usize, usize)> + 'a {
+        let mut past = 0;
+        row.char_indices().filter_map(move |(at, _)| {
+            let byte = start.saturating_add(at);
+            if byte < past {
+                return None;
+            }
+            let block = self.starting(byte);
+            past = block.map_or(past, |block| block.to);
+            Some((at, block.map_or(1, |block| block.cells())))
+        })
     }
 
     /// The block the cursor is on.

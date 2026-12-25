@@ -3,6 +3,8 @@ use super::*;
 
 type TestResult = Result<(), String>;
 
+mod deep;
+
 fn said(why: std::io::Error) -> String {
     why.to_string()
 }
@@ -387,7 +389,7 @@ fn an_own_folder_that_is_not_shown_is_not_made_to_appear() -> TestResult {
             hidden: Some(&home),
             cwd: &home,
         };
-        cover(&mut cmd, std::slice::from_ref(&own), &[], &shown);
+        cover(&mut cmd, std::slice::from_ref(&own), &shown);
         cmd.get_args().count() > 0
     };
     assert!(!covered(&["tree"]));

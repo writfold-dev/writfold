@@ -48,15 +48,25 @@ use writfold_harness::{
     wants::{Act, Unread, Want},
 };
 
+/// Whether `path` is or lies in a folder of the tree that is Git's state by
+/// what it holds, whatever its name (#1337).
+fn in_git_directory(path: &Path, tree: &Path) -> bool {
+    (path.ancestors())
+        .filter(|at| !at.as_os_str().is_empty())
+        .any(|at| writfold_runtime::contain::gitdir::is_git_state(&tree.join(at)))
+}
+
 /// Where a path of the work tree (relative to it) lies: `.git` at any
-/// depth, `.writfold/` and the KB are reserved, and no tool writes there.
+/// depth, a Git directory of another name, `.writfold/` and the KB are
+/// reserved, and no tool writes there.
 /// What a change to a reserved place means is the proved
 /// `native::run::attribute` (`violation_survives_gap`).
 pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
     let first = path.components().next();
     let reserved = path.components().any(|part| part.as_os_str() == ".git")
         || first.is_some_and(|part| part.as_os_str() == ".writfold")
-        || (kb != tree && tree.join(path).starts_with(kb));
+        || (kb != tree && tree.join(path).starts_with(kb))
+        || in_git_directory(path, tree);
     if reserved {
         Landed::Reserved
     } else {
@@ -138,6 +148,8 @@ impl Tools for CoreTools {
     }
 
     fn find(&self, name: &str) -> Option<&dyn Tool> {
+        // No tool writes an ignore rule under the look at the start (#1337).
+        self.run.settled();
         match name {
             "read" => Some(&self.read),
             "edit" => Some(&self.edit),
