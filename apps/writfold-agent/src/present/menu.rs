@@ -8,6 +8,7 @@ use std::io::{self, Write};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
     declared::{self, Def},
+    effort,
     layout::{self, Room},
     line::{Line, Tone},
     list::{self, Row},
@@ -39,6 +40,16 @@ impl Present {
         let typed = self.surface.typed().to_owned();
         let (_, rows) = self.found(&typed, scene);
         self.note = None;
+        // What Enter would take is not on the screen: it stays as it is.
+        if self.short.get() && effort::listed(&typed) && !rows.is_empty() && key != slash::Key::Esc
+        {
+            if key == slash::Key::List(list::Key::Enter) {
+                let menu = self.menu.clone();
+                self.fill(typed, true);
+                self.menu = menu;
+            }
+            return Step::Continue;
+        }
         // A question waits: the same key answers yes, and any other drops
         // it. Enter then does nothing: it must not choose the model.
         if let Some(id) = self.asking.take() {
@@ -49,7 +60,16 @@ impl Present {
                 return Step::Continue;
             }
         }
-        match self.menu.key(key, &typed, &rows) {
+        let did = if effort::listed(&typed) {
+            let line = self.menu.on(&rows);
+            let levels = line.map_or_else(Vec::new, |line| {
+                effort::levels(&self.models_now(scene), line)
+            });
+            self.menu.model_key(key, &typed, &rows, &levels)
+        } else {
+            self.menu.key(key, &typed, &rows)
+        };
+        match did {
             Some(Did::Allow(id)) => self.allow_key(id, scene),
             Some(Did::Run(line)) => self.run_line(line, scene),
             Some(Did::Fill(text)) => {
@@ -71,8 +91,7 @@ impl Present {
     /// Ctrl+S on a model: disallow one that is allowed, allow one that is
     /// not, asking first where the file has never listed any.
     fn allow_key(&mut self, id: String, scene: &Scene) -> Step {
-        let used = scene.model.as_ref().unwrap_or(&self.models.used);
-        if id == used.id {
+        if id == self.in_use(scene).id {
             self.note = Some(format!(
                 "{id} is the session's model: subagents may always use it"
             ));
@@ -105,7 +124,7 @@ impl Present {
     }
 
     /// The rows for `typed` and their header.
-    fn found(&self, typed: &str, scene: &Scene) -> (String, Vec<Row>) {
+    pub(super) fn found(&self, typed: &str, scene: &Scene) -> (String, Vec<Row>) {
         let models = self.models_now(scene);
         let known = slash::Known {
             approvals: &scene.approvals,
@@ -121,9 +140,7 @@ impl Present {
     /// The models as they stand: the one in use as the session says.
     pub(super) fn models_now(&self, scene: &Scene) -> models::Models {
         let mut models = self.models.clone();
-        if let Some(choice) = &scene.model {
-            models.used = choice.clone();
-        }
+        models.used = self.in_use(scene).clone();
         // The model in use is always a row, whatever could be read.
         if !models.all.iter().any(|model| model.id == models.used.id) {
             models
@@ -192,7 +209,7 @@ impl Present {
                 self.chooses(command, scene)
             }
             Ok(slash::Command::Efforts) => {
-                self.fill(writfold_harness_view::effort::WORD.to_owned(), true);
+                self.fill(effort::WORD.to_owned(), true);
                 Step::Continue
             }
             Ok(slash::Command::Login) => Step::Login,
@@ -269,7 +286,14 @@ impl Present {
     }
 
     /// The list's rows, or the note a command left.
-    pub(super) fn menu_rows(&self, scene: &Scene, room: Room, height: usize) -> Vec<Line> {
+    /// `taken` are the rows a running turn and the agents have of `height`.
+    pub(super) fn menu_rows(
+        &self,
+        scene: &Scene,
+        room: Room,
+        (height, taken): (usize, usize),
+    ) -> Vec<Line> {
+        self.short.set(false);
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }
@@ -292,8 +316,7 @@ impl Present {
             layout::fit_line(line, room)
         };
         let shows = self.menu.shows(typed);
-        let listing = typed.strip_prefix(models::WORD);
-        let listing = shows && listing.is_some_and(|rest| !rest.contains(' '));
+        let listing = shows && effort::listed(typed);
         // A note takes the list's place, except at the models, where what
         // Ctrl+S said stands under the list it is about.
         if let Some(note) = self.note.as_ref().filter(|_| !listing) {
@@ -315,14 +338,15 @@ impl Present {
             return lines;
         }
         let (header, rows) = self.found(typed, scene);
-        let mut lines = self.menu.lines((&header, &rows), room);
         if listing && !rows.is_empty() {
-            lines.extend(match &self.note {
-                Some(note) => Some(dim(note)),
-                None => models::hint(&self.models).map(dim),
-            });
+            let models = self.models_now(scene);
+            let listed = (header.as_str(), rows.as_slice());
+            let said = self.note.as_deref();
+            let screen = (self.menu).screen(&models, listed, said, room, (height, taken));
+            self.short.set(screen.short);
+            return screen.lines;
         }
-        lines
+        self.menu.lines((&header, &rows), room)
     }
 }
 

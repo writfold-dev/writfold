@@ -50,9 +50,10 @@ impl Reader {
             return None;
         }
         // At the list of models, and not at one model's efforts.
-        let models = text.strip_prefix(models::WORD);
-        let listing = models.is_some_and(|rest| !rest.contains(' '));
-        if listing && key.modifiers == KeyModifiers::CONTROL && key.code == KeyCode::Char('s') {
+        if effort::listed(text)
+            && key.modifiers == KeyModifiers::CONTROL
+            && key.code == KeyCode::Char('s')
+        {
             return Some(vec![Input::Menu(Slash::Allow)]);
         }
         match key.code {
@@ -63,7 +64,8 @@ impl Reader {
             KeyCode::Tab => Some(vec![Input::Menu(Slash::Tab)]),
             // ← → are the slider's while it shows; letters stay text.
             KeyCode::Left | KeyCode::Right
-                if key.modifiers.is_empty() && effort::letters(text).is_some() =>
+                if key.modifiers.is_empty()
+                    && (text.starts_with(effort::WORD) || text.starts_with(models::WORD)) =>
             {
                 let which = match key.code {
                     KeyCode::Left => Slash::Lower,

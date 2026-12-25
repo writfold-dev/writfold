@@ -286,7 +286,8 @@ fn a_short_terminal_has_one_row_that_holds_still() {
 fn esc_is_the_first_key_wherever_it_acts() {
     let mut held: Vec<Held> = states::all().iter().map(|state| state.held).collect();
     held.extend([Held::Pager, Held::Usage, Held::Editing]);
-    held.extend([false, true].map(|back| Held::Slider { levels: true, back }));
+    held.extend([false, true].map(|levels| Held::Slider { levels }));
+    held.extend([false, true].map(|levels| Held::Models { levels }));
     for held in held {
         let keys = status::hints(held);
         let esc = keys.iter().position(|hint| hint.keys.starts_with("esc"));

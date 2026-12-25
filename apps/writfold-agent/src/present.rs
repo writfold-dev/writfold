@@ -8,6 +8,7 @@ use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
+use writfold_harness::event::ModelChoice;
 use writfold_harness::id::AgentId;
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::picker::{Mode, Picker};
@@ -95,6 +96,12 @@ pub struct Present {
     ask: boxed::Asking,
     /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
+    /// The list of models was last drawn too short to choose on: Enter and
+    /// the arrows change nothing (#1375).
+    short: std::cell::Cell<bool>,
+    /// The choices of model and effort that were sent and not yet said to be
+    /// in use, in their order: the next one is compared with the last.
+    chosen: Vec<ModelChoice>,
     /// The rewind list is open, on this prompt (#454).
     rewind: Option<List>,
     login: Option<sign_in::Open>,
@@ -190,6 +197,8 @@ impl Present {
             login: None,
             note: None,
             asking: None,
+            short: Default::default(),
+            chosen: Vec::new(),
             listed_children: false,
             cut_at: 0,
             models: Models::default(),
@@ -251,14 +260,16 @@ impl Present {
         self.armed = false;
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
-        if let Input::Draft { text, .. } = &input {
-            self.drafted(text);
-        }
+        // The empty draft that follows an Enter whose text was put back is
+        // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
             && matches!(&input, Input::Draft { text, .. } if text.is_empty())
         {
             self.surface.load(&text);
             return Ok(Step::Continue);
+        }
+        if let Input::Draft { text, .. } = &input {
+            self.drafted(text);
         }
         if let Input::Submit(text) = &input {
             self.brings(text);

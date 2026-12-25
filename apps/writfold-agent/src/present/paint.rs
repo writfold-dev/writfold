@@ -26,10 +26,14 @@ impl Present {
             return Ok(Some(bytes));
         }
         let room = self.room(size);
-        let rows = self.menu_rows(scene, room, size.height);
+        let roster = Self::roster(scene);
+        let taken = self
+            .working(scene, now_ms, room)
+            .len()
+            .saturating_add(agent_rows::agent_rows_with(scene, room, None).0.len());
+        let rows = self.menu_rows(scene, room, (size.height, taken));
         let listed = rows.len();
         self.surface.set_menu(rows);
-        let roster = Self::roster(scene);
         self.shared.set_rows(!roster.is_empty());
         let was = self.picker.mode;
         if self.picker.settle(&roster) {
@@ -65,7 +69,7 @@ impl Present {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
                 .saturating_sub(missing)
-                .max(listed.saturating_add(6))
+                .max(listed.saturating_add(3).saturating_add(under))
                 .saturating_add(working.len())
         };
         self.surface.set_working(working);
