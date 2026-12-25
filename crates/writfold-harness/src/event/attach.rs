@@ -1,13 +1,18 @@
 //! What a prompt brings with it: the files the operator picked with `@`
 //! (#1043).
-use super::Wanted;
+use super::{Named, Wanted};
 
 /// Told just before the prompt it belongs to, and journaled with it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Attach {
     /// The prompt these belong to, byte for byte.
     pub text: String,
-    /// One call for each picked path, in the prompt's order.
+    /// One call for each picked path, in the prompt's order, as the host
+    /// names them. The driver asks their tools and moves them to `reads`
+    /// before anything is journaled or applied.
+    pub named: Vec<Named>,
+    /// Those calls with their effects: what the engine runs and the journal
+    /// keeps.
     pub reads: Vec<Wanted>,
     /// Names typed in full that could not be looked up before the prompt
     /// was sent: they went as text, and the model is told.

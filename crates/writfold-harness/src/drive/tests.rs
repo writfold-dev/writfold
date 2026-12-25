@@ -1,4 +1,5 @@
 use super::*;
+use crate::event::{Attach, Named};
 use crate::port::ModelStep;
 use crate::tool::{Coverage, Receipt, Status};
 use crate::{
@@ -62,6 +63,45 @@ fn waiting_ticks_coalesce_and_only_move_forward() {
 fn a_name_outside_the_tool_set_does_not_run() {
     assert_eq!(failed(&one_call("shell", Kind::Shell)), 1);
     assert_eq!(failed(&one_call("read", Kind::Read)), 0);
+}
+
+/// What a prompt brings is only named by the host: the driver asks each
+/// call's tool for its effects, so the file is read and reaches the model.
+#[test]
+fn a_call_a_prompt_brings_has_its_tools_effects() {
+    let (mut engine, _) = Engine::new();
+    let mut model = ScriptedModel::default();
+    model.script(AgentId::MAIN, vec![Vec::new()]);
+    let (mut policy, tools) = (MockPolicy::default(), demo::tools());
+    let mut driver = Driver::default();
+    let text = "see @src/config.rs".to_owned();
+    driver.push(Event::Attach(Box::new(Attach {
+        text: text.clone(),
+        named: vec![Named {
+            tool: "read".to_owned(),
+            kind: Kind::Read,
+            subject: "src/config.rs".to_owned(),
+            args: String::new(),
+        }],
+        reads: Vec::new(),
+        unlooked: Vec::new(),
+        places: Vec::new(),
+    })));
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text,
+    });
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: None,
+    };
+    let shown = driver.settle(&mut engine, &mut ports, 1_000);
+    let read =
+        |view: &View| matches!(view, View::CallFinished { status, .. } if *status == Status::Ok);
+    assert!(shown.iter().any(read), "{shown:?}");
+    assert_eq!(failed(&shown), 0, "{shown:?}");
 }
 
 /// A tool that claims a record of its own.

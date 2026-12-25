@@ -102,6 +102,7 @@ fn judged(
 fn brings(text: &str, paths: &[&str]) -> Vec<Event> {
     vec![
         Event::Attach(Box::new(Attach {
+            named: Vec::new(),
             text: text.to_owned(),
             reads: paths.iter().map(|path| read(path)).collect(),
             unlooked: Vec::new(),

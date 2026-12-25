@@ -32,7 +32,7 @@ fn a_queued_prompt_keeps_what_it_brings_and_a_twin_takes_nothing() -> std::io::R
     let sent: Vec<String> = (starting.queued(std::mem::take(&mut scene.waiting)))
         .into_iter()
         .map(|event| match event {
-            Event::Attach(attach) => format!("with {}", attach.reads.len()),
+            Event::Attach(attach) => format!("with {}", attach.named.len()),
             Event::Prompt { text, .. } => text,
             other => format!("{other:?}"),
         })
