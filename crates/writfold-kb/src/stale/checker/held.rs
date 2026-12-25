@@ -3,9 +3,12 @@
 //! an agent, in the sandbox a command gets, with the network only for a
 //! checker whose kind declares it and whose call holds it. One that may not
 //! start that way is not started: its tokens keep the stored verdict, and
-//! the answer says why.
+//! the answer says why. Nothing a checker says in the sandbox is stored: it
+//! sees less than the operator's own run does, without the network or the
+//! home folder, and may take that for a verdict.
 use super::super::kinds::{self, Freshness, Kinds};
 use super::spawn;
+use std::cell::LazyCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::{self, Tools};
@@ -39,7 +42,19 @@ pub(super) enum Start {
 pub(super) const NEEDS_NETWORK: &str = "it needs the network and nothing holds it";
 pub(super) const UNCONTAINED: &str = "containment is not available here";
 
-pub(super) fn start(how: &Checkers, root: &Path, kinds: &Kinds, kind: &str) -> Start {
+/// Whether the sandbox can be had, asked once a run and only where needed.
+pub(super) type Available = LazyCell<bool, fn() -> bool>;
+
+pub(super) fn probe() -> Available {
+    LazyCell::new(contain::available)
+}
+
+pub(super) fn start(
+    how: &Checkers,
+    (root, available): (&Path, &Available),
+    kinds: &Kinds,
+    kind: &str,
+) -> Start {
     let Checkers::Sandboxed { network, tools } = how else {
         return Start::Free;
     };
@@ -48,7 +63,7 @@ pub(super) fn start(how: &Checkers, root: &Path, kinds: &Kinds, kind: &str) -> S
     if declared && !network.iter().any(|one| one == name) {
         return Start::Stored(NEEDS_NETWORK);
     }
-    if !contain::available() {
+    if !**available {
         return Start::Stored(UNCONTAINED);
     }
     Start::Sandbox(Boxed {
@@ -58,14 +73,26 @@ pub(super) fn start(how: &Checkers, root: &Path, kinds: &Kinds, kind: &str) -> S
     })
 }
 
-/// A kind whose checker was not started, or ran in the sandbox and did not
-/// answer: its verdicts of this run are not kept over earlier ones.
+/// A kind of this run whose verdicts are not stored: its checker was not
+/// started, or ran in the sandbox.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Stored {
     pub kind: String,
     pub checker: String,
-    /// Why it was not started; `None` when it was and failed.
-    pub why: Option<&'static str>,
+    pub why: Unkept,
+}
+
+/// Why a kind's verdicts of a run are not stored.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Unkept {
+    /// Its checker was not started.
+    Held(&'static str),
+    /// It ran in the sandbox and answered.
+    Shown,
+    /// It ran in the sandbox and did not answer.
+    Failed,
+    /// It was not found.
+    Absent,
 }
 
 impl Stored {
@@ -73,10 +100,16 @@ impl Stored {
     pub fn line(&self) -> String {
         let program = spawn::program(&self.checker);
         match self.why {
-            Some(why) => format!("{program}: from the stored verdicts, {why}"),
-            None => format!(
+            Unkept::Held(why) => format!("{program}: from the stored verdicts, {why}"),
+            Unkept::Shown => format!(
+                "{program}: it ran in the sandbox, so its verdicts are shown and not stored; your own `writfold kb stale` stores them"
+            ),
+            Unkept::Failed => format!(
                 "{program}: it failed in the sandbox, so the verdicts stored earlier are kept; a checker that needs the network declares `network = \"allowed\"` in its kind"
             ),
+            Unkept::Absent => {
+                format!("{program}: not found, so the verdicts stored earlier are kept")
+            }
         }
     }
 }

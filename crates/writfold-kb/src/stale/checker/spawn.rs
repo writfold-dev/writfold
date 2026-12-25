@@ -1,7 +1,7 @@
 //! Finding and running one checker. A checker named `<name>` is the
-//! executable `writfold-check-<name>` on `PATH` (as Git finds credential
-//! helpers); the KB holds no command line and no secret. Finding it stats
-//! `PATH` only. Running it is one supervised process group per exchange:
+//! executable `writfold-check-<name>` on `PATH`, found the way
+//! Git's programs are found; the KB holds no command line and no secret.
+//! Finding it stats `PATH` only. Running it is one supervised process group per exchange:
 //! the requests are written to stdin, which is then closed, and the replies
 //! are read from stdout until it exits or the deadline passes (TERM, a
 //! grace period, then KILL), so nothing it started outlives it.
@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+use writfold_runtime::git::start::closed_path;
 use writfold_runtime::process::{TailLimits, TailedEnd, run_tailed_input};
 
 /// The executable's name for a checker name.
@@ -18,11 +19,11 @@ pub fn program(name: &str) -> String {
     format!("writfold-check-{name}")
 }
 
-/// The first executable `writfold-check-<name>` on `PATH`.
+/// The first executable `writfold-check-<name>` on `PATH`, found the way
+/// Git's programs are found.
 pub fn find(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .filter(|dir| dir.is_absolute())
+    std::env::split_paths(&closed_path(&path))
         .map(|dir| dir.join(program(name)))
         .find(|file| {
             std::fs::metadata(file)

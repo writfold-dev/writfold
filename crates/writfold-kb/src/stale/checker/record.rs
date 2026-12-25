@@ -202,7 +202,17 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     let (mut answer, cites, judged) =
         crate::verbs::stale::report(&session, scope, false, (false, &request.contain.checkers))?;
     let declared = kinds::read(&ws.root)?;
-    let plan = plan(&declared, &cites, &judged.answers, now);
+    // Nothing a checker said in the sandbox is shared either.
+    let own = matches!(request.contain.checkers, super::Checkers::Free);
+    let plan = match own {
+        true => plan(&declared, &cites, &judged.answers, now),
+        false => Plan::default(),
+    };
+    if !own && !judged.answers.is_empty() {
+        answer
+            .notes
+            .push("not recorded: verdicts of checkers that ran in the sandbox".into());
+    }
     answer.notes.extend(plan.notes);
     // Pinned store citations judged here, for stores that declare
     // `recorded_max_age` (#4).

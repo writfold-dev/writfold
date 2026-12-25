@@ -85,6 +85,8 @@ fn asked(kb: &Path, bin: &Path, line: &str) -> TestResult<String> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let path =
         std::env::join_paths(std::iter::once(bin.to_owned()).chain(std::env::split_paths(&path)))?;
+    let journal = kb.join(".git/writfold/journal/session-s-1.jsonl");
+    let before = std::fs::read_to_string(&journal).unwrap_or_default();
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
         .env("PATH", path)
@@ -96,8 +98,8 @@ fn asked(kb: &Path, bin: &Path, line: &str) -> TestResult<String> {
         .output()?;
     let said =
         String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
-    let journal = std::fs::read_to_string(kb.join(".git/writfold/journal/session-s-1.jsonl"))?;
-    Ok(said + &journal)
+    let journal = std::fs::read_to_string(&journal)?;
+    Ok(said + journal.strip_prefix(&before).unwrap_or(&journal))
 }
 
 #[test]
@@ -113,6 +115,13 @@ fn a_turn_that_only_reads_starts_no_checker_outside_the_sandbox() -> TestResult 
     if writfold_runtime::contain::available() {
         assert!(said.contains("asked local"), "the fresh verdict: {said}");
         assert!(!said.contains("asked remote"), "{said}");
+        assert!(
+            said.contains("its verdicts are shown and not stored"),
+            "{said}"
+        );
+        // A later reader has no verdict of that run.
+        let later = asked(&kb, &bin, "stale --cached")?;
+        assert!(!later.contains("asked local"), "it was stored: {later}");
     } else {
         assert!(
             said.contains("writfold-check-local: from the stored verdicts"),

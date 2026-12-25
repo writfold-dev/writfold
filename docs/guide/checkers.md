@@ -43,7 +43,7 @@ description = "files in the acme-src depot"
 | `max_age` | optional, `<N>d` or `<N>h` (built in v0.5.0-dev.3): the oldest cached verdict a reader may use; [below](#how-old-a-cached-verdict-may-be-max_age) |
 | `network` | optional, `"allowed"`: the checker may need the network, which an [agent's call](#in-the-harness) has to hold. An earlier binary refuses a declaration that writes it |
 
-The checker is found the way Git finds credential helpers: by name on `PATH`. The KB holds no command line, no URL and no secret; the checker brings its own configuration and credentials.
+A checker is found by name on `PATH`, the way Git's programs are found. The KB holds no command line, no URL and no secret; the checker brings its own configuration and credentials.
 
 ## Who runs it
 
@@ -51,12 +51,13 @@ Only `writfold kb stale` (without `--offline` or `--cached`) runs the citation c
 
 ### In the harness
 
-An agent's `kb stale` and `kb check` are reading verbs, and what they start depends on what the call holds ([#1280](https://github.com/writfold-dev/writfold/issues/1280)). Your own `writfold kb stale` in a terminal and `/kb` are not changed.
+An agent's `kb stale` and `kb check` are reading verbs, and what they start depends on what the call holds ([#1280](https://github.com/writfold-dev/writfold/issues/1280)). Your own `writfold kb stale` in a terminal and `/kb` run them with no sandbox.
 
 - **In `open`** each checker runs with no sandbox. Where a `no` keeps commands contained, such as `network = "off"`, it runs as below.
-- **Otherwise** it runs in the sandbox a command gets: the KB read-only, your home folder hidden apart from the session's tool roots and the checker itself, and no network. A checker that needs files of its own needs them in a tool root.
+- **Otherwise** it runs in the sandbox a command gets: the KB read-only, your home folder hidden apart from the session's tool roots and the checker itself, and no network. A checker that needs credentials or files from your home folder cannot read them there, so an agent's run outside `open` gets no answer of it to rely on.
 - **The network** is given only to a checker whose kind declares `network = "allowed"`, and only where the call holds it: `network = "held"` in your own file, or the session's yes to the network in `flow`. The call asks nothing for it. Without it that checker is not started.
-- **A checker that is not started** leaves the verdicts stored earlier, and the answer names it: `writfold-check-links: from the stored verdicts, it needs the network and nothing holds it`. One that fails in the sandbox is shown failing and does not overwrite them. Where the sandbox is not available, none is started.
+- **Nothing a checker says in the sandbox is stored** or recorded in a receipt. The answer shows it and names the checker, and the verdicts of your own `writfold kb stale` stay, which `gate`, `why` and the other readers use. A checker that sees neither the network nor your home folder can take that for a verdict.
+- **A checker that is not started** is answered from those stored verdicts, and the answer names it: `writfold-check-links: from the stored verdicts, it needs the network and nothing holds it`. Where the sandbox is not available, none is started.
 
 `stale --cached` still checks Git-backed citations, but never starts an external checker or writes the `cite_checks` cache. It cannot be combined with `--offline`.
 

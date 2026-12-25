@@ -26,7 +26,7 @@ use super::kinds::{self, Kinds};
 use super::{Checked, Cite, Verdict, unverifiable};
 use crate::error::Result;
 use crate::session::Session;
-pub use held::{Checkers, Stored, installed};
+pub use held::{Checkers, Stored, Unkept, installed};
 use proto::{Description, Reply};
 pub use receipt::Receipts;
 use serde_json::Value;
@@ -195,6 +195,19 @@ fn absent(kind: &str) -> String {
     format!("checker-absent ({kind})")
 }
 
+/// Nothing said in the sandbox is stored: what `job`, run there, leaves.
+fn sandboxed(job: &side::Job<'_>, ended: Ended) -> Stored {
+    Stored {
+        kind: job.kind.to_owned(),
+        checker: job.name.to_owned(),
+        why: match ended {
+            Ended::Answered => Unkept::Shown,
+            Ended::Failed | Ended::Timeout => Unkept::Failed,
+            Ended::Absent => Unkept::Absent,
+        },
+    }
+}
+
 /// Ask each declared checker about its kind's tokens among `cites`: one
 /// process per kind, side by side ([`side`]). Malformed tokens and tokens
 /// missing a required field are not sent (they are judged without the
@@ -217,6 +230,7 @@ pub fn ask(
         }
     }
     let mut stored = Vec::new();
+    let available = held::probe();
     let jobs: Vec<side::Job<'_>> = by_kind
         .into_iter()
         .filter_map(|(kind, indexes)| {
@@ -228,14 +242,14 @@ pub fn ask(
                 })
                 .collect();
             let name = kinds.checker(kind)?;
-            let boxed = match held::start(how, root, kinds, kind) {
+            let boxed = match held::start(how, (root, &available), kinds, kind) {
                 held::Start::Free => None,
                 held::Start::Sandbox(boxed) => Some(boxed),
                 held::Start::Stored(why) => {
                     stored.push(Stored {
                         kind: kind.to_owned(),
                         checker: name.to_owned(),
-                        why: Some(why),
+                        why: Unkept::Held(why),
                     });
                     return None;
                 }
@@ -272,13 +286,7 @@ pub fn ask(
             answers.insert((cite.path.clone(), cite.ord), checked);
         }
         let run = done.asked(job);
-        if job.boxed.is_some() && matches!(run.ended, Ended::Failed | Ended::Timeout) {
-            stored.push(Stored {
-                kind: job.kind.to_owned(),
-                checker: job.name.to_owned(),
-                why: None,
-            });
-        }
+        stored.extend(job.boxed.as_ref().map(|_| sandboxed(job, run.ended)));
         asked.push(run);
     }
     (answers, asked, stored)
