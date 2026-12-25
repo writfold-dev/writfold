@@ -1,0 +1,132 @@
+//! What each mode would ask of the session's own agent, and who says so
+//! (#1435): the same statements and the same `decide` that judge a call.
+//! What one call adds, a rule of the policy or an answer about that call, is
+//! no part of it.
+use super::{Engine, approvals::lasts, judge::numbers};
+use crate::event::{Command, Lasts, ModesShown, Now, Row, Says, View};
+use crate::standings::Reach;
+use writfold_core::guard::Decision;
+use writfold_core::native::approval::{self, Mode, Standing};
+use writfold_core::native::authority::{self, Act, At, By, Effect};
+
+/// The effect a row is about, and the word of a file that speaks of it.
+fn of(row: Row) -> (Act, At, Option<Reach>) {
+    match row {
+        Row::Change => (Act::Write, At::Tree, Some(Reach::Change)),
+        Row::Commit => (Act::Commit, At::Tree, Some(Reach::Commit)),
+        Row::Network => (Act::Reach, At::Beyond, Some(Reach::Network)),
+        Row::Web => (Act::Fetch, At::Beyond, Some(Reach::Web)),
+        Row::ReadOutside => (Act::Read, At::Beyond, Some(Reach::Folders)),
+        Row::SignIn => (Act::Read, At::Guarded, Some(Reach::Folders)),
+        Row::WriteOutside => (Act::Write, At::Beyond, Some(Reach::Folders)),
+        Row::Push => (Act::Push, At::Beyond, Some(Reach::Publish)),
+        Row::Publish => (Act::Publish, At::Tree, Some(Reach::Publish)),
+        Row::Delivery => (Act::Deliver, At::Tree, Some(Reach::Deliver)),
+        Row::Outside => (Act::Run, At::Guarded, Some(Reach::Outside)),
+        Row::Reserved => (Act::Write, At::Reserved, None),
+    }
+}
+
+/// How long a yes to `row` lasts. A sign-in folder and a folder to write are
+/// never kept for the session (Core's `grantable`).
+fn kept_for(row: Row) -> Lasts {
+    match row {
+        Row::SignIn | Row::WriteOutside => Lasts::Once,
+        Row::Web => Lasts::Site,
+        _ => of(row).2.map_or(Lasts::Once, lasts),
+    }
+}
+
+impl Engine {
+    fn says(&self, mode: Mode, row: Row) -> Says {
+        let (act, at, reach) = of(row);
+        let mut said = self.authority_in(mode);
+        // A site on no list, by a name no file can hold.
+        let mut name = Vec::new();
+        if row == Row::Web {
+            self.web_said(&mut said);
+            name = numbers(&["\u{0}unlisted".to_owned()]);
+        }
+        let effect = Effect {
+            act,
+            at,
+            name,
+            call: 0,
+        };
+        let decided = authority::decide(&said, &effect, !self.no_operator, true);
+        let now = match decided.word {
+            Decision::Pass => Now::Runs,
+            Decision::Ask => Now::Asks,
+            Decision::Deny => Now::Refused,
+        };
+        let off = |word: Option<Standing>| word == Some(Standing::Off);
+        let both = reach.is_some_and(|reach| {
+            off(self.standings.operator.get(reach)) && off(self.standings.project.get(reach))
+        });
+        let by = match now {
+            Now::Refused if both => vec![By::OwnFile, By::Project],
+            Now::Runs | Now::Asks | Now::Refused => vec![decided.by],
+        };
+        Says {
+            row,
+            now,
+            by,
+            lasts: kept_for(row),
+        }
+    }
+
+    /// The yeses of this session that still count, per row.
+    fn allowed_rows(&self) -> Vec<(Row, usize)> {
+        if !self.approvals_count() {
+            return Vec::new();
+        }
+        let web = |words: &[String]| {
+            words
+                .first()
+                .is_some_and(|word| word == super::approvals::web_cover::WEB_WORD)
+        };
+        let by_words = |reach: approval::Reach, site: bool| {
+            let held = self.approvals.iter();
+            held.filter(|held| held.reach == reach && web(&held.words) == site)
+                .count()
+        };
+        let folders = self.kept.iter().map(|kept| kept.paths.len()).sum();
+        let all = [
+            (Row::Commit, self.commits.len()),
+            (Row::Network, by_words(approval::Reach::Network, false)),
+            (Row::Web, by_words(approval::Reach::Network, true)),
+            (Row::ReadOutside, folders),
+            (Row::Outside, by_words(approval::Reach::Outside, false)),
+        ];
+        all.into_iter().filter(|(_, count)| *count > 0).collect()
+    }
+
+    /// Everything `/mode` shows.
+    pub fn modes_shown(&self) -> ModesShown {
+        let all = [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open];
+        let rows = |mode| Row::ALL.map(|row| self.says(mode, row)).to_vec();
+        let listed = self.standings.web_operator.iter();
+        // A project that is its own KB is read twice.
+        let mut never: Vec<String> = Vec::new();
+        for words in &self.standings.never_outside {
+            let words = words.join(" ");
+            if !never.contains(&words) {
+                never.push(words);
+            }
+        }
+        ModesShown {
+            modes: all.map(|mode| (mode, rows(mode))).to_vec(),
+            allowed: self.allowed_rows(),
+            work: self.work.len(),
+            sites: listed
+                .filter(|origin| self.standings.web_allowed(origin))
+                .count(),
+            never,
+        }
+    }
+
+    /// The operator typed `/mode`.
+    pub(super) fn show_modes(&self, out: &mut Vec<Command>) {
+        out.push(Command::Show(View::Modes(Box::new(self.modes_shown()))));
+    }
+}

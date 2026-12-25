@@ -1,6 +1,6 @@
 # How much the agent asks
 
-A proposal of 24 December 2026, built in part (the modes, `Shift+Tab` and <<m4>>): how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
+A proposal of 24 December 2026, built in part (the modes, `Shift+Tab`, `/mode` and <<m4>>): how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
 
 **The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: <<m1>>, <<m2>>, <<m3>>, <<m4>>. The first three are one key apart. <<m4>> is turned on on purpose, by a start flag or a box, and is then a fourth stop.
 
@@ -198,98 +198,148 @@ x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ## mode120 | /mode | planned | A full screen, as `/usage` is. | 120 | light
-The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+The list has the four modes. The table is about the one the cursor is on: what each kind of call gets now, and who says so, as the decision that judges a call answers it. `↑↓` change only the table; `enter` switches. In <<m4>> it says who commands run as and what still stops a call. Where the screen is short the modes stand in one row and the table scrolls.
 x   Mode{>}{dim:this session}  
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
 
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:/mode <<m4>>}  
+x   {b:<<m4,10>>}{dim:no sandbox}{>}{dim:/mode <<m4>>}  
 
-x   {b:In <<m3>>}             {dim:now}                                                             {dim:set by}
-x   change              {ok:✓} runs                                                          {dim:the mode}
-x   commit              {ok:✓} runs, on this machine                                         {dim:the mode}
-x   network             {ok:✓} runs, any host                                                {dim:you, at 14:02}
-x   folders             {warn:!} asks once; one with a sign-in, every time                     {dim:the mode}
-x   work folders        {ok:✓} 2 added run; a new one asks once                              {dim:the mode}
-x   push                {warn:!} asks once a branch; main or force, every time                 {dim:the mode}
-x   publish             {err:✗} never                                                         {dim:the project's file}
-x   outside             {warn:!} asks every time; never `rm`                                   {dim:every mode; `rm`: your file}
+x   {b:In <<m3>>}        {dim:now}                                                          {dim:set by}
+x   change         {ok:✓} runs                                                       {dim:the mode}
+x   commit         {ok:✓} runs, on this machine                                      {dim:the mode}
+x   network        {warn:!} asks once a command · 1 allowed                            {dim:the mode, you}
+x   web, new site  {warn:!} asks once a site                                           {dim:the mode}
+x   read outside   {warn:!} asks once a folder                                         {dim:the mode}
+x   read a sign-in {warn:!} asks every time                                            {dim:the mode}
+x   write outside  {warn:!} asks every time                                            {dim:the mode}
+x   push           {err:✗} never                                                      {dim:the project's file}
+x   publish        {err:✗} never                                                      {dim:the project's file}
+x   delivery       {warn:!} asks every time                                            {dim:the mode}
+x   outside        {err:✗} never                                                      {dim:the project's file}
+x                  {err:✗} never `rm`                                                 {dim:the project's file}
+x   .git, the KB   {err:✗} never                                                      {dim:a reserved place}
 
-x {dim:mode · ↑↓ move · enter use it · esc or q back}
+x   esc{dim: back}         ↑↓{dim: move}   enter{dim: use it}{>}{dim:mode · <<m3>>}  
 
 ## mode80 | /mode | planned | A full screen, as `/usage` is. | 80 | light
-The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+The list has the four modes. The table is about the one the cursor is on: what each kind of call gets now, and who says so, as the decision that judges a call answers it. `↑↓` change only the table; `enter` switches. In <<m4>> it says who commands run as and what still stops a call. Where the screen is short the modes stand in one row and the table scrolls.
 x   Mode{>}{dim:this session}  
 x {f:────────────────────────────────────────────────────────────────────────────────}
 
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:/mode <<m4>>}  
+x   {b:<<m4,10>>}{dim:no sandbox}{>}{dim:/mode <<m4>>}  
 
-x   {b:In <<m3>>}       {dim:now}                                          {dim:set by}
-x   change        {ok:✓} runs                                       {dim:the mode}
-x   commit        {ok:✓} runs, on this machine                      {dim:the mode}
-x   network       {ok:✓} runs, any host                             {dim:you, at 14:02}
-x   folders       {warn:!} asks once; one with a sign-in, every time  {dim:the mode}
-x   work folders  {ok:✓} 2 added run; a new one asks once           {dim:the mode}
-x   push          {warn:!} asks once a branch; main, force: always    {dim:the mode}
-x   publish       {err:✗} never                                      {dim:the project's file}
-x   outside       {warn:!} asks every time; never `rm`                {dim:every mode}
+x   {b:In <<m3>>}        {dim:now}                                  {dim:set by}
+x   change         {ok:✓} runs                               {dim:the mode}
+x   commit         {ok:✓} runs, on this machine              {dim:the mode}
+x   network        {warn:!} asks once a command · 1 allowed    {dim:the mode, you}
+x   web, new site  {warn:!} asks once a site                   {dim:the mode}
+x   read outside   {warn:!} asks once a folder                 {dim:the mode}
+x   read a sign-in {warn:!} asks every time                    {dim:the mode}
+x   write outside  {warn:!} asks every time                    {dim:the mode}
+x   push           {err:✗} never                              {dim:the project's file}
+x   publish        {err:✗} never                              {dim:the project's file}
+x   delivery       {warn:!} asks every time                    {dim:the mode}
+x   outside        {err:✗} never                              {dim:the project's file}
+x                  {err:✗} never `rm`                         {dim:the project's file}
+x   .git, the KB   {err:✗} never                              {dim:a reserved place}
 
-x {dim:mode · ↑↓ move · enter use it · esc or q back}
+x   esc{dim: back}         ↑↓{dim: move}   enter{dim: use it}{>}{dim:mode · <<m3>>}  
+
+~ with the cursor on <<m4>>
+x   {b:<<m1,10>>}{dim:asks before every change}
+x   {b:<<m2,10>>}{dim:asks beyond the work tree}
+x   {b:<<m3,10>>}{dim:asks to leave the sandbox}{>}{ok:● now}  
+x {focus}{ac:❯} {b:<<m4,10>>}no sandbox{>}{dim:/mode <<m4>>}  
+
+x   {b:In <<m4>>}        {dim:now}                                  {dim:set by}
+x   change         {ok:✓} runs                               {dim:the mode}
+x   commit         {ok:✓} runs, on this machine              {dim:the mode}
+x   network        {ok:✓} runs, any host                     {dim:the mode}
+x   web, new site  {ok:✓} runs                               {dim:the mode}
+x   read outside   {ok:✓} runs                               {dim:the mode}
+x   read a sign-in {ok:✓} runs                               {dim:the mode}
+x   write outside  {ok:✓} runs                               {dim:the mode}
+x   push           {err:✗} never                              {dim:the project's file}
+x   publish        {err:✗} never                              {dim:the project's file}
+x   delivery       {ok:✓} runs                               {dim:the mode}
+x   outside        {err:✗} never                              {dim:the project's file}
+x                  {err:✗} never `rm`                         {dim:the project's file}
+x   .git, the KB   {err:✗} never                              {dim:a reserved place}
+
+x   {warn:Commands stay in the sandbox: the project's file turns off something a free}
+x   {warn:command could do.}
+x   {dim:Still stopped: what a file turns off, a rule that refuses, and a file tool}
+x   {dim:in .git, .writfold/ or the KB. A rule that asks does not ask here.}
+
+x   esc{dim: back}         ↑↓{dim: move}   enter{dim: use it}{>}{dim:mode · <<m4>>}  
 
 ## ceiling120 | A ceiling refuses a switch | planned | The project can lower the mode, never raise it. | 120
-The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+The project can lower the mode, never raise it. A mode above the ceiling says `not here`; with the cursor on it the screen says what is allowed, and `enter` is not offered.
 x   Mode{>}{dim:this session}  
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
 
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}{>}{ok:● now}  
-x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{warn:! not in this project}  
-x   {dim:<<m4,10>>}{dim:no sandbox · nothing is asked}{>}{dim:not in this project}  
+x {focus}{ac:❯} {dim:<<m3,10>>}asks to leave the sandbox{>}{dim:not here}  
+x   {dim:<<m4,10>>}{dim:no sandbox}{>}{dim:not here}  
 
-x   {warn:This project allows at most <<m2>>.}
-x   {dim:set by  }.writfold/harness.toml
-x   {dim:stays   }<<m2>>; nothing was changed
+x   {b:In <<m3>>}        {dim:now}                                                          {dim:set by}
+x   change         {ok:✓} runs                                                       {dim:the mode}
+x   commit         {ok:✓} runs, on this machine                                      {dim:the mode}
+x   network        {warn:!} asks once a command                                        {dim:the mode}
+x   web, new site  {warn:!} asks once a site                                           {dim:the mode}
+x   read outside   {warn:!} asks once a folder                                         {dim:the mode}
+x   read a sign-in {warn:!} asks every time                                            {dim:the mode}
+x   write outside  {warn:!} asks every time                                            {dim:the mode}
+x   push           {warn:!} asks every time                                            {dim:the mode}
+x   publish        {warn:!} asks every time                                            {dim:the mode}
+x   delivery       {warn:!} asks every time                                            {dim:the mode}
+x   outside        {warn:!} asks once a command                                        {dim:the mode}
+x   .git, the KB   {err:✗} never                                                      {dim:a reserved place}
 
-x {dim:mode · ↑↓ move · esc or q back}
+x   {warn:This session allows at most <<m2>>.}
+
+x   esc{dim: back}         ↑↓{dim: move}{>}{dim:mode · <<m3>>}  
 
 ~ the same from Shift+Tab, at the prompt
-x {warn:!} this project allows at most {b:<<m2>>}{dim: · .writfold/harness.toml}
-=
-p ❯ █
-=
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+x {dim:· this project allows at most <<m2>>}
 
 ## ceiling80 | A ceiling refuses a switch | planned | The project can lower the mode, never raise it. | 80
-The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+The project can lower the mode, never raise it. A mode above the ceiling says `not here`; with the cursor on it the screen says what is allowed, and `enter` is not offered.
 x   Mode{>}{dim:this session}  
 x {f:────────────────────────────────────────────────────────────────────────────────}
 
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}{>}{ok:● now}  
-x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{warn:! not in this project}  
-x   {dim:<<m4,10>>}{dim:no sandbox · nothing is asked}{>}{dim:not in this project}  
+x {focus}{ac:❯} {dim:<<m3,10>>}asks to leave the sandbox{>}{dim:not here}  
+x   {dim:<<m4,10>>}{dim:no sandbox}{>}{dim:not here}  
 
-x   {warn:This project allows at most <<m2>>.}
-x   {dim:set by  }.writfold/harness.toml
-x   {dim:stays   }<<m2>>; nothing was changed
+x   {b:In <<m3>>}        {dim:now}                                  {dim:set by}
+x   change         {ok:✓} runs                               {dim:the mode}
+x   commit         {ok:✓} runs, on this machine              {dim:the mode}
+x   network        {warn:!} asks once a command                {dim:the mode}
+x   web, new site  {warn:!} asks once a site                   {dim:the mode}
+x   read outside   {warn:!} asks once a folder                 {dim:the mode}
+x   read a sign-in {warn:!} asks every time                    {dim:the mode}
+x   write outside  {warn:!} asks every time                    {dim:the mode}
+x   push           {warn:!} asks every time                    {dim:the mode}
+x   publish        {warn:!} asks every time                    {dim:the mode}
+x   delivery       {warn:!} asks every time                    {dim:the mode}
+x   outside        {warn:!} asks once a command                {dim:the mode}
+x   .git, the KB   {err:✗} never                              {dim:a reserved place}
 
-x {dim:mode · ↑↓ move · esc or q back}
+x   {warn:This session allows at most <<m2>>.}
+
+x   esc{dim: back}         ↑↓{dim: move}{>}{dim:mode · <<m3>>}  
 
 ~ the same from Shift+Tab, at the prompt
-x {warn:!} this project allows at most {b:<<m2>>}{dim: · .writfold/harness.toml}
-=
-p ❯ █
-=
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+x {dim:· this project allows at most <<m2>>}
 
 ## workfolder120 | Work in this folder | planned | One answer instead of a question for each command. | 120 | light
 The path is exact, with its link followed. A yes makes the folder part of the work, so later calls there are not asked. It opens on No. Your home folder, the root and a folder that holds a sign-in are never offered.

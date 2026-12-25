@@ -116,7 +116,7 @@ order = [
   "clock", "glyph", "line", "closing", "damage", "layout", "decide", "list", "declared", "drafts", "login",
   "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "scene",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
-  "working", "result", "rows", "openview", "tape", "usage", "crate",
+  "working", "result", "rows", "openview", "tape", "usage", "modes", "crate",
 ]
 against = [
   { from = "decide", to = "scene", sites = 12 },

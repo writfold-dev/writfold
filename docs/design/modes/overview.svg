@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2208" height="13380" viewBox="0 0 2208 13380" role="img" aria-label="How much the agent asks">
+<svg xmlns="http://www.w3.org/2000/svg" width="2208" height="14238" viewBox="0 0 2208 14238" role="img" aria-label="How much the agent asks">
 <title>How much the agent asks</title>
-<rect width="2208" height="13380" fill="#0F0E0D"/>
+<rect width="2208" height="14238" fill="#0F0E0D"/>
 <text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">How much the agent asks</text>
 <text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">A proposal, not built. Left at 120 columns, right at 80. The example project and all figures are made up.</text>
 <text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
@@ -212,9 +212,9 @@
 <text x="78" y="2338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">/mode</text>
 <text x="78" y="2362" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The modes, what the focused one does with each kind of call, and who said so.</text>
 <text x="40" y="2396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 120 columns</text>
-<svg x="40" y="2406" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="/mode">
+<svg x="40" y="2406" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="/mode">
 <title>/mode</title>
-<rect width="1044" height="454" rx="10" fill="#1A1917"/>
+<rect width="1044" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="128" width="1020.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode                                                                                                    </tspan><tspan x="908.4" fill="#918D84">this session</tspan></text>
@@ -222,102 +222,148 @@
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                                            </tspan><tspan x="967.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="202.8" fill="#918D84">now</tspan><tspan x="740.4" fill="#918D84">set by</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> runs                                                          </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> runs, on this machine                                         </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network             </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> runs, any host                                                </tspan><tspan x="740.4" fill="#918D84">you, at 14:02</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  folders             </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#E8E4DA"> asks once; one with a sign-in, every time                     </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  work folders        </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#E8E4DA"> 2 added run; a new one asks once                              </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push                </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#E8E4DA"> asks once a branch; main or force, every time                 </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish             </tspan><tspan x="202.8" fill="#FF6B80">✗</tspan><tspan x="211.2" fill="#E8E4DA"> never                                                         </tspan><tspan x="740.4" fill="#918D84">the project&#x27;s file</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside             </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#E8E4DA"> asks every time; never `rm`                                   </tspan><tspan x="740.4" fill="#918D84">every mode; `rm`: your file</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · enter use it · esc or q back</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="673.2" fill="#918D84">set by</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                                                       </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, on this machine                                      </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command · 1 allowed                            </tspan><tspan x="673.2" fill="#918D84">the mode, you</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  web, new site  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a site                                           </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read outside   </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a folder                                         </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read a sign-in </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  write outside  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push           </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  delivery       </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never `rm`                                                 </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                                                      </tspan><tspan x="673.2" fill="#918D84">a reserved place</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#E8E4DA">   enter</tspan><tspan x="303.6" fill="#918D84"> use it</tspan><tspan x="916.8" fill="#918D84">mode · flow</tspan></text>
 </g>
 </svg>
 <text x="1124" y="2396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 80 columns</text>
-<svg x="1124" y="2406" xmlns="http://www.w3.org/2000/svg" width="708" height="454" viewBox="0 0 708 454" role="img" aria-label="/mode">
+<svg x="1124" y="2406" xmlns="http://www.w3.org/2000/svg" width="708" height="1180" viewBox="0 0 708 1180" role="img" aria-label="/mode">
 <title>/mode</title>
-<rect width="708" height="454" rx="10" fill="#1A1917"/>
+<rect width="708" height="1180" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="128" width="684.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 579.0h17M236 579.0H690" stroke="#3B3935"/>
+<rect x="12.0" y="656" width="684.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode                                                            </tspan><tspan x="572.4" fill="#918D84">this session</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                    </tspan><tspan x="631.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="589.2" fill="#918D84">/mode open</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="152.4" fill="#918D84">now</tspan><tspan x="530.4" fill="#918D84">set by</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change        </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> runs                                       </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit        </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> runs, on this machine                      </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network       </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> runs, any host                             </tspan><tspan x="530.4" fill="#918D84">you, at 14:02</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  folders       </tspan><tspan x="152.4" fill="#E5B454">!</tspan><tspan x="160.8" fill="#E8E4DA"> asks once; one with a sign-in, every time  </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  work folders  </tspan><tspan x="152.4" fill="#5DBB74">✓</tspan><tspan x="160.8" fill="#E8E4DA"> 2 added run; a new one asks once           </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push          </tspan><tspan x="152.4" fill="#E5B454">!</tspan><tspan x="160.8" fill="#E8E4DA"> asks once a branch; main, force: always    </tspan><tspan x="530.4" fill="#918D84">the mode</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish       </tspan><tspan x="152.4" fill="#FF6B80">✗</tspan><tspan x="160.8" fill="#E8E4DA"> never                                      </tspan><tspan x="530.4" fill="#918D84">the project&#x27;s file</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside       </tspan><tspan x="152.4" fill="#E5B454">!</tspan><tspan x="160.8" fill="#E8E4DA"> asks every time; never `rm`                </tspan><tspan x="530.4" fill="#918D84">every mode</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · enter use it · esc or q back</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox</tspan><tspan x="589.2" fill="#918D84">/mode open</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="471.6" fill="#918D84">set by</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, on this machine              </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command · 1 allowed    </tspan><tspan x="471.6" fill="#918D84">the mode, you</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  web, new site  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a site                   </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read outside   </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a folder                 </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read a sign-in </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  write outside  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push           </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  delivery       </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never `rm`                         </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">a reserved place</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#E8E4DA">   enter</tspan><tspan x="303.6" fill="#918D84"> use it</tspan><tspan x="580.8" fill="#918D84">mode · flow</tspan></text>
+<text x="43.2" y="583" fill="#918D84" font-style="italic">with the cursor on open</text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#918D84">asks to leave the sandbox</tspan><tspan x="631.2" fill="#5DBB74">● now</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">open      </tspan><tspan x="118.8" fill="#FAF8F2">no sandbox                                              </tspan><tspan x="589.2" fill="#918D84">/mode open</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In open</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="471.6" fill="#918D84">set by</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, on this machine              </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network        </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, any host                     </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  web, new site  </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read outside   </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read a sign-in </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  write outside  </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push           </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="935" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  delivery       </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="957" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="979" xml:space="preserve"><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never `rm`                         </tspan><tspan x="471.6" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="1001" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">a reserved place</tspan></text>
+<text y="1045" xml:space="preserve"><tspan x="34.8" fill="#E5B454">Commands stay in the sandbox: the project&#x27;s file turns off something a free</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="34.8" fill="#E5B454">command could do.</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="34.8" fill="#918D84">Still stopped: what a file turns off, a rule that refuses, and a file tool</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="34.8" fill="#918D84">in .git, .writfold/ or the KB. A rule that asks does not ask here.</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#E8E4DA">   enter</tspan><tspan x="303.6" fill="#918D84"> use it</tspan><tspan x="580.8" fill="#918D84">mode · open</tspan></text>
 </g>
 </svg>
-<text x="40" y="2902" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A ceiling refuses a switch · 120 columns</text>
-<svg x="40" y="2912" xmlns="http://www.w3.org/2000/svg" width="1044" height="520" viewBox="0 0 1044 520" role="img" aria-label="A ceiling refuses a switch">
+<text x="40" y="3628" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A ceiling refuses a switch · 120 columns</text>
+<svg x="40" y="3638" xmlns="http://www.w3.org/2000/svg" width="1044" height="652" viewBox="0 0 1044 652" role="img" aria-label="A ceiling refuses a switch">
 <title>A ceiling refuses a switch</title>
-<rect width="1044" height="520" rx="10" fill="#1A1917"/>
+<rect width="1044" height="652" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="128" width="1020.0" height="22" rx="4" fill="#302E2A"/>
-<path d="M18 337.0h17M362 337.0H1026" stroke="#3B3935"/>
-<path d="M18 381.0h1008" stroke="#3B3935"/>
-<path d="M18 425.0h1008" stroke="#3B3935"/>
+<path d="M18 601.0h17M362 601.0H1026" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode                                                                                                    </tspan><tspan x="908.4" fill="#918D84">this session</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="967.2" fill="#5DBB74">● now</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                            </tspan><tspan x="832.8" fill="#E5B454">! not in this project</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox · nothing is asked</tspan><tspan x="849.6" fill="#918D84">not in this project</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E5B454">This project allows at most auto.</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">set by  </tspan><tspan x="102.0" fill="#E8E4DA">.writfold/harness.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">stays   </tspan><tspan x="102.0" fill="#E8E4DA">auto; nothing was changed</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · esc or q back</tspan></text>
-<text x="43.2" y="341" fill="#918D84" font-style="italic">the same from Shift+Tab, at the prompt</text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E5B454">!</tspan><tspan x="26.4" fill="#E8E4DA"> this project allows at most </tspan><tspan x="270.0" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="303.6" fill="#918D84"> · .writfold/harness.toml</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="900.0" fill="#66625B">s-20261224-a41c</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="76.8" fill="#918D84"> (project allows no more)</tspan><tspan x="286.8" fill="#66625B"> · </tspan><tspan x="312.0" fill="#D97757">gpt-6.3-astra</tspan><tspan x="421.2" fill="#66625B"> · </tspan><tspan x="446.4" fill="#918D84">Using ChatGPT plan</tspan><tspan x="597.6" fill="#66625B"> · </tspan><tspan x="622.8" fill="#918D84">weekly 38% left</tspan><tspan x="748.8" fill="#66625B"> · </tspan><tspan x="774.0" fill="#918D84">ctx 18%</tspan><tspan x="841.2" fill="#E8B98A">▰▰</tspan><tspan x="858.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan><tspan x="513.6" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#918D84">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                                         </tspan><tspan x="942.0" fill="#918D84">not here</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox</tspan><tspan x="942.0" fill="#918D84">not here</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="673.2" fill="#918D84">set by</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                                                       </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, on this machine                                      </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command                                        </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  web, new site  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a site                                           </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read outside   </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a folder                                         </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read a sign-in </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  write outside  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push           </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  delivery       </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command                                        </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                                                      </tspan><tspan x="673.2" fill="#918D84">a reserved place</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#E5B454">This session allows at most auto.</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="916.8" fill="#918D84">mode · flow</tspan></text>
+<text x="43.2" y="605" fill="#918D84" font-style="italic">the same from Shift+Tab, at the prompt</text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">· this project allows at most auto</tspan></text>
 </g>
 </svg>
-<text x="1124" y="2902" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A ceiling refuses a switch · 80 columns</text>
-<svg x="1124" y="2912" xmlns="http://www.w3.org/2000/svg" width="708" height="520" viewBox="0 0 708 520" role="img" aria-label="A ceiling refuses a switch">
+<text x="1124" y="3628" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A ceiling refuses a switch · 80 columns</text>
+<svg x="1124" y="3638" xmlns="http://www.w3.org/2000/svg" width="708" height="652" viewBox="0 0 708 652" role="img" aria-label="A ceiling refuses a switch">
 <title>A ceiling refuses a switch</title>
-<rect width="708" height="520" rx="10" fill="#1A1917"/>
+<rect width="708" height="652" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="128" width="684.0" height="22" rx="4" fill="#302E2A"/>
-<path d="M18 337.0h17M362 337.0H690" stroke="#3B3935"/>
-<path d="M18 381.0h672" stroke="#3B3935"/>
-<path d="M18 425.0h672" stroke="#3B3935"/>
+<path d="M18 601.0h17M362 601.0H690" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Mode                                                            </tspan><tspan x="572.4" fill="#918D84">this session</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="631.2" fill="#5DBB74">● now</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                    </tspan><tspan x="496.8" fill="#E5B454">! not in this project</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox · nothing is asked</tspan><tspan x="513.6" fill="#918D84">not in this project</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E5B454">This project allows at most auto.</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">set by  </tspan><tspan x="102.0" fill="#E8E4DA">.writfold/harness.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">stays   </tspan><tspan x="102.0" fill="#E8E4DA">auto; nothing was changed</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · esc or q back</tspan></text>
-<text x="43.2" y="341" fill="#918D84" font-style="italic">the same from Shift+Tab, at the prompt</text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E5B454">!</tspan><tspan x="26.4" fill="#E8E4DA"> this project allows at most </tspan><tspan x="270.0" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="303.6" fill="#918D84"> · .writfold/harness.toml</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261224-a41c</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">auto</tspan><tspan x="76.8" fill="#918D84"> (project allows no more)</tspan><tspan x="286.8" fill="#66625B"> · </tspan><tspan x="312.0" fill="#D97757">gpt-6.3-astra</tspan><tspan x="421.2" fill="#66625B"> · </tspan><tspan x="446.4" fill="#918D84">weekly 38% left</tspan><tspan x="572.4" fill="#66625B"> · </tspan><tspan x="597.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#918D84">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                 </tspan><tspan x="606.0" fill="#918D84">not here</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox</tspan><tspan x="606.0" fill="#918D84">not here</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">In flow</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="471.6" fill="#918D84">set by</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs                               </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#E8E4DA"> runs, on this machine              </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  network        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command                </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  web, new site  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a site                   </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read outside   </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a folder                 </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  read a sign-in </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  write outside  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  push           </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  publish        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  delivery       </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks every time                    </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  outside        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#E8E4DA"> asks once a command                </tspan><tspan x="471.6" fill="#918D84">the mode</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#E8E4DA"> never                              </tspan><tspan x="471.6" fill="#918D84">a reserved place</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#E5B454">This session allows at most auto.</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="580.8" fill="#918D84">mode · flow</tspan></text>
+<text x="43.2" y="605" fill="#918D84" font-style="italic">the same from Shift+Tab, at the prompt</text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">· this project allows at most auto</tspan></text>
 </g>
 </svg>
-<text x="40" y="3512" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">4</text>
-<text x="78" y="3500" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Work folders</text>
-<text x="78" y="3524" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">One answer for a folder, instead of one for each command.</text>
-<text x="40" y="3558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
-<svg x="40" y="3568" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
+<text x="40" y="4370" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">4</text>
+<text x="78" y="4358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Work folders</text>
+<text x="78" y="4382" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">One answer for a folder, instead of one for each command.</text>
+<text x="40" y="4416" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
+<svg x="40" y="4426" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
 <title>Work in this folder</title>
 <rect width="1044" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -345,8 +391,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="3558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 80 columns</text>
-<svg x="1124" y="3568" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="Work in this folder">
+<text x="1124" y="4416" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 80 columns</text>
+<svg x="1124" y="4426" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="Work in this folder">
 <title>Work in this folder</title>
 <rect width="708" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -374,8 +420,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="4108" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A new worktree · 120 columns</text>
-<svg x="40" y="4118" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="A new worktree">
+<text x="40" y="4966" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A new worktree · 120 columns</text>
+<svg x="40" y="4976" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="A new worktree">
 <title>A new worktree</title>
 <rect width="1044" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -403,8 +449,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="4108" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A new worktree · 80 columns</text>
-<svg x="1124" y="4118" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="A new worktree">
+<text x="1124" y="4966" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A new worktree · 80 columns</text>
+<svg x="1124" y="4976" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="A new worktree">
 <title>A new worktree</title>
 <rect width="708" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -432,8 +478,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="4658" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/work · 120 columns</text>
-<svg x="40" y="4668" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="/work">
+<text x="40" y="5516" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/work · 120 columns</text>
+<svg x="40" y="5526" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="/work">
 <title>/work</title>
 <rect width="1044" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -457,8 +503,8 @@
 <text y="473" xml:space="preserve"><tspan x="76.8" fill="#FF6B80">✗ it holds sign-ins, so it cannot be a work folder</tspan></text>
 </g>
 </svg>
-<text x="1124" y="4658" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/work · 80 columns</text>
-<svg x="1124" y="4668" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="/work">
+<text x="1124" y="5516" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/work · 80 columns</text>
+<svg x="1124" y="5526" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="/work">
 <title>/work</title>
 <rect width="708" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -482,11 +528,11 @@
 <text y="473" xml:space="preserve"><tspan x="76.8" fill="#FF6B80">✗ it holds sign-ins, so it cannot be a work folder</tspan></text>
 </g>
 </svg>
-<text x="40" y="5246" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
-<text x="78" y="5234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Outside, and pushing</text>
-<text x="78" y="5258" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The outside box says what would make the question unnecessary.</text>
-<text x="40" y="5292" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
-<svg x="40" y="5302" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
+<text x="40" y="6104" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
+<text x="78" y="6092" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Outside, and pushing</text>
+<text x="78" y="6116" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The outside box says what would make the question unnecessary.</text>
+<text x="40" y="6150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
+<svg x="40" y="6160" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
 <title>Outside, and what would make it unnecessary</title>
 <rect width="1044" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -514,8 +560,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="5292" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 80 columns</text>
-<svg x="1124" y="5302" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="Outside, and what would make it unnecessary">
+<text x="1124" y="6150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 80 columns</text>
+<svg x="1124" y="6160" xmlns="http://www.w3.org/2000/svg" width="708" height="498" viewBox="0 0 708 498" role="img" aria-label="Outside, and what would make it unnecessary">
 <title>Outside, and what would make it unnecessary</title>
 <rect width="708" height="498" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -543,8 +589,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="5842" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A push · 120 columns</text>
-<svg x="40" y="5852" xmlns="http://www.w3.org/2000/svg" width="1044" height="542" viewBox="0 0 1044 542" role="img" aria-label="A push">
+<text x="40" y="6700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A push · 120 columns</text>
+<svg x="40" y="6710" xmlns="http://www.w3.org/2000/svg" width="1044" height="542" viewBox="0 0 1044 542" role="img" aria-label="A push">
 <title>A push</title>
 <rect width="1044" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -575,8 +621,8 @@
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="5842" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A push · 80 columns</text>
-<svg x="1124" y="5852" xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="A push">
+<text x="1124" y="6700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A push · 80 columns</text>
+<svg x="1124" y="6710" xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="A push">
 <title>A push</title>
 <rect width="708" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -607,11 +653,11 @@
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="6474" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
-<text x="78" y="6462" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The network</text>
-<text x="78" y="6486" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">First one answer for the session; later one for each host.</text>
-<text x="40" y="6520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
-<svg x="40" y="6530" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
+<text x="40" y="7332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
+<text x="78" y="7320" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The network</text>
+<text x="78" y="7344" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">First one answer for the session; later one for each host.</text>
+<text x="40" y="7378" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
+<svg x="40" y="7388" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
 <title>The network for this session</title>
 <rect width="1044" height="630" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -647,8 +693,8 @@
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt</tspan><tspan x="253.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="1124" y="6520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 80 columns</text>
-<svg x="1124" y="6530" xmlns="http://www.w3.org/2000/svg" width="708" height="630" viewBox="0 0 708 630" role="img" aria-label="The network for this session">
+<text x="1124" y="7378" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 80 columns</text>
+<svg x="1124" y="7388" xmlns="http://www.w3.org/2000/svg" width="708" height="630" viewBox="0 0 708 630" role="img" aria-label="The network for this session">
 <title>The network for this session</title>
 <rect width="708" height="630" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -684,8 +730,8 @@
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt</tspan><tspan x="253.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="40" y="7202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A host by name · 120 columns</text>
-<svg x="40" y="7212" xmlns="http://www.w3.org/2000/svg" width="1044" height="520" viewBox="0 0 1044 520" role="img" aria-label="A host by name">
+<text x="40" y="8060" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A host by name · 120 columns</text>
+<svg x="40" y="8070" xmlns="http://www.w3.org/2000/svg" width="1044" height="520" viewBox="0 0 1044 520" role="img" aria-label="A host by name">
 <title>A host by name</title>
 <rect width="1044" height="520" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -715,8 +761,8 @@
 <text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="7202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A host by name · 80 columns</text>
-<svg x="1124" y="7212" xmlns="http://www.w3.org/2000/svg" width="708" height="520" viewBox="0 0 708 520" role="img" aria-label="A host by name">
+<text x="1124" y="8060" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A host by name · 80 columns</text>
+<svg x="1124" y="8070" xmlns="http://www.w3.org/2000/svg" width="708" height="520" viewBox="0 0 708 520" role="img" aria-label="A host by name">
 <title>A host by name</title>
 <rect width="708" height="520" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -746,11 +792,11 @@
 <text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="7812" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
-<text x="78" y="7800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Several requests</text>
-<text x="78" y="7824" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">One yes for all of a kind that has a session answer. Never for outside or publishing.</text>
-<text x="40" y="7858" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
-<svg x="40" y="7868" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
+<text x="40" y="8670" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
+<text x="78" y="8658" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Several requests</text>
+<text x="78" y="8682" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">One yes for all of a kind that has a session answer. Never for outside or publishing.</text>
+<text x="40" y="8716" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
+<svg x="40" y="8726" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
 <title>Several requests, one yes for a kind</title>
 <rect width="1044" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -786,8 +832,8 @@
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · 4 requests</tspan><tspan x="295.2" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="7858" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 80 columns</text>
-<svg x="1124" y="7868" xmlns="http://www.w3.org/2000/svg" width="708" height="564" viewBox="0 0 708 564" role="img" aria-label="Several requests, one yes for a kind">
+<text x="1124" y="8716" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 80 columns</text>
+<svg x="1124" y="8726" xmlns="http://www.w3.org/2000/svg" width="708" height="564" viewBox="0 0 708 564" role="img" aria-label="Several requests, one yes for a kind">
 <title>Several requests, one yes for a kind</title>
 <rect width="708" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -822,11 +868,11 @@
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · 4 requests</tspan><tspan x="295.2" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="8512" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
-<text x="78" y="8500" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Without a sandbox</text>
-<text x="78" y="8524" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Only you turn it on, it is in sight all the time, and a resume never keeps it.</text>
-<text x="40" y="8558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
-<svg x="40" y="8568" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
+<text x="40" y="9370" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
+<text x="78" y="9358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Without a sandbox</text>
+<text x="78" y="9382" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Only you turn it on, it is in sight all the time, and a resume never keeps it.</text>
+<text x="40" y="9416" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
+<svg x="40" y="9426" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
 <title>An open session starts</title>
 <rect width="1044" height="366" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -847,8 +893,8 @@
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind</tspan><tspan x="236.4" fill="#918D84"> · ctrl+o output</tspan><tspan x="370.8" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="1124" y="8558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 80 columns</text>
-<svg x="1124" y="8568" xmlns="http://www.w3.org/2000/svg" width="708" height="366" viewBox="0 0 708 366" role="img" aria-label="An open session starts">
+<text x="1124" y="9416" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 80 columns</text>
+<svg x="1124" y="9426" xmlns="http://www.w3.org/2000/svg" width="708" height="366" viewBox="0 0 708 366" role="img" aria-label="An open session starts">
 <title>An open session starts</title>
 <rect width="708" height="366" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -869,8 +915,8 @@
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind</tspan><tspan x="236.4" fill="#918D84"> · ctrl+o output</tspan><tspan x="370.8" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="40" y="8976" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session, resumed · 120 columns</text>
-<svg x="40" y="8986" xmlns="http://www.w3.org/2000/svg" width="1044" height="278" viewBox="0 0 1044 278" role="img" aria-label="An open session, resumed">
+<text x="40" y="9834" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session, resumed · 120 columns</text>
+<svg x="40" y="9844" xmlns="http://www.w3.org/2000/svg" width="1044" height="278" viewBox="0 0 1044 278" role="img" aria-label="An open session, resumed">
 <title>An open session, resumed</title>
 <rect width="1044" height="278" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -885,8 +931,8 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan><tspan x="513.6" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="1124" y="8976" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session, resumed · 80 columns</text>
-<svg x="1124" y="8986" xmlns="http://www.w3.org/2000/svg" width="708" height="278" viewBox="0 0 708 278" role="img" aria-label="An open session, resumed">
+<text x="1124" y="9834" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session, resumed · 80 columns</text>
+<svg x="1124" y="9844" xmlns="http://www.w3.org/2000/svg" width="708" height="278" viewBox="0 0 708 278" role="img" aria-label="An open session, resumed">
 <title>An open session, resumed</title>
 <rect width="708" height="278" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -901,11 +947,11 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="40" y="9344" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">9</text>
-<text x="78" y="9332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Later: not in the behaviour design yet</text>
-<text x="78" y="9356" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A question that waits while the work goes on, and a record of what ran unasked.</text>
-<text x="40" y="9390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A question waits, the work goes on · 120 columns</text>
-<svg x="40" y="9400" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="A question waits, the work goes on">
+<text x="40" y="10202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">9</text>
+<text x="78" y="10190" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Later: not in the behaviour design yet</text>
+<text x="78" y="10214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A question that waits while the work goes on, and a record of what ran unasked.</text>
+<text x="40" y="10248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A question waits, the work goes on · 120 columns</text>
+<svg x="40" y="10258" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="A question waits, the work goes on">
 <title>A question waits, the work goes on</title>
 <rect width="1044" height="454" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -936,8 +982,8 @@
 <text y="429" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">docs        </tspan><tspan x="169.2" fill="#E8B98A">waiting for the operator</tspan><tspan x="849.6" fill="#918D84">   48s</tspan><tspan x="900.0" fill="#66625B"> · </tspan><tspan x="925.2" fill="#918D84"> 3.2k tokens</tspan></text>
 </g>
 </svg>
-<text x="1124" y="9390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A question waits, the work goes on · 80 columns</text>
-<svg x="1124" y="9400" xmlns="http://www.w3.org/2000/svg" width="708" height="454" viewBox="0 0 708 454" role="img" aria-label="A question waits, the work goes on">
+<text x="1124" y="10248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A question waits, the work goes on · 80 columns</text>
+<svg x="1124" y="10258" xmlns="http://www.w3.org/2000/svg" width="708" height="454" viewBox="0 0 708 454" role="img" aria-label="A question waits, the work goes on">
 <title>A question waits, the work goes on</title>
 <rect width="708" height="454" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -968,8 +1014,8 @@
 <text y="429" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">docs        </tspan><tspan x="169.2" fill="#E8B98A">waiting for the operator</tspan><tspan x="513.6" fill="#918D84">   48s</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84"> 3.2k tokens</tspan></text>
 </g>
 </svg>
-<text x="40" y="9896" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: one row · 120 columns</text>
-<svg x="40" y="9906" xmlns="http://www.w3.org/2000/svg" width="1044" height="256" viewBox="0 0 1044 256" role="img" aria-label="What ran unasked: one row">
+<text x="40" y="10754" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: one row · 120 columns</text>
+<svg x="40" y="10764" xmlns="http://www.w3.org/2000/svg" width="1044" height="256" viewBox="0 0 1044 256" role="img" aria-label="What ran unasked: one row">
 <title>What ran unasked: one row</title>
 <rect width="1044" height="256" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -986,8 +1032,8 @@
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan><tspan x="513.6" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="1124" y="9896" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: one row · 80 columns</text>
-<svg x="1124" y="9906" xmlns="http://www.w3.org/2000/svg" width="708" height="256" viewBox="0 0 708 256" role="img" aria-label="What ran unasked: one row">
+<text x="1124" y="10754" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: one row · 80 columns</text>
+<svg x="1124" y="10764" xmlns="http://www.w3.org/2000/svg" width="708" height="256" viewBox="0 0 708 256" role="img" aria-label="What ran unasked: one row">
 <title>What ran unasked: one row</title>
 <rect width="708" height="256" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -1004,8 +1050,8 @@
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="40" y="10204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 120 columns</text>
-<svg x="40" y="10214" xmlns="http://www.w3.org/2000/svg" width="1044" height="476" viewBox="0 0 1044 476" role="img" aria-label="What ran unasked: the list">
+<text x="40" y="11062" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 120 columns</text>
+<svg x="40" y="11072" xmlns="http://www.w3.org/2000/svg" width="1044" height="476" viewBox="0 0 1044 476" role="img" aria-label="What ran unasked: the list">
 <title>What ran unasked: the list</title>
 <rect width="1044" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -1028,8 +1074,8 @@
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back</tspan></text>
 </g>
 </svg>
-<text x="1124" y="10204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 80 columns</text>
-<svg x="1124" y="10214" xmlns="http://www.w3.org/2000/svg" width="708" height="476" viewBox="0 0 708 476" role="img" aria-label="What ran unasked: the list">
+<text x="1124" y="11062" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">What ran unasked: the list · 80 columns</text>
+<svg x="1124" y="11072" xmlns="http://www.w3.org/2000/svg" width="708" height="476" viewBox="0 0 708 476" role="img" aria-label="What ran unasked: the list">
 <title>What ran unasked: the list</title>
 <rect width="708" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -1052,11 +1098,11 @@
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">ran unasked · ↑↓ move · enter whole · ← → tab · esc or q back</tspan></text>
 </g>
 </svg>
-<text x="40" y="10770" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">10</text>
-<text x="96" y="10758" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">On a light terminal</text>
-<text x="96" y="10782" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The same colours; the ground and the plain text are the terminal&#x27;s own.</text>
-<text x="40" y="10816" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The status line in the four modes · 120 columns</text>
-<svg x="40" y="10826" xmlns="http://www.w3.org/2000/svg" width="1044" height="850" viewBox="0 0 1044 850" role="img" aria-label="The status line in the four modes">
+<text x="40" y="11628" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">10</text>
+<text x="96" y="11616" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">On a light terminal</text>
+<text x="96" y="11640" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The same colours; the ground and the plain text are the terminal&#x27;s own.</text>
+<text x="40" y="11674" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The status line in the four modes · 120 columns</text>
+<svg x="40" y="11684" xmlns="http://www.w3.org/2000/svg" width="1044" height="850" viewBox="0 0 1044 850" role="img" aria-label="The status line in the four modes">
 <title>The status line in the four modes</title>
 <rect width="1044" height="850" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1100,10 +1146,10 @@
 <text y="825" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · shift+tab mode</tspan><tspan x="236.4" fill="#918D84"> · esc esc rewind</tspan><tspan x="379.2" fill="#918D84"> · ctrl+o output</tspan><tspan x="513.6" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>
-<text x="1124" y="10816" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 120 columns</text>
-<svg x="1124" y="10826" xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="/mode">
+<text x="1124" y="11674" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/mode · 120 columns</text>
+<svg x="1124" y="11684" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="/mode">
 <title>/mode</title>
-<rect width="1044" height="454" rx="10" fill="#FDFBF6"/>
+<rect width="1044" height="564" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
 <rect x="12.0" y="128" width="1020.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  Mode                                                                                                    </tspan><tspan x="908.4" fill="#918D84">this session</tspan></text>
@@ -1111,21 +1157,26 @@
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">confirm   </tspan><tspan x="118.8" fill="#918D84">asks before every change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">auto      </tspan><tspan x="118.8" fill="#918D84">asks beyond the work tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">flow      </tspan><tspan x="118.8" fill="#FAF8F2">asks to leave the sandbox                                                                            </tspan><tspan x="967.2" fill="#5DBB74">● now</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">open      no sandbox · nothing is asked</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">In flow</tspan><tspan x="202.8" fill="#918D84">now</tspan><tspan x="740.4" fill="#918D84">set by</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  change              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> runs                                                          </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  commit              </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> runs, on this machine                                         </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  network             </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> runs, any host                                                </tspan><tspan x="740.4" fill="#918D84">you, at 14:02</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  folders             </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#1D2320"> asks once; one with a sign-in, every time                     </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  work folders        </tspan><tspan x="202.8" fill="#5DBB74">✓</tspan><tspan x="211.2" fill="#1D2320"> 2 added run; a new one asks once                              </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  push                </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#1D2320"> asks once a branch; main or force, every time                 </tspan><tspan x="740.4" fill="#918D84">the mode</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  publish             </tspan><tspan x="202.8" fill="#FF6B80">✗</tspan><tspan x="211.2" fill="#1D2320"> never                                                         </tspan><tspan x="740.4" fill="#918D84">the project&#x27;s file</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  outside             </tspan><tspan x="202.8" fill="#E5B454">!</tspan><tspan x="211.2" fill="#1D2320"> asks every time; never `rm`                                   </tspan><tspan x="740.4" fill="#918D84">every mode; `rm`: your file</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">mode · ↑↓ move · enter use it · esc or q back</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">open      </tspan><tspan x="118.8" fill="#918D84">no sandbox</tspan><tspan x="925.2" fill="#918D84">/mode open</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">In flow</tspan><tspan x="160.8" fill="#918D84">now</tspan><tspan x="673.2" fill="#918D84">set by</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  change         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#1D2320"> runs                                                       </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  commit         </tspan><tspan x="160.8" fill="#5DBB74">✓</tspan><tspan x="169.2" fill="#1D2320"> runs, on this machine                                      </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  network        </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks once a command · 1 allowed                            </tspan><tspan x="673.2" fill="#918D84">the mode, you</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  web, new site  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks once a site                                           </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  read outside   </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks once a folder                                         </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  read a sign-in </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  write outside  </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  push           </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#1D2320"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  publish        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#1D2320"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  delivery       </tspan><tspan x="160.8" fill="#E5B454">!</tspan><tspan x="169.2" fill="#1D2320"> asks every time                                            </tspan><tspan x="673.2" fill="#918D84">the mode</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  outside        </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#1D2320"> never                                                      </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#1D2320"> never `rm`                                                 </tspan><tspan x="673.2" fill="#918D84">the project&#x27;s file</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  .git, the KB   </tspan><tspan x="160.8" fill="#FF6B80">✗</tspan><tspan x="169.2" fill="#1D2320"> never                                                      </tspan><tspan x="673.2" fill="#918D84">a reserved place</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#1D2320">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> move</tspan><tspan x="236.4" fill="#1D2320">   enter</tspan><tspan x="303.6" fill="#918D84"> use it</tspan><tspan x="916.8" fill="#918D84">mode · flow</tspan></text>
 </g>
 </svg>
-<text x="40" y="11718" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
-<svg x="40" y="11728" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
+<text x="40" y="12576" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Work in this folder · 120 columns</text>
+<svg x="40" y="12586" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Work in this folder">
 <title>Work in this folder</title>
 <rect width="1044" height="498" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1153,8 +1204,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="1124" y="11718" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
-<svg x="1124" y="11728" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
+<text x="1124" y="12576" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Outside, and what would make it unnecessary · 120 columns</text>
+<svg x="1124" y="12586" xmlns="http://www.w3.org/2000/svg" width="1044" height="498" viewBox="0 0 1044 498" role="img" aria-label="Outside, and what would make it unnecessary">
 <title>Outside, and what would make it unnecessary</title>
 <rect width="1044" height="498" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1182,8 +1233,8 @@
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="12268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
-<svg x="40" y="12278" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
+<text x="40" y="13126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The network for this session · 120 columns</text>
+<svg x="40" y="13136" xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="The network for this session">
 <title>The network for this session</title>
 <rect width="1044" height="630" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1219,8 +1270,8 @@
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt</tspan><tspan x="253.2" fill="#918D84"> · ctrl+o output</tspan></text>
 </g>
 </svg>
-<text x="1124" y="12268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
-<svg x="1124" y="12278" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
+<text x="1124" y="13126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Several requests, one yes for a kind · 120 columns</text>
+<svg x="1124" y="13136" xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="Several requests, one yes for a kind">
 <title>Several requests, one yes for a kind</title>
 <rect width="1044" height="564" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
@@ -1256,8 +1307,8 @@
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting for you</tspan><tspan x="186.0" fill="#918D84"> · 4 requests</tspan><tspan x="295.2" fill="#918D84"> · ctrl+o the whole request</tspan></text>
 </g>
 </svg>
-<text x="40" y="12950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
-<svg x="40" y="12960" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
+<text x="40" y="13808" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">An open session starts · 120 columns</text>
+<svg x="40" y="13818" xmlns="http://www.w3.org/2000/svg" width="1044" height="366" viewBox="0 0 1044 366" role="img" aria-label="An open session starts">
 <title>An open session starts</title>
 <rect width="1044" height="366" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">

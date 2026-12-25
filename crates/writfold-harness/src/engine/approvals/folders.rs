@@ -45,7 +45,7 @@ impl Engine {
     /// Whether a session approval counts in this sitting: Core's proved
     /// `native::absent::counts` (#1071). No journal line says who gave one,
     /// and only an operator can give one here.
-    pub(super) fn approvals_count(&self) -> bool {
+    pub(in crate::engine) fn approvals_count(&self) -> bool {
         absent::counts(!self.no_operator, Giver::Unsaid)
     }
 

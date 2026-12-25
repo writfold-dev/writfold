@@ -1,0 +1,34 @@
+  Mode                                                                                                   this session
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  confirm   asks before every change
+  auto      asks beyond the work tree
+❯ flow      asks to leave the sandbox                                                                           ● now
+  open      no sandbox                                                                                     /mode open
+
+  In flow        now                                                         set by
+  change         ✓ runs                                                      the mode
+  commit         ✓ runs, on this machine                                     the mode
+  network        ! asks once a command · 2 allowed                           the mode, you
+  web, new site  ! asks once a site                                          the mode
+  read outside   ! asks once a folder                                        the mode
+  read a sign-in ! asks every time                                           the mode
+  write outside  ! asks every time                                           the mode
+  push           ✗ never                                                     your file
+  publish        ✗ never                                                     your file
+  delivery       ! asks every time                                           the mode
+  outside        ✗ never                                                     your file
+                 ✗ never `rm`, `cargo publish`                               the project's file
+  .git, the KB   ✗ never                                                     a reserved place
+
+  Work folders added: 2. They count as the work tree.
+  Sites your file lists, fetched without asking: 1.
+
+
+
+
+
+
+
+
+  esc back         ↑↓ move   enter use it                                              mode · flow

@@ -8,11 +8,23 @@ mod worktree;
 use super::{Engine, judge::numbers, questions::argv};
 use crate::standings::Reach as Rung;
 use crate::{
-    event::{Command, View},
+    event::{Command, Lasts, View},
     id::AgentId,
     tool::Call,
 };
 use writfold_core::native::approval::{self, Reach};
+
+/// How long a yes to a call that reaches for `reach` can last: what the box
+/// offers and what `/mode` says are both read here.
+pub(super) fn lasts(reach: Rung) -> Lasts {
+    match reach {
+        Rung::Network | Rung::Outside => Lasts::Command,
+        Rung::Web => Lasts::Site,
+        Rung::Folders => Lasts::Folder,
+        Rung::Commit => Lasts::Branch,
+        Rung::Observe | Rung::Change | Rung::Publish | Rung::Deliver => Lasts::Once,
+    }
+}
 
 impl Engine {
     /// The operator revoked a session approval.
@@ -62,17 +74,15 @@ impl Engine {
     pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
         let mut held = None;
         for reach in self.reaches_of(call) {
-            match reach {
-                Rung::Network | Rung::Web => held = Some(Reach::Network),
-                Rung::Outside => held = Some(Reach::Outside),
-                Rung::Observe | Rung::Change | Rung::Publish => {}
+            match (reach, lasts(reach)) {
                 // A commit's session answer names a branch, not words
-                // ([`commits`]).
-                Rung::Commit => return None,
+                // ([`commits`]), and a delivery has none.
+                (Rung::Commit | Rung::Deliver, _) => return None,
+                (Rung::Outside, Lasts::Command) => held = Some(Reach::Outside),
+                (_, Lasts::Command | Lasts::Site) => held = Some(Reach::Network),
                 // The folders have a session form of their own
                 // ([`Engine::offered`]); words never cover them.
-                Rung::Folders => {}
-                Rung::Deliver => return None,
+                (_, Lasts::Once | Lasts::Folder | Lasts::Branch) => {}
             }
         }
         held

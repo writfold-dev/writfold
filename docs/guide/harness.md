@@ -785,6 +785,23 @@ resume keeps confirm, auto and flow.
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
 | `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
 
+### The `/mode` screen
+
+`/mode` opens a screen: the four modes, and for the one the cursor is on what
+each kind of call gets now and who says so. `↑↓` move and change only the
+table; `enter` switches to the mode, as `/mode NAME` does; `esc` leaves.
+
+- **now** is `✓ runs`, `! asks` with how long a yes can last, or `✗ never`.
+- **set by** is `the mode`, `your file`, `the project's file`, `both files` or
+  `a reserved place`, and `, you` where you have allowed some of it in this
+  session.
+- The rows are about the session's own agent. A rule of your policy can still
+  ask or refuse one call, and a child has only what it was started with.
+
+The words come from the decision that judges a call, so the screen keeps no
+list of its own. On a short terminal the modes stand in one row and `pgup` and
+`pgdn` scroll the table.
+
 ### Open
 
 In **open** there is no sandbox and no question: every command runs as you,

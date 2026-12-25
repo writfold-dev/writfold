@@ -176,6 +176,7 @@ pub fn applied(event: &Event) -> Value {
         Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
+        Event::ShowModes => json!({"show_modes": true}),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),

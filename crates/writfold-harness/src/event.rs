@@ -6,6 +6,7 @@ mod count;
 mod granted;
 mod limits;
 mod model;
+mod modes;
 mod planned;
 mod tree;
 mod wanted;
@@ -16,11 +17,13 @@ pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
+pub use modes::{Lasts, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{WorkAsk, WorkBy, WorkPlace};
+pub use writfold_core::native::authority::By;
 
 use crate::{
     bus::Sender,
@@ -232,6 +235,8 @@ pub enum Event {
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
+    /// The operator typed `/mode`: say what each mode asks, and who says so.
+    ShowModes,
     /// The operator chose the model (`/model`, #848): used from the next
     /// request on, by every agent, and by a session resumed from here.
     Model(ModelChoice),
@@ -424,6 +429,8 @@ pub enum Released {
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// What `/mode` shows.
+    Modes(Box<ModesShown>),
     /// The count of uncertain calls was carried or ended (#972).
     Uncertain(Count),
     /// What the operator typed that waits for the main agent's next request,
