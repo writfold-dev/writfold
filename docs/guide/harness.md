@@ -443,6 +443,31 @@ be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 
+### Waiting for an outside job
+
+When the agent's turn ends, its work stops: no command runs on, and nothing
+wakes it before your next prompt. Its instructions say so, and tell it not to
+promise that it will watch something. To have it wait for a job that runs
+elsewhere, such as the checks of a pull request, ask it to run the command that
+watches the job and to go on when that returns:
+
+```
+run gh pr checks 41 --watch {"network": true, "timeout_s": 3600, "why": "…"}
+```
+
+The working line shows the command and how long it has run, no request is made
+to the model meanwhile, and Esc stops it. 3600 seconds is the most one call
+gets; a longer job needs the call again.
+
+- **In `open`** the command runs as you, with your sign-ins, unless your files
+  keep it in the sandbox.
+- **In the other modes** the network is asked for, and the home folder is empty
+  in the sandbox, so `gh` finds no sign-in there. Allow the call outside the
+  sandbox (`"outside": true`) when it asks.
+- **`gh pr checks --watch` ends with an error** for more than one reason: a check
+  failed, the connection was lost, or no check has been reported yet, as right
+  after a push. The agent should read its output, not only its exit.
+
 ## Work folders
 
 A work folder is a second folder the session treats as its work tree: a sibling
