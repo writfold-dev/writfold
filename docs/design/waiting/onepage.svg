@@ -1,0 +1,865 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3268" height="9208" viewBox="0 0 3268 9208" role="img" aria-label="Working, waiting, idle: one word on the line, a row for each thing that runs">
+<title>Working, waiting, idle: one word on the line, a row for each thing that runs</title>
+<rect width="3268" height="9208" fill="#0F0E0D"/>
+<text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">Working, waiting, idle: one word on the line, a row for each thing that runs</text>
+<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">A proposal, not built. Style A is recommended; part 1 shows it beside the other two. How a job is watched and when the agent wakes is designed apart from the pictures. All names and figures are examples.</text>
+<text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
+<text x="78" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Three styles, side by side</text>
+<text x="78" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A is recommended: one word, one phrase, in the free cell under the mode and the model. B counts each kind, C gives each kind fixed cells.</text>
+<text x="40" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style A, a word and one phrase: recommended · 119 columns</text>
+<svg x="40" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="608" viewBox="0 0 1036 608" role="img" aria-label="Style A, a word and one phrase: recommended">
+<title>Style A, a word and one phrase: recommended</title>
+<rect width="1036" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M379 29.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M606 205.0H1018" stroke="#3B3935"/>
+<path d="M18 381.0h17M547 381.0H1018" stroke="#3B3935"/>
+<path d="M18 513.0h17M144 513.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">it works, and three things run beside it</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">it has nothing left to do and goes on by itself when the checks end</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">the checks have ended, only the server still runs: your move</text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style B, a count for each kind · 119 columns</text>
+<svg x="1116" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="608" viewBox="0 0 1036 608" role="img" aria-label="Style B, a count for each kind">
+<title>Style B, a count for each kind</title>
+<rect width="1036" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M379 29.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M606 205.0H1018" stroke="#3B3935"/>
+<path d="M18 381.0h17M547 381.0H1018" stroke="#3B3935"/>
+<path d="M18 513.0h17M144 513.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">it works, and three things run beside it</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="454.8" fill="#E8E4DA">  1</tspan><tspan x="480.0" fill="#918D84"> task</tspan><tspan x="522.0" fill="#E8E4DA">  2</tspan><tspan x="547.2" fill="#918D84"> watched</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">it has nothing left to do and goes on by itself when the checks end</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="454.8" fill="#E8E4DA">  1</tspan><tspan x="480.0" fill="#918D84"> task</tspan><tspan x="522.0" fill="#E8E4DA">  2</tspan><tspan x="547.2" fill="#918D84"> watched</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">the checks have ended, only the server still runs: your move</text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="429.6" fill="#E8E4DA">     1</tspan><tspan x="480.0" fill="#918D84"> task</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="2192" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Style C, counts in fixed cells · 119 columns</text>
+<svg x="2192" y="214" xmlns="http://www.w3.org/2000/svg" width="1036" height="608" viewBox="0 0 1036 608" role="img" aria-label="Style C, counts in fixed cells">
+<title>Style C, counts in fixed cells</title>
+<rect width="1036" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M379 29.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M606 205.0H1018" stroke="#3B3935"/>
+<path d="M18 381.0h17M547 381.0H1018" stroke="#3B3935"/>
+<path d="M18 513.0h17M144 513.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">it works, and three things run beside it</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">agents </tspan><tspan x="530.4" fill="#66625B">0</tspan><tspan x="555.6" fill="#918D84">tasks </tspan><tspan x="606.0" fill="#E8E4DA">1  </tspan><tspan x="631.2" fill="#918D84">watched </tspan><tspan x="698.4" fill="#E8E4DA">2    </tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">it has nothing left to do and goes on by itself when the checks end</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">agents </tspan><tspan x="530.4" fill="#66625B">0</tspan><tspan x="555.6" fill="#918D84">tasks </tspan><tspan x="606.0" fill="#E8E4DA">1  </tspan><tspan x="631.2" fill="#918D84">watched </tspan><tspan x="698.4" fill="#E8E4DA">2    </tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84"> 8m</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 6m</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">the checks have ended, only the server still runs: your move</text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">agents </tspan><tspan x="530.4" fill="#66625B">0</tspan><tspan x="555.6" fill="#918D84">tasks </tspan><tspan x="606.0" fill="#E8E4DA">1  </tspan><tspan x="631.2" fill="#918D84">watched </tspan><tspan x="698.4" fill="#66625B">0</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="883.2" fill="#918D84">34m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">214 lines</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="902" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">2</text>
+<text x="78" y="890" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The words</text>
+<text x="78" y="914" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Each says whose move it is. With nothing beside the turn there is none, and the line is the one of today.</text>
+<text x="40" y="948" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The four words · 119 columns</text>
+<svg x="40" y="958" xmlns="http://www.w3.org/2000/svg" width="1036" height="300" viewBox="0 0 1036 300" role="img" aria-label="The four words">
+<title>The four words</title>
+<rect width="1036" height="300" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M245 29.0H1018" stroke="#3B3935"/>
+<path d="M18 73.0h17M572 73.0H1018" stroke="#3B3935"/>
+<path d="M18 139.0h17M362 139.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h17M900 183.0H1018" stroke="#3B3935"/>
+<path d="M18 249.0h17M455 249.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working: main or a child</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="77" fill="#918D84" font-style="italic">waiting: for several, and for one, which is named as its row is</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for watch 2</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="143" fill="#918D84" font-style="italic">asking: a box is open and has the keys</text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="396.0" fill="#E5B454">asking</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">idle: a server runs that nobody waits for; and something ended that the model is not told of by itself</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 to tell with your prompt</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">nothing runs: no word, and all the keys, as today</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="948" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Nothing runs beside it · 119 columns</text>
+<svg x="1116" y="958" xmlns="http://www.w3.org/2000/svg" width="1036" height="410" viewBox="0 0 1036 410" role="img" aria-label="Nothing runs beside it">
+<title>Nothing runs beside it</title>
+<rect width="1036" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M77 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 205.0h17M94 205.0H1018" stroke="#3B3935"/>
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">idle</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">a turn</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(48s · ↓ 2.1k tokens)</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="1448" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">3</text>
+<text x="78" y="1436" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">A story: two pull requests, seen through</text>
+<text x="78" y="1460" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">It starts two watches, works on, waits, wakes by itself when one ends, repairs what failed, and is done.</text>
+<text x="40" y="1494" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">It opens two pull requests and watches their checks · 119 columns</text>
+<svg x="40" y="1504" xmlns="http://www.w3.org/2000/svg" width="1036" height="608" viewBox="0 0 1036 608" role="img" aria-label="It opens two pull requests and watches their checks">
+<title>It opens two pull requests and watches their checks</title>
+<rect width="1036" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 425.0h1000" stroke="#3B3935"/>
+<path d="M18 469.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Send the retry fix and the change to the docs as two pull requests, and see them through.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(gh pr create --fill --head fix/retry-budget)</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">PR 41 is open</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #20</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(gh pr create --fill --head docs/retry-budget)</tspan></text>
+<path d="M38.2 174v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#918D84">PR 42 is open</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #21</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Watch</tspan><tspan x="76.8" fill="#E8E4DA">(PR 41 checks)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">started: watch 1 · ends when all 16 checks have ended</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Watch</tspan><tspan x="76.8" fill="#E8E4DA">(PR 42 checks)</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#918D84">started: watch 2 · ends when all 16 checks have ended</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(2m 08s · ↓ 3.1k tokens)</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  0 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">2 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">2 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="992.4" fill="#918D84">1m</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">0 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="992.4" fill="#918D84">0m</tspan></text>
+</g>
+</svg>
+<text x="1116" y="1494" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">It goes on with other work · 119 columns</text>
+<svg x="1116" y="1504" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="It goes on with other work">
+<title>It goes on with other work</title>
+<rect width="1036" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/retry.rs)</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="51.6" fill="#918D84">edited · L88-L97 · #26</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo test -p harbor retry)</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#918D84">started: task 1</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#918D84">running in the background · #27</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(docs/retry.md)</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(6m 40s · ↓ 9.3k tokens)</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="900.0" fill="#918D84">1m</tspan><tspan x="916.8" fill="#66625B"> · </tspan><tspan x="942.0" fill="#918D84">48 lines</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="900.0" fill="#918D84">5m</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="900.0" fill="#918D84">4m</tspan></text>
+</g>
+</svg>
+<text x="2192" y="1494" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Nothing is left to do, so it waits · 119 columns</text>
+<svg x="2192" y="1504" xmlns="http://www.w3.org/2000/svg" width="1036" height="322" viewBox="0 0 1036 322" role="img" aria-label="Nothing is left to do, so it waits">
+<title>Nothing is left to do, so it waits</title>
+<rect width="1036" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 117.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Both pull requests are open. The local tests pass. I go on when the checks have ended.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 9m 12s · 23 calls · 2 files edited · ↓ 14.8k tokens · 2 watches still run</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">task 1</tspan><tspan x="169.2" fill="#918D84">exit 0</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="891.6" fill="#918D84">2m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">131 lines</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">14 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="891.6" fill="#918D84">8m</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">11 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="891.6" fill="#918D84">7m</tspan></text>
+</g>
+</svg>
+<text x="40" y="2154" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">One ends well, and it wakes by itself · 119 columns</text>
+<svg x="40" y="2164" xmlns="http://www.w3.org/2000/svg" width="1036" height="432" viewBox="0 0 1036 432" role="img" aria-label="One ends well, and it wakes by itself">
+<title>One ends well, and it wakes by itself</title>
+<rect width="1036" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 271.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 9m 12s · 23 calls · 2 files edited · ↓ 14.8k tokens · 2 watches still run</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> watch 1 ended: PR 41 checks, all 16 passed</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">Writfold woke the agent · 1 of 3 since your last prompt</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> PR 41 is green. PR 42 still runs, so there is nothing to do yet.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(4s · ↓ 0.2k tokens)</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">task 1</tspan><tspan x="169.2" fill="#918D84">exit 0</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="883.2" fill="#918D84"> 2m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">131 lines</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84">11m</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">13 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84">10m</tspan></text>
+</g>
+</svg>
+<text x="1116" y="2154" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The other fails, and it wakes again · 119 columns</text>
+<svg x="1116" y="2164" xmlns="http://www.w3.org/2000/svg" width="1036" height="652" viewBox="0 0 1036 652" role="img" aria-label="The other fails, and it wakes again">
+<title>The other fails, and it wakes again</title>
+<rect width="1036" height="652" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 425.0h1000" stroke="#3B3935"/>
+<path d="M18 469.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> watch 2 ended: PR 42 checks, </tspan><tspan x="278.4" fill="#FF6B80">2 of 16 failed</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">Writfold woke the agent · 2 of 3 since your last prompt</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(gh run view --log-failed)</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/retry.md:41  the link to #backoff has no target</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #31</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(docs/retry.md)</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#918D84">edited · L41 · #32</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(git commit -qam &quot;docs: repair the link&quot; &amp;&amp; git push -q)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #33</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Watch</tspan><tspan x="76.8" fill="#E8E4DA">(PR 42 checks)</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#918D84">started: watch 3 · ends when all 16 checks have ended</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(1m 22s · ↓ 2.6k tokens)</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  0 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">task 1</tspan><tspan x="169.2" fill="#918D84">exit 0</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="883.2" fill="#918D84"> 2m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">131 lines</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84">11m</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84">13m</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 3</tspan><tspan x="169.2" fill="#918D84">0 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 0m</tspan></text>
+</g>
+</svg>
+<text x="2192" y="2154" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">It waits for the one that is left · 119 columns</text>
+<svg x="2192" y="2164" xmlns="http://www.w3.org/2000/svg" width="1036" height="344" viewBox="0 0 1036 344" role="img" aria-label="It waits for the one that is left">
+<title>It waits for the one that is left</title>
+<rect width="1036" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 117.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The docs had a dead link. It is repaired and pushed; the checks run again.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 1m 31s · 5 calls · 1 file edited · ↓ 2.9k tokens · 1 watch still runs</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  0 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for watch 3</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">task 1</tspan><tspan x="169.2" fill="#918D84">exit 0</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="883.2" fill="#918D84"> 2m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">131 lines</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84">11m</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84">13m</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 3</tspan><tspan x="169.2" fill="#918D84">6 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84"> 4m</tspan></text>
+</g>
+</svg>
+<text x="40" y="2858" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Everything is done: your move · 119 columns</text>
+<svg x="40" y="2868" xmlns="http://www.w3.org/2000/svg" width="1036" height="410" viewBox="0 0 1036 410" role="img" aria-label="Everything is done: your move">
+<title>Everything is done: your move</title>
+<rect width="1036" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> watch 3 ended: PR 42 checks, all 16 passed</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">Writfold woke the agent · 3 of 3 since your last prompt</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Both pull requests are green and ready to merge: PR 41 (the retry fix) and PR 42 (the docs).</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 9s · 1 call · ↓ 0.4k tokens</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  0 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">   ↓</tspan><tspan x="463.2" fill="#918D84"> list</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">task 1</tspan><tspan x="169.2" fill="#918D84">exit 0</tspan><tspan x="303.6" fill="#918D84">cargo test -p harbor retry</tspan><tspan x="883.2" fill="#918D84"> 2m</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">131 lines</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="883.2" fill="#918D84">11m</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84">13m</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 3</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="883.2" fill="#918D84">12m</tspan></text>
+</g>
+</svg>
+<text x="40" y="3358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">4</text>
+<text x="78" y="3346" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The rows: agents, tasks and watches in one table</text>
+<text x="78" y="3370" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Name, state, what, how long, how much. The state column is the one to look down.</text>
+<text x="40" y="3404" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Agents, tasks and watches in one table · 119 columns</text>
+<svg x="40" y="3414" xmlns="http://www.w3.org/2000/svg" width="1036" height="366" viewBox="0 0 1036 366" role="img" aria-label="Agents, tasks and watches in one table">
+<title>Agents, tasks and watches in one table</title>
+<rect width="1036" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 73.0h1000" stroke="#3B3935"/>
+<path d="M18 117.0h1000" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(4m 12s · ↓ 19.4k tokens)</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">5 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Edit(src/retry.rs)</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Read(src/config.rs)</tspan><tspan x="774.0" fill="#918D84">3/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">   48s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Run(cargo test -p harbor timeout)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">task 2</tspan><tspan x="169.2" fill="#FF6B80">exit 101</tspan><tspan x="303.6" fill="#918D84">cargo bench --bench resolve</tspan><tspan x="832.8" fill="#918D84">    3m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">    96 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">queued</tspan><tspan x="303.6" fill="#918D84">deploy of harbor 0.4.1 to staging</tspan><tspan x="832.8" fill="#918D84">    2m</tspan></text>
+</g>
+</svg>
+<text x="1116" y="3404" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The focus on a watch · 119 columns</text>
+<svg x="1116" y="3414" xmlns="http://www.w3.org/2000/svg" width="1036" height="322" viewBox="0 0 1036 322" role="img" aria-label="The focus on a watch">
+<title>The focus on a watch</title>
+<rect width="1036" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h1000" stroke="#3B3935"/>
+<path d="M18 73.0h1000" stroke="#3B3935"/>
+<rect x="12.0" y="260" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         enter</tspan><tspan x="219.6" fill="#918D84"> open</tspan><tspan x="261.6" fill="#E8E4DA">   x</tspan><tspan x="295.2" fill="#918D84"> stop</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">5 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Edit(src/retry.rs)</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Read(src/config.rs)</tspan><tspan x="774.0" fill="#918D84">3/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">   48s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Run(cargo test -p harbor timeout)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">task 2</tspan><tspan x="169.2" fill="#FF6B80">exit 101</tspan><tspan x="303.6" fill="#918D84">cargo bench --bench resolve</tspan><tspan x="832.8" fill="#918D84">    3m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">    96 lines</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">queued</tspan><tspan x="303.6" fill="#918D84">deploy of harbor 0.4.1 to staging</tspan><tspan x="832.8" fill="#918D84">    2m</tspan></text>
+</g>
+</svg>
+<text x="40" y="3822" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A watch, opened · 119 columns</text>
+<svg x="40" y="3832" xmlns="http://www.w3.org/2000/svg" width="1036" height="608" viewBox="0 0 1036 608" role="img" aria-label="A watch, opened">
+<title>A watch, opened</title>
+<rect width="1036" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<rect x="12.0" y="546" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">main › watch 1 · PR 41 checks · 9 of 16 done</tspan><tspan x="992.4" fill="#918D84">8m</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">last looked at 14:39, again every 30 s · wakes the agent when all 16 have ended</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="43.2" fill="#E8E4DA"> test (linux)                  </tspan><tspan x="303.6" fill="#918D84">running</tspan><tspan x="454.8" fill="#918D84">     6m</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="43.2" fill="#E8E4DA"> test (macos)                  </tspan><tspan x="303.6" fill="#918D84">running</tspan><tspan x="454.8" fill="#918D84">     6m</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="43.2" fill="#E8E4DA"> bench                         </tspan><tspan x="303.6" fill="#918D84">running</tspan><tspan x="454.8" fill="#918D84">     2m</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="43.2" fill="#E8E4DA"> package                       </tspan><tspan x="303.6" fill="#918D84">queued</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#918D84">… 3 more queued</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="43.2" fill="#E8E4DA"> format                        </tspan><tspan x="303.6" fill="#5DBB74">passed</tspan><tspan x="454.8" fill="#918D84">    14s</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="43.2" fill="#E8E4DA"> lint                          </tspan><tspan x="303.6" fill="#5DBB74">passed</tspan><tspan x="454.8" fill="#918D84"> 1m 20s</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="43.2" fill="#E8E4DA"> docs                          </tspan><tspan x="303.6" fill="#5DBB74">passed</tspan><tspan x="454.8" fill="#918D84"> 2m 02s</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">… 6 more passed</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         ↑↓</tspan><tspan x="194.4" fill="#918D84"> scroll</tspan><tspan x="253.2" fill="#E8E4DA">   x</tspan><tspan x="286.8" fill="#918D84"> stop</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">5 running</tspan><tspan x="740.4" fill="#918D84">rows 1–9 of 9</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Edit(src/retry.rs)</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Read(src/config.rs)</tspan><tspan x="774.0" fill="#918D84">3/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">   48s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Run(cargo test -p harbor timeout)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">task 2</tspan><tspan x="169.2" fill="#FF6B80">exit 101</tspan><tspan x="303.6" fill="#918D84">cargo bench --bench resolve</tspan><tspan x="832.8" fill="#918D84">    3m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">    96 lines</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">queued</tspan><tspan x="303.6" fill="#918D84">deploy of harbor 0.4.1 to staging</tspan><tspan x="832.8" fill="#918D84">    2m</tspan></text>
+</g>
+</svg>
+<text x="1116" y="3822" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Stopping one · 119 columns</text>
+<svg x="1116" y="3832" xmlns="http://www.w3.org/2000/svg" width="1036" height="542" viewBox="0 0 1036 542" role="img" aria-label="Stopping one">
+<title>Stopping one</title>
+<rect width="1036" height="542" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M52 29.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="216" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 293.0h17M715 293.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="480" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">x</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#D97757">Stop watch 1?</tspan><tspan x="144.0" fill="#E8E4DA">   esc</tspan><tspan x="194.4" fill="#918D84"> keep</tspan><tspan x="236.4" fill="#E8E4DA">   y</tspan><tspan x="270.0" fill="#918D84"> stop</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">5 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Edit(src/retry.rs)</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Read(src/config.rs)</tspan><tspan x="774.0" fill="#918D84">3/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">   48s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Run(cargo test -p harbor timeout)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">task 2</tspan><tspan x="169.2" fill="#FF6B80">exit 101</tspan><tspan x="303.6" fill="#918D84">cargo bench --bench resolve</tspan><tspan x="832.8" fill="#918D84">    3m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">    96 lines</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">queued</tspan><tspan x="303.6" fill="#918D84">deploy of harbor 0.4.1 to staging</tspan><tspan x="832.8" fill="#918D84">    2m</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">y: it stays as a row until your next prompt; the number on the line falls by one</text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">         enter</tspan><tspan x="219.6" fill="#918D84"> open</tspan><tspan x="261.6" fill="#E8E4DA">   x</tspan><tspan x="295.2" fill="#918D84"> stop</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">4 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Edit(src/retry.rs)</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Read(src/config.rs)</tspan><tspan x="774.0" fill="#918D84">3/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">   48s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#918D84">working</tspan><tspan x="303.6" fill="#918D84">Run(cargo test -p harbor timeout)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">task 2</tspan><tspan x="169.2" fill="#FF6B80">exit 101</tspan><tspan x="303.6" fill="#918D84">cargo bench --bench resolve</tspan><tspan x="832.8" fill="#918D84">    3m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">    96 lines</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">●</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#918D84">stopped by you</tspan><tspan x="303.6" fill="#918D84">PR 41 checks, which go on</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">queued</tspan><tspan x="303.6" fill="#918D84">deploy of harbor 0.4.1 to staging</tspan><tspan x="832.8" fill="#918D84">    2m</tspan></text>
+</g>
+</svg>
+<text x="40" y="4520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
+<text x="78" y="4508" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">You and the agent</text>
+<text x="78" y="4532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">You can type while it waits. When it asks, the box wins the eye and everything that runs is dim.</text>
+<text x="40" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">You type while it waits · 119 columns</text>
+<svg x="40" y="4576" xmlns="http://www.w3.org/2000/svg" width="1036" height="850" viewBox="0 0 1036 850" role="img" aria-label="You type while it waits">
+<title>You type while it waits</title>
+<rect width="1036" height="850" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M194 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 249.0h17M413 249.0H1018" stroke="#3B3935"/>
+<path d="M18 381.0h1000" stroke="#3B3935"/>
+<path d="M18 425.0h1000" stroke="#3B3935"/>
+<path d="M18 579.0h17M892 579.0H1018" stroke="#3B3935"/>
+<path d="M18 667.0h1000" stroke="#3B3935"/>
+<path d="M18 711.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">it waits, you type</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Before you merge, bump the version in the█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">14 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="992.4" fill="#918D84">8m</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">11 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="992.4" fill="#918D84">7m</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">one ends meanwhile: the draft is not touched</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> watch 1 ended: PR 41 checks, all 16 passed</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">Writfold woke the agent · 1 of 3 since your last prompt</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(2s · ↓ 0.1k tokens)</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Before you merge, bump the version in the changelog█</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="984.0" fill="#918D84">11m</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">13 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="984.0" fill="#918D84">10m</tspan></text>
+<text x="43.2" y="583" fill="#918D84" font-style="italic">you send it: it waits dim over the prompt until the model has it, and the count of wakes starts again</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(5s · ↓ 0.2k tokens)</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯ Before you merge, bump the version in the changelog too.</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="984.0" fill="#918D84">11m</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">13 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="984.0" fill="#918D84">10m</tspan></text>
+</g>
+</svg>
+<text x="1116" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">It asks while others run · 119 columns</text>
+<svg x="1116" y="4576" xmlns="http://www.w3.org/2000/svg" width="1036" height="432" viewBox="0 0 1036 432" role="img" aria-label="It asks while others run">
+<title>It asks while others run</title>
+<rect width="1036" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="18" width="184.8" height="22" fill="#D97757"/>
+<rect x="12.0" y="150" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! tester · network  </tspan><tspan x="933.6" fill="#918D84">1 request</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">tester wants the network for one command</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cargo update -p harbor-client</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes     </tspan><tspan x="152.4" fill="#918D84">run this call with the network, once</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#918D84">do not run it</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Other   </tspan><tspan x="152.4" fill="#918D84">do not run it, and say what to do instead</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter sends No · y yes · n no · o other · esc no</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="396.0" fill="#E5B454">asking</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">waiting</tspan><tspan x="303.6" fill="#918D84">waiting on tester</tspan><tspan x="832.8" fill="#918D84">4m 12s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">19.4k tokens</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#E5B454">asks you</tspan><tspan x="303.6" fill="#918D84">Run(cargo update -p harbor-client)</tspan><tspan x="774.0" fill="#918D84">7/20</tspan><tspan x="807.6" fill="#66625B"> · </tspan><tspan x="832.8" fill="#918D84">1m 05s</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">12.4k tokens</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="832.8" fill="#918D84">   34m</tspan><tspan x="883.2" fill="#66625B"> · </tspan><tspan x="908.4" fill="#918D84">   214 lines</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="832.8" fill="#918D84">    8m</tspan></text>
+</g>
+</svg>
+<text x="40" y="5506" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
+<text x="78" y="5494" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">After the last wake</text>
+<text x="78" y="5518" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">It does not go on by itself any more, so it is idle, and it says when the model is told.</text>
+<text x="40" y="5552" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">After the last wake · 119 columns</text>
+<svg x="40" y="5562" xmlns="http://www.w3.org/2000/svg" width="1036" height="784" viewBox="0 0 1036 784" role="img" aria-label="After the last wake">
+<title>After the last wake</title>
+<rect width="1036" height="784" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M581 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 271.0h17M245 271.0H1018" stroke="#3B3935"/>
+<path d="M18 293.0h1000" stroke="#3B3935"/>
+<path d="M18 337.0h1000" stroke="#3B3935"/>
+<path d="M18 513.0h17M698 513.0H1018" stroke="#3B3935"/>
+<rect x="12.0" y="524" width="1011.6" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 645.0h1000" stroke="#3B3935"/>
+<path d="M18 689.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the third turn it started itself has ended; one watch still runs</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 3</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="984.0" fill="#918D84">12m</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 4</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 43 checks</tspan><tspan x="984.0" fill="#918D84"> 7m</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#A9B4F4">◆</tspan><tspan x="68.4" fill="#918D84">Writfold has woken 3 times · it tells the model with your next prompt</tspan></text>
+<text x="43.2" y="275" fill="#918D84" font-style="italic">it ends: nobody is woken</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="396.0" fill="#918D84">idle</tspan><tspan x="471.6" fill="#918D84">1 to tell with your prompt</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 3</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="984.0" fill="#918D84">12m</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 4</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 43 checks</tspan><tspan x="984.0" fill="#918D84">14m</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#A9B4F4">◆</tspan><tspan x="68.4" fill="#918D84">Writfold has woken 3 times · it tells the model with your next prompt</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">your next prompt: what ended goes with it, and the rows of what ended are gone</text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> How do the three look?</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">◆</tspan><tspan x="51.6" fill="#918D84">told with it: watch 4 ended, PR 43 checks, 2 of 16 failed</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(3s · ↓ 0.1k tokens)</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#E8E4DA">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  4 changed</tspan><tspan x="396.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#E8E4DA">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#E8E4DA">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="6426" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
+<text x="78" y="6414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Narrow and short</text>
+<text x="78" y="6438" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The word stays at every width. At sixty columns it takes the place of the second key, at forty the place for news.</text>
+<text x="40" y="6472" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At eighty columns · 80 columns</text>
+<svg x="40" y="6482" xmlns="http://www.w3.org/2000/svg" width="708" height="938" viewBox="0 0 708 938" role="img" aria-label="At eighty columns">
+<title>At eighty columns</title>
+<rect width="708" height="938" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H690" stroke="#3B3935"/>
+<path d="M18 95.0h672" stroke="#3B3935"/>
+<path d="M18 139.0h672" stroke="#3B3935"/>
+<path d="M18 315.0h17M102 315.0H690" stroke="#3B3935"/>
+<path d="M18 337.0h672" stroke="#3B3935"/>
+<path d="M18 381.0h672" stroke="#3B3935"/>
+<path d="M18 557.0h17M203 557.0H690" stroke="#3B3935"/>
+<path d="M18 579.0h672" stroke="#3B3935"/>
+<path d="M18 623.0h672" stroke="#3B3935"/>
+<path d="M18 777.0h17M144 777.0H690" stroke="#3B3935"/>
+<path d="M18 799.0h672" stroke="#3B3935"/>
+<path d="M18 843.0h672" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(6m 40s · ↓ 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="312.0" fill="#5DBB74">auto</tspan><tspan x="513.6" fill="#918D84">weekly   </tspan><tspan x="589.2" fill="#E8E4DA">  38%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="312.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#E8E4DA">  medium   </tspan><tspan x="513.6" fill="#918D84">context  </tspan><tspan x="589.2" fill="#E8E4DA">  74%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="312.0" fill="#E8B98A">working</tspan><tspan x="387.6" fill="#918D84">3 running</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="555.6" fill="#918D84">34m</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">214 lines</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="555.6" fill="#918D84"> 5m</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="555.6" fill="#918D84"> 4m</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">waiting</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="312.0" fill="#5DBB74">auto</tspan><tspan x="513.6" fill="#918D84">weekly   </tspan><tspan x="589.2" fill="#E8E4DA">  38%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="312.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#E8E4DA">  medium   </tspan><tspan x="513.6" fill="#918D84">context  </tspan><tspan x="589.2" fill="#E8E4DA">  74%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="312.0" fill="#A9B4F4">waiting</tspan><tspan x="387.6" fill="#918D84">for watch 2</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="555.6" fill="#918D84">34m</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">214 lines</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="555.6" fill="#918D84">11m</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">13 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="555.6" fill="#918D84">10m</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">idle, a server runs</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="312.0" fill="#5DBB74">auto</tspan><tspan x="513.6" fill="#918D84">weekly   </tspan><tspan x="589.2" fill="#E8E4DA">  38%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="312.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#E8E4DA">  medium   </tspan><tspan x="513.6" fill="#918D84">context  </tspan><tspan x="589.2" fill="#E8E4DA">  74%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   ↓</tspan><tspan x="186.0" fill="#918D84"> list</tspan><tspan x="312.0" fill="#918D84">idle</tspan><tspan x="387.6" fill="#918D84">1 running</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -- --port 4010</tspan><tspan x="555.6" fill="#918D84">34m</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">214 lines</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="555.6" fill="#918D84">13m</tspan></text>
+<text x="43.2" y="781" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="312.0" fill="#5DBB74">auto</tspan><tspan x="513.6" fill="#918D84">weekly   </tspan><tspan x="589.2" fill="#E8E4DA">  38%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="169.2" fill="#918D84">  2 changed</tspan><tspan x="312.0" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#E8E4DA">  medium   </tspan><tspan x="513.6" fill="#918D84">context  </tspan><tspan x="589.2" fill="#E8E4DA">  74%</tspan><tspan x="631.2" fill="#918D84"> left</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="788" y="6472" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At sixty columns · 60 columns</text>
+<svg x="788" y="6482" xmlns="http://www.w3.org/2000/svg" width="540" height="1136" viewBox="0 0 540 1136" role="img" aria-label="At sixty columns">
+<title>At sixty columns</title>
+<rect width="540" height="1136" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H522" stroke="#3B3935"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 139.0h504" stroke="#3B3935"/>
+<path d="M18 315.0h17M102 315.0H522" stroke="#3B3935"/>
+<path d="M18 337.0h504" stroke="#3B3935"/>
+<path d="M18 381.0h504" stroke="#3B3935"/>
+<path d="M18 557.0h17M203 557.0H522" stroke="#3B3935"/>
+<path d="M18 579.0h504" stroke="#3B3935"/>
+<path d="M18 623.0h504" stroke="#3B3935"/>
+<path d="M18 777.0h17M144 777.0H522" stroke="#3B3935"/>
+<path d="M18 799.0h504" stroke="#3B3935"/>
+<path d="M18 843.0h504" stroke="#3B3935"/>
+<path d="M18 953.0h17M94 953.0H522" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(6m 40s · ↓ 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-bu…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="177.6" fill="#E8B98A">working</tspan><tspan x="253.2" fill="#918D84">3 running</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -…</tspan><tspan x="438.0" fill="#918D84">34m</tspan><tspan x="463.2" fill="#66625B"> · </tspan><tspan x="488.4" fill="#918D84">214</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="438.0" fill="#918D84"> 5m</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">4 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="438.0" fill="#918D84"> 4m</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">waiting</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-bu…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#A9B4F4">waiting</tspan><tspan x="253.2" fill="#918D84">watch 2</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -…</tspan><tspan x="438.0" fill="#918D84">34m</tspan><tspan x="463.2" fill="#66625B"> · </tspan><tspan x="488.4" fill="#918D84">214</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="169.2" fill="#5DBB74">passed</tspan><tspan x="303.6" fill="#918D84">PR 41 checks</tspan><tspan x="438.0" fill="#918D84">11m</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="169.2" fill="#918D84">13 of 16 done</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="438.0" fill="#918D84">10m</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">idle, a server runs</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-bu…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#918D84">idle</tspan><tspan x="253.2" fill="#918D84">1 running</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="303.6" fill="#918D84">npm run dev -…</tspan><tspan x="438.0" fill="#918D84">34m</tspan><tspan x="463.2" fill="#66625B"> · </tspan><tspan x="488.4" fill="#918D84">214</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="169.2" fill="#FF6B80">2 failed</tspan><tspan x="303.6" fill="#918D84">PR 42 checks</tspan><tspan x="438.0" fill="#918D84">13m</tspan></text>
+<text x="43.2" y="781" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-bu…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="957" fill="#918D84" font-style="italic">asking</text>
+<text y="979" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-bu…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="1001" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="1023" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="345.6" fill="#E5B454">asking</tspan><tspan x="421.2" fill="#918D84">3 running</tspan></text>
+<text y="1045" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">waiting on tester</tspan><tspan x="396.0" fill="#918D84">4m 12s</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">19.4k</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">tester</tspan><tspan x="169.2" fill="#E5B454">asks you</tspan><tspan x="236.4" fill="#918D84"> · Run(ca…</tspan><tspan x="337.2" fill="#918D84">7/20</tspan><tspan x="370.8" fill="#66625B"> · </tspan><tspan x="396.0" fill="#918D84">1m 05s</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">12.4k</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="169.2" fill="#918D84">running</tspan><tspan x="228.0" fill="#918D84"> · npm run…</tspan><tspan x="396.0" fill="#918D84">   34m</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">  214</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="169.2" fill="#918D84">9 of 16</tspan><tspan x="228.0" fill="#918D84"> · PR 41 c…</tspan><tspan x="396.0" fill="#918D84">    8m</tspan></text>
+</g>
+</svg>
+<text x="1368" y="6472" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At forty columns · 40 columns</text>
+<svg x="1368" y="6482" xmlns="http://www.w3.org/2000/svg" width="372" height="938" viewBox="0 0 372 938" role="img" aria-label="At forty columns">
+<title>At forty columns</title>
+<rect width="372" height="938" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H354" stroke="#3B3935"/>
+<path d="M18 95.0h336" stroke="#3B3935"/>
+<path d="M18 139.0h336" stroke="#3B3935"/>
+<path d="M18 315.0h17M102 315.0H354" stroke="#3B3935"/>
+<path d="M18 337.0h336" stroke="#3B3935"/>
+<path d="M18 381.0h336" stroke="#3B3935"/>
+<path d="M18 557.0h17M203 557.0H354" stroke="#3B3935"/>
+<path d="M18 579.0h336" stroke="#3B3935"/>
+<path d="M18 623.0h336" stroke="#3B3935"/>
+<path d="M18 777.0h17M144 777.0H354" stroke="#3B3935"/>
+<path d="M18 799.0h336" stroke="#3B3935"/>
+<path d="M18 843.0h336" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">✶ Working…</tspan><tspan x="110.4" fill="#918D84">(6m 40s · ↓ 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="236.4" fill="#918D84">  2 changed</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="177.6" fill="#E8B98A">working</tspan><tspan x="253.2" fill="#918D84">3 running</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="144.0" fill="#918D84">running</tspan><tspan x="202.8" fill="#918D84"> · npm run…</tspan><tspan x="320.4" fill="#918D84">34m</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 1</tspan><tspan x="144.0" fill="#918D84">9 of 16</tspan><tspan x="202.8" fill="#918D84"> · PR 41 ch…</tspan><tspan x="320.4" fill="#918D84"> 5m</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="144.0" fill="#918D84">4 of 16</tspan><tspan x="202.8" fill="#918D84"> · PR 42 ch…</tspan><tspan x="320.4" fill="#918D84"> 4m</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">waiting</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="236.4" fill="#918D84">  2 changed</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#A9B4F4">waiting</tspan><tspan x="253.2" fill="#918D84">watch 2</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="144.0" fill="#918D84">running</tspan><tspan x="202.8" fill="#918D84"> · npm run…</tspan><tspan x="320.4" fill="#918D84">34m</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#5DBB74">✓</tspan><tspan x="68.4" fill="#918D84">watch 1</tspan><tspan x="144.0" fill="#5DBB74">passed</tspan><tspan x="194.4" fill="#918D84"> · PR 41 che…</tspan><tspan x="320.4" fill="#918D84">11m</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">watch 2</tspan><tspan x="144.0" fill="#918D84">13 of 16</tspan><tspan x="211.2" fill="#918D84"> · PR 42 c…</tspan><tspan x="320.4" fill="#918D84">10m</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">idle, a server runs</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="236.4" fill="#918D84">  2 changed</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#918D84">idle</tspan><tspan x="253.2" fill="#918D84">1 running</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">task 1</tspan><tspan x="144.0" fill="#918D84">running</tspan><tspan x="202.8" fill="#918D84"> · npm run…</tspan><tspan x="320.4" fill="#918D84">34m</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗</tspan><tspan x="68.4" fill="#918D84">watch 2</tspan><tspan x="144.0" fill="#FF6B80">2 failed</tspan><tspan x="211.2" fill="#918D84"> · PR 42 c…</tspan><tspan x="320.4" fill="#918D84">13m</tspan></text>
+<text x="43.2" y="781" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/retry-budget</tspan><tspan x="236.4" fill="#918D84">  2 changed</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="7660" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A short terminal · 119 columns</text>
+<svg x="40" y="7670" xmlns="http://www.w3.org/2000/svg" width="1036" height="410" viewBox="0 0 1036 410" role="img" aria-label="A short terminal">
+<title>A short terminal</title>
+<rect width="1036" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H1018" stroke="#3B3935"/>
+<path d="M18 51.0h1000" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 161.0h17M102 161.0H1018" stroke="#3B3935"/>
+<path d="M18 183.0h1000" stroke="#3B3935"/>
+<path d="M18 227.0h1000" stroke="#3B3935"/>
+<path d="M18 293.0h17M228 293.0H1018" stroke="#3B3935"/>
+<path d="M18 315.0h1000" stroke="#3B3935"/>
+<path d="M18 359.0h1000" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> interrupt</tspan><tspan x="219.6" fill="#E8E4DA">   ↓</tspan><tspan x="253.2" fill="#918D84"> list</tspan><tspan x="396.0" fill="#E8B98A">working</tspan><tspan x="471.6" fill="#918D84">3 running</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">waiting</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   ↓</tspan><tspan x="261.6" fill="#918D84"> list</tspan><tspan x="396.0" fill="#A9B4F4">waiting</tspan><tspan x="471.6" fill="#918D84">for 2 jobs</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">nothing runs, as today</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1116" y="7660" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A short terminal, at sixty columns · 60 columns</text>
+<svg x="1116" y="7670" xmlns="http://www.w3.org/2000/svg" width="540" height="410" viewBox="0 0 540 410" role="img" aria-label="A short terminal, at sixty columns">
+<title>A short terminal, at sixty columns</title>
+<rect width="540" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H522" stroke="#3B3935"/>
+<path d="M18 51.0h504" stroke="#3B3935"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 161.0h17M102 161.0H522" stroke="#3B3935"/>
+<path d="M18 183.0h504" stroke="#3B3935"/>
+<path d="M18 227.0h504" stroke="#3B3935"/>
+<path d="M18 293.0h17M228 293.0H522" stroke="#3B3935"/>
+<path d="M18 315.0h504" stroke="#3B3935"/>
+<path d="M18 359.0h504" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc</tspan><tspan x="135.6" fill="#918D84"> interrupt</tspan><tspan x="345.6" fill="#E8B98A">working</tspan><tspan x="421.2" fill="#918D84">3 running</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">waiting</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="345.6" fill="#A9B4F4">waiting</tspan><tspan x="421.2" fill="#918D84">for 2 jobs</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">nothing runs, as today</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="8160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
+<text x="78" y="8148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Without colour, in ASCII</text>
+<text x="78" y="8172" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The word and its place say it; no sign is needed.</text>
+<text x="40" y="8206" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Without colour, in ASCII · 119 columns</text>
+<svg x="40" y="8216" xmlns="http://www.w3.org/2000/svg" width="1036" height="872" viewBox="0 0 1036 872" role="img" aria-label="Without colour, in ASCII">
+<title>Without colour, in ASCII</title>
+<rect width="1036" height="872" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H1018" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 139.0h1000" stroke="#3B3935"/>
+<path d="M18 403.0h17M102 403.0H1018" stroke="#3B3935"/>
+<path d="M18 425.0h1000" stroke="#3B3935"/>
+<path d="M18 469.0h1000" stroke="#3B3935"/>
+<path d="M18 645.0h17M388 645.0H1018" stroke="#3B3935"/>
+<path d="M18 733.0h17M203 733.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">* Working~ (6m 40s - down 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc interrupt    down list                 working  5 running                       Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  * main          working         Edit(src/retry.rs)                                             4m 12s - 19.4k tokens</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o reviewer    working         Read(src/config.rs)                                     3/20 -    48s -  3.2k tokens</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o tester      working         Run(cargo test -p harbor timeout)                       7/20 - 1m 05s - 12.4k tokens</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -- --port 4010                                        34m -    214 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    x task 2      exit 101        cargo bench --bench resolve                                        3m -     96 lines</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 1     9 of 16 done    PR 41 checks                                                       8m</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     queued          deploy of harbor 0.4.1 to staging                                  2m</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">waiting</text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   down list                 waiting  for watch 2                     Using ChatGPT plan</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -- --port 4010                                           34m - 214 lines</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    v watch 1     passed          PR 41 checks                                                         11m</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     13 of 16 done   PR 42 checks                                                         10m</tspan></text>
+<text x="43.2" y="649" fill="#918D84" font-style="italic">the first row of a turn it started itself</text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+ watch 2 ended: PR 42 checks, 2 of 16 failed</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Writfold woke the agent - 2 of 3 since your last prompt</tspan></text>
+<text x="43.2" y="737" fill="#918D84" font-style="italic">after the last wake</text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   down list                 idle     1 to tell with your prompt      Using ChatGPT plan</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    x watch 4     2 failed        PR 43 checks                                                                     14m</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    + Writfold has woken 3 times - it tells the model with your next prompt</tspan></text>
+</g>
+</svg>
+<text x="1116" y="8206" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Without colour, in ASCII, at sixty columns · 60 columns</text>
+<svg x="1116" y="8216" xmlns="http://www.w3.org/2000/svg" width="540" height="938" viewBox="0 0 540 938" role="img" aria-label="Without colour, in ASCII, at sixty columns">
+<title>Without colour, in ASCII, at sixty columns</title>
+<rect width="540" height="938" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H522" stroke="#3B3935"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 139.0h504" stroke="#3B3935"/>
+<path d="M18 315.0h17M102 315.0H522" stroke="#3B3935"/>
+<path d="M18 337.0h504" stroke="#3B3935"/>
+<path d="M18 381.0h504" stroke="#3B3935"/>
+<path d="M18 557.0h17M203 557.0H522" stroke="#3B3935"/>
+<path d="M18 579.0h504" stroke="#3B3935"/>
+<path d="M18 623.0h504" stroke="#3B3935"/>
+<path d="M18 777.0h17M144 777.0H522" stroke="#3B3935"/>
+<path d="M18 799.0h504" stroke="#3B3935"/>
+<path d="M18 843.0h504" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">* Working~ (6m 40s - down 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/retry-bu~  2 changed     weekly     38% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc interrupt    working  3 running  Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -~  34m - 214</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 1     9 of 16 done    PR 41 checks     5m</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     4 of 16 done    PR 42 checks     4m</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">waiting</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/retry-bu~  2 changed     weekly     38% left</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   waiting  watch 2    Using ChatGPT plan</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -~  34m - 214</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    v watch 1     passed          PR 41 checks    11m</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     13 of 16 done   PR 42 checks    10m</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">idle, a server runs</text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/retry-bu~  2 changed     weekly     38% left</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   idle     1 running  Using ChatGPT plan</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -~  34m - 214</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    x watch 2     2 failed        PR 42 checks    13m</tspan></text>
+<text x="43.2" y="781" fill="#918D84" font-style="italic">nothing runs</text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  harbor  fix/retry-bu~  2 changed     weekly     38% left</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  auto     gpt-6.3-astra  medium       context    74% left</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   shift+tab mode      Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+</svg>
