@@ -178,3 +178,29 @@ fn model_takes_an_effort_and_force_at_its_end() {
         Err(Refused::Unknown(_))
     ));
 }
+
+#[test]
+fn effort_takes_one_word_and_thinking_is_read_as_it() {
+    let set = |word: Option<&str>, force| {
+        Ok(Command::Effort {
+            word: word.map(str::to_owned),
+            force,
+        })
+    };
+    assert_eq!(parse("/effort"), Ok(Command::Efforts));
+    assert_eq!(parse("/thinking"), Ok(Command::Efforts));
+    assert_eq!(parse("/effort high"), set(Some("high"), false));
+    assert_eq!(parse("/thinking high"), set(Some("high"), false));
+    assert_eq!(parse("/effort default"), set(None, false));
+    assert_eq!(parse("/effort high --force"), set(Some("high"), true));
+    for line in ["/effort a b", "/effort --force", "/thinking a b"] {
+        assert_eq!(
+            parse(line),
+            Err(Refused::Unknown(line.to_owned())),
+            "{line}"
+        );
+    }
+    for typed in ["/th", "/thinking", "/ef", "/effort"] {
+        assert_eq!(ids(&rows(typed, &[])), ["/effort"], "{typed}");
+    }
+}

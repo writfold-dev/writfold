@@ -376,7 +376,7 @@ start_from = [
     "writfold_core::native::authority::reserved",
     "writfold_core::native::authority::mode",
     "writfold_core::native::authority::answer::answer",
-    "writfold_core::native::authority::attenuate",
+    "writfold_core::native::authority::child::attenuate",
     "writfold_core::native::authority::decide::covers",
     "writfold_core::native::authority::decide::strength",
     "writfold_core::native::authority::decide::decide",

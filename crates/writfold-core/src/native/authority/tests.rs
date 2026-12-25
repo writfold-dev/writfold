@@ -153,7 +153,7 @@ fn an_answer_covers_neither_another_target_nor_another_rung() {
 
 #[test]
 fn a_child_is_refused_what_it_lacks_and_a_question_it_may_not_put() {
-    let said = session(Mode::Open, &attenuate(&[Act::Reach]));
+    let said = session(Mode::Open, &attenuate(&[Act::Reach], &[], Mode::Open));
     let reach = effect(Act::Reach, At::Beyond, &[1], 1);
     let free = effect(Act::Run, At::Guarded, &[1], 1);
     let run = effect(Act::Run, At::Tree, &[1], 1);
@@ -216,4 +216,83 @@ fn content_goes_to_another_provider_by_a_hold_and_in_open() {
     assert_eq!(word(&allowed, &other).0, Decision::Ask);
     let open = session(Mode::Open, &[]);
     assert_eq!(word(&open, &other).0, Decision::Pass);
+}
+
+/// A child of a session in `of` that lacks `lacks` and may be lent `askable`.
+fn child(of: Mode, lacks: &[Act], askable: &[Act]) -> Vec<Said> {
+    session(of, &attenuate(lacks, askable, of))
+}
+
+#[test]
+fn a_lent_right_is_asked_about_and_only_an_answer_passes_it() {
+    let write = effect(Act::Write, At::Tree, &[1], 1);
+    let lacks = [Act::Write];
+    let holds = own_file(
+        Word::Hold,
+        scope(Act::Write, Far::Within, Far::Reserved, Name::Any),
+    );
+    let off = own_file(
+        Word::No,
+        scope(Act::Write, Far::Within, Far::Reserved, Name::Any),
+    );
+    let yes: Vec<Said> = answer(7, &write, None).into_iter().collect();
+    assert_eq!(yes.len(), 1);
+    for of in [Mode::Confirm, Mode::Auto, Mode::Flow] {
+        let mut said = child(of, &lacks, &lacks);
+        // Neither the mode nor the operator's file gives it back.
+        said.push(holds.clone());
+        assert_eq!(word(&said, &write).0, Decision::Ask);
+        assert_eq!(
+            decide(&said, &write, false, true).word,
+            Decision::Deny,
+            "nobody to ask"
+        );
+        said.extend_from_slice(&yes);
+        assert_eq!(word(&said, &write), (Decision::Pass, By::Answer(7)));
+        let other = effect(Act::Write, At::Tree, &[1], 2);
+        assert_eq!(word(&said, &other).0, Decision::Ask);
+        said.push(off.clone());
+        assert_eq!(word(&said, &write), (Decision::Deny, By::OwnFile));
+    }
+    // Open lends nothing.
+    let said = child(Mode::Open, &lacks, &lacks);
+    assert_eq!(word(&said, &write), (Decision::Deny, By::Parent));
+}
+
+#[test]
+fn a_lent_right_a_free_run_implies_keeps_the_run_in_the_sandbox() {
+    let free = effect(Act::Run, At::Guarded, &[1], 1);
+    let lacks = [Act::Write];
+    let mut said = child(Mode::Auto, &lacks, &lacks);
+    assert_eq!(word(&said, &free), (Decision::Deny, By::Parent));
+    said.extend(answer(3, &free, None));
+    assert_eq!(
+        word(&said, &free),
+        (Decision::Deny, By::Parent),
+        "no answer overrides it"
+    );
+    // A lent act no free run implies leaves the run alone.
+    let lacks = [Act::Fetch];
+    let said = child(Mode::Open, &lacks, &[]);
+    assert_eq!(word(&said, &free).0, Decision::Pass);
+    let said = child(Mode::Auto, &lacks, &lacks);
+    assert_eq!(word(&said, &free).0, Decision::Ask);
+}
+
+#[test]
+fn confirm_asks_before_a_write_beyond_the_tree() {
+    let beyond = effect(Act::Write, At::Beyond, &[1], 1);
+    let holds = own_file(
+        Word::Hold,
+        scope(Act::Write, Far::Within, Far::Reserved, Name::Any),
+    );
+    let said = session(Mode::Confirm, core::slice::from_ref(&holds));
+    assert_eq!(word(&said, &beyond).0, Decision::Ask);
+    let read = effect(Act::Read, At::Beyond, &[1], 1);
+    let holds = own_file(
+        Word::Hold,
+        scope(Act::Read, Far::Within, Far::Reserved, Name::Any),
+    );
+    let said = session(Mode::Confirm, core::slice::from_ref(&holds));
+    assert_eq!(word(&said, &read).0, Decision::Pass);
 }

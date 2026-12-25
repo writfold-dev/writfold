@@ -33,7 +33,7 @@ impl Present {
             }
             (Some(turn), false) => {
                 let words = turn.closed(scene, now_ms);
-                scene.note(&words);
+                scene.closing_note(&words);
                 self.turn = None;
                 self.clock.mark(Cause::Stream);
             }

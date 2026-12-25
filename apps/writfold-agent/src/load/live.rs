@@ -24,7 +24,6 @@ use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 fn place() -> Fields {
     Fields {
         model: Some("load test".into()),
-        session: Some("16 agents streaming, one tool flooding".into()),
         ..Fields::default()
     }
 }
@@ -254,7 +253,7 @@ fn drive(
         }
         let (width, height) = term.size();
         let size = Size { width, height };
-        present.paint(now, screen, &scene, size, "streaming")?;
+        present.paint(now, screen, &scene, size)?;
         let behind = applied < now;
         let sleep = if behind {
             Duration::ZERO
@@ -328,7 +327,9 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Resume(_)
         | Command::New
         | Command::Models
-        | Command::Model(..) => "signing in is not part of the load test".to_owned(),
+        | Command::Model(..)
+        | Command::Efforts
+        | Command::Effort { .. } => "signing in is not part of the load test".to_owned(),
     };
     scene.apply(&View::Notice {
         agent: AgentId::MAIN,

@@ -1498,7 +1498,7 @@ laws = ["Calculus.Authority.reserved_always_denied"]
 function = "native.authority.mode"
 implements = "Calculus.Authority.mode"
 theorem = "Writfold.Core.Conform.authority_mode_implements"
-laws = ["Calculus.Authority.mode_monotone", "Calculus.Authority.open_refuses_only_by_no", "Calculus.Authority.no_answer_outside_open"]
+laws = ["Calculus.Authority.mode_monotone", "Calculus.Authority.open_refuses_only_by_no", "Calculus.Authority.no_answer_outside_open", "Calculus.Authority.confirm_asks_before_a_change", "Calculus.Authority.write_beyond_is_reach_and_change"]
 
 [[link]]
 function = "native.authority.answer.answer"
@@ -1507,10 +1507,10 @@ theorem = "Writfold.Core.Conform.authority_answer_implements"
 laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact"]
 
 [[link]]
-function = "native.authority.attenuate"
+function = "native.authority.child.attenuate"
 implements = "Calculus.Authority.attenuate"
 theorem = "Writfold.Core.Conform.authority_attenuate_implements"
-laws = ["Calculus.Authority.attenuate_narrows", "Calculus.Authority.attenuate_trans", "Calculus.Authority.lacking_is_denied"]
+laws = ["Calculus.Authority.attenuate_narrows", "Calculus.Authority.attenuate_trans", "Calculus.Authority.lacking_is_denied", "Calculus.Authority.lent_is_asked", "Calculus.Authority.lent_only_by_answer", "Calculus.Authority.child_free_needs_all"]
 
 [[link]]
 function = "native.authority.decide.decide"
@@ -1522,7 +1522,7 @@ laws = ["Calculus.Authority.no_dominates", "Calculus.Authority.held_names_its_gr
 function = "native.authority.decide.permit"
 implements = "Calculus.Authority.permit"
 theorem = "Writfold.Core.Conform.authority_permit_implements"
-laws = ["Calculus.Authority.would_never_asks"]
+laws = ["Calculus.Authority.would_never_asks", "Calculus.Authority.held_is_passed", "Calculus.Authority.dropped_is_by_no"]
 
 [[link]]
 function = "native.authority.free.bars"
@@ -1541,6 +1541,14 @@ why = "the targets beginning with some words, used inside answer; authority_begi
 [[out]]
 function = "native.authority.free.IMPLIED"
 why = "what a free run implies, a table read inside implies; authority_implied_implements proves it is Calculus.Authority.implied"
+
+[[out]]
+function = "native.authority.child.among"
+why = "whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership"
+
+[[out]]
+function = "native.authority.free.implied_act"
+why = "whether a free run implies an act, used inside attenuate; authority_implied_act_implements proves it is Calculus.Authority.impliedAct"
 
 [[out]]
 function = "native.authority.free.free_run"

@@ -11,7 +11,7 @@ B|❯ go
  :aaggSSSS          dddddddd
  |    ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
-== opened (9 rows)
+== opened (10 rows)
  |main › tester · Run(cargo test -p harbor timeout)                                        3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd                                        ddddddddddd
  |● Run(cargo test -p harbor timeout)
@@ -22,10 +22,11 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–4 of 4
+ :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
@@ -56,7 +57,7 @@ B|❯ go
  :aaggSSSS          dddddddd
  |    ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
  :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
-== opened (10 rows)
+== opened (11 rows)
  |main › tester · Run(cargo test -p harbor timeo…  3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddf  ddddddddddd
  |● Run(cargo test -p harbor timeout)
@@ -69,10 +70,11 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  
+ |  auto
+ :  gggg
+ |  esc back         ↑↓ scroll           1–5 of 5
+ :     ddddd           ddddddd           dddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
@@ -107,7 +109,7 @@ B|> go
  :aaggSSSS          dddddddd
  |    o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
-== opened (9 rows)
+== opened (10 rows)
  |main > tester - Run(cargo test -p harbor timeout)                                        3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd                                        ddddddddddd
  |* Run(cargo test -p harbor timeout)
@@ -118,10 +120,11 @@ B|> go
  :ffffdddddddddddddddddddddddd
  |+ Mail(operator -> tester) - delivered with this request
  :hhSSSS                    dddddddddddddddddddddddddddddd
- ||  auto - asks beyond the work tree - 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |+- > tester - rows 1-4 of 4, following - up/down scroll - tab next agent - ctrl+t next child
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-4 of 4
+ :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens

@@ -96,6 +96,11 @@ const WORDS: [(&str, Effort); 7] = [
     ("max", Effort::Max),
 ];
 
+/// The seven words a provider may name an effort with, in their order.
+pub fn effort_names() -> [&'static str; 7] {
+    WORDS.map(|(name, _)| name)
+}
+
 fn stated(word: &str) -> Stated {
     let found = WORDS.iter().find(|(name, _)| *name == word);
     found.map_or(Stated::Other, |(_, effort)| Stated::Word(*effort))

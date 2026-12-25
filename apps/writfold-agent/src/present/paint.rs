@@ -13,7 +13,6 @@ impl Present {
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
-        doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
@@ -26,7 +25,8 @@ impl Present {
             return Ok(Some(bytes));
         }
         let room = self.room(size);
-        let rows = self.menu_rows(scene, room);
+        let rows = self.menu_rows(scene, room, size.height);
+        let listed = rows.len();
         self.surface.set_menu(rows);
         let roster = Self::roster(scene);
         self.shared.set_rows(!roster.is_empty());
@@ -59,7 +59,10 @@ impl Present {
             // The status box under it is three rows.
             boxed.saturating_add(3)
         } else {
-            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
+            // A tall list, like the slider, takes the transcript's rows.
+            (PROMPT_ROWS.saturating_add(CHROME_ROWS))
+                .max(listed.saturating_add(6))
+                .saturating_add(working.len())
         };
         self.surface.set_working(working);
         let chrome = above.saturating_add(agents.len());
@@ -70,7 +73,7 @@ impl Present {
         };
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
-        let bar = self.status(scene, doing, roster.len(), room);
+        let bar = self.status(scene, None, roster.len(), room);
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;

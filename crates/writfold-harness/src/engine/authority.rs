@@ -51,7 +51,7 @@ impl Engine {
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        all.extend(authority::attenuate(&lacks));
+        all.extend(authority::attenuate(&lacks, &[], self.mode()));
         all
     }
 

@@ -1,0 +1,183 @@
+//! The place for news (#1380): at the right end of the last row, the first
+//! of what applies, in the longest form that fits.
+use super::{
+    Copying, Picked, Share,
+    cells::{self, Columns, Form, Level},
+    row::cells as wide,
+    share::tone,
+};
+use crate::{layout::Room, line::Tone};
+use writfold_harness::event::Mode;
+
+/// How requests are paid for.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Pay {
+    /// The operator's ChatGPT plan.
+    Plan,
+    Key,
+}
+
+/// The rows of an opened agent's transcript that show.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OpenRows {
+    pub from: usize,
+    pub end: usize,
+    pub total: usize,
+    pub following: bool,
+}
+
+/// What there is to say besides the fields of the two rows above.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct News {
+    /// Ctrl+C was pressed once.
+    pub exit: bool,
+    pub copy: Option<Copying>,
+    /// The paths the prompt names.
+    pub paths: usize,
+    /// The main agent's turn owes a step.
+    pub owes: bool,
+    /// Calls with an intent and no outcome.
+    pub uncertain: usize,
+    pub opened: Option<OpenRows>,
+    pub pay: Option<Pay>,
+}
+
+/// One form of an entry: its parts, each in its tone.
+type Form_ = Vec<(Tone, String)>;
+
+fn one(tone: Tone, text: impl Into<String>) -> Vec<Form_> {
+    vec![vec![(tone, text.into())]]
+}
+
+fn picked(picked: Picked) -> String {
+    match picked.lines {
+        0 | 1 => super::plural(picked.characters, "character", "characters"),
+        lines => format!("{lines} lines"),
+    }
+}
+
+/// The forms of a copy's entry; a failure has the whole row instead.
+fn copied(copy: &Copying) -> Option<Vec<Form_>> {
+    Some(match copy {
+        Copying::Selecting(text) => one(Tone::Accent, format!("selecting {}", picked(*text))),
+        Copying::Copied(text, _) => one(Tone::Good, format!("✓ copied {}", picked(*text))),
+        Copying::Sent(text) => one(Tone::Good, format!("✓ sent {}", picked(*text))),
+        Copying::Failed(_) => return None,
+    })
+}
+
+fn owed(owes: bool, uncertain: usize) -> Option<Vec<Form_>> {
+    let status = |words: &str| {
+        vec![
+            (Tone::Warn, words.to_owned()),
+            (Tone::Dim, "  /status".to_owned()),
+        ]
+    };
+    let calls = super::plural(uncertain, "uncertain call", "uncertain calls");
+    let forms = match (owes, uncertain) {
+        (false, 0) => return None,
+        (true, 0) => vec![status("! work is owed"), short("! work is owed")],
+        (false, n) => vec![
+            status(&format!("! {calls}")),
+            short(&format!("! {n} uncertain")),
+        ],
+        (true, n) => vec![
+            short(&format!("! work owed, {n} uncertain")),
+            short(&format!("! owed, {n} uncertain")),
+        ],
+    };
+    Some(forms)
+}
+
+fn short(words: &str) -> Form_ {
+    vec![(Tone::Warn, words.to_owned())]
+}
+
+/// A low share where the right column has no rows for it.
+fn low(share: &Share) -> Option<Vec<Form_>> {
+    let level = cells::level(share.left);
+    (level != Level::Fine).then(|| {
+        one(
+            tone(level),
+            format!("! {} {}% left", share.label, share.left),
+        )
+    })
+}
+
+fn rows(shown: OpenRows) -> Vec<Form_> {
+    let OpenRows {
+        from,
+        end,
+        total,
+        following,
+    } = shown;
+    let follow = if following { ", following" } else { "" };
+    let part = format!("{from}–{end} of {total}");
+    vec![
+        vec![(Tone::Dim, format!("rows {part}{follow}"))],
+        vec![(Tone::Dim, part)],
+    ]
+}
+
+/// What the narrow forms show of a mode that the middle column cannot.
+fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
+    if !matches!(columns.form, Form::Two | Form::One) {
+        return None;
+    }
+    match mode {
+        Mode::Open => Some(one(Tone::Warn, "no sandbox")),
+        Mode::Flow if network => Some(one(Tone::Plain, "network on")),
+        Mode::Confirm | Mode::Auto | Mode::Flow => None,
+    }
+}
+
+/// What the rest of the line holds that the place for news may have to say.
+pub(super) struct Besides<'a> {
+    pub mode: Mode,
+    pub network: bool,
+    pub shares: [Option<&'a Share>; 2],
+}
+
+/// The entry that stands, as its parts; empty where nothing applies.
+pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room) -> Form_ {
+    let exit = news.exit.then(|| {
+        vec![vec![
+            (Tone::Plain, "ctrl+c".to_owned()),
+            (Tone::Dim, " again to exit".to_owned()),
+        ]]
+    });
+    let paths = (news.paths > 0).then(|| {
+        let words = match news.paths {
+            1 => "1 path goes with it".to_owned(),
+            n => format!("{n} paths go with it"),
+        };
+        one(Tone::Host, words)
+    });
+    let shares = || {
+        let narrow = !columns.shares();
+        let [plan, context] = besides.shares.map(|share| share.filter(|_| narrow));
+        plan.and_then(low).or_else(|| context.and_then(low))
+    };
+    let pay = || {
+        news.pay.map(|pay| match pay {
+            Pay::Plan => one(Tone::Dim, "Using ChatGPT plan"),
+            Pay::Key => one(Tone::Dim, "API key"),
+        })
+    };
+    let forms = exit
+        .or_else(|| news.copy.as_ref().and_then(copied))
+        .or(paths)
+        .or_else(|| owed(news.owes, news.uncertain))
+        .or_else(shares)
+        .or_else(|| unsaid(besides.mode, besides.network, columns))
+        .or_else(|| news.opened.map(rows))
+        .or_else(pay)
+        .unwrap_or_default();
+    let fits = |form: &Form_| {
+        let cells = form.iter().map(|(_, text)| wide(text, room.measure));
+        cells.fold(0, usize::saturating_add) <= columns.news()
+    };
+    let at = forms.iter().position(fits);
+    let at = at.unwrap_or(forms.len().saturating_sub(1));
+    forms.into_iter().nth(at).unwrap_or_default()
+}

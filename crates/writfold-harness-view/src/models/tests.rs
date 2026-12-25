@@ -12,9 +12,9 @@ fn models() -> Models {
         allowed: Vec::new(),
         removed: Vec::new(),
         all: vec![
-            known("big-one", Some(1_050_000), &["low", "high"]),
-            known("small", Some(128_000), &[]),
-            known("new", None, &[]),
+            known("big-one", Some(1_050_000), Efforts::Takes(&["low", "high"])),
+            known("small", Some(128_000), Efforts::Takes(&[])),
+            known("new", None, Efforts::Unknown),
         ],
         used: ModelChoice {
             id: "big-one".into(),
@@ -52,27 +52,14 @@ fn a_model_with_efforts_opens_them_and_one_without_is_chosen() {
             row("/model new", "new", "window not known", ""),
         ]
     );
-    assert_eq!(
-        shown("/model big-one "),
-        [
-            row(
-                "/model big-one",
-                "default",
-                "the model's own; no effort is sent",
-                ""
-            ),
-            row("/model big-one low", "low", "", ""),
-            row("/model big-one high", "high", "", "in use"),
-        ]
-    );
 }
 
 #[test]
 fn what_is_typed_filters_and_an_unknown_model_has_no_rows() {
     assert_eq!(shown("/model sm").len(), 1);
-    assert_eq!(shown("/model big-one h").len(), 1);
     assert!(shown("/model other").is_empty());
     assert!(rows(&models(), "/model other low").is_none());
+    assert!(rows(&models(), "/model big-one ").is_none(), "the slider's");
     assert!(
         rows(&models(), "/model").is_none(),
         "that is the command's own row"
@@ -128,6 +115,11 @@ fn an_effort_a_model_does_not_take_is_refused_with_its_efforts() {
         why,
         "big-one does not take the effort max · it takes low, high · not set; \
          /model big-one max --force sends it anyway"
+    );
+    let why = refused(false, "small", Some("low")).unwrap_or_default();
+    assert_eq!(
+        why,
+        "small takes no effort · not set; /model small low --force sends it anyway"
     );
     // A model whose efforts are not known takes any word a provider names.
     for word in ["none", "minimal", "max"] {

@@ -1087,6 +1087,15 @@ class CoreMutantFailure(unittest.TestCase):
     def test_nothing_is_refused_when_the_gate_passes_or_fails_earlier(self):
         self.assertEqual(self.results(self.STAGE + "[9s] proofs gate: OK\n", 0), [])
         self.assertEqual(self.results("FAIL run-x: unexpected failing theorems\n", 1), [])
+        # A kernel mutant failed after the core ones passed: not a core failure.
+        later = self.STAGE + "[9s] mutant calibration\nFAIL run-x: unexpected failing theorems\n"
+        self.assertEqual(self.results(later, 1), [])
+
+    def test_core_mutants_run_before_the_kernel_ones(self):
+        gate = (HERE.parent / "proofs/gate.sh").read_text()
+        order = [gate.index(text) for text in ('lake env lean Audit.lean', 'python3 laws/core_mutants.py --only',
+                                               'python3 proofs/mutants.py "$@"', 'stamp "proofs gate: OK"')]
+        self.assertEqual(order, sorted(order))
 
 
 class AtRisk(unittest.TestCase):
@@ -1118,7 +1127,7 @@ class AtRisk(unittest.TestCase):
         self.assertEqual(self.release.at_risk(), (["n1"], ["e1", "e2"], ["f1", "f2"]))
         self.assertIn(("python3", "scripts/mutant_cones.py", "--exposed"), self.calls)
 
-    def test_try_passes_separate_names_and_no_core_mutants(self):
+    def test_try_passes_separate_names_and_the_core_mutants_it_is_given(self):
         seen = {}
 
         def run(args, **kwargs):
@@ -1129,6 +1138,8 @@ class AtRisk(unittest.TestCase):
             self.assertEqual(self.release.try_mutants("cargo-tauten", ["a", "b"]), 0)
             self.assertEqual(seen["args"], ["cargo-tauten", "tauten", "proofs", "try", "--mutants", "a", "b"])
             self.assertEqual(seen["core"], "none")
+            self.assertEqual(self.release.try_mutants("cargo-tauten", ["a"], "c1,c2"), 0)
+            self.assertEqual(seen["core"], "c1,c2")
             # cargo-tauten 0.9.1 reads a comma list and refuses an unknown name
             # itself (exit 2 before the gate), so the name goes through as is.
             self.assertEqual(self.release.try_mutants("cargo-tauten", ["a,b"]), 0)
@@ -1138,15 +1149,34 @@ class AtRisk(unittest.TestCase):
 
     def test_precheck_only_when_an_existing_file_is_exposed(self):
         tried = []
-        self.release.try_mutants = lambda _, names: tried.append(names) or 0
+        self.release.try_mutants = lambda _, names, core: tried.append(names) or 0
         self.release.precheck("t", ["n1"], [])
         self.assertEqual(tried, [])
         self.release.precheck("t", ["n1"], ["e1"])
         self.assertEqual(tried, [["n1", "e1"]])
-        self.release.try_mutants = lambda _, names: 1
+        self.release.try_mutants = lambda _, names, core: 1
         with self.assertRaises(SystemExit) as stop:
             self.release.precheck("t", [], ["e1"])
         self.assertIn("the gate was not started", str(stop.exception))
+
+
+class TryNamesCoreMutants(unittest.TestCase):
+    """`claims --try` runs the stale core mutants too, also when no kernel
+    mutant changed (a core list that grew must not fail hours into a cut)."""
+
+    def test_stale_core_alone_is_tried(self):
+        release = load_release()
+        seen = []
+        release.tauten_binary = lambda: "cargo-tauten"
+        release.at_risk = lambda: ([], [], [])
+        release.say = lambda text: None
+        release.try_mutants = lambda tauten, names, core="none": seen.append((names, core)) or 0
+        release.core_mutants = lambda level: "c1,c2"
+        release.try_first()
+        self.assertEqual((len(seen[0][0]), seen[0][1]), (1, "c1,c2"))
+        release.core_mutants = lambda level: "none"
+        release.try_first()
+        self.assertEqual(len(seen), 1)
 
 
 class Modules(unittest.TestCase):

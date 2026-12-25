@@ -16,6 +16,7 @@ use crate::{
     scene::{BlockKind, Phase, Scene},
 };
 use std::collections::BTreeSet;
+use writfold_harness::id::AgentId;
 
 /// How long one shape of the glyph stays.
 pub const BEAT_MS: u64 = 120;
@@ -24,13 +25,14 @@ const SHAPES: [char; 10] = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶
 const STILL: char = '✻';
 
 /// One is shown for a turn. Each names a command or a key that exists.
-pub const TIPS: [&str; 12] = [
+pub const TIPS: [&str; 13] = [
     "esc stops the turn; what was done stays done",
     "ctrl+o opens the whole transcript, with every row of every result",
     "/diff shows the work tree against HEAD",
     "/usage opens what each agent of this session used",
     "/compact WORDS cuts the context and says what its summary should keep",
     "/model sets the model and its effort from the next request",
+    "/effort sets how hard the model thinks, also while a turn runs",
     "/resume goes on with an earlier session of this work tree",
     "esc esc on an empty prompt goes back to before an earlier one",
     "shift+tab goes from asking before every change to asking to leave the sandbox",
@@ -171,8 +173,9 @@ impl Turn {
         rows
     }
 
-    /// The words that close it: how long, its calls, the files its edits
-    /// changed and its tokens. What there was none of is not named.
+    /// The words that close it: how it ended and how long it took, how long
+    /// it waited for the operator, its calls, the files its edits changed
+    /// and its tokens. What there was none of is not named.
     pub fn closed(&self, scene: &Scene, now_ms: u64) -> String {
         let (time, used) = self.facts(scene, now_ms);
         let since = || scene.blocks.iter().skip(self.blocks);
@@ -193,7 +196,13 @@ impl Turn {
             count(files.len(), "file").map(|n| format!("{n} edited")),
             used,
         ];
-        let mut out = format!("Worked for {time}");
+        let main = scene.agents.iter().find(|row| row.agent == AgentId::MAIN);
+        let how = main.and_then(|row| row.ended);
+        let broke = main.is_some_and(|row| row.status == "failed");
+        let (mut out, facts) = crate::closing::begins(how, broke, &time);
+        if !facts {
+            return out;
+        }
         let waited = self.waited(now_ms);
         if waited >= 1_000 {
             out.push_str(&format!(" · waited {} for you", lasted(waited)));

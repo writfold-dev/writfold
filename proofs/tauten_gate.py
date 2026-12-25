@@ -9,7 +9,7 @@ result lines `cargo tauten proofs` reads (tauten's docs/proofs/README.md, P5):
   extract  ok once gate.sh starts its drift check
   drift    ok once gate.sh starts `lake build`
   build    ok once gate.sh starts the axiom audit
-  audit    ok once gate.sh starts the mutants and Audit.lean printed
+  audit    ok once gate.sh starts the core mutants and Audit.lean printed
            AXIOM_AUDIT ok; one theorem line per `AXIOMS` line it printed
   mutants  ok once gate.sh printed `proofs gate: OK`; one mutant line per
            `calibration:` (killed, with the theorems that broke) or `FAIL`
@@ -56,14 +56,16 @@ KILLED = re.compile(r"^calibration: (?P<name>\S+) rejected by (?P<broken>.+)$", 
 FAILED = re.compile(r"^FAIL (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
 NOT_RUN = re.compile(r"^NOT-RUN ", re.M)
 CORE_FAILED = re.compile(r"^FAIL core (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
-# The stamp gate.sh prints when the core mutant stage starts, the last one.
+# The stamps gate.sh prints when the core mutant stage starts and when the
+# kernel mutants, which follow it, do.
 CORE_STAGE = "] core mutants"
+KERNEL_STAGE = "] mutant calibration"
 # The stamp gate.sh prints when a stage starts, which means the one before passed.
 REACHED = {
     "extract": "drift check against proofs/Extracted",
     "drift": "] lake build",
     "build": "] axiom audit",
-    "audit": "] mutant calibration",
+    "audit": CORE_STAGE,
     "mutants": "] proofs gate: OK",
 }
 
@@ -91,7 +93,7 @@ def tools_report() -> None:
 
 def core_failure(output: str, status: int) -> None:
     """Report a failed core mutant stage, so that tauten records nothing."""
-    if status == 0 or CORE_STAGE not in output:
+    if status == 0 or CORE_STAGE not in output or KERNEL_STAGE in output:
         return
     names = []
     for match in CORE_FAILED.finditer(output):

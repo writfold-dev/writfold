@@ -28,6 +28,7 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod effort;
 mod files;
 mod menu;
 mod offer;
@@ -289,7 +290,7 @@ impl Present {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text);
+                let step = self.run_line(text, scene);
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -339,40 +340,6 @@ mod tests {
     use crate::{load::agents, theme::cells};
     use writfold_harness_view::clock::Cause;
 
-    /// The status line counts every agent, in the inline frame and in an
-    /// opened one, whatever the agent rows fold.
-    #[test]
-    fn the_agent_count_is_the_roster_not_the_rows_shown() -> io::Result<()> {
-        let scene = agents();
-        let total = Present::roster(&scene).len();
-        let size = Size {
-            width: 100,
-            height: 40,
-        };
-        let mut present = Present::new(Fields::default(), cells);
-        let mut screen = Inline::new(Vec::new());
-        present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, size, "idle")?;
-        let inline = format!("{total} agents");
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        let mut screen = Inline::new(Vec::new());
-        present.picker.key(
-            writfold_harness_view::picker::Key::Down,
-            &Present::roster(&scene),
-        );
-        present.picker.key(
-            writfold_harness_view::picker::Key::Enter,
-            &Present::roster(&scene),
-        );
-        present.crossed(Mode::List, &mut screen)?;
-        present.clock.mark(Cause::Input);
-        present.paint(1000, &mut screen, &scene, size, "idle")?;
-        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert!(sink.contains(&inline), "{sink}");
-        Ok(())
-    }
-
     /// A resize is followed by the size of the frame, not by its event: the
     /// loop may still hold the old size when the event comes.
     #[test]
@@ -386,18 +353,14 @@ mod tests {
             height: 30,
         };
         present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, was, "idle")?;
+        present.paint(0, &mut screen, &scene, was)?;
         present.input(Input::Resize, &mut screen, &scene, was)?;
         let now = Size {
             width: 70,
             height: 20,
         };
         let before = screen.last_bytes;
-        assert!(
-            present
-                .paint(1000, &mut screen, &scene, now, "idle")?
-                .is_some()
-        );
+        assert!(present.paint(1000, &mut screen, &scene, now)?.is_some());
         assert!(before > 0 && screen.last_bytes > 0);
         crate::terminal::overlay(false);
         let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
