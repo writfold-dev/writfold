@@ -49,6 +49,12 @@ if it is another, it goes round again. The file is the one it opened: a
 builder that puts a new file in place leaves it readable, and a refresher
 that held its lock still commits into it.
 
+The view also holds rows it made from the stored ones when it was put in
+place: the records of project directories no file claims. They are a scan
+of the file, so they are made in the transaction, after the pin is read
+(PutInTxn); made before it, they can be of a pin the index has since left
+and come back to.
+
 Why two changes: the second of two writers took the lock after the first
 one's commit, which came after the hook's first read; its second look is
 under that lock, so the KB was at its pin after the hook began. The first
@@ -60,7 +66,8 @@ Mutants (constants, each off in exactly one configuration): Need = 1 (one
 change is enough), FileReset (a replaced file starts the count again),
 PinInTxn (the pin is read again in the transaction), ReadTxn (the facts
 are read in one transaction); and with the view, ViewPinInTxn (the pin of
-the file behind the view is read again in the transaction) and Shadow
+the file behind the view is read again in the transaction) PutInTxn
+(that scan is made inside that transaction) and Shadow
 (the derived rows are in front of the stored ones: without it the hook
 reads the stored rows, as a timing prototype of the view did).
 
@@ -79,7 +86,7 @@ the view leaves as stored because the index has its bytes (compared
 again in the transaction; a test).
 ***************************************************************************)
 CONSTANTS States, MaxEdits, MaxBuilds, Need, OwnLook, FileReset, PinInTxn, ReadTxn,
-          View, ViewPinInTxn, Shadow
+          View, ViewPinInTxn, PutInTxn, Shadow
 
 VARIABLES
   kb, edits,
@@ -93,18 +100,19 @@ VARIABLES
   vbase, vfile,             \* the pin the difference is taken from; its file
   vold,                     \* the pin of that file once it is replaced
   vgot,                     \* the KB as read for the view
-  vin                       \* whether the decision is read through the view
+  vin,                      \* whether the decision is read through the view
+  vscan                     \* the pin of the rows a view made too early holds
 
 vars == <<kb, edits, since, ix, lock, rpc, robs, rfile, bpc, bobs, builds,
           hpc, hlooks, hfile, hlast, hchanges, hcand, hacc, hview, hfacts, hn,
-          hnow, vbase, vfile, vold, vgot, vin>>
+          hnow, vbase, vfile, vold, vgot, vin, vscan>>
 
 R == {1, 2}
 world == <<kb, edits, since>>
 refreshers == <<rpc, robs, rfile>>
 builder == <<bpc, bobs, builds>>
 hook == <<hpc, hlooks, hfile, hlast, hchanges, hcand, hacc, hview, hfacts, hn>>
-lens == <<hnow, vbase, vfile, vold, vgot, vin>>
+lens == <<hnow, vbase, vfile, vold, vgot, vin, vscan>>
 
 \* What a mix of stored rows of one pin and a difference taken from
 \* another shows: no value the KB ever had.
@@ -120,7 +128,7 @@ Init ==
   /\ bpc = "idle" /\ bobs = 0 /\ builds = 0
   /\ hpc = "off" /\ hlooks = {} /\ hfile = -1 /\ hlast = -1 /\ hchanges = 0
   /\ hcand = -1 /\ hacc = -1 /\ hview = -1 /\ hfacts = {} /\ hn = 0
-  /\ hnow = -1 /\ vbase = -1 /\ vfile = -1 /\ vold = -1 /\ vgot = -1 /\ vin = FALSE
+  /\ hnow = -1 /\ vbase = -1 /\ vfile = -1 /\ vold = -1 /\ vgot = -1 /\ vin = FALSE /\ vscan = -1
 
 Edit ==
   /\ edits < MaxEdits
@@ -159,7 +167,7 @@ RCommit(r) ==
   /\ vold' = IF rfile[r] /= ix.file /\ rfile[r] = vfile THEN robs[r] ELSE vold
   /\ lock' = IF lock = r THEN 0 ELSE lock
   /\ rpc' = [rpc EXCEPT ![r] = "idle"]
-  /\ UNCHANGED <<world, robs, rfile, builder, hook, hnow, vbase, vfile, vgot, vin>>
+  /\ UNCHANGED <<world, robs, rfile, builder, hook, hnow, vbase, vfile, vgot, vin, vscan>>
 
 BObserve ==
   /\ bpc = "idle" /\ builds < MaxBuilds
@@ -171,7 +179,7 @@ BSwap ==
   /\ ix' = [file |-> ix.file + 1, pin |-> bobs] /\ lock' = 0
   /\ builds' = builds + 1 /\ bpc' = "idle"
   /\ vold' = IF vfile = ix.file THEN ix.pin ELSE vold
-  /\ UNCHANGED <<world, refreshers, bobs, hook, hnow, vbase, vfile, vgot, vin>>
+  /\ UNCHANGED <<world, refreshers, bobs, hook, hnow, vbase, vfile, vgot, vin, vscan>>
 
 HBegin ==
   /\ hpc = "off"
@@ -185,7 +193,7 @@ HLook ==
   /\ hnow' = IF View THEN kb ELSE hnow
   /\ UNCHANGED <<world, ix, lock, refreshers, builder,
                  hfile, hlast, hchanges, hcand, hacc, hview, hfacts, hn,
-                 vbase, vfile, vold, vgot, vin>>
+                 vbase, vfile, vold, vgot, vin, vscan>>
 
 HRead ==
   /\ hpc = "read"
@@ -216,7 +224,7 @@ VBase ==
   /\ vbase' = ix.pin /\ vfile' = ix.file /\ vold' = -1 /\ hpc' = "vread"
   /\ UNCHANGED <<world, ix, lock, refreshers, builder,
                  hlooks, hfile, hlast, hchanges, hcand, hacc, hview, hfacts, hn,
-                 hnow, vgot, vin>>
+                 hnow, vgot, vin, vscan>>
 
 \* It reads the files that differ, and looks again: a KB that is not as
 \* at its latest look ends the round.
@@ -227,7 +235,14 @@ VRead ==
        ELSE vgot' = -1 /\ hpc' = "look" /\ vbase' = -1 /\ vfile' = -1 /\ vold' = -1
   /\ UNCHANGED <<world, ix, lock, refreshers, builder,
                  hlooks, hfile, hlast, hchanges, hcand, hacc, hview, hfacts, hn,
-                 hnow, vin>>
+                 hnow, vin, vscan>>
+
+\* A view put in place before the transaction scans the file as it is.
+VPut ==
+  /\ ~PutInTxn /\ hpc = "vtxn" /\ vscan = -1
+  /\ vscan' = VPin
+  /\ UNCHANGED <<world, ix, lock, refreshers, builder, hook,
+                 hnow, vbase, vfile, vold, vgot, vin>>
 
 \* What is read through the view while the file behind it is at `pin`.
 Through(pin) == IF ~Shadow THEN pin ELSE IF pin = vbase THEN vgot ELSE Mixed
@@ -235,14 +250,15 @@ Through(pin) == IF ~Shadow THEN pin ELSE IF pin = vbase THEN vgot ELSE Mixed
 \* The read transaction begins on the file behind the view, and its pin
 \* is read in it.
 VTxn ==
-  /\ hpc = "vtxn"
+  /\ hpc = "vtxn" /\ (PutInTxn \/ vscan /= -1)
   /\ IF ViewPinInTxn /\ VPin /= vbase
        THEN /\ hpc' = "look" /\ vbase' = -1 /\ vfile' = -1 /\ vold' = -1 /\ vgot' = -1
+            /\ vscan' = -1
             /\ UNCHANGED <<hacc, hview, vin>>
        ELSE /\ hpc' = "facts" /\ vin' = TRUE
             /\ hacc' = IF Shadow THEN vgot ELSE VPin
-            /\ hview' = Through(VPin)
-            /\ UNCHANGED <<vbase, vfile, vold, vgot>>
+            /\ hview' = IF vscan \in {-1, vbase} THEN Through(VPin) ELSE Mixed
+            /\ UNCHANGED <<vbase, vfile, vold, vgot, vscan>>
   /\ UNCHANGED <<world, ix, lock, refreshers, builder,
                  hlooks, hfile, hlast, hchanges, hcand, hfacts, hn, hnow>>
 
@@ -266,7 +282,7 @@ Next ==
   \/ \E r \in R : RObserve(r) \/ RLock(r) \/ RRecheck(r) \/ RCommit(r)
   \/ BObserve \/ BSwap
   \/ HBegin \/ HLook \/ HRead \/ HTxn \/ HFact \/ HDone
-  \/ VBase \/ VRead \/ VTxn
+  \/ VBase \/ VRead \/ VPut \/ VTxn
 
 Spec == Init /\ [][Next]_vars
 

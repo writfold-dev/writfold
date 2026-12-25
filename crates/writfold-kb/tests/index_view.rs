@@ -10,7 +10,8 @@
 //!
 //! The seams of `index::lens::open`: `path` before each path is read,
 //! `viewed` when the files that differ are read and the KB is not yet
-//! observed again.
+//! observed again, `looked` before the read transaction and `scanned`
+//! when the view is made.
 mod support;
 
 use rusqlite::Connection;
@@ -386,4 +387,56 @@ fn a_hook_out_of_time_gets_no_view() -> TestResult {
     })?;
     assert_eq!(late.err(), Some(Unseen::Late), "the read went on");
     Ok(())
+}
+
+/// The index leaves the pin the difference was taken from and comes back
+/// to it while the view is put in place. What the view made from the stored
+/// rows, the record of a project no file claims, is of the rows at that pin.
+#[test]
+fn a_view_is_made_from_the_rows_at_the_pin_it_checks() -> TestResult {
+    let w = world(&[])?;
+    let status = w.kb.join("harbor/STATUS.md");
+    let readme = w.kb.join("quay/README.md");
+    std::fs::create_dir_all(w.kb.join("quay"))?;
+    std::fs::write(&readme, "# Quay\n")?;
+    support::git(&w.kb, &["add", "-A"])?;
+    support::git(&w.kb, &["commit", "-qm", "quay"])?;
+    support::indexed(&w)?;
+    let base = std::fs::read_to_string(&status)?;
+    let edited = format!("{base}\nBehind the index.\n");
+    std::fs::write(&status, &edited)?;
+    let refresh = || {
+        let made = w.run(&w.request(Verb::IndexStatus));
+        assert!(made.is_ok_and(|(_, exit)| exit == 0));
+    };
+    let (rounds, armed) = (Cell::new(0), Cell::new(false));
+    let seam = |step: &str| {
+        // The index moves on after the last look at the KB ...
+        if step == "looked" {
+            rounds.set(rounds.get() + 1);
+            armed.set(rounds.get() == 1);
+            if armed.get() {
+                assert!(std::fs::write(&readme, "# Elsewhere\n").is_ok());
+                refresh();
+            }
+        }
+        // ... and is back at its pin before the transaction reads it.
+        if step == "scanned" && armed.replace(false) {
+            assert!(std::fs::write(&readme, "# Quay\n").is_ok());
+            assert!(std::fs::write(&status, &base).is_ok());
+            refresh();
+            assert!(std::fs::write(&status, &edited).is_ok());
+        }
+    };
+    match view(&w, &seam)? {
+        Some(opened) => equal(&w, &opened, "the index left its pin and came back"),
+        // The check found the index gone from its pin, and at the KB: the
+        // hook opens it as it is.
+        None => {
+            let pin = "SELECT value FROM meta WHERE key = 'pin'";
+            let now: String = rebuilt(&w)?.query_row(pin, [], |r| r.get(0))?;
+            assert_eq!(stored(&w)?, now);
+            Ok(())
+        }
+    }
 }

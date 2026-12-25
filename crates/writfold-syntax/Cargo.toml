@@ -1,0 +1,20 @@
+[package]
+name = "writfold-syntax"
+description = "Writfold syntax colouring: text and a language in, sorted spans out"
+version = "0.1.0-dev.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# One small lexer of our own with a table for each language. Pure: text of
+# unknown origin in, where a colour goes out; no file, clock or thread.
+[package.metadata.tauten]
+tier = "core"
+layer = "domain"
+
+[dependencies]
+
+[lints]
+workspace = true

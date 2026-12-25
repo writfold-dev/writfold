@@ -65,6 +65,7 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
+    let mut drawn = Vec::new();
     for (index, row) in shown {
         let (tone, lead) = match row {
             _ if row.wrapped => (Tone::Faint, "┆ "),
@@ -77,6 +78,10 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
         if row.fill != Fill::None {
             line = line.filled(row.fill);
         }
+        drawn.push(line);
+    }
+    ask.colour.apply(&mut drawn);
+    for line in drawn {
         page.push(line);
     }
     if all.len() > window {

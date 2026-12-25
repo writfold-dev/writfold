@@ -2,29 +2,12 @@
 //! break of the command's own is a new row; a row that only goes on from
 //! the one above says so, so the two are never confused and a written
 //! `\n` stays what it is.
-use crate::{layout, line::Fill, scene::AskRow};
+use crate::{inert, layout, line::Fill, scene::AskRow};
 
-/// Escape what a terminal would act on: control characters and direction
-/// overrides are shown as text, so what is read is what runs.
+/// Escape what a terminal would act on or draw as nothing: such a character
+/// is shown as text, so what is read is what runs.
 pub fn escape(text: &str) -> String {
-    let mut out = String::new();
-    for letter in text.chars() {
-        match letter {
-            '\n' => out.push_str("\\n"),
-            '\t' => out.push_str("\\t"),
-            '\r' => out.push_str("\\r"),
-            '\u{200e}'
-            | '\u{200f}'
-            | '\u{061c}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2066}'..='\u{2069}' => {
-                out.push_str(&format!("\\u{{{:04x}}}", u32::from(letter)));
-            }
-            c if c.is_control() => out.push_str(&format!("\\x{:02x}", u32::from(c))),
-            c => out.push(c),
-        }
-    }
-    out
+    inert::written(inert::Rule::Whole, text)
 }
 
 /// One row of what is asked about.

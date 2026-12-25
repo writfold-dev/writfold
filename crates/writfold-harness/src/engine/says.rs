@@ -2,9 +2,10 @@
 //! (#1435): the same statements and the same `decide` that judge a call.
 //! What one call adds, a rule of the policy or an answer about that call, is
 //! no part of it.
-use super::{Engine, approvals::lasts, judge::numbers};
+use super::{Engine, approvals::lasts};
 use crate::event::{Command, Lasts, ModesShown, Now, Row, Says, View};
 use crate::standings::Reach;
+use crate::wants::numbers;
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::{self, Mode, Standing};
 use writfold_core::native::authority::{self, Act, At, By, Effect};

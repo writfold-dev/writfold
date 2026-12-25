@@ -1,8 +1,8 @@
 //! Session start, skill loads and skills a call owes (#466).
 use super::*;
 use serde_json::json;
-use writfold_harness::tool::Allowed;
-use writfold_harness::tool::{Status, Tool};
+use writfold_harness::tool::{Allowed, Status, perform};
+use writfold_harness::wants::{Act, Unread, Want};
 
 const REVIEW: &str = "schema = \"writfold-skill/1\"\nid = \"review\"\nplan = \"rev\"\ninstructions = \"Read the diff, then record each finding.\\n\"\n";
 const NOTES: &str =
@@ -98,15 +98,14 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
 fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestResult {
     let (_dir, at) = with_skills("load")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
-    let made = policy.skill.kb.run(
+    let made = crate::tools::done(
+        &policy.skill.kb,
         &call(
             90,
             "kb",
             Kind::Kb,
             "checkpoint --new-run --project p --task t --note n",
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     let run = made
         .text
@@ -114,10 +113,9 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
         .nth(1)
         .ok_or("no run id")?
         .to_owned();
-    let here = policy.skill.kb.run(
+    let here = crate::tools::done(
+        &policy.skill.kb,
         &call(91, "kb", Kind::Kb, &format!("resume {run} --here")),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert_eq!(here.status, Status::Ok, "{}", here.text);
     let load = call(1, "skill", Kind::Skill, "review");
@@ -125,7 +123,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
         ask(&mut policy, Site::SkillLoad, &load).decision,
         Decision::Pass
     );
-    let done = policy.skill.run(&load, &Allowed::none(), &mut |_| {});
+    let done = crate::tools::done(&policy.skill, &load);
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     let digest = writfold_kb::write::atomic::digest(b"Read the diff, then record each finding.\n");
     assert!(
@@ -143,8 +141,54 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
     });
     assert!(recorded.record.is_some());
     assert_eq!(ledger_kinds(&policy)?, ["skill"]);
-    let again = policy.skill.run(&load, &Allowed::none(), &mut |_| {});
+    let again = crate::tools::done(&policy.skill, &load);
     assert!(again.text.contains("nothing written"), "{}", again.text);
+    Ok(())
+}
+
+/// A splice changes the plan, which a child has no right to: it is given
+/// the text, whether it calls `skill` or the harness loads it at its start
+/// (#1487).
+#[test]
+fn a_childs_load_leaves_the_plan() -> TestResult {
+    let (_dir, at) = with_skills("child")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
+    let made = crate::tools::done(
+        &policy.skill.kb,
+        &call(
+            90,
+            "kb",
+            Kind::Kb,
+            "checkpoint --new-run --project p --task t --note n",
+        ),
+    );
+    let run = made
+        .text
+        .split_whitespace()
+        .nth(1)
+        .ok_or("no run id")?
+        .to_owned();
+    crate::tools::done(
+        &policy.skill.kb,
+        &call(91, "kb", Kind::Kb, &format!("resume {run} --here")),
+    );
+    let splices = |policy: &CorePolicy| {
+        let status = crate::tools::done(
+            &policy.skill.kb,
+            &call(92, "kb", Kind::Kb, &format!("plan status --run {run}")),
+        );
+        status.text.matches("look").count()
+    };
+    let load = call(1, "skill", Kind::Skill, "review");
+    let child = Allowed::host(vec![Want::tree(Act::Skill)]);
+    let own = perform(&policy.skill, &load, (&child, &Unread), &mut |_| {});
+    assert_eq!(own.status, Status::Ok, "{}", own.text);
+    assert!(own.text.starts_with("Read the diff"), "{}", own.text);
+    assert!(own.text.contains("# plan rev: not spliced"), "{}", own.text);
+    policy.loaded(AgentId(1), "review")?;
+    assert_eq!(splices(&policy), 0, "a child's load changed the plan");
+    policy.loaded(AgentId::MAIN, "review")?;
+    assert_eq!(splices(&policy), 1);
     Ok(())
 }
 

@@ -114,7 +114,7 @@ impl Scene {
         };
         let shown = Refusal {
             site: site.name().to_owned(),
-            reason: drawn(reason),
+            reason: crate::drawn::whole(reason),
             fix: fix.as_deref().map(drawn),
             head: (head.as_ref()).map(|(tool, subject)| called(&escape(tool), &command(subject))),
             parts: parts.clone().map(drawn_parts),

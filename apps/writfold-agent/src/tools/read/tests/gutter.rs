@@ -1,7 +1,6 @@
 //! The line numbers of a `read` (#968): the host's, put on after the kernel
 //! has judged the bytes.
 use super::*;
-use writfold_harness::tool::Allowed;
 
 /// A tool over a tree holding `name` with `bytes`.
 fn holding(name: &str, bytes: &[u8]) -> Result<(Dir, Read), String> {
@@ -19,7 +18,7 @@ fn holding(name: &str, bytes: &[u8]) -> Result<(Dir, Read), String> {
 }
 
 fn said(read: &Read, args: &str) -> Outcome {
-    read.run(&call("f", args), &Allowed::none(), &mut |_| {})
+    crate::tools::done(read, &call("f", args))
 }
 
 #[test]

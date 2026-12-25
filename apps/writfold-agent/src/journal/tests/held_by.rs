@@ -14,7 +14,7 @@ fn an_intent_names_the_mode_that_held_it_and_an_older_line_reads_as_before() -> 
         subject: "src/main.rs".into(),
         args: String::new(),
     };
-    let none = writfold_harness::tool::Allowed::none();
+    let none = writfold_harness::tool::Allowed::host(Vec::new());
     let mut held = none.clone();
     held.unasked = vec![(Mode::Flow, "change"), (Mode::Flow, "network")];
     let older = codec::intent(&call, &none);

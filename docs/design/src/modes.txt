@@ -205,7 +205,7 @@ x {f:─────────────────────────
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {b:<<m4,10>>}{dim:no sandbox}{>}{dim:/mode <<m4>>}  
+x   {b:<<m4,10>>}{dim:sandboxed}{>}{dim:/mode <<m4>>}  
 
 x   {b:In <<m3>>}        {dim:now}                                                          {dim:set by}
 x   change         {ok:✓} runs                                                       {dim:the mode}
@@ -232,7 +232,7 @@ x {f:─────────────────────────
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
-x   {b:<<m4,10>>}{dim:no sandbox}{>}{dim:/mode <<m4>>}  
+x   {b:<<m4,10>>}{dim:sandboxed}{>}{dim:/mode <<m4>>}  
 
 x   {b:In <<m3>>}        {dim:now}                                  {dim:set by}
 x   change         {ok:✓} runs                               {dim:the mode}
@@ -255,7 +255,7 @@ x   esc{dim: back}         ↑↓{dim: move}   enter{dim: use it}{>}{dim:mode ·
 x   {b:<<m1,10>>}{dim:asks before every change}
 x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x   {b:<<m3,10>>}{dim:asks to leave the sandbox}{>}{ok:● now}  
-x {focus}{ac:❯} {b:<<m4,10>>}no sandbox{>}{dim:/mode <<m4>>}  
+x {focus}{ac:❯} {b:<<m4,10>>}sandboxed{>}{dim:/mode <<m4>>}  
 
 x   {b:In <<m4>>}        {dim:now}                                  {dim:set by}
 x   change         {ok:✓} runs                               {dim:the mode}

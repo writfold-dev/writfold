@@ -6,6 +6,8 @@
 //! under the git dir and its citation pins the source only. Tested only.
 use std::path::{Path, PathBuf};
 use writfold_fetch::snapshot::SUFFIX;
+use writfold_harness::claim::Claimed;
+use writfold_harness::wants::Act;
 
 /// The one attached store with a clone here: its name and work tree.
 pub struct Attached {
@@ -28,7 +30,8 @@ pub fn attached(kb: &Path, cwd: &Path) -> Option<Attached> {
     found.next().is_none().then_some(one)
 }
 
-fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
+fn git(claimed: &Claimed, tree: &Path, args: &[&str]) -> Result<String, String> {
+    claimed.of(Act::Kb)?;
     let out = writfold_runtime::git::host::command(tree)?
         .args([
             "-c",
@@ -47,11 +50,20 @@ fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// Commit the copy and its record in the store, then print the pair for it.
-pub fn commit_and_cite(kb: &Path, at: &Attached, rel: &str, url: &str) -> Result<String, String> {
+pub fn commit_and_cite(
+    claimed: &Claimed,
+    (kb, at): (&Path, &Attached),
+    rel: &str,
+    url: &str,
+) -> Result<String, String> {
     let record = format!("{rel}{SUFFIX}");
-    git(&at.tree, &["add", "--", rel, &record])?;
-    if git(&at.tree, &["diff", "--cached", "--quiet"]).is_err() {
-        git(&at.tree, &["commit", "-q", "-m", &format!("web: {url}")])?;
+    git(claimed, &at.tree, &["add", "--", rel, &record])?;
+    if git(claimed, &at.tree, &["diff", "--cached", "--quiet"]).is_err() {
+        git(
+            claimed,
+            &at.tree,
+            &["commit", "-q", "-m", &format!("web: {url}")],
+        )?;
     }
     let args: Vec<String> = ["cite", "make", &at.name, rel, "1-1"]
         .map(str::to_owned)

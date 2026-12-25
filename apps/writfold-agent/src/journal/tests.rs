@@ -338,7 +338,7 @@ fn every_event_reads_back_as_written() -> TestResult {
         subject: "src/main.rs".into(),
         args: String::new(),
     };
-    journal.intent(&call, &writfold_harness::tool::Allowed::none())?;
+    journal.intent(&call, &writfold_harness::tool::Allowed::host(Vec::new()))?;
     let read = read(&at)?.ok_or("no journal")?;
     assert_eq!(read.events, every_kind());
     assert_eq!(
@@ -400,7 +400,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     };
     assert!(
         journal
-            .intent(&call, &writfold_harness::tool::Allowed::none())
+            .intent(&call, &writfold_harness::tool::Allowed::host(Vec::new()))
             .is_err_and(|why| why.contains("earlier write"))
     );
     Ok(())

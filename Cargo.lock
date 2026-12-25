@@ -1365,6 +1365,7 @@ name = "writfold-harness-view"
 version = "0.1.0-dev.0"
 dependencies = [
  "writfold-harness",
+ "writfold-syntax",
 ]
 
 [[package]]
@@ -1403,6 +1404,10 @@ dependencies = [
  "writfold-core",
  "writfold-domain",
 ]
+
+[[package]]
+name = "writfold-syntax"
+version = "0.1.0-dev.0"
 
 [[package]]
 name = "writfold-xtask"

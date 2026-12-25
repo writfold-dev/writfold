@@ -90,13 +90,10 @@ impl Present {
                 places,
             } => self.files.brought = Some((paths, unlooked, places)),
             Said::Marks(places) => self.surface.set_paths(places),
-            Said::TooLong(bytes) => {
-                self.note = Some(format!(
-                    "not pasted: {} KiB is more than a prompt holds ({} KiB): save it to a file and name it with @",
-                    bytes.div_ceil(1024),
-                    crate::editor::MOST.div_ceil(1024),
-                ));
-            }
+            Said::TooLong(bytes) => self.refused = Some(super::refused::too_large(bytes)),
+            Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
+            Said::Unseen(count) => self.fields.news.unseen = count,
+            Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }

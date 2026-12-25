@@ -45,6 +45,7 @@ fn allowed(run: &Run, call: &Call, agent: Grants, answered: bool, passed: bool) 
         answered,
         open: false,
         unasked: Vec::new(),
+        judge: Default::default(),
     }
 }
 
@@ -111,7 +112,7 @@ fn in_open(run: &Run, call: &Call) -> Allowed {
         Command::Dispatch { permit } => Some(permit.allowed().clone()),
         _ => None,
     });
-    permit.unwrap_or_else(Allowed::none)
+    permit.unwrap_or_else(|| Allowed::host(Vec::new()))
 }
 
 /// Run a call as the driver does. A call the test approved is one the
@@ -134,12 +135,12 @@ impl Given for Run {
         let mine = (self.tree.clone(), call.id.0);
         let answered = YES.lock().is_ok_and(|mut yes| yes.remove(&mine));
         let allowed = allowed(self, call, SESSION_GRANTS, answered, false);
-        self.run(call, &allowed, progress)
+        crate::tools::tried(self, call, &allowed, progress)
     }
 
     fn run_open(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let open = in_open(self, call);
-        self.run(call, &open, progress)
+        crate::tools::tried(self, call, &open, progress)
     }
 }
 
@@ -164,7 +165,7 @@ fn a_standing_gives_no_folder_to_write_to_an_agent_without_write() -> TestResult
     };
     // Passed, as a standing passes it.
     let passed = allowed(&run, &asked, grants, false, true);
-    let done = run.run(&asked, &passed, &mut |_| {});
+    let done = crate::tools::tried(&run.inner, &asked, &passed, &mut |_| {});
     assert!(!beyond_at.join("out").exists(), "{}", done.text);
     Ok(())
 }
@@ -193,7 +194,7 @@ fn an_agent_without_write_writes_nothing_in_a_work_folder() -> TestResult {
     ] {
         let asked = call(&line, args.clone());
         let passed = allowed(&run, &asked, grants, false, true);
-        let done = run.run(&asked, &passed, &mut |_| {});
+        let done = crate::tools::tried(&run.inner, &asked, &passed, &mut |_| {});
         assert!(!folder.join("out").exists(), "{args}: {}", done.text);
     }
     // The same line writes there for an agent that holds write.

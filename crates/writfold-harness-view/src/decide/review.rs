@@ -167,7 +167,9 @@ pub(super) fn body(
         if !out.is_empty() {
             out.push(Line::new(Tone::Faint, "│"));
         }
+        let start = out.len();
         entry(draft, ask, &name(ask.agent), room, &mut out);
+        ask.colour.apply(out.get_mut(start..).unwrap_or_default());
     }
     out
 }

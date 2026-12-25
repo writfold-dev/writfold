@@ -220,16 +220,34 @@ fn the_loop_is_told_where_the_paths_stand() {
     assert_eq!(marks(&paste(&mut r, " @README.md and ")), None);
     let out = typed(&mut r, "@src/lru.rs ");
     assert_eq!(marks(&out), Some(vec![(16, 27)]));
-    // What goes with the prompt names them in the trimmed text.
+    // What goes with the prompt names them in the text as sent: the space
+    // the paste began with is the paste's, and goes.
     let sent = send(&mut r);
     let places = sent.iter().find_map(|input| match input {
         Input::File(Said::Brought { places, .. }) => Some(places.clone()),
         _ => None,
     });
-    assert_eq!(places, Some(vec![(15, 26)]));
+    assert_eq!(places, Some(vec![(16, 27)]));
     assert_eq!(marks(&sent), Some(Vec::new()));
     typed(&mut r, "@src/lru.rs ");
     key(&mut r, KeyCode::Left);
     let edited = key(&mut r, KeyCode::Backspace);
     assert_eq!(marks(&edited), Some(Vec::new()));
+}
+
+/// Two messages taken back may be more than a prompt holds: Enter sends
+/// nothing, the draft stands and why is said after it.
+#[test]
+fn a_draft_over_the_limit_is_not_sent() {
+    let mut r = reader(true);
+    let two = "a".repeat(crate::editor::MOST + 1);
+    r.draft.bring_back(&two);
+    let out = send(&mut r);
+    assert!(!out.iter().any(|input| matches!(input, Input::Submit(_))));
+    assert!(
+        matches!(out.last(), Some(Input::File(Said::Over(_)))),
+        "{}",
+        out.len()
+    );
+    assert_eq!(r.draft.text(), two);
 }
