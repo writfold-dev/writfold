@@ -3,19 +3,19 @@
   "rows": {
     "find exact-id": {
       "processes": 1,
-      "pages": 739
+      "pages": 375
     },
     "find found": {
       "processes": 1,
-      "pages": 705
+      "pages": 510
     },
     "find long-phrase": {
       "processes": 1,
-      "pages": 738
+      "pages": 523
     },
     "find miss": {
       "processes": 1,
-      "pages": 1080
+      "pages": 677
     },
     "why": {
       "processes": 1,

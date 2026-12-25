@@ -124,4 +124,29 @@ mod tests {
         );
         assert_eq!(body_start("no front matter"), 1);
     }
+
+    /// The edges of the candidates are made without the statements that
+    /// read a `path:` token or a node outside the KB
+    /// (`index::schema::MENTION_EDGES`): a scan keeps no such token.
+    #[test]
+    fn no_candidate_names_a_file_or_a_node_outside_the_kb() {
+        let outside = [
+            "path",
+            "code",
+            "commit",
+            "pr",
+            "kind",
+            "relation",
+            "lifecycle",
+        ];
+        assert!(outside.iter().all(|p| !super::TYPED.contains(p)));
+        let text: String = (outside.iter())
+            .map(|p| format!("See {p}:docs/a-1.md, x{p}:b-2 and {p}:{p}:c-3.\n"))
+            .collect();
+        let found = scan(&text, 1);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for (token, _) in found {
+            assert!(!token.contains(':'), "{token}");
+        }
+    }
 }

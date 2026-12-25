@@ -6,10 +6,10 @@ use rusqlite::Connection;
 pub(super) const EDGES: &str = "SELECT COUNT(*) FILTER (WHERE origin <> 'mention'), \
                      COUNT(*) FILTER (WHERE origin = 'mention') FROM edges";
 
-/// References other than mentions that no edge came of, read from the index
-/// that holds them alone (#1259).
+/// References that no edge came of, read from the index that holds what
+/// is compared (#1259). A candidate that names nothing is no reference.
 pub(super) const UNRESOLVED: &str = "SELECT COUNT(*) FROM refs INDEXED BY refs_authored \
-    WHERE origin <> 'mention' AND NOT EXISTS (SELECT 1 FROM edges e \
+    WHERE NOT EXISTS (SELECT 1 FROM edges e \
     WHERE e.prov_path = refs.path AND e.prov_line = refs.line AND e.src = refs.src \
     AND e.rel = refs.rel)";
 

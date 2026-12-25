@@ -1,22 +1,27 @@
-//! `find`'s name tiers between `exact` and `text`, computed at query time
-//! over the index's `records`, `aliases` and `sections` (nothing is added
-//! to the schema), with [`writfold_core::find`]:
+//! `find`'s name tiers between `exact` and `text`, read from the names
+//! the index stores in their normalized form ([`crate::index::forms`],
+//! #1242), with [`writfold_core::find`]; only the question is normalized
+//! here:
 //!
 //! - `normalized`: the query's [`norm`] (three characters or more) equals
 //!   the `norm` of a record's ID, its ID after the typed prefix, its last
 //!   `/` segment, its title or one of its aliases;
 //! - `prefix`: the query's tokens are prefixes of one such form's tokens,
-//!   in order ([`prefix_match`]), fewest unmatched tokens first;
+//!   in order ([`prefix_match`]), fewest unmatched tokens first. The forms
+//!   compared are those with a part that the question's first part
+//!   begins: no other can match;
 //! - `heading`: a Markdown section's name, by `norm` or by prefix; the row
 //!   is the file's record (or `doc:<path>`) and cites the section;
 //! - on an empty answer, up to three [`suggestions`]: names near the
 //!   query, shown as `suggested`, never as hits.
 use crate::emit::{More, Row};
 use crate::error::Result;
+use crate::index::forms::{ALIAS, written};
 use crate::index::search::{self, tolerance, trigrams};
 use crate::session::Session;
 use rusqlite::Connection;
-use writfold_core::find::{norm, prefix_match, tokens};
+use std::collections::BTreeSet;
+use writfold_core::find::{norm, prefix_match, prefix_query, tokens};
 
 /// A record's name form: (record ID, form as written, rank).
 pub type Form = (String, String, u8);
@@ -30,9 +35,10 @@ pub struct Named {
     pub line: Option<u32>,
 }
 
-/// Every record's name forms, as written: (record ID, form, rank). The
-/// rank orders a tier's hits: the whole ID, the ID after its typed
-/// prefix, its last `/` segment, its title, an alias.
+/// Every record's name forms, as written: (record ID, form, rank), for
+/// the [`suggestions`] of an empty answer, which compare the names as
+/// written. The rank orders a tier's hits: the whole ID, the ID after its
+/// typed prefix, its last `/` segment, its title, an alias.
 pub fn forms(conn: &Connection) -> Result<Vec<Form>> {
     let mut out = Vec::new();
     let mut statement = conn.prepare_cached("SELECT id, title FROM records ORDER BY id")?;
@@ -41,12 +47,9 @@ pub fn forms(conn: &Connection) -> Result<Vec<Form>> {
     })?;
     for row in rows {
         let (id, title) = row?;
-        let bare = id.split_once(':').map(|(_, rest)| rest.to_owned());
-        let last = id.rsplit('/').next().map(str::to_owned);
-        let all = [Some(id.clone()), bare, last, title];
-        for (rank, form) in (0u8..).zip(all) {
+        for (rank, form) in (0u8..).zip(written(&id, title.as_deref())) {
             if let Some(form) = form {
-                out.push((id.clone(), form, rank));
+                out.push((id.clone(), form.to_owned(), rank));
             }
         }
     }
@@ -55,7 +58,7 @@ pub fn forms(conn: &Connection) -> Result<Vec<Form>> {
     let rows = statement.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     for row in rows {
         let (id, alias) = row?;
-        out.push((id, alias, 4));
+        out.push((id, alias, ALIAS));
     }
     Ok(out)
 }
@@ -69,31 +72,69 @@ fn named(id: &str, form: &str) -> Named {
     }
 }
 
+const STORED: &str = "SELECT id, form, rank FROM forms WHERE norm = ?1 ORDER BY rank, id, form";
+const BEGINNING: &str = "SELECT norm FROM words WHERE word >= ?1 AND word < ?2";
+const HEADS: &str = "SELECT path, ord FROM heads WHERE norm = ?1";
+const SECTION: &str = "SELECT s.name, s.line_first, \
+     (SELECT r.id FROM records r WHERE r.path = s.path ORDER BY r.id LIMIT 1) \
+     FROM sections s WHERE s.path = ?1 AND s.ord = ?2";
+
+/// The stored forms of `normed`, in the order of (rank, ID, form).
+fn stored(conn: &Connection, normed: &str) -> Result<Vec<Form>> {
+    let mut statement = conn.prepare_cached(STORED)?;
+    let rows = statement.query_map([normed], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// The normalized forms, of records and of sections, that have a part
+/// beginning with `first`. A part is letters and digits only, so the
+/// largest code point ends the range of what `first` begins.
+fn beginning(conn: &Connection, first: &str) -> Result<BTreeSet<String>> {
+    let end = format!("{first}{}", char::MAX);
+    let mut statement = conn.prepare_cached(BEGINNING)?;
+    let rows = statement.query_map([first, end.as_str()], |r| r.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// Records one of whose forms normalizes to the query's form, by the
 /// form's rank, then ID.
-pub fn normalized(forms: &[Form], text: &str) -> Vec<Named> {
+pub fn normalized(conn: &Connection, text: &str) -> Result<Vec<Named>> {
     let query = norm(text);
     if query.chars().count() < 3 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    let hits = forms
+    let hits = stored(conn, &query)?;
+    let hits = hits
         .iter()
-        .filter(|(_, form, _)| norm(form) == query)
         .map(|(id, form, rank)| ((*rank, 0), named(id, form)));
-    best(hits)
+    Ok(best(hits))
 }
 
 /// Records one of whose forms the query's tokens match by prefix, fewest
 /// unmatched name tokens first, then by the form's rank and ID.
-pub fn prefixed(forms: &[Form], text: &str) -> Vec<Named> {
+pub fn prefixed(conn: &Connection, text: &str) -> Result<Vec<Named>> {
     let query = norm(text);
     let words = tokens(&query);
-    let hits = forms.iter().filter_map(|(id, form, rank)| {
-        let left = prefix_match(&words, &tokens(&norm(form)))?;
+    let Some(first) = words.first().filter(|_| prefix_query(&words)) else {
+        return Ok(Vec::new());
+    };
+    let mut hits = Vec::new();
+    for normed in beginning(conn, first)? {
+        let Some(left) = prefix_match(&words, &tokens(&normed)) else {
+            continue;
+        };
         let left = u8::try_from(left).unwrap_or(u8::MAX);
-        Some(((left, *rank), named(id, form)))
-    });
-    best(hits)
+        for (id, form, rank) in stored(conn, &normed)? {
+            hits.push((id, rank, form, left));
+        }
+    }
+    // A record's forms in the order they have always been compared in:
+    // of two of its aliases that match equally well, the first is shown.
+    hits.sort();
+    let hits = hits
+        .iter()
+        .map(|(id, rank, form, left)| ((*left, *rank), named(id, form)));
+    Ok(best(hits))
 }
 
 /// Each record once, at its best key, ordered by key then ID.
@@ -119,43 +160,40 @@ pub fn headings(conn: &Connection, text: &str) -> Result<Vec<Named>> {
         return Ok(Vec::new());
     }
     let words = tokens(&query);
-    let mut statement = conn.prepare_cached(
-        "SELECT s.path, s.name, s.line_first, \
-         (SELECT r.id FROM records r WHERE r.path = s.path ORDER BY r.id LIMIT 1) \
-         FROM sections s ORDER BY s.path, s.ord",
-    )?;
-    let rows = statement.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, String>(1)?,
-            r.get::<_, u32>(2)?,
-            r.get::<_, Option<String>>(3)?,
-        ))
-    })?;
-    let mut found: Vec<(usize, Named)> = Vec::new();
-    for row in rows {
-        let (path, name, line, record) = row?;
-        let normed = norm(&name);
-        let rank = match normed == query {
-            true => 0,
-            false => match prefix_match(&words, &tokens(&normed)) {
-                Some(left) => 1 + left,
-                None => continue,
-            },
-        };
-        let id = record.unwrap_or_else(|| format!("doc:{path}"));
-        found.push((
-            rank,
-            Named {
-                id,
-                form: name,
-                path: Some(path),
-                line: Some(line),
-            },
-        ));
+    // (rank, path, ordinal): the query's own form first, then fewest
+    // unmatched tokens, each in the order of the files and their sections.
+    let mut found: BTreeSet<(usize, String, i64)> = BTreeSet::new();
+    let mut of_form = |normed: &str, rank: usize| -> Result<()> {
+        let mut statement = conn.prepare_cached(HEADS)?;
+        let rows = statement.query_map([normed], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        for row in rows {
+            let (path, ord) = row?;
+            found.insert((rank, path, ord));
+        }
+        Ok(())
+    };
+    of_form(&query, 0)?;
+    if let Some(first) = words.first().filter(|_| prefix_query(&words)) {
+        for normed in beginning(conn, first)? {
+            match prefix_match(&words, &tokens(&normed)) {
+                Some(left) if normed != query => of_form(&normed, 1 + left)?,
+                _ => {}
+            }
+        }
     }
-    found.sort_by(|a, b| (a.0, &a.1.path).cmp(&(b.0, &b.1.path)));
-    Ok(found.into_iter().map(|(_, n)| n).collect())
+    let mut statement = conn.prepare_cached(SECTION)?;
+    let mut out = Vec::new();
+    for (_, path, ord) in found {
+        let (name, line, record): (String, u32, Option<String>) =
+            statement.query_row((&path, ord), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        out.push(Named {
+            id: record.unwrap_or_else(|| format!("doc:{path}")),
+            form: name,
+            path: Some(path),
+            line: Some(line),
+        });
+    }
+    Ok(out)
 }
 
 /// Up to three nearest names for a query no tier answered: record forms
@@ -228,3 +266,6 @@ pub fn suggested(
     }
     Ok(rows)
 }
+
+#[cfg(test)]
+mod tests;
