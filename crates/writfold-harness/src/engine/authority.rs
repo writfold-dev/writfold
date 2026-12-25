@@ -4,7 +4,7 @@
 //! is an answer, said while it is in force ([`super::judge`]).
 use super::Engine;
 use crate::id::AgentId;
-use crate::standings::{DECLARED, Reach, done};
+use crate::standings::{DECLARED, Reach, Standings, done};
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
@@ -23,7 +23,29 @@ fn effect(reach: Reach) -> Effect {
     }
 }
 
+impl Standings {
+    /// Whether some command may run in the sandbox in `mode`: only in open
+    /// can every one run free, and there the authority says whether anything
+    /// keeps one in.
+    pub fn may_contain(&self, mode: Mode) -> bool {
+        if mode != Mode::Open || !self.never_outside.is_empty() {
+            return true;
+        }
+        let mut said = vec![authority::reserved()];
+        said.extend(self.statements());
+        said.extend(authority::mode(mode));
+        let free = effect(Reach::Outside);
+        let permitted = authority::permit(&said, &[], &[free], true, true);
+        !permitted.dropped.is_empty()
+    }
+}
+
 impl Engine {
+    /// [`Standings::may_contain`] as the session stands.
+    pub fn may_contain(&self) -> bool {
+        self.standings.may_contain(self.mode())
+    }
+
     /// Everything said about what the session may do.
     pub(super) fn authority(&self) -> Vec<Said> {
         self.authority_in(self.mode())
@@ -36,16 +58,23 @@ impl Engine {
         all
     }
 
-    /// Everything said about what `agent` may do: what a child was not given
-    /// it is asked for, that call only, and in open refused. The mode is read
-    /// once, since the kernel's laws are over one mode's statements.
+    /// Everything said about what `agent` may do: a right a child was not
+    /// given is asked for, that call only, when its `askable` names that
+    /// right, and is refused otherwise and in open. The mode is read once,
+    /// since the kernel's laws are over one mode's statements.
     pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
         let mode = self.mode();
         let mut all = self.authority_in(mode);
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        all.extend(authority::attenuate(&lacks, &lacks, mode));
+        // By the act, not the kind of the call: a child that may ask about
+        // commands is not thereby lent what a command needs (#1431).
+        let askable: Vec<Act> = (lacks.iter())
+            .copied()
+            .filter(|act| self.named(agent, *act))
+            .collect();
+        all.extend(authority::attenuate(&lacks, &askable, mode));
         all
     }
 

@@ -44,6 +44,9 @@ pub fn shown(args: &str, session: Session<'_>) -> Vec<Shown> {
         // for that.
         let mut place = crate::work::place(path, session);
         let mut repos = 0;
+        // A yes on a box takes no folder with a link to Writfold's own: only
+        // a folder the operator names does, and it is said then.
+        place.reserved |= write && crate::roots::own::written(path, home);
         if write && workable(place) {
             let found = super::repositories(path, kb);
             (place.unlooked, repos) = (found.cut, found.count);

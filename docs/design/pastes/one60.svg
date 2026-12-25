@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="388" viewBox="0 0 540 388" role="img" aria-label="A paste in a sentence, at sixty columns: The paste is never broken over two rows: where it has no room it goes to the next row whole.">
+<title>A paste in a sentence, at sixty columns: The paste is never broken over two rows: where it has no room it goes to the next row whole.</title>
+<rect width="540" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="62" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 95.0h504" stroke="#3B3935"/>
+<path d="M18 205.0h17M211 205.0H522" stroke="#3B3935"/>
+<path d="M18 227.0h504" stroke="#3B3935"/>
+<rect x="34.8" y="260" width="226.8" height="22" fill="#3B3832"/>
+<path d="M18 293.0h504" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#5DBB74">✓ pasted 180 lines</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the sentence goes on</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the run stop at the second batch?</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#E8E4DA"> paste 1 · log · 180 lines </tspan><tspan x="261.6" fill="#E8E4DA"> Nobody else uses the store.█</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  fix/load-bat…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

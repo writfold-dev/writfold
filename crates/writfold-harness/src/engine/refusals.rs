@@ -121,14 +121,15 @@ impl Engine {
         }
     }
 
-    /// Whether the agent of `call` may raise a box for it: its `askable`
-    /// names the call's kind, or every right the call lacks.
+    /// Whether the agent of `call` may raise a box for it: for a call that
+    /// lacks rights, its `askable` names every one of them; for any other,
+    /// it names the call's kind.
     pub(super) fn may_ask_for(&self, call: &Call) -> bool {
-        if self.may_ask(call.agent, super::effect::of(call)) {
-            return true;
-        }
         let lacked = self.lacked_by(call);
-        !lacked.is_empty() && lacked.iter().all(|act| self.named(call.agent, *act))
+        if lacked.is_empty() {
+            return self.may_ask(call.agent, super::effect::of(call));
+        }
+        lacked.iter().all(|act| self.named(call.agent, *act))
     }
 
     /// The acts `call` cannot do without that its agent was not given: what
@@ -146,7 +147,7 @@ impl Engine {
     }
 
     /// Whether the `askable` of `agent` names the right `act` needs.
-    fn named(&self, agent: AgentId, act: Act) -> bool {
+    pub(super) fn named(&self, agent: AgentId, act: Act) -> bool {
         askable_name(act).is_some_and(|(right, _)| self.may_ask(agent, right))
     }
 
@@ -158,10 +159,15 @@ impl Engine {
             .and_then(askable_name);
         match unnamed {
             Some((_, name)) => unasked(name),
-            None => (
-                "this agent may not ask the operator for that effect".into(),
-                "name it in the spawn's askable".into(),
-            ),
+            // Nothing is lacked: the question is about something the child
+            // holds, and goes by the call's kind.
+            None => {
+                let kind = format!("{:?}", super::effect::of(call)).to_lowercase();
+                (
+                    "this agent may not ask the operator for that effect".into(),
+                    format!("name `{kind}` in the spawn's `askable`"),
+                )
+            }
         }
     }
 
@@ -197,8 +203,13 @@ impl Engine {
             );
         }
         let what = lacked.map_or(words, |(_, what)| what.trim_start_matches("the "));
-        // In open nothing is asked, which is why no question came.
-        let who = if self.mode() == Mode::Open {
+        // In open nothing is asked, which is why no question came; elsewhere
+        // none comes for a right that `askable` does not name.
+        let open = self.mode() == Mode::Open;
+        if !open && let Some((_, name)) = lacked.and_then(|(act, _)| askable_name(*act)) {
+            return unasked(name);
+        }
+        let who = if open {
             "it was started without it, and in open nothing is asked"
         } else {
             "only the agent that started it can give it"

@@ -83,7 +83,7 @@ change off     | confirm: asks; yes: held contained +network | auto: asks; yes: 
 folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off publishing)
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
+child, no net  | confirm: refused (this agent holds no network grant and may not) | auto: refused (this agent holds no network grant and may not) | flow: refused (this agent holds no network grant and may not) | open: refused (this agent holds no network grant: it was started)
 no net, names it | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
 outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
 
@@ -447,7 +447,7 @@ change off     | confirm: asks; yes: held contained +network | auto: asks; yes: 
 folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
-child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
+child, no net  | confirm: refused (this agent holds no network grant and may not) | auto: refused (this agent holds no network grant and may not) | flow: refused (this agent holds no network grant and may not) | open: refused (this agent holds no network grant: it was started)
 no net, names it | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: refused (this agent holds no network grant: it was started)
 outside off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 

@@ -264,6 +264,55 @@ class PreflightRules(unittest.TestCase):
         self.assertEqual([(r.name, r.ok) for r in results], [("boom", False), ("fine", True)])
 
 
+class SpeedCheck(unittest.TestCase):
+    """The `speed-check` preflight check (#1373): what would stop the timing
+    step stops the preflight."""
+
+    def check(self, commands: dict[str, str], binary: bool = False):
+        """With only `commands` on PATH, each a shell script, and a built binary or none."""
+        with tempfile.TemporaryDirectory() as scratch:
+            tools, out = Path(scratch) / "bin", Path(scratch) / "out"
+            tools.mkdir()
+            for name, script in commands.items():
+                (tools / name).write_text(f"#!/bin/sh\n{script}\n")
+                (tools / name).chmod(0o755)
+            if binary:
+                (out / "0123456789ab").mkdir(parents=True)
+                (out / "0123456789ab" / pre.ASSET).write_text("")
+            with mock.patch.dict(os.environ, {"PATH": str(tools)}), mock.patch.object(pre, "OUT", out):
+                return pre.check_speed(pre.Context(Path(scratch), "1.0.0", Path(scratch)))
+
+    def test_missing_strace_is_refused(self):
+        result = self.check({})
+        self.assertFalse(result.ok)
+        self.assertIn("no strace", result.detail)
+
+    def test_a_strace_that_cannot_count_is_refused(self):
+        result = self.check({"strace": "echo \"strace: unrecognized option '--seccomp-bpf'\" >&2; exit 1"})
+        self.assertFalse(result.ok)
+        self.assertIn("unrecognized option", result.detail)
+
+    def test_no_binary_yet_passes_and_says_so(self):
+        result = self.check({"strace": "exit 0", "git": "echo 0123456789abcdef"})
+        self.assertTrue(result.ok, result.detail)
+        self.assertIn("no release binary", result.detail)
+
+    def test_a_binary_that_is_there_is_counted(self):
+        ran = []
+
+        def run(argv, *args, **kwargs):
+            ran.append(argv)
+            if argv[1:2] == ["scripts/kb_counts.py"]:
+                return 1, "brief 3 of 2\nkb_counts: brief: 3 processes is past the budget of 2"
+            return 0, "0123456789abcdef"
+
+        with mock.patch.object(pre, "run", run):
+            result = self.check({"strace": "exit 0"}, binary=True)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.detail, "kb_counts: brief: 3 processes is past the budget of 2")
+        self.assertTrue(ran[-1][-1].endswith("0123456789ab/" + pre.ASSET))
+
+
 class ClaimTotals(unittest.TestCase):
     """The `claim-total` preflight check: the shape that stopped the first
     dev.88 cut, a claim whose `total` is about its function's loop."""
@@ -742,6 +791,96 @@ case "$3" in
   lines) printf 'Gates for writfold@x: 2 of 2 satisfied\\nquality: satisfied q.json\\nunit: satisfied u.json\\n' ;;
 esac
 """
+
+
+class SiteStanding(unittest.TestCase):
+    """The site checkout against a bare origin on this machine."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self.tmp.name)
+        self.release = load_release()
+        origin = tmp / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+        self.site, self.other = tmp / "site", tmp / "other"
+        for clone in (self.site, self.other):
+            subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True,
+                           stderr=subprocess.DEVNULL)
+            git(clone, "config", "user.email", "t@example.invalid")
+            git(clone, "config", "user.name", "t")
+            git(clone, "symbolic-ref", "HEAD", "refs/heads/main")
+        self.commit(self.other, "index.html", "one")
+        git(self.other, "push", "-q", "origin", "HEAD")
+        git(self.site, "pull", "-q", "origin", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def commit(self, clone: Path, name: str, text: str) -> None:
+        (clone / name).write_text(text + "\n")
+        git(clone, "add", "-A")
+        git(clone, "commit", "-q", "-m", name)
+
+    def merged_on_github(self, name: str = "about.html") -> None:
+        self.commit(self.other, name, "two")
+        git(self.other, "push", "-q", "origin", "HEAD")
+
+    def check(self):
+        return pre.check_site(pre.Context(self.site, "1.0.0", self.site))
+
+    def test_level_with_origin_passes(self):
+        self.assertEqual(pre.site_standing(self.site), ("main", 0, 0))
+        self.assertNotIn("origin/main", self.check().detail.replace("level with origin", ""))
+        self.assertFalse(self.release.catch_up(self.site))
+
+    def test_behind_is_refused_with_the_command(self):
+        self.merged_on_github()
+        check = self.check()
+        self.assertFalse(check.ok)
+        self.assertIn("1 behind origin/main", check.detail)
+        self.assertIn(f"git -C {self.site} merge --ff-only origin/main", check.detail)
+
+    def test_diverged_is_refused_and_never_rewritten(self):
+        self.commit(self.site, "local.html", "mine")
+        mine = git(self.site, "rev-parse", "HEAD")
+        self.merged_on_github()
+        check = self.check()
+        self.assertFalse(check.ok)
+        self.assertIn(f"git -C {self.site} rebase origin/main", check.detail)
+        with self.assertRaises(SystemExit) as raised:
+            self.release.catch_up(self.site)
+        self.assertIn("diverged", str(raised.exception))
+        self.assertEqual(git(self.site, "rev-parse", "HEAD"), mine)
+
+    def test_a_move_after_the_preflight_is_taken_before_the_commit(self):
+        self.assertEqual(pre.site_standing(self.site), ("main", 0, 0))
+        builds = []
+
+        def build():
+            (self.site / "install.sh").write_text("stamped\n")
+            builds.append((self.site / "about.html").exists())
+            if len(builds) == 1:
+                self.merged_on_github()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.release.land(self.site, "v1.0.0", build)
+        # Built again over what came in, and pushed on top of it.
+        self.assertEqual(builds, [False, True])
+        git(self.other, "pull", "-q", "origin", "main")
+        self.assertEqual((self.other / "install.sh").read_text(), "stamped\n")
+        self.assertTrue((self.other / "about.html").exists())
+
+    def test_a_move_that_meets_the_stamped_files_stops_before_the_commit(self):
+        def build():
+            (self.site / "about.html").write_text("stamped\n")
+            self.merged_on_github()
+
+        before = git(self.site, "rev-parse", "HEAD")
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            self.release.land(self.site, "v1.0.0", build)
+        self.assertIn("stash", str(raised.exception))
+        self.assertEqual(git(self.site, "rev-parse", "HEAD"), before)
+        self.assertEqual((self.site / "about.html").read_text(), "stamped\n")
 
 
 class Publish(unittest.TestCase):

@@ -63,7 +63,7 @@ import release_preflight
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "writfold-dev/writfold"
 SITE_REPO = "writfold-dev/writfold-dev.github.io"
-ASSET = "writfold-x86_64-linux-musl"
+ASSET = release_preflight.ASSET
 # The crawler (#412) is a second static binary of the same release, built in the same
 # run of the same image, with its own checksum.
 CRAWL_ASSET = "writfold-crawl-x86_64-linux-musl"
@@ -76,7 +76,7 @@ AGENT_ASSET = "writfold-agent-x86_64-linux-musl"
 PRODUCTS = {"writfold": ASSET, "writfold-crawl": CRAWL_ASSET, "writfold-agent": AGENT_ASSET}
 # The release binary is built in the admitted tools image, the one the gates use.
 TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
-OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
+OUT = release_preflight.OUT
 SITE = ROOT.parent / "writfold-dev.github.io"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
@@ -617,6 +617,39 @@ def with_pil(argv: list[str]) -> None:
     os.execv(python, [python, str(Path(__file__).resolve()), *argv])
 
 
+def catch_up(site_dir: Path) -> bool:
+    """Fast-forward the site's default branch to origin's when it has moved and
+    the checkout has no commit of its own; whether it moved. Nothing is ever
+    reset or forced."""
+    try:
+        default, behind, ahead = release_preflight.site_standing(site_dir)
+    except ValueError as error:
+        raise SystemExit(f"release: site: {error}")
+    if not behind:
+        return False
+    if ahead:
+        raise SystemExit(f"release: site: {release_preflight.site_stale(site_dir, default, behind, ahead)}")
+    say(f"site: origin/{default} moved by {behind}; fast-forwarding")
+    done = subprocess.run(["git", "merge", "-q", "--ff-only", f"origin/{default}"], cwd=site_dir, check=False)
+    if done.returncode != 0:
+        raise SystemExit(f"release: site: origin/{default} changes files this step wrote: "
+                         f"git -C {site_dir} stash && git -C {site_dir} merge --ff-only origin/{default}, "
+                         "then `scripts/release site` again")
+    return True
+
+
+def land(site_dir: Path, tag: str, build) -> None:
+    """Build the stamped site, commit it on what origin holds now and push.
+    What moved while the step ran is taken before the commit and built again."""
+    build()
+    if catch_up(site_dir):
+        build()
+    sh("git", "add", "-A", cwd=site_dir)
+    if sh("git", "status", "--porcelain", cwd=site_dir):
+        sh("git", "commit", "-q", "-m", f"Release {tag}", cwd=site_dir)
+    sh("git", "push", "-q", "origin", "HEAD", cwd=site_dir)
+
+
 def site(directory: str | None) -> None:
     site_dir = Path(directory or SITE)
     current = version()
@@ -631,6 +664,8 @@ def site(directory: str | None) -> None:
         sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{CRAWL_ASSET}.sha256", "--dir", scratch)
         crawl_digest = (Path(scratch) / f"{CRAWL_ASSET}.sha256").read_text().split()[0]
     del release
+    # Before anything is written, while the fast-forward cannot meet a change.
+    catch_up(site_dir)
     install = site_dir / "install.sh"
     text = install.read_text()
     # The version the committed site shows: a run stopped after stamping
@@ -662,15 +697,15 @@ def site(directory: str | None) -> None:
     old_n, new_n = dev_stamp(old, current)
     if old_n != new_n:
         og_image(site_dir / "assets/og-image.png", old_n, new_n)
-    sh("python3", "scripts/build_pages.py", cwd=site_dir, capture=False)
-    sh("bash", "scripts/test_install.sh", cwd=site_dir, capture=False)
-    with tempfile.TemporaryDirectory(prefix="writfold-package-") as scratch:
-        sh("python3", "scripts/package.py", "--refresh-manifest", "--output", str(Path(scratch) / "site"), cwd=site_dir, capture=False)
-    sh("python3", "scripts/test_check_site.py", cwd=site_dir, capture=False)
-    sh("git", "add", "-A", cwd=site_dir)
-    if sh("git", "status", "--porcelain", cwd=site_dir):
-        sh("git", "commit", "-q", "-m", f"Release {tag}", cwd=site_dir)
-    sh("git", "push", "-q", "origin", "HEAD", cwd=site_dir)
+    def build() -> None:
+        sh("python3", "scripts/build_pages.py", cwd=site_dir, capture=False)
+        sh("bash", "scripts/test_install.sh", cwd=site_dir, capture=False)
+        with tempfile.TemporaryDirectory(prefix="writfold-package-") as scratch:
+            sh("python3", "scripts/package.py", "--refresh-manifest", "--output", str(Path(scratch) / "site"),
+               cwd=site_dir, capture=False)
+        sh("python3", "scripts/test_check_site.py", cwd=site_dir, capture=False)
+
+    land(site_dir, tag, build)
     head = sh("git", "rev-parse", "HEAD", cwd=site_dir)
     sh("gh", "workflow", "run", "pages.yml", "-R", SITE_REPO, "-f", f"commit={head}")
     time.sleep(5)

@@ -26,6 +26,9 @@ REPO = "writfold-dev/writfold"
 REGISTRY = "writfold-rust-1.98.0-registry"
 STATE = Path(os.environ.get("WRITFOLD_CI_STATE", str(Path.home() / ".local/share/buildbot-ci")))
 PYTHONS = ["/usr/bin/python3", "python3"]
+# Where a release keeps what it built, and the binary its speed check counts.
+OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
+ASSET = "writfold-x86_64-linux-musl"
 
 
 @dataclass
@@ -546,6 +549,38 @@ def check_storage(c: Context) -> Check:
         return Check("storage", False, f"{detail}; / {root_free}")
 
 
+def site_default(site: Path) -> str:
+    named = run(["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], site)[1]
+    return named.removeprefix("origin/") or "main"
+
+
+def site_standing(site: Path) -> tuple[str, int, int]:
+    """The site's default branch, and how many commits HEAD is behind and
+    ahead of it on origin, fetched now: a merge on GitHub that was not pulled
+    fails the site step's push, after the programs are published. The fetch
+    moves only the remote-tracking branch."""
+    default = site_default(site)
+    code, said = run(["git", "fetch", "-q", "origin", default], site)
+    if code != 0:
+        raise ValueError(f"git -C {site} fetch origin {default} failed: {tail(said)}")
+    code, said = run(["git", "rev-list", "--left-right", "--count", f"origin/{default}...HEAD"], site,
+                     only_stdout=True)
+    if code != 0:
+        raise ValueError(f"git -C {site} cannot compare HEAD with origin/{default}: {tail(said)}")
+    behind, ahead = (int(word) for word in said.split())
+    return default, behind, ahead
+
+
+def site_stale(site: Path, default: str, behind: int, ahead: int) -> str | None:
+    """Why the site's push would be refused, with the command that fixes it."""
+    if not behind:
+        return None
+    if ahead:
+        return (f"{default} has diverged from origin/{default} ({ahead} ahead, {behind} behind): "
+                f"git -C {site} rebase origin/{default}")
+    return f"{default} is {behind} behind origin/{default}: git -C {site} merge --ff-only origin/{default}"
+
+
 def check_site(c: Context) -> Check:
     if not (c.site / ".git").exists():
         return Check("site", False, f"no site checkout at {c.site}")
@@ -553,13 +588,40 @@ def check_site(c: Context) -> Check:
     if run(["git", "status", "--porcelain"], c.site)[1]:
         problems.append("not clean")
     branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"], c.site)[1]
-    default = run(["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], c.site)[1].removeprefix("origin/") or "main"
+    default = site_default(c.site)
     if branch != default:
         problems.append(f"on {branch or 'a detached HEAD'}, not {default}")
+    else:
+        try:
+            if stale := site_stale(c.site, *site_standing(c.site)):
+                problems.append(stale)
+        except ValueError as error:
+            problems.append(str(error))
     python = pil_python([sys.executable, *PYTHONS], imports_pil)
     if not python:
         problems.append("no python3 that imports PIL (the og-image redraw)")
-    return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}; site runs with {python}")
+    return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}, level with origin; site runs with {python}")
+
+
+def check_speed(c: Context) -> Check:
+    """The timing step counts under `strace` (scripts/kb_counts.py, #1373). One
+    that is missing or cannot trace is refused here, not after the build; a
+    release binary of this commit that is already there is counted now."""
+    if not shutil.which("strace"):
+        return Check("speed-check", False, "no strace: the timing step counts with it (strace 5.3 or later)")
+    # What the counts ask of it: `--seccomp-bpf` is new in 5.3, and a host may forbid tracing.
+    code, out = run(["strace", "-f", "--seccomp-bpf", "-qq", "-o", os.devnull, "true"], c.root, 60)
+    if code != 0:
+        return Check("speed-check", False, f"this strace cannot count (5.3 or later is needed): {tail(out)}")
+    commit = run(["git", "rev-parse", "HEAD"], c.root, only_stdout=True)[1].strip()
+    binary = OUT / commit[:12] / ASSET
+    if not commit or not binary.is_file():
+        return Check("speed-check", True, "strace traces; no release binary of this commit yet, so the timing step counts")
+    code, out = run([sys.executable, "scripts/kb_counts.py", str(binary)], c.root, 600)
+    if code != 0:
+        past = [line for line in out.splitlines() if line.startswith("kb_counts:")]
+        return Check("speed-check", False, "; ".join(past) or f"exit {code}: {tail(out)}")
+    return Check("speed-check", True, f"the counts of {binary.parent.name}'s binary are within scripts/kb_budget.json")
 
 
 CHECKS = [
@@ -581,6 +643,7 @@ CHECKS = [
     ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),
+    ("speed-check", check_speed),
 ]
 NAMES = [name for name, _ in CHECKS]
 

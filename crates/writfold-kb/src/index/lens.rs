@@ -41,9 +41,12 @@ use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 use writfold_runtime::git::GitExecutable;
 
 mod admit;
+mod backoff;
+mod borrowed;
 mod unseen;
 mod views;
 
@@ -216,16 +219,18 @@ fn once(
     ws: &Workspace,
     (repo, git): (&Repo, &GitExecutable<'_>),
     look: Option<Snapshot>,
-    (bound, probe): (u64, Probe<'_>),
+    (bound, probe, until): (u64, Probe<'_>, Instant),
 ) -> Result<Tried> {
     let unasked = Ok(Tried::No(Unseen::Unasked));
+    let place = Place::of(repo)?;
+    let Some(file) = place.current() else {
+        // A work tree without an index reads a sibling's (#1357), and
+        // looks at the KB itself, once.
+        return borrowed::once(ws, (repo, git), &place, (bound, probe, until));
+    };
     let now = match look {
         Some(now) => now,
         None => observe(ws, repo, git)?,
-    };
-    let place = Place::of(repo)?;
-    let Some(file) = place.current() else {
-        return unasked;
     };
     probe("index")?;
     let Some(conn) = super::open::ready(&file, ws.hook)? else {
@@ -297,6 +302,19 @@ pub fn open(
     (listed, bound): (bool, u64),
     probe: Probe<'_>,
 ) -> std::result::Result<Opened, Unseen> {
+    open_within(ws, git, (listed, bound), probe, borrowed::TIME)
+}
+
+/// [`open`] with `time` for a view over a sibling's index, which a test
+/// sets so that the machine's speed decides nothing.
+#[doc(hidden)]
+pub fn open_within(
+    ws: &Workspace,
+    git: &GitExecutable<'_>,
+    (listed, bound): (bool, u64),
+    probe: Probe<'_>,
+    time: Duration,
+) -> std::result::Result<Opened, Unseen> {
     let Some(repo) = &ws.repo else {
         return Err(Unseen::Unasked);
     };
@@ -305,10 +323,14 @@ pub fn open(
     }
     // The hook's time bounds each read of Git, and is looked at before
     // each path is read.
-    let mut look = super::first_look(ws, repo, git).ok();
+    let until = Instant::now() + time;
+    let indexed = Place::of(repo).is_ok_and(|place| place.current().is_some());
+    let mut look = indexed
+        .then(|| super::first_look(ws, repo, git).ok())
+        .flatten();
     let mut last = Unseen::Moving;
     for _ in 0..=ROUNDS {
-        match once(ws, (repo, git), look.take(), (bound, probe)) {
+        match once(ws, (repo, git), look.take(), (bound, probe, until)) {
             Ok(Tried::View(opened)) => return Ok(opened),
             Ok(Tried::No(why)) => return Err(why),
             Ok(Tried::Again(after)) => {
