@@ -37,6 +37,10 @@ pub enum Said {
     Full,
     /// A paste of so many bytes did not fit in the prompt.
     TooLong(usize),
+    /// A paste held a NUL: it is not text, and none of it went in.
+    NotText,
+    /// A paste went in with so many characters that are drawn as text.
+    Unseen(usize),
     /// Where the draft names its picked paths, each time that changes.
     Marks(Vec<(usize, usize)>),
 }
@@ -226,10 +230,10 @@ impl Reader {
 
     /// The prompt goes, after what it brings.
     pub(super) fn submit(&mut self) -> Vec<Input> {
-        let text = self.draft.text().trim().to_owned();
-        if text.is_empty() {
+        if self.draft.text().trim().is_empty() {
             return Vec::new();
         }
+        let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         self.recall.remember(&text);
         self.draft.clear();
@@ -299,8 +303,7 @@ impl Reader {
             .collect();
         let paths = self.draft.paths();
         // The prompt is sent trimmed: the places are of what is sent.
-        let text = self.draft.text();
-        let cut = text.len().saturating_sub(text.trim_start().len());
+        let cut = self.draft.sent().1;
         let places = (self.draft.places().into_iter())
             .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
             .collect();

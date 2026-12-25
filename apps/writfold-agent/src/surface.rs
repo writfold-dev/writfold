@@ -8,6 +8,7 @@
 use crate::edge::{Input, Page};
 use std::time::Instant;
 use writfold_harness_view::{
+    drawn,
     layout::{Room, places},
     line::{Line, Tone},
     live::Frame,
@@ -213,6 +214,18 @@ impl Surface {
             Some((text, cursor)) => (text.as_str(), *cursor),
             None => (self.draft.as_str(), self.cursor),
         };
+        // The rows are of the draft as drawn; the cursor and the paths are
+        // at their places in that.
+        let asked: Vec<usize> = std::iter::once(at)
+            .chain(self.paths.iter().flat_map(|&(a, b)| [a, b]))
+            .collect();
+        let shown = drawn::prompt(draft, &asked);
+        let at = shown.at.first().copied().unwrap_or_default();
+        let paths: Vec<(usize, usize)> = (shown.at.get(1..).unwrap_or_default())
+            .chunks_exact(2)
+            .filter_map(|ends| Some((*ends.first()?, *ends.get(1)?)))
+            .collect();
+        let draft = shown.text.as_str();
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
@@ -244,8 +257,9 @@ impl Surface {
         }
         // Mail to an agent brings nothing: its words are not toned.
         if self.mail.is_none() {
-            places::tone(&mut laid, draft, &self.paths);
+            places::tone(&mut laid, draft, &paths, Tone::Host);
         }
+        places::tone(&mut laid, draft, &shown.named, Tone::Warn);
         // The prompt's rows carry no chrome of their own to the screen.
         out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
         out.push(rule);

@@ -34,6 +34,8 @@ pub struct News {
     pub copy: Option<Copying>,
     /// The paths the prompt names.
     pub paths: usize,
+    /// The characters of the last paste that are drawn as text (#1461).
+    pub unseen: usize,
     /// The main agent's turn owes a step.
     pub owes: bool,
     /// Calls with an intent and no outcome.
@@ -146,6 +148,15 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
             (Tone::Dim, " again to exit".to_owned()),
         ]]
     });
+    let unseen = (news.unseen > 0).then(|| {
+        let count = news.unseen;
+        let words = super::plural(count, "control character", "control characters");
+        let short = super::plural(count, "control char", "control chars");
+        vec![
+            vec![(Tone::Warn, format!("! {words}"))],
+            vec![(Tone::Warn, format!("! {short}"))],
+        ]
+    });
     let paths = (news.paths > 0).then(|| {
         let words = match news.paths {
             1 => "1 path goes with it".to_owned(),
@@ -166,6 +177,7 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
     };
     let forms = exit
         .or_else(|| news.copy.as_ref().and_then(copied))
+        .or(unseen)
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))
         .or_else(shares)

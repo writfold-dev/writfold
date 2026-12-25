@@ -8,6 +8,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+**In the harness**
+
+- **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
+- Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off.
+
 ## v0.6.0-dev.91.3
 
 Guards that decide in a new work tree, long pastes that arrive, and a sandbox that keeps commands out of Writfold's own folder. Update the Claude Code plugin too if you set its `posture` to `ask` or `deny`.

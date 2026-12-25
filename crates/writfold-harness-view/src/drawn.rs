@@ -3,10 +3,7 @@
 //! line end and a tab keep their meaning, and a carriage return at the end
 //! of a line is dropped. The model and the journal keep the bytes; only
 //! what is drawn goes through here.
-use crate::{
-    decide::escape,
-    tab::{self, CELLS},
-};
+use crate::{decide::escape, inert, tab::CELLS};
 use writfold_harness::site::Parts;
 
 /// `text` with every control character and direction override shown as
@@ -38,18 +35,18 @@ pub(crate) fn reply(text: &str) -> String {
     lines.join("\n")
 }
 
+/// A prompt as its rows hold it, in the editor and after it is sent: its
+/// tabs are cells a copy gives back.
+pub fn prompt(text: &str, places: &[usize]) -> inert::Shown {
+    inert::shown(text, CELLS, places)
+}
+
 /// One line, its tabs as `tab`. A tab's cell that the text itself holds is
 /// shown as text, so a copy makes nothing of it.
 fn one(line: &str, tab: &str) -> String {
+    // A tab's cell that the text holds is named by `escape`, as any other.
     let parts: Vec<String> = (line.trim_end_matches('\r').split('\t'))
-        .map(|part| {
-            (escape(part).chars())
-                .map(|c| match tab::cell(c) {
-                    true => format!("\\u{{{:04x}}}", u32::from(c)),
-                    false => c.to_string(),
-                })
-                .collect()
-        })
+        .map(escape)
         .collect();
     parts.join(tab)
 }
@@ -66,16 +63,6 @@ pub(crate) fn drawn_parts(mut parts: Parts) -> Parts {
         *part = part.as_deref().map(drawn);
     }
     parts
-}
-
-/// Byte ranges of `text`, where they stand in `drawn(text)`.
-pub(crate) fn moved(text: &str, places: &[(usize, usize)]) -> Vec<(usize, usize)> {
-    let whole = drawn(text).len();
-    // What is drawn after a byte says where that byte is drawn.
-    let at = |byte: usize| Some(whole.saturating_sub(drawn(text.get(byte..)?).len()));
-    (places.iter())
-        .filter_map(|&(from, to)| Some((at(from)?, at(to)?)))
-        .collect()
 }
 
 #[cfg(test)]

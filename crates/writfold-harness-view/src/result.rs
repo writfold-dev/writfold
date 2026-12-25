@@ -269,6 +269,7 @@ mod tests {
             body: String::new(),
             tail: tail.to_owned(),
             places: Vec::new(),
+            named: Vec::new(),
             did: Vec::new(),
             failed: false,
             refusal: None,

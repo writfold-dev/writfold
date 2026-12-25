@@ -220,13 +220,14 @@ fn the_loop_is_told_where_the_paths_stand() {
     assert_eq!(marks(&paste(&mut r, " @README.md and ")), None);
     let out = typed(&mut r, "@src/lru.rs ");
     assert_eq!(marks(&out), Some(vec![(16, 27)]));
-    // What goes with the prompt names them in the trimmed text.
+    // What goes with the prompt names them in the text as sent: the space
+    // the paste began with is the paste's, and goes.
     let sent = send(&mut r);
     let places = sent.iter().find_map(|input| match input {
         Input::File(Said::Brought { places, .. }) => Some(places.clone()),
         _ => None,
     });
-    assert_eq!(places, Some(vec![(15, 26)]));
+    assert_eq!(places, Some(vec![(16, 27)]));
     assert_eq!(marks(&sent), Some(Vec::new()));
     typed(&mut r, "@src/lru.rs ");
     key(&mut r, KeyCode::Left);

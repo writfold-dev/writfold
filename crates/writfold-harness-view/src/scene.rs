@@ -99,6 +99,8 @@ pub struct Block {
     pub tail: String,
     /// Where a prompt names its picked paths (#1050).
     pub places: Vec<(usize, usize)>,
+    /// Where a prompt names a character as text (#1461).
+    pub named: Vec<(usize, usize)>,
     /// What a call did, as its tool stated it.
     pub did: Vec<Did>,
     pub failed: bool,
@@ -228,6 +230,7 @@ fn ended(how: Ended) -> &'static str {
 fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
     Block {
         places: Vec::new(),
+        named: Vec::new(),
         agent,
         kind,
         call: None,

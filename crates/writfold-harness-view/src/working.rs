@@ -49,7 +49,9 @@ const WAITING: usize = 3;
 pub fn waiting(texts: &[String], room: Room) -> Vec<Line> {
     let mut rows: Vec<Line> = (texts.iter().take(WAITING))
         .map(|text| {
+            // One held until the session starts is as it was typed.
             let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            let words = crate::decide::escape(&words);
             Line::new(Tone::Dim, layout::fit(&format!("❯ {words}"), room))
         })
         .collect();

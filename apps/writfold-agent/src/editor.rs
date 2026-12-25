@@ -1,8 +1,13 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use unicode_segmentation::UnicodeSegmentation;
-use writfold_harness_view::paths::{self, Picked, Word};
+use writfold_harness_view::{
+    inert,
+    paths::{self, Picked, Word},
+};
 
-// Never interpret terminal escapes, carriage returns or bidi overrides as UI.
+// For words of the program's own making that go to the terminal as they are
+// (an error before a session). Nothing the operator wrote goes through here:
+// a draft keeps what it was given and is only drawn safe (#1461).
 pub fn clean(text: &str) -> String {
     text.chars()
         .map(|c| match c {
@@ -17,6 +22,15 @@ pub fn clean(text: &str) -> String {
             _ => c,
         })
         .collect()
+}
+
+/// Why a paste did not go in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refused {
+    /// The draft would pass [`MOST`].
+    TooLarge,
+    /// It holds a NUL: it is not text.
+    NotText,
 }
 
 /// The most bytes one draft holds: about 64,000 tokens, a quarter of a
@@ -41,6 +55,22 @@ impl Draft {
     pub fn text(&self) -> &str {
         &self.text
     }
+    /// What Enter sends, and where it begins in the draft: blank space
+    /// that keys typed around the words is left off, and nothing a paste
+    /// brought.
+    pub fn sent(&self) -> (&str, usize) {
+        let words = self.text.trim_start();
+        let first = self.text.len().saturating_sub(words.len());
+        let pasted = self.pasted.iter();
+        let start = pasted
+            .clone()
+            .map(|&(from, _)| from)
+            .fold(first, usize::min);
+        let last = self.text.trim_end().len();
+        let end = pasted.map(|&(_, to)| to).fold(last, usize::max);
+        (self.text.get(start..end).unwrap_or_default(), start)
+    }
+
     pub fn before(&self) -> &str {
         self.text.get(..self.cursor).unwrap_or_default()
     }
@@ -59,19 +89,27 @@ impl Draft {
             .map_or(0, |(i, _)| i)
     }
 
-    /// Put text no key typed at the cursor; false when it does not fit, and
-    /// nothing is put then.
-    pub fn insert(&mut self, input: &str) -> bool {
-        self.put(input, true)
+    /// Put text no key typed at the cursor, as it came but with every line
+    /// end one line feed: how many of its characters are not drawn as
+    /// themselves. Nothing is put when it is refused.
+    pub fn insert(&mut self, input: &str) -> Result<usize, Refused> {
+        if input.contains('\0') {
+            return Err(Refused::NotText);
+        }
+        let text = input.replace("\r\n", "\n").replace('\r', "\n");
+        let unseen = inert::counted(&text);
+        match self.put(&text, true) {
+            true => Ok(unseen),
+            false => Err(Refused::TooLarge),
+        }
     }
 
-    fn put(&mut self, input: &str, pasted: bool) -> bool {
-        let text = clean(&input.replace("\r\n", "\n").replace('\r', "\n"));
+    fn put(&mut self, text: &str, pasted: bool) -> bool {
         if self.text.len().saturating_add(text.len()) > MOST {
             return false;
         }
         let start = self.cursor;
-        self.replace(start, start, &text);
+        self.replace(start, start, text);
         if pasted && !text.is_empty() {
             self.pasted.push((start, start.saturating_add(text.len())));
         }
@@ -157,6 +195,8 @@ impl Draft {
 }
 
 mod keys;
+#[cfg(test)]
+mod pasted_tests;
 mod places;
 
 #[cfg(test)]
@@ -166,11 +206,12 @@ mod tests {
     #[test]
     fn edit_clusters_and_keep_a_rejected_paste_out() {
         let mut draft = Draft::default();
-        assert!(draft.insert("é👩‍💻a\u{301}界"));
+        assert_eq!(draft.insert("é👩‍💻a\u{301}界"), Ok(0));
         for code in [KeyCode::Left, KeyCode::Backspace, KeyCode::Backspace] {
             assert!(draft.key(KeyEvent::new(code, KeyModifiers::NONE)));
         }
-        assert!(!draft.insert(&"x".repeat(MOST)));
+        assert_eq!(draft.insert(&"x".repeat(MOST)), Err(Refused::TooLarge));
+        assert_eq!(draft.insert("a\0b"), Err(Refused::NotText));
         assert_eq!(draft.before(), "é");
         assert_eq!(draft.text(), "é界");
     }
