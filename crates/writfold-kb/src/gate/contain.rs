@@ -26,7 +26,10 @@ use crate::error::{KbError, Result};
 use crate::request::Request;
 use crate::stale::checker::Checkers;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, atomic::AtomicBool};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
 use writfold_runtime::contain::{self, Tools};
 
@@ -57,6 +60,9 @@ pub struct Contain {
     pub stop: Option<Arc<AtomicBool>>,
     /// How the checkers of `stale` start for this caller (#1280).
     pub checkers: Checkers,
+    /// Set when a gate was refused because it declares no `outputs`, for a
+    /// caller that may then run it from the command line's door (#1449).
+    pub undeclared: Arc<AtomicBool>,
 }
 
 impl Default for Contain {
@@ -69,6 +75,7 @@ impl Default for Contain {
             by: None,
             stop: None,
             checkers: Checkers::Free,
+            undeclared: Arc::default(),
         }
     }
 }
@@ -216,7 +223,12 @@ pub fn decide(request: &Request, cover: Option<&Cover>, gate: &str) -> Result<Ho
     ) {
         Plan::Contained { network } => Ok(How::Contained { network }),
         Plan::Open => Ok(How::Open),
-        Plan::Refused(why) => Err(KbError::Refused(refusal(why, gate))),
+        Plan::Refused(why) => {
+            if why == Shut::Undeclared {
+                request.contain.undeclared.store(true, Ordering::SeqCst);
+            }
+            Err(KbError::Refused(refusal(why, gate)))
+        }
     }
 }
 

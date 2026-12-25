@@ -137,6 +137,7 @@ impl Kb {
             stop: None,
             // A call says what it holds; the operator's look is no call.
             checkers: Checkers::Free,
+            undeclared: Default::default(),
         };
         Ok(request)
     }
