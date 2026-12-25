@@ -180,15 +180,39 @@ impl Painted {
 
 /// How much the input thread has looked at, in bytes, for the tests: what one
 /// token of an answer costs must not grow with the answer.
+///
+/// Kept by thread, as each test runs on one, and as a list: the quality check
+/// does not read the body of a `thread_local!`.
 pub(crate) mod work {
     #[cfg(test)]
-    thread_local! {
-        pub(crate) static LOOKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    }
+    use std::sync::{Mutex, PoisonError};
+    #[cfg(test)]
+    use std::thread::{self, ThreadId};
+
+    #[cfg(test)]
+    static LOOKED: Mutex<Vec<(ThreadId, usize)>> = Mutex::new(Vec::new());
 
     pub(crate) fn count(_bytes: usize) {
         #[cfg(test)]
-        LOOKED.with(|looked| looked.set(looked.get().saturating_add(_bytes)));
+        {
+            let mut all = LOOKED.lock().unwrap_or_else(PoisonError::into_inner);
+            let me = thread::current().id();
+            if let Some((_, looked)) = all.iter_mut().find(|(id, _)| *id == me) {
+                *looked = looked.saturating_add(_bytes);
+            }
+        }
+    }
+
+    /// What this thread has looked at since it last asked; counting begins
+    /// with the first time.
+    #[cfg(test)]
+    pub(crate) fn taken() -> usize {
+        let mut all = LOOKED.lock().unwrap_or_else(PoisonError::into_inner);
+        let me = thread::current().id();
+        let before = all.iter().find(|(id, _)| *id == me).map(|(_, n)| *n);
+        all.retain(|(id, _)| *id != me);
+        all.push((me, 0));
+        before.unwrap_or_default()
     }
 }
 

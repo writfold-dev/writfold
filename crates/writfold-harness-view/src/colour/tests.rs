@@ -219,7 +219,7 @@ fn a_grown_text_is_coloured_as_a_whole_one() {
 /// that are, a very long answer, and many small fences.
 #[test]
 fn a_token_costs_no_more_in_a_long_answer() {
-    use crate::{cache::LineCache, colour::work::LOOKED, scene::Scene};
+    use crate::{cache::LineCache, colour::work::taken, scene::Scene};
     use writfold_harness::{event::View, id::AgentId};
     let room = crate::layout::Room {
         draw: crate::markdown::Draw::Full,
@@ -246,7 +246,7 @@ fn a_token_costs_no_more_in_a_long_answer() {
                 agent: AgentId::MAIN,
                 text: text.into(),
             });
-            LOOKED.with(|looked| looked.set(0));
+            taken();
             for job in scene.colour_jobs() {
                 let painted = job.want.paint(None);
                 scene.coloured(&job, painted);
@@ -254,10 +254,11 @@ fn a_token_costs_no_more_in_a_long_answer() {
             for (index, block) in scene.blocks.iter().enumerate() {
                 cache.rows(index, block, room);
             }
-            LOOKED.with(std::cell::Cell::get)
+            taken()
         };
         token(&mut scene, &long);
         let words = (0..50).map(|_| token(&mut scene, "word ")).max();
+        assert!(words > Some(0), "{name}: nothing was counted");
         assert!(
             words < Some(500),
             "{name}: a word looked at {words:?} bytes"

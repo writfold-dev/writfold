@@ -166,7 +166,9 @@ impl Scene {
                         let end = at.saturating_add(text.len());
                         (block.body.get(*at..end) == Some(text.as_str())).then_some(*at)
                     }
-                    want => (edited(block).as_ref() == Some(want)).then_some(0),
+                    want @ (Want::Edit { .. } | Want::Change { .. }) => {
+                        (edited(block).as_ref() == Some(want)).then_some(0)
+                    }
                 };
                 // The job is back, whether it still fits or not.
                 block.colour.pending = block.colour.pending.saturating_sub(1);
