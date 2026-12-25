@@ -568,11 +568,14 @@ only your own list counts: a local server it needs is listed there as
 `localhost` or as its private address, and the refusal says so.
 
 **This machine and private networks** are `localhost`, a name without a dot,
-`.local` and `.internal`, and the loopback, private and link-local addresses.
+`.local` and `.internal`, and the loopback, private and link-local addresses,
+the ones a NAT64 prefix (`64:ff9b::/96`, `64:ff9b:1::/48`) carries included.
 The kind of an address is read from the URL as written and from what its host
-resolves to when the call is judged, and the fetch connects to no private
-address that was not judged so: a name that answers differently by then is not
-fetched.
+resolves to when the call is judged. The box of such a name lists the
+addresses, and a yes is for those: the fetch connects to them and to no other.
+In every mode a private address is connected to only at the host the call
+named or at one your list holds, so outside open a name that answers
+differently by then is not fetched.
 
 Your list holds, and a yes for the session covers, only an address written as
 one: `localhost`, a name under `.localhost`, or a loopback or private address,
@@ -592,7 +595,9 @@ none to your list.
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
 redirect to a site your list holds is followed. In open, which asks
-nothing, so is one anywhere the project does not leave out.
+nothing, so is one to a public site that the project does not leave out. In
+no mode is a redirect followed to an address of this machine or of a private
+network that is on no list: there the page chose the address, not the model.
 
 **Children** have no web unless their profile or spawn lists `web`, `fetch`
 or `network`. A child that may not ask you is refused an origin on no list,

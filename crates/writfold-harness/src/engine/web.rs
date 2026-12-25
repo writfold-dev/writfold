@@ -45,6 +45,14 @@ impl Engine {
             && (self.wants(call)).is_ok_and(|wants| wants.must.iter().any(guarded))
     }
 
+    /// The addresses the host of `call` resolved to when it was judged,
+    /// which its tool put after the origin.
+    fn looked_up(&self, call: &Call) -> Vec<String> {
+        let wants = self.wants(call).unwrap_or_default();
+        let fetch = wants.must.into_iter().find(|one| one.act == Act::Fetch);
+        fetch.map_or_else(Vec::new, |one| one.name.into_iter().skip(1).collect())
+    }
+
     /// What would hold a server of the operator's own that `origin` only
     /// names: its address, written. Nothing does for an address that is
     /// written already and asked every time.
@@ -76,9 +84,12 @@ impl Engine {
             let why = format!(
                 "{origin} is or resolves to an address of this machine or of a private network: asked every time, on your list or not"
             );
-            return std::iter::once(why)
-                .chain(Self::own_server(&origin))
-                .collect();
+            let found = match self.looked_up(call) {
+                found if found.is_empty() => "it does not resolve now".to_owned(),
+                found => format!("a yes reaches these addresses only: {}", found.join(", ")),
+            };
+            let way = Self::own_server(&origin);
+            return [why, found].into_iter().chain(way).collect();
         }
         let listed = |origin: &String| self.standings.web_operator.contains(origin);
         let Some(origin) = origin.flatten().filter(|origin| !listed(origin)) else {

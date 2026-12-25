@@ -108,7 +108,10 @@ fn may_be(prefix: &[String], inv: &writfold_core::command::Invocation, expands: 
     for (at, word) in words.iter_mut().enumerate().take(prefix.len()) {
         if expands.get(at).copied().unwrap_or(false) {
             // It may be this word of the prefix, and every one after it.
-            return prefix.iter().zip(&inv.words).take(at).all(|(a, b)| a == b);
+            let same = |(at, (a, b)): (usize, (&String, &String))| {
+                a == b || (at == 0 && a.rsplit('/').next() == b.rsplit('/').next())
+            };
+            return prefix.iter().zip(&inv.words).take(at).enumerate().all(same);
         }
         if at == 0 {
             // A command is known by its name, however its path was written.
@@ -399,6 +402,18 @@ mod tests {
         for line in ["git status", "echo git push", "echo $x"] {
             assert!(standings.forbidden_outside(line).is_none(), "{line}");
         }
+    }
+
+    #[test]
+    fn a_command_named_by_its_path_is_covered_when_a_later_word_expands() {
+        let standings = Standings {
+            never_outside: vec![vec!["/usr/bin/git".into(), "push".into()]],
+            ..Standings::default()
+        };
+        for line in ["git $verb", "/opt/bin/git $verb", "/usr/bin/git push"] {
+            assert!(standings.forbidden_outside(line).is_some(), "{line}");
+        }
+        assert!(standings.forbidden_outside("hg $verb").is_none());
     }
 
     #[test]

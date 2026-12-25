@@ -328,3 +328,18 @@ fn the_box_of_a_name_says_to_write_the_address() {
         );
     }
 }
+
+/// The box of a name lists what it resolved to, which the yes is for.
+#[test]
+fn the_box_of_a_name_lists_the_addresses_a_yes_reaches() {
+    let mut engine = engine(lists(&[], None));
+    let mut asks = want("web", Kind::Web, "http://intra.example/a");
+    let name = ["http://intra.example", "10.0.0.7", "fd00::7"].map(str::to_owned);
+    let fetch = crate::wants::Want::new(Act::Fetch, At::Guarded, name.to_vec());
+    asks.wants = Some(Ok(Box::new(crate::wants::Wants::must(vec![fetch]))));
+    let out = format!("{:?}", judged(&mut engine, MAIN, asks));
+    assert!(
+        out.contains("a yes reaches these addresses only: 10.0.0.7, fd00::7"),
+        "{out}"
+    );
+}

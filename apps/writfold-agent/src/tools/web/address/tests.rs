@@ -25,10 +25,10 @@ fn an_origin_is_guarded_as_written_or_as_it_resolves() {
         "http://meta.example",
         "https://six.example:8443",
     ] {
-        assert!(guarded(origin, &fixed()), "{origin}");
+        assert_eq!(place(origin, &[], &fixed()).0, At::Guarded, "{origin}");
     }
     for origin in ["https://public.example", "https://unknown.example"] {
-        assert!(!guarded(origin, &fixed()), "{origin}");
+        assert_eq!(place(origin, &[], &fixed()).0, At::Beyond, "{origin}");
     }
 }
 
@@ -39,24 +39,27 @@ fn a_host_is_named_with_its_port() {
     assert_eq!(netloc("https://a.example:8443"), "a.example:8443");
     assert_eq!(netloc("http://[::1]"), "[::1]:80");
     assert_eq!(netloc("http://[::1]:9"), "[::1]:9");
+    // As the client asks for it, however the address was written.
+    assert_eq!(netloc("http://127.1:8000"), "127.0.0.1:8000");
+    assert_eq!(netloc("http://2130706433"), "127.0.0.1:80");
+    assert_eq!(netloc("http://[0:0:0:0:0:0:0:1]:9"), "[::1]:9");
 }
 
 #[test]
 fn a_private_address_is_connected_to_only_where_it_was_judged() {
     let refused = Arc::new(AtomicBool::new(false));
-    let none = judged(fixed(), Some(Vec::new()), Arc::clone(&refused));
+    let none = judged(fixed(), Vec::new(), Arc::clone(&refused));
     assert!(none("public.example:443").is_ok());
     assert!(!refused.load(Ordering::SeqCst));
     assert!(none("intra.example:443").is_err());
     assert!(refused.load(Ordering::SeqCst));
     let one = judged(
         fixed(),
-        Some(vec!["intra.example:443".into()]),
+        vec!["intra.example:443".into()],
         Arc::clone(&refused),
     );
     assert!(one("intra.example:443").is_ok());
     assert!(one("meta.example:80").is_err());
-    assert!(judged(fixed(), None, refused)("meta.example:80").is_ok());
 }
 
 #[test]
@@ -77,6 +80,25 @@ fn the_operators_list_holds_only_an_address_written_literally() {
         ("http://169.254.169.254", At::Guarded),
         ("https://public.example", At::Beyond),
     ] {
-        assert_eq!(place(origin, &listed, &fixed()), at, "{origin}");
+        assert_eq!(place(origin, &listed, &fixed()).0, at, "{origin}");
     }
+}
+
+#[test]
+fn a_judged_name_carries_the_addresses_a_yes_is_for() {
+    let named = want("https://intra.example", &[], &fixed()).name;
+    assert_eq!(named, ["https://intra.example", "10.0.0.7"]);
+    let public = want("https://public.example", &[], &fixed()).name;
+    assert_eq!(public, ["https://public.example"]);
+    // The client is handed those addresses, whatever the name says by then.
+    let pinned = pinned(fixed(), "https://public.example", &named);
+    let got = pinned("public.example:443").unwrap_or_default();
+    assert_eq!(
+        got,
+        ["10.0.0.7:443".parse::<SocketAddr>().ok()]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+    );
+    assert!(pinned("meta.example:80").is_ok_and(|got| !got.is_empty()));
 }

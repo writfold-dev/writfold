@@ -396,7 +396,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == web, a listed name of a private address
-effects        | Fetch Guarded https://intra.example
+effects        | Fetch Guarded https://intra.example 10.0.0.7
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held

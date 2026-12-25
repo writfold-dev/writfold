@@ -102,7 +102,7 @@ pub fn is_metadata_address(at: std::net::IpAddr) -> bool {
         std::net::IpAddr::V4(at) => v4(at),
         std::net::IpAddr::V6(at) => {
             let [first, second, .., last] = at.segments();
-            at.to_ipv4_mapped().is_some_and(v4)
+            inner(at).is_some_and(v4)
                 || first & 0xffc0 == 0xfe80
                 || (first == 0xfd00 && second == 0x0ec2 && last == 0x254)
         }
@@ -131,11 +131,26 @@ fn local_v4(at: Ipv4Addr) -> bool {
         || (first == 100 && (64..128).contains(&second))
 }
 
+/// The IPv4 address an IPv6 address stands for: a mapped one, or one that a
+/// NAT64 prefix (`64:ff9b::/96`, `64:ff9b:1::/48`) carries at its end.
+fn inner(at: Ipv6Addr) -> Option<Ipv4Addr> {
+    let [first, second, third, fourth, fifth, sixth, ..] = at.segments();
+    let [.., a, b, c, d] = at.octets();
+    let nat64 = (first, second) == (0x64, 0xff9b)
+        && ((third, fourth, fifth, sixth) == (0, 0, 0, 0) || third == 1);
+    at.to_ipv4_mapped()
+        .or_else(|| nat64.then(|| Ipv4Addr::new(a, b, c, d)))
+}
+
 fn local_v6(at: Ipv6Addr) -> bool {
-    if let Some(v4) = at.to_ipv4_mapped() {
+    let [first, second, third, ..] = at.segments();
+    // 64:ff9b:1::/48 is for use inside one network.
+    if (first, second, third) == (0x64, 0xff9b, 1) {
+        return true;
+    }
+    if let Some(v4) = inner(at) {
         return local_v4(v4);
     }
-    let [first, ..] = at.segments();
     // fc00::/7 is unique local, fe80::/10 link local.
     at.is_loopback() || at.is_unspecified() || first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80
 }
@@ -165,6 +180,9 @@ mod tests {
             "http://[fd00::1]",
             "http://[fe80::1]",
             "http://[::ffff:127.0.0.1]",
+            "http://[64:ff9b::10.0.0.1]",
+            "http://[64:ff9b::a9fe:a9fe]",
+            "http://[64:ff9b:1::1]",
         ] {
             assert!(is_local(local), "{local}");
         }
@@ -174,6 +192,7 @@ mod tests {
             "http://93.184.216.34",
             "http://172.32.0.1",
             "http://[2606:2800:220:1::1]",
+            "http://[64:ff9b::93.184.216.34]",
         ] {
             assert!(!is_local(public), "{public}");
         }

@@ -90,8 +90,7 @@ pub(crate) fn web(
     let url = want.subject.trim();
     let origin = writfold_harness::web::origin_of(url)
         .ok_or_else(|| format!("web: {url} is not an http or https address"))?;
-    let at = address::place(&origin, listed, resolve);
-    let fetch = Want::new(Act::Fetch, at, vec![origin]);
+    let fetch = address::want(&origin, listed, resolve);
     Ok(Wants::must(vec![fetch]))
 }
 

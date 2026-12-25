@@ -251,9 +251,88 @@ fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
     let (_dir, web) = tool("both", vec![here.clone(), there.clone()])?;
     let out = crate::tools::done(&web, &call(&format!("{here}/a")));
     assert!(out.text.contains("other place"), "{}", out.text);
+    // In open too the page chose that address, so it is named and left, and
+    // the call that names it is held.
     let (_dir, web) = tool("opened", vec![here.clone()])?;
     let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    let named = held(&web, &there);
+    let out = crate::tools::tried(&web, &call(&format!("{there}/x")), &named, &mut |_| {});
     assert!(out.text.contains("other place"), "{}", out.text);
+    Ok(())
+}
+
+/// What open holds for a call that names `origin`.
+fn held(web: &Web, origin: &str) -> Allowed {
+    let want = address::want(origin, &web.allow, &web.resolve);
+    Allowed {
+        open: true,
+        ..Allowed::host(vec![want])
+    }
+}
+
+fn port_of(origin: &str) -> Result<u16, String> {
+    let port = origin.rsplit(':').next().ok_or("no port")?;
+    port.parse()
+        .map_err(|why: std::num::ParseIntError| why.to_string())
+}
+
+/// A redirect to a name that resolves to this machine is not followed, in
+/// open either.
+#[test]
+fn open_does_not_follow_a_redirect_to_a_name_that_resolves_here() -> TestResult {
+    let there = serve("text/plain", "other place")?;
+    let port = port_of(&there)?;
+    let next = format!("http://inner.example:{port}/x");
+    let here = redirects(next.clone())?;
+    let (_dir, mut web) = tool("inner", vec![here.clone()])?;
+    let system = address::system();
+    web.resolve = Arc::new(move |netloc: &str| match netloc.starts_with("inner.") {
+        true => Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]),
+        false => system(netloc),
+    });
+    let open = held(&web, &here);
+    let out = crate::tools::tried(&web, &call(&format!("{here}/a")), &open, &mut |_| {});
+    let said = format!("redirects to another origin, {next}, which was not followed");
+    assert!(out.text.contains(&said), "{}", out.text);
+    assert!(walk(&web.store).is_empty());
+    Ok(())
+}
+
+/// A local address in another spelling is reached once the call was let.
+#[test]
+fn a_local_address_in_another_spelling_is_reached_after_a_yes() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = port_of(&origin)?;
+    for host in ["127.1", "2130706433"] {
+        let spelled = format!("http://{host}:{port}");
+        let (_dir, web) = tool("spelled", Vec::new())?;
+        let yes = Allowed {
+            open: false,
+            ..held(&web, &spelled)
+        };
+        let out = crate::tools::tried(&web, &call(&format!("{spelled}/a")), &yes, &mut |_| {});
+        assert!(out.text.contains("inside"), "{}", out.text);
+    }
+    Ok(())
+}
+
+/// A yes to a name is for the addresses it resolved to when it was asked.
+#[test]
+fn a_yes_to_a_name_covers_the_addresses_it_was_asked_about() -> TestResult {
+    let origin = serve("text/plain", "inside")?;
+    let port = port_of(&origin)?;
+    let name = format!("http://inner.example:{port}");
+    let (_dir, mut web) = tool("pinned", Vec::new())?;
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))]));
+    let yes = Allowed {
+        open: false,
+        ..held(&web, &name)
+    };
+    web.resolve = Arc::new(move |_: &str| Ok(vec![SocketAddr::from(([10, 255, 255, 1], port))]));
+    let out = crate::tools::tried(&web, &call(&format!("{name}/a")), &yes, &mut |_| {});
+    assert!(out.text.contains("inside"), "{}", out.text);
     Ok(())
 }
 
@@ -298,8 +377,9 @@ fn open_follows_to_a_public_origin_the_project_does_not_leave_out() -> TestResul
     let public = "https://example.org";
     assert!(web.follows(true, public));
     assert!(!web.follows(false, public));
-    // In open nothing is asked, of this machine or a private network too.
-    assert!(web.follows(true, "http://192.168.1.1"));
+    // Never to this machine or a private network: the page chose it.
+    assert!(!web.follows(true, "http://192.168.1.1"));
+    assert!(!web.follows(true, "http://169.254.169.254"));
     web.project = Some(vec!["https://example.com".into()]);
     assert!(!web.follows(true, public));
     assert!(web.follows(true, "https://example.com"));
