@@ -104,7 +104,28 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
-    remotes.chain(linked).collect()
+    let named = [&at.cwd, &at.kb]
+        .iter()
+        .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
+        .collect::<std::collections::BTreeSet<_>>();
+    remotes.chain(linked).chain(programs_line(named)).collect()
+}
+
+/// The one line a session starts with when a repository's own configuration
+/// names programs (#1440): the keys, never what they hold.
+fn programs_line(keys: std::collections::BTreeSet<String>) -> Option<String> {
+    let more = keys.len().saturating_sub(8);
+    let mut said: Vec<String> = keys.into_iter().take(8).collect();
+    if said.is_empty() {
+        return None;
+    }
+    if more > 0 {
+        said.push(format!("and {more} more"));
+    }
+    Some(format!(
+        "the repository's Git configuration names programs, under: {}; next: look at them with `git config --local --list` if you did not put them there",
+        said.join(", ")
+    ))
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -408,6 +429,19 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
 
 #[cfg(test)]
 mod tests {
+    /// Keys are named, the first eight of them, and nothing for none.
+    #[test]
+    fn the_line_names_keys_and_is_silent_for_none() {
+        let keys = |n: u32| (0..n).map(|i| format!("filter.f{i}.clean")).collect();
+        assert_eq!(super::programs_line(keys(0)), None);
+        let said = super::programs_line(keys(10)).unwrap_or_default();
+        assert!(said.contains("under: filter.f0.clean, "), "{said}");
+        assert!(
+            said.contains("filter.f7.clean, and 2 more; next:"),
+            "{said}"
+        );
+    }
+
     #[test]
     fn harness_files_that_cannot_be_read_leave_reports_off() {
         assert!(super::off(Err(std::io::Error::other("unreadable"))));

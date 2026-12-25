@@ -385,6 +385,17 @@ pub(super) fn open_to_session(path: &Path) -> bool {
     fences().covers(&real)
 }
 
+/// The keys under which the repository found from `dir` names programs in
+/// its own configuration; none where Git is not run there.
+pub fn named_programs(dir: &Path) -> Vec<String> {
+    let listed = start::operator(dir, start::Does::Reads, "config")
+        .and_then(|mut git| git.args(["--list", "--show-scope", "-z"]).output());
+    match listed {
+        Ok(out) if out.status.success() => programs::keys_that_start(&out.stdout),
+        _ => Vec::new(),
+    }
+}
+
 /// Why Git is not run in the repository found from `dir`, when there is one
 /// and it is not to be trusted.
 pub fn refused(dir: &Path) -> Option<String> {

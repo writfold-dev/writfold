@@ -69,3 +69,40 @@ pub fn commit_and_cite(kb: &Path, at: &Attached, rel: &str, url: &str) -> Result
     }
     Ok(out.stdout.trim().to_owned())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::git;
+    use writfold_runtime::testdir::{self, Dir};
+
+    /// The commit into an attached store runs no hook and no file system
+    /// monitor of the store's (#1440).
+    #[test]
+    fn a_stores_hooks_and_monitor_are_not_run() -> Result<(), Box<dyn std::error::Error>> {
+        let held = Dir::new("web-pin-hooks")?;
+        let tree = std::fs::canonicalize(&held)?;
+        let mark = tree.join(".git/ran");
+        let plain = |args: &[&str]| {
+            testdir::command("git")
+                .args(args)
+                .current_dir(&tree)
+                .status()
+        };
+        assert!(plain(&["init", "-q"])?.success());
+        let script = format!("#!/bin/sh\necho ran >> '{}'\n", mark.display());
+        for name in ["pre-commit", "post-commit", "monitor"] {
+            let file = tree.join(".git/hooks").join(name);
+            std::fs::create_dir_all(tree.join(".git/hooks"))?;
+            std::fs::write(&file, &script)?;
+            let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+            std::fs::set_permissions(&file, mode)?;
+        }
+        let monitor = tree.join(".git/hooks/monitor");
+        assert!(plain(&["config", "core.fsmonitor", &monitor.display().to_string()])?.success());
+        std::fs::write(tree.join("page"), "text\n")?;
+        git(&tree, &["add", "--", "page"])?;
+        git(&tree, &["commit", "-q", "-m", "web"])?;
+        assert!(!mark.exists(), "a program of the store ran");
+        Ok(())
+    }
+}
