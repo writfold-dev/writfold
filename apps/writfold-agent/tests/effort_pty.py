@@ -1,4 +1,4 @@
-"""`/effort`, the slider, through tmux (#1375).
+"""`/effort`, the slider, and `/model` with it, through tmux (#1375).
 
     python3 effort_pty.py path/to/writfold-agent path/to/writfold [--show]
 
@@ -232,8 +232,41 @@ line('/effort default')
 until('◆ effort default · gpt-6.3-astra · from the next request')
 line('/effort hgih')
 until('does not take the effort hgih')
+
+# `/model`: the list and the slider under it, on one screen.
+tmux('send-keys', '-t', 'one', '-l', '/model ')
+until('←→ effort')
+if 'esc close enter set ↑↓ model ←→ effort ctrl+s subagents' not in facts():
+    fail(f'the status line does not name the keys of the list: {facts()}')
+until('Effort of gpt-6.3-astra')
+show('119x42, the models and the slider')
+tmux('resize-window', '-t', 'one', '-x', '60', '-y', '42')
+until('Effort of gpt-6.3-astra')
+show('60 columns, the models and the slider')
+tmux('resize-window', '-t', 'one', '-x', '119', '-y', '42')
+keys('Down')
+until('is not in use · ▼ default: no effort is sent')
+show('119x42, another model')
+# A short terminal: the marked model and its effort stay on the screen.
+for columns, rows in (('80', '20'), ('60', '16')):
+    tmux('resize-window', '-t', 'one', '-x', columns, '-y', rows)
+    until('[default]')
+    until('❯ gpt-6.2-sol')
+    show(f'{columns}x{rows}, the models and the slider')
+tmux('resize-window', '-t', 'one', '-x', '80', '-y', '7')
+until('too short to choose here')
+keys('Enter')
+until('too short to choose here')
+show('80x7, too short')
+tmux('resize-window', '-t', 'one', '-x', '119', '-y', '42')
+until('gpt-6.2-sol is not in use')
+keys('Up', 'Right', 'Right')
+until('▼ medium from the next request')
+keys('Enter')
+until('◆ effort medium · gpt-6.3-astra · from the next request')
+gone('Effort of')
 if KEY in screen():
     fail('the key is on the screen')
 
 own_home.kill_server(SOCK)
-print('ok: /effort opens, moves, sets and closes')
+print('ok: /effort opens, moves, sets and closes; /model is one screen')

@@ -1,6 +1,6 @@
-//! The rows of `/model` (#848): the models this sign-in can be asked for,
-//! and the efforts of one. A row's identity is the line it runs; one that
-//! ends in a space opens the next list.
+//! The rows of `/model` (#848): the models this sign-in can be asked for.
+//! A row's identity is the line it runs; where the model takes an effort it
+//! ends in a space, so that Tab leaves the prompt at its slider.
 use crate::list::Row;
 use writfold_harness::event::ModelChoice;
 
@@ -127,10 +127,11 @@ fn row(models: &Models, model: &Known) -> Row {
         || "window not known".to_owned(),
         |window| format!("{} window", tokens(window)),
     );
-    let takes = match model.efforts.words() {
-        [] => String::new(),
-        [only] => format!(" · {only}"),
-        [first, .., last] => format!(" · {first} to {last}"),
+    let takes = match model.efforts {
+        Efforts::Unknown => String::new(),
+        Efforts::Takes([]) => " · no effort".to_owned(),
+        Efforts::Takes([only]) => format!(" · {only}"),
+        Efforts::Takes([first, .., last]) => format!(" · {first} to {last}"),
     };
     let set = match &models.used.effort {
         Some(word) if used => format!(" · now {word}"),

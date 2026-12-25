@@ -62,10 +62,8 @@ const KEYS: [(&str, &[Held]); 7] = [
         &[
             Held::Menu,
             Held::Rewind,
-            Held::Slider {
-                levels: true,
-                back: false,
-            },
+            Held::Slider { levels: true },
+            Held::Models { levels: true },
         ],
     ),
     ("In the agent list", &[Held::List]),

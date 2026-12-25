@@ -130,6 +130,31 @@ impl List {
     }
 }
 
+impl List {
+    /// At most `shown` rows around the focused one, without a header, and
+    /// how many are left out above and below them.
+    pub(crate) fn around(
+        &self,
+        rows: &[Row],
+        room: Room,
+        shown: usize,
+    ) -> (Vec<Line>, usize, usize) {
+        let Some(at) = self.at(rows) else {
+            return (Vec::new(), 0, 0);
+        };
+        let shown = shown.min(rows.len());
+        let half = shown.saturating_sub(1).div_euclid(2);
+        let first = at
+            .saturating_sub(half)
+            .min(rows.len().saturating_sub(shown));
+        let columns = Columns::of(rows, room);
+        let lines = (rows.iter().enumerate().skip(first).take(shown))
+            .map(|(index, row)| columns.line(row, index == at, room));
+        let below = rows.len().saturating_sub(first.saturating_add(shown));
+        (lines.collect(), first, below)
+    }
+}
+
 fn cells_of(text: &str, room: Room) -> usize {
     text.chars().map(room.measure).sum()
 }
