@@ -28,7 +28,7 @@ steps are resumable (a step already done is reported and skipped).
                                          (records nothing; tauten refuses an unknown name)
   scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl, writfold-agent) + a .sha256 each, from a
                                          detached worktree; checked static and smoke-tested
-  scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
+  scripts/release timing COMMIT          build, then hold the KB commands to their counted budget (#1373)
   scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
                                          (quality and unit satisfied on its content) or a binary past
                                          its latency budget; tag, push, GitHub pre-release with the three binaries and their
@@ -507,20 +507,20 @@ def build(commit: str) -> Path:
 
 
 def timing(commit: str) -> Path:
-    """The latency budget of the built binary (scripts/kb_timing.py); a pass is kept beside it."""
+    """The counted budget of the built binary (scripts/kb_timing.py, which prints the latency beside it); a pass is kept beside it."""
     out = build(commit)
     record = out / "timing.json"
     if record.is_file():
-        say(f"latency budget already held: {record}")
+        say(f"speed check already held: {record}")
         return out
     measured = out / "timing.measured.json"
     result = subprocess.run([sys.executable, str(ROOT / "scripts/kb_timing.py"), str(out / ASSET),
                              "--json", str(measured)], cwd=ROOT, check=False)
     if result.returncode != 0:
-        raise SystemExit("release: the binary is past its latency budget (above); "
-                         "find the slow path, or re-run on a quiet host if the host was busy")
+        raise SystemExit("release: the binary does more work than its budget allows (above); find the added "
+                         "work, or record it with `python3 scripts/kb_counts.py BINARY --write` and commit why")
     measured.replace(record)
-    say(f"latency budget held: {record}")
+    say(f"speed check held: {record}")
     return out
 
 
