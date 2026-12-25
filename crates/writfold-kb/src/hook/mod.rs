@@ -36,10 +36,12 @@
 //!   agent to record the post of the candidate it carried (D19); silent
 //!   without a delivery guard.
 use crate::draft;
+use crate::index::wait::{Whole, reads::Reads};
 use crate::workspace::{GitTool, Workspace, discover};
 use crate::{Request, Verb, runs, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 pub mod broken;
 mod export;
@@ -109,12 +111,19 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 }
 
 /// Mark `ws` as asked by a hook, and begin the one wait for the index
-/// and the time for work that a hook of the guard has ([`GUARDS`]); they
-/// end when the value is dropped.
-fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
+/// and the time for work that a hook of the guard has ([`GUARDS`]), or
+/// the time for its reads of Git that any other has (#1550); they end
+/// when the value is dropped.
+fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> (Whole, Reads) {
     ws.hook = true;
     ws.look = crate::look::SharedLook::for_hook_event(event);
-    crate::index::wait::Whole::begin(GUARDS.contains(&event).then(site::work))
+    let guard = GUARDS.contains(&event);
+    let reads = match event {
+        "session-start" => start::git_time(),
+        _ => site::work(),
+    };
+    let ends = Instant::now().checked_add(reads).filter(|_| !guard);
+    (Whole::begin(guard.then(site::work)), Reads::until(ends))
 }
 
 /// Run one hook under the registration's posture (`--posture`, #184):
@@ -311,7 +320,9 @@ fn verb_within(
 ) -> Result<crate::error::Result<Option<String>>, ()> {
     let (ws, cwd) = (ws.clone(), cwd.to_path_buf());
     let (send, answer) = std::sync::mpsc::channel();
+    let ends = crate::index::wait::reads::end();
     std::thread::spawn(move || {
+        let _reads = Reads::until(ends);
         // The receiver is gone once the deadline passed; the late answer is
         // dropped on purpose (#69).
         #[expect(

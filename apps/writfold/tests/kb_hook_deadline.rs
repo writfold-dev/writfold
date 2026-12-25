@@ -304,6 +304,35 @@ fn work_that_does_not_end_is_answered_at_the_deadline_with_the_rules_action() ->
     Ok(())
 }
 
+/// Session start reads Git several times in a row, the brief's on a thread
+/// of its own, and the plugin ends it after 30 s (#1550). With a Git that
+/// does not answer it ends every read itself, answers, and leaves none.
+#[cfg(target_os = "linux")]
+#[test]
+fn session_start_ends_what_it_reads_git_with() -> Result {
+    let r = root("start", "deny")?;
+    let kb = r.0.join("kb");
+    let index = kb.join(".git/index");
+    fs::remove_file(&index)?;
+    let _stalled = Stalled::new(&index, LIFE)?;
+    let env = [("WRITFOLD_HOOK_DEADLINE_MS", "4000")];
+    let event = serde_json::json!({"session_id": "s", "hook_event_name": "SessionStart",
+        "source": "startup", "cwd": kb.display().to_string()});
+    let began = Instant::now();
+    let args = ["kb", "hook", "session-start"];
+    let out = run(&r, &args, &env, &event.to_string())?;
+    let took = began.elapsed();
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert!(took < TIMEOUT, "{took:?}");
+    assert!(
+        text(&out.stdout).contains("additionalContext"),
+        "{}",
+        text(&out.stdout)
+    );
+    assert_eq!(at_work(&kb)?, Vec::new(), "session start left Git at work");
+    Ok(())
+}
+
 /// The processes at work in `kb`, and what each sleeps in.
 #[cfg(target_os = "linux")]
 fn at_work(kb: &Path) -> Result<Vec<(u32, String)>> {

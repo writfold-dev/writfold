@@ -208,11 +208,16 @@ fn admit_held(path: &Path) -> Result<&'static GitExecutable<'static>> {
 }
 
 /// Output limits and the deadline for one KB Git read: 60 s, and in a
-/// hook of the guard what the hook has left for its work (#1272), so
-/// that a Git that does not answer ends the read and not the hook.
+/// hook what the hook has left for its work (#1272) or for its reads of
+/// Git (#1550), so that a Git that does not answer ends the read and not
+/// the hook.
 pub fn budgets() -> Result<GitBudgets> {
-    let within = Duration::from_secs(60);
-    let within = crate::index::wait::work_left().map_or(within, |left| left.min(within));
+    let ends = crate::index::wait::reads::end();
+    let left = [
+        crate::index::wait::work_left(),
+        ends.map(|end| end.saturating_duration_since(std::time::Instant::now())),
+    ];
+    let within = (left.into_iter().flatten()).fold(Duration::from_secs(60), Duration::min);
     Ok(GitBudgets::new(
         ByteCount::new(512 << 20)?,
         ByteCount::new(1 << 16)?,

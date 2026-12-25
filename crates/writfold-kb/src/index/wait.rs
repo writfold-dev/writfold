@@ -1,6 +1,8 @@
 //! How long a read or a write of the index waits for another process,
 //! and the one time that a hook of the guard has for all its waits
 //! (#1270) and for its work on the index (#1272).
+pub mod reads;
+
 use super::busy::{BRIEF_WAIT, READ_WAIT};
 use rusqlite::Connection;
 use std::sync::{Mutex, PoisonError};

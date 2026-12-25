@@ -39,6 +39,7 @@
 use super::{HookOutput, inbox, named, position, remote, state, verb, verb_within};
 use crate::error::KbError;
 use crate::index::busy;
+use crate::index::wait::reads;
 use crate::plan::PlanVerb;
 use crate::workspace::Workspace;
 use crate::{Verb, runs};
@@ -292,6 +293,8 @@ fn startup_parts(
         Err(error) if busy::unread(&error) => {
             parts.push((Part::Brief, unread_brief(&error, current)));
         }
+        // Git did not answer in the hook's time for it.
+        Err(_) if reads::over() => parts.push((Part::Stale, format!("\n{NOT_IN_TIME}\n"))),
         Ok(None) | Err(_) => {}
     }
     if let Some(block) = named::block(ws, cwd, current) {
@@ -368,6 +371,15 @@ pub const NOT_IN_TIME: &str = "the brief was not read in time: run writfold kb b
 /// 30 s hook timeout; `WRITFOLD_HOOK_DEADLINE_MS` overrides it.
 fn deadline() -> std::time::Duration {
     super::site::deadline(20_000)
+}
+
+/// By when every read of Git that session start made has ended: five
+/// eighths of its deadline, as for the guard's hooks, so that the brief
+/// and what is read after it are still answered for.
+pub(super) fn git_time() -> std::time::Duration {
+    let whole = deadline();
+    let eighth = whole.checked_div(8);
+    (eighth.and_then(|eighth| eighth.checked_mul(5))).unwrap_or(whole)
 }
 
 /// `Citations: 4 changed, 2 gone as of the last writfold kb stale; …`:
