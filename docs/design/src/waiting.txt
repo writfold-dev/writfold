@@ -1,0 +1,815 @@
+# Working, waiting, idle
+
+A proposal of 25 December 2026, not built: one word on the status line says whether the agent works, waits or is idle, and the rows under it say what runs in the background. It comes from field experience: a session that has nothing left to do but to wait for checks looks the same as one that has finished. It joins the rows of #950 and the rules of [background tasks](../rfcs/2026-12-23-background-tasks.md), and adds a third kind of row, a watch: a job outside this machine whose end wakes the agent. [One picture](waiting/onepage.svg) shows the main frames and the three styles that were compared. This page says how it looks; the behaviour is designed apart from it, and where that design and a picture differ, the design wins.
+
+**Recommended: style A, a word and one phrase**, in the middle column of the third row, where today only the end of the keys reaches.
+
+- **It has a place that already means this.** The middle column says how the session runs: the mode, the model, and now the state. It has the form of the mode over it, a coloured word and a few dim ones, in the same cells.
+- **One number at most.** The rows right under the line name the kinds, so the line does not count them again. That is the rule of [statusline.md](statusline.md), and it holds.
+- **Each word says whose move it is.** That is what the operator wants to know from across the room.
+- **With nothing beside the turn there is no word**, and the line is the one of today, cell for cell.
+
+**The words**
+
+| Word | Tone | Means | The phrase |
+|---|---|---|---|
+| `working` | `Amber`, as a call that runs | A model is at work, main or a child. Nothing to do | `3 running`: all that runs beside main |
+| `waiting` | `Host`, as what Writfold will do by itself | No model is at work. It goes on by itself when something ends | `for 2 jobs`, or the one by its name: `for watch 2` |
+| `asking` | `Warn`, as a box that stops you | It cannot go on without your answer | `3 running` |
+| `idle` | `Dim` | Nothing happens until you type, though something may run | `1 running`, `1 to tell with your prompt` |
+| none | | Nothing runs beside main; the working line or the box says the rest | |
+
+A dev server that nobody waits for makes a session `idle`, not `waiting`. So does a job that will no longer wake the agent.
+
+**The signs that were asked for**, and what stands for each. No sign is new: a gear, a cloud, an hourglass and an emoji take one cell in one terminal and two in the next, and would move the columns after them.
+
+| Asked for | Here |
+|---|---|
+| running, agents, external, each with a count | one number on the line; a row for each, named `reviewer`, `task 1`, `watch 1` |
+| waiting | the word `waiting` and what for |
+| ready, the agent has not looked yet | `1 to tell with your prompt`. While a turn runs or a wake is allowed the agent is told at once, so there is nothing to count |
+| idle | the word `idle` while something runs, else no word |
+
+**The rows** are one table of three kinds, in this order: agents, tasks, watches.
+
+| Column | Agent | Task | Watch |
+|---|---|---|---|
+| Sign | as today | `○` runs, `●` ended with exit 0 or stopped, `✗` failed | the same, and `✓` where the outside service said that it passed |
+| Name | `reviewer` | `task 1` | `watch 1` |
+| State, 14 cells | `working`, `waiting`, `asks you` | `running`, `exit 101`, `stopped by you` | `9 of 16 done`, `passed`, `2 failed`, `stopped by you` |
+| What | the call that runs | the command | what is watched |
+| How long | seconds, as today | whole minutes | whole minutes |
+| How much | requests and tokens | lines | empty |
+
+The state stands before the what, so the eye goes from the name to the state in one step, and a cut takes the end of the what. Where the what would have fewer than ten cells the state has no column: it leads the words (`9 of 16 · PR 41 checks`), and an agent’s row has its call alone, unless it asks you. A list of agents alone stays as it is built, without this column.
+
+**Widths**
+
+| Width | The word | The keys beside it |
+|---|---|---|
+| 96 and more | the middle column | `esc`, `↓ list` |
+| 80 to 95 | the middle column; `1 to tell` in place of the long phrase | `esc`, `↓ list` |
+| 60 to 79 | the 20th cell, in place of the second key, without `for`; in the place for news while a box, a list or a stop has the keys | `esc` |
+| 40 to 59 | the place for news, after what is owed or low and before an update | `esc` |
+| fewer than 14 rows | the middle column; below 80 the place for news | `esc`, and `↓ list` from 80 |
+
+`↓ list` is today’s `↓ agents` under a name that holds for all three kinds. While the word stands it is the only key beside `esc`, so there is room before the word; `shift+tab` and `ctrl+o` still act and are in `/help`.
+
+**What the pictures assume** (all of it is for the behaviour design to decide)
+
+| # | Assumed here | Where it shows |
+|---|---|---|
+| 1 | The agent starts a watch with a call, here named `Watch`. It returns at once and does not hold the turn open. Watches are numbered from 1 in a session, apart from tasks | [step 1](#step1) |
+| 2 | A watch knows a count of parts (`9 of 16`) and how it ended (`passed`, `2 failed`). It ends when all parts have ended, not at the first failure | [step 5](#step5), [opened](#opened) |
+| 3 | The end of a watch wakes the agent under the rules a task has: only when no turn runs, at most three times after your last prompt, tasks and watches counted together, never after a stop. When several end together it is one wake | [step 4](#step4) |
+| 4 | The harness knows which tasks are waited for, so a server does not make the session `waiting`. How is open: the agent may say it when it starts the task. A watch is always waited for | [style A](#stylea), [the words](#words) |
+| 5 | The first row of a woken turn is the host’s and names what ended. The dim row under it counts the wakes | [step 4](#step4), [ASCII](#ascii) |
+| 6 | A job that ends while you type wakes the agent all the same; the draft stays. Sending it sets the count of wakes back to nothing and ends no watch | [typing](#typing) |
+| 7 | After the last wake nothing starts by itself; what ends is told once, with your next prompt | [the last wake](#lastwake) |
+| 8 | A row that ended stays until your next prompt | [step 7](#step7), [the last wake](#lastwake) |
+| 9 | `x` then `y` on a watch ends the watching only. The outside job goes on, and the agent is not woken for it | [stopping](#stopping) |
+| 10 | `esc` while it waits does what it does at an idle prompt: it ends no watch | [step 3](#step3) |
+| 11 | A list of the three kinds shows up to eight rows before it folds, where the terminal has 30 rows or more; else four, as today | [rows](#rows) |
+| 12 | How long is an age in whole minutes, as #950 says and [statusline.md](statusline.md) draws. [status.md](status.md) and [language.md](language.md) still say a time of day | [rows](#rows) |
+| 13 | With fewer than 14 rows the list is not shown until `↓` | [short](#short) |
+
+**What changes when this is accepted**: [language.md](language.md) says that the status line does not say what the session is doing. It would say so while something runs beside main, and only then. [palette.md](palette.md) gets one more use for `Amber`, `Host` and `Warn`.
+
+**Open in the look**
+
+- In a plain turn, with nothing beside it, the working line over the prompt says that it works and the status line has no word. The word could stand there too; it would cost the names of two keys in every turn.
+- `waiting` has the periwinkle of the mode `confirm`, two rows over it. The words and the rows differ, but at the edge of the eye they are one colour.
+
+The project, the pull requests, the commands and all figures are examples.
+
+## stylea | Style A, a word and one phrase: recommended | planned | A proposal. | 119
+The word is in the column that says how it runs, under the mode and the model, and it has their form: a coloured word, then a few dim ones. The phrase says one thing only: how much runs, or what it waits for. The kinds are named by the rows right under it.
+~ it works, and three things run beside it
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:3 running}                       {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ it has nothing left to do and goes on by itself when the checks end
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for 2 jobs}                      {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ the checks have ended, only the server still runs: your move
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+
+~ nothing runs
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## styleb | Style B, a count for each kind | planned | For comparison. | 119
+The same word, then every count that is not zero. The rows under it say the same again, a count moves when the one before it goes, and below 96 columns there is no room for more than one.
+~ it works, and three things run beside it
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  1{dim: task}  2{dim: watched}               {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ it has nothing left to do and goes on by itself when the checks end
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  1{dim: task}  2{dim: watched}               {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ the checks have ended, only the server still runs: your move
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     1{dim: task}                          {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+
+~ nothing runs
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## stylec | Style C, counts in fixed cells | planned | For comparison. | 119
+Every kind has its cells, so nothing moves. But zeros are always there to be read, the column is full to its last cell, and three numbers pull the eye away from the word.
+~ it works, and three things run beside it
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:agents }{f:0}  {dim:tasks }1  {dim:watched }2    {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ it has nothing left to do and goes on by itself when the checks end
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:agents }{f:0}  {dim:tasks }1  {dim:watched }2    {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                         {dim: 8m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                         {dim: 6m}
+
+~ the checks have ended, only the server still runs: your move
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:agents }{f:0}  {dim:tasks }1  {dim:watched }{f:0}    {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                           {dim:34m}{f: · }{dim:214 lines}
+
+~ nothing runs
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## words | The four words | planned | A proposal. | 119
+Each word says whose move it is. Working: a model is at work, nothing to do. Waiting: nobody is at work and it goes on by itself. Asking: it cannot go on without your answer. Idle: nothing happens until you type. The first three have a tone, idle is dim.
+~ working: main or a child
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:3 running}                       {dim:Using ChatGPT plan}
+~ waiting: for several, and for one, which is named as its row is
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for 2 jobs}                      {dim:Using ChatGPT plan}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for watch 2}                     {dim:Using ChatGPT plan}
+~ asking: a box is open and has the keys
+x   ctrl+o{dim: the whole request}                   {warn:asking}   {dim:3 running}                       {dim:Using ChatGPT plan}
+~ idle: a server runs that nobody waits for; and something ended that the model is not told of by itself
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:1 running}                       {dim:Using ChatGPT plan}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:1 to tell with your prompt}      {dim:Using ChatGPT plan}
+~ nothing runs: no word, and all the keys, as today
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## step1 | It opens two pull requests and watches their checks | planned | A proposal. | 119
+A watch is a call like any other. It returns at once, and its row stands under the line from then on.
+x {band}{dim:❯} Send the retry fix and the change to the docs as two pull requests, and see them through.
+
+x {ok:●} {b:Run}(gh pr create --fill --head fix/retry-budget)
+x   {f:⎿} {dim:PR 41 is open}
+x   {f:⎿} {dim:exit 0 · #20}
+
+x {ok:●} {b:Run}(gh pr create --fill --head docs/retry-budget)
+x   {f:⎿} {dim:PR 42 is open}
+x   {f:⎿} {dim:exit 0 · #21}
+
+x {ok:●} {b:Watch}(PR 41 checks)
+x   {f:⎿} {dim:started: watch 1 · ends when all 16 checks have ended}
+
+x {ok:●} {b:Watch}(PR 42 checks)
+x   {f:⎿} {dim:started: watch 2 · ends when all 16 checks have ended}
+
+x {ac:✶ Working…} {dim:(2m 08s · ↓ 3.1k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  0 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:2 running}                       {dim:Using ChatGPT plan}
+x     {f:○} {am:watch 1}     {dim:2 of 16 done}    {dim:PR 41 checks}                                                                      {dim:1m}
+x     {f:○} {am:watch 2}     {dim:0 of 16 done}    {dim:PR 42 checks}                                                                      {dim:0m}
+
+## step2 | It goes on with other work | planned | A proposal. | 119
+The word stays, the number becomes three. The new row is a task, on this machine, so it stands before the watches. Nothing else on the line has moved.
+x {ok:●} {b:Edit}(src/retry.rs)
+x   {f:⎿} {dim:edited · L88-L97 · #26}
+
+x {ok:●} {b:Run}(cargo test -p harbor retry)
+x   {f:⎿} {dim:started: task 1}
+x   {f:⎿} {dim:running in the background · #27}
+
+x {am:●} {b:Edit}(docs/retry.md)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:3 running}                       {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:cargo test -p harbor retry}                                             {dim:1m}{f: · }{dim:48 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                           {dim:5m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                                                           {dim:4m}
+
+## step3 | Nothing is left to do, so it waits | planned | A proposal. | 119
+The turn has ended and the prompt is free. The word turns to waiting, in the tone of what Writfold does by itself. The task ended during the turn and was told then; its row stays until your next prompt.
+x {ac:●} Both pull requests are open. The local tests pass. I go on when the checks have ended.
+
+x {dim:✻ Worked for 9m 12s · 23 calls · 2 files edited · ↓ 14.8k tokens · 2 watches still run}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for 2 jobs}                      {dim:Using ChatGPT plan}
+x     {dim:●} {dim:task 1}      {dim:exit 0}          {dim:cargo test -p harbor retry}                                            {dim:2m}{f: · }{dim:131 lines}
+x     {f:○} {am:watch 1}     {dim:14 of 16 done}   {dim:PR 41 checks}                                                          {dim:8m}
+x     {f:○} {am:watch 2}     {dim:11 of 16 done}   {dim:PR 42 checks}                                                          {dim:7m}
+
+## step4 | One ends well, and it wakes by itself | planned | A proposal. | 119
+The first row of the turn is the host’s, with its sign and in its tone, and never on the band of a message you sent. The dim row says how often this has happened since you last spoke.
+x {dim:✻ Worked for 9m 12s · 23 calls · 2 files edited · ↓ 14.8k tokens · 2 watches still run}
+
+x {ho:◆} watch 1 ended: PR 41 checks, all 16 passed
+x   {dim:Writfold woke the agent · 1 of 3 since your last prompt}
+
+x {ac:●} PR 41 is green. PR 42 still runs, so there is nothing to do yet.
+
+x {ac:✶ Working…} {dim:(4s · ↓ 0.2k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {dim:●} {dim:task 1}      {dim:exit 0}          {dim:cargo test -p harbor retry}                                           {dim: 2m}{f: · }{dim:131 lines}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                         {dim:11m}
+x     {f:○} {am:watch 2}     {dim:13 of 16 done}   {dim:PR 42 checks}                                                         {dim:10m}
+
+## step5 | The other fails, and it wakes again | planned | A proposal. | 119
+The red is on the row and in the words. On the line nothing is red: a failed check is work for the agent, not for you. It reads the log, repairs the cause and watches again.
+x {ho:◆} watch 2 ended: PR 42 checks, {err:2 of 16 failed}
+x   {dim:Writfold woke the agent · 2 of 3 since your last prompt}
+
+x {ok:●} {b:Run}(gh run view --log-failed)
+x   {f:⎿} {dim:docs/retry.md:41  the link to #backoff has no target}
+x   {f:⎿} {dim:exit 0 · #31}
+
+x {ok:●} {b:Edit}(docs/retry.md)
+x   {f:⎿} {dim:edited · L41 · #32}
+
+x {ok:●} {b:Run}(git commit -qam "docs: repair the link" && git push -q)
+x   {f:⎿} {dim:exit 0 · #33}
+
+x {ok:●} {b:Watch}(PR 42 checks)
+x   {f:⎿} {dim:started: watch 3 · ends when all 16 checks have ended}
+
+x {ac:✶ Working…} {dim:(1m 22s · ↓ 2.6k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  0 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {dim:●} {dim:task 1}      {dim:exit 0}          {dim:cargo test -p harbor retry}                                           {dim: 2m}{f: · }{dim:131 lines}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                         {dim:11m}
+x     {err:✗} {dim:watch 2}     {err:2 failed}        {dim:PR 42 checks}                                                         {dim:13m}
+x     {f:○} {am:watch 3}     {dim:0 of 16 done}    {dim:PR 42 checks}                                                         {dim: 0m}
+
+## step6 | It waits for the one that is left | planned | A proposal. | 119
+With one thing to wait for the phrase names it, by the name its row has.
+x {ac:●} The docs had a dead link. It is repaired and pushed; the checks run again.
+
+x {dim:✻ Worked for 1m 31s · 5 calls · 1 file edited · ↓ 2.9k tokens · 1 watch still runs}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  0 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for watch 3}                     {dim:Using ChatGPT plan}
+x     {dim:●} {dim:task 1}      {dim:exit 0}          {dim:cargo test -p harbor retry}                                           {dim: 2m}{f: · }{dim:131 lines}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                         {dim:11m}
+x     {err:✗} {dim:watch 2}     {err:2 failed}        {dim:PR 42 checks}                                                         {dim:13m}
+x     {f:○} {am:watch 3}     {dim:6 of 16 done}    {dim:PR 42 checks}                                                         {dim: 4m}
+
+## step7 | Everything is done: your move | planned | A proposal. | 119
+Nothing runs, so the word is gone and the line is the one of today. The rows of what ended stay until your next prompt, so whoever comes back sees what happened.
+x {ho:◆} watch 3 ended: PR 42 checks, all 16 passed
+x   {dim:Writfold woke the agent · 3 of 3 since your last prompt}
+
+x {ac:●} Both pull requests are green and ready to merge: PR 41 (the retry fix) and PR 42 (the docs).
+
+x {dim:✻ Worked for 9s · 1 call · ↓ 0.4k tokens}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  0 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}   ↓{dim: list}                            {dim:Using ChatGPT plan}
+x     {dim:●} {dim:task 1}      {dim:exit 0}          {dim:cargo test -p harbor retry}                                           {dim: 2m}{f: · }{dim:131 lines}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                         {dim:11m}
+x     {err:✗} {dim:watch 2}     {err:2 failed}        {dim:PR 42 checks}                                                         {dim:13m}
+x     {ok:✓} {dim:watch 3}     {ok:passed}          {dim:PR 42 checks}                                                         {dim:12m}
+
+## rows | Agents, tasks and watches in one table | planned | A proposal. | 119
+One list, three kinds, always in this order: agents, tasks on this machine, jobs outside it. Read across: who, what, its state, how long, how much. Each has one column, so one look down the state column finds the row that failed.
+x {ac:✶ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:5 running}                       {dim:Using ChatGPT plan}
+x   {ok:●} {b:main}          {dim:working}         {dim:Edit(src/retry.rs)}                                             {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:working}         {dim:Read(src/config.rs)}                                     {dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:tester}      {dim:working}         {dim:Run(cargo test -p harbor timeout)}                       {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {err:✗} {dim:task 2}      {err:exit 101}        {dim:cargo bench --bench resolve}                                    {dim:    3m}{f: · }{dim:    96 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                   {dim:    8m}
+x     {f:○} {am:watch 2}     {dim:queued}          {dim:deploy of harbor 0.4.1 to staging}                              {dim:    2m}
+
+## focus | The focus on a watch | planned | A proposal. | 119
+↓ enters the list and ↑ ↓ move through all three kinds. The keys are those of the agent list; the word stays where it is.
+=
+x {ac:❯}
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: back}         enter{dim: open}   x{dim: stop}       {am:working}  {dim:5 running}                       {dim:Using ChatGPT plan}
+x   {ok:●} {b:main}          {dim:working}         {dim:Edit(src/retry.rs)}                                             {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:working}         {dim:Read(src/config.rs)}                                     {dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:tester}      {dim:working}         {dim:Run(cargo test -p harbor timeout)}                       {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {err:✗} {dim:task 2}      {err:exit 101}        {dim:cargo bench --bench resolve}                                    {dim:    3m}{f: · }{dim:    96 lines}
+x {focus}{ac:❯}   {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                   {dim:    8m}
+x     {f:○} {am:watch 2}     {dim:queued}          {dim:deploy of harbor 0.4.1 to staging}                              {dim:    2m}
+
+## opened | A watch, opened | planned | A proposal. | 119
+Enter opens it as it opens an agent. The first row is where you are, the second how fresh this is. Then each check with its own words, the failed first, then what runs, then what ended well.
+x {dim:main › watch 1 · PR 41 checks · 9 of 16 done}{>}{dim:8m} 
+x {dim:last looked at 14:39, again every 30 s · wakes the agent when all 16 have ended}
+
+x   {f:○} test (linux)                  {dim:running}           {dim:     6m}
+x   {f:○} test (macos)                  {dim:running}           {dim:     6m}
+x   {f:○} bench                         {dim:running}           {dim:     2m}
+x   {f:○} package                       {dim:queued}            {dim:       }
+x     {dim:… 3 more queued}
+x   {ok:✓} format                        {ok:passed}            {dim:    14s}
+x   {ok:✓} lint                          {ok:passed}            {dim: 1m 20s}
+x   {ok:✓} docs                          {ok:passed}            {dim: 2m 02s}
+x     {dim:… 6 more passed}
+
+=
+x {ac:❯}
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: back}         ↑↓{dim: scroll}   x{dim: stop}        {am:working}  {dim:5 running}                       {dim:rows 1–9 of 9}
+x   {ok:●} {b:main}          {dim:working}         {dim:Edit(src/retry.rs)}                                             {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:working}         {dim:Read(src/config.rs)}                                     {dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:tester}      {dim:working}         {dim:Run(cargo test -p harbor timeout)}                       {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {err:✗} {dim:task 2}      {err:exit 101}        {dim:cargo bench --bench resolve}                                    {dim:    3m}{f: · }{dim:    96 lines}
+x {focus}{ac:❯}   {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                   {dim:    8m}
+x     {f:○} {am:watch 2}     {dim:queued}          {dim:deploy of harbor 0.4.1 to staging}                              {dim:    2m}
+
+## stopping | Stopping one | planned | A proposal. | 119
+x asks, y stops, as for an agent. For a watch only the watching ends: the job is not ours, and the row says that it goes on. What a stop ends was fixed when x was pressed.
+~ x
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   {ac:Stop watch 1?}   esc{dim: keep}   y{dim: stop}          {am:working}  {dim:5 running}                       {dim:Using ChatGPT plan}
+x   {ok:●} {b:main}          {dim:working}         {dim:Edit(src/retry.rs)}                                             {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:working}         {dim:Read(src/config.rs)}                                     {dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:tester}      {dim:working}         {dim:Run(cargo test -p harbor timeout)}                       {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {err:✗} {dim:task 2}      {err:exit 101}        {dim:cargo bench --bench resolve}                                    {dim:    3m}{f: · }{dim:    96 lines}
+x {focus}{ac:❯}   {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                   {dim:    8m}
+x     {f:○} {am:watch 2}     {dim:queued}          {dim:deploy of harbor 0.4.1 to staging}                              {dim:    2m}
+
+~ y: it stays as a row until your next prompt; the number on the line falls by one
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: back}         enter{dim: open}   x{dim: stop}       {am:working}  {dim:4 running}                       {dim:Using ChatGPT plan}
+x   {ok:●} {b:main}          {dim:working}         {dim:Edit(src/retry.rs)}                                             {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:working}         {dim:Read(src/config.rs)}                                     {dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:tester}      {dim:working}         {dim:Run(cargo test -p harbor timeout)}                       {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {err:✗} {dim:task 2}      {err:exit 101}        {dim:cargo bench --bench resolve}                                    {dim:    3m}{f: · }{dim:    96 lines}
+x {focus}{ac:❯}   {dim:●} {dim:watch 1}     {dim:stopped by you}  {dim:PR 41 checks, which go on}                                      {dim:    8m}
+x     {f:○} {am:watch 2}     {dim:queued}          {dim:deploy of harbor 0.4.1 to staging}                              {dim:    2m}
+
+## typing | You type while it waits | planned | A proposal. | 119
+The prompt is yours at any time. If a job ends while you type, the turn starts above and the draft stays as it is, with its cursor. What you send then is a message to a running turn, as today.
+~ it waits, you type
+=
+x {ac:❯} Before you merge, bump the version in the█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {ho:waiting}  {dim:for 2 jobs}                      {dim:Using ChatGPT plan}
+x     {f:○} {am:watch 1}     {dim:14 of 16 done}   {dim:PR 41 checks}                                                                      {dim:8m}
+x     {f:○} {am:watch 2}     {dim:11 of 16 done}   {dim:PR 42 checks}                                                                      {dim:7m}
+
+~ one ends meanwhile: the draft is not touched
+x {ho:◆} watch 1 ended: PR 41 checks, all 16 passed
+x   {dim:Writfold woke the agent · 1 of 3 since your last prompt}
+
+x {ac:✶ Working…} {dim:(2s · ↓ 0.1k tokens)}
+
+=
+x {ac:❯} Before you merge, bump the version in the changelog█
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                                     {dim:11m}
+x     {f:○} {am:watch 2}     {dim:13 of 16 done}   {dim:PR 42 checks}                                                                     {dim:10m}
+
+~ you send it: it waits dim over the prompt until the model has it, and the count of wakes starts again
+x {ac:✶ Working…} {dim:(5s · ↓ 0.2k tokens)}
+
+x {dim:❯ Before you merge, bump the version in the changelog too.}
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    ↓{dim: list}                    {am:working}  {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                                                                     {dim:11m}
+x     {f:○} {am:watch 2}     {dim:13 of 16 done}   {dim:PR 42 checks}                                                                     {dim:10m}
+
+## asking | It asks while others run | planned | A proposal. | 119
+The box wins: it is large, it stands where you type and it has the only filled word on the screen. The line and the row of the child say the same in yellow. What runs beside it is dim and changes nothing about that.
+x {f:╭─ }{here:  ! tester · network  }{>}{dim:1 request} 
+x {f:│}  {b:tester wants the network for one command}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo update -p harbor-client}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call with the network, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }{dim:do not run it}
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   ctrl+o{dim: the whole request}                   {warn:asking}   {dim:3 running}                       {dim:Using ChatGPT plan}
+x   {ok:●} {b:main}          {dim:waiting}         {dim:waiting on tester}                                              {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:tester}      {warn:asks you}        {dim:Run(cargo update -p harbor-client)}                      {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}                                     {dim:   34m}{f: · }{dim:   214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                                                   {dim:    8m}
+
+## lastwake | After the last wake | planned | A proposal. | 119
+It does not go on by itself any more, so the word is idle and not waiting, although a job still runs. One row says why, in the tone of the host. What ends now is counted on the line and goes with your next prompt.
+~ the third turn it started itself has ended; one watch still runs
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:1 running}                       {dim:Using ChatGPT plan}
+x     {ok:✓} {dim:watch 3}     {ok:passed}          {dim:PR 42 checks}                                                                     {dim:12m}
+x     {f:○} {am:watch 4}     {dim:9 of 16 done}    {dim:PR 43 checks}                                                                     {dim: 7m}
+x     {ho:◆} {dim:Writfold has woken 3 times · it tells the model with your next prompt}
+
+~ it ends: nobody is woken
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                    {dim:idle}     {dim:1 to tell with your prompt}      {dim:Using ChatGPT plan}
+x     {ok:✓} {dim:watch 3}     {ok:passed}          {dim:PR 42 checks}                                                                     {dim:12m}
+x     {err:✗} {dim:watch 4}     {err:2 failed}        {dim:PR 43 checks}                                                                     {dim:14m}
+x     {ho:◆} {dim:Writfold has woken 3 times · it tells the model with your next prompt}
+
+~ your next prompt: what ended goes with it, and the rows of what ended are gone
+x {band}{dim:❯} How do the three look?
+x   {ho:◆} {dim:told with it: watch 4 ended, PR 43 checks, 2 of 16 failed}
+
+x {ac:✶ Working…} {dim:(3s · ↓ 0.1k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  4 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## nothing | Nothing runs beside it | planned | A proposal. | 119
+Without a child, a task or a watch the line has no new part, idle or in a turn, and has all its keys. In a turn the working line over the prompt says that it works.
+~ idle
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+~ a turn
+x {ac:✶ Working…} {dim:(48s · ↓ 2.1k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                               {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   fix/retry-budget{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}                                     {dim:Using ChatGPT plan}
+
+## eighty | At eighty columns | planned | A proposal. | 80
+The word keeps the middle column. Its words are short enough to need no other form here; of the keys, esc and the one for the list stay.
+~ working
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   fix/retry-budget{dim:  2 changed}      {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}    ↓{dim: list}          {am:working}  {dim:3 running}      {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}    {dim:34m}{f: · }{dim:214 lines}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}                  {dim: 5m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}                  {dim: 4m}
+
+~ waiting
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   fix/retry-budget{dim:  2 changed}      {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   ↓{dim: list}          {ho:waiting}  {dim:for watch 2}    {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}    {dim:34m}{f: · }{dim:214 lines}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}                  {dim:11m}
+x     {f:○} {am:watch 2}     {dim:13 of 16 done}   {dim:PR 42 checks}                  {dim:10m}
+
+~ idle, a server runs
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   fix/retry-budget{dim:  2 changed}      {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   ↓{dim: list}          {dim:idle}     {dim:1 running}      {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -- --port 4010}    {dim:34m}{f: · }{dim:214 lines}
+x     {err:✗} {dim:watch 2}     {err:2 failed}        {dim:PR 42 checks}                  {dim:13m}
+
+~ nothing runs
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   fix/retry-budget{dim:  2 changed}      {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}          {dim:Using ChatGPT plan}
+
+## sixty | At sixty columns | planned | A proposal. | 60
+The middle column is gone, so the word takes the place of the second key and loses its “for”. In the rows the state leads the words, so a cut never takes it.
+~ working
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-bu…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}    {am:working}  {dim:3 running}  {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -…}  {dim:34m}{f: · }{dim:214}
+x     {f:○} {am:watch 1}     {dim:9 of 16 done}    {dim:PR 41 checks}    {dim: 5m}
+x     {f:○} {am:watch 2}     {dim:4 of 16 done}    {dim:PR 42 checks}    {dim: 4m}
+
+~ waiting
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-bu…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   {ho:waiting}  {dim:watch 2}    {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -…}  {dim:34m}{f: · }{dim:214}
+x     {ok:✓} {dim:watch 1}     {ok:passed}          {dim:PR 41 checks}    {dim:11m}
+x     {f:○} {am:watch 2}     {dim:13 of 16 done}   {dim:PR 42 checks}    {dim:10m}
+
+~ idle, a server runs
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-bu…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   {dim:idle}     {dim:1 running}  {dim:Using ChatGPT plan}
+x     {f:○} {am:task 1}      {dim:running}         {dim:npm run dev -…}  {dim:34m}{f: · }{dim:214}
+x     {err:✗} {dim:watch 2}     {err:2 failed}        {dim:PR 42 checks}    {dim:13m}
+
+~ nothing runs
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-bu…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+~ asking
+x   {b:harbor}  fix/retry-bu…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}             {warn:asking}   {dim:3 running}
+x   {ok:●} {b:main}          {dim:waiting on tester}          {dim:4m 12s}{f: · }{dim:19.4k}
+x     {f:○} {am:tester}      {warn:asks you}{dim: · Run(ca…}  {dim:7/20}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
+x     {f:○} {am:task 1}      {dim:running}{dim: · npm run…}         {dim:   34m}{f: · }{dim:  214}
+x     {f:○} {am:watch 1}     {dim:9 of 16}{dim: · PR 41 c…}         {dim:    8m}
+
+## forty | At forty columns | planned | A proposal. | 40
+Only one place is free, the one for news. The word stands there, after what is owed or low. A row keeps its name, its state and how long.
+~ working
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-budget{dim:  2 changed}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium
+x   esc{dim: interrupt}    {am:working}  {dim:3 running}
+x     {f:○} {am:task 1}   {dim:running}{dim: · npm run…}   {dim:34m}
+x     {f:○} {am:watch 1}  {dim:9 of 16}{dim: · PR 41 ch…}  {dim: 5m}
+x     {f:○} {am:watch 2}  {dim:4 of 16}{dim: · PR 42 ch…}  {dim: 4m}
+
+~ waiting
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-budget{dim:  2 changed}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium
+x   esc esc{dim: rewind}   {ho:waiting}  {dim:watch 2}
+x     {f:○} {am:task 1}   {dim:running}{dim: · npm run…}   {dim:34m}
+x     {ok:✓} {dim:watch 1}  {ok:passed}{dim: · PR 41 che…}  {dim:11m}
+x     {f:○} {am:watch 2}  {dim:13 of 16}{dim: · PR 42 c…}  {dim:10m}
+
+~ idle, a server runs
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-budget{dim:  2 changed}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium
+x   esc esc{dim: rewind}   {dim:idle}     {dim:1 running}
+x     {f:○} {am:task 1}   {dim:running}{dim: · npm run…}   {dim:34m}
+x     {err:✗} {dim:watch 2}  {err:2 failed}{dim: · PR 42 c…}  {dim:13m}
+
+~ nothing runs
+=
+x {ac:❯} █
+=
+x   {b:harbor}  fix/retry-budget{dim:  2 changed}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium
+x   esc esc{dim: rewind}   {dim:Using ChatGPT plan}
+
+## ascii | Without colour, in ASCII | planned | A proposal. `NO_COLOR` with `WRITFOLD_ASCII=1`. | 119
+The word and its place say it, so no sign is needed. Every sign in the rows has its letter already.
+~ working
+x * Working~ (6m 40s - down 9.3k tokens)
+
+=
+x > _
+=
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc interrupt    down list                 working  5 running                       Using ChatGPT plan
+x   * main          working         Edit(src/retry.rs)                                             4m 12s - 19.4k tokens
+x     o reviewer    working         Read(src/config.rs)                                     3/20 -    48s -  3.2k tokens
+x     o tester      working         Run(cargo test -p harbor timeout)                       7/20 - 1m 05s - 12.4k tokens
+x     o task 1      running         npm run dev -- --port 4010                                        34m -    214 lines
+x     x task 2      exit 101        cargo bench --bench resolve                                        3m -     96 lines
+x     o watch 1     9 of 16 done    PR 41 checks                                                       8m
+x     o watch 2     queued          deploy of harbor 0.4.1 to staging                                  2m
+
+~ waiting
+=
+x > _
+=
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/retry-budget  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc esc rewind   down list                 waiting  for watch 2                     Using ChatGPT plan
+x     o task 1      running         npm run dev -- --port 4010                                           34m - 214 lines
+x     v watch 1     passed          PR 41 checks                                                         11m
+x     o watch 2     13 of 16 done   PR 42 checks                                                         10m
+
+~ the first row of a turn it started itself
+x + watch 2 ended: PR 42 checks, 2 of 16 failed
+x   Writfold woke the agent - 2 of 3 since your last prompt
+
+~ after the last wake
+x   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
+x   fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...
+x   esc esc rewind   down list                 idle     1 to tell with your prompt      Using ChatGPT plan
+x     x watch 4     2 failed        PR 43 checks                                                                     14m
+x     + Writfold has woken 3 times - it tells the model with your next prompt
+
+## ascii60 | Without colour, in ASCII, at sixty columns | planned | A proposal. | 60
+The same words in the same places.
+~ working
+x * Working~ (6m 40s - down 9.3k tokens)
+
+=
+x > _
+=
+x   harbor  fix/retry-bu~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc interrupt    working  3 running  Using ChatGPT plan
+x     o task 1      running         npm run dev -~  34m - 214
+x     o watch 1     9 of 16 done    PR 41 checks     5m
+x     o watch 2     4 of 16 done    PR 42 checks     4m
+
+~ waiting
+=
+x > _
+=
+x   harbor  fix/retry-bu~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc esc rewind   waiting  watch 2    Using ChatGPT plan
+x     o task 1      running         npm run dev -~  34m - 214
+x     v watch 1     passed          PR 41 checks    11m
+x     o watch 2     13 of 16 done   PR 42 checks    10m
+
+~ idle, a server runs
+=
+x > _
+=
+x   harbor  fix/retry-bu~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc esc rewind   idle     1 running  Using ChatGPT plan
+x     o task 1      running         npm run dev -~  34m - 214
+x     x watch 2     2 failed        PR 42 checks    13m
+
+~ nothing runs
+=
+x > _
+=
+x   harbor  fix/retry-bu~  2 changed     weekly     38% left
+x   auto     gpt-6.3-astra  medium       context    74% left
+x   esc esc rewind   shift+tab mode      Using ChatGPT plan
+
+## short | A short terminal | planned | A proposal. Fewer than 14 rows, where the line is one row. | 119
+The rows of the list have no room, so here the number on the line is all there is. The key opens the list.
+~ working
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc{dim: interrupt}   ↓{dim: list}            {am:working}  {dim:3 running}                       {dim:Using ChatGPT plan}
+
+~ waiting
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc esc{dim: rewind}   ↓{dim: list}           {ho:waiting}  {dim:for 2 jobs}                      {dim:Using ChatGPT plan}
+
+~ nothing runs, as today
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                            {dim:Using ChatGPT plan}
+
+## short60 | A short terminal, at sixty columns | planned | A proposal. | 60
+The word stands in the place for news.
+~ working
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc{dim: interrupt}               {am:working}  {dim:3 running}
+
+~ waiting
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc esc{dim: rewind}              {ho:waiting}  {dim:for 2 jobs}
+
+~ nothing runs, as today
+=
+x {ac:❯} █
+=
+x   {ok:auto}     esc esc{dim: rewind}              {dim:Using ChatGPT plan}
