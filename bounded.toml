@@ -204,6 +204,9 @@ name = "HarnessGate"
 pass = ["HarnessGate.cfg"]
 [model.violates]
 "HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-DropSeen.cfg" = "UnsettledStays"
+"HarnessGate.mutant-ForgetSettled.cfg" = "SettledOnce"
+"HarnessGate.mutant-ForgetSettledHarm.cfg" = "SettledStays"
 "HarnessGate.mutant-JudgeUnwritten.cfg" = "UnwrittenIsNothing"
 "HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
 "HarnessGate.mutant-SkipOutcome.cfg" = "FinishedIsDone"

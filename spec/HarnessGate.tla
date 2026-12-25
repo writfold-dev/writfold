@@ -28,10 +28,20 @@
 (* JudgeUnwritten (a call with no intent is judged like an open one) must  *)
 (* fail UnwrittenIsNothing. Probe Reconciles: a reconciliation is          *)
 (* reachable.                                                              *)
+(*                                                                         *)
+(* A resumed session may be killed and resumed again (#1539). A resume     *)
+(* that reconciles the call writes a line into the journal that says so,   *)
+(* with the receipt; a later resume reads that line and does not ask the   *)
+(* ledger again, and a call no resume settled is uncertain at every one.   *)
+(* Mutants: ForgetSettled (the line is not read back: the code before      *)
+(* #1539) must fail SettledOnce and, as ForgetSettledHarm, SettledStays;   *)
+(* DropSeen (a call an earlier resume looked at is taken as dealt with,    *)
+(* settled or not) must fail UnsettledStays.                               *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS MaxOthers, NewestReceipt, AnyReceipt, SkipOutcome, JudgeUnwritten
+CONSTANTS MaxOthers, NewestReceipt, AnyReceipt, SkipOutcome, JudgeUnwritten,
+          MaxResumes, ForgetSettled, DropSeen
 
 Me == "me"
 Them == "them"
@@ -45,14 +55,19 @@ VARIABLES
   starts,     \* ghost: how often the session started the gate
   phase,      \* "Idle", "Running", "Filed", "Closed", "Returned", "Down", "Resumed"
   named,      \* the receipt resume reconciled the call to, or 0
-  view        \* after resume: "none" | "done" | "uncertain" | "reconciled"
+  view,       \* after resume: "none" | "done" | "uncertain" | "reconciled"
+  settled,    \* the journal's line of a reconciliation: the receipt it names, or 0
+  lines,      \* ghost: how many such lines were written
+  resumes     \* how often the session was resumed
 
-vars == <<receipts, ledger, next, others, journal, starts, phase, named, view>>
+vars == <<receipts, ledger, next, others, journal, starts, phase, named, view,
+          settled, lines, resumes>>
 
 Init ==
   /\ receipts = {} /\ ledger = {} /\ next = 1 /\ others = 0
   /\ journal = "none" /\ starts = 0
   /\ phase = "Idle" /\ view = "none" /\ named = 0
+  /\ settled = 0 /\ lines = 0 /\ resumes = 0
 
 TypeOK ==
   /\ journal \in {"none", "intent", "outcome"}
@@ -62,14 +77,14 @@ TypeOK ==
 Intent ==
   /\ phase = "Idle" /\ journal = "none"
   /\ journal' = "intent" /\ phase' = "Running"
-  /\ UNCHANGED <<receipts, ledger, next, others, starts, named, view>>
+  /\ UNCHANGED <<receipts, ledger, next, others, starts, named, view, settled, lines, resumes>>
 
 (* Core opens the attempt line, tagged with the call, then runs the gate. *)
 Start ==
   /\ phase = "Running" /\ starts = 0
   /\ ledger' = ledger \cup {[id |-> next, tag |-> Me, state |-> "open", torn |-> FALSE]}
   /\ next' = next + 1 /\ starts' = starts + 1
-  /\ UNCHANGED <<receipts, others, journal, phase, named, view>>
+  /\ UNCHANGED <<receipts, others, journal, phase, named, view, settled, lines, resumes>>
 
 MyAttempt == CHOOSE a \in ledger : a.tag = Me
 
@@ -78,29 +93,31 @@ File ==
   /\ phase = "Running" /\ starts = 1 /\ \E a \in ledger : a.tag = Me
   /\ receipts' = receipts \cup {[id |-> MyAttempt.id, maker |-> Me]}
   /\ phase' = "Filed"
-  /\ UNCHANGED <<ledger, next, others, journal, starts, named, view>>
+  /\ UNCHANGED <<ledger, next, others, journal, starts, named, view, settled, lines, resumes>>
 
 (* Core closes the line. *)
 Close ==
   /\ phase = "Filed"
   /\ ledger' = (ledger \ {MyAttempt}) \cup {[MyAttempt EXCEPT !.state = "closed"]}
   /\ phase' = "Closed"
-  /\ UNCHANGED <<receipts, next, others, journal, starts, named, view>>
+  /\ UNCHANGED <<receipts, next, others, journal, starts, named, view, settled, lines, resumes>>
 
 (* The tool returns and the session records the outcome. *)
 Outcome ==
   /\ phase = "Closed"
   /\ journal' = "outcome" /\ phase' = "Returned"
-  /\ UNCHANGED <<receipts, ledger, next, others, starts, named, view>>
+  /\ UNCHANGED <<receipts, ledger, next, others, starts, named, view, settled, lines, resumes>>
 
 (* The process is killed at any moment: before the intent is written and  *)
-(* after the outcome is as well (#1537). A line being written is left torn. *)
+(* after the outcome is as well (#1537), and after a resume (#1539), up to *)
+(* MaxResumes resumes. A line being written is left torn.                  *)
 Crash ==
-  /\ phase \notin {"Down", "Resumed"}
+  /\ phase # "Down"
+  /\ phase = "Resumed" => resumes < MaxResumes
   /\ phase' = "Down"
   /\ \/ UNCHANGED ledger
      \/ \E a \in ledger : a.tag = Me /\ ledger' = (ledger \ {a}) \cup {[a EXCEPT !.torn = TRUE]}
-  /\ UNCHANGED <<receipts, next, others, journal, starts, named, view>>
+  /\ UNCHANGED <<receipts, next, others, journal, starts, named, view, settled, lines, resumes>>
 
 (* Another process runs the same gate: it opens its attempt, files the   *)
 (* receipt it names, and may or may not close the line before dying.      *)
@@ -108,14 +125,14 @@ OtherStart ==
   /\ others < MaxOthers
   /\ others' = others + 1 /\ next' = next + 1
   /\ ledger' = ledger \cup {[id |-> next, tag |-> Them, state |-> "open", torn |-> FALSE]}
-  /\ UNCHANGED <<receipts, journal, starts, phase, named, view>>
+  /\ UNCHANGED <<receipts, journal, starts, phase, named, view, settled, lines, resumes>>
 
 OtherFile ==
   /\ \E a \in ledger : a.tag = Them /\ [id |-> a.id, maker |-> Them] \notin receipts
   /\ \E a \in ledger :
        /\ a.tag = Them /\ [id |-> a.id, maker |-> Them] \notin receipts
        /\ receipts' = receipts \cup {[id |-> a.id, maker |-> Them]}
-  /\ UNCHANGED <<ledger, next, others, journal, starts, phase, named, view>>
+  /\ UNCHANGED <<ledger, next, others, journal, starts, phase, named, view, settled, lines, resumes>>
 
 Exists(id) == \E r \in receipts : r.id = id
 Mine == {a \in ledger : a.tag = Me}
@@ -125,23 +142,33 @@ Newest == {r \in receipts : \A q \in receipts : q.id <= r.id}
 (* Resume reads the journal: an outcome is done; an intent without one is *)
 (* uncertain, and is reconciled against the attempt ledger; a call with   *)
 (* no intent is not judged. Nothing is started. A torn line is one        *)
-(* nothing can be read from.                                              *)
+(* nothing can be read from. A reconciliation is written into the journal *)
+(* (`settled`), and a later resume reads it there and asks no ledger.     *)
+Kept == UNCHANGED <<settled, lines>>
+
 Resume ==
   /\ phase = "Down"
-  /\ phase' = "Resumed"
-  /\ IF journal = "outcome" /\ ~SkipOutcome THEN view' = "done" /\ named' = 0
+  /\ phase' = "Resumed" /\ resumes' = resumes + 1
+  /\ IF journal = "outcome" /\ ~SkipOutcome THEN view' = "done" /\ named' = 0 /\ Kept
      \* An outcome comes past the line above only under SkipOutcome.
      ELSE IF journal = "intent" \/ journal = "outcome" \/ JudgeUnwritten
-       THEN IF NewestReceipt /\ receipts # {}
+       THEN IF settled # 0 /\ ~ForgetSettled
+              THEN view' = "reconciled" /\ named' = settled /\ Kept
+            ELSE IF DropSeen /\ resumes > 0
+              THEN view' = "done" /\ named' = 0 /\ Kept
+            ELSE IF NewestReceipt /\ receipts # {}
               THEN view' = "reconciled" /\ named' = (CHOOSE r \in Newest : TRUE).id
+                   /\ settled' = named' /\ lines' = lines + 1
             ELSE IF AnyReceipt /\ Cardinality(receipts) = 1
               THEN view' = "reconciled" /\ named' = (CHOOSE r \in receipts : TRUE).id
+                   /\ settled' = named' /\ lines' = lines + 1
             ELSE IF ~NewestReceipt /\ ~AnyReceipt
                     /\ Cardinality(Mine) = 1 /\ Cut = {}
                     /\ \A a \in Mine : Exists(a.id)
               THEN view' = "reconciled" /\ named' = (CHOOSE a \in Mine : TRUE).id
-            ELSE view' = "uncertain" /\ named' = 0
-       ELSE view' = "none" /\ named' = 0
+                   /\ settled' = named' /\ lines' = lines + 1
+            ELSE view' = "uncertain" /\ named' = 0 /\ Kept
+       ELSE view' = "none" /\ named' = 0 /\ Kept
   /\ UNCHANGED <<receipts, ledger, next, others, journal, starts>>
 
 Next == Intent \/ Start \/ File \/ Close \/ Outcome \/ Crash
@@ -172,6 +199,19 @@ FinishedIsDone == (phase = "Resumed" /\ journal = "outcome") => (view = "done" /
 (* it and no receipt is named, whatever others filed. Mutant               *)
 (* JudgeUnwritten.                                                         *)
 UnwrittenIsNothing == (phase = "Resumed" /\ journal = "none") => (view = "none" /\ named = 0)
+
+(* A call a resume settled is not judged again: the journal gets one line  *)
+(* for it, however often the session is resumed. Mutant ForgetSettled.     *)
+SettledOnce == lines <= 1
+
+(* What a resume settled stays settled, and the receipt it named is the    *)
+(* one every later resume reads, whatever became of the ledger since.      *)
+(* Mutant ForgetSettled (HarnessGate.mutant-ForgetSettledHarm.cfg).        *)
+SettledStays == (phase = "Resumed" /\ settled # 0) => (view = "reconciled" /\ named = settled)
+
+(* A call no resume settled is uncertain at every resume: it is not        *)
+(* dropped because an earlier resume said so already. Mutant DropSeen.     *)
+UnsettledStays == (phase = "Resumed" /\ journal = "intent" /\ settled = 0) => view = "uncertain"
 
 (* Probe target: nothing is ever reconciled. Expected to be violated. *)
 NoReconcile == view # "reconciled"
