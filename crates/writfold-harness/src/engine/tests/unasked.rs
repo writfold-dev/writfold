@@ -10,7 +10,7 @@ use crate::standings::Reach;
 use writfold_core::native::approval::Standing;
 
 /// Run `call` to its end and say what its permit held so.
-fn through(engine: &mut Engine, call: Wanted) -> Vec<(Mode, Reach)> {
+fn through(engine: &mut Engine, call: Wanted) -> Vec<(Mode, &'static str)> {
     let out = judged(engine, call, Verdict::pass());
     let held = permit(&out).map(|permit| (permit.call().id, permit.allowed().unasked.clone()));
     let Some((id, held)) = held else {
@@ -39,11 +39,11 @@ fn what_a_mode_held_is_counted_by_mode_and_right() {
     assert_eq!(shown(&mut engine), "no approvals this session");
     assert_eq!(through(&mut engine, read()), []);
     assert_eq!(through(&mut engine, contained()), []);
-    let change = [(Mode::Auto, Reach::Change)];
+    let change = [(Mode::Auto, "change")];
     assert_eq!(through(&mut engine, edit()), change);
     assert_eq!(through(&mut engine, edit()), change);
     engine.step(Event::Mode(Mode::Flow));
-    assert_eq!(through(&mut engine, edit()), [(Mode::Flow, Reach::Change)]);
+    assert_eq!(through(&mut engine, edit()), [(Mode::Flow, "change")]);
     let counted = "no approvals this session\n\
                    not asked, counted a call\n\
                    held by auto: change 2\n\
@@ -67,7 +67,7 @@ fn what_a_file_holds_or_the_operator_allows_is_not_the_modes() {
 fn open_counts_what_it_held_and_raises_nothing() {
     let mut engine = super::modes::opened(nothing_said());
     let held = through(&mut engine, network());
-    assert!(held.contains(&(Mode::Open, Reach::Network)), "{held:?}");
+    assert!(held.contains(&(Mode::Open, "network")), "{held:?}");
     assert!(engine.waiting().is_empty());
     let text = shown(&mut engine);
     assert!(text.contains("held by open: network 1"), "{text}");

@@ -239,7 +239,7 @@ pub fn intent(call: &Call, held: &Allowed) -> Value {
     // What the mode held without asking (#1297): the mode and the rights.
     // A line without them held nothing so, or was written before.
     if let Some((mode, _)) = held.unasked.first() {
-        let rights: Vec<&str> = held.unasked.iter().map(|(_, reach)| reach.name()).collect();
+        let rights: Vec<&str> = held.unasked.iter().map(|(_, right)| *right).collect();
         line["held_by"] = json!(mode_name(*mode));
         line["held"] = json!(rights);
     }

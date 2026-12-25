@@ -184,7 +184,7 @@ impl Engine {
             let Some(want) = list.get(named.at) else {
                 continue;
             };
-            if let (By::Mode(mode), Some(reach)) = (named.by, reach_of(want))
+            if let (By::Mode(mode), Some(reach)) = (named.by, reach_of(want).map(Reach::name))
                 && !allowed.unasked.contains(&(mode, reach))
             {
                 allowed.unasked.push((mode, reach));
