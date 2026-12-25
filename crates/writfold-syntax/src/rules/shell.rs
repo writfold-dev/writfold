@@ -35,7 +35,7 @@ pub(crate) fn shell(scan: &mut Scan<'_>) -> Token {
         return (1, None);
     }
     if rest.starts_with(b"<<") && !rest.starts_with(b"<<<") {
-        let skip = 2 + usize::from(scan.peek(2) == b'-');
+        let skip = if scan.peek(2) == b'-' { 3 } else { 2 };
         let after = rest.get(skip..).unwrap_or_default();
         let gap = after.iter().take(LOOK).take_while(|b| **b == b' ').count();
         let quoted = after

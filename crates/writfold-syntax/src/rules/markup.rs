@@ -122,7 +122,8 @@ pub(crate) fn html(scan: &mut Scan<'_>) -> Token {
                 return (skip, None);
             }
         }
-        let len = (rest.iter().skip(1).position(|b| *b == b'<')).map_or(rest.len(), |at| at + 1);
+        let len = (rest.iter().skip(1).position(|b| *b == b'<'))
+            .map_or(rest.len(), |at| at.saturating_add(1));
         return (len, None);
     }
     if scan.inside == 2 {
