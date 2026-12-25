@@ -5,8 +5,9 @@ pub(super) mod folders;
 pub(super) mod web_cover;
 pub(super) mod work;
 mod worktree;
-use super::{Engine, judge::numbers, questions::argv};
+use super::{Engine, questions::argv};
 use crate::standings::Reach as Rung;
+use crate::wants::numbers;
 use crate::{
     event::{Command, View},
     id::AgentId,

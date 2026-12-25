@@ -4,7 +4,6 @@ use super::*;
 use std::path::Path;
 use writfold_core::native::commit::Place;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -110,7 +109,7 @@ fn call(tool: &Commit, message: &str, paths: &[&str], branch: Option<&str>) -> C
 }
 
 fn ran(tool: &Commit, call: &Call) -> Outcome {
-    tool.run(call, &Allowed::none(), &mut |_| {})
+    crate::tools::done(tool, call)
 }
 
 fn plan_of(call: &Call) -> Result<&PlannedCommit, &'static str> {

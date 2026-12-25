@@ -129,6 +129,7 @@ pub fn check(root: &Path, metadata: &Value, diagnostics: &mut Vec<Value>) -> Res
         audit.budget(unit.file.span(), limit, 250, "module-budget");
         audit.visit_file(&unit.file);
         crate::conventions::check(&relative, &unit.file, dev, diagnostics);
+        crate::tool_effects::check(&relative, &unit.file, dev, diagnostics);
     }
     Ok(())
 }

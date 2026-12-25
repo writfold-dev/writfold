@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+- **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
+  - **What you see:** nothing, unless a tool is wrong. Then the result starts with a line `writfold: claimed …; held: …`. An act your mode and rights allow with no question is done and the line says so; any other is refused.
+  - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a raw write or start in a tool outside them.
+
 ## v0.6.0-dev.91.4
 
 - **fix: a child is lent a right only when its `askable` names that right** ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). The kind of the call counted too: a child started with `askable = ["shell"]` and without the network was asked about a command that needs the network, and a yes lent it.

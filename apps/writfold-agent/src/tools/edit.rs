@@ -27,6 +27,7 @@ use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::native::run::violates;
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
@@ -50,7 +51,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// Write `bytes` beside `file`, sync, check the target is still `was`,
 /// then rename over it.
-fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
+fn publish(_: &Claimed, file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
     let dir = file.parent().ok_or("no parent directory")?;
     let name = file.file_name().ok_or("no file name")?.to_string_lossy();
     let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
@@ -175,6 +176,18 @@ struct Target {
     _held: Option<(std::fs::File, std::fs::File)>,
 }
 
+impl Target {
+    /// Where the write lands: beyond the trees, the name in the folder that
+    /// is held open, as that folder is called now (#1002); else the file.
+    fn lands(&self) -> PathBuf {
+        let held = self._held.as_ref().and_then(|(folder, _)| {
+            let at = std::fs::read_link(beyond::through(folder)).ok()?;
+            Some(at.join(self.file.file_name()?))
+        });
+        held.unwrap_or_else(|| self.file.clone())
+    }
+}
+
 fn reserved(subject: &str) -> String {
     format!(
         "refused: {subject} is in a reserved place (.git, .writfold/, the KB or ~/.config/writfold) that no tool writes; policy and KB records change through `kb` verbs or a person"
@@ -194,8 +207,8 @@ impl Tool for Edit {
         crate::tools::effects::edit(agent, want, places)
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let done = self.apply(call, allowed);
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let done = self.apply(call, claims);
         if done.status == Status::Ok {
             let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
             let line = (done.receipt.source.as_deref())
@@ -260,19 +273,19 @@ fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
 }
 
 impl Edit {
-    fn apply(&self, call: &Call, allowed: &Allowed) -> Outcome {
+    fn apply(&self, call: &Call, claims: &Claims<'_>) -> Outcome {
         let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
         if let Some(text) = args.get("create") {
             let others = ["before", "after", "edits"]
                 .iter()
                 .any(|key| args.get(key).is_some());
             return match text.as_str() {
-                Some(text) if !others => self.create(call, allowed, text),
+                Some(text) if !others => self.create(call, claims, text),
                 _ => failed("a create is {\"create\": \"the new file's text\"} alone".into()),
             };
         }
         match many::replacements(&args) {
-            Ok(list) => self.replace(call, allowed, &list),
+            Ok(list) => self.replace(call, claims, &list),
             Err(why) => failed(why),
         }
     }

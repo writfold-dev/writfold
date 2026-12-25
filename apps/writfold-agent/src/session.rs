@@ -65,10 +65,14 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let done = writfold_harness::tool::Tool::run(
+    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
+    let done = writfold_harness::tool::perform(
         kb,
         &call,
-        &writfold_harness::tool::Allowed::none(),
+        (
+            &writfold_harness::tool::Allowed::host(vec![read]),
+            &writfold_harness::wants::Unread,
+        ),
         &mut |_| {},
     );
     // Core answers an unknown or closed run as a read with an exit trailer

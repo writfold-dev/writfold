@@ -832,6 +832,34 @@ and with `--prompt` or `--script`. While it is on, the status line stands on
 the warning colour and the prompt's frame names it; without colour the words
 stand in square brackets.
 
+### A claim before each act
+
+A call is judged by what its tool says it will do. Just before a tool writes,
+reads, connects, starts or delivers, it claims that act, and the target is
+classified at that moment by the same classifier. A claim the call holds
+passes. One it does not hold is put to the kernel under what was said when the
+call started: if the mode and the rights pass it with no question, the act is
+done; a question, a `no` or a right a child lacks refuses it, and nothing is
+asked in the middle of an act. Either way the result, and so the journal,
+carries the claim and what was held, and calls it a bug of Writfold's, or
+says that the target now resolves elsewhere than when the call was judged.
+
+A claim is not a lock. These are its limits:
+
+| Where | What is left open |
+| --- | --- |
+| `run`, `kb gate run` | only the command is claimed; what it does is held by the sandbox, and in open by nothing |
+| `read`, `search` and `edit` in a tree | the target is claimed by its path and then opened by path, so a link swapped in between is followed; an edit still re-checks the file's digest |
+| a new file | its missing folders are made after the claim |
+| `search` | the folder asked for is claimed, not each file under it |
+| `web` | the origin asked for is claimed; a redirect goes by the tool's own list |
+| `commit`, `worktree` | one claim covers the Git commands of the call, and Git works by path |
+| `adopt`, `report`, `deliver`, `kb` | one claim, then a library writes |
+
+Beyond the trees `edit` writes through the folder it holds open
+([#1002](https://github.com/writfold-dev/writfold/issues/1002)), and its
+claim is of where that folder is now.
+
 ### Files beyond the work tree
 
 `read`, `search`, `edit` and `create` take the full path of a file outside

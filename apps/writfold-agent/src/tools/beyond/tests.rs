@@ -2,7 +2,7 @@
 use super::*;
 use std::os::unix::fs::symlink;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Kind, Status, Tool};
+use writfold_harness::tool::{Kind, Status};
 use writfold_harness::wants::Want;
 
 type TestResult = Result<(), String>;
@@ -27,7 +27,7 @@ fn call(tool: &str, kind: Kind, subject: &Path, args: &str) -> Call {
 
 /// What `permit` holds for `act` on exactly `real`.
 fn holds(act: Act, real: &Path) -> Allowed {
-    let mut allowed = Allowed::none();
+    let mut allowed = Allowed::host(Vec::new());
     allowed.held.push(Want::new(act, At::Beyond, parts(real)));
     allowed
 }
@@ -52,7 +52,7 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
         pins: Default::default(),
     };
     let wanted = call("read", Kind::Read, &file, "");
-    let run = |allowed: &Allowed| read.run(&wanted, allowed, &mut |_| {});
+    let run = |allowed: &Allowed| crate::tools::tried(&read, &wanted, allowed, &mut |_| {});
     assert_eq!(run(&holds(Act::Read, &file)).status, Status::Ok);
     // The judged folder becomes a link to another one.
     std::fs::rename(&judged, root.join("gone")).map_err(said)?;
@@ -65,7 +65,7 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
     );
     // Nor when the swap comes between the resolving and the opening.
     assert!(open(&file).is_err());
-    assert!(folder_of(&judged.join("new")).is_err());
+    assert!(folder_of(&crate::tools::claimed(), &judged.join("new")).is_err());
     let edit = crate::tools::Edit {
         work: Default::default(),
         tree: tree.clone(),
@@ -79,7 +79,12 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
         &judged.join("new"),
         r#"{"create":"x"}"#,
     );
-    let done = edit.run(&new, &holds(Act::Write, &judged.join("new")), &mut |_| {});
+    let done = crate::tools::tried(
+        &edit,
+        &new,
+        &holds(Act::Write, &judged.join("new")),
+        &mut |_| {},
+    );
     assert_eq!(done.status, Status::Error, "{}", done.text);
     assert!(!other.join("new").exists());
     Ok(())

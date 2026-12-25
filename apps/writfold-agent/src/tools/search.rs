@@ -24,8 +24,8 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+use writfold_harness::claim::Claims;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
 use writfold_harness::wants::Act;
 use writfold_harness::wants::{Places, Wants};
@@ -241,16 +241,16 @@ impl Tool for Search {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let stop = self.stops.flag(call.id, call.agent);
-        let outcome = self.search(call, allowed, &stop);
+        let outcome = self.search(call, claims, &stop);
         self.stops.done(call.id);
         outcome
     }
 }
 
 impl Search {
-    fn search(&self, call: &Call, allowed: &Allowed, stop: &AtomicBool) -> Outcome {
+    fn search(&self, call: &Call, claims: &Claims<'_>, stop: &AtomicBool) -> Outcome {
         let want = asked(call);
         let folder = self.work.named(&want.root);
         let root = match folder
@@ -263,7 +263,7 @@ impl Search {
         let Ok(tree) = std::fs::canonicalize(&root) else {
             return failed("the work tree cannot be resolved".into());
         };
-        let apart = super::beyond::held((call, allowed), Act::Read, (&tree, &want.root));
+        let apart = super::beyond::held((call, claims), Act::Read, (&tree, &want.root));
         let outside = apart.is_some();
         // Beyond the trees the judged folder is the whole of what is looked
         // at; a file is looked for in its folder.
@@ -284,6 +284,9 @@ impl Search {
             Ok(matcher) => matcher,
             Err(why) => return failed(why),
         };
+        if let Err(why) = claims.path(Act::Read, &want.root, &root) {
+            return failed(why);
+        }
         let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());
         let bounds = walk::Bounds::standard(stop);
         let walked = match outside {

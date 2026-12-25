@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
+use writfold_harness::claim::Claimed;
 use writfold_harness::id::CallId;
 
 /// How one contained process ended.
@@ -87,6 +88,7 @@ fn pipe(end: &impl AsRawFd) -> Option<PathBuf> {
 /// coalesced: a view of the work, never the evidence. Output past what is
 /// shown is retained as `kept_as`'s result.
 pub(super) fn supervise(
+    _: &Claimed,
     cmd: std::process::Command,
     (timeout, stop): (Duration, &Arc<AtomicBool>),
     kept_as: Option<(&Retained, CallId)>,

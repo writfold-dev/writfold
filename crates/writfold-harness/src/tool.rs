@@ -3,9 +3,12 @@
 //! A tool's result is not bare text. It names the record the host wrote
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
+pub mod claim;
+
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
 use crate::wants::{Act, At, Places, Want, Wants};
+use claim::{Claims, Judge};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
@@ -177,14 +180,16 @@ pub struct Allowed {
     pub answered: bool,
     /// The call was judged in open: nothing is asked of it.
     pub open: bool,
+    /// What a claim the call does not hold is judged by (#1430).
+    pub judge: Judge,
 }
 
 impl Allowed {
-    /// What a call the engine did not dispatch holds: nothing, and no grant.
-    /// The host's own verbs run with it.
-    pub fn none() -> Self {
+    /// What the host's own verb holds: `held` and nothing more. No grant,
+    /// and a claim of anything else is refused.
+    pub fn host(held: Vec<Want>) -> Self {
         Allowed {
-            held: Vec::new(),
+            held,
             dropped: Vec::new(),
             agent: Grants {
                 read: false,
@@ -204,6 +209,7 @@ impl Allowed {
             },
             answered: false,
             open: false,
+            judge: Judge::default(),
         }
     }
 
@@ -271,12 +277,13 @@ pub trait Tool: Sync {
     /// the call cannot be read, and is its refusal.
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String>;
     /// Run the call with what it was judged to hold. There is no default,
-    /// so every tool has the permit in its hand. A dispatched call reaches
-    /// its tool only through [`perform`]; the host's own verbs call this
-    /// with [`Allowed::none`].
+    /// so every tool has the permit in its hand, and claims each act on it
+    /// just before doing it (#1430). A dispatched call reaches its tool
+    /// only through [`perform`]; the host's own verbs call [`perform`]
+    /// with [`Allowed::host`].
     /// `progress` receives output as it is produced; it is a view of the
     /// work, never the evidence.
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome;
     /// Whether this tool can run a call without an effect it would also
     /// have used: it runs it contained instead. Only such a tool says so;
     /// for every other, a call that lost an effect is not run ([`perform`]).
@@ -312,7 +319,7 @@ pub(crate) fn failed(text: String) -> Outcome {
 pub fn perform(
     tool: &dyn Tool,
     call: &Call,
-    allowed: &Allowed,
+    (allowed, places): (&Allowed, &dyn Places),
     progress: &mut dyn FnMut(&str),
 ) -> Outcome {
     if allowed.held.is_empty() {
@@ -322,7 +329,14 @@ pub fn perform(
     if let Some(dropped) = needed {
         return failed(format!("not run: {}", dropped.why.refused()));
     }
-    tool.run(call, allowed, progress)
+    let claims = Claims::new(call, allowed, places);
+    let mut outcome = tool.run(call, &claims, progress);
+    for fault in claims.faults() {
+        let line = format!("writfold: {fault}");
+        progress(&line);
+        outcome.text = format!("{line}\n{}", outcome.text);
+    }
+    outcome
 }
 
 #[cfg(test)]

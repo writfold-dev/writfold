@@ -5,6 +5,7 @@
 use super::Engine;
 use crate::id::AgentId;
 use crate::standings::{DECLARED, Reach, done};
+use crate::tool::claim::Judge;
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
@@ -143,12 +144,17 @@ impl Engine {
             agent: self.held_for(agent, grants::Effect::Write),
             answered: false,
             open: self.mode() == Mode::Open,
+            judge: Judge::default(),
         }
     }
 
     pub(super) fn allowed_for(&self, call: &Call, answered: bool) -> Allowed {
         let mut allowed = Allowed {
             answered,
+            judge: Judge {
+                said: self.said_of(call),
+                present: !self.no_operator,
+            },
             ..self.nothing(call.agent)
         };
         // A call whose effects were not read holds none.
@@ -208,9 +214,7 @@ impl Engine {
             Want::new(Act::Write, At::Tree, Vec::new()),
             Want::new(Act::Reach, At::Beyond, Vec::new()),
         ];
-        let would: Vec<Effect> = (more.iter())
-            .map(|want| super::judge::effect(call.id.0, want))
-            .collect();
+        let would: Vec<Effect> = (more.iter()).map(|want| want.effect(call.id.0)).collect();
         let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
         for named in &permitted.held {
             if let Some(want) = more.get(named.at)

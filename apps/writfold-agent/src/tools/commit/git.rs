@@ -11,6 +11,7 @@ use std::{
     process::{Child, Command, Stdio},
     time::{Duration, Instant},
 };
+use writfold_harness::claim::Claimed;
 
 /// The longest one Git command may take.
 pub const BOUND: Duration = Duration::from_secs(60);
@@ -196,11 +197,29 @@ impl Git<'_> {
 
     /// Run `git ARGS` with hooks and the file system monitor off.
     pub fn run<S: AsRef<std::ffi::OsStr>>(&self, args: &[S]) -> Result<Said, String> {
-        self.fed(args, "")
+        self.spawned(args, "")
     }
 
-    /// As [`Self::run`], with `input` on standard input.
-    pub fn fed<S: AsRef<std::ffi::OsStr>>(&self, args: &[S], input: &str) -> Result<Said, String> {
+    /// A command that writes to the repository: it takes the claim.
+    pub fn change<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        _: &Claimed,
+        args: &[S],
+    ) -> Result<Said, String> {
+        self.spawned(args, "")
+    }
+
+    /// As [`Self::change`], with `input` on standard input.
+    pub fn fed<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        _: &Claimed,
+        args: &[S],
+        input: &str,
+    ) -> Result<Said, String> {
+        self.spawned(args, input)
+    }
+
+    fn spawned<S: AsRef<std::ffi::OsStr>>(&self, args: &[S], input: &str) -> Result<Said, String> {
         let mut command = self.command()?;
         command.args([
             "-c",

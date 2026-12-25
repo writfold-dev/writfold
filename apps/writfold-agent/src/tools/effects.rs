@@ -10,7 +10,7 @@ use writfold_harness::tool::Call;
 use writfold_harness::wants::{Act, At, Places, Want, Wants};
 
 /// The words of a command line, or the whole line where it has none.
-fn command(line: &str) -> Vec<String> {
+pub(crate) fn command(line: &str) -> Vec<String> {
     writfold_harness::argv::words(line).unwrap_or_else(|| vec![line.to_owned()])
 }
 

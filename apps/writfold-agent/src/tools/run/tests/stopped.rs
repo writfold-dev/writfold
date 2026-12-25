@@ -47,12 +47,18 @@ fn stopped(command: Command, esc: bool) -> (Ended, String, Duration) {
     let stop = Arc::new(AtomicBool::new(false));
     let timeout = Duration::from_secs(if esc { 600 } else { 2 });
     let (start, mut said) = (Instant::now(), None);
-    let (ended, text) = supervise(command, (timeout, &stop), None, &mut |rows| {
-        if esc && rows.contains("started") {
-            said = Some(Instant::now());
-            stop.store(true, Ordering::SeqCst);
-        }
-    });
+    let (ended, text) = supervise(
+        &crate::tools::claimed(),
+        command,
+        (timeout, &stop),
+        None,
+        &mut |rows| {
+            if esc && rows.contains("started") {
+                said = Some(Instant::now());
+                stop.store(true, Ordering::SeqCst);
+            }
+        },
+    );
     let due = if esc {
         said.map_or(Duration::MAX, |at| at.elapsed())
     } else {
@@ -101,7 +107,13 @@ fn an_exit_does_not_wait_for_what_keeps_the_pipes() -> TestResult {
     let stop = Arc::new(AtomicBool::new(false));
     let line = format!("sleep {mark} & echo started");
     let timeout = Duration::from_secs(600);
-    let (ended, text) = supervise(shell(&line), (timeout, &stop), None, &mut |_| {});
+    let (ended, text) = supervise(
+        &crate::tools::claimed(),
+        shell(&line),
+        (timeout, &stop),
+        None,
+        &mut |_| {},
+    );
     let left = alive(&mark);
     end(&left)?;
     assert!(start.elapsed() < WITHIN, "{:?}: {text}", start.elapsed());

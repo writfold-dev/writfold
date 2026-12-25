@@ -11,9 +11,10 @@
 use super::failed;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::Want;
 use writfold_harness::wants::{Places, Wants};
 use writfold_kb::deliver::host::{self, Planned, Via};
 
@@ -66,7 +67,10 @@ impl Tool for Deliver {
         Ok(Wants::one(writfold_harness::wants::Act::Deliver))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        if let Err(why) = claims.act(Want::tree(writfold_harness::wants::Act::Deliver)) {
+            return failed(why);
+        }
         let id = call.subject.trim();
         let at = &self.0;
         let checked = writfold_kb::deliver::site::check(
@@ -97,14 +101,14 @@ pub struct Publish(pub Where);
 
 /// Send `planned`: its route's command with the body as the route takes
 /// it. The command's own words and flag come from `guard.toml`.
-fn send(planned: &Planned, at: &Where) -> Result<String, String> {
+fn send(claimed: &Claimed, planned: &Planned, at: &Where) -> Result<String, String> {
     let cwd = &at.cwd;
     if planned.via == Via::Field {
-        return send_mcp(planned, at);
+        return send_mcp(claimed, planned, at);
     }
     let file = scratch_file(planned);
     let body = match planned.via {
-        Via::Field => return send_mcp(planned, at),
+        Via::Field => return send_mcp(claimed, planned, at),
         Via::Text => String::from_utf8(planned.payload.clone()).map_err(|why| {
             format!("the candidate is not text: the route takes its body as text: {why}")
         })?,
@@ -142,7 +146,7 @@ fn send(planned: &Planned, at: &Where) -> Result<String, String> {
 
 /// An MCP tool route: the operator's server for the route's `SERVER` gets
 /// one call with the candidate's exact bytes under the route's field.
-fn send_mcp(planned: &Planned, at: &Where) -> Result<String, String> {
+fn send_mcp(_: &Claimed, planned: &Planned, at: &Where) -> Result<String, String> {
     let (name, tool) = crate::mcp::split(&planned.route)
         .ok_or_else(|| format!("{} is not an `mcp__SERVER__TOOL` name", planned.route))?;
     let server = at.servers.iter().find(|s| s.name == name).ok_or_else(|| {
@@ -177,10 +181,14 @@ impl Tool for Publish {
         Ok(Wants::one(writfold_harness::wants::Act::Publish))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        let claimed = match claims.act(Want::tree(writfold_harness::wants::Act::Publish)) {
+            Ok(claimed) => claimed,
+            Err(why) => return failed(why),
+        };
         let at = &self.0;
         let named = (call.subject.trim(), call.args.trim());
-        let mut perform = |planned: &Planned| send(planned, at);
+        let mut perform = |planned: &Planned| send(&claimed, planned, at);
         match host::publish(
             &at.kb,
             &at.cwd,

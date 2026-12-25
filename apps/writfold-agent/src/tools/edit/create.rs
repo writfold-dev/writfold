@@ -12,14 +12,14 @@ use std::io::Write;
 use std::path::{Component, Path};
 use writfold_core::native::run::violates;
 use writfold_core::native::splice::batch::{Made, create};
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
 use writfold_harness::wants::Act;
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
 /// is never replaced, and a crash leaves no file or the whole one.
-fn publish_new(file: &Path, bytes: &[u8]) -> Result<(), String> {
+fn publish_new(_: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
     let dir = file.parent().ok_or("no parent directory")?;
     let name = file.file_name().ok_or("no file name")?.to_string_lossy();
     let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
@@ -42,10 +42,10 @@ fn publish_new(file: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// [`publish_new`] for a judged path beyond the trees: its folders made and
 /// the file named through folders held open.
-fn publish_beyond(real: &Path, bytes: &[u8]) -> Result<(), String> {
-    let folder = beyond::folder_of(real)?;
+fn publish_beyond(claimed: &Claimed, real: &Path, bytes: &[u8]) -> Result<(), String> {
+    let folder = beyond::folder_of(claimed, real)?;
     let name = real.file_name().ok_or("no file name")?;
-    publish_new(&beyond::through(&folder).join(name), bytes)
+    publish_new(claimed, &beyond::through(&folder).join(name), bytes)
 }
 
 impl Edit {
@@ -105,9 +105,9 @@ impl Edit {
     }
 
     /// Make the file `call.subject` with `text`.
-    pub(super) fn create(&self, call: &Call, allowed: &Allowed, text: &str) -> Outcome {
+    pub(super) fn create(&self, call: &Call, claims: &Claims<'_>, text: &str) -> Outcome {
         let beyond = match self.root_of(call, &call.subject) {
-            Ok(root) => beyond::held((call, allowed), Act::Write, (&root, &call.subject)),
+            Ok(root) => beyond::held((call, claims), Act::Write, (&root, &call.subject)),
             Err(why) => return failed(why),
         };
         let place = match &beyond {
@@ -128,13 +128,17 @@ impl Edit {
                 ));
             }
         };
+        let claimed = match claims.path(Act::Write, &call.subject, &target) {
+            Ok(claimed) => claimed,
+            Err(why) => return failed(why),
+        };
         let made = match beyond {
-            Some(real) => publish_beyond(&real, &bytes),
+            Some(real) => publish_beyond(&claimed, &real, &bytes),
             None => target
                 .parent()
                 .map_or(Ok(()), std::fs::create_dir_all)
                 .map_err(|why| why.to_string())
-                .and_then(|()| publish_new(&target, &bytes)),
+                .and_then(|()| publish_new(&claimed, &target, &bytes)),
         };
         if let Err(why) = made {
             return failed(format!("{}: not created: {why}", call.subject));

@@ -42,7 +42,8 @@ pub use web::Web;
 use writfold_core::native::run::Landed;
 use writfold_harness::{
     port::Tools,
-    tool::{Coverage, Outcome, Receipt, Status, Tool},
+    tool::{Allowed, Call, Coverage, Outcome, Receipt, Status, Tool},
+    wants::{Act, Unread, Want},
 };
 
 /// Where a path of the work tree (relative to it) lies: `.git` at any
@@ -73,6 +74,51 @@ fn failed(text: String) -> Outcome {
             lines: None,
         },
     }
+}
+
+/// A tool the host itself uses, holding `act` on the tree and nothing else
+/// (#1430).
+pub(crate) fn hosted(tool: &dyn Tool, call: &Call, act: Act) -> Outcome {
+    let allowed = Allowed::host(vec![Want::tree(act)]);
+    writfold_harness::tool::perform(tool, call, (&allowed, &Unread), &mut |_| {})
+}
+
+/// A tool run for what it does, apart from what it may: its own tests.
+#[cfg(test)]
+pub(crate) fn tried(
+    tool: &dyn Tool,
+    call: &Call,
+    allowed: &Allowed,
+    progress: &mut dyn FnMut(&str),
+) -> Outcome {
+    let claims = writfold_harness::claim::Claims::unchecked(call, allowed, &Unread);
+    tool.run(call, &claims, progress)
+}
+
+/// [`tried`] for a test that looks at neither the permit nor the rows.
+#[cfg(test)]
+pub(crate) fn done(tool: &dyn Tool, call: &Call) -> Outcome {
+    tried(tool, call, &Allowed::host(Vec::new()), &mut |_| {})
+}
+
+/// A claim for a test that calls a helper by itself.
+#[cfg(test)]
+pub(crate) fn claimed() -> writfold_harness::claim::Claimed {
+    let call = Call {
+        tool: "run".into(),
+        kind: writfold_harness::tool::Kind::Shell,
+        id: writfold_harness::id::CallId(0),
+        agent: writfold_harness::id::AgentId::MAIN,
+        subject: String::new(),
+        args: String::new(),
+        net: false,
+        shows: Vec::new(),
+        commit: None,
+    };
+    let allowed = Allowed::host(Vec::new());
+    let claims = writfold_harness::claim::Claims::unchecked(&call, &allowed, &Unread);
+    let claim = claims.act(Want::tree(Act::Run));
+    claim.unwrap_or_else(|why| panic!("an unchecked claim passes: {why}"))
 }
 
 /// The words of a `kb` verb line.

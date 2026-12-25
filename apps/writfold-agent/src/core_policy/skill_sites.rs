@@ -16,11 +16,11 @@ use serde_json::{Value, json};
 use writfold_core::guard::{Decision, Fact};
 use writfold_core::native::policy::{Prereq, judge, prerequisite};
 use writfold_core::site::{Basis, Posture};
-use writfold_harness::tool::Allowed;
+use writfold_harness::wants::Act;
 use writfold_harness::{
     id::CallId,
     site::{Injection, Verdict},
-    tool::{Call, Kind, Status, Tool},
+    tool::{Call, Kind, Status},
 };
 use writfold_harness_view::declared::Declared;
 use writfold_kb::guard::{ledger, site::Sited};
@@ -179,7 +179,7 @@ impl CorePolicy {
         if judged.decision != Decision::Pass {
             return Err(refused(judged));
         }
-        let now = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let now = crate::tools::hosted(&self.skill, &load, Act::Skill);
         if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
             return Err(format!("skill {id} is already in the conversation"));
         }
@@ -271,7 +271,7 @@ impl CorePolicy {
             args: String::new(),
             ..call.clone()
         };
-        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let done = crate::tools::hosted(&self.skill, &load, Act::Skill);
         if done.status != Status::Ok {
             return Err(Verdict::deny(
                 &format!(
@@ -303,7 +303,7 @@ impl CorePolicy {
             subject: id.to_owned(),
             args: String::new(),
         };
-        let done = self.skill.run(&load, &Allowed::none(), &mut |_| {});
+        let done = crate::tools::hosted(&self.skill, &load, Act::Skill);
         if done.status != Status::Ok {
             return Err(done.text);
         }

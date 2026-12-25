@@ -5,9 +5,10 @@
 //! `saw:skill:<id>` requirement reads.
 use super::{Kb, failed};
 use crate::skills::{Loaded, Skills};
+use writfold_harness::claim::Claims;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::Want;
 use writfold_harness::wants::{Places, Wants};
 
 pub struct Skill {
@@ -56,7 +57,7 @@ impl Skill {
                 args: String::new(),
                 ..call.clone()
             };
-            let done = self.kb.run(&splice, &Allowed::none(), &mut |_| {});
+            let done = crate::tools::hosted(&self.kb, &splice, writfold_harness::wants::Act::Plan);
             text.push_str(&format!("\n# plan {plan}:\n{}", done.text));
             status = done.status;
         }
@@ -90,7 +91,10 @@ impl Tool for Skill {
         Ok(Wants::one(writfold_harness::wants::Act::Skill))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        if let Err(why) = claims.act(Want::tree(writfold_harness::wants::Act::Skill)) {
+            return failed(why);
+        }
         match self.skills.load(call.subject.trim()) {
             Ok(loaded) => self.outcome(&loaded, call),
             Err(why) => failed(why),

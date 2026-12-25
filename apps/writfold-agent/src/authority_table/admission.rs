@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use writfold_core::guard::Fact;
 use writfold_core::native::mode;
 use writfold_core::native::run::{Door, Plan, gate_plan};
+use writfold_harness::claim::Claims;
 use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
@@ -239,7 +240,7 @@ impl Place {
                     kb: self.tree.clone(),
                     seen: self.seen(call.agent)?,
                 };
-                Ok(self.ran(&edit, permit))
+                self.ran(&edit, permit)
             }
             Then::Read | Then::Attached => {
                 let read = crate::tools::Read {
@@ -250,7 +251,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, permit))
+                self.ran(&read, permit)
             }
             Then::Shown => {
                 let work = crate::work::Folders::default();
@@ -263,7 +264,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, permit))
+                self.ran(&read, permit)
             }
             Then::Search => {
                 let search = crate::tools::Search {
@@ -272,7 +273,7 @@ impl Place {
                     trees: Default::default(),
                     stops: Default::default(),
                 };
-                Ok(self.ran(&search, permit))
+                self.ran(&search, permit)
             }
         }
     }
@@ -292,22 +293,37 @@ impl Place {
     }
 
     /// The file tools decide as they run: ran over the folders of this test.
-    fn ran(&self, tool: &dyn Tool, permit: &Permit) -> String {
+    /// A tool that claims an act it was not given fails the table (#1430).
+    fn ran(&self, tool: &dyn Tool, permit: &Permit) -> Result<String, String> {
         let call = permit.call();
-        let outcome = tool.run(call, permit.allowed(), &mut |_| {});
+        let work = crate::work::Folders::default();
+        let (trees, roots) = (Default::default(), Default::default());
+        let paths = Paths {
+            home: Some(&self.home),
+            tree: &self.tree,
+            kb: &self.tree,
+            work: &work,
+            trees: &trees,
+            roots: &roots,
+        };
+        let claims = Claims::new(call, permit.allowed(), &paths);
+        let outcome = tool.run(call, &claims, &mut |_| {});
+        if let Some(fault) = claims.faults().first() {
+            return Err(format!("{}: {fault}", call.tool));
+        }
         let created = self.beyond.join("there-new");
         if created.exists() {
             // The next cell creates it again.
             drop(std::fs::remove_file(created));
         }
-        match outcome.status {
+        Ok(match outcome.status {
             Status::Ok => String::new(),
             _ => {
                 let line = outcome.text.lines().next().unwrap_or_default();
                 let words: Vec<&str> = line.split_whitespace().take(9).collect();
                 format!(", tool refuses ({})", words.join(" "))
             }
-        }
+        })
     }
 
     fn run(&self, permit: &Permit) -> Result<String, String> {

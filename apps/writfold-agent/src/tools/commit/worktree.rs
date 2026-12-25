@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use writfold_harness::tool::Allowed;
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::{
     event::{NewTree, PlannedCommit},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
@@ -193,7 +193,7 @@ impl Worktree {
     }
 
     /// Add the worktree that was shown; the outcome, or why nothing was.
-    fn make(&self, call: &Call) -> Result<Outcome, String> {
+    fn make(&self, claims: &Claims<'_>, call: &Call) -> Result<Outcome, String> {
         let shown = call
             .commit
             .as_deref()
@@ -218,14 +218,17 @@ impl Worktree {
         git.silence()?;
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
         let workers = format!("checkout.workers={}", cores.min(WORKERS));
-        let said = git.run(&[
+        let folder = Path::new(&made.path);
+        let claimed = claims.path(writfold_harness::wants::Act::Write, &made.path, folder)?;
+        let add = [
             "-c", &workers, "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
-        ])?;
+        ];
+        let said = git.change(&claimed, &add)?;
         if !said.ok {
             return Err(format!("git worktree add failed: {}", said.err));
         }
         let mut new = program.at(Path::new(&made.path), self.bound);
-        let refreshed = refresh(&mut new)?;
+        let refreshed = refresh(&claimed, &mut new)?;
         let mut done = self.result(&new, shown, branch, base)?;
         if !refreshed {
             done.text
@@ -279,12 +282,14 @@ impl Worktree {
 /// An index written in the same second as its files holds them as unsure,
 /// and every status that may not write it reads them all again (#1368). Only
 /// ever in a tree this tool made.
-fn refresh(git: &mut Git) -> Result<bool, String> {
+fn refresh(claimed: &Claimed, git: &mut Git) -> Result<bool, String> {
     git.silence()?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     let into = now.map_or(0, |now| u64::from(now.subsec_millis()));
     std::thread::sleep(Duration::from_millis(1010_u64.saturating_sub(into)));
-    Ok(git.run(&["update-index", "-q", "--refresh"])?.ok)
+    Ok(git
+        .change(claimed, &["update-index", "-q", "--refresh"])?
+        .ok)
 }
 
 /// The new folder `named`: one that does not exist, beside the repository at
@@ -349,9 +354,9 @@ impl Tool for Worktree {
         Ok(crate::tools::effects::worktree(agent, call, places))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
         let outcome = self
-            .make(call)
+            .make(claims, call)
             .unwrap_or_else(|why| failed(format!("no worktree made: {why}")));
         progress(&outcome.text);
         outcome

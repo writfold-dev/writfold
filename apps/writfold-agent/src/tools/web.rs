@@ -25,10 +25,12 @@ use std::sync::{
 use std::time::Duration;
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, Places, Wants};
+use writfold_harness::wants::{At, Want};
 use writfold_harness::web::is_local;
 
 /// The most page text a result carries, in bytes; the rest is counted.
@@ -234,6 +236,7 @@ impl Web {
     /// followed when it is a public address the project does not leave out.
     fn follow(
         &self,
+        _: &Claimed,
         key: &str,
         open: bool,
         store: &Path,
@@ -295,7 +298,8 @@ impl Tool for Web {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        let allowed: &Allowed = claims;
         let key = match url::key(call.subject.trim()) {
             Ok(key) => key,
             Err(why) => return failed(format!("web: {why}")),
@@ -312,7 +316,14 @@ impl Tool for Web {
         let attached = pin::attached(&self.kb, &self.cwd);
         let store = attached.as_ref().map_or(self.store.as_path(), |a| &a.tree);
         let stop = self.stops.flag(call.id, call.agent);
-        let fetched = self.follow(&key, allowed.open, store, &stop);
+        // The origin asked for is claimed; a redirect goes by the tool's own
+        // list, as before.
+        let wanted = Want::new(Act::Fetch, At::Beyond, vec![origin.to_owned()]);
+        let claimed = match claims.act(wanted) {
+            Ok(claimed) => claimed,
+            Err(why) => return failed(why),
+        };
+        let fetched = self.follow(&claimed, &key, allowed.open, store, &stop);
         self.stops.done(call.id);
         let page = match fetched {
             Ok(page) => page,
