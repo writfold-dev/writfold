@@ -183,6 +183,11 @@ third, tests last and with a reason.
 | `guard` to a host's hook | `judge(event, facts, posture, deadline)` | time alone never weakens a rule; an event that is not decided never passes under a closed posture (#1284); the answer from the view equals the answer after a refresh (#1285) | **Lean** for the first two, in `core` with #1284. **TLA+**: `KbRefresh` extended by a reader that does not write; `SessionLedger` for the appends. **Differential** for the view, fact by fact (the equality tests of #1361) | what the host does with a hook that dies (#1344); a command line is read, not run |
 | the harness (`agent`, `harness`, `harness-view`) | as built | the turn, the queue, the frame | Lean (turn kernel), TLA+ (13 models), Kani and loom, all existing; they join the lanes below | unchanged |
 
+The same question for every layer of the harness (drawing, the editor,
+the verbs, the decisions, the world, the boundaries), with counts and the
+issue for each missing piece, is in
+[`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md).
+
 Three rules hold for every row.
 
 - **A proved law needs a wiring test.** A theorem is about a function; a
@@ -391,3 +396,6 @@ Owner questions, each with the recommendation taken until answered:
 - 2026-12-24: drafted; the steps filed as #1389 to #1396 and #104
   (rewritten) in the milestone "Component boundaries". The owner set the order on the same day: speed
   until acceptable, then this, then v0.6.0-dev.92.
+- 2026-12-25: [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md)
+  added: one table of evidence by layer. It adds no step and changes no
+  order; one gap it found is #1473 (a model's record names its code).
