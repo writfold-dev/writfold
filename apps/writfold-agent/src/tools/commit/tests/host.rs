@@ -2,6 +2,7 @@
 //! configuration declares, a repository inside the tree, and a stop.
 use super::*;
 use std::time::{Duration, Instant};
+use writfold_core::native::commit::Place;
 
 /// A `git` in `dir` that writes down how it was run, then is the real one.
 fn wrapper(fixture: &Fixture, dir: &Path, log: &Path) -> TestResult {
@@ -216,5 +217,173 @@ fn a_stopped_git_leaves_no_lock() -> TestResult {
     assert_eq!(std::fs::read_to_string(&armed)?, "held\n", "{}", out.text);
     assert!(began.elapsed() < Duration::from_secs(20));
     assert!(!fixture.root().join(".git/index.lock").exists());
+    Ok(())
+}
+
+/// What the host does at `/work DIR` for a folder of the tree.
+fn work(tool: &Commit, tree: &Path, named: &str) -> TestResult {
+    let at = crate::work::Session {
+        tree,
+        kb: tree,
+        home: None,
+        roots: &crate::roots::Roots::default(),
+    };
+    let ask = crate::work::typed(named, at)?;
+    let writfold_harness::event::WorkAsk::Add { path, place, .. } = &ask else {
+        return Err("not an add".into());
+    };
+    assert!(writfold_core::native::approval::workable(*place), "{named}");
+    crate::work::used(&ask, tree);
+    tool.work.set(std::slice::from_ref(path));
+    Ok(())
+}
+
+/// A KB that is the tree, as the fixture's is. #1337: `/work DIR` lets the commit tool commit in a repository nested in
+/// the tree, one that was there at the session's start and one made since.
+#[test]
+fn work_on_a_nested_repository_lets_the_commit_tool_commit_there() -> TestResult {
+    let fixture = Fixture::new("commit-nested")?;
+    let tree = fixture.root();
+    let nested = |name: &str| -> TestResult {
+        std::fs::create_dir_all(tree.join(name))?;
+        let at = tree.join(name);
+        fixture.git_at(&at, &["init", "-q", "-b", "main"])?;
+        std::fs::write(at.join("f"), "one\n")?;
+        fixture.git_at(&at, &["add", "f"])?;
+        fixture.git_at(&at, &["commit", "-q", "-m", "first"])?;
+        std::fs::write(at.join("f"), "two\n")?;
+        Ok(())
+    };
+    nested("present")?;
+    writfold_runtime::git::host::open(None, &[&tree], false)?;
+    nested("cloned")?;
+    let tool = fixture.tool(tree.clone());
+    for name in ["present", "cloned"] {
+        let file = tree.join(name).join("f").display().to_string();
+        let barred = call(&tool, "Say two", &[&format!("{name}/f")], None);
+        let said = plan_of(&barred)?.barred.clone().unwrap_or_default();
+        let folder = tree.join(name).display().to_string();
+        let step = format!(
+            "{name} is a repository of its own, committed apart; next: the operator types /work {folder}, then call commit with these full paths and no others: {folder}/f"
+        );
+        assert_eq!(said, step);
+        work(&tool, &tree, name)?;
+        let call = call(&tool, "Say two", &[&file], None);
+        assert_eq!(plan_of(&call)?.places, [Place::Inside], "{name}");
+        let out = ran(&tool, &call);
+        assert_eq!(out.status, Status::Ok, "{name}: {}", out.text);
+        let at = tree.join(name);
+        assert_eq!(
+            fixture.git_at(&at, &["log", "-1", "--format=%s"])?,
+            "Say two"
+        );
+    }
+    Ok(())
+}
+
+/// A repository at `name` in the tree with one commit and `f` changed since.
+fn nested(fixture: &Fixture, name: &str) -> TestResult {
+    let at = fixture.root().join(name);
+    std::fs::create_dir_all(&at)?;
+    fixture.git_at(&at, &["init", "-q", "-b", "main"])?;
+    std::fs::write(at.join("f"), "one\n")?;
+    fixture.git_at(&at, &["add", "f"])?;
+    fixture.git_at(&at, &["commit", "-q", "-m", "first"])?;
+    std::fs::write(at.join("f"), "two\n")?;
+    Ok(())
+}
+
+/// What a commit of `paths` is judged to touch, or why it is not made.
+fn judged(tool: &Commit, paths: &[&str]) -> Result<Vec<Place>, String> {
+    let call = call(tool, "Say two", paths, None);
+    let plan = plan_of(&call).map_err(str::to_owned)?;
+    match &plan.barred {
+        Some(why) => Err(why.clone()),
+        None => Ok(plan.places.clone()),
+    }
+}
+
+/// With the KB the tree, `/work` on a nested repository reserves what the
+/// tree does and no less; a commit names one repository.
+#[test]
+fn a_nested_work_folder_reserves_what_the_tree_reserves() -> TestResult {
+    let fixture = Fixture::new("commit-reserved")?;
+    let tree = fixture.root();
+    nested(&fixture, "lib")?;
+    let tool = fixture.tool(tree.clone());
+    let full = |path: &str| tree.join(path).display().to_string();
+    let both = judged(&tool, &["a", "lib/f"]);
+    assert!(both.is_err_and(|why| why.contains("committed apart")));
+    work(&tool, &tree, "lib")?;
+    fixture.write("lib/.writfold/x", "x\n")?;
+    fixture.write(".writfold/x", "x\n")?;
+    fixture.write("a", "two\n")?;
+    for path in [full("lib/.writfold/x"), full("lib/.git/config")] {
+        assert_eq!(judged(&tool, &[&path]), Ok(vec![Place::Reserved]), "{path}");
+    }
+    for path in [full("a"), full(".writfold/x")] {
+        let said = judged(&tool, &[&full("lib/f"), &path]);
+        assert_eq!(said, Ok(vec![Place::Inside, Place::Outside]), "{path}");
+    }
+    Ok(())
+}
+
+/// A KB apart from the tree stays reserved, also inside a work folder.
+#[test]
+fn a_kb_apart_from_the_tree_stays_reserved_in_a_work_folder() -> TestResult {
+    let fixture = Fixture::new("commit-apart")?;
+    let tree = fixture.root();
+    nested(&fixture, "lib")?;
+    fixture.write("lib/notes/record", "r\n")?;
+    let mut tool = fixture.tool(tree.clone());
+    work(&tool, &tree, "lib")?;
+    let full = |path: &str| tree.join(path).display().to_string();
+    tool.kb = tree.join("lib/notes");
+    let said = judged(&tool, &[&full("lib/notes/record")]);
+    assert_eq!(said, Ok(vec![Place::Reserved]));
+    // A folder of such a KB is no work folder at all.
+    let at = crate::work::Session {
+        tree: &tree,
+        kb: &tree.join("lib"),
+        home: None,
+        roots: &crate::roots::Roots::default(),
+    };
+    for named in ["lib", "lib/notes"] {
+        let writfold_harness::event::WorkAsk::Add { place, .. } = crate::work::typed(named, at)?
+        else {
+            return Err("not an add".into());
+        };
+        assert!(!writfold_core::native::approval::workable(place), "{named}");
+    }
+    Ok(())
+}
+
+#[test]
+fn work_on_a_submodule_lets_the_commit_tool_commit_there() -> TestResult {
+    let fixture = Fixture::new("commit-submodule")?;
+    let source = Fixture::new("commit-submodule-source")?;
+    let tree = fixture.root();
+    let from = source.root().display().to_string();
+    let allow = "protocol.file.allow=always";
+    fixture.git(&["-c", allow, "submodule", "add", "-q", &from, "sub"])?;
+    fixture.git(&["commit", "-q", "-m", "sub"])?;
+    writfold_runtime::git::host::open(None, &[&tree], false)?;
+    std::fs::write(tree.join("sub/a"), "two\n")?;
+    let tool = fixture.tool(tree.clone());
+    let said = judged(&tool, &["sub/a"]);
+    assert!(
+        said.as_ref().is_err_and(|why| why.contains("/work")),
+        "{said:?}"
+    );
+    work(&tool, &tree, "sub")?;
+    let file = tree.join("sub/a").display().to_string();
+    let call = call(&tool, "Say two", &[&file], None);
+    let out = ran(&tool, &call);
+    assert_eq!(out.status, Status::Ok, "{}", out.text);
+    let at = tree.join("sub");
+    assert_eq!(
+        fixture.git_at(&at, &["log", "-1", "--format=%s"])?,
+        "Say two"
+    );
     Ok(())
 }

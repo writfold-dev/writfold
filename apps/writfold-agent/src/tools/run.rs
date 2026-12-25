@@ -77,6 +77,12 @@ pub struct Run {
 }
 
 impl Run {
+    /// At the session's start: the repositories in the tree as they are now.
+    pub(crate) fn remember(self) -> Self {
+        repos::remember(&self.tree, &self.kb, &self.known.kept);
+        self
+    }
+
     /// What the proved admission gives this call: write, network, and
     /// whether it runs open; else why it does not run.
     pub(crate) fn admitted(

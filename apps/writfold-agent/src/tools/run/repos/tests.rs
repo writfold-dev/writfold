@@ -119,12 +119,12 @@ fn a_tree_past_the_inventorys_limit_is_looked_through_by_its_own_walk() -> TestR
     let mut held = inventory::take(&tree, &tree.join("kb"));
     held.complete = false;
     held.entries.clear();
-    let (found, cut) = walked(&tree, &held, WALK);
+    let (found, cut) = walked(&tree, &|from| held.ignores(from), WALK);
     let mut found: Vec<PathBuf> = kept_for(&tree, found).into_iter().collect();
     found.sort();
     assert_eq!(found, [tree.join("a/b/c/.git"), tree.join("z.git")]);
     assert!(!cut);
-    assert!(walked(&tree, &held, 2).1);
+    assert!(walked(&tree, &|from| held.ignores(from), 2).1);
     Ok(())
 }
 
@@ -171,5 +171,78 @@ fn a_nested_repository_git_does_not_ignore_is_kept_and_an_ignored_one_watched() 
     assert_eq!(changed, new.map(PathBuf::from));
     std::fs::remove_dir_all(tree.join("out"))?;
     assert!(watched.changed().is_empty(), "a repository that is gone");
+    Ok(())
+}
+
+#[test]
+fn a_git_file_or_link_that_leads_to_no_git_directory_holds_nothing_else() -> TestResult {
+    let dir = Dir::new("repos-wrong")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    for name in ["a", "b", "c"] {
+        std::fs::create_dir_all(tree.join(name))?;
+    }
+    std::fs::write(tree.join("a/.git"), "gitdir: ..\n")?;
+    std::os::unix::fs::symlink("..", tree.join("b/.git"))?;
+    std::fs::write(tree.join("c/.git"), "gitdir: ../a\n")?;
+    let found = kept(&tree, &Default::default());
+    assert_eq!(found, [tree.join("a/.git"), tree.join("c/.git")]);
+    Ok(())
+}
+
+#[test]
+fn a_git_file_keeps_the_directory_it_names_and_the_one_that_shares() -> TestResult {
+    let dir = Dir::new("repos-common")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("store/shared.git"), &["--bare"])?;
+    let own = tree.join("store/own");
+    std::fs::create_dir_all(&own)?;
+    std::fs::write(own.join("HEAD"), "ref: refs/heads/main\n")?;
+    std::fs::write(own.join("commondir"), "../shared.git\n")?;
+    std::fs::create_dir_all(tree.join("lib"))?;
+    std::fs::write(tree.join("lib/.git"), "gitdir: ../store/own\n")?;
+    let found = kept_for(&tree, vec![tree.join("lib/.git")]);
+    let expected = ["lib/.git", "store/own", "store/shared.git"].map(|at| tree.join(at));
+    assert_eq!(found.into_iter().collect::<Vec<_>>(), expected);
+    Ok(())
+}
+
+#[test]
+fn what_was_there_at_the_start_stays_kept_over_a_later_ignore_rule() -> TestResult {
+    let dir = Dir::new("repos-start")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("lib/one"), &[])?;
+    let session = Mutex::default();
+    remember(&tree, &tree.join("kb"), &session);
+    // As the write tool would, before any command ran.
+    std::fs::write(tree.join(".gitignore"), "lib/\n")?;
+    assert!(kept(&tree, &session).contains(&tree.join("lib/one/.git")));
+    Ok(())
+}
+
+#[test]
+fn a_rename_that_failed_is_told_in_any_tools_words() -> TestResult {
+    let dir = Dir::new("repos-words")?;
+    let tree = &std::fs::canonicalize(&dir)?;
+    std::fs::create_dir_all(tree.join("lib/vendor/.git"))?;
+    let kept = [tree.join("lib/vendor/.git")];
+    for said in [
+        "mv: cannot move 'lib' to 'x': Device or resource busy",
+        "Error: EXDEV: cross-device link not permitted, rename 'lib/a'",
+        "Error: EBUSY: resource busy or locked, rmdir 'lib'",
+        "rename lib x: invalid cross-device link",
+    ] {
+        let mut text = said.to_owned();
+        note(true, tree, (&kept, false), &mut text);
+        assert!(text.contains("note: lib holds a repository"), "{text}");
+    }
+    let mut text = "Device or resource busy".to_owned();
+    note(true, tree, (&kept, false), &mut text);
+    assert!(
+        text.contains("note: if a rename or a link went into or out of lib, lib/vendor:"),
+        "{text}"
+    );
     Ok(())
 }
