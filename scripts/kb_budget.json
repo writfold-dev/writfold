@@ -1,0 +1,57 @@
+{
+  "records": 3000,
+  "rows": {
+    "find exact-id": {
+      "processes": 1,
+      "pages": 739
+    },
+    "find found": {
+      "processes": 1,
+      "pages": 705
+    },
+    "find long-phrase": {
+      "processes": 1,
+      "pages": 738
+    },
+    "find miss": {
+      "processes": 1,
+      "pages": 1080
+    },
+    "why": {
+      "processes": 1,
+      "pages": 1426
+    },
+    "brief": {
+      "processes": 2,
+      "pages": 375
+    },
+    "context": {
+      "processes": 1,
+      "pages": 573
+    },
+    "plan status": {
+      "processes": 2,
+      "pages": 122
+    },
+    "gate status": {
+      "processes": 2,
+      "pages": 122
+    },
+    "guard status": {
+      "processes": 1,
+      "pages": 102
+    },
+    "session-start": {
+      "processes": 4,
+      "pages": 586
+    },
+    "guard hook, a rule matches": {
+      "processes": 1,
+      "pages": 16
+    },
+    "guard hook, no rule matches": {
+      "processes": 0,
+      "pages": 0
+    }
+  }
+}
