@@ -33,7 +33,12 @@ must for the model and the configuration as they are in the tree. It does
 not show that the code takes its steps in the model's order:
 `KbHookRead.tla` found no error while the code made a hook's view before
 the read transaction the model had it in
-([#1479](https://github.com/writfold-dev/writfold/issues/1479)). A test
+([#1479](https://github.com/writfold-dev/writfold/issues/1479)). Nor does the tie of
+[#1473](https://github.com/writfold-dev/writfold/issues/1473): ten models
+name the functions they stand for, and a named function that changes
+fails the gate until someone has read it against the model and recorded
+why the model still stands for it. That asks for a look at a change; the
+function of #1479 had not changed. A test
 that compares the order of named steps finds only an order somebody
 already suspected ([#1498](https://github.com/writfold-dev/writfold/issues/1498),
 a pilot); giving every statement on the hook's connection to a step of
