@@ -117,7 +117,7 @@ fn a_fence_keeps_its_rows_whatever_it_holds() {
             .map(|row| row.line)
             .collect();
         let plain = rows.clone();
-        apply(&mut rows, &Want::Fences { text }.paint(None));
+        apply(&mut rows, &Want::Fences { at: 0, text }.paint(None));
         assert_eq!(bare(&rows), bare(&plain), "{code:?}");
     }
 }
@@ -145,5 +145,131 @@ fn a_growing_answer_asks_once_for_each_fence_that_closes() {
         });
         asked.push(scene.colour_jobs().len());
     }
-    assert_eq!(asked, [0, 0, 0, 0, 1, 0, 0]);
+    assert_eq!(asked, [0, 0, 0, 0, 0, 1, 0]);
+}
+
+/// Finding a row's line must not search the lines: a long fence that is not
+/// coloured before long ones that are, streamed on, stays cheap.
+#[test]
+fn rows_that_hold_no_known_code_cost_no_search_of_it() {
+    let code: String = (0..4_000)
+        .map(|n| format!("let value_{n} = {n};\n"))
+        .collect();
+    let text = format!(
+        "```text\n{}```\n```rust\n{code}```",
+        "a log line\n".repeat(20_000)
+    );
+    let room = crate::layout::Room {
+        draw: crate::markdown::Draw::Full,
+        width: 100,
+        measure: |_| 1,
+    };
+    let from = crate::markdown::Resume::default();
+    let mut rows: Vec<Line> = (crate::markdown::rows(&text, from, false, true, room))
+        .into_iter()
+        .map(|row| row.line)
+        .collect();
+    let painted = Want::Fences { at: 0, text }.paint(None);
+    let started = std::time::Instant::now();
+    apply(&mut rows, &painted);
+    let took = started.elapsed();
+    // Searching every line for every row was 80 million comparisons here.
+    assert!(took.as_secs() < 2, "{took:?}");
+    assert_eq!(coloured(&rows, Tone::SynKeyword).len(), 8_000);
+}
+
+/// A text laid again only at its tail has the colours of one laid whole.
+#[test]
+fn a_grown_text_is_coloured_as_a_whole_one() {
+    use crate::{cache::LineCache, scene::Scene};
+    use writfold_harness::{event::View, id::AgentId};
+    let room = crate::layout::Room {
+        draw: crate::markdown::Draw::Full,
+        width: 30,
+        measure: |_| 1,
+    };
+    let pieces = [
+        "```rust\nfn a() { let x = 1; }\n",
+        "```\nthen some words that wrap over the row's end ",
+        "and more\n\n```python\ndef f():\n    return 'a rather long string that is cut' # c\n",
+        "```\n",
+        "- last",
+        " words",
+    ];
+    let (mut scene, mut cache) = (Scene::default(), LineCache::default());
+    for piece in pieces {
+        scene.apply(&View::Text {
+            agent: AgentId::MAIN,
+            text: piece.into(),
+        });
+        for job in scene.colour_jobs() {
+            let painted = job.want.paint(None);
+            scene.coloured(&job, painted);
+        }
+        for (index, block) in scene.blocks.iter().enumerate() {
+            let grown = cache.rows(index, block, room).to_vec();
+            let whole = LineCache::default().rows(index, block, room).to_vec();
+            assert_eq!(grown, whole, "{piece:?}");
+        }
+    }
+}
+
+/// What one token of a streamed answer costs the input thread does not grow
+/// with the answer (#1457): a long fence that is not coloured before long ones
+/// that are, a very long answer, and many small fences.
+#[test]
+fn a_token_costs_no_more_in_a_long_answer() {
+    use crate::{cache::LineCache, colour::work::LOOKED, scene::Scene};
+    use writfold_harness::{event::View, id::AgentId};
+    let room = crate::layout::Room {
+        draw: crate::markdown::Draw::Full,
+        width: 100,
+        measure: |_| 1,
+    };
+    let rust: String = (0..100).map(|n| format!("let v_{n} = {n};\n")).collect();
+    let fence = |body: &str, name: &str| format!("```{name}\n{body}```\n\ntext\n\n");
+    let log = fence(&"a log line\n".repeat(3_000), "text");
+    for (name, long) in [
+        (
+            "uncoloured before coloured",
+            log + &fence(&rust, "rust").repeat(30),
+        ),
+        ("very long", fence(&rust, "rust").repeat(300)),
+        (
+            "many small fences",
+            fence("let a = 1;\n", "rust").repeat(1_500),
+        ),
+    ] {
+        let (mut scene, mut cache) = (Scene::default(), LineCache::default());
+        let mut token = |scene: &mut Scene, text: &str| {
+            scene.apply(&View::Text {
+                agent: AgentId::MAIN,
+                text: text.into(),
+            });
+            LOOKED.with(|looked| looked.set(0));
+            for job in scene.colour_jobs() {
+                let painted = job.want.paint(None);
+                scene.coloured(&job, painted);
+            }
+            for (index, block) in scene.blocks.iter().enumerate() {
+                cache.rows(index, block, room);
+            }
+            LOOKED.with(std::cell::Cell::get)
+        };
+        token(&mut scene, &long);
+        let words = (0..50).map(|_| token(&mut scene, "word ")).max();
+        assert!(
+            words < Some(500),
+            "{name}: a word looked at {words:?} bytes"
+        );
+        token(&mut scene, "\n\n```rust\n");
+        let lines = (0..50).map(|_| token(&mut scene, "let b = 2;\n")).max();
+        let closing = token(&mut scene, "```\n");
+        // A line of an open fence costs that fence, and closing it too.
+        assert!(
+            lines < Some(4_000),
+            "{name}: a line looked at {lines:?} bytes"
+        );
+        assert!(closing < 4_000, "{name}: closing looked at {closing} bytes");
+    }
 }

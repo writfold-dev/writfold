@@ -6,6 +6,7 @@
 //! where markdown can be taken up again ([`markdown::Resume`]). The cost of a token is
 //! the last rows, not the whole answer.
 use crate::{
+    colour::Cursor,
     layout::{self, Room},
     line::{Line, Tone},
     markdown::{self, Resume, Row},
@@ -26,6 +27,8 @@ struct Kept {
     width: usize,
     lines: Vec<Line>,
     text: Option<Text>,
+    /// Where the colours of each row got to, and which colours they were.
+    coloured: (usize, Vec<Cursor>),
 }
 
 /// One slot per block, by its index in the scene.
@@ -83,6 +86,7 @@ fn tail(kept: &mut Kept, body: &str, ended: bool, room: Room) -> Option<u64> {
         .filter(|(at, _)| *at > 0)?;
     let rest = body.get(from..)?;
     kept.lines.truncate(from_row);
+    kept.coloured.1.truncate(from_row);
     text.starts.truncate(from_row);
     let above = kept.lines.last();
     let blank = above.is_none_or(|line| line.text.trim().is_empty());
@@ -135,6 +139,7 @@ impl LineCache {
                         width: room.width,
                         lines,
                         text: laid,
+                        coloured: (block.colour.version(), Vec::new()),
                     });
                     if text {
                         u64::try_from(body.len()).unwrap_or(u64::MAX)
@@ -147,7 +152,19 @@ impl LineCache {
             // Coloured here, so that a frame that changes nothing costs
             // nothing: colours that arrive change the block's `rev`.
             if let Some(kept) = slot.as_mut() {
-                block.colour.apply(&mut kept.lines);
+                // New colours mark the rows again from where they begin,
+                // else only new rows are marked.
+                let (seen, after) = &mut kept.coloured;
+                if let Some(at) = block.colour.changed_from(*seen) {
+                    let above = kept.text.as_ref().map_or(0, |text| {
+                        text.starts.partition_point(|(start, _)| *start < at)
+                    });
+                    after.truncate(above);
+                }
+                *seen = block.colour.version();
+                block
+                    .colour
+                    .apply_new(&mut kept.lines, &mut kept.coloured.1);
             }
         }
         slot.as_ref().map_or(&[], |kept| kept.lines.as_slice())
