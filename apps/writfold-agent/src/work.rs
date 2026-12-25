@@ -7,7 +7,7 @@ use crate::tools::run::repositories;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::approval::workable;
-use writfold_harness::event::{WorkAsk, WorkBy, WorkPlace};
+use writfold_harness::event::{Mode, WorkAsk, WorkBy, WorkPlace};
 use writfold_runtime::contain::holds_home;
 
 /// The session's work folders, shared by its tools. The engine says what
@@ -184,6 +184,18 @@ pub fn used(ask: &WorkAsk, tree: &Path) -> (Option<String>, bool) {
     let asked = (tree || workable(*place)) && writfold_runtime::git::host::trust(Path::new(path));
     let text = asked.then(|| format!("Writfold uses Git in {path} from now on, as you asked"));
     (text, asked && tree)
+}
+
+/// What is said of a folder taken as a work folder that holds a link on the
+/// way to Writfold's own, as at a session's start; in open no command is
+/// held, so nothing.
+pub fn linked(ask: &WorkAsk, session: Session<'_>, mode: Mode) -> Option<String> {
+    let WorkAsk::Add { path, place, .. } = ask else {
+        return None;
+    };
+    let held = workable(*place) && mode != Mode::Open;
+    let folder = held.then(|| PathBuf::from(path))?;
+    crate::roots::own::linked(&[folder], session.home)
 }
 
 /// Whether a work folder is one no longer: gone, leading elsewhere, or a

@@ -190,3 +190,34 @@ fn a_link_on_the_way_to_writfolds_own_is_not_written_and_is_said() -> TestResult
     );
     Ok(())
 }
+
+/// The operator may name such a folder as a work folder and is told; a yes
+/// on a box may not.
+#[test]
+fn only_a_folder_the_operator_names_may_hold_such_a_link() -> TestResult {
+    let said = |why: std::io::Error| why.to_string();
+    let own = own()?;
+    let root = own.home.parent().ok_or("no parent")?;
+    let dotfiles = root.join("dotfiles");
+    let config = own.home.join(".config");
+    std::fs::create_dir_all(&dotfiles).map_err(said)?;
+    std::fs::rename(&config, root.join("config")).map_err(said)?;
+    symlink(root.join("config"), dotfiles.join("config")).map_err(said)?;
+    symlink(dotfiles.join("config"), &config).map_err(said)?;
+    let roots = Shared::default().now();
+    let session = crate::work::Session {
+        tree: &own.tree,
+        kb: &own.tree,
+        home: Some(&own.home),
+        roots: &roots,
+    };
+    let named = dotfiles.display().to_string();
+    let ask = crate::work::typed(&named, session)?;
+    let said_in = |mode| crate::work::linked(&ask, session, mode);
+    assert!(said_in(writfold_harness::event::Mode::Auto).is_some());
+    assert_eq!(said_in(writfold_harness::event::Mode::Open), None);
+    let args = format!(r#"{{"write":["{named}"]}}"#);
+    let shown = crate::tools::run::folders::shown(&args, session);
+    assert!(shown.first().ok_or("not shown")?.place.reserved);
+    Ok(())
+}

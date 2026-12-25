@@ -241,6 +241,9 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     let flag = if spec.write { "--bind" } else { "--ro-bind" };
     // A pin is writable: with a read-only call it comes before the work
     // folders, so none of them is made writable by one.
+    // Also before the outputs, which cover some pins: a covered mount still
+    // holds its folder, so the order among the writable binds does not
+    // matter. No pin is needed after them, and none here may go.
     let holders = written(spec);
     if !spec.write {
         super::own::pin(cmd, own, &holders);
