@@ -330,14 +330,18 @@ impl Read {
     /// sessions (#1539).
     pub fn uncertain(&self) -> Vec<CallId> {
         let calls: Vec<_> = self.intents.iter().map(|(call, ..)| *call).collect();
-        let settled: Vec<_> = self.reconciled.iter().map(|(call, _)| *call).collect();
+        let settled: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
         writfold_harness::replay::uncertain(&calls, &self.events, &settled)
     }
 
-    /// The calls a resume settled, each with the receipt it named first: an
-    /// intent with no return and a reconciliation.
+    /// The calls a resume settled, each with the receipt it named first: the
+    /// intent of a gate run with no return, and a reconciliation. Only a
+    /// gate run is ever reconciled (#456), so a line that names another
+    /// call settles nothing.
     pub fn settled(&self) -> Vec<(CallId, String)> {
-        let calls: Vec<_> = self.intents.iter().map(|(call, ..)| *call).collect();
+        let gates = (self.intents.iter())
+            .filter(|(_, tool, subject)| crate::attempts::is_gate_run(tool, subject));
+        let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
         let open = writfold_harness::replay::uncertain(&calls, &self.events, &[]);
         let first = |call: &CallId| self.reconciled.iter().find(|(done, _)| done == call);
         open.iter().filter_map(first).cloned().collect()
