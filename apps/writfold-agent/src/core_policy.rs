@@ -169,11 +169,7 @@ impl CorePolicy {
     }
 
     /// A call at a site before it runs: Core's guard site, closed.
-    fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
-        let held = self.attempts_checked(agent, call);
-        if held.decision != Decision::Pass {
-            return held;
-        }
+    fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);

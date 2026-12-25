@@ -12,7 +12,8 @@ edits it.
   line is there while the session still runs), the call leaves the count
   of uncertain calls, and the next edit runs.
 - In `open` nothing is refused and no box is drawn: one quiet line says
-  what happened to the call, once, and both edits run.
+  what happened to the call, once, and both edits run. The same
+  session is afterwards not continued with nobody at the terminal.
 
 The gate runs contained, so a host with no sandbox runs nothing here
 (`--no-commands`). Everything is in a temporary folder, the home folder too
@@ -259,6 +260,19 @@ def in_open():
           'abandon the attempt' not in text and 'not run: attempts' not in text, text[-2500:])
     check('open: the session leaves', session.end())
     check('open: nothing was learned, so the journal says nothing', ABANDONED not in open(journal).read())
+    # The session was in open, so at a terminal: no sitting without an
+    # operator continues it, and the policy is never left untold of a mode.
+    script = os.path.join(own_home.folder(), 'alone.json')
+    with open(script, 'w') as out:
+        json.dump({'prompt': 'go', 'turns': [[{'call': {
+            'tool': 'edit', 'kind': 'write', 'subject': 'notes.txt',
+            'args': json.dumps({'before': 'three', 'after': 'four'})}}], ['done']]}, out)
+    alone = subprocess.run([AGENT, '--kb', kb, '--session', 's-cut', '--script', script],
+                           cwd=kb, capture_output=True, text=True)
+    said = alone.stdout + alone.stderr
+    check('alone after open: no sitting without an operator continues it',
+          alone.returncode != 0 and 'was opened at a terminal' in said and notes(kb) == 'three\n',
+          said[-1500:])
 
 
 if '--no-commands' in sys.argv:
