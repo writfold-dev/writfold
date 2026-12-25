@@ -744,8 +744,9 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   agent can type would let it answer for the person.
 - **In `open` it is said, not refused.** What one yes of yours would let
   pass is not held there: the first call that would have been refused
-  runs, under one quiet line that names the attempt and its call, and the
-  later ones run without it. No box is drawn, the ledger and the journal
+  runs, and one quiet line says what happened (`call 1 (gate quick) was
+  cut off and nobody knows how it ended; open went on`); the later ones
+  run without it. No box is drawn, the ledger and the journal
   are as they were, and the call stays uncertain. The other modes refuse
   as above.
 

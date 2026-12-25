@@ -71,6 +71,30 @@ impl Held {
         (reason, next)
     }
 
+    /// What `open` says, once, when it goes on over what holds: what
+    /// happened, for a person to read.
+    pub fn in_open(&self) -> String {
+        let what = match self {
+            Held::Open(open) => match open.call {
+                Some(call) => format!(
+                    "call {call} (gate {}) was cut off and nobody knows how it ended",
+                    open.gate
+                ),
+                None => format!(
+                    "a run of gate {} was cut off and nobody knows how it ended",
+                    open.gate
+                ),
+            },
+            Held::Cut { run, count } => {
+                format!("{count} line(s) of run {run}'s record of gate runs cannot be read")
+            }
+            Held::Gap { missing } => {
+                format!("{missing} gate call(s) were cut off and the record of their runs is gone")
+            }
+        };
+        format!("{what}; open went on")
+    }
+
     /// What holds, as one word: what was said once is not said again.
     pub fn key(&self) -> String {
         match self {

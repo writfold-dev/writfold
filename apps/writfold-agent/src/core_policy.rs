@@ -170,7 +170,7 @@ impl CorePolicy {
 
     /// A call at a site before it runs: Core's guard site, closed.
     fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
-        let held = self.attempts_checked(call);
+        let held = self.attempts_checked(agent, call);
         if held.decision != Decision::Pass {
             return held;
         }

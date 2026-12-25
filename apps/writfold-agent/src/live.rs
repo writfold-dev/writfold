@@ -141,7 +141,8 @@ fn follow(
         file.broke()
             .and_then(|at| crate::faults::journal(&place, at)),
     );
-    // What an answer of the operator's ended is shown at once (#1542).
+    // What an answer of the operator's ended, and what open went on over,
+    // is shown at once (#1542).
     views.append(&mut policy.attempts.shown);
     if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
         policy.rewound();

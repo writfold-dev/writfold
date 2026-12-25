@@ -103,3 +103,30 @@ fn an_abandon_that_reached_only_the_ledger_is_read_from_it() {
     w.ledger("r1", &[attempt("a-1", 1), closed]);
     assert!(abandoned(&w.ws, SESSION, &[CallId(1)]).is_empty());
 }
+
+#[test]
+fn what_open_went_on_over_is_said_for_a_person() {
+    let w = world("answer-open");
+    let held = held_open(&w, false);
+    assert_eq!(
+        held.in_open(),
+        "call 1 (gate unit) was cut off and nobody knows how it ended; open went on"
+    );
+    let lines = Held::Cut {
+        run: "r1".into(),
+        count: 2,
+    };
+    let gap = Held::Gap { missing: 1 };
+    for (held, words) in [(lines, "cannot be read"), (gap, "is gone")] {
+        let said = held.in_open();
+        assert!(
+            said.contains(words) && said.ends_with("; open went on"),
+            "{said}"
+        );
+        // A person's words: nothing of the machine's.
+        assert!(
+            !said.contains("reconcile") && !said.contains("ledger"),
+            "{said}"
+        );
+    }
+}

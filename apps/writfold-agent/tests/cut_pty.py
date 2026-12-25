@@ -11,8 +11,8 @@ edits it.
   "abandon the attempt" is told to the journal at once (its `abandoned`
   line is there while the session still runs), the call leaves the count
   of uncertain calls, and the next edit runs.
-- In `open` nothing is refused and no box is drawn: one quiet line names
-  the call that holds, once, and both edits run.
+- In `open` nothing is refused and no box is drawn: one quiet line says
+  what happened to the call, once, and both edits run.
 
 The gate runs contained, so a host with no sandbox runs nothing here
 (`--no-commands`). Everything is in a temporary folder, the home folder too
@@ -237,9 +237,9 @@ def in_open():
     session.until(lambda: False, 1)
     session.says('go')
     check('open: the edit runs', session.until(lambda: notes(kb) == 'two\n', 30), session.text()[-1500:])
-    check('open: one quiet line says what holds', session.shows('open let it through'),
+    check('open: one quiet line says what happened',
+          session.shows('call 1 (gate quick) was cut off and nobody knows how it ended; open went on'),
           session.text()[-1500:])
-    check('open: it names the call', 'of gate quick, call 1 (run ' in session.text(), session.text()[-1500:])
     session.until(lambda: False, 1)
     QUEUE[:] = change('two', 'three')
     session.says('go on')
@@ -251,10 +251,10 @@ def in_open():
     text = session.text()
     last = text.rsplit('Session (start)', 1)[-1]
     check('open: it was said once, not at every edit',
-          last.count('open let it through') == 1 and '+ three' in last, last[-2500:])
-    asked = [row for row in open(journal).read().splitlines()
-             if '"site":"pre-tool"' in row and '"decision":"ask"' in row]
-    check('open: the site asked once', len(asked) == 1, asked)
+          last.count('open went on') == 1 and '+ three' in last, last[-2500:])
+    judged = [row for row in open(journal).read().splitlines()
+              if '"site":"pre-tool"' in row and '"decision":"pass"' not in row]
+    check('open: every call passed', not judged, judged)
     check('open: no box and no refusal',
           'abandon the attempt' not in text and 'not run: attempts' not in text, text[-2500:])
     check('open: the session leaves', session.end())

@@ -4,8 +4,7 @@
 //! read-only `kb` verbs and `ask` keep working.
 use super::CorePolicy;
 use std::collections::BTreeSet;
-use writfold_core::guard::Decision;
-use writfold_harness::{event::View, site::Verdict, tool::Call, tool::Kind};
+use writfold_harness::{event::View, id::AgentId, site::Verdict, tool::Call, tool::Kind};
 
 /// What the session's attempts keep between calls (#1542).
 #[derive(Default)]
@@ -15,7 +14,8 @@ pub(crate) struct Kept {
     pub(crate) open: bool,
     /// What holds and was said once in `open`.
     said: BTreeSet<String>,
-    /// What an answer of the operator ended, for the view; the host takes it.
+    /// What an answer of the operator ended, and what `open` went on over,
+    /// for the view; the host takes it.
     pub(crate) shown: Vec<View>,
 }
 
@@ -61,13 +61,12 @@ impl CorePolicy {
     }
 
     /// The way out for a call that attempts refused: the request the
-    /// operator is shown. None in `open`, where nothing was refused and no
-    /// box is drawn.
+    /// operator is shown.
     pub(crate) fn attempts_way_out(
         &self,
         call: &Call,
     ) -> Option<writfold_harness::question::Question> {
-        if !changes(call) || self.attempts.open {
+        if !changes(call) {
             return None;
         }
         crate::attempts::way::question(&self.attempts_held()?)
@@ -86,25 +85,25 @@ impl CorePolicy {
 
     /// The refusal for a call that changes something while attempts do not
     /// reconcile: `not run: attempts do not reconcile: ...; next: ...`. In
-    /// `open` it is no refusal: the site asks once for what holds, which
-    /// the engine lets through with a line that says so, and passes after.
-    pub(super) fn attempts_checked(&mut self, call: &Call) -> Verdict {
+    /// `open` it is no refusal: the call passes, and the host shows one
+    /// line that says what happened, once for each thing that holds.
+    pub(super) fn attempts_checked(&mut self, agent: u32, call: &Call) -> Verdict {
         if !changes(call) {
             return Verdict::pass();
         }
         let Some(held) = self.attempts_held() else {
             return Verdict::pass();
         };
-        let (reason, next) = held.words(&self.session);
         if !self.attempts.open {
+            let (reason, next) = held.words(&self.session);
             return Verdict::deny(&reason, &next);
         }
-        if !self.attempts.said.insert(held.key()) {
-            return Verdict::pass();
+        if self.attempts.said.insert(held.key()) {
+            self.attempts.shown.push(View::Notice {
+                agent: AgentId(agent),
+                text: held.in_open(),
+            });
         }
-        Verdict {
-            decision: Decision::Ask,
-            ..Verdict::deny(&reason, &next)
-        }
+        Verdict::pass()
     }
 }
