@@ -74,6 +74,17 @@ fn journal(kb: &Path) -> TestResult<Vec<u8>> {
     Ok(std::fs::read(path)?)
 }
 
+/// The failures of `run`, its commands that ended non-zero, and the requests
+/// of which every call failed. Without a sandbox, as in the unit gate's
+/// container, `run` starts no command: request 5, `exit 3` and the one that
+/// is timed out, fails too.
+fn of_commands() -> (Value, u64, u64) {
+    match writfold_runtime::contain::available() {
+        true => (json!({"refused by the harness": 2, "timeout": 1}), 1, 2),
+        false => (json!({"refused by the harness": 2, "unknown": 2}), 0, 3),
+    }
+}
+
 #[test]
 fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed() -> TestResult {
     let dir = Dir::new("agent-count")?;
@@ -119,18 +130,10 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
                        "edit: not read first": 1});
     assert_eq!(tools["edit"]["failures"], edits, "{told}");
     assert_eq!(tools["read"]["failures"], json!({"not there": 1}), "{told}");
-    // Without a sandbox, as in the unit gate's container, `run` starts no
-    // command: request 5, `exit 3` and the one that is timed out, fails too.
-    let (runs, non_zero, all_failed) = match writfold_runtime::contain::available() {
-        true => (json!({"refused by the harness": 2, "timeout": 1}), 1, 2),
-        false => (json!({"refused by the harness": 2, "unknown": 2}), 0, 3),
-    };
+    let (runs, non_zero, all_failed) = of_commands();
     assert_eq!(tools["run"]["failures"], runs, "{told}");
-    assert_eq!(
-        tools["run"]["ended_non_zero"].as_u64().unwrap_or_default(),
-        non_zero,
-        "{told}"
-    );
+    let ended = tools["run"]["ended_non_zero"].as_u64();
+    assert_eq!(ended.unwrap_or_default(), non_zero, "{told}");
     // Requests 2 (both edits) and 6 (both refused) had every call fail; the
     // read after the failed edits is not one with nothing in between.
     let wasted = &counted["wasted"];
