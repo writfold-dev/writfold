@@ -30,7 +30,7 @@ pub(super) fn without_network(
     returned(engine, CallId(call));
     if let Some(state) = engine.agents.get_mut(&child) {
         state.grants.network = false;
-        state.askable.shell = askable;
+        state.askable.network = askable;
     }
     child
 }
@@ -215,23 +215,57 @@ fn writes_and_reaches() -> Wanted {
     )
 }
 
-/// The box names every right the yes lends, whether the child may ask by the
-/// call's kind or by naming each.
+/// The box names every right the yes lends.
 #[test]
 fn a_box_names_every_right_it_lends() {
-    for names in [&["shell"][..], &["write", "network"]] {
+    let mut engine = engine(Standing::Held);
+    let child = without_two(&mut engine, &["write", "network"]);
+    let out = judged(&mut engine, child, writes_and_reaches());
+    let rows = boxed(&out)
+        .map(|(detail, _)| detail.once)
+        .unwrap_or_default();
+    let said = "was started without write and the network:";
+    assert!(rows.iter().any(|row| row.contains(said)), "{out:?}");
+}
+
+/// The kind of the call names no right: a child that may ask about commands
+/// is not asked for what a command needs, and the line names what to name.
+#[test]
+fn the_kind_of_a_call_lends_nothing() {
+    let write = super::modes::wanted("run", Kind::Shell, "cargo fmt", r#"{"write":true}"#);
+    let push = super::modes::wanted("run", Kind::Shell, "git push origin x", "{}");
+    let cases = [(network(), "network"), (write, "write"), (push, "publish")];
+    for (call, right) in cases {
         let mut engine = engine(Standing::Held);
-        let child = without_two(&mut engine, names);
-        let out = judged(&mut engine, child, writes_and_reaches());
-        let rows = boxed(&out)
-            .map(|(detail, _)| detail.once)
-            .unwrap_or_default();
-        let said = "was started without write and the network:";
-        assert!(
-            rows.iter().any(|row| row.contains(said)),
-            "{names:?}: {out:?}"
-        );
+        let child = without_two(&mut engine, &["shell"]);
+        if let Some(state) = engine.agents.get_mut(&child) {
+            state.grants.publish = false;
+        }
+        let mut out = judged(&mut engine, child, call);
+        super::ask::pass_all(&mut engine, &mut out);
+        assert!(boxed(&out).is_none() && !ran(&out), "{right}: {out:?}");
+        let why = format!("{out:?}");
+        let line = format!("holds no {right} grant and may not ask");
+        assert!(why.contains(&line), "{right}: {why}");
     }
+}
+
+/// A question about something the child holds goes by the call's kind, and
+/// the refusal names that, not a right the spawn may have named already.
+#[test]
+fn a_question_about_a_held_right_names_the_kind_to_add() {
+    let mut engine = engine(Standing::Ask);
+    let child = without_network(&mut engine, MAIN, 1, true);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.grants.network = true;
+    }
+    let out = judged(&mut engine, child, network());
+    assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
+    let why = format!("{out:?}");
+    assert!(
+        why.contains("name `shell` in the spawn's `askable`"),
+        "{why}"
+    );
 }
 
 /// Naming one of two rights the call lacks is not enough, and the line names
