@@ -745,6 +745,32 @@ fn a_file_read() -> TestResult {
     check(&world, &session.places(&world, &home), row)
 }
 
+/// A skill that names a plan, loaded by a child: the text, and no splice.
+fn a_childs_skill() -> TestResult {
+    let world = World::new("skill")?;
+    put(
+        &world.tree.join(".writfold/skills/review.toml"),
+        "schema = \"writfold-skill/1\"\nid = \"review\"\nplan = \"rev\"\ninstructions = \"Read the diff.\\n\"\n",
+    )?;
+    put(
+        &world.tree.join(".writfold/plans/rev.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"rev\"\nsteps = [\"look:\"]\n",
+    )?;
+    let (session, home) = (session(), world.root.join("home"));
+    let tool = crate::tools::Skill::of(&world.tree, &world.tree, "s1", &Default::default());
+    let row = Row {
+        tool: &tool,
+        call: call("skill", Kind::Skill, "review", ""),
+        judge: Judge::default(),
+        claims: &["skill tree"],
+        also: &[],
+        reaches: &[],
+        changes: &[],
+    };
+    let how: (&[Act], &str) = (&[Act::Plan], "not spliced");
+    check_as(&world, &session.places(&world, &home), row, how)
+}
+
 fn a_child_adopted() -> TestResult {
     let world = World::new("adopt")?;
     let (session, home) = (session(), world.root.join("home"));
@@ -914,7 +940,8 @@ fn a_candidate_published() -> TestResult {
 type Scene = fn() -> TestResult;
 
 /// One row for each tool that acts, and a second where it acts two ways.
-const ROWS: [(&str, Scene); 16] = [
+const ROWS: [(&str, Scene); 17] = [
+    ("skill", a_childs_skill),
     ("worktree", a_worktree_added),
     ("run", a_command_run),
     ("web", a_page_fetched_through_a_redirect),
@@ -935,9 +962,8 @@ const ROWS: [(&str, Scene); 16] = [
 
 /// The tools of the registry with no row: they change nothing and reach
 /// nothing. `search` is in the authority table, which fails on a
-/// claim that was not held; `skill` reads its file, and its plan is a `kb`
-/// line.
-const ONLY_READ: [&str; 2] = ["search", "skill"];
+/// claim that was not held.
+const ONLY_READ: [&str; 1] = ["search"];
 
 #[test]
 fn what_each_tool_does_is_what_it_claimed() -> TestResult {
