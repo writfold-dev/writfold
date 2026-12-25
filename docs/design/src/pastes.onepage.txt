@@ -1,0 +1,36 @@
+# Pastes in the prompt: a long paste is one word of the sentence
+A proposal, not built. Style A is recommended; part 1 shows it beside the other two. When a paste folds, and what the model gets, is designed apart from the pictures. All texts and figures are examples.
+
+## Three styles, side by side
+A is recommended. B gives each paste a row, C a card that always stands there.
+@ stylea styleb stylec
+
+## A paste in a sentence
+Which one, what kind, how much. No row is added, and the place for news confirms what arrived.
+@ one one60 narrow
+
+## The cursor on it
+The accent fill says that the keys act on the whole of it. A card shows the first lines and the last.
+@ on on60
+@ steps short
+
+## Unfolded, edited, folded again
+Tab unfolds it where it stands, esc folds it. A paste that was changed says so.
+@ unfolded unfolded60
+
+## Several, and other kinds
+A short paste stays text. A diff counts its files, a table its rows, one long line its characters.
+@ several several60
+@ kinds atname
+
+## After sending
+The message keeps the word where it stood; ctrl+o has the whole text.
+@ sent sentopen sent60
+
+## What cannot go in, and what must not reach the terminal
+Said under the prompt at once, with one way on. A paste goes in whole or not at all.
+@ toolarge control toolarge60
+
+## Without colour, in ASCII
+Square brackets for the fill, arrowheads when the cursor is on it, in the same cells.
+@ ascii ascii60
