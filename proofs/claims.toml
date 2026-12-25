@@ -8014,7 +8014,7 @@ function = "sendable"
 lean = "writfold_core.native.report.sendable"
 theorems = ["Writfold.Core.Conform.report_sendable_implements"]
 total = "Writfold.Core.Conform.report_sendable_implements"
-mutants = ["report-denied-sends", "report-sending-is-draft", "report-held-secret-sends"]
+mutants = ["report-denied-sends", "report-sending-is-draft", "report-held-secret-sends", "report-ask-sends", "report-held-not-ours"]
 
 [[claim]]
 crate = "writfold-core"
