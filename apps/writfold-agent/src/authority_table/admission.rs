@@ -28,6 +28,8 @@ pub(super) enum Then {
     },
     Edit,
     Read,
+    /// A read the host makes for a path the prompt names with `@`.
+    Attached,
     Search,
     /// A read of a file in a work folder beyond the tree.
     Shown,
@@ -229,7 +231,7 @@ impl Place {
                 };
                 Ok(self.ran(&edit, permit))
             }
-            Then::Read => {
+            Then::Read | Then::Attached => {
                 let read = crate::tools::Read {
                     work: Default::default(),
                     tree: self.tree.clone(),

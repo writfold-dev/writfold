@@ -2,7 +2,7 @@
 use super::admission::{Place, Then};
 use writfold_core::native::commit::Place as Committed;
 use writfold_core::native::grants::Grants;
-use writfold_harness::event::{NewTree, PlannedCommit, Wanted, WorkPlace};
+use writfold_harness::event::{Named, NewTree, PlannedCommit, Recorded, Wanted, WorkPlace};
 use writfold_harness::profile::Profile;
 use writfold_harness::question::Question;
 use writfold_harness::tool::Kind;
@@ -17,16 +17,13 @@ pub(super) struct Row {
 }
 
 fn row(name: &'static str, tool: &str, kind: Kind, subject: &str, args: String) -> Row {
-    let wanted = Wanted {
-        wants: None,
-        net: false,
-        shows: Vec::new(),
-        commit: None,
+    let named = Named {
         tool: tool.into(),
         kind,
         subject: subject.into(),
         args,
     };
+    let wanted = Wanted::recorded(named, Recorded::default());
     Row {
         name,
         wanted,
@@ -147,6 +144,11 @@ fn files(place: &Place) -> Vec<Row> {
         row
     };
     let sign_in = place.home.join(".ssh/key").display().to_string();
+    let attached = |name, path: &str| {
+        let mut row = read(name, path);
+        row.then = Then::Attached;
+        row
+    };
     let mut search = row(
         "search beyond the tree",
         "search",
@@ -176,6 +178,12 @@ fn files(place: &Place) -> Vec<Row> {
             &place.beyond,
         ),
         read("read in the tree", "a.txt"),
+        attached("attached read in the tree", "a.txt"),
+        shown(
+            attached("attached read beyond the tree", &beyond),
+            "read",
+            &place.beyond,
+        ),
         shown(read("read beyond the tree", &beyond), "read", &place.beyond),
         shown(
             read("read in a sign-in place", &sign_in),

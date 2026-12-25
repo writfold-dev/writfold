@@ -1,12 +1,12 @@
 //! One cell: an engine with the files' words, in a mode, asked for one call.
-use super::admission::Place;
+use super::admission::{Place, Then};
 use super::rows::{self, Row};
 use super::{Mode, Said};
 use writfold_core::guard::Decision;
 use writfold_harness::children::{Listed, Told};
 use writfold_harness::engine::{Engine, Permit};
 use writfold_harness::event::Answer;
-use writfold_harness::event::{Command, Event, ModelChoice, Released, View, Wanted};
+use writfold_harness::event::{Attach, Command, Event, ModelChoice, Released, View, Wanted};
 use writfold_harness::id::{AgentId, RequestId};
 use writfold_harness::site::Verdict;
 
@@ -109,6 +109,22 @@ fn child(engine: &mut Engine, spawn: Wanted) -> Option<AgentId> {
     })
 }
 
+/// The operator's next prompt, which brings `read`.
+fn attached(engine: &mut Engine, read: Wanted) -> Vec<Command> {
+    let agent = AgentId::MAIN;
+    let done = engine.step(Event::ModelDone { agent });
+    settle(engine, done, &Verdict::pass());
+    let text = "see it".to_owned();
+    engine.step(Event::Attach(Box::new(Attach {
+        text: text.clone(),
+        named: Vec::new(),
+        reads: vec![read],
+        unlooked: Vec::new(),
+        places: Vec::new(),
+    })));
+    engine.step(Event::Prompt { agent, text })
+}
+
 fn judged(
     (engine, place): (&mut Engine, &Place),
     (agent, row): (AgentId, &Row),
@@ -116,10 +132,13 @@ fn judged(
 ) -> Result<Judged, String> {
     let mut wanted = row.wanted.clone();
     wanted.wants = place.said(row).map(|said| said.map(Box::new));
-    let first = engine.step(Event::ModelCalls {
-        agent,
-        calls: vec![wanted],
-    });
+    let first = match row.then {
+        Then::Attached => attached(engine, wanted),
+        _ => engine.step(Event::ModelCalls {
+            agent,
+            calls: vec![wanted],
+        }),
+    };
     let all = settle(engine, first, rule);
     if all.is_empty() {
         return Err(format!("{}: the engine took no call", row.name));
@@ -144,6 +163,7 @@ fn outcome(agent: AgentId, all: Vec<Command>) -> Judged {
                     match item {
                         Released::Refusal { reason, .. } => refused = Some(reason),
                         Released::Result { outcome, .. } => refused = Some(outcome.text),
+                        Released::NotAttached { reason, .. } => refused = Some(reason),
                         _ => {}
                     }
                 }
@@ -207,6 +227,10 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
         }
         _ => AgentId::MAIN,
     };
+    // Only the operator's own prompt brings files.
+    if matches!(row.then, Then::Attached) && agent != AgentId::MAIN {
+        return Ok("main agent only".into());
+    }
     let rule = ruled(at.0);
     Ok(match judged((&mut engine, place), (agent, row), &rule)? {
         Judged::Asks(request, digest) => {

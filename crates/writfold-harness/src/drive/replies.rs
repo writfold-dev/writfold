@@ -1,9 +1,10 @@
 //! The model's side of the driver: the requests of agents that are ready
 //! together are put together (#526), and each response becomes events.
+use super::aside::asked_of;
 use super::{Aside, Driver, Ports};
 use crate::{
     engine::Engine,
-    event::{Event, Wanted},
+    event::{Event, Named},
     port::ModelStep,
 };
 
@@ -23,7 +24,8 @@ impl Driver {
         let requests = self.admitted(ports);
         let model = &mut *ports.model;
         let work = |_: &_| model.next_many(&requests);
-        let replies = self.beside(work, (engine, ports.journal.as_deref_mut()), aside);
+        let kept = (engine, ports.journal.as_deref_mut(), ports.tools);
+        let replies = self.beside(work, kept, aside);
         for ((agent, _), steps) in requests.iter().zip(replies) {
             self.replied(*agent, steps, ports.tools);
         }
@@ -53,7 +55,8 @@ impl Driver {
                 None => {
                     let model = &mut *ports.model;
                     let work = |_: &_| model.digest(agent, &bytes);
-                    self.beside(work, (engine, ports.journal.as_deref_mut()), aside)
+                    let kept = (engine, ports.journal.as_deref_mut(), ports.tools);
+                    self.beside(work, kept, aside)
                 }
             },
         };
@@ -118,18 +121,13 @@ impl Driver {
                     args,
                 } if !failed => {
                     at.get_or_insert(self.queue.len());
-                    let mut want = Wanted {
-                        net: tools.needs_network(agent, &tool, &subject),
-                        shows: tools.shows(agent, &tool, (&subject, &args)),
-                        commit: tools.plans(agent, &tool, &args).map(Box::new),
-                        wants: None,
+                    let call = Named {
                         tool,
                         kind,
                         subject,
                         args,
                     };
-                    want.wants = effects(tools, agent, &want);
-                    wanted.push(want);
+                    wanted.push(asked_of(agent, call, tools));
                 }
                 ModelStep::Call { .. } => {}
                 ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
@@ -158,17 +156,6 @@ impl Driver {
             );
         }
     }
-}
-
-/// What the call's tool says of its effects; the one time it is asked.
-fn effects(
-    tools: &dyn crate::port::Tools,
-    agent: crate::id::AgentId,
-    want: &Wanted,
-) -> Option<crate::event::Said> {
-    let tool = tools.find(&want.tool)?;
-    let wants = tool.effects(agent, &want.asked(agent), tools.places());
-    Some(wants.map(Box::new))
 }
 
 /// Why the model-request site holds a request of these exact bytes; none
