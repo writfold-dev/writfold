@@ -89,7 +89,10 @@ impl Draft {
 
     /// The text as the keys walk it: a folded paste is one unbroken word of
     /// the same length, so every place in it is a place in the text, and
-    /// where a move ends inside one it is put on it.
+    /// where a move ends inside one it is put on it. Its ends are a control
+    /// character, which no grapheme reaches over: a combining mark typed
+    /// after a paste is one of its own, and no key takes a byte of the paste
+    /// with it.
     fn seen(&self) -> Cow<'_, str> {
         let mut folded = self.blocks.ranges().peekable();
         if folded.peek().is_none() {
@@ -97,7 +100,10 @@ impl Draft {
         }
         let mut seen = self.text.clone();
         for (from, to) in folded {
-            seen.replace_range(from..to, &"x".repeat(to.saturating_sub(from)));
+            let mut word = "x".repeat(to.saturating_sub(from).saturating_sub(2));
+            word.insert(0, '\u{1}');
+            word.push('\u{1}');
+            seen.replace_range(from..to, &word);
         }
         Cow::Owned(seen)
     }

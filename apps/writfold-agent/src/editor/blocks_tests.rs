@@ -144,6 +144,18 @@ fn a_number_is_not_given_again_and_a_leading_paste_is_no_command() -> Result<(),
     Ok(())
 }
 
+#[test]
+fn a_mark_that_joins_a_pastes_last_letter_takes_none_of_it() -> Result<(), Refused> {
+    let mut draft = with_log()?;
+    plain(&mut draft, KeyCode::Char('\u{301}'));
+    plain(&mut draft, KeyCode::Backspace);
+    assert_eq!(draft.text, format!("see {LOG}"));
+    assert_eq!(folded(&draft), [(1, 4, 4 + LOG.len(), false)]);
+    press(&mut draft, KeyCode::Char('b'), KeyModifiers::ALT);
+    assert_eq!((draft.cursor, draft.pastes().at), (4, Some(false)));
+    Ok(())
+}
+
 struct Rng(u64);
 
 impl Rng {
