@@ -7,7 +7,6 @@ use crate::site::Verdict;
 use crate::standings::{OWN_FILE, PROJECT_FILE};
 use crate::tool::{Call, Kind};
 use crate::web::{is_local, origin_of};
-use writfold_core::native::approval::Mode;
 
 impl Engine {
     pub(super) fn web_refusal(&self, call: &Call) -> Option<Verdict> {
@@ -17,8 +16,7 @@ impl Engine {
                 "name the page as https://host/path",
             ));
         };
-        let holds = |list: &[String]| list.contains(&origin);
-        if (self.standings.web_project.as_deref()).is_some_and(|list| !holds(list)) {
+        if (self.standings.web_project.as_deref()).is_some_and(|list| !list.contains(&origin)) {
             return Some(Verdict::deny(
                 &format!(
                     "{PROJECT_FILE} lists the origins of this project, and {origin} is not one"
@@ -28,15 +26,7 @@ impl Engine {
                 ),
             ));
         }
-        // Open asks nothing, and a command there reaches what this one
-        // would; but what only this machine reaches stays listed by hand.
-        let unlisted = !holds(&self.standings.web_operator);
-        (self.mode() == Mode::Open && unlisted && is_local(&origin)).then(|| {
-            Verdict::deny(
-                &format!("{origin} is an address of this machine or of a private network, which open fetches only when it is listed"),
-                &self.lists(&origin),
-            )
-        })
+        None
     }
 
     /// What the box of a web call says of where the request goes.

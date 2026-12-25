@@ -1,6 +1,7 @@
 //! The `web` call (#677): refused outside the allowlist without asking, asked
 //! once per origin, and a session approval covers exactly its origin.
 use super::batch::{started, waits, want};
+use super::lent::{boxed, judged, without_network};
 use crate::engine::Engine;
 use crate::event::{Answer, Command, Event};
 use crate::id::{AgentId, CallId, RequestId};
@@ -145,29 +146,16 @@ fn an_origin_on_no_list_is_asked_about_and_a_listed_one_is_held() {
     assert_eq!((asked(&out), dispatched(&out).len()), (0, 1), "{out:?}");
 }
 
-/// Open asks nothing: a public origin is fetched, and an address of this
-/// machine only when it is listed, with the lines that list it.
+/// Open asks nothing: an origin the call names is fetched, listed or not,
+/// also an address of this machine.
 #[test]
-fn open_fetches_a_public_origin_and_a_local_one_only_when_listed() {
-    let fetched = |operator: &[&str], url: &str| {
-        let mut engine = engine(lists(operator, None));
+fn open_holds_whatever_origin_the_call_names() {
+    for url in ["https://example.org/a", "http://127.0.0.1:8000/a"] {
+        let mut engine = engine(lists(&[], None));
         engine.mode = Some(Mode::Open);
         let out = fetch(&mut engine, url);
-        assert_eq!(asked(&out), 0, "{url}");
-        let next = out.iter().find_map(|command| match command {
-            Command::Show(crate::event::View::Refused { fix, .. }) => fix.clone(),
-            _ => None,
-        });
-        (dispatched(&out).len(), next.unwrap_or_default())
-    };
-    assert_eq!(fetched(&[], "https://example.org/a").0, 1);
-    let listed = ["http://127.0.0.1:8000"];
-    assert_eq!(fetched(&listed, "http://127.0.0.1:8000/a").0, 1);
-    let next = "write the two lines `[web]` and `allow = [\"http://127.0.0.1:8000\"]` in your ~/.config/writfold/harness.toml (a new file starts with `schema = \"writfold-harness/1\"`)";
-    assert_eq!(
-        fetched(&[], "http://127.0.0.1:8000/a"),
-        (0, next.to_owned())
-    );
+        assert_eq!((asked(&out), dispatched(&out).len()), (0, 1), "{url}");
+    }
 }
 
 #[test]
@@ -213,4 +201,24 @@ fn an_operator_who_holds_web_is_not_asked_and_one_who_turns_it_off_refuses() {
     let out = fetch(&mut off, "https://example.org/a");
     assert!(dispatched(&out).is_empty());
     assert!(refused(&out).contains("turns off"), "{out:?}");
+}
+
+/// #1339: the web is a right of the child's own, never lent for one call: a
+/// child without it is refused also when its spawn lets it ask, so no box of
+/// a lent right can offer to keep a site.
+#[test]
+fn a_child_without_the_web_gets_no_box_to_keep_a_site_from() {
+    let mut engine = engine(lists(&[], None));
+    let child = without_network(&mut engine, MAIN, 1, true);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.askable.network = true;
+    }
+    let out = judged(
+        &mut engine,
+        child,
+        want("web", Kind::Web, "https://example.org/a"),
+    );
+    assert!(boxed(&out).is_none(), "{out:?}");
+    assert!(!super::modes::ran(&out), "{out:?}");
+    assert!(refused(&out).contains("not granted"), "{out:?}");
 }

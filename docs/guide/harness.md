@@ -527,7 +527,7 @@ before you answer. A yes is for this once. Two rows widen it:
 |---|---|---|
 | A site on your list | asked, or held with `web = "held"` | held |
 | A public site on no list | asked | held |
-| This machine or a private network, on no list | asked, and the box says so | refused |
+| This machine or a private network, on no list | asked, and the box says so | held |
 | Left out by the project's list | refused | refused |
 | `web = "off"`, or a rule that denies | refused | refused |
 
@@ -536,10 +536,10 @@ A refusal ends with a `next:` line: the file and the lines to write, or the
 project's file when that is what refuses. A headless run cannot ask, so there
 only your list counts.
 
-**This machine and private networks** are told by how the origin is written:
-`localhost`, a name without a dot, `.local` and `.internal`, and the loopback,
-private and link-local addresses. A public name that resolves to such an
-address is not noticed; no name is looked up to decide.
+**This machine and private networks** are `localhost`, a name without a dot,
+`.local` and `.internal`, and the loopback, private and link-local addresses.
+The kind of an address is read from the URL as written, so a name that
+resolves to a private address is shown as a public one.
 
 **A project can only remove.** `.writfold/harness.toml` may hold its own
 `[web] allow`; the session then has no web but the origins it names. It adds
@@ -548,7 +548,9 @@ none to your list.
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
 redirect to a site on your list is followed, and so, in open, is one to a
-public site that the project does not leave out.
+public site that the project does not leave out. A redirect to an address
+of this machine or of a private network that is on no list is never
+followed: there the page chose the address, not the model.
 
 **Children** have no web unless their profile or spawn lists `web`, `fetch`
 or `network`. A child that may not ask you is refused an origin on no list,

@@ -159,5 +159,24 @@ for _ in range(60):
         break
     time.sleep(0.25)
 expect('/other' in ASKED, 'the next page of the site is fetched without a question')
+# Open asks nothing: another address of this machine, on no list, is
+# fetched because the call names it.
+other = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+threading.Thread(target=other.serve_forever, daemon=True).start()
+say('/mode open')
+wait_for('Open: no sandbox, nothing is asked')
+time.sleep(1.2)
+tmux('send-keys', '1')
+tmux('send-keys', 'Enter')
+time.sleep(1.0)
+BASE = f'http://127.0.0.1:{other.server_address[1]}'
+STEPS.extend(['/third', None])
+say('And a third page.')
+for _ in range(60):
+    if '/third' in ASKED:
+        break
+    time.sleep(0.25)
+expect('/third' in ASKED, 'open fetches an unlisted address of this machine without a question')
+expect(open(FILE).read() == kept, 'and writes nothing')
 own_home.kill_server(SOCK)
 print('web_pty: all ok')
