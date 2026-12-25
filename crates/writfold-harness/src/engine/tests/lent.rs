@@ -15,7 +15,7 @@ use writfold_core::native::{approval::Standing, commit::Place};
 
 const MAIN: AgentId = AgentId::MAIN;
 
-fn engine(network: Standing) -> Engine {
+pub(super) fn engine(network: Standing) -> Engine {
     started().with_standings(Standings::default().says(&[(Reach::Network, network)]))
 }
 
@@ -66,7 +66,7 @@ fn covered(out: &[Command]) -> bool {
 }
 
 /// The box of a lent right: it says whose it is and has no session form.
-fn lent(out: &[Command]) -> bool {
+pub(super) fn lent(out: &[Command]) -> bool {
     boxed(out).is_some_and(|(detail, session)| {
         !session
             && detail.offered.is_empty()
@@ -84,7 +84,7 @@ fn returned(engine: &mut Engine, call: CallId) {
 }
 
 /// The `n`th request is answered and its call returns.
-fn settled(engine: &mut Engine, n: u64, with: Answer) {
+pub(super) fn settled(engine: &mut Engine, n: u64, with: Answer) {
     let given = answer(engine, n, with);
     let after = engine.step(given);
     if let Some(permit) = permit(&after) {
@@ -194,7 +194,7 @@ fn a_child_that_may_not_ask_is_refused_in_every_mode() {
 }
 
 /// A child without write and without the network, naming `names`.
-fn without_two(engine: &mut Engine, names: &[&str]) -> AgentId {
+pub(super) fn without_two(engine: &mut Engine, names: &[&str]) -> AgentId {
     let child = without_network(engine, MAIN, 1, false);
     if let (Some(state), Some(named)) = (
         engine.agents.get_mut(&child),
@@ -206,7 +206,7 @@ fn without_two(engine: &mut Engine, names: &[&str]) -> AgentId {
     child
 }
 
-fn writes_and_reaches() -> Wanted {
+pub(super) fn writes_and_reaches() -> Wanted {
     super::modes::wanted(
         "run",
         Kind::Shell,
@@ -226,80 +226,6 @@ fn a_box_names_every_right_it_lends() {
         .unwrap_or_default();
     let said = "was started without write and the network:";
     assert!(rows.iter().any(|row| row.contains(said)), "{out:?}");
-}
-
-/// The kind of the call names no right: a child that may ask about commands
-/// is not asked for what a command needs, and the line names what to name.
-#[test]
-fn the_kind_of_a_call_lends_nothing() {
-    let write = super::modes::wanted("run", Kind::Shell, "cargo fmt", r#"{"write":true}"#);
-    let push = super::modes::wanted("run", Kind::Shell, "git push origin x", "{}");
-    let cases = [(network(), "network"), (write, "write"), (push, "publish")];
-    for (call, right) in cases {
-        let mut engine = engine(Standing::Held);
-        let child = without_two(&mut engine, &["shell"]);
-        if let Some(state) = engine.agents.get_mut(&child) {
-            state.grants.publish = false;
-        }
-        let mut out = judged(&mut engine, child, call);
-        super::ask::pass_all(&mut engine, &mut out);
-        assert!(boxed(&out).is_none() && !ran(&out), "{right}: {out:?}");
-        let why = format!("{out:?}");
-        let line = format!("holds no {right} grant and may not ask");
-        assert!(why.contains(&line), "{right}: {why}");
-    }
-}
-
-/// A question about something the child holds goes by the call's kind, and
-/// the refusal names that, not a right the spawn may have named already.
-#[test]
-fn a_question_about_a_held_right_names_the_kind_to_add() {
-    let mut engine = engine(Standing::Ask);
-    let child = without_network(&mut engine, MAIN, 1, true);
-    if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = true;
-    }
-    let out = judged(&mut engine, child, network());
-    assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
-    let why = format!("{out:?}");
-    assert!(
-        why.contains("name `shell` in the spawn's `askable`"),
-        "{why}"
-    );
-}
-
-/// Naming one of two rights the call lacks is not enough, and the line names
-/// the other.
-#[test]
-fn a_call_that_lacks_two_rights_needs_both_named() {
-    for (named, other) in [("network", "write"), ("write", "network")] {
-        let mut engine = engine(Standing::Held);
-        let child = without_two(&mut engine, &[named]);
-        let out = judged(&mut engine, child, writes_and_reaches());
-        assert!(boxed(&out).is_none() && !ran(&out), "{named}: {out:?}");
-        let why = format!("{out:?}");
-        let line = format!("holds no {other} grant and may not ask");
-        assert!(why.contains(&line), "{named}: {why}");
-    }
-}
-
-/// The right alone is enough to name, and a call that lacks nothing still
-/// goes by its kind.
-#[test]
-fn a_child_that_names_the_right_is_asked() {
-    let mut engine = engine(Standing::Ask);
-    let child = without_network(&mut engine, MAIN, 1, false);
-    if let Some(state) = engine.agents.get_mut(&child) {
-        state.askable.network = true;
-    }
-    let out = judged(&mut engine, child, network());
-    assert!(lent(&out), "{out:?}");
-    settled(&mut engine, 1, Answer::Once);
-    if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = true;
-    }
-    let out = judged(&mut engine, child, network());
-    assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
 }
 
 /// What the child lacks may change between a call's dispatch and its start:
