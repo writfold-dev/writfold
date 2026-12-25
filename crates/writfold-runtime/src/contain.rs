@@ -10,4 +10,4 @@ pub mod sandbox;
 pub mod seccomp;
 pub mod sockets;
 
-pub use sandbox::{Folders, Spec, Tools, available, command, holds_home, resolve};
+pub use sandbox::{Folders, Spec, Tools, available, holds_home, resolve};

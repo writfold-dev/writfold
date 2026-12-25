@@ -16,6 +16,7 @@ mod programs;
 mod record;
 pub use programs::{configured, names_a_program};
 
+use crate::contain::Spec;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::os::unix::fs::MetadataExt as _;
@@ -349,6 +350,22 @@ pub fn fence(place: &Path, protected: bool) {
     // A record that could not be written leaves a resumed session to look
     // at this place again; the call that fences it is not refused for that.
     drop(fences.keep());
+}
+
+/// The sandbox for `spec`. What it can write is fenced first: the host runs
+/// Git there only in a repository that was there before. An approved folder's
+/// `.git` is writable, so none found there is trusted.
+pub fn sandboxed(spec: &Spec<'_>) -> Command {
+    if spec.write {
+        let work = spec.more.work.iter().map(PathBuf::as_path);
+        for place in std::iter::once(spec.tree).chain(work) {
+            fence(place, true);
+        }
+    }
+    for place in spec.more.write.iter().chain(spec.outputs) {
+        fence(place, false);
+    }
+    crate::contain::sandbox::command(spec)
 }
 
 /// Whether Git may run with `git_dir` and, when it has one, `work_tree`.

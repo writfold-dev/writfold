@@ -1,5 +1,9 @@
 //! Running a call as the driver does, with the rights it gives.
 use super::*;
+use writfold_core::native::approval::Mode;
+use writfold_harness::engine::Engine;
+use writfold_harness::event::{Command, Event, Wanted};
+use writfold_harness::site::Verdict;
 use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{At, Unread};
 
@@ -43,6 +47,67 @@ fn allowed(run: &Run, call: &Call, agent: Grants, answered: bool, passed: bool) 
     }
 }
 
+/// Every site `commands` wait on, passed, and those that follow.
+fn passed(engine: &mut Engine, mut commands: Vec<Command>) -> Vec<Command> {
+    let mut at = 0;
+    while at < commands.len() {
+        let next = match &commands[at] {
+            Command::Consult {
+                agent,
+                site,
+                consult,
+                call,
+                ..
+            } => Some(Event::Verdict {
+                agent: *agent,
+                site: *site,
+                consult: *consult,
+                call: call.as_ref().map(|call| call.id),
+                verdict: Verdict::pass(),
+            }),
+            _ => None,
+        };
+        at += 1;
+        if let Some(next) = next {
+            commands.extend(engine.step(next));
+        }
+    }
+    commands
+}
+
+/// What an engine in open dispatches `call` with; nothing, when it does not.
+fn in_open(run: &Run, call: &Call) -> Allowed {
+    let (mut engine, _) = Engine::new();
+    let prompt = engine.step(Event::Prompt {
+        agent: call.agent,
+        text: "go".into(),
+    });
+    passed(&mut engine, prompt);
+    engine.step(Event::AllowOpen { keep: false });
+    engine.step(Event::Mode(Mode::Open));
+    let wants = run.effects(call.agent, call, &Unread);
+    let wanted = Wanted {
+        tool: call.tool.clone(),
+        kind: call.kind,
+        subject: call.subject.clone(),
+        args: call.args.clone(),
+        net: call.net,
+        shows: call.shows.clone(),
+        commit: call.commit.clone(),
+        wants: Some(wants.map(Box::new)),
+    };
+    let first = engine.step(Event::ModelCalls {
+        agent: call.agent,
+        calls: vec![wanted],
+    });
+    let dispatched = passed(&mut engine, first);
+    let permit = dispatched.iter().find_map(|command| match command {
+        Command::Dispatch { permit } => Some(permit.allowed().clone()),
+        _ => None,
+    });
+    permit.unwrap_or_else(Allowed::none)
+}
+
 /// Run a call as the driver does. A call the test approved is one the
 /// operator said yes to.
 pub(super) trait Given {
@@ -67,12 +132,7 @@ impl Given for Run {
     }
 
     fn run_open(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let grants = Grants {
-            network: true,
-            ..SESSION_GRANTS
-        };
-        let mut open = allowed(self, call, grants, false, true);
-        open.open = true;
+        let open = in_open(self, call);
         self.run(call, &open, progress)
     }
 }
