@@ -55,8 +55,9 @@ fn an_approval_names_its_call() -> TestResult {
 #[test]
 fn an_approved_open_run_says_it_was_not_contained_and_stops_every_descendant() -> TestResult {
     let run = tool("open")?;
+    let mark = mark(4246);
     let asked = call(
-        "echo here; sleep 4246 & sleep 4246",
+        &format!("echo here; sleep {mark} & sleep {mark}"),
         serde_json::json!({"outside": true, "why": "needs the login", "timeout_s": 1}),
     );
     run.approve(&asked);
@@ -74,11 +75,7 @@ fn an_approved_open_run_says_it_was_not_contained_and_stops_every_descendant() -
         out.text
     );
     // No process of the run is left.
-    let left = std::process::Command::new("pgrep")
-        .args(["-f", "sleep 4246"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    assert!(left.stdout.is_empty(), "a descendant survived");
+    assert!(!sleeping(&mark)?, "a descendant survived");
     Ok(())
 }
 
