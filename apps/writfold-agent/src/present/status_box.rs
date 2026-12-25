@@ -3,7 +3,7 @@
 use super::Present;
 use crate::providers::models;
 use writfold_core::native::compact;
-use writfold_harness::{event::Mode as Asked, id::AgentId};
+use writfold_harness::id::AgentId;
 use writfold_harness_view::{
     clock::Cause,
     layout::Room,
@@ -70,6 +70,9 @@ impl Present {
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
             _ if self.picker.mailing.is_some() => Held::Mail,
+            Mode::Off if self.surface.paste_at().is_some() => Held::Paste {
+                open: self.surface.paste_at() == Some(true),
+            },
             Mode::List => Held::List,
             Mode::Open => Held::Open,
             Mode::Off if self.surface.path_count() > 0 => Held::Paths {
@@ -125,6 +128,8 @@ impl Present {
                 copy: self.hand.word(),
                 paths,
                 unseen: self.fields.news.unseen,
+                folded: self.fields.news.folded,
+                removed: self.fields.news.removed,
                 owes: scene.owes(AgentId::MAIN).is_some(),
                 uncertain: scene.uncertain(),
                 opened,
@@ -139,7 +144,7 @@ impl Present {
                 ..place.clone()
             },
             mode: scene.mode_in_force(),
-            network: self.fields.network && scene.mode_in_force() == Asked::Flow,
+            network: scene.network_on(),
             open_kept: scene.open_kept(),
             context: (self.context(scene, model.as_deref()))
                 .or_else(|| self.fields.context.clone()),

@@ -35,8 +35,48 @@ fn work_rows(detail: &Detail) -> Vec<(Tone, String)> {
     rows
 }
 
+/// What the yes to the network of a session gives a contained command, in
+/// plain words (#1297): beside it, only the agent's reason.
+fn network_facts(detail: &Detail) -> Vec<(&'static str, Tone, String)> {
+    let gives = [
+        (
+            "gives",
+            Tone::Warn,
+            "every contained command may send and receive, any host",
+        ),
+        (
+            "can send",
+            Tone::Plain,
+            "the work tree, the work folders and the folders shown",
+        ),
+        (
+            "can reach",
+            Tone::Plain,
+            "services on this machine and on its network",
+        ),
+        (
+            "hidden",
+            Tone::Plain,
+            "your home folder and your sign-ins, as before",
+        ),
+    ];
+    let why = (detail.why.iter()).map(|why| {
+        let words = format!("\"{why}\" · the agent's words");
+        ("why", Tone::Plain, words)
+    });
+    let until = "the session ends; asked once, and /forget ends it sooner";
+    (gives.into_iter())
+        .map(|(name, tone, text)| (name, tone, text.to_owned()))
+        .chain(why)
+        .chain([("until", Tone::Plain, until.to_owned())])
+        .collect()
+}
+
 fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     let detail = &ask.detail;
+    if detail.network {
+        return network_facts(detail);
+    }
     let mut out = Vec::new();
     let mut put = |name, tone, text: &str| {
         if !text.is_empty() {
@@ -144,9 +184,14 @@ pub(super) fn words(text: &str, width: usize, measure: layout::Measure) -> Vec<S
 /// The facts as rows, wrapped to the room.
 pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
     let gutter: usize = "│  ".chars().map(room.measure).sum();
+    // The names of the network's rows are longer, and keep a gap.
+    let named = match ask.detail.network {
+        true => NAME.saturating_add(2),
+        false => NAME,
+    };
     let width = room
         .width
-        .saturating_sub(gutter.saturating_add(NAME))
+        .saturating_sub(gutter.saturating_add(named))
         .max(1);
     let mut out = Vec::new();
     for (label, tone, text) in facts(ask) {
@@ -160,7 +205,7 @@ pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
         for (index, row) in rows.into_iter().enumerate() {
             let mut line = Line::new(Tone::Faint, "│  ");
             let name = if index == 0 { label } else { "" };
-            line.push(Tone::Dim, &format!("{name:<NAME$}"));
+            line.push(Tone::Dim, &format!("{name:<named$}"));
             line.push(tone, &row);
             out.push(layout::fit_line(line, room));
         }

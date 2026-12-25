@@ -347,7 +347,7 @@ time.sleep(0.5)
 tmux('send-keys', '-l', '/status')
 tmux('send-keys', 'Enter')
 wait_for('signed in  a stored API key')
-wait_for('gpt-6.2-sol · effort high · 1.05M window')
+wait_for('gpt-6.2-sol · effort high (this session) · 1.05M window')
 wait_for('s-login · new · 2 prompts')
 wait_for('auto · change held')
 # The clock's own lines go on while the session idles.

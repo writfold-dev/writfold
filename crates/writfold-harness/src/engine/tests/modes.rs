@@ -42,11 +42,11 @@ pub(super) fn read() -> Wanted {
     wanted("read", Kind::Read, "src/lib.rs", "")
 }
 
-fn edit() -> Wanted {
+pub(super) fn edit() -> Wanted {
     wanted("edit", Kind::Write, "src/lib.rs", "{}")
 }
 
-fn contained() -> Wanted {
+pub(super) fn contained() -> Wanted {
     wanted("run", Kind::Shell, "cargo test", "{}")
 }
 

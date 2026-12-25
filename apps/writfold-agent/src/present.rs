@@ -38,6 +38,8 @@ mod modes;
 mod offer;
 mod open;
 mod paint;
+#[cfg(test)]
+mod paste_tests;
 mod pointer;
 mod refused;
 mod request;
@@ -103,6 +105,12 @@ pub struct Present {
     /// The list of models was last drawn too short to choose on: Enter and
     /// the arrows change nothing (#1375).
     short: std::cell::Cell<bool>,
+    /// What the operator's files say of efforts (#1382), and whether this
+    /// session has chosen one.
+    pub kept: crate::efforts::Kept,
+    set_here: bool,
+    /// What the row of the last choice ends with: what was remembered.
+    pub row_end: Option<String>,
     /// The choices of model and effort that were sent and not yet said to be
     /// in use, in their order: the next one is compared with the last.
     chosen: Vec<ModelChoice>,
@@ -208,6 +216,9 @@ impl Present {
             asking: None,
             short: Default::default(),
             chosen: Vec::new(),
+            kept: crate::efforts::Kept::default(),
+            set_here: false,
+            row_end: None,
             listed_children: false,
             cut_at: 0,
             models: Models::default(),
@@ -249,6 +260,7 @@ impl Present {
             shared,
             how: self.how,
             draw: self.draw,
+            kept: self.kept.clone(),
             ..Present::new(fields, self.measure)
         })
     }
@@ -262,6 +274,7 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
+        self.surface.set_fill(screen.theme().filled());
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
@@ -269,7 +282,10 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
-        self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
+        self.ask.typing |= matches!(
+            input,
+            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
+        );
         // The empty draft that follows an Enter whose text was put back is
         // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
@@ -281,7 +297,7 @@ impl Present {
         if let Input::Draft { text, .. } = &input {
             self.drafted(text);
         }
-        if let Input::Submit(text) = &input {
+        if let Input::Submit(text) | Input::Prompt(text) = &input {
             self.brings(text);
         }
         let outcome = self.surface.take(input);
@@ -307,11 +323,15 @@ impl Present {
                 self.pointed(&outcome, screen);
                 Ok(Step::Continue)
             }
-            Outcome::Submit(text) => {
+            Outcome::Submit(_) | Outcome::Prompt(_) => {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text, scene);
+                let step = match outcome {
+                    Outcome::Prompt(text) => Step::Submit(text),
+                    Outcome::Submit(line) => self.run_line(line, scene),
+                    _ => Step::Continue,
+                };
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),

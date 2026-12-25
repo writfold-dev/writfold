@@ -1,5 +1,6 @@
 //! What the terminal said, in the loop's terms: the inputs the reader sends.
 use super::{ScreenKey, at};
+use crate::editor::Pastes;
 use crate::full::Move;
 use std::time::Instant;
 use writfold_harness::intake::Merge;
@@ -37,9 +38,15 @@ pub enum Input {
     Draft {
         text: String,
         cursor: usize,
+        /// Its folded pastes: the same item, so no frame has one without
+        /// the other.
+        pastes: Pastes,
     },
-    /// The operator sent the prompt.
+    /// The operator sent a line: a command, or a prompt.
     Submit(String),
+    /// The operator sent a prompt that begins with a paste: what it holds is
+    /// never run as a command.
+    Prompt(String),
     /// Up on an empty prompt while messages wait (#872).
     TakeBack,
     /// Esc: stop what is running.

@@ -59,6 +59,8 @@ pub enum Lasts {
     Folder,
     /// The session, for one branch.
     Branch,
+    /// The session, for every command.
+    Session,
 }
 
 /// What becomes of it: what `decide` says.

@@ -299,7 +299,7 @@ fn a_model_is_the_operators_to_choose() {
         effort: effort.map(str::to_owned),
     };
     assert_eq!(
-        model(Some(&home), None),
+        crate::efforts::model(Some(&home), None),
         (choice(crate::provider::DEFAULT_MODEL, None), Vec::new())
     );
     file(&home, ".config/writfold/harness.toml", body);
@@ -309,8 +309,17 @@ fn a_model_is_the_operators_to_choose() {
         (Some("a"), choice("a", Some("high"))),
         (Some("z"), choice("z", None)),
     ] {
-        let got = model(Some(&home), asked.map(str::to_owned));
+        let got = crate::efforts::model(Some(&home), asked.map(str::to_owned));
         assert_eq!(got, (want, ids.clone()));
+    }
+    // A remembered effort is the start of the model `--model-id` names, and
+    // gives way to the file's for the file's own model (#1382).
+    for id in ["z", "a"] {
+        assert_eq!(crate::efforts::keep(&home, id, Some("low")), Ok(()));
+    }
+    for (asked, effort) in [("z", "low"), ("a", "high")] {
+        let got = crate::efforts::model(Some(&home), Some(asked.to_owned())).0;
+        assert_eq!(got, choice(asked, Some(effort)));
     }
     let project = file(&dir, "p/harness.toml", body);
     let why = for_session(&[project], None).err().unwrap_or_default();

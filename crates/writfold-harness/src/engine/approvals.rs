@@ -2,6 +2,8 @@
 //! is in force, what was given once, and a revoke of one in force.
 pub(super) mod commits;
 pub(super) mod folders;
+pub(super) mod network;
+pub(super) mod unasked;
 pub(super) mod web_cover;
 pub(super) mod work;
 mod worktree;
@@ -13,17 +15,19 @@ use crate::{
     id::AgentId,
     tool::Call,
 };
-use writfold_core::native::approval::{self, Reach};
+use writfold_core::native::approval::{self, Mode, Reach};
 
-/// How long a yes to a call that reaches for `reach` can last: what the box
-/// offers and what `/mode` says are both read here.
-pub(super) fn lasts(reach: Rung) -> Lasts {
+/// How long a yes to a call that reaches for `reach` can last in `mode`:
+/// what the box offers and what `/mode` says are both read here. `unsaid`:
+/// nobody but the mode speaks of it, which the two yeses a mode gives need.
+pub(super) fn lasts(reach: Rung, mode: Mode, unsaid: bool) -> Lasts {
     match reach {
+        Rung::Network if mode == Mode::Flow && unsaid => Lasts::Session,
         Rung::Network | Rung::Outside => Lasts::Command,
         Rung::Web => Lasts::Site,
         Rung::Folders => Lasts::Folder,
-        Rung::Commit => Lasts::Branch,
-        Rung::Observe | Rung::Change | Rung::Publish | Rung::Deliver => Lasts::Once,
+        Rung::Commit if mode == Mode::Auto && unsaid => Lasts::Branch,
+        Rung::Commit | Rung::Observe | Rung::Change | Rung::Publish | Rung::Deliver => Lasts::Once,
     }
 }
 
@@ -32,6 +36,20 @@ impl Engine {
     pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
         let known = self.approvals.iter().any(|held| held.id == approval);
         self.approvals.retain(|held| held.id != approval);
+        if self
+            .network
+            .as_ref()
+            .is_some_and(|held| held.id == approval)
+        {
+            self.network = None;
+            let text = format!("approval {approval} revoked: the network is asked again");
+            out.push(Command::Show(View::Notice {
+                agent: AgentId::MAIN,
+                text,
+            }));
+            out.push(Command::Show(View::Mode(self.mode_shown())));
+            return;
+        }
         let folders = self.kept.iter().any(|kept| kept.id == approval);
         self.kept.retain(|kept| kept.id != approval);
         let branch = self.commits.iter().any(|held| held.id == approval);
@@ -57,12 +75,16 @@ impl Engine {
     /// The operator asked to see the approvals.
     pub(crate) fn list_approvals(&self, out: &mut Vec<Command>) {
         let held = self.granted();
-        let text = if held.is_empty() {
+        let mut text = if held.is_empty() {
             "no approvals this session".to_owned()
         } else {
             let rows: Vec<String> = held.iter().map(crate::event::Granted::row).collect();
             format!("approvals\n{}", rows.join("\n"))
         };
+        let unasked = self.unasked_rows();
+        if !unasked.is_empty() {
+            text = format!("{text}\nnot asked, counted a call\n{}", unasked.join("\n"));
+        }
         out.push(Command::Show(View::Notice {
             agent: AgentId::MAIN,
             text,
@@ -75,7 +97,7 @@ impl Engine {
     pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
         let mut held = None;
         for reach in self.reaches_of(call) {
-            match (reach, lasts(reach)) {
+            match (reach, lasts(reach, self.mode(), false)) {
                 // A commit's session answer names a branch, not words
                 // ([`commits`]), and a delivery has none.
                 (Rung::Commit | Rung::Deliver, _) => return None,
@@ -83,7 +105,7 @@ impl Engine {
                 (_, Lasts::Command | Lasts::Site) => held = Some(Reach::Network),
                 // The folders have a session form of their own
                 // ([`Engine::offered`]); words never cover them.
-                (_, Lasts::Once | Lasts::Folder | Lasts::Branch) => {}
+                (_, Lasts::Once | Lasts::Folder | Lasts::Branch | Lasts::Session) => {}
             }
         }
         held
@@ -124,7 +146,8 @@ impl Engine {
             words: kept.paths.join(" "),
             digest: kept.digest.clone(),
         });
-        let mut all: Vec<_> = (session.chain(folders))
+        let network = self.network.iter().map(network::Network::row);
+        let mut all: Vec<_> = (session.chain(folders).chain(network))
             .chain(self.commits.iter().map(commits::Branch::row))
             .chain(self.once.iter().cloned())
             .collect();
