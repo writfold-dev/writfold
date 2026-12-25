@@ -47,23 +47,27 @@ fn has(sight: &Sight, path: &str) -> TestResult<bool> {
 }
 
 /// An error that can pass, here a busy index at the first path, is
-/// tried again, and the view is made.
+/// tried again, and the view is made. The KB is looked at again for
+/// that try: a file written before the error is in the view after one
+/// more read, not two.
 #[test]
 fn an_error_that_can_pass_is_tried_again() -> TestResult {
     let (w, _file, _place) = built()?;
     write(&w.kb, "notes/again.md", "# Again\n\nharbor-api\n")?;
-    let paths = Cell::new(0_usize);
+    let (paths, reads) = (Cell::new(0_usize), Cell::new(0_usize));
     let sight = sight(&w, &|step| {
+        reads.set(reads.get() + usize::from(step == "viewed"));
         if step == "path" {
             paths.set(paths.get() + 1);
             if paths.get() == 1 {
+                std::fs::write(w.kb.join("notes/more.md"), "# More\n\nharbor-db\n")?;
                 return Err(KbError::Busy(Duration::from_millis(1)));
             }
         }
         Ok(())
     })?;
-    assert_eq!(paths.get(), 2, "one try after the error");
-    assert!(has(&sight, "notes/again.md")?);
+    assert_eq!(reads.get(), 1, "one read after the error");
+    assert!(has(&sight, "notes/again.md")? && has(&sight, "notes/more.md")?);
     Ok(())
 }
 
@@ -86,7 +90,8 @@ fn an_error_that_cannot_pass_is_the_reason_at_once() -> TestResult {
     Ok(())
 }
 
-/// An error in every try ends the tries, and the last one is the reason.
+/// An error in every try ends the tries, and the last one is the reason:
+/// here a busy index, which the index says itself when it is opened.
 #[test]
 fn an_error_in_every_try_is_the_reason() -> TestResult {
     let (w, _file, _place) = built()?;
@@ -97,10 +102,7 @@ fn an_error_in_every_try_is_the_reason() -> TestResult {
         Err(KbError::Busy(Duration::from_millis(1)))
     })?;
     assert_eq!(paths.get(), 6, "six tries");
-    let Err(Unseen::Failed(error)) = sight else {
-        return Err("no reason after six errors".into());
-    };
-    assert!(error.contains("busy"), "{error}");
+    assert_eq!(sight.err(), Some(Unseen::Busy));
     Ok(())
 }
 

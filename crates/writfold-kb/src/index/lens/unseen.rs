@@ -22,6 +22,8 @@ pub enum Unseen {
     Late,
     /// The KB or the index changed during each of the hook's reads.
     Moving,
+    /// The index was busy in every try the hook had.
+    Busy,
     /// An error on the way, after every try that the hook had.
     Failed(String),
 }
@@ -29,10 +31,11 @@ pub enum Unseen {
 impl Unseen {
     /// What a call that was not decided is told beside the reason the
     /// index gave; `None` when there is nothing to add: no view was
-    /// asked for, or the index says the same itself (the hook's time).
+    /// asked for, or the index says the same itself (the hook's time
+    /// ended, the index is busy).
     pub fn said(&self) -> Option<String> {
         match self {
-            Self::Unasked | Self::Late => None,
+            Self::Unasked | Self::Late | Self::Busy => None,
             Self::Uncompared => {
                 Some("Git cannot compare the commit the index was stored at with this one".into())
             }
@@ -55,6 +58,7 @@ mod tests {
     fn a_reason_is_said_when_it_adds_something() {
         assert_eq!(Unseen::Unasked.said(), None);
         assert_eq!(Unseen::Late.said(), None);
+        assert_eq!(Unseen::Busy.said(), None);
         let said = |why: Unseen| why.said().unwrap_or_default();
         assert_eq!(said(Unseen::Large), "they are more than 64 MiB");
         assert!(said(Unseen::Uncompared).starts_with("Git cannot compare"));

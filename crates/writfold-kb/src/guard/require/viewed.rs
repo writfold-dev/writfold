@@ -41,8 +41,9 @@ pub(super) fn listed(groups: &[(Place, Vec<&Rule>)]) -> bool {
 /// The session to decide from: the one through the hook's view when
 /// there is one, else the index as `open` opens it. When that fails:
 /// why the KB cannot be read, with why the hook had no view of its own
-/// beside it when that adds something (#1441), and whether the reason is
-/// an index that is not built or is behind ([`unbuilt::why`]).
+/// beside it when that adds something (#1441): not when the index failed
+/// with the same error. And whether the reason is an index that is not
+/// built or is behind ([`unbuilt::why`]).
 pub(super) fn session<'a>(
     viewed: Result<Session<'a>, Unseen>,
     open: impl FnOnce() -> crate::error::Result<Session<'a>>,
@@ -56,7 +57,8 @@ pub(super) fn session<'a>(
             Some(why) => (why, true),
             None => (unbuilt::unread(&error), false),
         };
-        match unseen {
+        // The same error on both ways is said once.
+        match unseen.filter(|unseen| !why.contains(unseen.as_str())) {
             Some(unseen) => (
                 format!("{why} (the hook did not read the changed files itself: {unseen})"),
                 unbuilt,
@@ -153,5 +155,10 @@ mod tests {
         assert!(why.starts_with("cannot read the KB (its index is busy"));
         assert!(why.ends_with("changed during each of the hook's reads)"));
         assert!(!unbuilt);
+        let same = session(Err(Unseen::Failed("index: no such thing".into())), || {
+            Err(KbError::Mismatch("no such thing".into()))
+        });
+        let once = "cannot read the KB (index: no such thing)".to_owned();
+        assert_eq!(same.err(), Some((once, false)));
     }
 }

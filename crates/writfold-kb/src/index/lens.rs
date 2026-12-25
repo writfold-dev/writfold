@@ -199,6 +199,16 @@ fn passes(error: &KbError) -> bool {
     }
 }
 
+/// Why there is no view after `error`. A busy index is a reason of its
+/// own: the index says the same when it is opened as before, in the
+/// words of a hook and not of a command's wait.
+fn failed(error: &KbError) -> Unseen {
+    match error {
+        KbError::Busy(_) => Unseen::Busy,
+        other => Unseen::Failed(other.to_string()),
+    }
+}
+
 /// One try: observe the KB (or go on from `look`), read the files that
 /// differ from the stored index between two observations that agree,
 /// put the view in front of it and begin the read transaction.
@@ -297,10 +307,8 @@ pub fn open(
                 look = Some(after);
                 last = Unseen::Moving;
             }
-            Err(error) if passes(&error) && !wait::overdue() => {
-                last = Unseen::Failed(error.to_string());
-            }
-            Err(error) => return Err(Unseen::Failed(error.to_string())),
+            Err(error) if passes(&error) && !wait::overdue() => last = failed(&error),
+            Err(error) => return Err(failed(&error)),
         }
     }
     Err(last)

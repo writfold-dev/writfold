@@ -8,6 +8,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.3
+
+- **A guard that could not decide says why its hook did not read the changed files itself** ([#1441](https://github.com/writfold-dev/writfold/issues/1441)). A hook whose rules require only `run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`, `invocation.prepared:…`, `kb.published` or `never` reads the changed files itself and waits for no index ([#1285](https://github.com/writfold-dev/writfold/issues/1285)). When it could not, it said nothing about that and opened the index as before; in a comparison of 1,248 such decisions beside files of 70,000 references one ended as `its index is 16 files behind, with more references in the changed files than a hook derives`, and nobody could tell why the hook had not read those files itself.
+  - **What you see:** the reason of a call that was not decided can now end with `(the hook did not read the changed files itself: …)`: `Git cannot compare the commit the index was stored at with this one`, `they are more than 64 MiB`, `the KB or its index changed during each of the hook's reads`, or an error in its own words. Nothing is added when the index's own reason says the same (the hook's time was over, the index is busy). What to do is what the reason before the brackets says, as before: `writfold kb brief` by itself, or the call again.
+  - **An error on the way that can pass is tried again** within the hook's time, six tries in all: the index busy, Git or the read of a file failing. Before, the first such error sent the hook to the index.
+  - Nothing else changes: a hook that reads the changed files itself decides as before, and one whose rules need more opens the index as before and adds nothing to its reason.
+
 ## v0.6.0-dev.91.1
 
 Choose how much the harness asks. `Shift+Tab` switches the mode, and **open** runs everything without a question and without a sandbox, if you allow it. Guards answer in time on a KB that many agents edit, a new work tree takes over a sibling's index, and a way for a sandboxed command to run programs on your machine is closed.
