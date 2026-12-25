@@ -268,7 +268,10 @@ impl Driver {
                 let done = ports.model.rewind(agent, passed);
                 self.push(Event::Rewound { agent, keep, done });
             }
-            Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Tree { agent, number } => {
+                let said = ports.tools.grow(agent, number);
+                shown.extend(said.map(|text| View::Notice { agent, text }));
+            }
             Command::HeldIn => ports.tools.held_in(),
             Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {

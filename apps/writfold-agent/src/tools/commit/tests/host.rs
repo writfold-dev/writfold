@@ -174,7 +174,7 @@ fn a_repository_inside_the_tree_runs_nothing_of_its_own() -> TestResult {
             assert_eq!(out.status, status, "{registered} {paths:?}: {}", out.text);
             let why = match registered {
                 0 => "x is a repository of its own",
-                _ => "x is a submodule",
+                _ => "\"x\" is a submodule",
             };
             assert_eq!(named, out.text.contains(why), "{}", out.text);
             // A repository that was never a submodule is not made one.
