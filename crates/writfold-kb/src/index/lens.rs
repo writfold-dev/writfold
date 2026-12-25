@@ -223,10 +223,18 @@ fn once(
         Some(now) => now,
         None => observe(ws, repo, git)?,
     };
-    let Some(file) = Place::of(repo)?.current() else {
+    let place = Place::of(repo)?;
+    let Some(file) = place.current() else {
         return unasked;
     };
+    probe("index")?;
     let Some(conn) = super::open::ready(&file, ws.hook)? else {
+        // A build that ended meanwhile put its file in this one's place:
+        // read the pointer again, as a command that opens the index does,
+        // and look at the KB again, which the build took its time over.
+        if place.current().is_some_and(|other| other != file) {
+            return Ok(Tried::Again(observe(ws, repo, git)?));
+        }
         return unasked;
     };
     let Some(base) = refresh::base(&conn)? else {

@@ -7,11 +7,12 @@
 //! what there is in the end is a view or a reason.
 mod support;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 use support::edits::write;
-use support::index::built;
+use support::index::{built, current};
 use support::{TestResult, World, git};
+use writfold_kb::Verb;
 use writfold_kb::error::KbError;
 use writfold_kb::index::lens::{Probe, Unseen};
 use writfold_kb::index::wait::Whole;
@@ -76,12 +77,12 @@ fn an_error_that_can_pass_is_tried_again() -> TestResult {
 fn an_error_that_cannot_pass_is_the_reason_at_once() -> TestResult {
     let (w, _file, _place) = built()?;
     write(&w.kb, "notes/again.md", "# Again\n\nharbor-api\n")?;
-    let paths = Cell::new(0_usize);
-    let sight = sight(&w, &|step| {
-        paths.set(paths.get() + usize::from(step == "path"));
+    let steps = Cell::new(0_usize);
+    let sight = sight(&w, &|_| {
+        steps.set(steps.get() + 1);
         Err(KbError::Mismatch("not this build's".into()))
     })?;
-    assert_eq!(paths.get(), 1);
+    assert_eq!(steps.get(), 1);
     let Err(why) = sight else {
         return Err("a view after an error that cannot pass".into());
     };
@@ -129,6 +130,54 @@ fn a_kb_that_keeps_moving_and_an_index_at_the_kb_are_told_apart() -> TestResult 
     };
     assert_eq!(why, Unseen::Moving);
     assert!(why.said().is_some());
+    Ok(())
+}
+
+/// A build ends between the hook's read of the pointer and its opening
+/// of the file the pointer named, and that file is gone: the hook reads
+/// the pointer again and has its view over the new file. Before #1441 it
+/// had none and said nothing, and opened an index that a build of some
+/// seconds had left behind the KB.
+#[test]
+fn an_index_file_replaced_by_a_build_is_looked_for_again() -> TestResult {
+    let (w, file, _place) = built()?;
+    write(&w.kb, "notes/again.md", "# Again\n\nharbor-api\n")?;
+    let (seams, failed) = (Cell::new(0_usize), RefCell::new(Vec::new()));
+    let sight = sight(&w, &|step| {
+        if step == "index" {
+            seams.set(seams.get() + 1);
+            if seams.get() == 1 {
+                let rebuilt = w.run(&w.request(Verb::IndexRebuild));
+                failed
+                    .borrow_mut()
+                    .extend(rebuilt.err().map(|e| e.to_string()));
+                std::fs::write(w.kb.join("notes/more.md"), "# More\n\nharbor-db\n")?;
+            }
+        }
+        Ok(())
+    })?;
+    assert_eq!(*failed.borrow(), Vec::<String>::new());
+    assert!(!file.exists(), "the build left the old file");
+    assert_ne!(current(&w)?, file);
+    assert_eq!(seams.get(), 2, "the pointer was read again");
+    assert!(has(&sight, "notes/more.md")?);
+    Ok(())
+}
+
+/// A pointer to a file that is not there, with no build to change it:
+/// no view and nothing to say, and the index is opened as before.
+#[test]
+fn a_pointer_to_a_file_that_is_gone_is_not_read_for_ever() -> TestResult {
+    let (w, file, _place) = built()?;
+    write(&w.kb, "notes/again.md", "# Again\n\nharbor-api\n")?;
+    std::fs::remove_file(&file)?;
+    let seams = Cell::new(0_usize);
+    let sight = sight(&w, &|step| {
+        seams.set(seams.get() + usize::from(step == "index"));
+        Ok(())
+    })?;
+    assert_eq!(sight.err(), Some(Unseen::Unasked));
+    assert_eq!(seams.get(), 1);
     Ok(())
 }
 
