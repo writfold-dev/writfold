@@ -150,8 +150,9 @@ def session_id(name):
     before = pane(name).count('session  ')
     line(name, '/status')
     for _ in range(60):
-        said = re.findall(r'^\s*session\s+(\S+) · ', pane(name), re.M)
-        if pane(name).count('session  ') > before and said:
+        shown = pane(name)  # one capture: two may see two screens
+        said = re.findall(r'^\s*session\s+(\S+) · ', shown, re.M)
+        if shown.count('session  ') > before and said:
             return said[-1]
         time.sleep(0.25)
     print(pane(name))

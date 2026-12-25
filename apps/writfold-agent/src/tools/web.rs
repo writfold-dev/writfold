@@ -28,15 +28,18 @@ use writfold_fetch::{config, net::Net, run::Run, url};
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Places, Wants};
+use writfold_harness::wants::{Act, Places, Wants};
+use writfold_harness::web::is_local;
 
 /// The most page text a result carries, in bytes; the rest is counted.
 const MAX_TEXT: usize = 200 * 1024;
 
 pub struct Web {
-    /// The origins that may be fetched (the operator's list met with the
-    /// project's); the fetch crate judges every redirect against it.
+    /// The origins the operator lists and the project does not leave out: a
+    /// redirect to one of them is followed.
     pub allow: Vec<String>,
+    /// The origins the project's lists leave, if one of its files has a list.
+    pub project: Option<Vec<String>>,
     /// Where snapshots are filed when no attached store is declared, in the
     /// layout `observe --snapshot` reads (the citation then pins the source
     /// only).
@@ -51,6 +54,9 @@ pub struct Web {
     /// Esc ends a fetch as it ends a command (#871).
     pub stops: Arc<super::run::stops::Stops>,
 }
+
+/// The redirects open follows from one call to origins not on a list.
+const HOPS: usize = 5;
 
 /// How often a fetch that waits looks whether it was stopped.
 const LOOK: Duration = Duration::from_millis(50);
@@ -127,9 +133,24 @@ struct Fetch {
     now: i64,
 }
 
+/// Why there is no page, and where a redirect led that was not followed.
+struct Lost {
+    why: String,
+    left: Option<String>,
+}
+
+impl From<&str> for Lost {
+    fn from(why: &str) -> Lost {
+        Lost {
+            why: why.to_owned(),
+            left: None,
+        }
+    }
+}
+
 impl Fetch {
     /// Fetch into the store: the page, or why there is none.
-    fn page(&self) -> Result<Page, String> {
+    fn page(&self) -> Result<Page, Lost> {
         let (key, store) = (self.key.as_str(), self.store.as_path());
         let cfg = config::Config {
             source: "web".to_owned(),
@@ -159,11 +180,10 @@ impl Fetch {
                 seen,
                 cite,
             }),
-            _ => Err(format!(
-                "{} ({})",
-                report.outcome,
-                report.reason.unwrap_or_default()
-            )),
+            _ => Err(Lost {
+                why: format!("{} ({})", report.outcome, report.reason.unwrap_or_default()),
+                left: net.left(),
+            }),
         }
     }
 }
@@ -172,11 +192,17 @@ impl Web {
     /// The page, or why there is none. The request runs beside this thread,
     /// so a stop is heard at once: a stopped request ends by itself, at its
     /// time cap at the latest, and what it filed is not shown or cited.
-    fn fetch(&self, key: &str, store: &Path, stop: &AtomicBool) -> Result<Page, String> {
+    fn fetch(
+        &self,
+        key: &str,
+        allow: &[String],
+        store: &Path,
+        stop: &AtomicBool,
+    ) -> Result<Page, Lost> {
         let fetch = Fetch {
             key: key.to_owned(),
             store: store.to_path_buf(),
-            allow: self.allow.clone(),
+            allow: allow.to_vec(),
             timeout: self.timeout,
             now: self.clock.unwrap_or_else(writfold_kb::time::now),
         };
@@ -184,16 +210,54 @@ impl Web {
         std::thread::spawn(move || done.send(fetch.page()).ok());
         loop {
             if stop.load(Ordering::SeqCst) {
-                return Err("stopped by the operator before it finished".to_owned());
+                return Err("stopped by the operator before it finished".into());
             }
             match page.recv_timeout(LOOK) {
                 Ok(page) => return page,
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
-                    return Err("the fetch ended without an answer".to_owned());
+                    return Err("the fetch ended without an answer".into());
                 }
             }
         }
+    }
+
+    /// Whether a redirect to `origin`, which is on no list, is followed.
+    fn follows(&self, open: bool, origin: &str) -> bool {
+        let ours = (self.project.as_ref()).is_none_or(|list| list.iter().any(|one| one == origin));
+        open && ours && !is_local(origin)
+    }
+
+    /// The page of `key`, whose origin this call was let fetch. A redirect to
+    /// an origin on the list is followed. One to another origin is a new
+    /// question, so it is named and left; in open, which asks nothing, it is
+    /// followed when it is a public address the project does not leave out.
+    fn follow(
+        &self,
+        key: &str,
+        open: bool,
+        store: &Path,
+        stop: &AtomicBool,
+    ) -> Result<Page, String> {
+        let mut allow = self.allow.clone();
+        allow.push(url::origin(key).to_owned());
+        for _ in 0..=HOPS {
+            let lost = match self.fetch(key, &allow, store, stop) {
+                Ok(page) => return Ok(page),
+                Err(lost) => lost,
+            };
+            let Some(next) = lost.left else {
+                return Err(lost.why);
+            };
+            let origin = url::origin(&next).to_owned();
+            if allow.contains(&origin) || !self.follows(open, &origin) {
+                return Err(format!(
+                    "it redirects to another origin, {next}, which was not followed; next: call web with that URL"
+                ));
+            }
+            allow.push(origin);
+        }
+        Err("too many redirects".to_owned())
     }
 
     fn media(store: &Path, page: &Page) -> String {
@@ -231,23 +295,24 @@ impl Tool for Web {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let key = match url::key(call.subject.trim()) {
             Ok(key) => key,
             Err(why) => return failed(format!("web: {why}")),
         };
         // The crawler checks its seeds when it reads a config; here the one
-        // seed is built, so the list is checked again before any request.
-        if !self.allow.iter().any(|a| a == url::origin(&key)) {
-            return failed(format!(
-                "web: {} is not an allowed origin",
-                url::origin(&key)
-            ));
+        // seed is built, so what the call holds is checked before any request.
+        let origin = url::origin(&key);
+        let held = self.allow.iter().any(|listed| listed == origin)
+            || (allowed.held.iter())
+                .any(|want| want.act == Act::Fetch && want.name.iter().any(|name| name == origin));
+        if !held {
+            return failed(format!("web: {origin} was not allowed for this call"));
         }
         let attached = pin::attached(&self.kb, &self.cwd);
         let store = attached.as_ref().map_or(self.store.as_path(), |a| &a.tree);
         let stop = self.stops.flag(call.id, call.agent);
-        let fetched = self.fetch(&key, store, &stop);
+        let fetched = self.follow(&key, allowed.open, store, &stop);
         self.stops.done(call.id);
         let page = match fetched {
             Ok(page) => page,

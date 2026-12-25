@@ -16,6 +16,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ### Changes
 
+- **The web asks instead of refusing.** A site on no list brings up a box with the whole URL, and a yes can keep the site in your `harness.toml`; open fetches any origin the call names, an address of this machine too. A redirect to another site is not followed silently. `web = "held"` no longer holds an unlisted site ([#1339](https://github.com/writfold-dev/writfold/issues/1339)).
 - **The row after a choice names what changed first and the effort always**, `default` too: `effort high · gpt-6.3-astra · from the next request`. A choice that changes nothing writes no row.
 - **`/model` is one screen.** ↑ and ↓ choose the model, ← and → its effort, Enter takes both; the second list of efforts is gone ([#1375](https://github.com/writfold-dev/writfold/issues/1375)).
 - **fix: `/model ID` for the model in use keeps its effort.** It reset it to the default without a word, and so did Enter twice on the model in use.

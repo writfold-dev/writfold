@@ -182,7 +182,12 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         checkbox((at, draft.ticked, on), ("This branch  ", &covers), page);
         at = at.saturating_add(1);
     }
-    if wider(ask) {
+    if let Some(site) = ask.site() {
+        let covers = format!("{}, any page of it", text::escape(site));
+        let on = focused == Some(Row::Wider);
+        checkbox((at, draft.ticked, on), ("This site  ", &covers), page);
+        at = at.saturating_add(1);
+    } else if wider(ask) {
         // Beside folders, the words cover only the rest of what is asked.
         let reach = if folders.is_empty() && ask.detail.shown.is_empty() {
             "with the same reach"
@@ -208,7 +213,13 @@ fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
     };
     let (folders, work) = (&ask.detail.offered, &ask.detail.work);
     let shows = format!("show read-only: {}", listed(folders));
-    let (name, covers) = if work.is_empty() {
+    let (name, covers) = if let Some(site) = ask.site() {
+        let keeps = "written into ~/.config/writfold/harness.toml for later sessions too";
+        (
+            "Keep this site  ",
+            format!("{}, {keeps}", text::escape(site)),
+        )
+    } else if work.is_empty() {
         ("These folders  ", shows)
     } else if folders.is_empty() {
         ("Work in this folder  ", listed(work))

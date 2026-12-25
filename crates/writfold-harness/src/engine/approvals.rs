@@ -103,7 +103,7 @@ impl Engine {
                 Reach::Outside => "no sandbox".to_owned(),
                 Reach::Network => "the network".to_owned(),
             },
-            words: held.words.join(" "),
+            words: web_cover::shown_words(&held.words),
             digest: held.digest.clone(),
         });
         let folders = self.kept.iter().map(|kept| crate::event::Granted {

@@ -20,7 +20,12 @@ fn engine(network: Standing) -> Engine {
 }
 
 /// A child of `parent` without the network, which may ask if `askable`.
-fn without_network(engine: &mut Engine, parent: AgentId, call: u64, askable: bool) -> AgentId {
+pub(super) fn without_network(
+    engine: &mut Engine,
+    parent: AgentId,
+    call: u64,
+    askable: bool,
+) -> AgentId {
     let child = spawned(engine, parent, CallId(call));
     returned(engine, CallId(call));
     if let Some(state) = engine.agents.get_mut(&child) {
@@ -30,7 +35,7 @@ fn without_network(engine: &mut Engine, parent: AgentId, call: u64, askable: boo
     child
 }
 
-fn judged(engine: &mut Engine, agent: AgentId, call: Wanted) -> Vec<Command> {
+pub(super) fn judged(engine: &mut Engine, agent: AgentId, call: Wanted) -> Vec<Command> {
     let mut out = engine.step(Event::ModelCalls {
         agent,
         calls: vec![call],
@@ -47,7 +52,7 @@ fn judged(engine: &mut Engine, agent: AgentId, call: Wanted) -> Vec<Command> {
     out
 }
 
-fn boxed(out: &[Command]) -> Option<(Detail, bool)> {
+pub(super) fn boxed(out: &[Command]) -> Option<(Detail, bool)> {
     out.iter().find_map(|command| match command {
         Command::Show(View::Asked { detail, argv, .. }) => {
             Some(((**detail).clone(), argv.is_some()))
