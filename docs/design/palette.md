@@ -129,16 +129,18 @@ that asks less than the default has the fill of `TabWait`.
 
 ## Themes
 
-The harness has one palette. It is a dark one, and it is the same on a light terminal: the
-coloured tones are fixed hues, and the two tones that use the terminal's own foreground (`Plain`,
-`Strong`) keep a light terminal readable. There is no separate light variant in code.
+The harness has two tables of the same tones: the dark one above, which is the default, and a light
+one for a terminal with a white ground. The two tones that use the terminal's own foreground
+(`Plain`, `Strong`) are the same in both.
 
 ### A light terminal
 
-Planned with [#1380](https://github.com/writfold-dev/writfold/issues/1380). On white the tones above
+On white the dark tones
 have too little contrast to read: `Warn` 1.9:1, `Amber` 1.8:1, `Host` 2.0:1, `Code` 2.0:1, `Good`
 2.4:1, `Bad` 2.7:1, `Accent` 3.1:1, `Dim` 3.3:1. A second table has the same tones in the same hues,
-each darkened until it has 4.5:1 on white. It adds no tone and changes no meaning.
+each darkened until it has 4.5:1 on white. It adds no tone and changes no meaning
+([#1433](https://github.com/writfold-dev/writfold/issues/1433); the tones of code are in
+[syntax.md](syntax.md)).
 
 | Tone | Dark terminal | Light terminal | On white |
 |---|---|---|---|
@@ -154,9 +156,11 @@ each darkened until it has 4.5:1 on white. It adds no tone and changes no meanin
 | `Heat1`, `Heat2`, `Heat3` | `#6E5440`, `#A07653`, `#C99A6E` | `#E3C3A4`, `#CF9C6C`, `#BA7C40` | the ramp runs the other way: the busiest day is the darkest |
 
 `Plain` and `Strong` stay the terminal's own foreground. The fills stay as they are: each brings its
-own text colour, so it reads on any ground. `[screen] theme = "dark" | "light"` chooses the table,
+own text colour, so it reads on any ground, and a tone on a fill is the dark one in both tables. `[screen] theme = "dark" | "light"` chooses the table,
 and `WRITFOLD_THEME` goes before it; the default is `dark`. Asking the terminal for its ground is
-not part of this. In `render.py` the table is `PAPER`, and a scene with the flag `paper` is drawn
+not part of this. In 256 colours a tone takes the nearest step, except `Good`, `Code`, `SynType` and
+`SynFunction`, whose nearest is under 4.5:1: they take a darker one. In 16 colours the light table
+uses the normal colours, never the bright ones. In `render.py` the table is `PAPER`, and a scene with the flag `paper` is drawn
 with it ([statusline.md](statusline.md#idle)).
 
 The website has three page themes (light, dark, paper-dark), but its terminal windows are always the

@@ -15,9 +15,12 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - A session says in one line which keys of a repository's configuration name programs.
   - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
 
+- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
+
 **In the harness**
 
 - **fix: what you typed is read at once, with no further key** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). A burst of more than 1,024 bytes (long fast typing, or a paste that ends at that mark with `enter` behind it) left its end, the `enter` included, unread until you pressed another key; so did keys that arrived with a resize of the terminal.
+- **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
 - **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
 - **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
 - **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.

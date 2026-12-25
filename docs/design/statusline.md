@@ -1,6 +1,6 @@
 # The status line
 
-Decided on 24 December 2026 and built: the three rows under the prompt, in three columns. What is still planned is said on its frame: an update ([#1381](https://github.com/writfold-dev/writfold/issues/1381)), several providers, the light table of tones. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [[#1380](https://github.com/writfold-dev/writfold/issues/1380)](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
+Decided on 24 December 2026 and built: the three rows under the prompt, in three columns. What is still planned is said on its frame: an update ([#1381](https://github.com/writfold-dev/writfold/issues/1381)), several providers. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [[#1380](https://github.com/writfold-dev/writfold/issues/1380)](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
 
 **Variant A, three columns.** Left where I am, in the middle how it runs, right what is left. Every part has its own column, so the eye learns one place for each, and nothing moves when a value changes. It needs the same three rows as today.
 
@@ -149,7 +149,7 @@ On a light terminal:
 
 ![Idle, on a light terminal](statusline/idle-light.svg)
 
-On a light terminal with the light table of tones (planned):
+On a light terminal with the light table of tones:
 
 ![Idle, on a light terminal with the light table](statusline/idle-paper.svg)
 
@@ -202,7 +202,7 @@ On a light terminal:
 
 ![The four modes, on a light terminal](statusline/modes-light.svg)
 
-On a light terminal with the light table of tones (planned):
+On a light terminal with the light table of tones:
 
 ![The four modes, on a light terminal with the light table](statusline/modes-paper.svg)
 

@@ -101,11 +101,7 @@ pub(super) fn make(env: Env<'_>, command: &mut Command) {
         Env::Given(vars) => (vars.iter().find(|(name, _)| name == "PATH")).map(|(_, v)| v.clone()),
     };
     if let Some(search) = search {
-        let kept = std::env::split_paths(&search)
-            .filter(|dir| dir.is_absolute() && !crate::git::host::open_to_session(dir));
-        if let Ok(kept) = std::env::join_paths(kept) {
-            command.env("PATH", kept);
-        }
+        command.env("PATH", super::search::closed_to_sessions(&search));
     }
 }
 

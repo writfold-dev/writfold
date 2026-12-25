@@ -8,6 +8,7 @@
 //! a Git started anywhere else.
 mod environment;
 mod programs;
+mod search;
 mod submodules;
 mod table;
 #[cfg(test)]
@@ -123,7 +124,7 @@ pub fn find(search: &OsStr, skip: impl Fn(&Path) -> bool) -> Option<PathBuf> {
 /// never from a folder a session can write.
 pub fn host_git() -> Result<PathBuf, Refused> {
     let search = std::env::var_os("PATH").unwrap_or_default();
-    find(&search, super::host::open_to_session)
+    find(&search::closed_to_sessions(&search), |_| false)
         .ok_or_else(|| Refused::Repository("no git in a folder of PATH".to_owned()))
 }
 
@@ -140,7 +141,7 @@ pub fn start(
     if let Some(programs) = does.programs() {
         programs::deal(git, env, at, programs, &mut built.command)?;
     }
-    if !matches!(does, Does::Writes(_)) {
+    if !matches!(does, Does::Writes(_) | Does::Refresh(_)) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
     }
     built.does = does;

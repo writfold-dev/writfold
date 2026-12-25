@@ -14,6 +14,8 @@ pub struct Screen {
     pub motion: bool,
     /// The model's markdown is laid out; off, it is shown as written (#910).
     pub markdown: bool,
+    /// The light table of tones, for a terminal with a white ground (#1433).
+    pub light: bool,
 }
 
 impl Default for Screen {
@@ -24,6 +26,7 @@ impl Default for Screen {
             tips: true,
             motion: true,
             markdown: true,
+            light: false,
         }
     }
 }
@@ -35,6 +38,14 @@ impl Screen {
                 "\"full\"" => true,
                 "\"inline\"" => false,
                 _ => return Err("`mode` is \"full\" or \"inline\"".to_owned()),
+            };
+            return Ok(());
+        }
+        if key == "theme" {
+            self.light = match value {
+                "\"light\"" => true,
+                "\"dark\"" => false,
+                _ => return Err("`theme` is \"dark\" or \"light\"".to_owned()),
             };
             return Ok(());
         }
@@ -52,12 +63,17 @@ impl Screen {
     }
 
     /// The same, with what the environment says: `WRITFOLD_SCREEN` is
-    /// `full` or `inline`, and `WRITFOLD_MOUSE=0` leaves the mouse to the
-    /// terminal.
+    /// `full` or `inline`, `WRITFOLD_THEME` is `dark` or `light`, and
+    /// `WRITFOLD_MOUSE=0` leaves the mouse to the terminal.
     pub fn with(mut self, var: impl Fn(&str) -> Option<String>) -> Self {
         match var("WRITFOLD_SCREEN").as_deref() {
             Some("full") => self.full = true,
             Some("inline") => self.full = false,
+            _ => {}
+        }
+        match var("WRITFOLD_THEME").as_deref() {
+            Some("light") => self.light = true,
+            Some("dark") => self.light = false,
             _ => {}
         }
         if var("WRITFOLD_MOUSE").as_deref() == Some("0") {
@@ -73,7 +89,7 @@ mod tests {
 
     #[test]
     fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
-        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\n";
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\n";
         let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
         let (screen, line) = set.screen.ok_or("no [screen]")?;
         let none = Screen {
@@ -82,15 +98,19 @@ mod tests {
             tips: false,
             motion: false,
             markdown: false,
+            light: true,
         };
         assert_eq!((screen, line), (none, 3));
         assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));
         let full = screen.with(|name| (name == "WRITFOLD_SCREEN").then(|| "full".to_owned()));
         assert!(full.full && !full.mouse);
+        let dark = screen.with(|name| (name == "WRITFOLD_THEME").then(|| "dark".to_owned()));
+        assert!(!dark.light);
         let mut one = Screen::default();
         assert!(one.set("mode", "\"wide\"").is_err());
         assert!(one.set("colour", "true").is_err());
         assert!(one.set("tips", "yes").is_err());
+        assert!(one.set("theme", "\"auto\"").is_err());
         Ok(())
     }
 }
