@@ -377,11 +377,12 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
+    let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
             at::answer(&mut state)
         } else {
-            match shared.next_event() {
+            match early.next().map_or_else(|| shared.next_event(), Ok) {
                 Ok(event) => state.read(event),
                 Err(_) => return,
             }
@@ -442,6 +443,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+mod early;
 mod gone;
 mod input;
 mod lists;
