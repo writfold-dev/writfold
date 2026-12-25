@@ -7,6 +7,8 @@
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
 mod beyond;
+#[cfg(test)]
+mod claimed;
 mod commit;
 mod deliver;
 mod edit;

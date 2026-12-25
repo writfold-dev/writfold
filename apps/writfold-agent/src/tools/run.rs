@@ -185,7 +185,11 @@ fn launch(
 /// The command is claimed just before it starts, and the run with no
 /// sandbox when it is taken. What it does inside is held by the sandbox,
 /// not claimed.
-fn claim_command(claims: &Claims<'_>, line: &str, open: bool) -> Result<Claimed, String> {
+fn claim_command<'c>(
+    claims: &'c Claims<'_>,
+    line: &str,
+    open: bool,
+) -> Result<Claimed<'c>, String> {
     let words = crate::tools::effects::command(line);
     let ran = claims.act(Want::new(Act::Run, At::Tree, words.clone()))?;
     match open {

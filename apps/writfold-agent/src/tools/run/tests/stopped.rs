@@ -48,7 +48,7 @@ fn stopped(command: Command, esc: bool) -> (Ended, String, Duration) {
     let timeout = Duration::from_secs(if esc { 600 } else { 2 });
     let (start, mut said) = (Instant::now(), None);
     let (ended, text) = supervise(
-        &writfold_harness::claim::Claimed::unchecked(),
+        &writfold_harness::claim::Claimed::unchecked(writfold_harness::wants::Act::Run),
         command,
         (timeout, &stop),
         None,
@@ -108,7 +108,7 @@ fn an_exit_does_not_wait_for_what_keeps_the_pipes() -> TestResult {
     let line = format!("sleep {mark} & echo started");
     let timeout = Duration::from_secs(600);
     let (ended, text) = supervise(
-        &writfold_harness::claim::Claimed::unchecked(),
+        &writfold_harness::claim::Claimed::unchecked(writfold_harness::wants::Act::Run),
         shell(&line),
         (timeout, &stop),
         None,

@@ -244,7 +244,9 @@ impl Tool for Kb {
             Ok(wants) => wants,
             Err(why) => return failed(why),
         };
-        for want in wants.must {
+        // A gate run free is claimed as a command is, before it starts.
+        let free = wants.would.into_iter().filter(|_| claims.free());
+        for want in wants.must.into_iter().chain(free) {
             if let Err(why) = claims.act(want) {
                 return failed(why);
             }

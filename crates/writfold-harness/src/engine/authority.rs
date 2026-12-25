@@ -176,6 +176,7 @@ impl Engine {
             judge: Judge {
                 said: self.said_of(call),
                 present: !self.no_operator,
+                declared: Vec::new(),
             },
             ..self.nothing(call.agent)
         };
@@ -183,6 +184,7 @@ impl Engine {
         let Ok(wants) = self.wants(call) else {
             return allowed;
         };
+        allowed.judge.declared = [wants.must.clone(), wants.would.clone()].concat();
         let (musts, permitted) = self.permitted(call, &wants);
         for named in &permitted.held {
             let list = if named.would { &wants.would } else { &musts };

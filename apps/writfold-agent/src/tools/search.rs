@@ -284,7 +284,7 @@ impl Search {
             Ok(matcher) => matcher,
             Err(why) => return failed(why),
         };
-        if let Err(why) = claims.path(Act::Read, &want.root, &root) {
+        if let Err(why) = claims.path(Act::Read, &root) {
             return failed(why);
         }
         let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());

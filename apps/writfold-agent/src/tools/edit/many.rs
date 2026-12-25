@@ -205,7 +205,7 @@ impl Edit {
                     return failed(refusal(balk, &call.subject, &text, list, at));
                 }
             };
-        let claimed = match claims.path(Act::Write, &call.subject, &lands) {
+        let claimed = match claims.path(Act::Write, &lands) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };

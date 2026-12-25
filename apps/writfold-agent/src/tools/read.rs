@@ -113,7 +113,8 @@ const BEYOND_MOST: u64 = 4 * 1024 * 1024;
 
 impl Read {
     /// The judged file beyond the trees.
-    fn load_beyond(_: &Claimed, call: &Call, real: PathBuf) -> Result<Loaded, String> {
+    fn load_beyond(claimed: &Claimed, call: &Call, real: PathBuf) -> Result<Loaded, String> {
+        claimed.of(Act::Read)?;
         let why = |why: String| format!("{}: {why}", call.subject);
         let mut open = super::beyond::open(&real).map_err(why)?;
         let kind = open.metadata().map_err(|e| why(e.to_string()))?;
@@ -192,7 +193,7 @@ impl Read {
         let folder = self.work.named(&call.subject);
         let tree = folder.as_deref().unwrap_or(tree);
         if let Some(real) = super::beyond::held((call, claims), Act::Read, (tree, &call.subject)) {
-            let claimed = claims.path(Act::Read, &call.subject, &real)?;
+            let claimed = claims.path(Act::Read, &real)?;
             return Self::load_beyond(&claimed, call, real);
         }
         let file = tree.join(&call.subject);
@@ -216,6 +217,7 @@ impl Read {
                 super::search::listing(&format!("{dir}/"))
             ));
         }
+        claims.path(Act::Read, &file)?.of(Act::Read)?;
         let bytes = std::fs::read(&file).map_err(|why| format!("{}: {why}", call.subject))?;
         Ok(Loaded {
             bytes,

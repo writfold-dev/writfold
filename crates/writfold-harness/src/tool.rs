@@ -329,7 +329,7 @@ pub fn perform(
     if let Some(dropped) = needed {
         return failed(format!("not run: {}", dropped.why.refused()));
     }
-    let claims = Claims::new(call, allowed, places);
+    let claims = Claims::new(call, allowed, places).declaring(tool);
     let mut outcome = tool.run(call, &claims, progress);
     for fault in claims.faults() {
         let line = format!("writfold: {fault}");

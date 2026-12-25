@@ -19,7 +19,11 @@ use writfold_harness::wants::Act;
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
 /// is never replaced, and a crash leaves no file or the whole one.
-fn publish_new(_: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
+fn publish_new(claimed: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
+    claimed.of(Act::Write)?;
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder).map_err(|why| why.to_string())?;
+    }
     let dir = file.parent().ok_or("no parent directory")?;
     let name = file.file_name().ok_or("no file name")?.to_string_lossy();
     let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
@@ -128,17 +132,13 @@ impl Edit {
                 ));
             }
         };
-        let claimed = match claims.path(Act::Write, &call.subject, &target) {
+        let claimed = match claims.path(Act::Write, &target) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
         let made = match beyond {
             Some(real) => publish_beyond(&claimed, &real, &bytes),
-            None => target
-                .parent()
-                .map_or(Ok(()), std::fs::create_dir_all)
-                .map_err(|why| why.to_string())
-                .and_then(|()| publish_new(&claimed, &target, &bytes)),
+            None => publish_new(&claimed, &target, &bytes),
         };
         if let Err(why) = made {
             return failed(format!("{}: not created: {why}", call.subject));

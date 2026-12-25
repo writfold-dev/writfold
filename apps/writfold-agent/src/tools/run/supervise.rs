@@ -88,12 +88,15 @@ fn pipe(end: &impl AsRawFd) -> Option<PathBuf> {
 /// coalesced: a view of the work, never the evidence. Output past what is
 /// shown is retained as `kept_as`'s result.
 pub(super) fn supervise(
-    _: &Claimed,
+    claimed: &Claimed,
     cmd: std::process::Command,
     (timeout, stop): (Duration, &Arc<AtomicBool>),
     kept_as: Option<(&Retained, CallId)>,
     progress: &mut dyn FnMut(&str),
 ) -> (Ended, String) {
+    if let Err(why) = claimed.of(writfold_harness::wants::Act::Run) {
+        return (Ended::NotStarted(why), String::new());
+    }
     let mut child = match group::watched(&cmd).spawn() {
         Ok(child) => child,
         Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),

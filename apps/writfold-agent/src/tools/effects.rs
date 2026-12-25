@@ -180,9 +180,12 @@ pub(crate) fn commit(want: &Call) -> Wants {
     Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])
 }
 
-/// A new worktree: one write beyond the tree, named by the new folder.
+/// A new worktree: one write, of the new folder, where the classifier says
+/// that folder lies.
 pub(crate) fn worktree(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
     let made = (want.commit.as_deref()).and_then(|plan| plan.made.as_ref());
-    let folder = made.map_or_else(Vec::new, |made| places.path(agent, &made.path).1);
-    Wants::must(vec![Want::new(Act::Write, At::Beyond, folder)])
+    let (at, folder) = made.map_or((At::Beyond, Vec::new()), |made| {
+        places.path(agent, &made.path)
+    });
+    Wants::must(vec![Want::new(Act::Write, at, folder)])
 }

@@ -240,7 +240,7 @@ impl Place {
                     kb: self.tree.clone(),
                     seen: self.seen(call.agent)?,
                 };
-                self.ran(&edit, permit)
+                self.ran(&edit, (permit, &Default::default()))
             }
             Then::Read | Then::Attached => {
                 let read = crate::tools::Read {
@@ -251,20 +251,20 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                self.ran(&read, permit)
+                self.ran(&read, (permit, &Default::default()))
             }
             Then::Shown => {
                 let work = crate::work::Folders::default();
                 work.set(&[self.beyond.display().to_string()]);
                 let read = crate::tools::Read {
-                    work,
+                    work: work.clone(),
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     seen: Seen::default(),
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                self.ran(&read, permit)
+                self.ran(&read, (permit, &work))
             }
             Then::Search => {
                 let search = crate::tools::Search {
@@ -273,7 +273,7 @@ impl Place {
                     trees: Default::default(),
                     stops: Default::default(),
                 };
-                self.ran(&search, permit)
+                self.ran(&search, (permit, &Default::default()))
             }
         }
     }
@@ -294,15 +294,18 @@ impl Place {
 
     /// The file tools decide as they run: ran over the folders of this test.
     /// A tool that claims an act it was not given fails the table (#1430).
-    fn ran(&self, tool: &dyn Tool, permit: &Permit) -> Result<String, String> {
+    fn ran(
+        &self,
+        tool: &dyn Tool,
+        (permit, work): (&Permit, &crate::work::Folders),
+    ) -> Result<String, String> {
         let call = permit.call();
-        let work = crate::work::Folders::default();
         let (trees, roots) = (Default::default(), Default::default());
         let paths = Paths {
             home: Some(&self.home),
             tree: &self.tree,
             kb: &self.tree,
-            work: &work,
+            work,
             trees: &trees,
             roots: &roots,
         };

@@ -234,16 +234,18 @@ impl Web {
     /// an origin on the list is followed. One to another origin is a new
     /// question, so it is named and left; in open, which asks nothing, it is
     /// followed when it is a public address the project does not leave out.
+    /// The fetcher is given only the origins claimed so far, so it comes back
+    /// at each new one, which is claimed before it is asked.
     fn follow(
         &self,
-        _: &Claimed,
+        (claimed, claims): (&Claimed, &Claims<'_>),
         key: &str,
         open: bool,
         store: &Path,
         stop: &AtomicBool,
     ) -> Result<Page, String> {
-        let mut allow = self.allow.clone();
-        allow.push(url::origin(key).to_owned());
+        claimed.of(Act::Fetch)?;
+        let mut allow = vec![url::origin(key).to_owned()];
         for _ in 0..=HOPS {
             let lost = match self.fetch(key, &allow, store, stop) {
                 Ok(page) => return Ok(page),
@@ -253,11 +255,13 @@ impl Web {
                 return Err(lost.why);
             };
             let origin = url::origin(&next).to_owned();
-            if allow.contains(&origin) || !self.follows(open, &origin) {
-                return Err(format!(
-                    "it redirects to another origin, {next}, which was not followed; next: call web with that URL"
-                ));
+            let listed = self.allow.contains(&origin);
+            let left = format!("it redirects to another origin, {next}, which was not followed");
+            if allow.contains(&origin) || !(listed || self.follows(open, &origin)) {
+                return Err(format!("{left}; next: call web with that URL"));
             }
+            let hop = Want::new(Act::Fetch, At::Beyond, vec![origin.clone()]);
+            claims.hop(hop).map_err(|why| format!("{left}: {why}"))?;
             allow.push(origin);
         }
         Err("too many redirects".to_owned())
@@ -290,8 +294,14 @@ impl Tool for Web {
         Kind::Web
     }
 
+    /// The fetch; and, where a store is attached, the record that files the
+    /// page there, a record of the KB's, which a call may do without.
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
-        crate::tools::effects::web(want)
+        let mut wants = crate::tools::effects::web(want)?;
+        if pin::attached(&self.kb, &self.cwd).is_some() {
+            wants.would.push(Want::tree(Act::Kb));
+        }
+        Ok(wants)
     }
 
     fn cancel(&self, call: &Call) {
@@ -313,17 +323,28 @@ impl Tool for Web {
         if !held {
             return failed(format!("web: {origin} was not allowed for this call"));
         }
+        // The page is filed in an attached store, which writes and commits
+        // there, only by an agent with the right to write; else it goes
+        // where it does with no store.
         let attached = pin::attached(&self.kb, &self.cwd);
-        let store = attached.as_ref().map_or(self.store.as_path(), |a| &a.tree);
+        let record = Want::tree(Act::Kb);
+        let filing = match &attached {
+            Some(at) if allowed.agent.write && claims.holds(&record) => match claims.act(record) {
+                Ok(claimed) => Some((at, claimed)),
+                Err(why) => return failed(why),
+            },
+            _ => None,
+        };
+        let store = filing
+            .as_ref()
+            .map_or(self.store.as_path(), |(at, _)| &at.tree);
         let stop = self.stops.flag(call.id, call.agent);
-        // The origin asked for is claimed; a redirect goes by the tool's own
-        // list, as before.
         let wanted = Want::new(Act::Fetch, At::Beyond, vec![origin.to_owned()]);
         let claimed = match claims.act(wanted) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
-        let fetched = self.follow(&claimed, &key, allowed.open, store, &stop);
+        let fetched = self.follow((&claimed, claims), &key, allowed.open, store, &stop);
         self.stops.done(call.id);
         let page = match fetched {
             Ok(page) => page,
@@ -331,11 +352,17 @@ impl Tool for Web {
         };
         let body = std::fs::read(store.join(&page.rel)).unwrap_or_default();
         let (text, links) = show(&body, &Self::media(store, &page), &key);
-        let pinned = match &attached {
-            Some(at) => pin::commit_and_cite(&self.kb, at, &page.rel, &key).map_err(|why| {
-                format!("not pinned ({why}); the citation above pins the source only")
-            }),
-            None => Err("the citation pins the source only (no attached store)".to_owned()),
+        let pinned = match (&filing, &attached) {
+            (Some((at, claimed)), _) => {
+                pin::commit_and_cite(claimed, (&self.kb, at), &page.rel, &key).map_err(|why| {
+                    format!("not pinned ({why}); the citation above pins the source only")
+                })
+            }
+            (None, Some(at)) => Err(format!(
+                "not filed in the attached store {}: this agent has no right to write; the citation pins the source only",
+                at.name
+            )),
+            (None, None) => Err("the citation pins the source only (no attached store)".to_owned()),
         };
         let cut = text.floor_char_boundary(text.len().min(MAX_TEXT));
         let left = text.len() - cut;

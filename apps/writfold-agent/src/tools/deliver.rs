@@ -102,6 +102,7 @@ pub struct Publish(pub Where);
 /// Send `planned`: its route's command with the body as the route takes
 /// it. The command's own words and flag come from `guard.toml`.
 fn send(claimed: &Claimed, planned: &Planned, at: &Where) -> Result<String, String> {
+    claimed.of(writfold_harness::wants::Act::Publish)?;
     let cwd = &at.cwd;
     if planned.via == Via::Field {
         return send_mcp(claimed, planned, at);
@@ -146,7 +147,8 @@ fn send(claimed: &Claimed, planned: &Planned, at: &Where) -> Result<String, Stri
 
 /// An MCP tool route: the operator's server for the route's `SERVER` gets
 /// one call with the candidate's exact bytes under the route's field.
-fn send_mcp(_: &Claimed, planned: &Planned, at: &Where) -> Result<String, String> {
+fn send_mcp(claimed: &Claimed, planned: &Planned, at: &Where) -> Result<String, String> {
+    claimed.of(writfold_harness::wants::Act::Publish)?;
     let (name, tool) = crate::mcp::split(&planned.route)
         .ok_or_else(|| format!("{} is not an `mcp__SERVER__TOOL` name", planned.route))?;
     let server = at.servers.iter().find(|s| s.name == name).ok_or_else(|| {

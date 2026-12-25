@@ -7,8 +7,8 @@ use super::modes::network;
 use crate::claim::Claims;
 use crate::event::Mode;
 use crate::id::{AgentId, CallId};
-use crate::tool::{Allowed, Call};
-use crate::wants::{Act, At, Places, Want};
+use crate::tool::{Allowed, Call, Kind, Outcome, Tool};
+use crate::wants::{Act, At, Places, Want, Wants};
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -126,24 +126,55 @@ fn a_hosts_verb_claims_only_what_it_was_given() {
     assert_eq!(claims.faults().len(), 1);
 }
 
+/// A tool whose one declared effect is the write of the path `a`.
+struct Writes;
+
+impl Tool for Writes {
+    fn name(&self) -> &'static str {
+        "edit"
+    }
+
+    fn kind(&self) -> Kind {
+        Kind::Write
+    }
+
+    fn effects(&self, agent: AgentId, _: &Call, places: &dyn Places) -> Result<Wants, String> {
+        let (at, name) = places.path(agent, "a");
+        Ok(Wants::must(vec![Want::new(Act::Write, at, name)]))
+    }
+
+    fn run(&self, _: &Call, _: &Claims<'_>, _: &mut dyn FnMut(&str)) -> Outcome {
+        unreachable!("only asked what it declares")
+    }
+}
+
 /// A target that resolves elsewhere than when it was judged is said to,
-/// and is no bug of the declaration's.
+/// and is no bug of the declaration's; a claim the tool does not declare is
+/// said to be one.
 #[test]
-fn a_target_that_moved_is_said_to_have_moved() {
+fn a_claim_that_is_not_held_says_why() {
     let engine = started();
     let call = call_of(AgentId::MAIN);
     let mut allowed = engine.allowed_for(&call, false);
-    allowed.held = vec![Want::new(Act::Write, At::Tree, vec!["a".into()])];
+    let declared = vec![Want::new(Act::Write, At::Tree, vec!["a".into()])];
+    allowed.held.clone_from(&declared);
+    allowed.judge.declared = declared;
     let places = Fixed {
         moved: AtomicBool::new(false),
     };
-    let claims = Claims::new(&call, &allowed, &places);
-    assert!(claims.path(Act::Write, "a", Path::new("a")).is_ok());
+    let said = |claims: &Claims<'_>| claims.faults().join("\n");
+    let claims = Claims::new(&call, &allowed, &places).declaring(&Writes);
+    assert!(claims.path(Act::Write, Path::new("a")).is_ok());
     assert!(claims.faults().is_empty());
+    drop(claims.path(Act::Write, Path::new("other")));
+    let undeclared = said(&claims);
+    assert!(undeclared.contains("bug of Writfold's"), "{undeclared}");
+    let claims = Claims::new(&call, &allowed, &places).declaring(&Writes);
     places.moved.store(true, Ordering::SeqCst);
     // The mode passes a write beyond the tree, so it is done and said.
-    assert!(claims.path(Act::Write, "a", Path::new("a")).is_ok());
-    let faults = claims.faults().join("\n");
-    assert!(faults.contains("resolves elsewhere"), "{faults}");
-    assert!(!faults.contains("bug of Writfold's"), "{faults}");
+    assert!(claims.path(Act::Write, Path::new("a")).is_ok());
+    let moved = said(&claims);
+    assert!(moved.contains("resolves elsewhere"), "{moved}");
+    assert!(moved.contains("call it again"), "{moved}");
+    assert!(!moved.contains("bug of Writfold's"), "{moved}");
 }

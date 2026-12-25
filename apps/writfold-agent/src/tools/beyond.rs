@@ -99,7 +99,8 @@ pub(crate) fn through(open: &File) -> PathBuf {
 
 /// The folder `real`'s new file goes in, made as far as it is missing, each
 /// part opened where it is named.
-pub(crate) fn folder_of(_: &Claimed, real: &Path) -> Result<File, String> {
+pub(crate) fn folder_of(claimed: &Claimed, real: &Path) -> Result<File, String> {
+    claimed.of(Act::Write)?;
     let parent = real.parent().ok_or("no parent directory")?;
     let there = (parent.ancestors()).find(|at| at.symlink_metadata().is_ok());
     let there = there.ok_or("no parent directory")?;

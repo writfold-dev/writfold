@@ -224,11 +224,11 @@ class Producer:
                 self.inspect(f"calibration-{name}", root, metadata, rule)
 
     def effect_calibrations(self) -> None:
-        # A raw write in a tool, outside the helpers that take a claim, fails
-        # (#1430); the same line in a helper's file passes.
-        for name, module, rule in [
-            ("unclaimed-effect", "planted", "unclaimed-effect"),
-            ("unclaimed-helper", "retain", None),
+        # A raw write in a tool, in a function that takes no claim, fails
+        # (#1430); the same line in a listed function passes.
+        for name, module, function, rule in [
+            ("unclaimed-effect", "planted", "put", "unclaimed-effect"),
+            ("unclaimed-helper", "retain", "keep", None),
         ]:
             root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
             self.fixtures.append(root)
@@ -245,7 +245,7 @@ class Producer:
             (package / "src/main.rs").write_text("mod tools;\nfn main() {}\n")
             (package / "src/tools.rs").write_text(f"pub mod {module};\n")
             (package / f"src/tools/{module}.rs").write_text(
-                'pub fn put() -> std::io::Result<()> { std::fs::write("a", "b") }\n')
+                f'pub fn {function}() -> std::io::Result<()> {{ std::fs::write("a", "b") }}\n')
             found = self.metadata(f"calibration-{name}-metadata", root, False)
             if found:
                 self.inspect(f"calibration-{name}", root, found, rule)

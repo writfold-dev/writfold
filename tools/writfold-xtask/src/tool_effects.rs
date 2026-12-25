@@ -1,28 +1,34 @@
-//! A tool of the native harness writes and starts things only through the
-//! helpers that take a claim (#1430): elsewhere under `tools/`, product code
-//! names no call that writes a file, connects or starts a process. A call
-//! imported by its bare name, and a write made by a crate outside `tools/`,
-//! are not seen.
+//! A tool of the native harness writes and starts things only in a function
+//! that takes a claim (#1430): elsewhere under `tools/`, product code names
+//! no call that writes a file, connects or starts a process, except in the
+//! functions listed here with their reason. A call imported by its bare
+//! name, and a write made by a crate outside `tools/`, are not seen.
 use crate::rust_syntax::is_test;
 use serde_json::{Value, json};
 use syn::visit::{self, Visit};
 
 const TOOLS: &str = "apps/writfold-agent/src/tools";
 
-/// The files that hold the helpers, each with what it may do.
-pub const HELPERS: [(&str, &str); 8] = [
-    ("edit.rs", "replaces a file, given a claim"),
-    ("edit/create.rs", "makes a new file, given a claim"),
+/// The functions that take no claim, each by file and name, with why.
+pub const EXEMPT: [(&str, &str, &str); 8] = [
     (
-        "beyond.rs",
-        "makes the folders of a new file, given a claim",
+        "commit/git.rs",
+        "command",
+        "builds the Git command; starts nothing",
     ),
-    ("deliver.rs", "sends a candidate, given a claim"),
-    ("commit/git.rs", "starts Git; what writes takes a claim"),
-    ("run/sandbox.rs", "builds the command `supervise` starts"),
-    ("run/group.rs", "builds the command `supervise` starts"),
+    (
+        "commit/git.rs",
+        "bounded",
+        "starts Git for `run`, which takes reading verbs only, and for `change`, which takes a claim",
+    ),
+    ("run/sandbox.rs", "open", "builds what `supervise` starts"),
+    ("run/group.rs", "watched", "builds what `supervise` starts"),
+    ("read.rs", "pinned_if", "asks Git which commit a file is at"),
+    ("read/pins.rs", "dirs", "asks Git where its folders are"),
+    ("ignored.rs", "answer", "asks Git what it ignores"),
     (
         "retain.rs",
+        "keep",
         "the session's own store of results, which is no effect of a call",
     ),
 ];
@@ -51,9 +57,50 @@ fn effect(owner: &str, name: &str) -> bool {
     }
 }
 
+/// Methods that start a process when they take nothing.
+const STARTS: [&str; 3] = ["spawn", "output", "status"];
+
 struct Effects<'a> {
     path: &'a str,
+    within: &'a str,
+    /// Whether the function being read may do an effect.
+    may: bool,
     diagnostics: &'a mut Vec<Value>,
+}
+
+/// Whether a type names `Claimed`.
+#[derive(Default)]
+struct Names(bool);
+
+impl<'ast> Visit<'ast> for Names {
+    fn visit_path_segment(&mut self, node: &'ast syn::PathSegment) {
+        self.0 |= node.ident == "Claimed";
+        visit::visit_path_segment(self, node);
+    }
+}
+
+impl Effects<'_> {
+    fn enter(&mut self, signature: &syn::Signature) -> bool {
+        let takes = (signature.inputs.iter()).any(|input| {
+            let mut names = Names::default();
+            if let syn::FnArg::Typed(typed) = input {
+                names.visit_type(&typed.ty);
+            }
+            names.0
+        });
+        let listed =
+            (EXEMPT.iter()).any(|(file, name, _)| *file == self.within && signature.ident == name);
+        std::mem::replace(&mut self.may, takes || listed)
+    }
+
+    fn found(&mut self, span: proc_macro2::Span, what: &str) {
+        if !self.may {
+            self.diagnostics.push(json!({"rule": "unclaimed-effect", "path": self.path,
+                "line": span.start().line, "column": span.start().column + 1,
+                "message": format!("`{what}` in a tool in a function that takes no `&Claimed` (#1430): take the claim, or list the function in tool_effects::EXEMPT with the reason"),
+                "severity": "error"}));
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for Effects<'_> {
@@ -69,16 +116,36 @@ impl<'ast> Visit<'ast> for Effects<'_> {
         }
     }
 
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        let before = self.enter(&node.sig);
+        visit::visit_item_fn(self, node);
+        self.may = before;
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        if is_test(&node.attrs) {
+            return;
+        }
+        let before = self.enter(&node.sig);
+        visit::visit_impl_item_fn(self, node);
+        self.may = before;
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        let name = node.method.to_string();
+        if node.args.is_empty() && STARTS.contains(&name.as_str()) {
+            self.found(node.method.span(), &format!(".{name}()"));
+        }
+        visit::visit_expr_method_call(self, node);
+    }
+
     fn visit_path(&mut self, node: &'ast syn::Path) {
         let mut last = node.segments.iter().rev();
         if let (Some(name), Some(owner)) = (last.next(), last.next())
             && effect(&owner.ident.to_string(), &name.ident.to_string())
         {
-            let span = name.ident.span();
-            self.diagnostics.push(json!({"rule": "unclaimed-effect", "path": self.path,
-                "line": span.start().line, "column": span.start().column + 1,
-                "message": format!("`{}::{}` in a tool outside the helpers that take a claim (#1430): call a helper, or make one and name its file in tool_effects::HELPERS with the reason", owner.ident, name.ident),
-                "severity": "error"}));
+            let what = format!("{}::{}", owner.ident, name.ident);
+            self.found(name.ident.span(), &what);
         }
         visit::visit_path(self, node);
     }
@@ -90,12 +157,19 @@ pub fn check(path: &str, file: &syn::File, test: bool, diagnostics: &mut Vec<Val
         return;
     };
     // A test module in a file of its own carries its `cfg(test)` on the
-    // `mod` line, which this file does not see.
-    let tests = within.ends_with("tests.rs") || within.contains("tests/");
-    if test || tests || HELPERS.iter().any(|(helper, _)| *helper == within) {
+    // `mod` line, which this file does not see. By exact name.
+    let mut parts = within.split('/');
+    let tests = parts.any(|part| part == "tests" || part == "tests.rs");
+    if test || tests {
         return;
     }
-    Effects { path, diagnostics }.visit_file(file);
+    let mut effects = Effects {
+        path,
+        within,
+        may: false,
+        diagnostics,
+    };
+    effects.visit_file(file);
 }
 
 #[cfg(test)]
@@ -113,24 +187,32 @@ mod tests {
 
     #[test]
     fn a_raw_write_or_start_in_a_tool_is_refused() {
-        let at = "apps/writfold-agent/src/tools/read.rs";
-        assert_eq!(
-            found(at, "fn f() { std::fs::write(\"a\", \"b\").ok(); }"),
-            1
-        );
+        let at = "apps/writfold-agent/src/tools/edit.rs";
+        let write = "fn f() { std::fs::write(\"a\", \"b\").ok(); }";
+        assert_eq!(found(at, write), 1);
         assert_eq!(found(at, "fn f() { Command::new(\"sh\"); }"), 1);
+        for start in ["spawn", "output", "status"] {
+            let source = format!("fn f(c: &mut C) {{ c.{start}().ok(); }}");
+            assert_eq!(found(at, &source), 1, "{start}");
+        }
+        let thread = "fn f(s: &S) { s.spawn(|| 1); }";
+        assert_eq!(found(at, thread), 0);
         assert_eq!(found(at, "fn f() { std::fs::read(\"a\").ok(); }"), 0);
+        let claimed = "fn f(_: &Claimed<'_>) { std::fs::write(\"a\", \"b\").ok(); }";
+        assert_eq!(found(at, claimed), 0);
         let test = "#[cfg(test)] mod t { fn f() { std::fs::write(\"a\", \"b\").ok(); } }";
         assert_eq!(found(at, test), 0);
-        let helper = "apps/writfold-agent/src/tools/edit.rs";
+        let named = "apps/writfold-agent/src/tools/footests.rs";
+        assert_eq!(found(named, write), 1);
+        let own = "apps/writfold-agent/src/tools/run/tests.rs";
+        assert_eq!(found(own, write), 0);
+        let listed = "apps/writfold-agent/src/tools/retain.rs";
         assert_eq!(
-            found(helper, "fn f() { std::fs::rename(\"a\", \"b\").ok(); }"),
+            found(listed, "fn keep() { std::fs::write(\"a\", \"b\").ok(); }"),
             0
         );
+        assert_eq!(found(listed, write), 1);
         let elsewhere = "crates/writfold-kb/src/x.rs";
-        assert_eq!(
-            found(elsewhere, "fn f() { std::fs::write(\"a\", \"b\").ok(); }"),
-            0
-        );
+        assert_eq!(found(elsewhere, write), 0);
     }
 }

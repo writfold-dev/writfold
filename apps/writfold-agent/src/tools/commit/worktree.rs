@@ -219,7 +219,7 @@ impl Worktree {
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
         let workers = format!("checkout.workers={}", cores.min(WORKERS));
         let folder = Path::new(&made.path);
-        let claimed = claims.path(writfold_harness::wants::Act::Write, &made.path, folder)?;
+        let claimed = claims.path(writfold_harness::wants::Act::Write, folder)?;
         let add = [
             "-c", &workers, "worktree", "add", "-q", "-b", branch, "--", &made.path, base,
         ];
