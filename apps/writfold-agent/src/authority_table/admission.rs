@@ -154,7 +154,7 @@ impl Place {
             Said::OutsideOff => off("outside"),
             _ => String::new(),
         };
-        let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\"]\n";
+        let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\", \"http://127.0.0.2:8000\"]\n";
         let mut project = match said {
             Said::ProjectNo => words("off"),
             _ => String::new(),

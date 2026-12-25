@@ -1,6 +1,7 @@
 //! Rows that reach a server or an attached store.
 use super::records::kb_verb;
 use super::world::*;
+use writfold_core::native::approval::Mode;
 
 /// A redirect to a second server, in open: each origin is claimed before it
 /// is asked.
@@ -34,8 +35,8 @@ pub(super) fn a_page_fetched_through_a_redirect() -> TestResult {
     let row = Row {
         tool: &tool,
         call: call("web", Kind::Web, &format!("{here}/a"), ""),
-        // The operator lists the second origin.
-        judge: Judge::listing(&there),
+        // What open says: a server of this machine is followed there alone.
+        judge: Judge::of(writfold_core::native::authority::mode(Mode::Open), true),
         claims: &claims,
         // The fetched copy.
         also: &["store"],
@@ -202,7 +203,7 @@ pub(super) fn page_and_store(without: &'static [Act]) -> TestResult {
         stops: Default::default(),
         resolve: crate::tools::web::address::system(),
     };
-    let fetch = format!("fetch beyond {here}");
+    let fetch = format!("fetch guarded {here}");
     let filed = ["kb tree", fetch.as_str()];
     let only = [fetch.as_str()];
     let row = Row {

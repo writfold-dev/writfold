@@ -125,6 +125,10 @@ fn web() -> Vec<Row> {
             "http://127.0.0.1:8000/page",
         ),
         fetch(
+            "web, a listed address of this machine",
+            "http://127.0.0.2:8000/page",
+        ),
+        fetch(
             "web, an origin the project leaves out",
             "https://left.example/page",
         ),

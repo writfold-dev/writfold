@@ -553,9 +553,9 @@ before you answer. A yes is for this once. Two rows widen it:
 
 | | confirm, auto, flow | open |
 |---|---|---|
-| A site on your list | asked, or held with `web = "held"` | held |
+| A public site on your list | asked, or held with `web = "held"` | held |
 | A public site on no list | asked | held |
-| This machine or a private network, on no list | asked, and the box says so | held |
+| This machine or a private network, listed or not | asked every time, and the box says so | held |
 | Left out by the project's list | refused | refused |
 | `web = "off"`, or a rule that denies | refused | refused |
 
@@ -566,8 +566,12 @@ only your list counts.
 
 **This machine and private networks** are `localhost`, a name without a dot,
 `.local` and `.internal`, and the loopback, private and link-local addresses.
-The kind of an address is read from the URL as written, so a name that
-resolves to a private address is shown as a public one.
+The kind of an address is read from the URL as written and from what its host
+resolves to when the call is judged, and the fetch connects to no private
+address that was not judged so: a name that answers differently by then is not
+fetched. No yes is kept for such an address, for the session or by your list.
+This is the `web` tool alone: a command you give the network reaches what
+your machine reaches, these addresses too.
 
 **A project can only remove.** `.writfold/harness.toml` may hold its own
 `[web] allow`; the session then has no web but the origins it names. It adds
@@ -575,10 +579,8 @@ none to your list.
 
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
-redirect to a site on your list is followed, and so, in open, is one to a
-public site that the project does not leave out. A redirect to an address
-of this machine or of a private network that is on no list is never
-followed: there the page chose the address, not the model.
+redirect to a public site on your list is followed. In open, which asks
+nothing, so is one anywhere the project does not leave out.
 
 **Children** have no web unless their profile or spawn lists `web`, `fetch`
 or `network`. A child that may not ask you is refused an origin on no list,
@@ -1080,7 +1082,10 @@ load = false             # your file only: give the model no AGENTS.md
 ```
 
 - `.writfold/harness.toml` in the repository (under the policy pin) can set
-  an effect to `ask` or `off` and name prefixes that never run outside. It
+  an effect to `ask` or `off` and name prefixes that never run outside. A
+  prefix is matched against each command of a line, through `sh -c`, `eval`,
+  `env` and the like; a word that expands may be any word, so a line that
+  cannot be read counts as named. Such a command runs in the sandbox. It
   can never set `held`: a repository cannot widen what the operator allows.
 - `~/.config/writfold/harness.toml` is the operator's own and is never read
   from a repository. It may hold the network or publishing.

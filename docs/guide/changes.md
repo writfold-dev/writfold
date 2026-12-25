@@ -19,6 +19,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **`web` asks every time about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)): also where the site is on your list, and where a name resolves to such an address. In open nothing is asked, and a redirect there is followed.
+- **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.
 - **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
 - **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
 - **fix: what you type while a session is starting is read as you typed it** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). An `enter` pressed before the prompt was drawn became a new line in the prompt and sent nothing. It now sends; several lines typed then still stand in the prompt to be sent.
