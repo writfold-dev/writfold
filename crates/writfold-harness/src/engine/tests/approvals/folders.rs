@@ -5,6 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, Shown, View, Wanted};
 use crate::id::{AgentId, RequestId};
 use crate::site::Verdict;
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -12,11 +13,10 @@ use writfold_core::native::approval::Standing;
 const MAIN: AgentId = AgentId::MAIN;
 
 fn asking() -> Engine {
-    started().with_standings(Standings {
-        network: Standing::Ask,
-        folders: Standing::Ask,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[
+        (Reach::Network, Standing::Ask),
+        (Reach::Folders, Standing::Ask),
+    ]))
 }
 
 fn read(path: &str) -> Shown {
@@ -24,13 +24,25 @@ fn read(path: &str) -> Shown {
         path: path.into(),
         write: false,
         signin: false,
+        place: crate::event::WorkPlace {
+            holds_home: false,
+            holds_tree: false,
+            sign_in: false,
+            tool_root: false,
+            reserved: false,
+            unlooked: false,
+        },
+        repos: 0,
+        own: false,
     }
 }
 
 fn run(command: &str, args: &str, shows: &[Shown]) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: shows.to_vec(),
+        commit: None,
         tool: "run".into(),
         kind: Kind::Shell,
         subject: command.into(),
@@ -161,7 +173,7 @@ fn a_sibling_a_write_and_a_sign_in_are_still_asked() {
     };
     for (shows, once) in [
         (read("/h/.rustup-other"), None),
-        (write, Some("to write")),
+        (write, Some("work")),
         (signin, Some("sign-in")),
     ] {
         let mut engine = kept();
@@ -170,6 +182,11 @@ fn a_sibling_a_write_and_a_sign_in_are_still_asked() {
         assert!(detail(&out).is_some(), "it asks");
         match once {
             None => assert_eq!(shown.offered, [shows.path]),
+            // A folder to write is offered as a work folder (#1293).
+            Some("work") => {
+                assert!(shown.offered.is_empty(), "{shown:?}");
+                assert_eq!(shown.work, [shows.path]);
+            }
             Some(word) => {
                 assert!(shown.offered.is_empty(), "{shown:?}");
                 assert!(shown.once.iter().any(|row| row.contains(word)), "{shown:?}");

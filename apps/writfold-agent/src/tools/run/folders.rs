@@ -3,7 +3,9 @@
 //! judged on them, and again before the run, which must find the same ones.
 use super::{args, sandbox};
 use crate::roots::signin::{holds_signin, places};
+use crate::work::Session;
 use std::path::{Path, PathBuf};
+use writfold_core::native::approval::workable;
 use writfold_harness::event::Shown;
 use writfold_harness::tool::Call;
 
@@ -18,12 +20,17 @@ pub fn resolved(want: &args::Asked, home: Option<&Path>) -> Result<sandbox::Fold
     Ok(sandbox::Folders {
         read: resolve(&want.read)?,
         write: resolve(&want.folders)?,
+        work: Vec::new(),
+        keep: Vec::new(),
     })
 }
 
 /// What a call with these arguments asks to have shown. Empty when one
 /// folder cannot be resolved, so that nothing is covered or offered.
-pub fn shown(args: &str, home: Option<&Path>, roots: &crate::roots::Roots) -> Vec<Shown> {
+pub fn shown(args: &str, session: Session<'_>) -> Vec<Shown> {
+    let Session {
+        home, roots, kb, ..
+    } = session;
     let Ok(more) = args::parse(args).and_then(|want| resolved(&want, home)) else {
         return Vec::new();
     };
@@ -33,10 +40,21 @@ pub fn shown(args: &str, home: Option<&Path>, roots: &crate::roots::Roots) -> Ve
     let read = more.read.iter().map(|path| (path, false));
     let write = more.write.iter().map(|path| (path, true));
     let each = read.chain(write).map(|(path, write)| {
+        // A folder to write may become a work folder: it is looked through
+        // for that.
+        let mut place = crate::work::place(path, session);
+        let mut repos = 0;
+        if write && workable(place) {
+            let found = super::repositories(path, kb);
+            (place.unlooked, repos) = (found.cut, found.count);
+        }
         Some(Shown {
             path: path.to_str()?.to_owned(),
             write,
             signin: unknown || holds_signin(path, &places),
+            place,
+            repos,
+            own: write && crate::roots::own::held_in(path, session.home),
         })
     });
     each.collect::<Option<Vec<_>>>().unwrap_or_default()

@@ -78,7 +78,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -113,4 +113,4 @@ kinds = [json.loads(line)['kind'] for line in ledger]
 if kinds != ['skill', 'file.read', 'skill', 'skill']:
     fail(f'ledger kinds {kinds}')
 print('ok   ledger kinds', kinds)
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

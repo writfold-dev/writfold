@@ -8,26 +8,20 @@
 //! operator on the same queue as a permission (#546). The operator is the
 //! tool's worker: the call stays running while the box is open, and the
 //! answer is its result, recorded at post-tool and released like any.
+use super::refusals::refused;
 use super::{Engine, ask::Open};
 use crate::did::Did;
 use crate::event::Count;
 use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
+use crate::{event::Event, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
-    tool::{Call, Coverage, Kind, Status},
-};
-use crate::{
-    event::{Event, Mode},
-    site::Verdict,
+    tool::{Call, Coverage, Kept, Kind, Status},
 };
 use writfold_core::native::asked;
-use writfold_core::{
-    guard::Decision,
-    native::approval::{self, Standing},
-};
 
 /// The words of a command, or none when it is not one plain argv: any
 /// quoting, expansion, redirection, pipe, list, glob or newline makes it
@@ -115,6 +109,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: None,
         }));
         let Some(question) = open.question else {
             return;
@@ -173,6 +168,7 @@ impl Engine {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
             }
             Event::Loaded { skill, text } => self.operator_loaded(skill, text, out),
+            Event::Work(ask) => self.work_asked(ask, out),
             Event::Settled { text } => out.push(Command::Show(View::Notice {
                 agent: crate::id::AgentId::MAIN,
                 text,
@@ -245,6 +241,7 @@ impl Engine {
             args: question.encode(),
             net: false,
             shows: Vec::new(),
+            commit: None,
         };
         self.asks.insert(
             at,
@@ -297,94 +294,65 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        let reaches = self.reaching(call);
-        // In open a shell command runs with no sandbox whatever it asks, so
-        // a project's `never` holds for every one.
-        let uncontained = reaches.contains(&Reach::Outside)
-            || (self.mode() == Mode::Open && call.kind == crate::tool::Kind::Shell);
-        if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
+        if call.kind == crate::tool::Kind::Commit
+            && let Some(fault) = self.commit_needed(call, verdict)
+        {
+            return Some(fault);
+        }
+        // With the free run the command has no sandbox and may write `.git`.
+        let contained =
+            call.kind == crate::tool::Kind::Shell && !self.allowed_for(call, false).free();
+        if contained && crate::standings::commits_by_hand(&call.subject) {
             return Some(Verdict::deny(
+                "a contained command cannot write `.git`: a commit is made by the `commit` tool",
+                "use the commit tool",
+            ));
+        }
+        if call.kind == crate::tool::Kind::Worktree {
+            return self.worktree_needed(call, verdict);
+        }
+        if contained && crate::standings::adds_a_worktree(&call.subject) {
+            return Some(Verdict::deny(
+                "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
+                "use the worktree tool",
+            ));
+        }
+        let wants = match self.wants(call) {
+            Ok(wants) => wants,
+            Err(why) => {
+                let (why, next) = why
+                    .split_once("; next: ")
+                    .unwrap_or((&why, "do it another way"));
+                return Some(refused(verdict, why.trim_start_matches("error: "), next));
+            }
+        };
+        // Why a command may not run with no sandbox, in its own words, when
+        // it asked for none.
+        let uncontained = crate::standings::reaches_in(&wants.must).contains(&Reach::Outside);
+        if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
+            return Some(refused(
+                verdict,
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
+                crate::rung::next(&call.args)
+                    .as_deref()
+                    .unwrap_or("run it contained, or do without it"),
+            ));
+        }
+        if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
+            return Some(refused(
+                verdict,
+                &format!(
+                    "this agent was not given {what}, so it has no command outside the sandbox"
+                ),
                 "run it contained, or do without it",
             ));
         }
-        if reaches.contains(&Reach::Web) {
-            return self
-                .web_refusal(call)
-                .or_else(|| self.stood(&reaches, verdict));
+        if call.kind == crate::tool::Kind::Web
+            && let Some(refusal) = self.web_refusal(call)
+        {
+            return Some(refusal);
         }
-        self.stood(&reaches, verdict)
-    }
-
-    /// A web call to an origin the lists do not allow, or to a URL with no
-    /// origin, is denied without asking: asking cannot widen an allowlist.
-    fn web_refusal(&self, call: &Call) -> Option<Verdict> {
-        let Some(origin) = crate::web::origin_of(&call.subject) else {
-            return Some(Verdict::deny(
-                "the web tool takes one absolute http or https URL with no credentials",
-                "name the page as https://host/path",
-            ));
-        };
-        if self.standings.web_allowed(&origin) {
-            return None;
-        }
-        let why = if self.standings.web_operator.is_empty() {
-            "the operator's harness file lists no web origin, so there is no web".to_owned()
-        } else {
-            format!(
-                "{origin} is not in the web allowlist (the operator's list met with the project's)"
-            )
-        };
-        Some(Verdict::deny(
-            &why,
-            "do without it; only the operator's own file can list an origin",
-        ))
-    }
-
-    /// What the standings of all the call reaches for make of a site's
-    /// verdict: held only when each is.
-    fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
-        let standing = |reach: &Reach| {
-            let declared = Some(self.standings.declared(*reach));
-            approval::standing(self.mode(), reach.class(), declared)
-        };
-        let stands: Vec<Standing> = reaches.iter().map(standing).collect();
-        let decision = approval::need(verdict.decision, &stands, !self.no_operator);
-        if decision == verdict.decision {
-            return None;
-        }
-        let words = |of: Standing| {
-            let named: Vec<&str> = (reaches.iter().zip(&stands))
-                .filter(|(_, stands)| **stands == of)
-                .map(|(reach, _)| reach.words())
-                .collect();
-            named.join(" and ")
-        };
-        let off = words(Standing::Off);
-        let (reason, fix) = match decision {
-            Decision::Deny if !off.is_empty() => (
-                format!("{off} is turned off for this session"),
-                "do without it; the operator can turn it on in their own harness file",
-            ),
-            Decision::Deny => (
-                format!(
-                    "{} needs the operator's approval and there is no operator",
-                    words(Standing::Ask)
-                ),
-                "none without an operator",
-            ),
-            Decision::Pass | Decision::Ask => (
-                format!("{} needs the operator's approval", words(Standing::Ask)),
-                "",
-            ),
-        };
-        let mut shown = Verdict::deny(&reason, fix);
-        shown.decision = decision;
-        shown.injected = verdict.injected.clone();
-        if fix.is_empty() {
-            shown.fix = None;
-        }
-        Some(shown)
+        self.judged(call, &wants, verdict)
     }
 }
 

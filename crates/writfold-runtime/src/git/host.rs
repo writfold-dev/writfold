@@ -16,6 +16,7 @@ mod programs;
 mod record;
 pub use programs::{configured, names_a_program};
 
+use crate::contain::Spec;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::os::unix::fs::MetadataExt as _;
@@ -351,6 +352,22 @@ pub fn fence(place: &Path, protected: bool) {
     drop(fences.keep());
 }
 
+/// The sandbox for `spec`. What it can write is fenced first: the host runs
+/// Git there only in a repository that was there before. An approved folder's
+/// `.git` is writable, so none found there is trusted.
+pub fn sandboxed(spec: &Spec<'_>) -> Command {
+    if spec.write {
+        let work = spec.more.work.iter().map(PathBuf::as_path);
+        for place in std::iter::once(spec.tree).chain(work) {
+            fence(place, true);
+        }
+    }
+    for place in spec.more.write.iter().chain(spec.outputs) {
+        fence(place, false);
+    }
+    crate::contain::sandbox::command(spec)
+}
+
 /// Whether Git may run with `git_dir` and, when it has one, `work_tree`.
 pub(super) fn allows(git_dir: &Path, work_tree: Option<&Path>) -> bool {
     let fences = fences();
@@ -376,10 +393,30 @@ pub fn refused(dir: &Path) -> Option<String> {
         fences.seen.extend(directories(found));
     }
     Some(format!(
-        "Writfold runs no Git in {}: {}; next: to have it used, start a new writfold there (/new is not enough)",
+        "Writfold runs no Git in {0}: {1}; next: to have it used, type /work {0}, or start a new writfold there",
         at.display(),
         fences.why(&at)
     ))
+}
+
+/// The operator asks for the repository at `dir` to be used: it is trusted
+/// from here on. True when it was not before. Only ever their own act.
+pub fn trust(dir: &Path) -> bool {
+    let Ok(dir) = std::fs::canonicalize(dir) else {
+        return false;
+    };
+    if refused(&dir).is_none() {
+        return false;
+    }
+    let ids = present(&dir);
+    let mut fences = fences();
+    fences.seen.retain(|one| !ids.contains(one));
+    fences.unrecorded.retain(|place| !dir.starts_with(place));
+    let place = fences.places.entry(dir).or_default();
+    place.kept.extend(ids);
+    place.protected = true;
+    drop(fences.keep());
+    true
 }
 
 /// Whether a command that reads the work tree of `dir`, as a status does,

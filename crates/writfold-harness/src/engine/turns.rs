@@ -306,7 +306,9 @@ impl Engine {
         }
         let stopped = std::mem::take(&mut state.stopped);
         let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
-        let mut notes: Vec<String> = stopped.iter().map(super::report::stopped_note).collect();
+        let mut notes: Vec<String> = (stopped.iter())
+            .map(|(call, unsure)| super::report::stopped_note(call, *unsure))
+            .collect();
         notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
         // A child whose stop was still refused when its bound ran out says
         // what it still owed (#725): the parent reads it in the report.
@@ -386,9 +388,17 @@ impl Engine {
         );
         state.cut = made.rest;
         let report = (made.text, made.coverage);
+        // A spent budget or a failed request ends a turn as a stop does.
+        let stopped = !waiting.spent && waiting.broke.is_none();
         if let Some((parent, call)) = state.parent {
             let said = waiting.message;
-            self.child_returned((parent, call), (agent, waiting.how), report, said, out);
+            self.child_returned(
+                (parent, call),
+                (agent, waiting.how, stopped),
+                report,
+                said,
+                out,
+            );
         }
     }
 }

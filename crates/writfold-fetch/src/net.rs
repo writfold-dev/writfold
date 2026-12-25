@@ -34,6 +34,8 @@ pub struct Net<'a> {
     allowed: &'a [String],
     max_bytes: u64,
     files: RefCell<BTreeMap<String, File>>,
+    /// The address a redirect named that the list does not hold.
+    left: RefCell<Option<String>>,
 }
 
 fn header(response: &ureq::Response, name: &str) -> Option<String> {
@@ -63,7 +65,14 @@ impl<'a> Net<'a> {
             allowed,
             max_bytes,
             files: RefCell::new(BTreeMap::new()),
+            left: RefCell::new(None),
         }
+    }
+
+    /// Where a redirect that was not followed led, for a caller that judges
+    /// it itself (#1339). It is in no report or record.
+    pub fn left(&self) -> Option<String> {
+        self.left.borrow().clone()
     }
 
     /// One request, redirects not followed. A status of 400 and over is a
@@ -187,7 +196,11 @@ impl Fetch for Net<'_> {
             };
             let listed = self.listed(&next);
             if !crawl::follow(listed, hops, HOPS) {
-                return if listed { Got::Hops } else { Got::Left };
+                if listed {
+                    return Got::Hops;
+                }
+                *self.left.borrow_mut() = Some(next);
+                return Got::Left;
             }
             at = next;
         }

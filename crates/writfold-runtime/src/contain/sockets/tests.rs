@@ -1,5 +1,6 @@
 //! The table of sockets, and a real sandbox against a real socket.
-use super::super::{Folders, Spec, Tools, available, command};
+use super::super::sandbox::command;
+use super::super::{Folders, Spec, Tools, available};
 use super::*;
 use std::os::unix::net::UnixListener;
 

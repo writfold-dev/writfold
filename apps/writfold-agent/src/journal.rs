@@ -18,6 +18,7 @@ mod codec;
 mod compaction;
 mod decode;
 mod operator;
+mod planned;
 mod released;
 mod reporting;
 mod setup;
@@ -28,6 +29,8 @@ mod stood;
 mod tests;
 mod told;
 pub mod transcript;
+mod wants;
+mod work;
 
 pub(crate) use codec::mode_name;
 pub use decode::Line;

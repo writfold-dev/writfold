@@ -3,7 +3,7 @@
 use super::Present;
 use crate::edge::{Input, at::Said};
 use crate::names::Names;
-use writfold_harness::event::{Attach, Event, Wanted};
+use writfold_harness::event::{Attach, Event, Named};
 use writfold_harness::tool::Kind;
 use writfold_harness_view::paths::{self, Files};
 
@@ -25,7 +25,7 @@ pub struct Listed {
 
 /// The harness's own call for a picked path: `read` for a file, and for a
 /// folder, which `read` refuses, a `search` that lists its names.
-fn call(path: String) -> Wanted {
+fn call(path: String) -> Named {
     let (tool, subject, args) = match path.strip_suffix('/') {
         Some(folder) => (
             "search",
@@ -35,13 +35,11 @@ fn call(path: String) -> Wanted {
         // `read` takes the lines wanted here: none, so the whole file.
         None => ("read", path, String::new()),
     };
-    Wanted {
+    Named {
         tool: tool.to_owned(),
         kind: Kind::Read,
         args,
         subject,
-        net: false,
-        shows: Vec::new(),
     }
 }
 
@@ -113,7 +111,8 @@ impl Present {
     pub(super) fn brings(&mut self, text: &str) {
         self.files.next = (self.files.brought.take()).map(|(paths, unlooked, places)| Attach {
             text: text.to_owned(),
-            reads: paths.into_iter().map(call).collect(),
+            named: paths.into_iter().map(call).collect(),
+            reads: Vec::new(),
             unlooked,
             places,
         });

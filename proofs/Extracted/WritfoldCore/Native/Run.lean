@@ -26,7 +26,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::run::Reach]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 85:0-90:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 87:0-92:1
     Visibility: public -/
 structure native.run.Reach where
   write : Bool
@@ -35,7 +35,7 @@ structure native.run.Reach where
   outside : Bool
 
 /-- [writfold_core::native::run::Approved]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 95:0-100:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 97:0-102:1
     Visibility: public -/
 structure native.run.Approved where
   write : Bool
@@ -44,7 +44,7 @@ structure native.run.Approved where
   outside : Bool
 
 /-- [writfold_core::native::run::admit]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 105:0-148:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 107:0-150:1
     Visibility: public -/
 def native.run.admit
   (worker : native.run.Worker) (held : native.grants.Grants)
@@ -352,15 +352,29 @@ def native.run.admit
                 ok (native.run.Admission.Refused native.run.Barred.Uncontained)
     else ok (native.run.Admission.Refused native.run.Barred.NoShell)
 
+/-- [writfold_core::native::run::with_work]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 157:0-167:1
+    Visibility: public -/
+def native.run.with_work
+  (asked : native.run.Reach) (covered : Bool) (writes : Bool) :
+  Result native.run.Reach
+  := do
+  if covered
+  then
+    if asked.write
+    then ok { asked with folders := false }
+    else ok { asked with write := writes, folders := false }
+  else ok asked
+
 /-- [writfold_core::native::run::Attributed]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 186:0-191:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 205:0-210:1
     Visibility: public -/
 structure native.run.Attributed where
   own : native.run.Attribution
   elsewhere : Std.Usize
 
 /-- [writfold_core::native::run::could]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 195:0-204:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 214:0-223:1
     Visibility: public -/
 def native.run.could
   (contained : Bool) (write : Bool) (landed : native.run.Landed) :
@@ -376,7 +390,7 @@ def native.run.could
   else ok true
 
 /-- [writfold_core::native::run::violates]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 208:0-213:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 227:0-232:1
     Visibility: public -/
 def native.run.violates
   (write : Bool) (landed : native.run.Landed) : Result Bool := do
@@ -387,7 +401,7 @@ def native.run.violates
   | native.run.Landed.Unguarded => ok true
 
 /-- [writfold_core::native::run::attribute]: loop body 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 226:4-235:5
+    Source: 'crates/writfold-core/src/native/run.rs', lines 245:4-254:5
     Visibility: public -/
 @[rust_loop_body]
 def native.run.attribute_loop.body
@@ -416,7 +430,7 @@ def native.run.attribute_loop.body
   else ok (done (mine, bad))
 
 /-- [writfold_core::native::run::attribute]: loop 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 226:4-235:5
+    Source: 'crates/writfold-core/src/native/run.rs', lines 245:4-254:5
     Visibility: public -/
 @[rust_loop]
 def native.run.attribute_loop
@@ -430,7 +444,7 @@ def native.run.attribute_loop
     (i, mine, bad)
 
 /-- [writfold_core::native::run::attribute]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 218:0-251:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 237:0-270:1
     Visibility: public -/
 def native.run.attribute
   (changes : Slice native.run.Landed) (complete : Bool) (write : Bool)
@@ -473,7 +487,7 @@ def native.run.attribute
   ok { own, elsewhere := i1 }
 
 /-- [writfold_core::native::run::gate_plan]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 292:0-320:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 311:0-339:1
     Visibility: public -/
 def native.run.gate_plan
   (door : native.run.Door) (available : Bool) (declared : Bool)
@@ -503,7 +517,7 @@ def native.run.gate_plan
     else ok native.run.Plan.Open
 
 /-- [writfold_core::native::run::credits]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 334:0-339:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 353:0-358:1
     Visibility: public -/
 def native.run.credits (origin : native.run.Producer) : Result Bool := do
   match origin with

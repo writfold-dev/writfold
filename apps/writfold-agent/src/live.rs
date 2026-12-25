@@ -39,6 +39,8 @@ pub enum Msg {
     Event(Event),
     /// Load this skill for the main agent (#851).
     Load(String),
+    /// The words after `/work` (#1293).
+    Work(String),
     /// Send or settle a report draft, and say what came of it (#890).
     Report(Asked),
     /// The session is over: close it through its own site.
@@ -241,10 +243,8 @@ fn work(
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Tick => {
-                let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-                driver.beat(ms, &engine);
-            }
+            Next::Work(words) => work_typed(&words, (&at, &set), (&mut driver, &seen)),
+            Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -252,6 +252,11 @@ fn work(
         }
     }
     Ok(ended)
+}
+
+/// How long the session has run, for the engine's clock.
+fn millis(began: Instant) -> u64 {
+    u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// The words of a reply, painted as they arrive: views from the wire, never
@@ -268,6 +273,7 @@ fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
 enum Next {
     Event(Event),
     Report(Asked),
+    Work(String),
     Tick,
     Over,
 }
@@ -287,8 +293,45 @@ fn waited(
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
+        Ok(Msg::Work(words)) => Next::Work(words),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
         Err(RecvTimeoutError::Timeout) => Next::Tick,
+    }
+}
+
+/// What the operator typed after `/work`: the folder it names is resolved
+/// and looked at here, and the engine decides.
+fn work_typed(
+    words: &str,
+    (at, set): (&Where, &crate::tools::CoreTools),
+    (driver, seen): (&mut Driver, &Sender<Vec<View>>),
+) {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let roots = set.run.roots.now();
+    let session = crate::work::Session {
+        tree: &at.cwd,
+        kb: &at.kb,
+        home: home.as_deref(),
+        roots: &roots,
+    };
+    match crate::work::typed(words, session) {
+        Ok(ask) => {
+            let (text, done) = crate::work::used(&ask, &at.cwd);
+            if let Some(text) = text {
+                let agent = AgentId::MAIN;
+                drop(seen.send(vec![View::Notice { agent, text }]));
+            }
+            if !done {
+                driver.push(Event::Work(ask));
+            }
+        }
+        Err(text) => {
+            let notice = View::Notice {
+                agent: AgentId::MAIN,
+                text,
+            };
+            drop(seen.send(vec![notice]));
+        }
     }
 }
 
@@ -335,6 +378,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     }));
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
     session::configure(&mut driver, at, &set, (false, engine.applied() > 0))?;
+    session::resume_work(&engine, &mut driver, &set, at);
     Ok((policy, set, driver, engine, file, first))
 }
 
@@ -347,10 +391,11 @@ pub type StartWords = (bool, Option<writfold_core::native::approval::Mode>);
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    ((choice, ids), session, (instructions, mode)): (
+    ((choice, ids), session, (instructions, mode), work): (
         (ModelChoice, Vec<String>),
         Option<String>,
         StartWords,
+        Vec<String>,
     ),
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
@@ -377,6 +422,7 @@ pub fn interactive(
         session: session.unwrap_or_else(crate::launch::fresh_session),
         clock: None,
         instructions,
+        work,
         mode,
     };
     if let Some(why) = session::moded::mode_refused(&at, true)? {

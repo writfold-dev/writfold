@@ -39,7 +39,7 @@ fn stands() -> Stands {
         known: Known {
             id: "gpt-6.3-astra".into(),
             window: Some(1_050_000),
-            efforts: &[],
+            efforts: Default::default(),
         },
         session: "7f3a9c04".into(),
         resumed: true,
@@ -83,7 +83,12 @@ fn frame(got: &mut String, name: &str, (title, facts): (&str, Vec<Fact>)) {
 #[test]
 fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     let mut got = String::new();
-    let asked = scene();
+    let mut asked = scene();
+    // What is owed is named here: the status line says only that it is.
+    asked.apply(&View::Owes {
+        agent: AgentId::MAIN,
+        what: Some("writfold kb gate run unit --about change=fix/timeout-default".into()),
+    });
     frame(&mut got, "status", report::status(&asked, &stands()));
     let mut confirm = Scene::default();
     confirm.apply(&View::Mode(ModeShown {

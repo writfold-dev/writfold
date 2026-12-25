@@ -1,153 +1,175 @@
-//! The status box's first line (#949): the folder, the branch, how many
-//! paths differ from `HEAD` and how far the branch is from its upstream.
-use super::{Fields, cells_of, cut};
-use crate::{
-    layout::{self, Room},
-    line::{Line, Tone},
+//! The place (#949, #1380): the folder, the branch, how many paths differ
+//! from `HEAD`, the work folders and how far the branch is from its upstream.
+use super::{
+    cells::{self, Columns, Form},
+    row::{Row, cells as wide, cut},
 };
+use crate::{layout::Measure, layout::Room, line::Tone};
 use writfold_harness::event::Tree;
 
-/// The fewest characters a branch is cut to before the count goes.
-const BRANCH: usize = 12;
 const HOME: &str = "your home folder, not a project";
 const NONE: &str = "not a repository";
 
-/// How much of the line is kept, from everything to the least.
-#[derive(Clone, Copy)]
-struct Keep {
-    session: bool,
-    upstream: bool,
-    /// The whole folder, or its last name.
-    path: bool,
-    /// How many characters of the branch, `None` for all of it.
-    branch: Option<usize>,
-    changes: bool,
+/// Where the session works.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Place {
+    /// The session's folder, the home folder written `~`.
+    pub folder: Option<String>,
+    /// The session works in the home folder itself.
+    pub home: bool,
+    /// None with a folder: it is not in a repository.
+    pub branch: Option<String>,
+    pub tree: Tree,
+    /// The work folders besides the work tree.
+    pub folders: usize,
 }
 
-/// What stands in place of the branch when the session is somewhere it
-/// should not be.
-fn warning(fields: &Fields) -> Option<&'static str> {
-    if fields.home {
-        Some(HOME)
-    } else {
-        (fields.branch.is_none() && fields.folder.is_some()).then_some(NONE)
-    }
-}
-
-/// The changes, then the upstream's two counts: what is known and kept.
-fn counts(tree: Tree, keep: Keep) -> Vec<String> {
-    match tree {
-        Tree::Unknown => Vec::new(),
-        Tree::Uncounted => (keep.changes.then(|| "changes not counted".to_owned()))
-            .into_iter()
-            .collect(),
-        Tree::Counted {
-            changed,
-            ahead,
-            behind,
-        } => {
-            let changes = match changed {
-                0 => "clean".to_owned(),
-                more => format!("{more} changed"),
-            };
-            let away = |words: &str, count: u64| {
-                (count > 0 && keep.upstream).then(|| format!("{words} {count}"))
-            };
-            [
-                keep.changes.then_some(changes),
-                away("ahead", ahead),
-                away("behind", behind),
-            ]
-            .into_iter()
-            .flatten()
-            .collect()
+impl Place {
+    /// What stands in place of the branch when the session is somewhere it
+    /// should not be.
+    fn warning(&self) -> Option<&'static str> {
+        if self.home {
+            Some(HOME)
+        } else {
+            (self.branch.is_none() && self.folder.is_some()).then_some(NONE)
         }
     }
-}
 
-fn left(fields: &Fields, keep: Keep) -> Line {
-    let mut line = Line::new(Tone::Faint, "╭─");
-    let mut first = true;
-    let mut part = |tone: Tone, text: &str| {
-        line.push(Tone::Faint, if first { " " } else { " · " });
-        line.push(tone, text);
-        first = false;
-    };
-    if let Some(folder) = &fields.folder {
-        let name = match folder.rsplit_once('/') {
-            Some((_, last)) if !keep.path && !last.is_empty() => last,
-            _ => folder,
+    fn count(&self) -> String {
+        match self.tree {
+            Tree::Unknown => String::new(),
+            Tree::Uncounted => "changes not counted".to_owned(),
+            Tree::Counted { changed: 0, .. } => "clean".to_owned(),
+            Tree::Counted { changed, .. } => format!("{changed} changed"),
+        }
+    }
+
+    /// `ahead N  behind N`, or nothing: both or neither.
+    fn away(&self) -> String {
+        let Tree::Counted { ahead, behind, .. } = self.tree else {
+            return String::new();
         };
-        part(Tone::Plain, name);
+        let part = |word: &str, count: u64| (count > 0).then(|| format!("{word} {count}"));
+        let parts = [part("ahead", ahead), part("behind", behind)];
+        parts.into_iter().flatten().collect::<Vec<_>>().join("  ")
     }
-    if let Some(words) = warning(fields) {
-        part(Tone::Warn, words);
-        return line;
+
+    fn more(&self) -> String {
+        match self.folders {
+            0 => String::new(),
+            1 => "+1 folder".to_owned(),
+            more => format!("+{more} folders"),
+        }
     }
-    if let Some(branch) = (fields.branch.as_ref()).filter(|_| keep.branch != Some(0)) {
-        part(Tone::Dim, &cut(branch, keep.branch));
-    }
-    for words in counts(fields.tree, keep) {
-        part(Tone::Dim, &words);
-    }
-    line
 }
 
-/// The keeps tried in order: each drops more than the one before.
-fn keeps(fields: &Fields) -> Vec<Keep> {
-    let mut keep = Keep {
-        session: true,
-        upstream: true,
-        path: true,
-        branch: None,
-        changes: true,
+/// The folder as it shows in `room`: the whole path, else `…/` and as many
+/// last names as fit, else its last name, else that cut.
+fn shortened(folder: &str, room: usize, measure: Measure) -> String {
+    let names: Vec<usize> = (folder.match_indices('/'))
+        .map(|(at, _)| at.saturating_add(1))
+        .filter(|at| *at < folder.len())
+        .collect();
+    let mut tails = names.iter().filter_map(|at| folder.get(*at..));
+    let mut forms = vec![folder.to_owned()];
+    forms.extend(tails.clone().map(|tail| format!("…/{tail}")));
+    forms.push(tails.next_back().unwrap_or(folder).to_owned());
+    let widths: Vec<usize> = forms.iter().map(|form| wide(form, measure)).collect();
+    match cells::first_fit(&widths, room).and_then(|at| forms.get(at)) {
+        Some(form) => form.clone(),
+        None => cut(forms.last().map_or(folder, String::as_str), room, measure),
+    }
+}
+
+/// The folder in two tones: its last name stands out.
+fn folder(row: &mut Row, shown: &str) {
+    let at = match shown.trim_end_matches('/').rfind('/') {
+        Some(at) => at.saturating_add(1),
+        None => 0,
     };
-    let mut out = vec![keep];
-    keep.session = false;
-    out.push(keep);
-    keep.upstream = false;
-    out.push(keep);
-    keep.path = false;
-    out.push(keep);
-    let long = (fields.branch.as_ref()).map_or(0, |branch| branch.chars().count());
-    for chars in (BRANCH..long).rev() {
-        keep.branch = Some(chars);
-        out.push(keep);
-    }
-    keep.changes = false;
-    out.push(keep);
-    keep.branch = Some(0);
-    out.push(keep);
-    out
+    let (path, name) = shown.split_at_checked(at).unwrap_or(("", shown));
+    row.push(Tone::Dim, path);
+    row.push(Tone::Strong, name);
 }
 
-/// The line for `room`: never wider than it, and what warns is never
-/// dropped. Below the last keep the folder gives way to the warning.
-pub fn place(fields: &Fields, room: Room) -> Line {
-    let id = fields.session.as_deref();
-    for keep in keeps(fields) {
-        let mut line = left(fields, keep);
-        let used = cells_of(&line.text, room);
-        let tail = id.filter(|_| keep.session);
-        let needs = tail.map_or(0, |id| cells_of(id, room).saturating_add(2));
-        if used.saturating_add(needs) <= room.width {
-            if let Some(id) = tail {
-                let gap = (room.width)
-                    .saturating_sub(used)
-                    .saturating_sub(cells_of(id, room));
-                line.push(Tone::Plain, &" ".repeat(gap));
-                line.push(Tone::Faint, id);
+/// What follows the folder's row or cell: the branch and its counts, or the
+/// warning.
+fn branch(row: &mut Row, place: &Place, (at, end): (usize, usize), measure: Measure) {
+    let room = end.saturating_sub(at);
+    row.to(at);
+    if let Some(words) = place.warning() {
+        row.push(Tone::Warn, &cut(words, room, measure));
+        return;
+    }
+    let (count, more, away) = (place.count(), place.more(), place.away());
+    let widths = (wide(&count, measure), wide(&more, measure));
+    let name = place.branch.as_deref().unwrap_or("");
+    let kept = cells::branch(room, wide(name, measure), widths.0, widths.1);
+    let name = cut(name, kept, measure);
+    row.push(Tone::Plain, &name);
+    let mut used = wide(&name, measure);
+    let parts = [(count, true), (more, true), (away, false)];
+    for (words, always) in parts {
+        let gap = if used == 0 { 0 } else { cells::PART };
+        let need = gap.saturating_add(wide(&words, measure));
+        if words.is_empty() || (!always && used.saturating_add(need) > room) {
+            continue;
+        }
+        row.to(at.saturating_add(used).saturating_add(gap));
+        row.push(Tone::Dim, &words);
+        used = used.saturating_add(need);
+    }
+}
+
+/// The left column of the first two rows. With three columns the folder is
+/// the first row's and the branch the second's; with fewer both are the
+/// first row's.
+pub(super) fn draw(rows: (&mut Row, &mut Row), place: &Place, columns: Columns, room: Room) {
+    let measure = room.measure;
+    let end = columns.left_end();
+    let wide_room = end.saturating_sub(cells::LEFT);
+    let one_row = matches!(columns.form, Form::Two | Form::One);
+    let (first, second) = rows;
+    if !one_row {
+        if let Some(path) = &place.folder {
+            first.to(cells::LEFT);
+            folder(first, &shortened(path, wide_room, measure));
+        }
+        branch(second, place, (cells::LEFT, end), measure);
+        return;
+    }
+    let mut at = cells::LEFT;
+    if let Some(path) = &place.folder {
+        let name = wide(place.branch.as_deref().unwrap_or(""), measure);
+        let more = wide(&place.more(), measure);
+        let warned = place
+            .warning()
+            .map(|words| wide(words, measure).saturating_add(cells::PART));
+        // The whole path only beside the whole of what follows it.
+        let length = wide(path, measure);
+        let whole = match warned {
+            Some(words) => length.saturating_add(words) <= wide_room,
+            None => {
+                let count = wide(&place.count(), measure);
+                cells::whole_path(wide_room, length, name, count, more)
             }
-            return line;
-        }
+        };
+        let shown = if whole {
+            path.clone()
+        } else {
+            let last = path.trim_end_matches('/').rsplit('/').next();
+            let last = last.filter(|last| !last.is_empty()).unwrap_or(path);
+            let most = match warned {
+                Some(words) => wide_room.saturating_sub(words),
+                None => cells::beside_branch(wide_room, name, more),
+            };
+            cut(last, most, measure)
+        };
+        first.to(at);
+        folder(first, &shown);
+        at = at
+            .saturating_add(wide(&shown, measure))
+            .saturating_add(cells::PART);
     }
-    let least = keeps(fields).pop();
-    let line = least.map_or_else(|| Line::new(Tone::Faint, "╭─"), |keep| left(fields, keep));
-    match warning(fields) {
-        Some(words) => {
-            let lone = Line::parts(&[(Tone::Faint, "╭─ "), (Tone::Warn, words)]);
-            layout::fit_line(lone, room)
-        }
-        None => layout::fit_line(line, room),
-    }
+    branch(first, place, (at, end), measure);
 }

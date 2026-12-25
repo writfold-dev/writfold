@@ -1,32 +1,136 @@
-######## 100
+######## 200
 == status (3 rows)
- |╭─ ~ · your home folder, not a project                                                    s-20261218
- :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                                    ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
- :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~                                                               auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  S                                                               gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
+ |  your home folder, not a project                                 gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+######## 160
+== status (3 rows)
+ |  ~                                                               auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  S                                                               gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
+ |  your home folder, not a project                                 gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+######## 119
+== status (3 rows)
+ |  ~                                          auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  S                                          gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  your home folder, not a project            gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww            SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 117
+== status (3 rows)
+ |  ~                                        auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+ :  S                                        gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  your home folder, not a project          gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww          SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+######## 116
+== status (3 rows)
+ |  ~                                                    auto     asks beyond the work tree      weekly     38% left
+ :  S                                                    gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  your home folder, not a project                      gpt-6.3-astra  medium                   context    74% left
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                      SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+######## 96
+== status (3 rows)
+ |  ~                                auto     asks beyond the work tree      weekly     38% left
+ :  S                                gggg     ddddddddddddddddddddddddd      dddddd        ddddd
+ |  your home folder, not a proje…   gpt-6.3-astra  medium                   context    74% left
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS                           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+######## 95
+== status (3 rows)
+ |  ~                                               auto                    weekly     38% left
+ :  S                                               gggg                    dddddd        ddddd
+ |  your home folder, not a project                 gpt-6.3-astra  medium   context    74% left
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |╭─ ~ · your home folder, not a project                                s-20261218
- :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~                                auto                    weekly     38% left
+ :  S                                gggg                    dddddd        ddddd
+ |  your home folder, not a proje…   gpt-6.3-astra  medium   context    74% left
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 79
+== status (3 rows)
+ |  ~  your home folder, not a project                      weekly     38% left
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                      dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium                          context    74% left
+ :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |╭─ ~ · your home folder, not a project            s-20261218
- :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww            ffffffffff
- |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
- |╰─ » idle · esc esc rewind · ctrl+o output
- :fffaaaaaaddddddddddddddddddddddddddddddddd
-######## ascii
+ |  ~  your home folder, not a project   weekly     38% left
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww   dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 59
 == status (3 rows)
- |+- ~ - your home folder, not a project                                                    s-20261218
- :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                                    ffffffffff
- ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##......
- :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmffffff
- |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
- :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~  your home folder, not a project
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   shift+tab mode     Using ChatGPT plan
+ :         ddddddd            ddddd     dddddddddddddddddd
+######## 40
+== status (3 rows)
+ |  ~  your home folder, not a project
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  auto     gpt-6.3-astra  medium
+ :  gggg     SSSSSSSSSSSSS
+ |  esc esc rewind   Using ChatGPT plan
+ :         ddddddd   dddddddddddddddddd
+######## 119 ascii
+== status (3 rows)
+ |  ~                                          auto     asks beyond the work tree       weekly     38% left   ####......
+ :  S                                          gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
+ |  your home folder, not a project            gpt-6.3-astra  medium                    context    74% left   #######...
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww            SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+######## 80 ascii
+== status (3 rows)
+ |  ~                                auto                    weekly     38% left
+ :  S                                gggg                    dddddd        ddddd
+ |  your home folder, not a proje~   gpt-6.3-astra  medium   context    74% left
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS           ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+######## 60 ascii
+== status (3 rows)
+ |  ~  your home folder, not a project   weekly     38% left
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww   dddddd        ddddd
+ |  auto     gpt-6.3-astra  medium       context    74% left
+ :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
+ :  gggg            ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
+ :  gggg            ddddddd            ddddd                 dddddddddddddddddd

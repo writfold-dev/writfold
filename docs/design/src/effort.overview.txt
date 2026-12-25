@@ -1,0 +1,29 @@
+# /effort: a slider for the effort of the model in use
+Built. The first five parts show variant A, which is decided; part 6 compares it with B and C. Model names and figures are examples.
+
+## The slider
+● is the level in use, ▼ the cursor. ← → move, enter sets, esc closes with nothing changed.
+@ open open60
+@ moves ascii60
+
+## Levels differ by model
+Three levels, seven levels, and a model that takes none.
+@ three seven
+@ noeffort typed
+
+## After a choice
+One row in the transcript. It holds from the next request on, also in a turn that runs.
+@ setidle setrunning
+
+## The status line
+The effort stands beside the model, and is not named when it is the model's own.
+@ status status60
+
+## The same slider in /model
+The list and, under it, the slider of the model in focus.
+@ modelone modelnone
+@ short
+
+## Three variants, side by side
+A is decided. B looks like a measured amount. C is used where A has no room.
+@ varianta variantb variantc

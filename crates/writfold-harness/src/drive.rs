@@ -8,7 +8,7 @@ use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::{Asked, Journal, Model, Policy, Tools},
-    tool::{Call, Coverage, Outcome, Receipt, Rights, Status},
+    tool::{Allowed, Call, Outcome, failed},
 };
 use std::collections::VecDeque;
 
@@ -50,7 +50,7 @@ pub struct Driver {
     /// Calls the engine let go that have not run yet. A call runs in the
     /// next step, so what the screen is told of its start is out first
     /// (#871).
-    runs: VecDeque<(Call, bool, Rights)>,
+    runs: VecDeque<Call>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
     /// The last time sampled that the engine was not given.
@@ -59,21 +59,6 @@ pub struct Driver {
 
 fn missing(call: &Call) -> Outcome {
     failed(format!("no tool named {}", call.tool))
-}
-
-/// A call that did not run, and why.
-fn failed(text: String) -> Outcome {
-    Outcome {
-        did: Vec::new(),
-        status: Status::Error,
-        text,
-        receipt: Receipt {
-            record: None,
-            source: None,
-            coverage: Coverage::Unknown,
-            lines: None,
-        },
-    }
 }
 
 impl Driver {
@@ -139,12 +124,21 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
+        for path in ports.tools.lost_work() {
+            self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
+        }
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
         let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some((call, cleared, rights)) = self.runs.pop_front() {
-            self.run((&call, cleared, rights), engine, ports, aside);
+        if !stopped && let Some(call) = self.runs.pop_front() {
+            match engine.at_start(&call) {
+                Ok(allowed) => self.run((&call, &allowed), engine, ports, aside),
+                Err(why) => self.push(Event::ToolReturned {
+                    call: call.id,
+                    outcome: failed(why),
+                }),
+            }
             return Some(shown);
         }
         let Some(event) = self.queue.pop_front() else {
@@ -155,6 +149,7 @@ impl Driver {
             };
             return (asked || !shown.is_empty()).then_some(shown);
         };
+        let event = aside::told(event, ports.tools);
         self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {
             self.carry_out(command, ports, &mut shown);
@@ -271,6 +266,7 @@ impl Driver {
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });
@@ -285,8 +281,8 @@ impl Driver {
                 }
             }
             Command::Dispatch { permit } => {
-                let run = (permit.call().clone(), permit.cleared(), permit.rights());
-                self.runs.push_back(run);
+                // What it holds is read again as it starts.
+                self.runs.push_back(permit.call().clone());
             }
             Command::Cancel { call } if self.waits(&call) => {}
             Command::Cancel { call } => {
@@ -301,7 +297,7 @@ impl Driver {
     /// and has no intent on record.
     fn waits(&mut self, call: &Call) -> bool {
         let before = self.runs.len();
-        self.runs.retain(|(waiting, ..)| waiting.id != call.id);
+        self.runs.retain(|waiting| waiting.id != call.id);
         let waited = self.runs.len() < before;
         if waited {
             self.push(Event::ToolReturned {
@@ -314,7 +310,7 @@ impl Driver {
 
     fn run(
         &mut self,
-        (call, cleared, rights): (&Call, bool, Rights),
+        (call, allowed): (&Call, &Allowed),
         engine: &mut Engine,
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
@@ -335,11 +331,7 @@ impl Driver {
         let outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
-                tool.rights(call, rights);
-                if cleared {
-                    tool.approve(call);
-                }
-                self.ran((tool, call), engine, ports, aside)
+                self.ran((tool, call, allowed), engine, ports, aside)
             }
             Some(_) | None => missing(call),
         };

@@ -1,5 +1,5 @@
 //! The box's last row: the keys that act now, and what Enter does.
-use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::rows};
+use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::wider};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -156,7 +156,6 @@ impl Box {
                 ..base
             };
         }
-        let all = rows(ask);
         Deciding {
             typing,
             space: match row {
@@ -164,7 +163,7 @@ impl Box {
                 Some(Row::Folders) => Some(draft.folders),
                 Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
             },
-            words: all.contains(&Row::Wider),
+            words: wider(ask),
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),
             no: true,
@@ -175,32 +174,12 @@ impl Box {
     }
 }
 
-/// The last row: `╰─ ` and as many whole hints as fit.
+/// The last row: `╰─ ` and as many whole keys as fit, `esc` first.
 pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
-    let mut line = Line::new(Tone::Faint, "╰─ ");
     if !boxed.armed() {
+        let mut line = Line::new(Tone::Faint, "╰─ ");
         line.push(Tone::Dim, "keys go to the prompt until you pause");
         return crate::layout::fit_line(line, room);
     }
-    let hints = status::hints(Held::Decide(boxed.deciding(asks)));
-    let mut used: usize = line.text.chars().map(room.measure).sum();
-    for (index, hint) in hints.iter().enumerate() {
-        // A terminal without UTF-8 has no one cell for the two arrows.
-        let mut text = hint.text();
-        if (room.measure)('→') > 1 {
-            text = text.replace("←→", "left/right");
-        }
-        let gap = if index > 0 { 3 } else { 0 };
-        // A hint is a few cells, so nothing saturates.
-        let need = (text.chars().map(room.measure).sum::<usize>()).saturating_add(gap);
-        if used.saturating_add(need) > room.width {
-            break;
-        }
-        if index > 0 {
-            line.push(Tone::Dim, " · ");
-        }
-        line.push(Tone::Dim, &text);
-        used = used.saturating_add(need);
-    }
-    line
+    status::box_row(&status::hints(Held::Decide(boxed.deciding(asks))), room)
 }

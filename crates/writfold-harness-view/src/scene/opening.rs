@@ -51,6 +51,7 @@ impl Scene {
 
     /// Write the first rows, once.
     pub fn opened(&mut self, with: &Opening) {
+        self.opened_with.clone_from(&with.model);
         let facts = [
             Some(with.model.as_str()),
             with.plan.then_some("Using ChatGPT plan"),

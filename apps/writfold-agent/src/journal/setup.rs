@@ -1,6 +1,6 @@
 //! The host's configuration as a journal line (#456).
 use serde_json::{Value, json};
-use writfold_harness::standings::ModeSet;
+use writfold_harness::standings::{DECLARED, ModeSet, Words};
 
 fn standing_word(standing: writfold_core::native::approval::Standing) -> &'static str {
     use writfold_core::native::approval::Standing;
@@ -15,10 +15,9 @@ fn standing_word(standing: writfold_core::native::approval::Standing) -> &'stati
 pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
     let s = &setup.standings;
     json!({
-        "change": standing_word(s.change), "network": standing_word(s.network),
-        "folders": standing_word(s.folders), "deliver": standing_word(s.deliver),
-        "publish": standing_word(s.publish), "outside": standing_word(s.outside),
-        "web": standing_word(s.web), "report": standing_word(s.report),
+        "operator": words(&s.operator),
+        "project": words(&s.project),
+        "report": standing_word(s.report),
         "web_operator": s.web_operator,
         "web_project": s.web_project,
         "servers": s.servers.iter().map(|x| json!([x.name, x.command])).collect::<Vec<_>>(),
@@ -27,6 +26,31 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "modes": modes(&s.modes),
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
     })
+}
+
+/// One file's words, by their names; a reach it does not name is absent.
+fn words(said: &Words) -> Value {
+    let named = DECLARED.into_iter().filter_map(|reach| {
+        let word = standing_word(said.get(reach)?);
+        Some((reach.name().to_owned(), Value::from(word)))
+    });
+    Value::Object(named.collect())
+}
+
+fn words_said(v: &Value, file: &str) -> Result<Words, String> {
+    if !v[file].is_object() {
+        return Err(format!("configure: no {file} words"));
+    }
+    let mut said = Words::default();
+    for reach in DECLARED {
+        if v[file].get(reach.name()).is_some() {
+            let standing = standing_of(&v[file], reach.name())?;
+            if let Some(slot) = said.slot(reach) {
+                *slot = Some(standing);
+            }
+        }
+    }
+    Ok(said)
 }
 
 fn modes(set: &ModeSet) -> Value {
@@ -98,13 +122,8 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
         .collect::<Result<Vec<_>, String>>()?;
     Ok(writfold_harness::event::Setup {
         standings: Standings {
-            change: standing_of(v, "change")?,
-            network: standing_of(v, "network")?,
-            folders: standing_of(v, "folders")?,
-            deliver: standing_of(v, "deliver")?,
-            publish: standing_of(v, "publish")?,
-            outside: standing_of(v, "outside")?,
-            web: standing_of(v, "web")?,
+            operator: words_said(v, "operator")?,
+            project: words_said(v, "project")?,
             report: standing_of(v, "report")?,
             web_operator: words_of(&v["web_operator"])?,
             web_project: match &v["web_project"] {

@@ -15,6 +15,12 @@ fn is_store(dir: &Path) -> bool {
     dir.join("HEAD").is_file() && dir.join("objects").is_dir() && dir.join("refs").is_dir()
 }
 
+/// Whether `dir` is Git's state by what it holds, whatever its name: a
+/// repository's store (a bare one too), or a linked worktree's own.
+pub fn is_git_state(dir: &Path) -> bool {
+    is_store(dir) || (dir.join("HEAD").is_file() && dir.join("commondir").is_file())
+}
+
 /// The `worktree` a submodule's configuration names.
 fn worktree_of(git: &Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(git.join("config")).ok()?;

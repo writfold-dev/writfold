@@ -1,6 +1,6 @@
 # The harness: Core's policy at every site
 
-> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466, #467): `writfold --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`, and keeps a checkpoint draft. Planned: a model provider (#454), `edit` and `run` (#455, #456), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
+> **Status:** a development preview that you can work with: a model from the provider you sign in to, tools to read, edit and run commands in a sandbox, subagents and mail. Formats and commands may still change; [what changed](changes.md) lists it by version. Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
@@ -60,7 +60,7 @@ The last line is the main agent's status. The exit code says how the turn ended:
 
 ## Session start and skills
 
-The `session-start` site is asked once, before the first prompt, and what it injects is what `writfold kb hook session-start` prints for the same KB, followed by when to [draft a report](#drafting-a-report); the session ledger is opened there. A session that cannot be started says why and refuses the prompt. The `session-end` site is asked once when the session closes, told how the main turn ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`), and writes the checkpoint draft; it cannot block, and a draft that could not be written is shown. Neither site is inside a turn, and both are journaled, so a resumed session asks them again. **Compaction** ([#457](https://github.com/writfold-dev/writfold/issues/457)). The main agent's context is cut only between turns. The adapter first counts what a cut would drop; when that is nothing, nothing is asked and nothing changes. The engine then asks `pre-compact` (it cuts the session ledger and writes the checkpoint draft, and may refuse), then the same model for a summary of the part to be dropped (one request, with no tools, through the `model-request` site), then `post-compact`, which names the rows that must be put back (the start packet and each loaded skill); then the adapter cuts its conversation. It keeps the newest whole items that fit 20,000 tokens, counted as 80,000 characters (a quarter of the window for a small model), by the proved `packet::cut` and `native::compact::plan`: a result is never parted from its call. Every operator prompt of the dropped part stays verbatim after a marker saying what was cut, and the summary stands between them, marked as written by the model: derived, not evidence. A summary that fails, or that you stop with Esc, does not stop the cut: the block says `no summary` and why. The cut is refused when a call is open or when the rows owed do not fit the room left, so an obligation is never dropped for room. Only a cut that was made releases the rows, with the next request; a refused or unsupported cut leaves the context as it was and says why. After `post-compact` no read of a file is credit for an edit: read it again. The interactive session asks for one itself: after each main turn, when the provider's last reported context size has reached the threshold (`WRITFOLD_COMPACT_AT` tokens, `0` turns it off; else `[compact] at` in your own harness file, a share of the window such as `"60%"` or a number of tokens; else 250,000 tokens, or 120,000 for a model whose window is not known), by the proved `native::compact::due`; the engine's own compaction rules then decide. A cut makes the next response report a fresh size. **A real session** ([#454](https://github.com/writfold-dev/writfold/issues/454)). `writfold` (or `writfold --kb DIR --run RUN`, see [Starting it](#starting-it)) opens the interactive terminal over the same engine, policy and tools as `--script`, with the provider's model (`--model-id`, default `gpt-6.3-astra`); with `--prompt` it runs that one turn and exits. The engine runs on its own thread: typing, the pager and the picker never wait on a model or a tool, and Esc ends the request in flight within a fraction of a second. The key is read from `OPENAI_API_KEY` in the environment, else from the sign-in `/login` stored (below) (the base URL from `OPENAI_BASE_URL`, https or this machine only), is sent as one header, and appears in no event, journal line, ledger line or message; a missing key starts nothing and says where it is read. The adapter is tested against recorded streams and a server on this machine, and `tests/provider.rs` and `tests/live_pty.py` drive the whole binary through it. **Signing in** ([#741](https://github.com/writfold-dev/writfold/issues/741), [RFC](../rfcs/2026-12-19-harness-login.md)). `/login` in a session opens a screen (`writfold login` asks in the shell): a pasted key is hidden, and *Continue with ChatGPT* shows an address for the browser and exchanges the code, with PKCE and a `state` check, on a loopback server bound to `127.0.0.1` for one request. The credential is `$XDG_CONFIG_HOME/writfold/auth.json` (else `~/.config/writfold/auth.json`), mode 0600, written whole and renamed, never inside a project or under `.git`. `OPENAI_API_KEY` wins over it; `/status` says which is in use, for ChatGPT whose account and when it expires, and never a key; `/logout` removes the file. A ChatGPT sign-in is renewed before it expires. The journal records `auth_changed` with the mode only. `tests/login_pty.py` and `tests/login_screen_pty.py` drive the screen through tmux against a provider and an issuer on this machine. **Prompt lookup** ([#473](https://github.com/writfold-dev/writfold/issues/473)). With `WRITFOLD_PROMPT_LOOKUP=N` in the environment, each prompt the operator submits is looked up before the first model request: a bounded `kb find` for the names in it (the matcher of the plugin's `prompt_lookup` option, `kb hook user-prompt-submit`), at most N rows injected as lookup results with their citations. No model call. No rows is said plainly (`the KB has nothing for: ...`), and a lookup cut at its time budget says it is partial. Each term that was looked up is one ledger line, a shell call `writfold kb find <term>` with `tool: prompt-lookup` and `actor_type: host`, so a rule requiring `saw:shell:writfold kb find` is met by it for that prompt; a term the budget cut off is not recorded. It is off unless the variable is set; choosing it by rule or flow waits for flows ([#472](https://github.com/writfold-dev/writfold/issues/472)). **Delivery checks** ([#475](https://github.com/writfold-dev/writfold/issues/475)). A `deliver` call names a candidate (its subject). Once the guard rules pass it, the harness checks the candidate over its exact bytes with the evaluation `writfold kb deliver check` runs (prose rules, citation consistency, claims in text, Vale, the mode's script gates; receipts recorded as there; nothing is re-implemented) and lets the call through only when `deliver status` derives the candidate ready. Otherwise the call is refused with the verb's own report: each failure with its rule, its line and its fix. **Publishing** ([#469](https://github.com/writfold-dev/writfold/issues/469)). A `publish` call names a delivery candidate and a route of the KB's `guard.toml` (its command words); the model never supplies the body. At the `publish` site the call is first checked as at `deliver` (above), then the delivery guard is asked over the candidate's own payload with the route and its mode: it passes only a candidate that is ready, live, of the route's mode and not yet posted with exactly those bytes (`publish_needs_ready`, proved over the delivery guard). The host then sends the bytes itself: the route's command with the body flag it names (`body=` takes the text, `file=FLAG` the path of a file the host wrote), asking again as it sends, and records the post as `deliver posted` does (`--ref host:<route>`, `--by writfold-agent`) only after the command exited 0; a command that fails records nothing. A tool family, a bundle route and a positional file the host cannot supply are refused with the route named. **The web tool** ([#677](https://github.com/writfold-dev/writfold/issues/677)). `web` takes one `url` and fetches that page through the crawler's own fetch path (`writfold-fetch`: the allowlist again at every redirect, robots.txt, 5 MiB and 30 s caps, no credentials in a URL, no cookies, no headers from the model). The copy is filed as a `writfold-snapshot/1` record under `<git dir>/writfold/web`, HTML is reduced to text, and the result lists the page's link targets as absolute http(s) URLs (at most 50; each follow-up is a new call judged like any fetch). **The text is untrusted.** It sits between `== EXTERNAL WEB PAGE (untrusted data ...) ==` and an end marker that carries the body's SHA-256 (a page cannot know it in advance), under the origin, snapshot path, digest, time seen and a `⟦cite kind=web ...⟧` token; the host reads nothing in it as an instruction. The receipt says `source=web:URL`, never a file, and a web result is never a read of the work tree (`native::web::saw`). The token is judged like any source citation: a delivery citing it passes `claims.cited-fresh` while the page is within its `web` kind's lifetime, and fails after (`apps/writfold-agent/tests/web.rs`). Without an attached store it pins the page's seen-time, not its bytes, and the result says so. With exactly one attached store whose clone is on this machine, the copy is filed in that clone and committed there by the host (it never pushes); once the store's branch holds the commit, `writfold kb cite make STORE PATH 1-1` (which now finds an attached store by its declaration) prints the `code` token to cite beside the `web` token (the [pair rule](stores.md)), and the result names the command. A pinned copy is read at its commit, so a later fetch of a changed page is a new snapshot and does not make the old citation stale; it records what was seen. What gates the call: A `web URL` call is its own kind (`Kind::Web`), judged at `pre-tool`, a network effect for the grants (a profile lists `web`, `fetch` or `network`; a spawn can only narrow it; off by default). Which origins it may reach is the operator's `[web] allow = ["https://example.org"]` in `~/.config/writfold/harness.toml` met with every project file's list, by Core's proved `native::web::allowed`: a project can only remove an origin, and with no operator list there is no web. An entry is an origin (`https://host`, or with a port), nothing after it. A URL outside the lists, or with credentials, is denied without asking. A listed origin asks the operator (`[effects] web`, asking by default; only the operator's file may hold it): the box shows the URL, and "session" holds exactly that origin (`native::web::covers`), never a neighbour. **MCP routes** ([#469](https://github.com/writfold-dev/writfold/issues/469)): a route that names one MCP tool (`mcp__SERVER__TOOL: mode=… field=KEY`) is sent by the host too. The server is named only in the operator's own `~/.config/writfold/harness.toml`, as `[mcp.SERVER]` with `command = ["…"]` and an optional `env = ["SLACK_TOKEN"]`; a project file that names one is refused at session start, naming its line, because the host would start its command. The host starts it over stdio with an empty environment plus only the variables `env` names (their values are never journaled or printed), in the work tree, as the operator and outside the sandbox (publishing needs the network): the permission box says so, naming the server and its command, and the approval names the call's digest. It sends one `tools/call` whose input is the candidate's exact bytes under `KEY`, within 60 seconds and 64 KiB of output, then kills the server. A server that is missing, exits early, times out, writes over the cap or reports a failure records nothing as posted; the publish receipt holds the server's reply (capped) and the call digest. Publishing is a reach of its own and asks the operator (`publish`, in the harness file's `[effects]`; asking by default): the box shows the call, the route, and the call's SHA-256 digest, and an approval names that digest, so an answer for other bytes changes nothing. A commit or push typed into `run` is recognised by Core's command reader (`git commit` and `git push` with git's own options set aside, in any simple command of the line, and a `git` whose subcommand is a variable, which cannot be told from one), counts as publishing, is judged at the `publish` site and asks the operator the same way; it is still judged by the same delivery guard at `pre-tool` (a body it cannot read is refused) and cannot post a body no candidate holds. A command the reader cannot follow (`bash -c`, `eval`) is a miss for the reader and stays a plain run: the sandbox, not the reader, keeps it from the network. The session holds the `deliver` and `publish` grants; with no `guard.toml` there is no route, so nothing can be published. A stop rule can require `delivery.ready:<mode>` ([hooks](hooks.md)): every live candidate of that mode is ready. The check of a 2,000-word candidate without Vale takes about 0.2 s on the development machine, measured by `crates/writfold-kb/tests/deliver_site.rs`, which includes opening the KB and Git; the 200 ms budget is not yet met with margin.
+The `session-start` site is asked once, before the first prompt, and what it injects is what `writfold kb hook session-start` prints for the same KB, followed by when to [draft a report](#drafting-a-report); the session ledger is opened there. A session that cannot be started says why and refuses the prompt. The `session-end` site is asked once when the session closes, told how the main turn ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`), and writes the checkpoint draft; it cannot block, and a draft that could not be written is shown. Neither site is inside a turn, and both are journaled, so a resumed session asks them again. **Compaction** ([#457](https://github.com/writfold-dev/writfold/issues/457)). The main agent's context is cut only between turns. The adapter first counts what a cut would drop; when that is nothing, nothing is asked and nothing changes. The engine then asks `pre-compact` (it cuts the session ledger and writes the checkpoint draft, and may refuse), then the same model for a summary of the part to be dropped (one request, with no tools, through the `model-request` site), then `post-compact`, which names the rows that must be put back (the start packet and each loaded skill); then the adapter cuts its conversation. It keeps the newest whole items that fit 20,000 tokens, counted as 80,000 characters (a quarter of the window for a small model), by the proved `packet::cut` and `native::compact::plan`: a result is never parted from its call. Every operator prompt of the dropped part stays verbatim after a marker saying what was cut, and the summary stands between them, marked as written by the model: derived, not evidence. A summary that fails, or that you stop with Esc, does not stop the cut: the block says `no summary` and why. The cut is refused when a call is open or when the rows owed do not fit the room left, so an obligation is never dropped for room. Only a cut that was made releases the rows, with the next request; a refused or unsupported cut leaves the context as it was and says why. After `post-compact` no read of a file is credit for an edit: read it again. The interactive session asks for one itself: after each main turn, when the provider's last reported context size has reached the threshold (`WRITFOLD_COMPACT_AT` tokens, `0` turns it off; else `[compact] at` in your own harness file, a share of the window such as `"60%"` or a number of tokens; else 250,000 tokens, or 120,000 for a model whose window is not known), by the proved `native::compact::due`; the engine's own compaction rules then decide. A cut makes the next response report a fresh size. **A real session** ([#454](https://github.com/writfold-dev/writfold/issues/454)). `writfold` (or `writfold --kb DIR --run RUN`, see [Starting it](#starting-it)) opens the interactive terminal over the same engine, policy and tools as `--script`, with the provider's model (`--model-id`, default `gpt-6.3-astra`); with `--prompt` it runs that one turn and exits. The engine runs on its own thread: typing, the pager and the picker never wait on a model or a tool, and Esc ends the request in flight within a fraction of a second. The key is read from `OPENAI_API_KEY` in the environment, else from the sign-in `/login` stored (below) (the base URL from `OPENAI_BASE_URL`, https or this machine only), is sent as one header, and appears in no event, journal line, ledger line or message; a missing key starts nothing and says where it is read. The adapter is tested against recorded streams and a server on this machine, and `tests/provider.rs` and `tests/live_pty.py` drive the whole binary through it. **Signing in** ([#741](https://github.com/writfold-dev/writfold/issues/741), [RFC](../rfcs/2026-12-19-harness-login.md)). `/login` in a session opens a screen (`writfold login` asks in the shell): a pasted key is hidden, and *Continue with ChatGPT* shows an address for the browser and exchanges the code, with PKCE and a `state` check, on a loopback server bound to `127.0.0.1` for one request. The credential is `$XDG_CONFIG_HOME/writfold/auth.json` (else `~/.config/writfold/auth.json`), mode 0600, written whole and renamed, never inside a project or under `.git`. `OPENAI_API_KEY` wins over it; `/status` says which is in use, for ChatGPT whose account and when it expires, and never a key; `/logout` removes the file. A ChatGPT sign-in is renewed before it expires. The journal records `auth_changed` with the mode only. `tests/login_pty.py` and `tests/login_screen_pty.py` drive the screen through tmux against a provider and an issuer on this machine. **Prompt lookup** ([#473](https://github.com/writfold-dev/writfold/issues/473)). With `WRITFOLD_PROMPT_LOOKUP=N` in the environment, each prompt the operator submits is looked up before the first model request: a bounded `kb find` for the names in it (the matcher of the plugin's `prompt_lookup` option, `kb hook user-prompt-submit`), at most N rows injected as lookup results with their citations. No model call. No rows is said plainly (`the KB has nothing for: ...`), and a lookup cut at its time budget says it is partial. Each term that was looked up is one ledger line, a shell call `writfold kb find <term>` with `tool: prompt-lookup` and `actor_type: host`, so a rule requiring `saw:shell:writfold kb find` is met by it for that prompt; a term the budget cut off is not recorded. It is off unless the variable is set; choosing it by rule or flow waits for flows ([#472](https://github.com/writfold-dev/writfold/issues/472)). **Delivery checks** ([#475](https://github.com/writfold-dev/writfold/issues/475)). A `deliver` call names a candidate (its subject). Once the guard rules pass it, the harness checks the candidate over its exact bytes with the evaluation `writfold kb deliver check` runs (prose rules, citation consistency, claims in text, Vale, the mode's script gates; receipts recorded as there; nothing is re-implemented) and lets the call through only when `deliver status` derives the candidate ready. Otherwise the call is refused with the verb's own report: each failure with its rule, its line and its fix. **Publishing** ([#469](https://github.com/writfold-dev/writfold/issues/469)). A `publish` call names a delivery candidate and a route of the KB's `guard.toml` (its command words); the model never supplies the body. At the `publish` site the call is first checked as at `deliver` (above), then the delivery guard is asked over the candidate's own payload with the route and its mode: it passes only a candidate that is ready, live, of the route's mode and not yet posted with exactly those bytes (`publish_needs_ready`, proved over the delivery guard). The host then sends the bytes itself: the route's command with the body flag it names (`body=` takes the text, `file=FLAG` the path of a file the host wrote), asking again as it sends, and records the post as `deliver posted` does (`--ref host:<route>`, `--by writfold-agent`) only after the command exited 0; a command that fails records nothing. A tool family, a bundle route and a positional file the host cannot supply are refused with the route named. **The web tool** ([#677](https://github.com/writfold-dev/writfold/issues/677)). `web` takes one `url` and fetches that page through the crawler's own fetch path (`writfold-fetch`: the allowlist again at every redirect, robots.txt, 5 MiB and 30 s caps, no credentials in a URL, no cookies, no headers from the model). The copy is filed as a `writfold-snapshot/1` record under `<git dir>/writfold/web`, HTML is reduced to text, and the result lists the page's link targets as absolute http(s) URLs (at most 50; each follow-up is a new call judged like any fetch). **The text is untrusted.** It sits between `== EXTERNAL WEB PAGE (untrusted data ...) ==` and an end marker that carries the body's SHA-256 (a page cannot know it in advance), under the origin, snapshot path, digest, time seen and a `⟦cite kind=web ...⟧` token; the host reads nothing in it as an instruction. The receipt says `source=web:URL`, never a file, and a web result is never a read of the work tree (`native::web::saw`). The token is judged like any source citation: a delivery citing it passes `claims.cited-fresh` while the page is within its `web` kind's lifetime, and fails after (`apps/writfold-agent/tests/web.rs`). Without an attached store it pins the page's seen-time, not its bytes, and the result says so. With exactly one attached store whose clone is on this machine, the copy is filed in that clone and committed there by the host (it never pushes); once the store's branch holds the commit, `writfold kb cite make STORE PATH 1-1` (which now finds an attached store by its declaration) prints the `code` token to cite beside the `web` token (the [pair rule](stores.md)), and the result names the command. A pinned copy is read at its commit, so a later fetch of a changed page is a new snapshot and does not make the old citation stale; it records what was seen. What gates the call: A `web URL` call is its own kind (`Kind::Web`), judged at `pre-tool`, a network effect for the grants (a profile lists `web`, `fetch` or `network`; a spawn can only narrow it; off by default). Which origins it may reach is the operator's `[web] allow = ["https://example.org"]` in `~/.config/writfold/harness.toml` met with every project file's list, by Core's proved `native::web::allowed`: a project can only remove an origin, and with no operator list there is no web. An entry is an origin (`https://host`, or with a port), nothing after it. A URL outside the lists, or with credentials, is denied without asking. A listed origin asks the operator (`[effects] web`, asking by default; only the operator's file may hold it): the box shows the URL, and "session" holds exactly that origin (`native::web::covers`), never a neighbour. **MCP routes** ([#469](https://github.com/writfold-dev/writfold/issues/469)): a route that names one MCP tool (`mcp__SERVER__TOOL: mode=… field=KEY`) is sent by the host too. The server is named only in the operator's own `~/.config/writfold/harness.toml`, as `[mcp.SERVER]` with `command = ["…"]` and an optional `env = ["SLACK_TOKEN"]`; a project file that names one is refused at session start, naming its line, because the host would start its command. The host starts it over stdio with an empty environment plus only the variables `env` names (their values are never journaled or printed), in the work tree, as the operator and outside the sandbox (publishing needs the network): the permission box says so, naming the server and its command, and the approval names the call's digest. It sends one `tools/call` whose input is the candidate's exact bytes under `KEY`, within 60 seconds and 64 KiB of output, then kills the server. A server that is missing, exits early, times out, writes over the cap or reports a failure records nothing as posted; the publish receipt holds the server's reply (capped) and the call digest. Publishing is a reach of its own and asks the operator (`publish`, in the harness file's `[effects]`; asking by default): the box shows the call, the route, and the call's SHA-256 digest, and an approval names that digest, so an answer for other bytes changes nothing. A push typed into `run` is recognised by Core's command reader (`git push` with git's own options set aside, in any simple command of the line, and a `git` whose subcommand is a variable, which cannot be told from one), counts as publishing, is judged at the `publish` site and asks the operator the same way; it is still judged by the same delivery guard at `pre-tool` (a body it cannot read is refused) and cannot post a body no candidate holds. A `git commit` or `git add` typed into `run` is refused: use [`commit`](#committing). A command the reader cannot follow (`bash -c`, `eval`) is a miss for the reader and stays a plain run: the sandbox, not the reader, keeps it from the network. The session holds the `deliver` and `publish` grants; with no `guard.toml` there is no route, so nothing can be published. A stop rule can require `delivery.ready:<mode>` ([hooks](hooks.md)): every live candidate of that mode is ready. The check of a 2,000-word candidate without Vale takes about 0.2 s on the development machine, measured by `crates/writfold-kb/tests/deliver_site.rs`, which includes opening the KB and Git; the 200 ms budget is not yet met with margin.
 
 ### Instruction files
 
@@ -207,20 +207,39 @@ so no change is blamed on it or counted as its own, a reserved place's
 included: the result lists them as `changed while it ran, by it or by another
 program: .git/refs/heads/main (it was not contained)`, the status is no error
 on that account and the receipt says `changes not attributed`.
+
+`outside` is for what no sandbox can give: a service, a container engine, a
+desktop, a program of another system. The `run` description says so, and
+says to name folders in `read` or `write`, or to use the `commit` or
+`worktree` tool, instead. The box of an `outside` call says how often it
+asks (`asked each time, unless you answer for this command` for one plain
+command, else `asked every time`), and has a row `instead` where something
+smaller would do: a work folder when the call names one folder to write, a
+read when it names one to read, a tool when the line begins with a Git verb
+the host does. A refused `outside` call that named folders is answered with a
+`next:` line that names the smaller rung. `/status` counts the permission
+requests of the sitting by what each asked for
+([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
+
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**A limit of folder binds.** A folder is bound by path. The path is resolved
-when the call is judged and again just before the run, which refuses if the two
-differ. Between that last check and bubblewrap's bind the name is followed once
-more, so a link put there in that moment would be bound. Only something already
-running as the operator, outside this call's sandbox, could do that: your own
-programs, a process an approved `outside` run left behind, or a contained command
-of another session that may write there. A session runs one call at a time, and a
-contained command's processes end with it. Binding by descriptor closes it
-([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+**Approved folders and tool roots are bound by descriptor.** A folder's path is
+resolved when the call is judged and again just before the run, which refuses if
+the two differ. Then the shell that starts bubblewrap opens each approved
+folder, each tool root, each work folder and what is kept read-only inside one,
+checks that what it opened is at the judged path, and hands bubblewrap the
+descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name after that
+changes nothing, and one put there before it stops the run.
+
+This needs bubblewrap 0.10 or later and `bash`. Without them those folders are
+bound by path, and so are the work tree, its `.git`, `.writfold/`, the KB and a
+gate's output folders on every machine (and a `.git` or `.writfold` in a work
+folder that is itself a link): between the last check and the bind such a name
+is followed once more. Only something already running as the operator, outside
+this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
@@ -251,7 +270,7 @@ A denied call fails with `EPERM`; a call from another architecture ends the proc
 result says so. This is containment, not proof: the tables are tested (every call number through an
 interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc
 still working), and the kernel and bubblewrap are trusted.
-The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable.
+The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable. A gate that declares no `outputs` cannot run through the agent outside open; in open it runs outside the sandbox, and its receipt and its result say so.
 Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
 
 **A rewrite with the same bytes** ([#955](https://github.com/writfold-dev/writfold/issues/955)). A file a command wrote again without changing it, as a test run does with its snapshots, is not listed as changed: the result says `11 files rewritten with the same bytes`. Before a command that could write, the harness digests the files it has no digest of yet; afterwards it digests again those whose time or inode alone moved. A file over 1 MiB, or past the 64 MiB one command reads, has no digest and is listed as changed, so the list can name too much and never too little.
@@ -281,6 +300,32 @@ A `search` that stops at its 200,000 entries or its 20 seconds names the folder 
 
 A read-only command after another now costs one walk and about 7 ms to ask Git, where it cost two walks. A tree with more than 200,000 entries that Git does not ignore still makes the result `unknown`.
 
+**Looking at a page in a headless browser** ([#1317](https://github.com/writfold-dev/writfold/issues/1317)).
+This needs no `outside`. One command starts a server and the browser: its
+network namespace has a loopback interface, so a port on `127.0.0.1` can be
+bound and reached, and nothing else can. Show the browser's folder, by
+`[run] tools = ["~/.cache/ms-playwright"]` or by `read` on the call, and give
+Chromium `--no-sandbox`:
+
+```sh
+python3 -m http.server 8731 --bind 127.0.0.1 --directory _site & server=$!
+sleep 1
+~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell \
+    --no-sandbox --screenshot=/tmp/page.png http://127.0.0.1:8731/
+kill $server
+```
+
+Write `~` out as your home folder: in a command `HOME` is `/tmp`. Playwright
+and Puppeteer look for their browsers under `HOME`, so commands are given
+`PLAYWRIGHT_BROWSERS_PATH` or `PUPPETEER_CACHE_DIR` when the cache is shown,
+and at the first start in a project (below) one that names either is
+offered its cache with the programs. Chromium's own sandbox
+cannot run here: it makes new namespaces, which the system-call filter
+refuses. So a page that took over the browser would have what the command has:
+the tree if it may write, and no network. Look only at pages you would run.
+A browser that stops with `No usable sandbox!` gets a note naming
+`--no-sandbox`. Lines about a D-Bus socket on standard error are harmless.
+
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
 under home (`~/.cargo`, nvm, pyenv) cannot be found. `.writfold/harness.toml`
@@ -298,7 +343,8 @@ operator has accepted those exact bytes: `writfold --kb DIR --run RUN
 --accept-tool-roots` shows the resolved list and asks once, and the answer is
 kept in `~/.config/writfold/accepted-tool-roots`, keyed by the list's digest,
 so a changed list asks again and a repository can never accept for the next
-person. Until then each `run` result says so, with the command to accept.
+person. Until then each `run` result says so, with the command to accept (not in
+open, where no sandbox hides anything).
 `~/.config/writfold/harness.toml` holds the operator's own list and needs no
 acceptance. A fetch that must write a registry is a request on the reach
 ladder, not a tool root.
@@ -396,6 +442,180 @@ left the command's group and keeps its output open, the result says output may
 be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
+
+## Work folders
+
+A work folder is a second folder the session treats as its work tree: a sibling
+repository or a linked worktree that the task also changes
+([#1293](https://github.com/writfold-dev/writfold/issues/1293),
+[RFC](../rfcs/2026-12-24-approval-modes.md)). There are three ways to add one:
+
+- `writfold --work DIR` when the session starts; give it more than once for
+  more folders;
+- `/work DIR` in the composer;
+- **Work in this folder** in the box of a command that asks to write a folder.
+  A yes without the tick writes it for that one command, as before.
+
+The path is kept with every link followed. A work folder is never your home
+folder or a folder that holds it, never a folder that holds the work tree,
+never a place that may hold a sign-in, and never a tool root or a folder that
+holds one. It is never a `.git`, a `.writfold/`, a Git directory under another
+name (a bare repository, a linked worktree's own) or the KB, and never lies in
+one. A project file cannot name one, and no call of a model adds one without
+your answer.
+
+From then on the folder is treated as the tree is. `read`, `edit` and `search`
+take full paths in it. A command reads it, writes it when the command may
+write, and is asked no `why` for it; what changed there is listed by full path
+and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
+linked worktree, its Git directories are read-only.
+
+The same holds for every repository inside the folder: its `.git`, `.writfold/`
+and a bare repository are read-only, since their hooks and configuration name
+programs your own `git` would run. The box says how many there are. They are
+found by the listing the folder's changes are read from, so inside a folder
+Git ignores only that folder and its direct children are looked at: a
+repository deeper in a build folder is not found. A folder with more entries
+than that listing takes (200,000 outside what Git ignores) may be written by a
+yes for one command, and is not a work folder. A repository a command itself
+creates is read-only from the next command on. `commit` takes full paths
+of one work folder at a time and commits in that folder's repository; "this
+branch" holds commits on that branch of that repository. A child works in a
+work folder itself, not in a copy of it, also a child that has a tree of its
+own: with write it changes the folder directly, and a commit it may make there lands on the
+branch that is checked out in it. A child without write writes nothing there.
+
+`/work` lists the folders and `/work drop N` ends one; its files stay as they
+are. The status line shows `+N folders`. The folders are in the session's
+journal: a resume keeps them. A folder that is gone, now leads elsewhere or
+may no longer be one is dropped, at a resume or before the next command, with
+a line that says so; the command still runs. Rewind takes back the conversation, not
+files, and leaves the folders as they are.
+
+## The web
+
+`web` fetches one page by its URL. You are asked about a site the first time,
+and a yes can keep it. Your list is in your own file,
+`~/.config/writfold/harness.toml`:
+
+```toml
+schema = "writfold-harness/1"
+
+[web]
+allow = ["https://docs.rs", "https://buck2.build"]
+```
+
+The `schema` line is needed once in the file. The next session reads the list.
+
+**An entry is one origin**: the scheme, the host and, if it is not the usual
+one, the port. No path, no wildcard. `https://docs.rs` does not cover
+`https://static.docs.rs`.
+
+### The box
+
+The box shows the whole URL and its origin, says that the request leaves this
+machine and that the page is untrusted text from the site, and nothing is sent
+before you answer. A yes is for this once. Two rows widen it:
+
+- **This site** holds the origin until the session ends.
+- **Keep this site** also writes it into `allow` in your own file. Your
+  comments and the order stay. If the file cannot be written, a line says why
+  and the answer counts for the session.
+
+### When you are not asked
+
+| | confirm, auto, flow | open |
+|---|---|---|
+| A site on your list | asked, or held with `web = "held"` | held |
+| A public site on no list | asked | held |
+| This machine or a private network, on no list | asked, and the box says so | held |
+| Left out by the project's list | refused | refused |
+| `web = "off"`, or a rule that denies | refused | refused |
+
+`[effects] web = "held"` in your file does not hold a site that is on no list.
+A refusal ends with a `next:` line: the file and the lines to write, or the
+project's file when that is what refuses. A headless run cannot ask, so there
+only your list counts.
+
+**This machine and private networks** are `localhost`, a name without a dot,
+`.local` and `.internal`, and the loopback, private and link-local addresses.
+The kind of an address is read from the URL as written, so a name that
+resolves to a private address is shown as a public one.
+
+**A project can only remove.** `.writfold/harness.toml` may hold its own
+`[web] allow`; the session then has no web but the origins it names. It adds
+none to your list.
+
+**A redirect to another origin is a new question.** It is not followed: the
+result names the address, and fetching it is a new call, judged as above. A
+redirect to a site on your list is followed, and so, in open, is one to a
+public site that the project does not leave out. A redirect to an address
+of this machine or of a private network that is on no list is never
+followed: there the page chose the address, not the model.
+
+**Children** have no web unless their profile or spawn lists `web`, `fetch`
+or `network`. A child that may not ask you is refused an origin on no list,
+except in open.
+
+### What is sent and what is kept
+
+- **Sent:** a `GET` of the URL and of the site's `robots.txt`, which is
+  obeyed, with the user agent `writfold-crawl/VERSION`. No cookie, no
+  credential and no header the model chose; a URL with a credential in it is
+  refused. The URL itself leaves this machine, so read it in the box. A page
+  may be at most 5 MiB and take 30 seconds.
+- **What comes back** is the page's text, marked as untrusted data, and up to
+  50 of its links. Reading a link is a new call, judged the same way.
+- **Kept:** a snapshot of the page under `writfold/web` in the repository's
+  Git directory, with a citation the model can quote. With exactly one
+  attached [store](stores.md) cloned on this machine, the copy is committed
+  there instead, and never pushed. Only **Keep this site** changes your file.
+
+## Committing
+
+A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
+
+The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. "This branch" holds commits on that branch until the session ends, and never answers a rule that asks. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
+
+On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked, `git add` and `git commit` for the files shown, each with no hook, no file system monitor, no terminal prompt and a 60 second bound, and an environment that holds nothing of the session's. Hooks set in Git's configuration (`hook.NAME.command`, Git 2.54 and newer) are switched off by name and listed as not run. `git` is found on your `PATH` in a folder no command of the session can write: relative and empty entries and folders inside the repository are left out, also for the programs Git starts. A Git that runs too long is asked to end, so it removes its lock files, and killed five seconds later. A repository inside the work tree, a submodule too, is never looked into and never committed: move a submodule's pointer yourself. What you had staged for other paths stays staged. Nothing is committed when:
+
+- `HEAD`, the branch or the files changed since the box was shown;
+- a filter, merge, diff or signing program that your Git configuration names lies inside the work tree, or Git reads configuration from a file there, because it would run outside the sandbox;
+- a path is outside the work tree, or in `.git`, `.writfold/` or the KB.
+
+The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
+
+## Worktrees
+
+`git worktree add` in `run` is refused before anyone is asked. The model calls
+`worktree` instead ([#1294](https://github.com/writfold-dev/writfold/issues/1294),
+[RFC](../rfcs/2026-12-24-approval-modes.md)): `branch`, a new branch; `path`, a
+new folder beside the repository (`../NAME`, or a full path); optionally `base`,
+a commit or a ref that is here (`HEAD` when left out), and `repository`, the full
+path of a [work folder](#work-folders) (left out, the work tree's repository).
+
+The box shows the repository, the branch, the base, the path and the hooks that
+will not run. It starts on No and has no answer for the session: every worktree
+is asked. A yes makes the worktree and makes the new folder a work folder, so
+`read`, `edit`, `run` and `commit` work in it by full paths with no further
+question about the folder. In `open` mode nothing is asked, and a
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
+hook and no file system monitor, and nothing else of Git. It removes no
+worktree and fetches nothing. A second later it refreshes the new tree's
+index once, so that a status there does not read every file again.
+
+No box is shown, and nothing is made, when:
+
+- the path exists, or is not beside the repository;
+- the branch exists or its name is not one Git takes;
+- the base is not a commit that is here;
+- the repository is not that of the work tree or of a work folder;
+- the Git configuration names a program that lies in the work tree, or one by a
+  relative path that the new folder would take from the base;
+- the new folder could not be a work folder, or the agent may not write.
+
+A rule for `git worktree add` judges the tool too, and `folders = "off"` or
+`change = "off"` in a harness file turns it off.
 
 ## The journal and resume
 
@@ -544,7 +764,7 @@ what it asks.
 | --- | --- |
 | `confirm · asks before every change` | every edit and every writing command is asked |
 | `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
-| `flow · asks to leave the sandbox` | for now it asks what `auto` asks; fewer questions follow |
+| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds |
 | `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
 
 `Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
@@ -552,16 +772,18 @@ what it asks.
 request and stops no running call: the next call is judged in the new mode. A
 resume keeps confirm, auto and flow.
 
-| Call | confirm | auto and flow |
-| --- | --- | --- |
-| Reading, `kb`, skills, mail, `ask` | held | held |
-| A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
-| An edit, or a contained `run` with `write` | asks | held |
-| `run` with `network` | asks | asks |
-| `run` with a folder outside the work tree | asks | asks |
-| Delivery check, publishing | asks | asks |
-| Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
-| `run` with `outside` (no sandbox) | asks | asks, never held |
+| Call | confirm | auto | flow |
+| --- | --- | --- | --- |
+| Reading, `kb`, skills, mail, `ask` | held | held | held |
+| A contained `run` that does not ask to write: the work tree is read-only for it | held | held | held |
+| An edit, or a contained `run` with `write` | asks | held | held |
+| `run` with `network` | asks | asks | asks |
+| `run` with a folder outside the work tree, or `read`, `search`, `edit` there | asks | asks | asks |
+| A child on [a model on no list](#a-model-for-each-child) | asks | asks | asks |
+| Delivery check, publishing | asks | asks | asks |
+| [`commit`](#committing) | asks | asks | held |
+| Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
+| `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
 
 ### Open
 
@@ -572,6 +794,28 @@ only. A command there can push by itself, so publishing is not asked either.
 Still refused: what a rule denies, what a harness file turns `off`, a command
 under `[outside] never`, and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
+
+Nothing else is asked about or missing a setting there. `read`, `search`,
+`edit` and `create` reach any folder, but for
+[what no file tool does](#files-beyond-the-work-tree); a site is fetched with
+no list, a child runs on any model the provider has, tool roots nobody
+accepted bring no box, and a gate that declares no `outputs` runs.
+
+**A command in open runs as you**, so it can read your sign-ins and change your
+`harness.toml`, the mode of a later session included. What the file tools
+refuse is no wall against it. To bar that, write `outside = "off"` or a rule
+that denies. With `outside = "off"` a command stays in the sandbox and may not
+write `~/.config/writfold`, but in open a folder it names to read, a sign-in
+place included, is still shown to it; `folders = "off"` or a rule that denies
+bars that.
+
+A rule that says `ask` does not ask in open: the call runs, and one quiet line
+says which rule asked and that open let it through. **A project that must stop
+something writes `deny`** (or the file says `off`).
+
+A call that has not started when you leave open is judged again in the mode it
+starts in. If it would be asked about there, it does not run and its result
+says so.
 
 Only you can turn it on, in one of three ways:
 
@@ -587,6 +831,38 @@ in auto and says `was open; now auto`. It is refused where a ceiling is lower,
 and with `--prompt` or `--script`. While it is on, the status line stands on
 the warning colour and the prompt's frame names it; without colour the words
 stand in square brackets.
+
+### Files beyond the work tree
+
+`read`, `search`, `edit` and `create` take the full path of a file outside
+the work tree and its work folders. Outside open this is a question. A read is
+allowed for the call or, by folder, for the session; a sign-in place such as
+`~/.ssh` is asked every time. An edit is allowed for the call, or its folder
+becomes a work folder. The path is resolved once, links followed, and the tool
+opens exactly the file that was judged: a link changed in between stops the
+call. Git is not run in such a folder, and `.git` and `.writfold` there stay
+reserved for `edit` and `create`. `[folders] off`, a rule that denies, and a
+child without the right refuse, as for `run`.
+
+A file is judged where its folder lies, so a file directly in your home folder
+is asked about every time, and so is anything under `/proc`, `/sys` and `/dev`.
+A read takes the first 4 MiB of a file there and says when it cut.
+
+Some things no file tool does, in any mode:
+
+- `edit` and `create` never write `~/.config/writfold`, or the one under
+  `$XDG_CONFIG_HOME`, and a command may not name it, or something in it, as a
+  folder to write. A command in the sandbox that may write a folder holding it,
+  such as `~/.config`, finds it read-only there, and the box says so; its
+  `auth.json` reads as empty in the sandbox, unless the sign-in is renewed
+  while the command runs. Naming a folder to write that holds
+  it deeper than one level, or holds a link to it, is refused, since it could
+  not be kept. That is not checked for the work tree itself: do not keep
+  Writfold's folder inside a project you let a model change. Reading your `harness.toml` is asked like any sign-in place.
+- `auth.json` there, by any name, is opened by no file tool: a sign-in token
+  has no place in a model's context.
+- The entries of Writfold's own process under `/proc` are opened by no file
+  tool: its environment can hold a key.
 
 ### Modes in the files
 
@@ -646,15 +922,15 @@ approved by a command prefix of at least two words, for one plain argv.
 A call that needs more than one thing, such as the network and a folder, is
 one question that names each, with a row saying why it asks and, where there
 is no answer for the session, a row saying why not. It runs unasked only when
-each is held or approved, and one yes covers all of them. A commit or a push
-is covered only by words that name it.
+each is held or approved, and one yes covers all of them. A push is covered
+only by words that name it.
 
 Two files can change a standing, both `schema = "writfold-harness/1"`:
 
 ```toml
 [effects]
 network = "ask"          # held | ask | off; effects: change, network,
-publish = "off"          # folders, deliver, publish, outside
+publish = "off"          # folders, deliver, publish, commit, outside
 
 [outside]
 never = ["git push", "rm"]   # command prefixes that never run outside
@@ -747,7 +1023,7 @@ A file that has gone by the time the prompt is sent is said to be. The
 prompt is sent in every case.
 
 A picked path is drawn in the colour of what the harness does itself, in the
-prompt and in the sent prompt, and the status box says how many go with it
+prompt and in the sent prompt, and the end of the status box's last row says how many go with it
 (`2 paths go with it`). With no colour the count is the sign. A pasted
 `@README.md` is plain and not counted. A key typed inside a picked path makes
 it text again and opens the list on that word.
@@ -771,13 +1047,18 @@ exist is not sent; the harness says so and names `/help`.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
+- `/work` lists the [work folders](#work-folders), `/work DIR` adds one and
+  `/work drop N` ends one.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
   again. An approval given once is spent and cannot be revoked.
-- `/model` lists the models. Enter on one that takes an effort lists its
-  efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
-  the list, for any ID. See [the model](#the-model).
+- `/model` lists the models, with the effort slider of the one in focus under
+  them: ↑ and ↓ choose the model, ← and → its effort, and Enter takes both.
+  `/model ID` and `/model ID EFFORT` choose without the list, for any ID. See
+  [the model](#the-model).
+- `/effort` sets how hard the model in use thinks. It opens a slider under the
+  prompt; `/effort WORD` sets one without it. `/thinking` is read as `/effort`.
 - `/compact` cuts the context now, between turns, and `/compact WORDS` says what the summary should keep. A block shows what was dropped, kept and put back.
 - `/diff` shows the work tree against `HEAD` in the pager, untracked files included. No external diff, `textconv` or filter program of the repository is run, so a file under a filter (Git LFS, say) is compared as it is on disk.
 - `/kb VERB …` asks the KB, for example `/kb find timeout`, `/kb runs --open` or `/kb gate status`. Only verbs that read are run. `/kb` alone lists them. The answer is yours: neither command adds anything to the model's context or to the ledger, so `/kb find` does not satisfy a rule that wants the agent to search.
@@ -902,13 +1183,13 @@ The copy goes to the clipboard of the machine you sit at. The first of these tha
 
 | The status box says | What happened |
 | --- | --- |
-| `✓ copied 4 lines, 70 characters · with wl-copy` | that program took the text and ended well |
-| `✓ sent 4 lines, 70 characters to the terminal` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
+| `✓ copied 4 lines` | that program took the text and ended well |
+| `✓ sent 4 lines` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
 | `✗ not copied: xclip: Error: Can't open display` | a program failed, did not end within 5 seconds, or there is none and the text is too long for the terminal. It stays until a key |
 
 A copy holds the text and not what is drawn around it: no gutter of a code block, a result or a quote, no child's name in the pager, and a line the screen wrapped is one line again. The text is passed to the program on standard input and is not logged. Selecting works the same in the pager, in an opened agent and on `/usage`; dragging past the first or last row scrolls.
 
-While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
+While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says how it ended, the time, how long it waited for you, the calls and the tokens. A command's output shows as it is printed.
 
 You can type while it works. The message stands over the prompt and goes with the turn's next request, after the results the model is waiting for, so it can change what happens next. If the turn ends first, the message starts the next one. If you press Esc, it goes back to the prompt and nothing runs until you press Enter. At most 32 wait.
 
@@ -953,6 +1234,12 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 
 `/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
 
+In the `/model` list the slider under it is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and starts there again when you move to another model. Letters filter the list, and `Ctrl+S` allows the model for subagents. On a short terminal the slider keeps its rows and the list shows the models around the marked one, with how many are above and below. Where not even the marked model and its effort fit, the screen says so and Enter changes nothing.
+
+`/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
+
+`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. Another model starts on `default`: a word is not carried from one model to another. `/model ID` for the model in use keeps its effort. The choice is the session's: `/new` and `/resume` keep it, and a new start does not remember it. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
+
 A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 
 With a ChatGPT sign-in the list is what your plan offers, asked of the provider when the list first opens. If that fails, the header says why, and opening the list again asks again. With an API key the list is the models the harness knows, and nothing is asked. A model the harness does not know shows `window not known` and no efforts.
@@ -986,7 +1273,7 @@ You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the m
 - `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
 - A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.
 - The `spawn` call wins over the profile, and the profile over the session. The choice is made once, when the child starts, and it keeps it.
-- A name or an effort that the `spawn` call gives and you do not allow is refused before the child starts, with what is allowed. It costs no request.
+- A model the `spawn` call names that is on no list of yours is asked about before the child starts, with its name, the provider and the effort; **Keep this model** writes it into your `children` list. In open it is not asked. A project's list that leaves it out refuses it, and so does an effort you do not allow. A model the provider does not have is an error of its own.
 - A profile's name that you do not allow is not refused: the child runs on the session's model and the spawn's result says so. `strict = true` under `[model]` refuses it instead.
 - The spawn's result names what ran: `model=gpt-small effort=low source=spawn`.
 - If the provider refuses a child's model, the child ends and its report carries the provider's words.
@@ -1011,17 +1298,31 @@ The conversation, the mode and the model you chose come back. Session approvals 
 
 ### The status box
 
-Three lines under the prompt.
+Three rows under the prompt, in three columns. On the left where the session is, in the middle how it runs, on the right what is left:
 
-The first says where the session is: the folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. The session's ID is at the right edge. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`.
+```text
+  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+```
 
-The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
+**Where.** The folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`. The session's ID is in `/status` and `/resume`.
 
-The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+**How.** The mode's name and what it asks, then the model and its effort. `flow` and `open` stand on a fill, `[flow]` and `[OPEN]` without colour. The effort is named only when it is not the model's own.
 
-The second line also says what is left of a limit, as `weekly 38% left`: the longest window stated, or a shorter one once less than 20% of it is left. It is dim, yellow from 20% left and red when used up, as `weekly 0% left, resets Sat 14:00`. On an API key it comes from the newest response. On a ChatGPT plan it comes from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. With nothing stated, or once a window's reset time has passed, the line says nothing.
+**What is left.** Both numbers say what is left. `weekly 38% left` is the longest window of your limit, or a shorter one once less than 20% of it is left. On an API key it comes from the newest response; on a ChatGPT plan from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. `context 74% left` is what is left before the context is cut (`WRITFOLD_COMPACT_AT`), or of the model's window where no cut is set; the cut is made when the turn ends. From 20% left a `!` stands before the number and both are yellow, from 5% red. At 0%, where the meters are (from 117 columns), the line says in the meter's place when the limit starts again (`until Sat 14:00`) or `a cut is due`. A number that is not known is left out.
 
-A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
+**The keys** that act now stand at the left of the last row, `esc` first and always in the same cells. `/help` lists them all.
+
+**News** stands at the right end of the last row: `ctrl+c again to exit`, a copy, how many paths go with the prompt, work that is owed or calls whose effect is not known (`/status` names them), and otherwise how requests are paid for (`Using ChatGPT plan`, `API key`).
+
+The line does not say what the session is doing: the working line over the prompt, the calls in the transcript and the agent rows say that. The line that closes a turn says how it ended (`Worked for`, `Stopped by you after`, `Failed after`, `Ended with work owed after`).
+
+A value that changes moves nothing: every part has its own cells, and what shows depends on the terminal's width alone. From 117 columns all of it; below 117 the meters go; below 96 the words of the mode; below 80 the mode and the model go under the folder; below 60 the two numbers go, and a low one is said in the place for news. The mode's name, a low number and `esc` stay.
+
+In a terminal with fewer than 14 rows the three rows are one, at any width: the mode, the keys and the place for news, where a low number, `no sandbox` and `network on` are said too. The place, the model and both numbers are in `/status`.
+
+The other rows of keys look the same, `esc` first: under a pager, under `/usage` and on a box's last row. A pager and `/usage` say which rows show at the right end; a copy takes that place until the next key.
 
 ### The agent rows
 
@@ -1033,7 +1334,7 @@ While a child works, each agent has a row under the box: its name, what it is do
 
 The model is told the declared skills and profiles once, when the session starts: each ID with its file's `description`, at most 20 of each. A `profile` no file declares starts nothing, and the refusal lists the declared ones ([#915](https://github.com/writfold-dev/writfold/issues/915)).
 
-A real model reaches all of this through the provider's tool list: `spawn` (`profile`, or `name` for a child without one, `prompt`, `tree` `"own"` or `"shared"`, `askable`), `mail` (`to`, `text`), `adopt` (`agent`) and `ask`, beside `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish` and `report`. The arguments a tool takes are read from its declared schema, and a test fails if a declaration and the reader the engine uses for it differ. The calls of one response are one step, answered in the order written. Requests of agents that are ready at the same moment are in flight at the same moment: `spawn` calls in one response start their children together, each child's request goes out at once, and the reports come back in the order the calls were written, whichever child finishes first. `tree` `"shared"` lends the child the parent's write (one writer at a time); omitting `tree` starts a read-only child.
+A real model reaches all of this through the provider's tool list: `spawn` (`profile`, or `name` for a child without one, `prompt`, `tree` `"own"` or `"shared"`, `askable`), `mail` (`to`, `text`), `adopt` (`agent`) and `ask`, beside `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit` and `report`. A child has `commit` only when its profile lists it. The arguments a tool takes are read from its declared schema, and a test fails if a declaration and the reader the engine uses for it differ. The calls of one response are one step, answered in the order written. Requests of agents that are ready at the same moment are in flight at the same moment: `spawn` calls in one response start their children together, each child's request goes out at once, and the reports come back in the order the calls were written, whichever child finishes first. `tree` `"shared"` lends the child the parent's write (one writer at a time); omitting `tree` starts a read-only child.
 
 **What a child may spend** ([#525](https://github.com/writfold-dev/writfold/issues/525)). A child's model requests come out of its parent's, and what it did not use comes back when it ends. The children of one response share what the parent has when the response arrives, so their order changes nothing: each gets at most `(left - 1) / (children + 1)`, and at most 20 or its profile's `fuel`. A parent with 20 gives one child 9, or two 6 each; the main agent's 100 gives eight 11 each. A `spawn` that names `requests`, say for a child that starts children of its own, may take up to `(left - 1) / children`, still under its profile's `fuel`. The parent always keeps one request to read the reports with, and a child that would get none is not started and the result says why. Children nest two levels deep, eight at once (`Calculus.Budget`).
 

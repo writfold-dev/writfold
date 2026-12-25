@@ -1,9 +1,12 @@
 use super::*;
+use crate::event::{Attach, Named};
 use crate::port::ModelStep;
+use crate::tool::{Coverage, Receipt, Status};
 use crate::{
     id::AgentId,
     mock::{MockPolicy, ScriptedModel, demo},
     tool::Kind,
+    wants::{Act, Places, Wants},
 };
 
 /// One call by the main agent, then the end of its turn.
@@ -62,6 +65,45 @@ fn a_name_outside_the_tool_set_does_not_run() {
     assert_eq!(failed(&one_call("read", Kind::Read)), 0);
 }
 
+/// What a prompt brings is only named by the host: the driver asks each
+/// call's tool for its effects, so the file is read and reaches the model.
+#[test]
+fn a_call_a_prompt_brings_has_its_tools_effects() {
+    let (mut engine, _) = Engine::new();
+    let mut model = ScriptedModel::default();
+    model.script(AgentId::MAIN, vec![Vec::new()]);
+    let (mut policy, tools) = (MockPolicy::default(), demo::tools());
+    let mut driver = Driver::default();
+    let text = "see @src/config.rs".to_owned();
+    driver.push(Event::Attach(Box::new(Attach {
+        text: text.clone(),
+        named: vec![Named {
+            tool: "read".to_owned(),
+            kind: Kind::Read,
+            subject: "src/config.rs".to_owned(),
+            args: String::new(),
+        }],
+        reads: Vec::new(),
+        unlooked: Vec::new(),
+        places: Vec::new(),
+    })));
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text,
+    });
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: None,
+    };
+    let shown = driver.settle(&mut engine, &mut ports, 1_000);
+    let read =
+        |view: &View| matches!(view, View::CallFinished { status, .. } if *status == Status::Ok);
+    assert!(shown.iter().any(read), "{shown:?}");
+    assert_eq!(failed(&shown), 0, "{shown:?}");
+}
+
 /// A tool that claims a record of its own.
 struct Forger;
 
@@ -74,7 +116,11 @@ impl crate::tool::Tool for Forger {
         Kind::Read
     }
 
-    fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::default())
+    }
+
+    fn run(&self, _call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         Outcome {
             did: Vec::new(),
             status: Status::Ok,
@@ -126,6 +172,64 @@ fn a_tool_cannot_supply_its_own_record() {
         })
         .collect();
     assert_eq!(records, [Some("ledger:read:src/x.rs".to_owned())]);
+}
+
+/// A tool that counts how often it is asked what a call does.
+#[derive(Default)]
+struct Counting(std::sync::atomic::AtomicUsize);
+
+impl crate::tool::Tool for Counting {
+    fn name(&self) -> &'static str {
+        "read"
+    }
+
+    fn kind(&self) -> Kind {
+        Kind::Read
+    }
+
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(Wants::one(Act::Read))
+    }
+
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+        Forger.run(call, &crate::tool::Allowed::none(), progress)
+    }
+}
+
+impl Tools for Counting {
+    fn find(&self, _name: &str) -> Option<&dyn crate::tool::Tool> {
+        Some(self)
+    }
+}
+
+/// #1350: effects are said once for each call, when it arrives.
+#[test]
+fn a_tool_is_asked_once_what_each_call_does() {
+    let (mut engine, _) = Engine::new();
+    let mut model = ScriptedModel::default();
+    let call = |subject: &str| ModelStep::Call {
+        tool: "read".to_owned(),
+        kind: Kind::Read,
+        subject: subject.to_owned(),
+        args: String::new(),
+    };
+    model.script(AgentId::MAIN, vec![vec![call("a"), call("b")]]);
+    let mut policy = MockPolicy::default();
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".to_owned(),
+    });
+    let tools = Counting::default();
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: None,
+    };
+    driver.settle(&mut engine, &mut ports, 1_000);
+    assert_eq!(tools.0.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
 
 #[test]

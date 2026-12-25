@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="344" viewBox="0 0 1036 344" role="img" aria-label="A short terminal: The mode, the keys and the place for news. The place, the model and the two shares are in `/status`; a low share stands in the place for news. It depends on the height alone, as the rest depends on the width alone.">
+<title>A short terminal: The mode, the keys and the place for news. The place, the model and the two shares are in `/status`; a low share stands in the place for news. It depends on the height alone, as the rest depends on the width alone.</title>
+<rect width="1036" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M186 29.0H1018" stroke="#3B3935"/>
+<path d="M18 95.0h17M220 95.0H1018" stroke="#3B3935"/>
+<rect x="26.4" y="106" width="50.4" height="22" fill="#E5B454"/>
+<path d="M18 161.0h17M144 161.0H1018" stroke="#3B3935"/>
+<path d="M18 227.0h17M178 227.0H1018" stroke="#3B3935"/>
+<path d="M18 293.0h17M178 293.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">idle, 119 columns</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="99" fill="#918D84" font-style="italic">open, the plan is low</text>
+<text y="121" xml:space="preserve"><tspan x="26.4" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#E8E4DA">    esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! weekly 12% left</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">work is owed</text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="370.8" fill="#E8E4DA">   ctrl+o</tspan><tspan x="446.4" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! work is owed</tspan><tspan x="858.0" fill="#918D84">  /status</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">idle, 80 columns</text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="68.4" fill="#E8E4DA">     esc esc</tspan><tspan x="169.2" fill="#918D84"> rewind</tspan><tspan x="228.0" fill="#E8E4DA">   shift+tab</tspan><tspan x="328.8" fill="#918D84"> mode</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">idle, 48 columns</text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="244.8" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

@@ -5,6 +5,8 @@
 //! The fetch crate (`writfold-fetch`) normalises URLs the same way for the
 //! network side; the agent tests that the two agree on a corpus.
 
+use std::net::{Ipv4Addr, Ipv6Addr};
+
 /// The origin of `url`, or `None` when it is not an acceptable URL.
 pub fn origin_of(url: &str) -> Option<String> {
     if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
@@ -38,9 +40,86 @@ pub fn origin_of(url: &str) -> Option<String> {
     Some(format!("{scheme}://{}{port}", host.to_ascii_lowercase()))
 }
 
+/// Whether an origin is an address of this machine or of a private network,
+/// by how it is written: nothing is resolved. A host of one label, and a
+/// number in a form only some readers take for an address, count as such.
+pub fn is_local(origin: &str) -> bool {
+    let rest = origin.split_once("://").map_or(origin, |(_, rest)| rest);
+    if let Some(v6) = rest.strip_prefix('[') {
+        let v6 = v6.split_once(']').map_or(v6, |(host, _)| host);
+        return v6.parse().map_or(true, local_v6);
+    }
+    let host = rest.split_once(':').map_or(rest, |(host, _)| host);
+    let host = host.trim_end_matches('.');
+    if let Ok(v4) = host.parse() {
+        return local_v4(v4);
+    }
+    let last = host.rsplit_once('.').map(|(_, last)| last);
+    last.is_none_or(|last| {
+        ["localhost", "local", "internal"].contains(&last)
+            || last.starts_with("0x")
+            || last.chars().all(|c| c.is_ascii_digit())
+    })
+}
+
+fn local_v4(at: Ipv4Addr) -> bool {
+    let [first, second, ..] = at.octets();
+    // 0.0.0.0/8 is this host; 100.64.0.0/10 is shared between a provider's
+    // customers.
+    at.is_loopback()
+        || at.is_private()
+        || at.is_link_local()
+        || first == 0
+        || (first == 100 && (64..128).contains(&second))
+}
+
+fn local_v6(at: Ipv6Addr) -> bool {
+    if let Some(v4) = at.to_ipv4_mapped() {
+        return local_v4(v4);
+    }
+    let [first, ..] = at.segments();
+    // fc00::/7 is unique local, fe80::/10 link local.
+    at.is_loopback() || at.is_unspecified() || first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80
+}
+
 #[cfg(test)]
 mod tests {
-    use super::origin_of;
+    use super::{is_local, origin_of};
+
+    #[test]
+    fn addresses_of_this_machine_and_of_private_networks_are_told_apart() {
+        for local in [
+            "http://localhost:8080",
+            "http://a.localhost.",
+            "http://printer.local",
+            "http://intranet",
+            "http://127.0.0.1:9",
+            "http://127.1",
+            "http://2130706433",
+            "http://0x7f.0x1",
+            "http://10.1.2.3",
+            "http://172.16.0.1",
+            "https://192.168.1.1",
+            "http://169.254.169.254",
+            "http://100.100.0.1",
+            "http://0.0.0.0",
+            "http://[::1]:80",
+            "http://[fd00::1]",
+            "http://[fe80::1]",
+            "http://[::ffff:127.0.0.1]",
+        ] {
+            assert!(is_local(local), "{local}");
+        }
+        for public in [
+            "https://example.org",
+            "https://docs.example.co.uk:8443",
+            "http://93.184.216.34",
+            "http://172.32.0.1",
+            "http://[2606:2800:220:1::1]",
+        ] {
+            assert!(!is_local(public), "{public}");
+        }
+    }
 
     #[test]
     fn an_origin_is_the_scheme_host_and_a_non_default_port() {

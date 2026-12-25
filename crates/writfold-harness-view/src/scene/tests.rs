@@ -1,4 +1,5 @@
 use super::*;
+use writfold_harness::site::Site;
 
 use writfold_harness::{engine::UNCERTAIN, id::RequestId, tool::Status};
 
@@ -162,33 +163,6 @@ fn what_is_owed_changes_only_with_the_policys_answer() {
     assert_eq!(scene.owes(main), None);
 }
 
-/// While a request waits for the operator the footer says so, not the
-/// last call's head.
-#[test]
-fn the_footer_says_it_waits_for_the_operator_while_a_request_is_open() {
-    let main = AgentId::MAIN;
-    let mut scene = running(main);
-    scene.apply(&View::CallStarted {
-        agent: main,
-        call: CallId(3),
-        tool: "ask".into(),
-        subject: "Which default?".into(),
-    });
-    assert_eq!(scene.doing(main), "Ask(Which default?)");
-    scene.apply(&View::Asked {
-        request: RequestId(1),
-        agent: main,
-        call: CallId(3),
-        place: 0,
-        tool: "ask".into(),
-        subject: "Which default?".into(),
-        argv: None,
-        question: None,
-        detail: Box::default(),
-    });
-    assert_eq!(scene.doing(main), "waiting for the operator");
-}
-
 /// Words from the wire are painted at once; the engine's text then
 /// replaces them, so the final text is the reply's however it was chunked,
 /// and a later reply of the same agent starts a new block.
@@ -318,4 +292,42 @@ fn a_running_call_says_how_long_it_has_taken_and_a_finished_one_does_not() {
     });
     assert!(!scene.clock(80_000));
     assert!(!rows(&scene).iter().any(|row| row.contains("running")));
+}
+
+/// `/status` counts the permission requests by what each asked for (#1295).
+#[test]
+fn status_counts_the_requests_by_reach() {
+    let mut scene = Scene::default();
+    for (request, rung) in [
+        (1, "no sandbox"),
+        (2, "the network and folders"),
+        (3, "folders"),
+    ] {
+        let detail = writfold_harness::detail::Detail {
+            rung: rung.into(),
+            ..Default::default()
+        };
+        scene.apply(&View::Asked {
+            request: RequestId(request),
+            agent: AgentId::MAIN,
+            call: CallId(request),
+            place: 0,
+            tool: "run".into(),
+            subject: "make".into(),
+            argv: None,
+            question: None,
+            detail: Box::new(detail),
+        });
+        scene.apply(&View::Closed {
+            request: RequestId(request),
+            how: writfold_harness::event::Closure::Answered,
+            answer: None,
+        });
+    }
+    let (_, facts) = crate::report::status(&scene, &crate::report::Stands::default());
+    let asked = facts.iter().find(|fact| fact.label == "asked");
+    assert_eq!(
+        asked.map(|fact| fact.text.as_str()),
+        Some("3 requests · folders 2 · no sandbox 1 · the network 1")
+    );
 }

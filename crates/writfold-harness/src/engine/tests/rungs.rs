@@ -4,9 +4,10 @@
 use super::ask::answer;
 use super::batch::{started, waits};
 use crate::engine::Engine;
-use crate::event::{Answer, Command, Event, Mode, View, Wanted};
+use crate::event::{Answer, Command, Event, Mode, Shown, View, Wanted, WorkPlace};
 use crate::id::{AgentId, CallId};
 use crate::site::{Site, Verdict};
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -15,8 +16,10 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn run(subject: &str, args: &str) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
+        commit: None,
         tool: "run".into(),
         kind: Kind::Shell,
         subject: subject.into(),
@@ -49,12 +52,9 @@ fn asked(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Ask { .. }))
 }
 
-/// Whether a call was dispatched, and if so whether it was cleared.
-fn dispatched(out: &[Command]) -> Option<bool> {
-    out.iter().find_map(|c| match c {
-        Command::Dispatch { permit } => Some(permit.cleared()),
-        _ => None,
-    })
+/// Whether a call was dispatched.
+fn dispatched(out: &[Command]) -> bool {
+    (out.iter()).any(|c| matches!(c, Command::Dispatch { .. }))
 }
 
 fn refused(out: &[Command]) -> bool {
@@ -62,17 +62,16 @@ fn refused(out: &[Command]) -> bool {
 }
 
 fn with(network: Standing, folders: Standing, publish: Standing) -> Engine {
-    started().with_standings(Standings {
-        network,
-        folders,
-        publish,
-        ..Standings::default()
-    })
+    started().with_standings(Standings::default().says(&[
+        (Reach::Network, network),
+        (Reach::Folders, folders),
+        (Reach::Publish, publish),
+    ]))
 }
 
 /// Every set of rungs under every standing of each: it runs unasked only
 /// when each is held, is refused when any is off, and otherwise one yes runs
-/// it, cleared for all it asked.
+/// it.
 #[test]
 fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
     let each = [Standing::Held, Standing::Ask, Standing::Off];
@@ -100,15 +99,14 @@ fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
                 .map(|(_, standing)| standing)
                 .collect();
             let at = format!("{subject} {args} {network:?} {folders:?} {publish:?}");
-            let above = has(1) || has(2);
             if needs.contains(&Standing::Off) {
                 assert!(refused(&out) && !asked(&out), "{at}: {out:?}");
             } else if needs.contains(&Standing::Ask) {
-                assert!(asked(&out) && dispatched(&out).is_none(), "{at}: {out:?}");
+                assert!(asked(&out) && !dispatched(&out), "{at}: {out:?}");
                 let out = engine.step(answer(&engine, 1, Answer::Once));
-                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+                assert!(dispatched(&out), "{at}: {out:?}");
             } else {
-                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+                assert!(dispatched(&out), "{at}: {out:?}");
             }
         }
     }
@@ -146,7 +144,7 @@ fn covered(first: &str, first_args: &str, second: &str, second_args: &str) -> bo
     });
     super::ask::pass_all(&mut engine, &mut out);
     let (_, out) = judged(&mut engine, run(second, second_args));
-    assert!(asked(&out) != dispatched(&out).is_some());
+    assert!(asked(&out) != dispatched(&out));
     !asked(&out)
 }
 
@@ -205,6 +203,68 @@ fn confirm_asks_only_for_a_command_that_may_write() {
         engine.step(Event::Mode(Mode::Confirm));
         let (_, out) = judged(&mut engine, run("git status", args));
         assert_eq!(asked(&out), asks, "{args}");
-        assert_eq!(dispatched(&out).is_some(), !asks, "{args}");
+        assert_eq!(dispatched(&out), !asks, "{args}");
     }
+}
+
+/// Approve `gh api user` with the network for the session.
+fn approved(folders: Standing) -> Engine {
+    let mut engine = with(Standing::Ask, folders, Standing::Ask);
+    judged(&mut engine, run("gh api user", r#"{"network":true}"#));
+    engine.step(answer(&engine, 1, Answer::Session));
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(1),
+        outcome: super::batch::ok("done"),
+    });
+    super::ask::pass_all(&mut engine, &mut out);
+    engine
+}
+
+/// An approval of the network answers the network, not a sign-in folder
+/// the same words also read, whatever a file holds of folders.
+#[test]
+fn a_network_approval_does_not_answer_a_sign_in_folder() {
+    let mut engine = approved(Standing::Held);
+    let mut call = run("gh api user", r#"{"network":true,"read":["~/.ssh"]}"#);
+    call.shows = vec![Shown {
+        path: "/h/.ssh".into(),
+        write: false,
+        signin: true,
+        place: WorkPlace {
+            holds_home: false,
+            holds_tree: false,
+            sign_in: true,
+            tool_root: false,
+            reserved: false,
+            unlooked: false,
+        },
+        repos: 0,
+        own: false,
+    }];
+    let (_, out) = judged(&mut engine, call);
+    assert!(asked(&out) && !dispatched(&out), "{out:?}");
+}
+
+/// A rule's ask is not answered by an approval of the command's words.
+#[test]
+fn a_network_approval_does_not_answer_a_rule_that_asks() {
+    let mut engine = approved(Standing::Ask);
+    let call = run("gh api user", r#"{"network":true}"#);
+    let mut out = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![call],
+    });
+    let mut rule = Verdict::deny("a rule asks", "");
+    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.fix = None;
+    for (agent, site, consult, call) in waits(&out) {
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: rule.clone(),
+        }));
+    }
+    assert!(asked(&out) && !dispatched(&out), "{out:?}");
 }

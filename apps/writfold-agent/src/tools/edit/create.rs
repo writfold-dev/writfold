@@ -6,14 +6,16 @@
 //! directories are made, and the file appears whole or not at all (written
 //! to a temporary file beside it, then linked into place, which refuses a
 //! name that is taken).
-use super::{Edit, digest, hex};
+use super::{Edit, beyond, digest, hex};
 use crate::tools::{failed, landed};
 use std::io::Write;
 use std::path::{Component, Path};
 use writfold_core::native::run::violates;
 use writfold_core::native::splice::batch::{Made, create};
 use writfold_harness::did::Did;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
+use writfold_harness::wants::Act;
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
 /// is never replaced, and a crash leaves no file or the whole one.
@@ -38,12 +40,22 @@ fn publish_new(file: &Path, bytes: &[u8]) -> Result<(), String> {
         .map_err(|why| why.to_string())
 }
 
+/// [`publish_new`] for a judged path beyond the trees: its folders made and
+/// the file named through folders held open.
+fn publish_beyond(real: &Path, bytes: &[u8]) -> Result<(), String> {
+    let folder = beyond::folder_of(real)?;
+    let name = real.file_name().ok_or("no file name")?;
+    publish_new(&beyond::through(&folder).join(name), bytes)
+}
+
 impl Edit {
     /// Where a new file at `subject` goes: inside the work tree, with no
     /// way out through `..` or a link, and not in a reserved place.
     fn new_place(&self, call: &Call, subject: &str) -> Result<std::path::PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+        let root = self.root_of(call, subject)?;
         let relative = Path::new(subject);
+        // A work folder's new file is named whole.
+        let relative = relative.strip_prefix(&root).unwrap_or(relative);
         let plain = relative
             .components()
             .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
@@ -55,9 +67,11 @@ impl Edit {
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
-        if violates(true, landed(relative, &tree, &kb)) {
+        if violates(true, landed(relative, &tree, &kb))
+            || self.kept_in_folder(subject, &tree.join(relative), &kb)
+        {
             return Err(format!(
-                "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
+                "refused: {subject} is in a reserved place (.git, .writfold/, the KB or ~/.config/writfold) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));
         }
         let target = tree.join(relative);
@@ -75,9 +89,32 @@ impl Edit {
         }
     }
 
+    /// A new file beyond the trees: the judged path, unless no tool may
+    /// write there.
+    fn new_beyond(
+        &self,
+        call: &Call,
+        subject: &str,
+        real: &Path,
+    ) -> Result<std::path::PathBuf, String> {
+        let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        match crate::work::reserved(real, &self.tree, &kb) || super::written_by_no_tool(real) {
+            true => Err(super::reserved(subject)),
+            false => Ok(real.to_owned()),
+        }
+    }
+
     /// Make the file `call.subject` with `text`.
-    pub(super) fn create(&self, call: &Call, text: &str) -> Outcome {
-        let target = match self.new_place(call, &call.subject) {
+    pub(super) fn create(&self, call: &Call, allowed: &Allowed, text: &str) -> Outcome {
+        let beyond = match self.root_of(call, &call.subject) {
+            Ok(root) => beyond::held((call, allowed), Act::Write, (&root, &call.subject)),
+            Err(why) => return failed(why),
+        };
+        let place = match &beyond {
+            Some(real) => self.new_beyond(call, &call.subject, real),
+            None => self.new_place(call, &call.subject),
+        };
+        let target = match place {
             Ok(target) => target,
             Err(why) => return failed(why),
         };
@@ -91,11 +128,14 @@ impl Edit {
                 ));
             }
         };
-        let made = target
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .map_err(|why| why.to_string())
-            .and_then(|()| publish_new(&target, &bytes));
+        let made = match beyond {
+            Some(real) => publish_beyond(&real, &bytes),
+            None => target
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .map_err(|why| why.to_string())
+                .and_then(|()| publish_new(&target, &bytes)),
+        };
         if let Err(why) = made {
             return failed(format!("{}: not created: {why}", call.subject));
         }

@@ -73,6 +73,11 @@ impl List {
         List { focus: Some(id) }
     }
 
+    /// The row moved to, by identity; none before a key moved.
+    pub(crate) fn focused(&self) -> Option<&str> {
+        self.focus.as_deref()
+    }
+
     /// Where the focus is among `rows`: its own row, else the first that
     /// can be picked, else the first.
     pub fn at(&self, rows: &[Row]) -> Option<usize> {
@@ -122,6 +127,31 @@ impl List {
             out.push(layout::fit_line(Line::new(Tone::Dim, text), room));
         }
         out
+    }
+}
+
+impl List {
+    /// At most `shown` rows around the focused one, without a header, and
+    /// how many are left out above and below them.
+    pub(crate) fn around(
+        &self,
+        rows: &[Row],
+        room: Room,
+        shown: usize,
+    ) -> (Vec<Line>, usize, usize) {
+        let Some(at) = self.at(rows) else {
+            return (Vec::new(), 0, 0);
+        };
+        let shown = shown.min(rows.len());
+        let half = shown.saturating_sub(1).div_euclid(2);
+        let first = at
+            .saturating_sub(half)
+            .min(rows.len().saturating_sub(shown));
+        let columns = Columns::of(rows, room);
+        let lines = (rows.iter().enumerate().skip(first).take(shown))
+            .map(|(index, row)| columns.line(row, index == at, room));
+        let below = rows.len().saturating_sub(first.saturating_add(shown));
+        (lines.collect(), first, below)
     }
 }
 

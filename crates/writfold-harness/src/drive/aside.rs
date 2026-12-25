@@ -4,11 +4,14 @@
 //! are printed. The engine sees one event at a time, in the order the
 //! journal holds, so a replay is the same session.
 use super::{Driver, Ports};
+use crate::event::{Named, Wanted};
+use crate::id::AgentId;
+use crate::port::Tools;
 use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::Journal,
-    tool::{Call, Outcome, Tool},
+    tool::{Allowed, Call, Outcome, Tool},
 };
 use std::{sync::mpsc, time::Duration};
 
@@ -28,7 +31,7 @@ impl Driver {
     pub(super) fn beside<T: Send>(
         &mut self,
         work: impl FnOnce(&mpsc::Sender<Event>) -> T + Send,
-        (engine, journal): (&mut Engine, Option<&mut (dyn Journal + '_)>),
+        (engine, journal, tools): (&mut Engine, Option<&mut (dyn Journal + '_)>, &dyn Tools),
         aside: Option<&mut Aside<'_>>,
     ) -> T {
         let (rows, printed) = mpsc::channel();
@@ -45,13 +48,13 @@ impl Driver {
                 // Asked before the last look at the rows: none is missed.
                 let over = working.is_finished();
                 while let Ok(event) = printed.try_recv() {
-                    self.apart(event, engine, journal.as_deref_mut(), aside);
+                    self.apart(told(event, tools), engine, journal.as_deref_mut(), aside);
                 }
                 if over {
                     break;
                 }
                 if let Some(event) = (aside.heard)(BEAT) {
-                    self.apart(event, engine, journal.as_deref_mut(), aside);
+                    self.apart(told(event, tools), engine, journal.as_deref_mut(), aside);
                 }
             }
             match working.join() {
@@ -104,13 +107,13 @@ impl Driver {
     /// Run one call, its rows shown as they come.
     pub(super) fn ran(
         &mut self,
-        (tool, call): (&dyn Tool, &Call),
+        (tool, call, allowed): (&dyn Tool, &Call, &Allowed),
         engine: &mut Engine,
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
     ) -> Outcome {
         let work = |rows: &mpsc::Sender<Event>| {
-            tool.run(call, &mut |chunk| {
+            crate::tool::perform(tool, call, allowed, &mut |chunk| {
                 let event = Event::ToolOutput {
                     call: call.id,
                     chunk: chunk.to_owned(),
@@ -119,8 +122,48 @@ impl Driver {
                 rows.send(event).ok();
             })
         };
-        self.beside(work, (engine, ports.journal.as_deref_mut()), aside)
+        let kept = (engine, ports.journal.as_deref_mut(), ports.tools);
+        self.beside(work, kept, aside)
     }
+}
+
+/// `call` as `agent` asked for it: what the host finds about it, and what
+/// its tool says of its effects. The one time the tool is asked (#1350).
+pub(super) fn asked_of(agent: AgentId, call: Named, tools: &dyn Tools) -> Wanted {
+    let Named {
+        tool,
+        kind,
+        subject,
+        args,
+    } = call;
+    let mut wanted = Wanted {
+        net: tools.needs_network(agent, &tool, &subject),
+        shows: tools.shows(agent, &tool, (&subject, &args)),
+        commit: tools.plans(agent, &tool, &args).map(Box::new),
+        wants: None,
+        tool,
+        kind,
+        subject,
+        args,
+    };
+    if let Some(tool) = tools.find(&wanted.tool) {
+        let said = tool.effects(agent, &wanted.asked(agent), tools.places());
+        wanted.wants = Some(said.map(Box::new));
+    }
+    wanted
+}
+
+/// The one way an event's calls get their effects when they did not come
+/// with them: what a prompt brings is named by the host, and its tools are
+/// asked here, before the journal and the engine see it.
+pub(super) fn told(mut event: Event, tools: &dyn Tools) -> Event {
+    if let Event::Attach(attach) = &mut event {
+        // What a prompt brings is read by the main agent, whose prompt it is.
+        let named = std::mem::take(&mut attach.named).into_iter();
+        let told = named.map(|call| asked_of(AgentId::MAIN, call, tools));
+        attach.reads.extend(told);
+    }
+    event
 }
 
 #[cfg(test)]

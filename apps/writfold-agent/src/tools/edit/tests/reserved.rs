@@ -1,5 +1,6 @@
 //! What no tool writes.
 use super::*;
+use writfold_harness::tool::Allowed;
 
 /// Every kind of reserved place, the KB among them, is refused by an edit
 /// and by a create (#1311).
@@ -17,7 +18,11 @@ fn edit_and_create_refuse_every_reserved_place() -> TestResult {
     .enumerate()
     {
         let id = u64::try_from(at).map_err(|e| e.to_string())?;
-        let made = edit.run(&create_call(id + 10, path, "x"), &mut |_| {});
+        let made = edit.run(
+            &create_call(id + 10, path, "x"),
+            &Allowed::none(),
+            &mut |_| {},
+        );
         assert!(
             made.text.contains("reserved place"),
             "{path}: {}",
@@ -30,7 +35,7 @@ fn edit_and_create_refuse_every_reserved_place() -> TestResult {
         std::fs::write(&file, "old").map_err(|e| e.to_string())?;
         let mut asked = call(id + 20, "old", "new");
         asked.subject = path.into();
-        let edited = edit.run(&asked, &mut |_| {});
+        let edited = edit.run(&asked, &Allowed::none(), &mut |_| {});
         assert!(
             edited.text.contains("reserved place"),
             "{path}: {}",

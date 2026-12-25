@@ -6,8 +6,9 @@ mod stated;
 use super::*;
 use children::chose;
 use stated::{stated, usage};
-use writfold_core::{extent::Lines, guard::Decision};
+use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
 use writfold_harness::question::Choice;
+use writfold_harness::standings::{Reach, Server, Standings};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -28,13 +29,14 @@ fn opened(at: &Path) -> Result<(FileJournal, Option<Read>), String> {
 }
 
 fn batch(agent: AgentId) -> Event {
-    let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
-        net: false,
-        shows: Vec::new(),
-        tool: tool.into(),
-        kind,
-        subject: subject.into(),
-        args: args.into(),
+    let wanted = |tool: &str, kind, subject: &str, args: &str| {
+        let named = writfold_harness::event::Named {
+            tool: tool.into(),
+            kind,
+            subject: subject.into(),
+            args: args.into(),
+        };
+        Wanted::recorded(named, Default::default())
     };
     Event::ModelCalls {
         agent,
@@ -43,10 +45,10 @@ fn batch(agent: AgentId) -> Event {
             wanted("spawn", Kind::Spawn, "reviewer", "review it"),
             // The host found it needs the network: journaled, so a replay
             // classifies it as the live session did (#456).
-            Wanted {
-                net: true,
-                shows: Vec::new(),
-                ..wanted("kb", Kind::Kb, "gate run fetches", "")
+            {
+                let mut fetches = wanted("kb", Kind::Kb, "gate run fetches", "");
+                fetches.net = true;
+                fetches
             },
         ],
     }
@@ -102,18 +104,17 @@ fn answers() -> Vec<Event> {
 
 fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
-        standings: writfold_harness::standings::Standings {
-            network: writfold_core::native::approval::Standing::Off,
+        standings: Standings {
             web_operator: vec!["https://example.org".into()],
             web_project: Some(vec!["https://example.org".into()]),
-            servers: vec![writfold_harness::standings::Server {
+            servers: vec![Server {
                 name: "fake".into(),
                 command: vec!["python3".into(), "x.py".into()],
             }],
             never_outside: vec![vec!["git".into(), "push".into()]],
             modes: Default::default(),
             ask_wait_s: Some(30),
-            ..writfold_harness::standings::Standings::default()
+            ..Standings::default().says(&[(Reach::Network, Standing::Off)])
         },
         own_trees: true,
         no_operator: true,
@@ -327,6 +328,7 @@ fn every_event_reads_back_as_written() -> TestResult {
     let call = Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(4),
         agent: AgentId(2),
         tool: "read".into(),
@@ -386,6 +388,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     let call = Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

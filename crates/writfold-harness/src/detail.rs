@@ -2,10 +2,9 @@
 //! call asks for, the agent's reason in its own words, the folders it
 //! names, what the rung adds, and what the command would have had without
 //! it. Read from the call's compact-JSON arguments; nothing here decides.
-use crate::{
-    standings::{Reach, reaches},
-    tool::Call,
-};
+mod planned;
+
+use crate::{standings::Reach, tool::Call};
 
 /// What the box shows about one request.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -26,6 +25,9 @@ pub struct Detail {
     pub adds: String,
     /// What the command would have had without it.
     pub without: String,
+    /// What would make an `outside` question unnecessary, where known
+    /// ([`crate::rung`]).
+    pub instead: String,
     /// The call's digest: what an approval names.
     pub digest: String,
     /// Set when the request is of kind `owed`: the site's reason and its
@@ -37,14 +39,31 @@ pub struct Detail {
     pub once: Vec<String>,
     /// The folders an answer for the session would keep shown, read-only.
     pub offered: Vec<String>,
+    /// The folders a yes with "work in this folder" would add (#1293).
+    pub work: Vec<String>,
+    /// The repositories inside those folders.
+    pub work_repos: u32,
+    /// A folder to write holds Writfold's own, which stays read-only.
+    pub own_kept: bool,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
+    /// What a `commit` call would make (#853).
+    pub commit: Option<CommitFacts>,
+}
+
+/// A commit as the box shows it, beside its message.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct CommitFacts {
+    /// The branch a session answer would cover.
+    pub branch: Option<String>,
+    /// The files, the parent and the hooks, a name and a value each.
+    pub rows: Vec<(&'static str, String)>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
 /// digest of the call.
-pub fn of(call: &Call, digest: String) -> Detail {
-    of_reaching(call, digest, &reaches(call))
+pub fn of(call: &Call, digest: String, musts: &[crate::wants::Want]) -> Detail {
+    of_reaching(call, digest, &crate::standings::reaches_in(musts))
 }
 
 /// [`of`] for what is left to ask of a call: `all` are those reaches.
@@ -60,7 +79,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
     let every = |part: fn(&Rung) -> &'static str| -> String {
         rungs.iter().map(part).collect::<Vec<_>>().join("; ")
     };
-    Detail {
+    let mut detail = Detail {
         rung: named(|rung| rung.name).join(" and "),
         does: listed(&rungs),
         why: string(&call.args, "why"),
@@ -69,13 +88,24 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         change: change(call),
         adds: every(|rung| rung.adds),
         without: every(|rung| rung.without),
+        instead: match all.contains(&Reach::Outside) {
+            true => crate::rung::instead(call),
+            false => String::new(),
+        },
         digest,
         owed: None,
         asks: Vec::new(),
         once: Vec::new(),
         offered: Vec::new(),
+        work: Vec::new(),
+        work_repos: 0,
+        own_kept: false,
         shown: Vec::new(),
-    }
+        commit: None,
+    };
+    planned::committing(&mut detail, call);
+    planned::adding(&mut detail, call);
+    detail
 }
 
 /// The folders the box names for `key`: as the host resolved them, else as
@@ -144,14 +174,20 @@ fn rung(reach: Reach, call: &Call) -> Option<Rung> {
         Reach::Web => said(
             "a web page",
             "read a web page",
-            "one GET of this URL by the host through the crawler's fetch path: the origin's allowlist entry, robots.txt, size and time caps, redirects judged against the allowlist, no cookies and no credentials; the page is filed as a snapshot and its text comes back marked as untrusted",
-            "no web access",
+            "one request that leaves this machine, with no cookies and no credentials; the page is untrusted text from the site, filed as a snapshot and marked as such",
+            "nothing is sent",
         ),
         Reach::Publish => said(
             "publishing",
             "publish",
             "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",
             "nothing is sent",
+        ),
+        Reach::Commit => said(
+            "a commit",
+            "make one local commit",
+            "one commit on this branch, made by the harness as you; nothing leaves this machine",
+            "the changes stay in the work tree, uncommitted",
         ),
         Reach::Deliver => said(
             "delivery",
@@ -273,7 +309,7 @@ fn string(args: &str, key: &str) -> Option<String> {
     quoted(after(args, at.saturating_add(open.len()))).map(|(text, _)| text)
 }
 
-fn strings(args: &str, key: &str) -> Vec<String> {
+pub(crate) fn strings(args: &str, key: &str) -> Vec<String> {
     let open = format!("\"{key}\":[");
     let Some(at) = args.find(&open) else {
         return Vec::new();
@@ -301,6 +337,12 @@ fn after(text: &str, from: usize) -> &str {
 
 #[cfg(test)]
 mod tests {
+    /// The box of a call, its effects as the tools declare them.
+    fn of(call: &Call, digest: String) -> Detail {
+        let wants = crate::engine::tests::declared::of(call);
+        super::of(call, digest, &wants.must)
+    }
+
     use super::*;
     use crate::{id::AgentId, id::CallId, tool::Kind};
 
@@ -308,6 +350,7 @@ mod tests {
         Call {
             net: false,
             shows: Vec::new(),
+            commit: None,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

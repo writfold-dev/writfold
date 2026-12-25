@@ -27,25 +27,34 @@ use writfold_harness_view::{
     layout::Room,
     live::Composer,
     scene::Scene,
-    status::Fields,
+    status::{Fields, News, Pay, Place, Share},
     usage,
 };
 
-/// The status box's made-up place and way of paying: nothing of them is
-/// read from the machine, and the session's name says it is a demo.
+/// The status line's made-up place and way of paying: nothing of them is
+/// read from the machine.
 fn place() -> Fields {
     Fields {
-        folder: Some("~/demo/loader".into()),
-        plan: true,
-        ctx: Some(34),
-        left: left(),
-        session: Some("demo".into()),
+        place: Place {
+            folder: Some("~/demo/loader".into()),
+            ..Place::default()
+        },
+        context: Some(Share {
+            label: "context".to_owned(),
+            left: 66,
+            instead: None,
+        }),
+        plan: left(),
+        news: News {
+            pay: Some(Pay::Plan),
+            ..News::default()
+        },
         ..Fields::default()
     }
 }
 
 /// A made-up weekly window with 62% of it left, at the story's own time.
-fn left() -> Option<usage::Standing> {
+fn left() -> Option<Share> {
     let weekly = Window {
         name: "weekly".into(),
         length: Some(604_800),
@@ -53,7 +62,12 @@ fn left() -> Option<usage::Standing> {
         left: None,
         resets: None,
     };
-    usage::standing(&[weekly], 0, 0, 0)
+    let standing = usage::standing(&[weekly], 0, 0, 0)?;
+    Some(Share {
+        label: standing.label,
+        left: standing.left,
+        instead: None,
+    })
 }
 
 /// The made-up work tree, with this many files changed.
@@ -255,11 +269,6 @@ fn pass(
     false
 }
 
-/// What the main agent is doing, for the footer.
-fn doing(scene: &Scene) -> String {
-    scene.doing(AgentId::MAIN)
-}
-
 /// Every reply of one box, in order.
 fn answer_all(
     session: &mut Session,
@@ -311,8 +320,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         let now_ms = u64::try_from(pace.started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
-        let status = doing(&session.scene);
-        present.paint(now_ms, screen, &session.scene, size, &status)?;
+        present.paint(now_ms, screen, &session.scene, size)?;
         if done && waiting.is_empty() && session.scene.asks.is_empty() && !present.paging() {
             return Ok(());
         }

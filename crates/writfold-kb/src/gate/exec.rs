@@ -230,7 +230,7 @@ fn sandboxed(
         .map(|(n, v)| ((*n).to_owned(), v.clone()))
         .collect();
     let top = std::fs::canonicalize(top).map_err(|e| e.to_string())?;
-    Ok(writfold_runtime::contain::command(
+    Ok(writfold_runtime::git::host::sandboxed(
         &writfold_runtime::contain::Spec {
             tree: &top,
             kb: guard.kb,

@@ -2,23 +2,28 @@
 
 **Pick up where you left off.**
 
-We're building a [coding agent for your terminal](https://writfold.dev/).
-The [native terminal](apps/writfold-agent/) is in development.
-It doesn't call a model or edit files yet.
+Writfold is a [coding agent for your terminal](https://writfold.dev/) with a
+project memory in Git. Type `writfold`, sign in with `/login`, and work: it
+reads, edits and runs commands in a sandbox, asks before it goes further, and
+starts agents of its own.
 
-**Writfold Core** is available separately. It keeps your plan, checks and
-decisions as plain files in Git. A fresh session can see what changed,
-why you chose that approach and which checks still apply.
+It keeps your plan, checks and decisions as plain files in your repository.
+A fresh session can see what changed, why you chose that approach and which
+checks still apply.
 
-> **Pre-release (`v0.6.0-dev.91.1`).** Built in public, for one person and their
+**Writfold Core** is that memory alone, without the agent. It also works
+under Claude Code, through its hooks.
+
+> **Pre-release (`v0.6.0-dev.91.2`).** Built in public, for one person and their
 > agents; formats and commands may still change. Linux x86_64 or WSL2.
 
-No server, no account, no model: Core writes files and reports what they
-say. Every answer names the file and line it came from and says when that
-source has moved.
+Your files stay in your Git; Writfold has no server and no account of its
+own. The agent talks to the model provider you sign in to. Core needs no
+model at all: it writes files and reports what they say. Every answer names
+the file and line it came from and says when that source has moved.
 
 This is the [Writfold toolchain workspace](CONTRIBUTING.md#repository-map).
-The [Core binary](apps/writfold/) is the only application you need.
+[Core](apps/writfold/) and the [agent](apps/writfold-agent/) are its two main programs.
 A [separate crawler](docs/rfcs/2026-12-19-crawl-in-the-monorepo.md), `writfold-crawl`, is built and released as a second static binary beside `writfold`.
 
 ## Install
@@ -29,7 +34,7 @@ The installer brings `writfold`, the command you type, and the coding agent it s
 curl -fsSL https://writfold.dev/install.sh | sh
 ```
 
-Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.91.1/writfold-x86_64-linux-musl)
+Or download [the static binary](https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.91.2/writfold-x86_64-linux-musl)
 and its checksum by hand; [Installing](docs/guide/install.md) has the steps,
 the Claude Code plugin and building from source.
 

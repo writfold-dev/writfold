@@ -194,6 +194,43 @@ pub fn allow(text: &str, id: &str, on: bool) -> Result<String, String> {
     }
 }
 
+/// Where `key` of `table` stands: its line's bytes, and the byte after the
+/// table's header.
+fn keyed(text: &str, table: &str, key: &str) -> (Option<Range<usize>>, Option<usize>) {
+    let (mut inside, mut header, mut said) = (false, None, None);
+    for (at, line) in lines(text) {
+        let word = line.trim();
+        if word.starts_with('[') && word.ends_with(']') && !word.contains('=') {
+            inside = word == table;
+            if inside {
+                header = Some(at.saturating_add(line.len()));
+            }
+        } else if inside && (line.split_once('=')).is_some_and(|(name, _)| name.trim() == key) {
+            said = Some(at..at.saturating_add(line.len()));
+        }
+    }
+    (said, header)
+}
+
+/// `text` with `line` put at the start of `table`, the table made at the end
+/// where there is none.
+fn put(text: &str, table: &str, header: Option<usize>, line: &str) -> String {
+    let (mut out, end) = (text.to_owned(), newline(text));
+    match header {
+        Some(at) if out.get(..at).is_some_and(|head| head.ends_with('\n')) => {
+            out.insert_str(at, &format!("{line}{end}"));
+        }
+        Some(at) => out.insert_str(at, &format!("{end}{line}{end}")),
+        None => {
+            if !out.ends_with('\n') {
+                out.push_str(end);
+            }
+            out.push_str(&format!("{end}{table}{end}{line}{end}"));
+        }
+    }
+    out
+}
+
 /// `text` with open kept in Shift+Tab: `[mode] open_in_cycle = true`. Read
 /// back before it is given, as [`allow`]'s is.
 pub fn keep_open(text: &str) -> Result<String, String> {
@@ -206,40 +243,43 @@ pub fn keep_open(text: &str) -> Result<String, String> {
     if held(text)? {
         return Ok(text.to_owned());
     }
-    const LINE: &str = "open_in_cycle = true\n";
-    let (mut inside, mut header, mut said) = (false, None, None);
-    for (at, line) in lines(text) {
-        let word = line.trim();
-        if word.starts_with('[') && word.ends_with(']') && !word.contains('=') {
-            inside = word == "[mode]";
-            if inside {
-                header = Some(at.saturating_add(line.len()));
-            }
-        } else if inside
-            && (line.split_once('=')).is_some_and(|(key, _)| key.trim() == "open_in_cycle")
-        {
-            said = Some(at..at.saturating_add(line.len()));
-        }
+    const LINE: &str = "open_in_cycle = true";
+    let out = match keyed(text, "[mode]", "open_in_cycle") {
+        (Some(line), _) => spliced(text, line, &format!("{LINE}{}", newline(text))),
+        (None, header) => put(text, "[mode]", header, LINE),
+    };
+    match held(&out)? {
+        true => Ok(out),
+        false => Err("the change did not take: edit the file by hand".to_owned()),
     }
-    let mut out = text.to_owned();
-    match (said, header) {
-        (Some(line), _) => out.replace_range(line, LINE),
-        (None, Some(end)) => {
-            if !out.get(..end).is_some_and(|head| head.ends_with('\n')) {
-                out.insert(end, '\n');
-                out.insert_str(end.saturating_add(1), LINE);
-            } else {
-                out.insert_str(end, LINE);
-            }
-        }
-        (None, None) => {
-            if !out.ends_with('\n') {
-                out.push('\n');
-            }
-            out.push_str("\n[mode]\n");
-            out.push_str(LINE);
-        }
+}
+
+/// `text` with `origin` in `[web] allow` (#1339): the first of the list, so
+/// every other byte of its line stays, a comment too.
+pub fn keep_web(text: &str, origin: &str) -> Result<String, String> {
+    let held = |text: &str| -> Result<bool, String> {
+        let listed = super::parse(text)?.web_allow;
+        Ok(listed
+            .is_some_and(|(list, _)| (list.iter()).any(|one| one.trim_end_matches('/') == origin)))
+    };
+    if held(text)? {
+        return Ok(text.to_owned());
     }
+    if origin.contains(|c: char| c.is_whitespace() || c.is_control() || "\"\\#".contains(c)) {
+        return Err(format!("{origin:?} cannot be written in the file"));
+    }
+    let (said, header) = keyed(text, "[web]", "allow");
+    let out = match said {
+        Some(line) => {
+            let written = text.get(line.clone()).unwrap_or_default();
+            let open = written.find('[').ok_or("`allow` is not a list")?;
+            let first = line.start.saturating_add(open).saturating_add(1);
+            let rest = text.get(first..).unwrap_or_default().trim_start();
+            let comma = if rest.starts_with(']') { "" } else { ", " };
+            spliced(text, first..first, &format!("\"{origin}\"{comma}"))
+        }
+        None => put(text, "[web]", header, &format!("allow = [\"{origin}\"]")),
+    };
     match held(&out)? {
         true => Ok(out),
         false => Err("the change did not take: edit the file by hand".to_owned()),

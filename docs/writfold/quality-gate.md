@@ -71,6 +71,7 @@ Run it in the admitted, offline Compose `quality` service. Source may be mounted
 - `cargo metadata --format-version 1 --all-features --locked --offline`, without a host-only platform filter; both declared dependency kinds and actual resolved package identities are inspected.
 - Syntax, module/function budgets, dependency direction, IO boundaries, unsafe and production error-path checks.
 - TOML-parsed manifest lint policy: every actual workspace member must inherit or explicitly declare `unsafe_code = "forbid"`, with positive/negative isolated manifest controls.
+- Component boundaries inside each crate (below), with calibrations on copies of `writfold-kb`: an upward `use` in `parse/`, a listed edge the code does not have, and a reference under `cfg(test)`.
 - Positive and negative checker calibrations, including generated macro bodies.
 - Conditional attributes and macro-supplied metadata are inspected; `matches!` guards, repeated `vec!` expressions and JSON-embedded Rust cannot hide executable bodies.
 - Actual consumer compilations against `writfold-domain`: matching positive controls and wrong-identity/revision/unit negative controls (`ContentDigest` for a `GitObjectId`, `DesignRevision` for a `ProposalMaterialRevision`, `ByteCount` for a `GitObjectFormat`). Rejection requires exactly one rustc error, `E0308`, with the primary span on the intended argument and both expected and supplied nominal types in the diagnostic. Unrelated compiler/tool/dependency failures cannot satisfy these checks.
@@ -98,6 +99,33 @@ cannot count as the required wrong-ID/unit/state rejection; exactly the intended
 compiler error and primary source span remain required.
 
 Integration tests, examples and benches are development contexts for the syntax audit, but workspace Clippy policies still apply to all targets. Fallible test setup uses `Result` rather than panic/unwrap waivers. Development contexts are not excluded from size or unsafe checks. `writfold-xtask` is explicitly a tooling crate permitted to inspect JSON metadata and perform IO; its Rust source still receives syntax, budget and error-path inspection.
+
+## Mutants that no stage runs
+
+`writfold-xtask quality` refuses, and names, a kernel mutant of `proofs/mutants.py` that no claim of `proofs/claims.toml` names, since a release runs only those a claim names ([#1378](https://github.com/writfold-dev/writfold/issues/1378)). It also refuses a mutant written outside `MUTANTS` or, for `laws/core_mutants.py`, outside `CORE_MUTANTS`. A kernel mutant that is outside the claims on purpose is listed with its reason in `EXEMPT` (`tools/writfold-xtask/src/claims.rs`); there is none. That `claims.toml` declares each mutant as `mutants.py` has it is the `claims-mutants` check.
+
+## Component boundaries
+
+`writfold-xtask quality` also holds `boundaries.toml` against every workspace crate ([#1389](https://github.com/writfold-dev/writfold/issues/1389)). It runs alone, without Cargo metadata:
+
+```sh
+cargo run -q -p writfold-xtask -- boundaries            # [--crate NAME] [--report PATH]
+cargo run -q -p writfold-xtask -- boundaries --lower    # after removing references
+```
+
+Each crate has a `[crate.NAME]` table. `order` is lowest first; a module may use its own component and every one before it. `writfold-kb` groups its modules in `[crate.writfold-kb.component]`; in the other crates each top-level module is its own component. `crate` stands for the items of `lib.rs` or `main.rs`. A reference is a path written in code that names another top-level module: `use` leaves, full paths, `super::` and `self::`, root re-exports (counted as the module they come from), macro arguments and `macro_rules!` bodies, attribute arguments and `serde`'s path strings. A re-export through another module counts against the defining module too when that is against the order. Code under `cfg(test)`, `cfg(kani)`, `cfg(loom)` or `#[test]` does not count; the `cfg` decides, not the file's name.
+
+The check refuses:
+
+- a reference against the order that `against` does not list, or more of them than listed;
+- a row with more references than the code has: lower it with `--lower`, which never raises or adds a row;
+- a module no component claims, a claimed module that does not exist, a crate without a table;
+- a glob import or a new name for the crate root (`use super::*` at a top-level module, `use crate as x`), which would hide which modules are used;
+- a file under `src/` that no `mod` declaration reaches.
+
+**Adding a module:** name it in one component of its crate, or, where there are no components, in `order` after everything it uses and before everything that uses it. A new crate gets its own table. A row in `against` is not how a new dependency is admitted: move what is needed down, or move the caller up.
+
+It does not see a method or field used on a value whose type is never named, further uses of a name already imported (a `use` counts once, so a listed count does not grow with them), what a glob of another module brings in, a path a macro builds from pieces or that a macro from another module expands, what another crate's macro or `include!` writes, or a re-export hidden in a `type` or `const`. It reads source text and proves nothing about behaviour. The printed totals (edges, references, the largest cycle and its lines) leave out the references of `lib.rs`/`main.rs` themselves and to their items; the counts against the order include the latter.
 
 ## Architecture and safety
 

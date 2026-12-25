@@ -4,12 +4,13 @@
 use super::Live;
 use crate::{
     present::Present,
-    roots::{First, Machine, is_registry, shown},
+    roots::{First, Machine, is_browsers, is_registry, shown},
 };
 use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, TryRecvError},
 };
+use writfold_harness::event::Mode;
 use writfold_harness_view::{
     clock::Cause,
     offer_box::{Choice, Offer},
@@ -18,6 +19,7 @@ use writfold_harness_view::{
 
 const ALSO: &str =
     "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden.";
+const BROWSERS: &str = "Commands are told where the browsers are.";
 
 /// The look for what to ask, and what the box open now asks.
 pub(super) struct FirstStart {
@@ -69,7 +71,10 @@ impl FirstStart {
                 self.found = now;
             }
         }
-        if self.found.is_none() || !present.free_for_offer(scene) {
+        // In open a command runs with no sandbox and sees them all (#1350):
+        // nothing is asked until the mode is another.
+        let asks = scene.mode.is_some_and(|shown| shown.mode != Mode::Open);
+        if self.found.is_none() || !asks || !present.free_for_offer(scene) {
             return;
         }
         if let Some(first) = self.found.take() {
@@ -97,6 +102,14 @@ impl FirstStart {
         }
         present.clock.mark(Cause::Input);
     }
+}
+
+/// What a yes does beside showing the folders.
+fn also(folders: &[PathBuf]) -> Option<String> {
+    let cargo = folders.iter().any(|f| is_registry(f)).then_some(ALSO);
+    let browsers = folders.iter().any(|f| is_browsers(f)).then_some(BROWSERS);
+    let all: Vec<&str> = cargo.into_iter().chain(browsers).collect();
+    (!all.is_empty()).then(|| all.join(" "))
 }
 
 /// The box's rows: programs of one folder share a line.
@@ -127,7 +140,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
             .collect(),
         folders: first.folders.iter().map(|f| shown(f, home)).collect(),
         already: first.already,
-        also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
+        also: also(&first.folders),
         left_out: left_out.collect(),
         ..Offer::default()
     }

@@ -2,9 +2,11 @@
 //! profile, the session and the operator's list.
 use crate::children::{Listed, Takes, Told};
 use crate::engine::Engine;
+use crate::engine::tests::ask::answer;
 use crate::engine::tests::batch::started;
 use crate::engine::tests::fleet::{settle, spawn_wanted};
-use crate::event::{Command, Event, ModelChoice, View};
+use crate::engine::tests::lent::{boxed, judged};
+use crate::event::{Answer, Command, Event, Mode, ModelChoice, View};
 use crate::id::AgentId;
 
 fn choice(id: &str) -> ModelChoice {
@@ -68,11 +70,72 @@ fn a_child_that_names_none_takes_what_model_chose_last() {
     assert_eq!(used, [(kids[0], "other".to_owned())]);
 }
 
+const HUGE: &str = r#"{"task":"look","model":"huge"}"#;
+
+/// Ask for the child, and answer its box yes, keeping the model or not.
+fn asked_then_yes(engine: &mut Engine, keep: bool) -> (String, Vec<AgentId>) {
+    let first = judged(engine, AgentId::MAIN, spawn_wanted("scout", HUGE));
+    let Some((detail, form)) = boxed(&first) else {
+        return (format!("{first:?}"), Vec::new());
+    };
+    let said = format!("{} {} {form}", detail.does, detail.asks.join("; "));
+    let request = engine.next_request;
+    let mut yes = answer(engine, request, Answer::Once);
+    if let Event::OperatorAnswer { folders, .. } = &mut yes {
+        *folders = keep;
+    }
+    let out = engine.step(yes);
+    let (all, _) = settle(engine, out);
+    let kids = (all.iter())
+        .filter_map(|command| match command {
+            Command::Show(View::AgentAdded { agent, .. }) => Some(*agent),
+            _ => None,
+        })
+        .collect();
+    (said, kids)
+}
+
+/// A model on no list is asked about, naming it and its effort; a yes starts
+/// the child once, and keeping it lists it (#1350).
+#[test]
+fn a_model_on_no_list_is_asked_about() {
+    for keep in [false, true] {
+        let mut engine = engine();
+        let (said, kids) = asked_then_yes(&mut engine, keep);
+        assert!(
+            said.starts_with("start a child on a model on no list the model huge, effort default,"),
+            "{said}"
+        );
+        assert_eq!(kids.len(), 1, "{said}");
+        let listed = (engine.children.as_ref())
+            .is_some_and(|told| told.operator.iter().any(|one| one.id == "huge"));
+        assert_eq!(listed, keep);
+    }
+}
+
+/// In open it is held; a project's list without it refuses in any mode.
+#[test]
+fn a_model_on_no_list_is_held_in_open_and_a_projects_list_refuses_it() {
+    let mut open = engine().with_standings(Default::default());
+    open.mode = Some(Mode::Open);
+    let (_, kids, used) = spawn(&mut open, HUGE);
+    assert_eq!(used, [(kids[0], "huge".to_owned())]);
+    let mut theirs = started();
+    theirs.step(Event::Children(Box::new(Told {
+        project: Some(Vec::new()),
+        ..told()
+    })));
+    theirs.mode = Some(Mode::Open);
+    let (said, kids, _) = spawn(&mut theirs, HUGE);
+    assert!(kids.is_empty(), "{said}");
+}
+
 #[test]
 fn a_refused_model_starts_no_child_and_takes_no_budget() {
     let mut engine = engine();
+    engine.no_operator = true;
     let before = engine.agents[&AgentId::MAIN].budget;
-    let (said, kids, used) = spawn(&mut engine, r#"{"task":"look","model":"huge"}"#);
+    let (said, kids, used) = spawn(&mut engine, HUGE);
     assert!(kids.is_empty() && used.is_empty(), "{kids:?} {used:?}");
     assert!(
         said.contains("refused at subagent-start: the model huge"),
@@ -242,4 +305,35 @@ fn a_name_is_full_to_the_adapter_and_bare_on_screen() {
         kids.is_empty() && said.contains("did you mean acme/large?"),
         "{said}"
     );
+}
+
+/// `/effort` is `Event::Model`: a child started afterwards runs at the new
+/// effort, and one that runs keeps what its spawn reported.
+#[test]
+fn a_child_takes_the_effort_set_before_its_start_and_a_running_one_keeps_its_own() {
+    let at = |word: &str| ModelChoice {
+        effort: Some(word.into()),
+        ..choice("big")
+    };
+    let used = |shown: &[Command]| -> Vec<(AgentId, Option<String>)> {
+        (shown.iter())
+            .filter_map(|command| match command {
+                Command::Use { agent, choice } => Some((*agent, choice.effort.clone())),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut engine = engine();
+    engine.step(Event::Model(at("low")));
+    let spawn = |engine: &mut Engine| {
+        let first = engine.step(Event::ModelCalls {
+            agent: AgentId::MAIN,
+            calls: vec![spawn_wanted("scout", "look")],
+        });
+        settle(engine, first)
+    };
+    let (shown, kids) = spawn(&mut engine);
+    assert_eq!(used(&shown), [(kids[0], Some("low".to_owned()))]);
+    let changed = engine.step(Event::Model(at("high")));
+    assert_eq!(used(&changed), [(AgentId::MAIN, Some("high".to_owned()))]);
 }

@@ -45,7 +45,7 @@ class Pane:
         if not ok:
             print('FAIL:', what)
             print('\n'.join(self.screen()))
-            self.tmux('kill-server')
+            own_home.kill_server(self.sock)
             sys.exit(1)
         print('ok  ', what)
 
@@ -54,7 +54,7 @@ class Pane:
 
 
 mail = Pane('mail.sock')
-for word in ('~/demo/loader', 'weekly 62% left', 'demo-small·low', 'demo-medium·high'):
+for word in ('~/demo/loader', '62% left', 'demo-small·low', 'demo-medium·high'):
     mail.expect(mail.has(word), f'the demo shows {word}')
 mail.keys('Down', 'Down', 'Down', 'm')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
@@ -64,13 +64,13 @@ time.sleep(2)
 mail.expect(mail.has('queued: delivered with reviewer') or mail.has('delivered with this request'),
             'the mail is queued and carried by the reviewer\'s next request')
 mail.expect(mail.has('delivered with this request'), 'the second host block is shown')
-mail.tmux('kill-server')
+own_home.kill_server(mail.sock)
 
 stop = Pane('stop.sock')
 stop.keys('Down', 'Down', 'Down', 'x')
-stop.expect(stop.has('stop reviewer?'), 'x asks')
+stop.expect(stop.has('Stop reviewer?'), 'x asks')
 stop.keys('y')
 time.sleep(2)
 stop.expect(stop.has('✗ reviewer') and stop.has('stopped by you'), 'y stops the reviewer')
-stop.tmux('kill-server')
+own_home.kill_server(stop.sock)
 print('demo mail: all checks passed')

@@ -1,0 +1,102 @@
+######## 100
+== scrollback (9 rows)
+B|❯ commit it
+ :ddSSSSSSSSS
+ |
+ |● Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  ⎿ 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  ⎿ on fix/timeout-default · parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · commit:77b2e10 · #2
+ :ffffdddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (7 rows)
+B|❯ commit it
+ :ddSSSSSSSSS
+ |● Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  ⎿ 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  ⎿ on fix/timeout-default · parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · commit:77b2e10 · #2
+ :ffffdddddddddddddddddddddddddddddd
+######## 60
+== scrollback (9 rows)
+B|❯ commit it
+ :ddSSSSSSSSS
+ |
+ |● Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  ⎿ 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  ⎿ on fix/timeout-default · parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · commit:77b2e10 · #2
+ :ffffdddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (7 rows)
+B|❯ commit it
+ :ddSSSSSSSSS
+ |● Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  ⎿ 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  ⎿ on fix/timeout-default · parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · commit:77b2e10 · #2
+ :ffffdddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (9 rows)
+B|> commit it
+ :ddSSSSSSSSS
+ |
+ |* Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  | 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  | 2 files - +3 -2 - src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  | hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  | on fix/timeout-default - parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  | complete - commit:77b2e10 - #2
+ :ffffdddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (7 rows)
+B|> commit it
+ :ddSSSSSSSSS
+ |* Commit(Restore the 5 ms default)
+ :ggSSSSSS
+ |  | 77b2e10 Restore the 5 ms default
+ :ffffdddddddddddddddddddddddddddddddd
+ |  | 2 files - +3 -2 - src/config.rs, tests/slow.rs
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  | hooks not run: pre-commit
+ :ffffddddddddddddddddddddddddd
+ |  | on fix/timeout-default - parent 4f2a91c
+ :ffffddddddddddddddddddddddddddddddddddddddd
+ |  | complete - commit:77b2e10 - #2
+ :ffffdddddddddddddddddddddddddddddd

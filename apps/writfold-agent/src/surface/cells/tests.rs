@@ -67,11 +67,7 @@ fn golden(width: usize, text: &str, cursor: usize) -> (Vec<String>, Option<(usiz
         measure: wide,
     };
     let fields = status::Fields::default();
-    let bar = [
-        status::place(&fields, room),
-        status::facts(&fields, room),
-        status::doing("idle", false, &[], room),
-    ];
+    let bar = status::lines(&fields, status::Held::Editing, None, room, 40);
     let mut surface = Surface::new();
     surface.take(Input::Draft {
         text: text.into(),

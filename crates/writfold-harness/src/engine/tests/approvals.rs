@@ -40,6 +40,7 @@ fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
     let digest = engine.digest.of(&crate::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: MAIN,
         tool: "shell".into(),
@@ -136,5 +137,59 @@ fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
         engine.approvals().len(),
         1,
         "an owed step adds no session approval"
+    );
+}
+
+/// An answered box leaves its answer with the closing of the request, and
+/// no row that names a call by number (#985).
+#[test]
+fn an_answered_request_closes_with_the_answer_and_no_waiting_row() {
+    let mut engine = started();
+    let raised = asked_shell(&mut engine, &["make deploy"]);
+    let out = engine.step(answer(&engine, 1, Answer::Refuse));
+    let said = notices(&raised).into_iter().chain(notices(&out));
+    assert!(said.into_iter().all(|row| !row.contains("waits for")));
+    let answered = out.iter().any(|command| {
+        matches!(
+            command,
+            Command::Show(View::Closed {
+                answer: Some((Answer::Refuse, None)),
+                ..
+            })
+        )
+    });
+    assert!(answered, "{out:?}");
+}
+
+/// The operator's no to an `outside` call that named folders says which
+/// smaller rung to ask for (#1295).
+#[test]
+fn a_refused_outside_call_that_named_folders_names_the_smaller_rung() {
+    let mut engine = started();
+    let mut wanted = want("shell", Kind::Shell, "ls /opt/sdk");
+    wanted.args = r#"{"outside":true,"read":["/opt/sdk"],"why":"x"}"#.into();
+    let all = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![wanted],
+    });
+    for (agent, site, consult, call) in waits(&all) {
+        engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        });
+    }
+    let out = engine.step(answer(&engine, 1, Answer::Refuse));
+    let fixes: Vec<&str> = (out.iter())
+        .filter_map(|command| match command {
+            Command::Show(View::Refused { fix, .. }) => fix.as_deref(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        fixes,
+        [r#"ask again without "outside", with "read": ["/opt/sdk"]"#]
     );
 }

@@ -80,6 +80,7 @@ impl CorePolicy {
         let call = Call {
             net: true,
             shows: Vec::new(),
+            commit: None,
             id: CallId(u64::MAX),
             agent: AgentId::MAIN,
             tool: "publish".into(),

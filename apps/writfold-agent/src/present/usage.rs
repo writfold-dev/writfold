@@ -21,7 +21,6 @@ use writfold_harness_view::{
     layout::Measure,
     scene::Scene,
     slash::Command,
-    status,
     usage::{self, About, Cells, Key, Reading, SignIn},
 };
 
@@ -284,15 +283,13 @@ impl Present {
         let Some(open) = self.usage.as_mut() else {
             return Ok(None);
         };
-        let mut rows = usage::screen(&open.reading, scene, &about, room, size.height);
+        let copying = copying.as_ref();
+        let rows = usage::screen(&open.reading, scene, &about, room, size.height, copying);
         let body = usage::body(open.reading.tab(), scene, &about, room);
         let page = usage::page(size.height);
         let (top, _) = open.reading.window(body.len(), page);
         // The tabs and the rule are above the body.
         open.pane.painted(body, (2, page), top);
-        if let (Some(copying), Some(keys)) = (copying, rows.last_mut()) {
-            *keys = status::copy_row(&copying, ("", Some(keys.text.trim())), &[], room);
-        }
         let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
         for (at, line) in rows.iter().enumerate() {
             if at > 0 {

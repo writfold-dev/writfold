@@ -8,6 +8,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Event, Setup, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::replay;
+use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
@@ -25,10 +26,7 @@ fn outside(command: &str) -> Wanted {
 /// make a tree of its own.
 fn setup() -> Setup {
     Setup {
-        standings: Standings {
-            network: Standing::Ask,
-            ..Standings::default()
-        },
+        standings: Standings::default().says(&[(Reach::Network, Standing::Ask)]),
         own_trees: true,
         no_operator: false,
     }
@@ -99,6 +97,7 @@ fn a_resumed_session_is_the_engine_that_was_and_decides_alike() {
                 Wanted {
                     net: true,
                     shows: Vec::new(),
+                    commit: None,
                     ..want("kb", Kind::Kb, &format!("gate run fetch{n}"))
                 },
             ],

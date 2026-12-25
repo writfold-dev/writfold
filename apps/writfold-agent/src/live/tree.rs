@@ -19,7 +19,9 @@ use writfold_runtime::git::host;
 /// How long Git may take before the tree is said not to be counted.
 const LIMIT: Duration = Duration::from_secs(2);
 /// The tools whose calls can change the tree.
-const CHANGING: [&str; 7] = ["edit", "run", "adopt", "commit", "deliver", "publish", "kb"];
+const CHANGING: [&str; 8] = [
+    "edit", "run", "adopt", "commit", "worktree", "deliver", "publish", "kb",
+];
 
 /// Asks for a reading when what happened calls for one.
 pub(super) struct Watch {

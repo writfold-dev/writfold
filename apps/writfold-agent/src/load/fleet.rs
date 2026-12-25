@@ -9,7 +9,6 @@ use writfold_harness::{
     event::{Command, Event, View, Wanted},
     id::AgentId,
     site::{Site, Verdict},
-    tool::Kind,
 };
 
 use super::report::{Spread, spread};
@@ -128,14 +127,7 @@ impl Run {
 
 fn spawns(count: u32, tag: &str) -> Vec<Wanted> {
     (0..count)
-        .map(|n| Wanted {
-            net: false,
-            shows: Vec::new(),
-            tool: "spawn".into(),
-            kind: Kind::Spawn,
-            subject: format!("{tag}{n}"),
-            args: "review".into(),
-        })
+        .map(|n| Wanted::spawn(format!("{tag}{n}"), "review".into()))
         .collect()
 }
 

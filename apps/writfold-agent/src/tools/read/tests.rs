@@ -2,6 +2,7 @@ use super::bound::{self, DEFAULT_LINES, HARD_BYTES, HARD_LINES, misfit, range, s
 use super::*;
 use std::process::Command;
 use writfold_harness::id::{AgentId, CallId};
+use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;
 
 mod total;
@@ -347,6 +348,7 @@ fn call(subject: &str, args: &str) -> Call {
     Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(9),
         agent: AgentId::MAIN,
         tool: "read".into(),
@@ -360,13 +362,14 @@ fn call(subject: &str, args: &str) -> Call {
 fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> {
     let (_guard, tree) = dir("dir")?;
     let read = Read {
+        work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
         pins: Pins::default(),
     };
-    let out = read.run(&call("sub", ""), &mut |_| {});
+    let out = read.run(&call("sub", ""), &Allowed::none(), &mut |_| {});
     assert_eq!(out.status, Status::Error);
     assert!(
         out.text.ends_with("next: search {\"paths\":\"sub/\"}"),
@@ -384,26 +387,27 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
     assert!(retained.keep(CallId(4), &numbered(3000)));
     let seen = crate::seen::Seen::default();
     let read = Read {
+        work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
         seen: seen.clone(),
         retained,
         pins: Pins::default(),
     };
-    let out = read.run(&call("result:4", "L5-L7"), &mut |_| {});
+    let out = read.run(&call("result:4", "L5-L7"), &Allowed::none(), &mut |_| {});
     assert_eq!(out.status, Status::Ok);
     assert_eq!(out.text, "5│5\n6│6\n7│7\n");
     assert_eq!(out.receipt.source.as_deref(), Some("result:4#L5-L7"));
     assert_eq!(out.receipt.coverage, Coverage::Partial { left: 2997 });
     seen.recorded(CallId(9));
     // Unranged: bounded, with the step after it.
-    let out = read.run(&call("result:4", ""), &mut |_| {});
+    let out = read.run(&call("result:4", ""), &Allowed::none(), &mut |_| {});
     assert!(
         out.text.ends_with("next: read result:4 L2001-L3000\n"),
         "{}",
         out.text
     );
-    let missing = read.run(&call("result:5", ""), &mut |_| {});
+    let missing = read.run(&call("result:5", ""), &Allowed::none(), &mut |_| {});
     assert_eq!(missing.status, Status::Error);
     assert!(
         missing.text.contains("is not retained") && missing.text.contains("next: run"),

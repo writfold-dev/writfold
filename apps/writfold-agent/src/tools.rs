@@ -6,8 +6,11 @@
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
+mod beyond;
+mod commit;
 mod deliver;
 mod edit;
+pub(crate) mod effects;
 mod ignored;
 pub(crate) mod kb;
 pub(crate) mod read;
@@ -19,9 +22,12 @@ mod skill;
 mod web;
 
 pub use adopt::Adopt;
+pub use commit::{Commit, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
+#[cfg(test)]
+pub(crate) use kb::network_approved;
 #[cfg(test)]
 pub(crate) use read::pinned_at;
 pub(crate) use read::pinned_if;
@@ -69,7 +75,17 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `web` and `report`.
+/// The words of a `kb` verb line.
+pub(crate) fn kb_words(line: &str) -> Result<Vec<String>, String> {
+    kb::words(line)
+}
+
+/// Whether `read`'s subject names what a tool of this session kept.
+pub(crate) fn kept(subject: &str) -> bool {
+    retain::agent_of(subject).is_some() || retain::call_of(subject).is_some()
+}
+
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `worktree`, `web` and `report`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -79,6 +95,8 @@ pub struct CoreTools {
     pub skill: Skill,
     pub deliver: Deliver,
     pub publish: Publish,
+    pub commit: Commit,
+    pub worktree: Worktree,
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
@@ -87,6 +105,10 @@ pub struct CoreTools {
 }
 
 impl Tools for CoreTools {
+    fn places(&self) -> &dyn writfold_harness::wants::Places {
+        self
+    }
+
     fn find(&self, name: &str) -> Option<&dyn Tool> {
         match name {
             "read" => Some(&self.read),
@@ -97,11 +119,21 @@ impl Tools for CoreTools {
             "skill" => Some(&self.skill),
             "deliver" => Some(&self.deliver),
             "publish" => Some(&self.publish),
+            "commit" => Some(&self.commit),
+            "worktree" => Some(&self.worktree),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
             _ => None,
         }
+    }
+
+    fn work(&self, folders: &[String]) {
+        self.run.work.set(folders);
+    }
+
+    fn lost_work(&self) -> Vec<String> {
+        self.run.work.lost()
     }
 
     fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {
@@ -119,15 +151,42 @@ impl Tools for CoreTools {
 
     fn shows(
         &self,
-        _agent: writfold_harness::id::AgentId,
+        agent: writfold_harness::id::AgentId,
         tool: &str,
-        args: &str,
+        (subject, args): (&str, &str),
     ) -> Vec<writfold_harness::event::Shown> {
-        if tool != "run" {
+        if !matches!(tool, "run" | "read" | "search" | "edit") {
             return Vec::new();
         }
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        run::folders::shown(args, home.as_deref(), &self.run.roots.now())
+        let roots = self.run.roots.now();
+        let at = crate::work::Session {
+            tree: &self.run.tree,
+            kb: &self.run.kb,
+            home: home.as_deref(),
+            roots: &roots,
+        };
+        match tool {
+            "run" => run::folders::shown(args, at),
+            _ => {
+                let base = self.trees.root(agent, &self.run.tree);
+                let base = base.unwrap_or_else(|_| self.run.tree.clone());
+                beyond::shown((tool, subject, args), (agent, &base), (self, at))
+            }
+        }
+    }
+
+    fn plans(
+        &self,
+        agent: writfold_harness::id::AgentId,
+        tool: &str,
+        args: &str,
+    ) -> Option<writfold_harness::event::PlannedCommit> {
+        match tool {
+            "commit" => self.commit.planned(agent, args),
+            "worktree" => self.worktree.planned(agent, args),
+            _ => None,
+        }
     }
 
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {

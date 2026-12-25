@@ -90,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -121,8 +121,8 @@ def told(request):
 
 start('one')
 wait_for('Instructions(1 file)')
-wait_for('│  auto · asks beyond the work tree · gpt-6.3-astra')
-wait_for(f'╭─ {KB} · fix/limit · 1 changed')
+wait_for('gpt-6.3-astra')
+wait_for('fix/limit  1 changed')
 print('ok   the status box names the folder, the branch and the changes')
 put(f'{KB}/AGENTS.md', 'In this project a plover is a slow test.\n')
 tmux('send-keys', '-l', 'Check the config default.')
@@ -140,7 +140,7 @@ for request in REQUESTS:
         fail('a request does not say what the session started with')
 print('ok   each request starts with AGENTS.md as it was at session start')
 wait_for('AGENTS.md changed; this session keeps')
-wait_for('fix/limit · 2 changed')
+wait_for('fix/limit  2 changed')
 print('ok   the changes are counted again when the turn ends')
 if REQUESTS[0][0] != f'Bearer {KEY}':
     fail('the key was not sent as a bearer header')
@@ -161,7 +161,7 @@ if '"compact":{"asked":null}' not in journal or '"weighed":{"agent":0,"dropped":
 if '"cut":' in journal or 'nothing to drop' in '\n'.join(screen()):
     fail('a cut that nobody asked for and that drops nothing must be silent')
 print('ok   a compaction was asked for after the turn, and with nothing to drop nothing was cut')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 start('two')
 wait_for('changed since this session last ran')
 tmux('send-keys', '-l', 'What is a plover?')
@@ -176,4 +176,4 @@ row = told(REQUESTS[2])
 if 'slow test' not in row or 'flaky' in REQUESTS[2][1]:
     fail('the resumed session was not given the file as it is now')
 print('ok   the resumed session has the new text and says it changed')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

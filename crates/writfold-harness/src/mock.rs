@@ -4,12 +4,14 @@
 //! with no provider, no repository and no KB. **The policy here is not
 //! Writfold's**: it refuses what its table says and knows nothing of
 //! guards, gates or receipts. Core's policy is wired at the edge (#452).
+use crate::tool::Allowed;
 use crate::{
     event::Released,
     id::AgentId,
     port::{Asked, Model, ModelStep, Policy, Tools},
     site::{Parts, Site, Verdict},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
+    wants::{Act, Places, Wants},
 };
 use std::collections::{BTreeMap, VecDeque};
 
@@ -168,7 +170,25 @@ impl Tool for Canned {
         self.kind
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(match self.kind {
+            Kind::Read => Act::Read,
+            Kind::Write | Kind::Worktree => Act::Write,
+            Kind::Shell => Act::Run,
+            Kind::Kb => Act::Kb,
+            Kind::Skill => Act::Skill,
+            Kind::Spawn => Act::Spawn,
+            Kind::Mail => Act::Mail,
+            Kind::Deliver => Act::Deliver,
+            Kind::Publish => Act::Publish,
+            Kind::Commit => Act::Commit,
+            Kind::Web => Act::Fetch,
+            Kind::Ask => Act::Ask,
+            Kind::Report => Act::Report,
+        }))
+    }
+
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let reply = self
             .replies
             .iter()

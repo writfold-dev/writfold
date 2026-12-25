@@ -15,8 +15,8 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/tree](#tree) | planned |
 | [/compact](#compact) | built |
 | [Instructions at start](#instructions) | built |
-| [Permission: a commit](#commitbox) | planned |
-| [A commit](#commit) | planned |
+| [Permission: a commit](#commitbox) | built |
+| [A commit](#commit) | built |
 | [/diff](#diff) | built |
 | [A report is drafted](#reportcall) | built |
 | [/reports](#reports) | built |
@@ -61,7 +61,7 @@ The skills of Core's definition table, as pinned at session start. Ctrl+O reads 
 
 **Built.** The models this sign-in offers, and the effort: [#848](https://github.com/writfold-dev/writfold/issues/848).
 
-On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
+On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Under the list stands the effort slider of the model in focus ([/effort](effort.md#modelone)): ← → moves it and Enter takes the model and the level together. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
 
 ![/model](commands/model.svg)
 
@@ -131,18 +131,18 @@ The files are one host block with a receipt, so you see what the model was given
 <a id="commitbox"></a>
 ## Permission: a commit
 
-**Planned.** The host makes the commit; the box shows exactly what it will hold: [#853](https://github.com/writfold-dev/writfold/issues/853), laws [#852](https://github.com/writfold-dev/writfold/issues/852).
+**Built.** The host makes the commit; the box shows exactly what it will hold: [#853](https://github.com/writfold-dev/writfold/issues/853), laws [#852](https://github.com/writfold-dev/writfold/issues/852).
 
-The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.
+The message whole, the files, the parent and the hooks that will not run. It starts on No. The session answer holds commits on this branch only.
 
 ![Permission: a commit](commands/commitbox.svg)
 
 <a id="commit"></a>
 ## A commit
 
-**Planned.** The result of the commit tool: [#853](https://github.com/writfold-dev/writfold/issues/853).
+**Built.** The result of the commit tool: [#853](https://github.com/writfold-dev/writfold/issues/853).
 
-One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the paths the box showed.
+One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the files the box showed.
 
 ![A commit](commands/commit.svg)
 

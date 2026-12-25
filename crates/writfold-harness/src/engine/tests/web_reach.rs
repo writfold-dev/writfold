@@ -1,23 +1,23 @@
 //! The `web` call (#677): refused outside the allowlist without asking, asked
 //! once per origin, and a session approval covers exactly its origin.
 use super::batch::{started, waits, want};
+use super::lent::{boxed, judged, without_network};
 use crate::engine::Engine;
 use crate::event::{Answer, Command, Event};
 use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
-use crate::standings::{Reach, Standings, reaches};
+use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
-use writfold_core::native::approval::Standing;
+use writfold_core::native::approval::{Mode, Standing};
 
 const MAIN: AgentId = AgentId::MAIN;
 
 fn lists(operator: &[&str], project: Option<&[&str]>) -> Standings {
     let own = |list: &[&str]| list.iter().map(|o| (*o).to_owned()).collect();
     Standings {
-        web: Standing::Ask,
         web_operator: own(operator),
         web_project: project.map(own),
-        ..Standings::default()
+        ..Standings::default().says(&[(Reach::Web, Standing::Ask)])
     }
 }
 
@@ -92,8 +92,10 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
         args: String::new(),
         net: false,
         shows: Vec::new(),
+        commit: None,
     };
-    assert_eq!(reaches(&call), [Reach::Web]);
+    let wants = crate::engine::tests::declared::of(&call);
+    assert_eq!(crate::standings::reaches_in(&wants.must), [Reach::Web]);
     assert_eq!(
         crate::engine::effect::of(&call),
         writfold_core::native::grants::Effect::Network
@@ -101,14 +103,13 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
 }
 
 #[test]
-fn an_origin_outside_the_lists_is_refused_without_asking() {
+fn a_bad_url_and_an_origin_the_project_leaves_out_are_refused_without_asking() {
     for (standings, url) in [
-        (lists(&[], None), "https://example.org/a"),
-        (lists(&["https://example.org"], None), "https://other.org/a"),
         (
             lists(&["https://example.org"], Some(&["https://elsewhere.org"])),
             "https://example.org/a",
         ),
+        (lists(&[], Some(&[])), "https://other.org/a"),
         (
             lists(&["https://example.org"], None),
             "https://user:pw@example.org/",
@@ -123,6 +124,37 @@ fn an_origin_outside_the_lists_is_refused_without_asking() {
             !refused(&out).is_empty(),
             "{url}: no refusal shown: {out:?}"
         );
+    }
+}
+
+/// #1339: nobody spoke about an origin on no list, so it is asked about;
+/// `web = "held"` alone holds no origin. A listed one is held.
+#[test]
+fn an_origin_on_no_list_is_asked_about_and_a_listed_one_is_held() {
+    let held = |operator: &[&str]| Standings {
+        web_operator: operator.iter().map(|o| (*o).to_owned()).collect(),
+        ..Standings::default().says(&[(Reach::Web, Standing::Held)])
+    };
+    for operator in [&[][..], &["https://example.org"]] {
+        let mut engine = engine(held(operator));
+        let out = fetch(&mut engine, "https://other.org/a");
+        assert_eq!(asked(&out), 1, "{out:?}");
+        assert!(dispatched(&out).is_empty());
+    }
+    let mut engine = engine(held(&["https://example.org"]));
+    let out = fetch(&mut engine, "https://example.org/a");
+    assert_eq!((asked(&out), dispatched(&out).len()), (0, 1), "{out:?}");
+}
+
+/// Open asks nothing: an origin the call names is fetched, listed or not,
+/// also an address of this machine.
+#[test]
+fn open_holds_whatever_origin_the_call_names() {
+    for url in ["https://example.org/a", "http://127.0.0.1:8000/a"] {
+        let mut engine = engine(lists(&[], None));
+        engine.mode = Some(Mode::Open);
+        let out = fetch(&mut engine, url);
+        assert_eq!((asked(&out), dispatched(&out).len()), (0, 1), "{url}");
     }
 }
 
@@ -160,17 +192,33 @@ fn a_listed_origin_asks_and_a_session_answer_holds_exactly_that_origin() {
 
 #[test]
 fn an_operator_who_holds_web_is_not_asked_and_one_who_turns_it_off_refuses() {
-    let mut held = engine(Standings {
-        web: Standing::Held,
-        ..lists(&["https://example.org"], None)
-    });
+    let mut held =
+        engine(lists(&["https://example.org"], None).says(&[(Reach::Web, Standing::Held)]));
     let out = fetch(&mut held, "https://example.org/a");
     assert_eq!((asked(&out), dispatched(&out).len()), (0, 1));
-    let mut off = engine(Standings {
-        web: Standing::Off,
-        ..lists(&["https://example.org"], None)
-    });
+    let mut off =
+        engine(lists(&["https://example.org"], None).says(&[(Reach::Web, Standing::Off)]));
     let out = fetch(&mut off, "https://example.org/a");
     assert!(dispatched(&out).is_empty());
-    assert!(refused(&out).contains("turned off"), "{out:?}");
+    assert!(refused(&out).contains("turns off"), "{out:?}");
+}
+
+/// #1339: the web is a right of the child's own, never lent for one call: a
+/// child without it is refused also when its spawn lets it ask, so no box of
+/// a lent right can offer to keep a site.
+#[test]
+fn a_child_without_the_web_gets_no_box_to_keep_a_site_from() {
+    let mut engine = engine(lists(&[], None));
+    let child = without_network(&mut engine, MAIN, 1, true);
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.askable.network = true;
+    }
+    let out = judged(
+        &mut engine,
+        child,
+        want("web", Kind::Web, "https://example.org/a"),
+    );
+    assert!(boxed(&out).is_none(), "{out:?}");
+    assert!(!super::modes::ran(&out), "{out:?}");
+    assert!(refused(&out).contains("not granted"), "{out:?}");
 }

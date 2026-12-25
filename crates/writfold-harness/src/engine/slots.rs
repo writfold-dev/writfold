@@ -15,7 +15,7 @@ impl Engine {
         let state = self.agents.get(&agent)?;
         let held = state.calls.get(pos)?;
         match state.batch.slots.get(pos)? {
-            Slot::Live(Phase::Judging(..)) => Some(gate(&held.call)),
+            Slot::Live(Phase::Judging(..)) => Some(gate(held)),
             Slot::Live(Phase::Settling(..)) if held.call.kind == Kind::Spawn => {
                 Some(Site::SubagentReturn)
             }

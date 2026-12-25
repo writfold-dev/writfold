@@ -32,16 +32,15 @@ fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
 fn tool(name: &str) -> Result<Guarded<Run>, String> {
     let (dir, tree) = tree(name)?;
     let run = Run {
+        work: Default::default(),
         trees: Default::default(),
         kb: tree.clone(),
         tree,
-        given: Default::default(),
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
         known: Default::default(),
         roots: Default::default(),
-        approvals: Default::default(),
         session: "s1".into(),
     };
     Ok(Guarded::new(run, dir))
@@ -51,6 +50,7 @@ fn call(line: &str, args: serde_json::Value) -> Call {
     Call {
         net: false,
         shows: folders::judged(&args.to_string()),
+        commit: None,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "run".into(),
@@ -186,6 +186,8 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
     };
     let ((_look_guard, look), (_change_guard, change)) = (named("look")?, named("change")?);
     let more = sandbox::Folders {
+        work: Vec::new(),
+        keep: Vec::new(),
         read: vec![look.clone()],
         write: vec![change.clone()],
     };

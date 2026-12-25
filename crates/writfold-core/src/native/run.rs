@@ -39,6 +39,8 @@
 //!   `contained_needs_cover`, `network_needs_approval`: a gate's command
 //!   started through the agent is contained, with the network only when
 //!   declared and approved; the command line contains when it can.
+//! - `work_clears_its_rung`, `child_work_narrows`, `work_reserved`: a work
+//!   folder is the tree, so a write there needs write (#1292).
 //! - `run_never_credits`: a command's outcome is never gate credit; only
 //!   Core's own gate path records a receipt.
 use super::grants::{self, Effect, Grants};
@@ -144,6 +146,23 @@ pub fn admit(
             contained: true,
         },
         Fact::Unmet | Fact::Unknown => Admission::Refused(Barred::Uncontained),
+    }
+}
+
+/// What a call reaches once the session's work folders are read as the
+/// tree (#1292). `covered`: every folder the call names is a work folder or
+/// lies in one (`approval::covers_work`); `writes`: one of them is to be
+/// written. A covered folder is no longer a folder beyond the tree, and a
+/// write there is a write of the tree. Nothing else changes.
+pub fn with_work(asked: Reach, covered: bool, writes: bool) -> Reach {
+    if !covered {
+        return asked;
+    }
+    Reach {
+        write: asked.write || writes,
+        network: asked.network,
+        folders: false,
+        outside: asked.outside,
     }
 }
 

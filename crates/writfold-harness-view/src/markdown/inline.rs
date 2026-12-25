@@ -37,17 +37,7 @@ struct Scan<'a> {
 }
 
 pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
-    let mut scan = Scan {
-        text,
-        laid: Laid {
-            line: Line::new(tone, ""),
-            source: Vec::with_capacity(text.len().saturating_add(1)),
-            spans: Vec::new(),
-            open: None,
-            read: Cell::new(0),
-        },
-        depth: 0,
-    };
+    let mut scan = Scan::new(text, tone);
     if draw == Draw::Written {
         scan.show((0, text.len()), tone);
     } else {
@@ -63,7 +53,21 @@ pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
     scan.laid
 }
 
-impl Scan<'_> {
+impl<'a> Scan<'a> {
+    fn new(text: &'a str, tone: Tone) -> Self {
+        Scan {
+            text,
+            laid: Laid {
+                line: Line::new(tone, ""),
+                source: Vec::with_capacity(text.len().saturating_add(1)),
+                spans: Vec::new(),
+                open: None,
+                read: Cell::new(0),
+            },
+            depth: 0,
+        }
+    }
+
     /// What is shown next comes from `at`, unless an earlier byte does.
     fn place(&mut self, at: usize) {
         if self.laid.source.len() == self.laid.line.text.len() {
@@ -270,8 +274,21 @@ impl Scan<'_> {
         self.depth = self.depth.saturating_sub(1);
     }
 
-    /// `[text](address)`: the text, then the address dim; once when they
-    /// are the same.
+    /// Whether `text`, its marks taken away, reads as `address` (#1383).
+    fn reads_as(&self, text: &str, address: &str) -> bool {
+        // Not a text that holds a link of its own: it would be read once
+        // for every link around it.
+        if text.len() <= address.len() || !text.contains(['`', '*', '_']) || text.contains('[') {
+            return false;
+        }
+        let mut bare = Scan::new(text, Tone::Plain);
+        bare.marks((0, text.len()), Tone::Plain, Draw::Full);
+        self.laid.looked(bare.laid.read.get());
+        bare.laid.line.text == address
+    }
+
+    /// `[text](address)`: the text, then the address dim; once when the
+    /// text as shown is the address.
     fn link(
         &mut self,
         index: &mut Index,
@@ -299,8 +316,12 @@ impl Scan<'_> {
         self.laid.spans.push((at, end));
         self.catch_up(shown, at, tone);
         self.place(at);
-        if text.get(inner..close) == text.get(address.0..address.1) {
+        let said = text.get(inner..close).unwrap_or_default();
+        let named = text.get(address.0..address.1).unwrap_or_default();
+        if said == named {
             self.show((inner, close), tone);
+        } else if self.reads_as(said, named) {
+            self.nested((inner, close), tone, draw);
         } else {
             self.nested((inner, close), tone, draw);
             self.place(close);

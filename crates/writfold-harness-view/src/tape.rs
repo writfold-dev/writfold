@@ -16,7 +16,7 @@ use crate::{
     picker::{self, Key, Mode, Picker},
     rows,
     scene::Scene,
-    status::{self, Fields, Held},
+    status::{self, Fields, Held, News, OpenRows},
     transcript,
 };
 use writfold_harness::{event::View, id::AgentId};
@@ -183,23 +183,20 @@ impl Session {
     fn open_screen(&self, agent: AgentId, room: Room) -> Vec<Line> {
         let mut out = vec![openview::crumb(&self.scene, agent, room)];
         out.extend(transcript::transcript(&self.scene, room, Some(agent)));
-        let roster = self.roster().len();
         let rows = transcript::transcript(&self.scene, room, Some(agent)).len();
         let fields = Fields {
-            agents: Some(roster),
+            news: News {
+                opened: Some(OpenRows {
+                    from: 1.min(rows),
+                    end: rows,
+                    total: rows,
+                    following: true,
+                }),
+                ..News::default()
+            },
             ..Fields::default()
         };
-        let name = (self.scene.agents.iter())
-            .find(|row| row.agent == agent)
-            .map_or("agent", |row| row.name.as_str());
-        let doing = openview::doing(name, (1.min(rows), rows, true), rows);
-        out.push(status::facts(&fields, room));
-        out.push(status::doing(
-            &doing,
-            false,
-            &status::hints(Held::Open),
-            room,
-        ));
+        out.extend(status::lines(&fields, Held::Open, None, room, 40));
         out.extend(rows::agent_rows(&self.scene, room, Some(agent)));
         out
     }

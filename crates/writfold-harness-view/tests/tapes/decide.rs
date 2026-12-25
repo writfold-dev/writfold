@@ -1,5 +1,6 @@
 //! The decision box (#551): one request open, the box armed or not, a long
 //! command, an escaped one, an answer and a refusal with words.
+use super::declared::wants_of;
 use super::{Step, TESTER, concat, folder::long_command, prompt, start, tester, v};
 use writfold_harness::question::Question;
 use writfold_harness::{
@@ -7,6 +8,8 @@ use writfold_harness::{
     id::{CallId, RequestId},
 };
 use writfold_harness_view::decide::Key;
+
+mod commits;
 
 fn raised(request: u64, place: usize, subject: &str) -> Step {
     let argv = (!subject.contains(['\n', ';', '\u{1b}', '\u{202e}']))
@@ -28,6 +31,7 @@ fn closed(request: u64) -> Step {
     v(View::Closed {
         request: RequestId(request),
         how: Closure::Answered,
+        answer: None,
     })
 }
 
@@ -63,6 +67,7 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
         detail: Box::new(writfold_harness::detail::of(
             call,
             writfold_harness::digest::canonical(call),
+            &wants_of(call),
         )),
     }));
     tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
@@ -73,6 +78,7 @@ fn reaching(args: &str) -> writfold_harness::tool::Call {
     writfold_harness::tool::Call {
         net: false,
         shows: Vec::new(),
+        commit: None,
         id: CallId(1),
         agent: TESTER,
         tool: "run".into(),
@@ -344,6 +350,7 @@ pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
         .chain(several())
         .chain(reasoned())
         .chain([("ask_folders_session", concat(vec![folders_kept()]))])
+        .chain(commits::all())
         .chain(vec![
             ("ask_box", concat(vec![armed(asking(push))])),
             ("ask_unarmed", {

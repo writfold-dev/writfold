@@ -2,7 +2,7 @@
 //! then Yes, No, Other, and apart from them what is wider than this call.
 use super::{
     Box, Draft,
-    draft::{Row, wider},
+    draft::{Row, offers_folders, wider},
     facts,
     paint::Page,
     text::{self, CommandRow},
@@ -59,7 +59,7 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
-    let shell = ask.detail.change.is_empty();
+    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
     for (index, row) in shown {
@@ -168,14 +168,26 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     page.choice_text(1, on, &no, (says, "do not run it"));
     other(draft, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
-    if !wider(ask) && folders.is_empty() {
+    let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
+    if !wider(ask) && !offers_folders(ask) && branch.is_none() {
         return;
     }
     page.gap();
     heading(page);
     // Numbered on from No and Other, in the order of the rows.
     let mut at = 3;
-    if wider(ask) {
+    if let Some(branch) = branch {
+        let covers = format!("commits on {}", text::escape(branch));
+        let on = focused == Some(Row::Wider);
+        checkbox((at, draft.ticked, on), ("This branch  ", &covers), page);
+        at = at.saturating_add(1);
+    }
+    if let Some(site) = ask.site() {
+        let covers = format!("{}, any page of it", text::escape(site));
+        let on = focused == Some(Row::Wider);
+        checkbox((at, draft.ticked, on), ("This site  ", &covers), page);
+        at = at.saturating_add(1);
+    } else if wider(ask) {
         // Beside folders, the words cover only the rest of what is asked.
         let reach = if folders.is_empty() && ask.detail.shown.is_empty() {
             "with the same reach"
@@ -187,12 +199,43 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
         at = at.saturating_add(1);
     }
-    if !folders.is_empty() {
-        let paths: Vec<String> = folders.iter().map(|path| text::escape(path)).collect();
-        let covers = format!("show read-only: {}", paths.join(" "));
-        let on = focused == Some(Row::Folders);
-        checkbox((at, draft.folders, on), ("These folders  ", &covers), page);
+    if offers_folders(ask) {
+        folders_box(draft, ask, at, page);
     }
+}
+
+/// The box that keeps folders: shown read-only, or to work in (#1293).
+fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
+    let on = draft.row(ask) == Some(Row::Folders);
+    let listed = |paths: &[String]| {
+        let paths: Vec<String> = paths.iter().map(|path| text::escape(path)).collect();
+        paths.join(" ")
+    };
+    let (folders, work) = (&ask.detail.offered, &ask.detail.work);
+    let shows = format!("show read-only: {}", listed(folders));
+    let (name, covers) = if let Some(site) = ask.site() {
+        let keeps = "written into ~/.config/writfold/harness.toml for later sessions too";
+        (
+            "Keep this site  ",
+            format!("{}, {keeps}", text::escape(site)),
+        )
+    } else if let Some(model) = ask.model() {
+        let keeps = "written into ~/.config/writfold/harness.toml";
+        (
+            "Keep this model  ",
+            format!("{}, {keeps}", text::escape(model)),
+        )
+    } else if work.is_empty() {
+        ("These folders  ", shows)
+    } else if folders.is_empty() {
+        ("Work in this folder  ", listed(work))
+    } else {
+        (
+            "Work in this folder  ",
+            format!("{} · {shows}", listed(work)),
+        )
+    };
+    checkbox((at, draft.folders, on), (name, &covers), page);
 }
 
 fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str), page: &mut Page) {

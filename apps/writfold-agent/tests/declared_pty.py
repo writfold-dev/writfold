@@ -93,7 +93,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -135,14 +135,13 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's place and facts, as they are now."""
-    rows = pane(name).splitlines()
-    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
+    """The status line, as it is now."""
+    return own_home.status_line(pane(name))
 
 
 def until_bar(name, word):
     for _ in range(60):
-        if word in bar(name):
+        if word.replace(' · ', ' ') in bar(name):
             return
         time.sleep(0.25)
     print(pane(name))
@@ -171,7 +170,7 @@ def skills():
 
 
 start('one', f'--run {RUN} --session s-skill')
-until_bar('one', 's-skill')
+until_bar('one', 'esc esc rewind')
 line('one', '/agents')
 until('one', 'no agent profile is declared')
 tmux('send-keys', '-t', 'one', 'C-c')
@@ -246,4 +245,4 @@ sent = json.dumps(asked(count + 1))
 if 'untracked' in sent or 'zzqqxx' in sent or 'DEFAULT_MS: u64 = 50' in sent:
     fail(f'a look reached the model: {sent}')
 print('ok   /kb reads, refuses a verb that writes, and neither reached the ledger or the model')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
