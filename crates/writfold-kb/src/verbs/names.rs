@@ -19,7 +19,7 @@ use crate::error::Result;
 use crate::index::forms::{ALIAS, written};
 use crate::index::search::{self, tolerance, trigrams};
 use crate::session::Session;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
 use writfold_core::find::{norm, prefix_match, prefix_query, tokens};
 
@@ -209,30 +209,42 @@ pub fn suggestions(conn: &Connection, forms: &[Form], text: &str) -> Result<Vec<
     if length < 4 || grams.is_empty() {
         return Ok(Vec::new());
     }
-    let mut names: Vec<(String, String)> = (forms.iter())
-        .map(|(id, form, _)| (id.clone(), form.clone()))
-        .collect();
-    let mut statement = conn.prepare_cached(
-        "SELECT s.name, COALESCE((SELECT r.id FROM records r WHERE r.path = s.path \
-         ORDER BY r.id LIMIT 1), 'doc:' || s.path) FROM sections s ORDER BY s.path, s.ord",
-    )?;
-    let rows = statement.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(0)?)))?;
-    for row in rows {
-        names.push(row?);
-    }
     let allowed = tolerance(&query);
-    let mut near: Vec<(usize, Named)> = Vec::new();
-    for (id, form) in names {
+    let distance = |form: &str| {
         let lower = form.to_lowercase();
         if !grams.iter().any(|g| lower.contains(g.as_str())) {
-            continue;
+            return None;
         }
-        let Some((d, _, _)) = search::near(&query, &form, length / 2) else {
-            continue;
-        };
-        if d <= allowed {
-            continue;
+        search::near(&query, form, length / 2)
+            .map(|(d, _, _)| d)
+            .filter(|d| *d > allowed)
+    };
+    // The section names that are near, from one reading of the table as it
+    // lies: its file's record is asked for those alone, since asked for every
+    // heading it was most of the time of an answer that found nothing.
+    let mut sections = conn.prepare_cached("SELECT path, ord, name FROM sections")?;
+    let mut rows = sections.query([])?;
+    let mut headings: Vec<(String, i64, String, usize)> = Vec::new();
+    while let Some(row) = rows.next()? {
+        let name = row.get_ref(2)?.as_str().map_err(rusqlite::Error::from)?;
+        if let Some(d) = distance(name) {
+            headings.push((row.get(0)?, row.get(1)?, name.to_owned(), d));
         }
+    }
+    // Of two forms of a record as near, the first in the order of the files
+    // and their sections is said, after the record's own.
+    headings.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+    let mut record =
+        conn.prepare_cached("SELECT id FROM records WHERE path = ?1 ORDER BY id LIMIT 1")?;
+    let mut names: Vec<(String, String, usize)> = (forms.iter())
+        .filter_map(|(id, form, _)| Some((id.clone(), form.clone(), distance(form)?)))
+        .collect();
+    for (path, _, name, d) in headings {
+        let id: Option<String> = record.query_row([&path], |r| r.get(0)).optional()?;
+        names.push((id.unwrap_or_else(|| format!("doc:{path}")), name, d));
+    }
+    let mut near: Vec<(usize, Named)> = Vec::new();
+    for (id, form, d) in names {
         match near.iter_mut().find(|(_, n)| n.id == id) {
             Some(slot) if d < slot.0 => *slot = (d, named(&id, &form)),
             Some(_) => {}

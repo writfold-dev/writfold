@@ -52,6 +52,10 @@
     "guard hook, no rule matches": {
       "processes": 0,
       "pages": 0
+    },
+    "brief, a new work tree": {
+      "processes": 4,
+      "pages": 26119
     }
   }
 }

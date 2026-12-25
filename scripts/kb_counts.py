@@ -36,11 +36,18 @@ PAGE = 4096
 # length: the generated KB is under one fixed folder, whatever TMPDIR says.
 UNDER = "/tmp"
 COUNTED = ("processes", "pages")
+# The row whose command is the first of a new work tree (#1357): it takes the
+# index of the tree beside it over, and checks the copy.
+FIRST = "brief, a new work tree"
+# For that row alone the KB gets files that name record IDs, so that an index of
+# SQLite over those names is larger than its page cache of 2 MiB: a check of the
+# copy that looks each row up in it then reads a page for nearly every row.
+NAMING_FILES, NAMES_EACH = 40, 7500
 # `-ff` writes one file for each process, so no line is split between two.
 STRACE = ["strace", "-ff", "--seccomp-bpf", "-y", "-qq", "-s", "64", "-e", "trace=execve,execveat,read,pread64",
           "-e", "signal=none"]
 STARTED = re.compile(r"^execve(?:at)?\(.*?\[(.*)\].*\) += 0$")
-READ = re.compile(r"^(?:read|pread64)\(\d+<[^>]*/kb-index-[^/>]*\.sqlite(?:-wal)?>.* = (\d+)$")
+READ = re.compile(r"^(?:read|pread64)\(\d+<[^>]*/(?:kb-index-[^/>]*\.sqlite(?:-wal)?|\.kb-tmp-sibling-[^/>]*\.tmp)>.* = (\d+)$")
 
 RULE = """schema = "writfold-guard-rule/1"
 id = "push"
@@ -138,6 +145,19 @@ def prepare(binary: str, root: Path, env: dict[str, str]) -> None:
         subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
 
 
+def name_ids(root: Path, env: dict[str, str]) -> None:
+    """Files of record IDs, no two alike and spread over the files, committed."""
+    folder = root / "synth" / "names"
+    folder.mkdir(parents=True)
+    total = NAMING_FILES * NAMES_EACH
+    for number in range(NAMING_FILES):
+        # A step through all the names that shares no factor with their count.
+        ids = (f"ZZ-{(number + NAMING_FILES * at) * 7919 % total + 100000}" for at in range(NAMES_EACH))
+        (folder / f"{number:02}.md").write_text("# Names\n\n" + "".join(f"See {one}.\n" for one in ids))
+    for args in (["add", "-A"], ["commit", "-q", "-m", "names"]):
+        subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
+
+
 def measure(binary: str, records: int, generate, git_env: dict[str, str]) -> dict[str, dict]:
     if not shutil.which("strace"):
         raise SystemExit("kb_counts: strace is not installed, so nothing was counted")
@@ -156,6 +176,15 @@ def measure(binary: str, records: int, generate, git_env: dict[str, str]) -> dic
             # Once unmeasured, so the index is current and what is cached is cached.
             count(args, stdin, env, cwd)
             measured[name] = count(args, stdin, env, cwd)
+        # Once only: the next command of this tree has its index.
+        name_ids(root, env)
+        time.sleep(1.1)
+        count([binary, "kb", "brief"], None, env, root / "synth")
+        other = root.parent / "wt"
+        subprocess.run(["git", "-C", str(root), "worktree", "add", "-q", "-b", "counted", str(other)],
+                       check=True, env=env)
+        here = dict(env, WRITFOLD_KB=str(other))
+        measured[FIRST] = count([binary, "kb", "brief"], None, here, other / "synth")
     return measured
 
 

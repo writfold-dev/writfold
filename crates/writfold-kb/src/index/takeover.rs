@@ -12,6 +12,7 @@
 //! (`spec/KbCopy.tla`).
 use super::place::{self, Place};
 use super::sibling::{self, NotCopied, Sibling};
+use super::sound;
 use super::{
     Opened, Snapshot, compare, connect, listed, lock, observe, partial::Partial, refresh, space,
     stat, wait,
@@ -154,8 +155,8 @@ pub(super) fn unbuilt(repo: &Repo, place: &Place, there: &dyn Fn() -> bool) -> R
 /// Check the copy and refresh it to the KB's state: the pin it is at then
 /// and the files derived. `None`: it cannot be brought there.
 ///
-/// The check is `integrity_check`, which also compares every SQLite index
-/// with its table. A lost or stale page can leave the two well formed and
+/// The check ([`super::sound`]) also compares every SQLite index with its
+/// table. A lost or stale page can leave the two well formed and
 /// different: `quick_check` passes it, and neither the digests nor the
 /// refresh read an index against its table. A build syncs its file before
 /// naming it, so what is left to cause this is a disk or a file system
@@ -172,7 +173,7 @@ fn brought(
 ) -> Result<Option<(super::Pin, usize)>> {
     let mut conn = connect(temporary)?;
     let (sound, first) = std::thread::scope(|scope| {
-        let check = scope.spawn(|| sound(temporary));
+        let check = scope.spawn(|| sound::sound(temporary));
         let first = look(&conn, (ws, repo, git));
         (check.join(), first)
     });
@@ -220,14 +221,6 @@ fn brought(
         now = observe(ws, repo, git)?;
     }
     Ok(None)
-}
-
-/// Whether SQLite finds nothing wrong in the file, on a connection of its
-/// own.
-fn sound(file: &Path) -> Result<bool> {
-    let conn = connect(file)?;
-    let said: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
-    Ok(said == "ok")
 }
 
 /// One look at the work tree for a refresh of the copy: its files'
