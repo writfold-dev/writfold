@@ -21,7 +21,7 @@ use writfold_runtime::fs::{ContainedRoot, RelativePath};
 use writfold_runtime::git::{
     GitBudgets, GitError, GitExecutable, KbRepository, gate_worktree_prune, kb_status,
 };
-use writfold_runtime::process::ProcessSupervisor;
+use writfold_runtime::process::{ProcessError, ProcessSupervisor};
 use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -60,9 +60,10 @@ fn main() -> ExitCode {
     }
 }
 
-/// Git's stand-in: it notes its start beside itself, ends itself with
-/// SIGBUS as long as the starts are no more than the number in `ended`,
-/// and is the Git named in `real` after that.
+/// Git's stand-in: it notes its start beside itself, waits the
+/// milliseconds in `slow`, ends itself with SIGBUS as long as the starts
+/// are no more than the number in `ended`, and is the Git named in `real`
+/// after that.
 fn stand_in(exe: &Path) -> ExitCode {
     let base = exe.parent().unwrap_or(Path::new("/"));
     let read = |name: &str| std::fs::read_to_string(base.join(name)).unwrap_or_default();
@@ -70,6 +71,9 @@ fn stand_in(exe: &Path) -> ExitCode {
     if std::fs::write(base.join("starts"), "start\n".repeat(starts)).is_err() {
         return ExitCode::from(90);
     }
+    std::thread::sleep(Duration::from_millis(
+        read("slow").trim().parse().unwrap_or(0),
+    ));
     if starts <= read("ended").trim().parse().unwrap_or(0) {
         // The first one only takes away the handler that the standard
         // library has for this signal; the second ends the process.
@@ -99,6 +103,7 @@ impl Stage<'_> {
     fn git(&self, ended: usize) -> TestResult<writfold_runtime::fs::PinnedFile> {
         std::fs::write(self.base.join("starts"), "")?;
         std::fs::write(self.base.join("ended"), ended.to_string())?;
+        std::fs::write(self.base.join("slow"), "0")?;
         Ok(self.root.pin(&RelativePath::new("git")?)?)
     }
 
@@ -181,7 +186,19 @@ fn test() -> TestResult {
         matches!(&pruned, Err(GitError::Signaled { command, signal: 7, .. }) if command == "worktree"),
         &format!("{pruned:?}"),
     )?;
-    expect(stage.starts()? == 1, "a write is not run again")
+    expect(stage.starts()? == 1, "a write is not run again")?;
+
+    // The second start has what is left of the command's time, not the
+    // whole of it again: each start takes two thirds of the time here, so
+    // the second cannot answer.
+    let file = stage.git(1)?;
+    std::fs::write(stage.base.join("slow"), "1000")?;
+    let short = GitBudgets::new(bytes, bytes, bytes, Duration::from_millis(1500));
+    let late = kb_status(&stage.admit(&file)?, reads, ".", short, &going);
+    expect(
+        matches!(&late, Err(GitError::Process(ProcessError::Deadline))),
+        &format!("{late:?}"),
+    )
 }
 
 fn expect(holds: bool, what: &str) -> TestResult {

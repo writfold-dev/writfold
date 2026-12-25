@@ -12,17 +12,48 @@ use crate::process::{self, ProcessError, ProcessLimits};
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
+/// The time one command of the KB has, counted once: a second start does
+/// not get a second budget (in a guard hook that would be more than the
+/// hook has).
+fn until(budgets: GitBudgets) -> Result<Instant, GitError> {
+    Instant::now()
+        .checked_add(budgets.timeout)
+        .ok_or(GitError::Malformed("deadline overflow"))
+}
+
+/// The error of a Git command, with the command's name when a signal
+/// ended it.
+fn named(args: &[&str], error: ProcessError) -> GitError {
+    match error {
+        ProcessError::Signaled { signal, stderr } => GitError::Signaled {
+            command: args.first().copied().unwrap_or_default().to_owned(),
+            signal,
+            stderr,
+        },
+        error => error.into(),
+    }
+}
+
+/// `start`, and once more when a signal that Writfold did not send ended
+/// it and `deadline` has not passed; after it the first error stands.
+fn twice(
+    deadline: Instant,
+    mut start: impl FnMut() -> Result<Vec<u8>, GitError>,
+) -> Result<Vec<u8>, GitError> {
+    match start() {
+        Err(GitError::Signaled { .. }) if Instant::now() < deadline => start(),
+        other => other,
+    }
+}
+
 fn once(
     executable: &GitExecutable<'_>,
     repository: KbRepository<'_>,
     args: &[&str],
     input: &[u8],
-    budgets: GitBudgets,
+    (budgets, deadline): (GitBudgets, Instant),
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, GitError> {
-    let deadline = Instant::now()
-        .checked_add(budgets.timeout)
-        .ok_or(GitError::Malformed("deadline overflow"))?;
     let mut native = command::command(executable, repository.git_dir)?;
     if let Some(work_tree) = repository.work_tree {
         command::allowed(repository.git_dir, Some(work_tree))?;
@@ -40,19 +71,14 @@ fn once(
         cancelled,
         executable.supervisor(),
     );
-    match output {
-        Ok(output) => Ok(output.stdout),
-        Err(ProcessError::Signaled { signal, stderr }) => Err(GitError::Signaled {
-            command: args.first().copied().unwrap_or_default().to_owned(),
-            signal,
-            stderr,
-        }),
-        Err(error) => Err(error.into()),
-    }
+    output
+        .map(|output| output.stdout)
+        .map_err(|error| named(args, error))
 }
 
 /// A command that only reads: when a signal that Writfold did not send
-/// ended it, it is run once more, and that try's answer or error stands.
+/// ended it, it is run once more within the same time, and that try's
+/// answer or error stands.
 pub(super) fn read(
     executable: &GitExecutable<'_>,
     repository: KbRepository<'_>,
@@ -61,12 +87,10 @@ pub(super) fn read(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, GitError> {
-    match once(executable, repository, args, input, budgets, cancelled) {
-        Err(GitError::Signaled { .. }) => {
-            once(executable, repository, args, input, budgets, cancelled)
-        }
-        other => other,
-    }
+    let within = (budgets, until(budgets)?);
+    twice(within.1, || {
+        once(executable, repository, args, input, within, cancelled)
+    })
 }
 
 /// A command that writes (a worktree made or removed, a checkout, an
@@ -79,5 +103,9 @@ pub(super) fn write(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, GitError> {
-    once(executable, repository, args, input, budgets, cancelled)
+    let within = (budgets, until(budgets)?);
+    once(executable, repository, args, input, within, cancelled)
 }
+
+#[cfg(test)]
+mod tests;
