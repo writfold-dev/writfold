@@ -72,7 +72,7 @@ impl Composer {
         let keep = rows.max(1).saturating_add(1);
         for (index, block) in main {
             settled &= !block.open && !block.colour.pending();
-            let laid = &block.colour.over(self.cache.rows(index, block, room));
+            let laid = self.cache.rows(index, block, room);
             if settled {
                 frame.commit.extend_from_slice(laid);
                 frame.commit.push(Line::new(Tone::Plain, ""));

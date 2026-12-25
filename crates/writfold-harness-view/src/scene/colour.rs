@@ -8,7 +8,7 @@ use crate::{
     colour::{self, Painted, Want, want::closed_fences},
     line::Line,
 };
-use std::{borrow::Cow, sync::Arc};
+use std::sync::Arc;
 use writfold_harness::id::RequestId;
 
 /// The colouring of one block or box.
@@ -19,6 +19,8 @@ pub struct Colouring {
     asked: usize,
     /// The revision that was last looked at.
     seen: Option<u32>,
+    /// How much of a text has been looked through for a fence.
+    scanned: usize,
     /// Asked for and not yet given.
     pending: bool,
 }
@@ -27,18 +29,6 @@ impl Colouring {
     /// Whether the block is to stay out of the scrollback for now.
     pub fn pending(&self) -> bool {
         self.pending
-    }
-
-    /// `rows` with the colours there are.
-    pub fn over<'a>(&self, rows: &'a [Line]) -> Cow<'a, [Line]> {
-        match &self.painted {
-            Some(painted) => {
-                let mut rows = rows.to_vec();
-                colour::apply(&mut rows, painted);
-                Cow::Owned(rows)
-            }
-            None => Cow::Borrowed(rows),
-        }
     }
 
     /// Mark `rows` in place.
@@ -81,6 +71,26 @@ fn wanted(block: &Block) -> Option<(usize, Want)> {
     }
 }
 
+/// Whether a text may have gained a closed fence since it was last looked
+/// at: only if a mark of one ends in what is new. An answer grows by a token
+/// at a time, and reading all of it for each frame would cost the input
+/// thread its square.
+fn may_close(block: &mut Block) -> bool {
+    if block.kind != BlockKind::Text {
+        return true;
+    }
+    let body = block.body.as_bytes();
+    let scanned = std::mem::replace(&mut block.colour.scanned, body.len());
+    // A text that got shorter is another text.
+    let from = if scanned <= body.len() {
+        scanned.saturating_sub(2)
+    } else {
+        0
+    };
+    let new = body.get(from..).unwrap_or_default();
+    new.windows(3).any(|mark| mark == b"```" || mark == b"~~~")
+}
+
 /// What a box would have coloured.
 fn asked(ask: &AskRow) -> Option<Want> {
     let change = &ask.detail.change;
@@ -105,6 +115,9 @@ impl Scene {
                 continue;
             }
             block.colour.seen = Some(block.rev);
+            if !may_close(block) {
+                continue;
+            }
             let found = wanted(block).filter(|(n, want)| *n > block.colour.asked && readable(want));
             if let Some((pieces, want)) = found {
                 (block.colour.asked, block.colour.pending) = (pieces, true);

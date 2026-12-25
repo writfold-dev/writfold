@@ -121,3 +121,29 @@ fn a_fence_keeps_its_rows_whatever_it_holds() {
         assert_eq!(bare(&rows), bare(&plain), "{code:?}");
     }
 }
+
+/// An answer is looked through once: tokens with no fence's mark in them ask
+/// for nothing, and a mark that arrives in two pieces is seen.
+#[test]
+fn a_growing_answer_asks_once_for_each_fence_that_closes() {
+    use crate::scene::Scene;
+    use writfold_harness::{event::View, id::AgentId};
+    let mut scene = Scene::default();
+    let mut asked = Vec::new();
+    for piece in [
+        "Like ",
+        "this:\n\n``",
+        "`rust\nlet a",
+        " = 1;\n``",
+        "`",
+        "\nthen ",
+        "more",
+    ] {
+        scene.apply(&View::Text {
+            agent: AgentId::MAIN,
+            text: piece.into(),
+        });
+        asked.push(scene.colour_jobs().len());
+    }
+    assert_eq!(asked, [0, 0, 0, 0, 1, 0, 0]);
+}
