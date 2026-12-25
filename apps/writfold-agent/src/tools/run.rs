@@ -220,18 +220,11 @@ impl Tool for Run {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
-        let root = match self.trees.root(call.agent, &self.tree) {
-            Ok(root) => root,
+        let (tree, kb) = match self.tree_and_kb(call.agent) {
+            Ok(found) => found,
             Err(why) => return failed(why),
         };
-        let (Ok(tree), Ok(kb)) = (
-            std::fs::canonicalize(&root),
-            std::fs::canonicalize(self.trees.kb_for(call.agent, &self.tree, &self.kb)),
-        ) else {
-            return failed("the work tree or the KB cannot be resolved".into());
-        };
-        // One plain argv runs without a shell, so what an approval's prefix
-        // names is what runs; anything else is read by `sh -c`.
+        // One plain argv runs without a shell: an approval's prefix names it.
         let words = writfold_harness::argv::words(&call.subject);
         let program = sandbox::Program::of(&call.subject, words.as_deref());
         let roots = self.roots.now();
@@ -313,6 +306,19 @@ fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
 }
 
 impl Run {
+    /// The work tree of `agent` and its KB, links followed.
+    fn tree_and_kb(&self, agent: AgentId) -> Result<(PathBuf, PathBuf), String> {
+        let root = self.trees.root(agent, &self.tree)?;
+        let found = (
+            std::fs::canonicalize(&root),
+            std::fs::canonicalize(self.trees.kb_for(agent, &self.tree, &self.kb)),
+        );
+        match found {
+            (Ok(tree), Ok(kb)) => Ok((tree, kb)),
+            _ => Err("the work tree or the KB cannot be resolved".into()),
+        }
+    }
+
     /// What the work folders hold before a command that may write, and what
     /// of them and of the tree it is kept from (#1293, #1337).
     fn kept_before(
