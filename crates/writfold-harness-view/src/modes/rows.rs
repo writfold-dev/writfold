@@ -64,7 +64,15 @@ fn said(says: &Says, allowed: usize) -> (Tone, &'static str, Vec<String>) {
                 Row::Commit => Some("runs, on this machine"),
                 Row::Network => Some("runs, any host"),
                 Row::Outside => Some("runs, as you"),
-                _ => None,
+                Row::Change
+                | Row::Web
+                | Row::ReadOutside
+                | Row::SignIn
+                | Row::WriteOutside
+                | Row::Push
+                | Row::Publish
+                | Row::Delivery
+                | Row::Reserved => None,
             };
             let all = more.into_iter().chain(["runs"]);
             (Tone::Good, "✓", all.map(str::to_owned).collect())
