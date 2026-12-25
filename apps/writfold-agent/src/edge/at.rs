@@ -147,7 +147,7 @@ pub(super) struct Listing {
 
 impl Reader {
     fn listed_word(&self) -> Option<Word> {
-        let command = self.draft.text().starts_with('/') && !self.draft.leads_with_paste();
+        let command = self.draft.text().starts_with('/') && !self.draft.leads_as_prompt();
         self.draft.word().filter(|_| !command)
     }
 
@@ -246,14 +246,18 @@ impl Reader {
         }
         // Decided here, where the blocks are: a prompt, or a line that may
         // be a command.
-        let sent_as = match self.draft.leads_with_paste() {
+        let prompt = self.draft.leads_as_prompt();
+        let text = self.draft.sent().0.to_owned();
+        let brought = self.brought();
+        if prompt {
+            self.recall.note_prompt(&text);
+        }
+        self.recall.remember(&text);
+        self.draft.clear();
+        let sent_as = match prompt {
             true => Input::Prompt,
             false => Input::Submit,
         };
-        let text = self.draft.sent().0.to_owned();
-        let brought = self.brought();
-        self.recall.remember(&text);
-        self.draft.clear();
         brought.into_iter().chain([sent_as(text)]).collect()
     }
 
