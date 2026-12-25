@@ -14,12 +14,15 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
         if only.is_some_and(|agent| agent != block.agent) {
             continue;
         }
+        let start = out.len();
         if only.is_some() {
             out.extend(layout::receipted(block, room));
+            block.colour.apply(out.get_mut(start..).unwrap_or_default());
             continue;
         }
         if block.agent == AgentId::MAIN {
             out.extend(layout::expanded(block, room));
+            block.colour.apply(out.get_mut(start..).unwrap_or_default());
             continue;
         }
         let name = (scene.agents.iter())
@@ -42,6 +45,7 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
             }
             marked
         }));
+        block.colour.apply(out.get_mut(start..).unwrap_or_default());
     }
     out
 }

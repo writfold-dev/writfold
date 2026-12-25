@@ -14,6 +14,7 @@ mod rust_syntax;
 mod source;
 mod syntax;
 mod tokens;
+mod tool_effects;
 
 use serde_json::json;
 use std::{

@@ -91,7 +91,7 @@ mod reserved;
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
     let (_dir, edit) = tool("apply")?;
-    let unread = edit.run(&call(2, "z = 9", "z = 10"), &Allowed::none(), &mut |_| {});
+    let unread = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
     assert_eq!(unread.status, Status::Error);
     assert!(
         unread.text.contains("next: read src/a.rs"),
@@ -99,13 +99,13 @@ fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestRe
         unread.text
     );
     read_it(&edit, 1)?;
-    let done = edit.run(&call(3, "z = 9", "z = 10"), &Allowed::none(), &mut |_| {});
+    let done = crate::tools::done(&edit, &call(3, "z = 9", "z = 10"));
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 10;\n");
     assert!(done.text.contains("- let z = 9;") || done.text.contains("- z = 9"));
     assert!(done.text.contains("sha256 "));
     // The session knows the bytes it wrote: a second edit needs no new read.
-    let again = edit.run(&call(4, "x = 5", "x = 6"), &Allowed::none(), &mut |_| {});
+    let again = crate::tools::done(&edit, &call(4, "x = 5", "x = 6"));
     assert_eq!(again.status, Status::Ok, "{}", again.text);
     assert_eq!(text(&edit), "let x = 6;\nlet y = 5;\nlet z = 10;\n");
     let leftovers = std::fs::read_dir(edit.tree.join("src"))
@@ -119,13 +119,13 @@ fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestRe
 fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused() -> TestResult {
     let (_dir, edit) = tool("refuse")?;
     read_it(&edit, 1)?;
-    let many = edit.run(&call(2, "= 5;", "= 7;"), &Allowed::none(), &mut |_| {});
+    let many = crate::tools::done(&edit, &call(2, "= 5;", "= 7;"));
     assert!(
         many.text.contains("occurs 2 times") && many.text.contains("lines 1, 2"),
         "{}",
         many.text
     );
-    let none = edit.run(&call(3, "w = 1", "w = 2"), &Allowed::none(), &mut |_| {});
+    let none = crate::tools::done(&edit, &call(3, "w = 1", "w = 2"));
     assert!(none.text.contains("occurs 0 times"), "{}", none.text);
     // Another writer changed the file after the read.
     std::fs::write(
@@ -133,12 +133,12 @@ fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused()
         "let x = 5;\nlet y = 5;\nlet z = 8;\n",
     )
     .map_err(|e| e.to_string())?;
-    let stale = edit.run(&call(4, "z = 8", "z = 1"), &Allowed::none(), &mut |_| {});
+    let stale = crate::tools::done(&edit, &call(4, "z = 8", "z = 1"));
     assert!(stale.text.contains("changed since"), "{}", stale.text);
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 8;\n");
     let mut outside = call(5, "a", "b");
     outside.subject = "../../etc/passwd".into();
-    let refused = edit.run(&outside, &Allowed::none(), &mut |_| {});
+    let refused = crate::tools::done(&edit, &outside);
     assert_eq!(refused.status, Status::Error);
     assert!(
         refused.text.contains("not a file in the work tree") || refused.text.contains("No such"),
@@ -177,7 +177,7 @@ fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
                 ..asked
             };
         }
-        let refused = edit.run(&asked, &Allowed::none(), &mut |_| {});
+        let refused = crate::tools::done(&edit, &asked);
         assert_eq!(refused.status, Status::Error, "{path}");
         assert!(refused.text.contains("reserved place"), "{}", refused.text);
         let now = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
@@ -188,7 +188,7 @@ fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
         .map_err(|e| e.to_string())?;
     let mut linked = call(3, "false", "true");
     linked.subject = "src/link".into();
-    let refused = edit.run(&linked, &Allowed::none(), &mut |_| {});
+    let refused = crate::tools::done(&edit, &linked);
     assert!(refused.text.contains("reserved place"), "{}", refused.text);
     Ok(())
 }
@@ -203,7 +203,7 @@ fn a_planted_temporary_name_is_never_followed() -> TestResult {
         .tree
         .join(format!("src/.a.rs.writfold-edit-{}", std::process::id()));
     std::os::unix::fs::symlink(&victim, &temp).map_err(|e| e.to_string())?;
-    let refused = edit.run(&call(2, "z = 9", "z = 10"), &Allowed::none(), &mut |_| {});
+    let refused = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
     assert_eq!(refused.status, Status::Error, "{}", refused.text);
     let kept = std::fs::read_to_string(&victim).map_err(|e| e.to_string())?;
     assert_eq!(kept, "keep\n");
@@ -216,9 +216,10 @@ fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult 
     let (_dir, edit) = tool("rows")?;
     read_it(&edit, 1)?;
     let mut shown = Vec::new();
-    let done = edit.run(
+    let done = crate::tools::tried(
+        &edit,
         &call(2, "y = 5;\nlet z = 9", "y = 6;\nlet z = 10"),
-        &Allowed::none(),
+        &Allowed::host(Vec::new()),
         &mut |row| {
             shown.push(row.to_owned());
         },
@@ -234,9 +235,12 @@ fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult 
         ]
     );
     let mut refused = Vec::new();
-    let again = edit.run(&call(3, "absent", "x"), &Allowed::none(), &mut |row| {
-        refused.push(row.to_owned())
-    });
+    let again = crate::tools::tried(
+        &edit,
+        &call(3, "absent", "x"),
+        &Allowed::host(Vec::new()),
+        &mut |row| refused.push(row.to_owned()),
+    );
     assert_eq!(again.status, Status::Error);
     assert_eq!(refused, [again.text]);
     Ok(())
@@ -246,7 +250,8 @@ fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult 
 fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
     let (_dir, edit) = tool("batch")?;
     read_it(&edit, 1)?;
-    let done = edit.run(
+    let done = crate::tools::done(
+        &edit,
         &batch(
             2,
             serde_json::json!([
@@ -256,8 +261,6 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
                 {"before": "x = 6;", "after": "x = 7;"},
             ]),
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert_eq!(text(&edit), "let x = 7;\nlet y = 5;\nlet z = 10;\n");
@@ -274,7 +277,8 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
     assert_eq!(leftovers, 1, "a temporary file was left behind");
     // One that does not apply leaves the file as it was, and says which.
     let before = text(&edit);
-    let refused = edit.run(
+    let refused = crate::tools::done(
+        &edit,
         &batch(
             3,
             serde_json::json!([
@@ -282,8 +286,6 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
                 {"before": "nowhere", "after": "x"},
             ]),
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert_eq!(refused.status, Status::Error);
     assert!(
@@ -293,7 +295,8 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
     );
     assert_eq!(text(&edit), before);
     // An earlier replacement that makes a later one ambiguous refuses all.
-    let refused = edit.run(
+    let refused = crate::tools::done(
+        &edit,
         &batch(
             4,
             serde_json::json!([
@@ -301,8 +304,6 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
                 {"before": "z = 10", "after": "z = 0"},
             ]),
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert!(
         refused.text.contains("edit 2 of 2") && refused.text.contains("more than once"),
@@ -311,7 +312,7 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
     );
     assert_eq!(text(&edit), before);
     for bad in [serde_json::json!([]), serde_json::json!([{"before": "x"}])] {
-        let refused = edit.run(&batch(5, bad), &Allowed::none(), &mut |_| {});
+        let refused = crate::tools::done(&edit, &batch(5, bad));
         assert_eq!(refused.status, Status::Error);
     }
     Ok(())
@@ -321,7 +322,7 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
 fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
     let (_dir, edit) = tool("partial")?;
     read_lines(&edit, 1, 2, 2)?;
-    let outside = edit.run(&call(2, "z = 9", "z = 10"), &Allowed::none(), &mut |_| {});
+    let outside = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
     assert_eq!(outside.status, Status::Error);
     assert!(
         outside
@@ -333,7 +334,8 @@ fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
     );
     // The same call touches nothing, and a replacement inside the lines works.
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
-    let batch_out = edit.run(
+    let batch_out = crate::tools::done(
+        &edit,
         &batch(
             3,
             serde_json::json!([
@@ -341,16 +343,15 @@ fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
                 {"before": "z = 9", "after": "z = 10"},
             ]),
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert!(batch_out.text.contains("edit 2 of 2"), "{}", batch_out.text);
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
-    let inside = edit.run(&call(4, "y = 5", "y = 6"), &Allowed::none(), &mut |_| {});
+    let inside = crate::tools::done(&edit, &call(4, "y = 5", "y = 6"));
     assert_eq!(inside.status, Status::Ok, "{}", inside.text);
     // More reads add up; the bytes the edit wrote stay known.
     read_lines(&edit, 5, 3, 3)?;
-    let later = edit.run(
+    let later = crate::tools::done(
+        &edit,
         &batch(
             6,
             serde_json::json!([
@@ -358,8 +359,6 @@ fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
                 {"before": "z = 9", "after": "z = 10"},
             ]),
         ),
-        &Allowed::none(),
-        &mut |_| {},
     );
     assert_eq!(later.status, Status::Ok, "{}", later.text);
     assert_eq!(text(&edit), "let x = 5;\nlet y = 7;\nlet z = 10;\n");
@@ -377,11 +376,7 @@ fn create_call(id: u64, path: &str, text: &str) -> Call {
 #[test]
 fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> TestResult {
     let (_dir, edit) = tool("create")?;
-    let made = edit.run(
-        &create_call(1, "docs/new/note.md", "# note\nbody\n"),
-        &Allowed::none(),
-        &mut |_| {},
-    );
+    let made = crate::tools::done(&edit, &create_call(1, "docs/new/note.md", "# note\nbody\n"));
     assert_eq!(made.status, Status::Ok, "{}", made.text);
     let at = edit.tree.join("docs/new/note.md");
     assert_eq!(
@@ -396,7 +391,7 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
     assert_eq!(names.len(), 1, "a temporary file was left behind");
     // Never over a file, even an empty one or one the session never read.
     for path in ["docs/new/note.md", "src/a.rs"] {
-        let again = edit.run(&create_call(2, path, "x"), &Allowed::none(), &mut |_| {});
+        let again = crate::tools::done(&edit, &create_call(2, path, "x"));
         assert_eq!(again.status, Status::Error);
         assert!(again.text.contains("never overwrites"), "{}", again.text);
     }
@@ -404,7 +399,7 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
     // The session wrote it, so it may edit it without a read.
     let mut touch = call(3, "body", "text");
     touch.subject = "docs/new/note.md".into();
-    let edited = edit.run(&touch, &Allowed::none(), &mut |_| {});
+    let edited = crate::tools::done(&edit, &touch);
     assert_eq!(edited.status, Status::Ok, "{}", edited.text);
     // Out of the tree, through a link, or into a reserved place: refused.
     std::os::unix::fs::symlink("/tmp", edit.tree.join("out")).map_err(|e| e.to_string())?;
@@ -416,7 +411,7 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
         ".writfold/x.toml",
         "a/../../b",
     ] {
-        let refused = edit.run(&create_call(4, path, "x"), &Allowed::none(), &mut |_| {});
+        let refused = crate::tools::done(&edit, &create_call(4, path, "x"));
         assert_eq!(refused.status, Status::Error, "{path}: {}", refused.text);
     }
     assert!(!std::path::Path::new("/tmp/escape.txt").exists());
@@ -425,10 +420,7 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
         args: serde_json::json!({"create": "x", "before": "a", "after": "b"}).to_string(),
         ..create_call(5, "new.txt", "")
     };
-    assert_eq!(
-        edit.run(&mixed, &Allowed::none(), &mut |_| {}).status,
-        Status::Error
-    );
+    assert_eq!(crate::tools::done(&edit, &mixed).status, Status::Error);
     assert!(!edit.tree.join("new.txt").exists());
     Ok(())
 }

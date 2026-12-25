@@ -10,6 +10,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::list;
 use writfold_harness_view::paths::{self, Found, Picked, Typed, Word};
 
@@ -37,6 +38,12 @@ pub enum Said {
     Full,
     /// A paste of so many bytes did not fit in the prompt.
     TooLong(usize),
+    /// A paste held a NUL: it is not text, and none of it went in.
+    NotText,
+    /// A paste went in with so many characters that are drawn as text.
+    Unseen(Unseen),
+    /// Enter on a draft of so many bytes, more than a prompt holds.
+    Over(usize),
     /// Where the draft names its picked paths, each time that changes.
     Marks(Vec<(usize, usize)>),
 }
@@ -226,19 +233,29 @@ impl Reader {
 
     /// The prompt goes, after what it brings.
     pub(super) fn submit(&mut self) -> Vec<Input> {
-        let text = self.draft.text().trim().to_owned();
-        if text.is_empty() {
+        if self.draft.text().trim().is_empty() {
             return Vec::new();
         }
+        // What was brought back may be more than is sent; it stands.
+        if let Some(bytes) = self.draft.over() {
+            return vec![said(Said::Over(bytes))];
+        }
+        let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         self.recall.remember(&text);
         self.draft.clear();
         brought.into_iter().chain([Input::Submit(text)]).collect()
     }
 
-    fn send(&mut self) -> Vec<Input> {
+    /// Enter: what is sent, then the draft as it is left. A draft that was
+    /// too much to send stands, and why is said after it.
+    pub(super) fn send(&mut self) -> Vec<Input> {
         let sent = self.submit();
-        sent.into_iter().chain([self.draft()]).collect()
+        let draft = self.draft();
+        match self.draft.over() {
+            Some(_) => std::iter::once(draft).chain(sent).collect(),
+            None => sent.into_iter().chain([draft]).collect(),
+        }
     }
 
     /// A typed word ends: it is a path when it names one file. The name to
@@ -299,8 +316,7 @@ impl Reader {
             .collect();
         let paths = self.draft.paths();
         // The prompt is sent trimmed: the places are of what is sent.
-        let text = self.draft.text();
-        let cut = text.len().saturating_sub(text.trim_start().len());
+        let cut = self.draft.sent().1;
         let places = (self.draft.places().into_iter())
             .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
             .collect();

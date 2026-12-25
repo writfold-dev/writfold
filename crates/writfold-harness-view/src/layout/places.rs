@@ -1,10 +1,12 @@
 //! The picked paths of a prompt, toned where its rows show them (#1050).
 use crate::line::{Line, Tone};
 
-/// Tone `places`, byte ranges of `text`, on the rows laid from it. Each row
+/// Tone `places`, byte ranges of `text`, on the rows laid from it: a picked
+/// path, or a character named as text.
+/// Each row
 /// past its chrome is a run of `text`, found in order; a path that wraps is
 /// toned on both rows.
-pub fn tone(rows: &mut [Line], text: &str, places: &[(usize, usize)]) {
+pub fn tone(rows: &mut [Line], text: &str, places: &[(usize, usize)], tone: Tone) {
     let mut from = 0_usize;
     for row in rows {
         let shown = row.text.get(row.chrome..).unwrap_or_default();
@@ -20,12 +22,12 @@ pub fn tone(rows: &mut [Line], text: &str, places: &[(usize, usize)]) {
                 (inside(a), inside(b))
             })
             .collect();
-        paint(row, &within);
+        paint(row, &within, tone);
     }
 }
 
-/// Paint `ranges`, bytes of the row past its chrome, in the host tone.
-fn paint(row: &mut Line, ranges: &[(usize, usize)]) {
+/// Paint `ranges`, bytes of the row past its chrome, in `tone`.
+fn paint(row: &mut Line, ranges: &[(usize, usize)], tone: Tone) {
     for &(a, b) in ranges {
         let (a, b) = (a.saturating_add(row.chrome), b.saturating_add(row.chrome));
         if a >= b || row.text.get(a..b).is_none() {
@@ -39,7 +41,7 @@ fn paint(row: &mut Line, ranges: &[(usize, usize)]) {
         row.marks.retain(|(at, _)| *at < a || *at > b);
         let next = row.marks.iter().position(|(at, _)| *at > b);
         let next = next.unwrap_or(row.marks.len());
-        row.marks.insert(next, (a, Tone::Host));
+        row.marks.insert(next, (a, tone));
         if b < row.text.len() {
             row.marks.insert(next.saturating_add(1), (b, after));
         }
@@ -87,7 +89,7 @@ mod tests {
         })
         .collect();
         // The first `@a.rs` was picked, the second pasted.
-        tone(&mut rows, text, &[(0, 5), (21, 38)]);
+        tone(&mut rows, text, &[(0, 5), (21, 38)], Tone::Host);
         let shown: Vec<String> = rows.iter().map(toned).collect();
         assert_eq!(
             shown,
