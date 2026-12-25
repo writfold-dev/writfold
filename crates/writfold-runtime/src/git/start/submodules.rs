@@ -6,8 +6,8 @@ use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
-/// A Git started as `like` is, before its subcommand.
-fn helper(like: &GitCommand, args: &[&OsStr]) -> Result<Vec<u8>, Refused> {
+/// A Git started as `like` is, with `globals` before its subcommand.
+fn helper(like: &GitCommand, globals: &[OsString], args: &[&OsStr]) -> Result<Vec<u8>, Refused> {
     let mut command = Command::new(like.command.get_program());
     if like.cleared {
         command.env_clear();
@@ -21,13 +21,30 @@ fn helper(like: &GitCommand, args: &[&OsStr]) -> Result<Vec<u8>, Refused> {
     if let Some(dir) = like.command.get_current_dir() {
         command.current_dir(dir);
     }
-    let done = command.args(like.command.get_args()).args(args).output()?;
+    let done = command.args(globals).args(args).output()?;
     match done.status.success() {
         true => Ok(done.stdout),
         false => Err(Refused::Repository(
             String::from_utf8_lossy(&done.stderr).trim().to_owned(),
         )),
     }
+}
+
+/// What an `add` of the whole tree started from.
+#[derive(Debug)]
+pub(super) struct Before {
+    /// What the command has before its subcommand.
+    globals: Vec<OsString>,
+    top: PathBuf,
+    links: BTreeSet<PathBuf>,
+}
+
+/// The paths a NUL-ended listing names.
+fn paths(listed: &[u8], of: impl Fn(&[u8]) -> Option<&[u8]>) -> BTreeSet<PathBuf> {
+    (listed.split(|byte| *byte == 0))
+        .filter_map(of)
+        .map(|path| PathBuf::from(OsString::from_vec(path.to_vec())))
+        .collect()
 }
 
 fn line(mut said: Vec<u8>) -> PathBuf {
@@ -38,29 +55,42 @@ fn line(mut said: Vec<u8>) -> PathBuf {
 }
 
 /// The gitlinks of the index, from the top of the tree.
-fn links(like: &GitCommand, top: &Path) -> Result<BTreeSet<PathBuf>, Refused> {
-    let ask = ["ls-files", "-s", "-z"].map(OsStr::new);
-    let listed = helper(
-        like,
-        &[&[OsStr::new("-C"), top.as_os_str()], &ask[..]].concat(),
-    )?;
-    Ok((listed.split(|byte| *byte == 0))
-        .filter(|entry| entry.starts_with(b"160000 "))
-        .filter_map(|entry| {
-            let at = entry.iter().position(|byte| *byte == b'\t')?;
-            let path = entry.get(at.saturating_add(1)..)?;
-            Some(PathBuf::from(OsString::from_vec(path.to_vec())))
-        })
-        .collect())
+fn links(
+    like: &GitCommand,
+    globals: &[OsString],
+    top: &Path,
+) -> Result<BTreeSet<PathBuf>, Refused> {
+    let ask = [OsStr::new("-C"), top.as_os_str()];
+    let ask = [&ask[..], &["ls-files", "-s", "-z"].map(OsStr::new)].concat();
+    let listed = helper(like, globals, &ask)?;
+    Ok(paths(&listed, |entry| {
+        let at = entry.iter().position(|byte| *byte == b'\t')?;
+        let path = entry.get(at.saturating_add(1)..)?;
+        entry.starts_with(b"160000 ").then_some(path)
+    }))
+}
+
+/// The repositories inside the tree that the index does not have yet: Git
+/// lists each as its folder.
+fn nested(
+    like: &GitCommand,
+    globals: &[OsString],
+    top: &Path,
+) -> Result<BTreeSet<PathBuf>, Refused> {
+    let ask = [OsStr::new("-C"), top.as_os_str()];
+    let others = ["ls-files", "-o", "--exclude-standard", "-z"].map(OsStr::new);
+    let listed = helper(like, globals, &[&ask[..], &others[..]].concat())?;
+    Ok(paths(&listed, |entry| entry.strip_suffix(b"/")))
 }
 
 /// What may be recorded of the gitlink at `at`.
 enum Found {
     /// Nothing is checked out there: what is recorded stays.
     Empty,
-    /// Gone, a file now, or a checkout whose Git directory is in `common`.
+    /// Gone, a file now, or a checkout whose Git directory is one the
+    /// repository keeps for its submodules.
     Record,
-    /// Its Git directory is somewhere else.
+    /// Files with no Git directory, or one that is somewhere else.
     LeftOut,
 }
 
@@ -70,7 +100,8 @@ fn found(at: &Path, common: &Path) -> Found {
     }
     let dot = at.join(".git");
     if std::fs::symlink_metadata(&dot).is_err() {
-        return Found::Empty;
+        let empty = std::fs::read_dir(at).is_ok_and(|mut held| held.next().is_none());
+        return if empty { Found::Empty } else { Found::LeftOut };
     }
     let named = match std::fs::read_to_string(&dot) {
         Ok(text) => match text.trim_end().strip_prefix("gitdir: ") {
@@ -80,8 +111,22 @@ fn found(at: &Path, common: &Path) -> Found {
         Err(_) => dot,
     };
     match std::fs::canonicalize(named) {
-        Ok(real) if real.starts_with(common) => Found::Record,
+        Ok(real) if own(&real, common) => Found::Record,
         _ => Found::LeftOut,
+    }
+}
+
+/// Whether `git_dir` is where the repository at `common` keeps a submodule's:
+/// `modules/`, or that of a work tree of it.
+fn own(git_dir: &Path, common: &Path) -> bool {
+    let Ok(within) = git_dir.strip_prefix(common) else {
+        return false;
+    };
+    let mut parts = within.components().map(Component::as_os_str);
+    match parts.next() {
+        Some(first) if first == "modules" => true,
+        Some(first) if first == "worktrees" => parts.nth(1).is_some_and(|part| part == "modules"),
+        _ => false,
     }
 }
 
@@ -99,23 +144,16 @@ fn plain(path: &Path) -> PathBuf {
 }
 
 /// Make the `add` in `add` leave every submodule alone. One that was named
-/// refuses the call.
+/// refuses the call. Of the whole tree, a repository that is new in it is
+/// not taken, and what was left out is kept for the caller to say.
 pub(super) fn keep_out(add: &mut GitCommand) -> Result<(), Refused> {
-    let asked = |what: &str| ["rev-parse", "--path-format=absolute", what].map(OsString::from);
+    let globals: Vec<OsString> = add.command.get_args().map(OsStr::to_owned).collect();
     let ask = |like: &GitCommand, what: &str| {
-        let words = asked(what);
-        let words: Vec<&OsStr> = words.iter().map(OsString::as_os_str).collect();
-        helper(like, &words).map(line)
+        let words = ["rev-parse", "--path-format=absolute", what].map(OsStr::new);
+        helper(like, &globals, &words).map(line)
     };
     let top = ask(add, "--show-toplevel")?;
-    let links = links(add, &top)?;
-    if links.is_empty() {
-        return Ok(());
-    }
-    let prefix = line(helper(
-        add,
-        &[OsStr::new("rev-parse"), OsStr::new("--show-prefix")],
-    )?);
+    let links = links(add, &globals, &top)?;
     let mut after = false;
     let mut specs = Vec::new();
     for arg in &add.rest {
@@ -125,17 +163,21 @@ pub(super) fn keep_out(add: &mut GitCommand) -> Result<(), Refused> {
             specs.push(arg.clone());
         }
     }
-    for spec in &specs {
-        let spec = Path::new(spec);
-        let within = spec
-            .strip_prefix(&top)
-            .map_or_else(|_| prefix.join(spec), Path::to_owned);
-        let within = plain(&within);
-        if let Some(link) = links.iter().find(|link| link.starts_with(&within)) {
-            return Err(Refused::Submodule(link.display().to_string()));
-        }
-    }
     if !specs.is_empty() {
+        if links.is_empty() {
+            return Ok(());
+        }
+        let words = ["rev-parse", "--show-prefix"].map(OsStr::new);
+        let prefix = line(helper(add, &globals, &words)?);
+        for spec in &specs {
+            let spec = Path::new(spec);
+            let within =
+                (spec.strip_prefix(&top)).map_or_else(|_| prefix.join(spec), Path::to_owned);
+            let within = plain(&within);
+            if let Some(link) = links.iter().find(|link| link.starts_with(&within)) {
+                return Err(Refused::Submodule(link.display().to_string()));
+            }
+        }
         return Ok(());
     }
     let literal = (add.command.get_envs())
@@ -145,8 +187,7 @@ pub(super) fn keep_out(add: &mut GitCommand) -> Result<(), Refused> {
             "add of the whole tree by literal paths".into(),
         ));
     }
-    let common = ask(add, "--git-common-dir")?;
-    let common = std::fs::canonicalize(common)?;
+    let common = std::fs::canonicalize(ask(add, "--git-common-dir")?)?;
     let mut record = Vec::new();
     for link in &links {
         match found(&top.join(link), &common) {
@@ -156,15 +197,49 @@ pub(super) fn keep_out(add: &mut GitCommand) -> Result<(), Refused> {
         }
     }
     if !record.is_empty() {
-        let ask = ["update-index", "--add", "--remove", "--"].map(OsStr::new);
+        let words = ["update-index", "--add", "--remove", "--"].map(OsStr::new);
         let at = [OsStr::new("-C"), top.as_os_str()];
-        helper(add, &[&at[..], &ask[..], &record[..]].concat())?;
+        helper(add, &globals, &[&at[..], &words[..], &record[..]].concat())?;
     }
-    add.rest.push("--".into());
-    for link in &links {
-        let mut spec = OsString::from(":(top,exclude,literal)");
-        spec.push(link);
-        add.rest.push(spec);
+    let new = nested(add, &globals, &top)?;
+    add.left_out
+        .extend(new.iter().map(|path| path.display().to_string()));
+    let excluded: Vec<OsString> = (links.iter().chain(&new))
+        .map(|path| {
+            let mut spec = OsString::from(":(top,exclude,literal)");
+            spec.push(path);
+            spec
+        })
+        .collect();
+    if !excluded.is_empty() {
+        add.rest.push("--".into());
+        add.rest.extend(excluded);
     }
+    add.before = Some(Before {
+        globals,
+        top,
+        links,
+    });
+    Ok(())
+}
+
+/// Take back out of the index a repository that the `add` recorded after
+/// all, one made while it was about to run.
+pub(super) fn take_back(add: &mut GitCommand) -> Result<(), Refused> {
+    let Some(before) = add.before.take() else {
+        return Ok(());
+    };
+    let now = links(add, &before.globals, &before.top)?;
+    let new: Vec<&PathBuf> = now.difference(&before.links).collect();
+    if new.is_empty() {
+        return Ok(());
+    }
+    let at = [OsStr::new("-C"), before.top.as_os_str()];
+    let words = ["update-index", "--force-remove", "--"].map(OsStr::new);
+    let named: Vec<&OsStr> = new.iter().map(|path| path.as_os_str()).collect();
+    let args = [&at[..], &words[..], &named[..]].concat();
+    helper(add, &before.globals, &args)?;
+    add.left_out
+        .extend(new.iter().map(|path| path.display().to_string()));
     Ok(())
 }

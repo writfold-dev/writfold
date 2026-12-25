@@ -380,7 +380,7 @@ fn a_commit_looks_into_no_submodule_and_refuses_one_by_name() -> TestResult {
     let tool = fixture.tool(fixture.root());
     let named = call(&tool, "Say two", &["a", "sub"], None);
     let why = plan_of(&named)?.barred.clone().unwrap_or_default();
-    assert!(why.starts_with("sub is a submodule"), "{why}");
+    assert!(why.starts_with("\"sub\" is a submodule"), "{why}");
     let call = call(&tool, "Say two", &["a"], None);
     let out = ran(&tool, &call);
     assert_eq!(out.receipt.coverage, Coverage::Whole, "{}", out.text);

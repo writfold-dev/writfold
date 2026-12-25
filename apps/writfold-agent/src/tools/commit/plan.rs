@@ -87,6 +87,7 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         .collect::<Result<_, _>>()?;
     for path in &asked.paths {
         if names_a_submodule(git, &tree, path)? {
+            let path = crate::quoted::quoted(path);
             return Err(format!(
                 "{path} is a submodule: commit does not take one; next: commit it with your own git"
             ));

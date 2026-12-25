@@ -334,6 +334,83 @@ fn a_snapshot_and_a_seal_look_into_no_submodule_and_say_what_they_left() -> Test
     let line = trees.seal(KID);
     assert!(!mark.exists());
     assert!(line.contains("changed=1: c"), "{line}");
-    assert!(line.ends_with("\n# submodules left out: sub"), "{line}");
+    let made = "\n# left out when the tree was made: \"sub\"";
+    assert!(line.contains(made), "{line}");
+    assert!(line.contains("out of the commit: \"sub\""), "{line}");
+    Ok(())
+}
+
+/// A repository at `at` with a file `work`, committed when asked.
+fn inner(at: &Path, committed: bool) -> TestResult {
+    let why = |e: std::io::Error| e.to_string();
+    std::fs::create_dir_all(at).map_err(why)?;
+    sh(at, &["init", "-q"])?;
+    std::fs::write(at.join("work"), "kept\n").map_err(why)?;
+    if committed {
+        sh(at, &["add", "work"])?;
+        sh(at, &["commit", "-qm", "w"])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_new_repository_of_the_parent_is_said_as_the_tree_is_made() -> TestResult {
+    let (_dir, main) = repo("new-above")?;
+    inner(&main.join("held"), true)?;
+    inner(&main.join("bare"), false)?;
+    let trees = trees_for(&main);
+    let said = trees.grow(KID, 1).unwrap_or_default();
+    assert!(said.ends_with(": \"bare\", \"held\""), "{said}");
+    let root = trees.root(KID, &main)?;
+    assert!(!root.join("held").exists() && !root.join("bare").exists());
+    let line = trees.seal(KID);
+    assert!(line.contains("commit=none"), "{line}");
+    assert!(line.ends_with("made: \"bare\", \"held\""), "{line}");
+    assert!(main.join("held/work").is_file() && main.join("bare/work").is_file());
+    Ok(())
+}
+
+#[test]
+fn a_tree_with_files_that_no_commit_holds_is_kept_and_said() -> TestResult {
+    for name in ["held", "bare"] {
+        let (_dir, main) = repo(&format!("kept-{name}"))?;
+        let root = {
+            let trees = trees_for(&main);
+            trees.grow(KID, 1);
+            let root = trees.root(KID, &main)?;
+            inner(&root.join(name), name == "held")?;
+            std::fs::write(root.join("c"), "kid\n").map_err(|e| e.to_string())?;
+            let line = trees.seal(KID);
+            assert!(line.contains("changed=1: c"), "{line}");
+            let left = format!("left out of the commit: \"{name}\"; the tree is kept");
+            assert!(line.contains(&left), "{line}");
+            assert!(line.contains(&root.display().to_string()), "{line}");
+            assert_eq!(trees.take(KID, &main)?, ["c"]);
+            root
+        };
+        let kept = std::fs::read_to_string(root.join(name).join("work"));
+        assert_eq!(kept.map_err(|e| e.to_string())?, "kept\n");
+        assert!(!main.join(name).exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn files_in_an_empty_submodule_folder_keep_the_tree() -> TestResult {
+    let (_dir, main) = repo("in-submodule")?;
+    inner(&main.join("sub"), true)?;
+    sh(&main, &["add", "sub"])?;
+    sh(&main, &["commit", "-qm", "sub"])?;
+    let root = {
+        let trees = trees_for(&main);
+        trees.grow(KID, 1);
+        let root = trees.root(KID, &main)?;
+        std::fs::write(root.join("sub/made"), "kid\n").map_err(|e| e.to_string())?;
+        let line = trees.seal(KID);
+        assert!(line.contains("commit=none"), "{line}");
+        assert!(line.contains("\"sub\"; the tree is kept"), "{line}");
+        root
+    };
+    assert!(root.join("sub/made").is_file());
     Ok(())
 }

@@ -49,6 +49,7 @@ mod profiles;
 mod provider;
 mod providers;
 mod queue;
+mod quoted;
 mod recall;
 mod refusal;
 mod roots;

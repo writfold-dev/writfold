@@ -130,7 +130,13 @@ fn does_more(arg: &str) -> bool {
     if arg == "--submodule=short" {
         return false;
     }
-    arg.contains("%G") || MORE.iter().any(|full| shortens(arg, full))
+    // Options of their own, not these cut short.
+    if arg == "--text" || arg.starts_with("--filter=") {
+        return false;
+    }
+    // A signature is asked for by a format, which an option gives.
+    let signs = arg.starts_with('-') && arg.contains("%G");
+    signs || MORE.iter().any(|full| shortens(arg, full))
 }
 
 /// What the subcommand's name alone does not say.
@@ -239,6 +245,9 @@ mod tests {
             "--output-indicator-new=+",
             "--show-toplevel",
             "--submodule=short",
+            "--text",
+            "--filter=blob:none",
+            "100%Good.txt",
         ] {
             assert!(diff(fine), "{fine}");
         }

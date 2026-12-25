@@ -164,8 +164,8 @@ impl Tools for CoreTools {
         self.run.work.lost()
     }
 
-    fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {
-        self.trees.grow(agent, number);
+    fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) -> Option<String> {
+        self.trees.grow(agent, number)
     }
 
     fn needs_network(

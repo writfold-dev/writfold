@@ -14,6 +14,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
   - A session says in one line which keys of a repository's configuration name programs.
   - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+  - A child's own tree says what it leaves out, a repository new in the tree for one, and a tree that holds files no commit of it has is kept and its path said.
 
 **In the harness**
 

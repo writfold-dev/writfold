@@ -171,7 +171,12 @@ fn a_repository_inside_the_tree_runs_nothing_of_its_own() -> TestResult {
             let named = registered > 0 && paths.contains(&"x");
             let status = if named { Status::Error } else { Status::Ok };
             assert_eq!(out.status, status, "{registered} {paths:?}: {}", out.text);
-            assert_eq!(named, out.text.contains("x is a submodule"), "{}", out.text);
+            assert_eq!(
+                named,
+                out.text.contains("\"x\" is a submodule"),
+                "{}",
+                out.text
+            );
             // A repository that was never a submodule is not made one.
             if registered == 0 {
                 let index = fixture.git(&["ls-files", "-s"])?;

@@ -208,8 +208,58 @@ fn an_add_that_names_a_submodule_is_refused_by_that_name() -> TestResult {
     for spec in ["sub", ".", "./sub"] {
         let said = planted.git(writes, "add", &["--", spec])?.output();
         let said = said.err().map(|why| why.to_string()).unwrap_or_default();
-        assert!(said.starts_with("sub is a submodule"), "{spec}: {said}");
+        assert!(said.starts_with("\"sub\" is a submodule"), "{spec}: {said}");
     }
     assert!(!planted.ran());
+    Ok(())
+}
+
+#[test]
+fn an_add_of_the_tree_takes_no_new_repository_and_says_so() -> TestResult {
+    let planted = Planted::new("nested")?;
+    for (name, committed) in [("held", true), ("bare", false)] {
+        let at = planted.tree.join("lib").join(name);
+        std::fs::create_dir_all(&at)?;
+        run(&at, &["init", "-q"])?;
+        std::fs::write(at.join("work"), "kept\n")?;
+        if committed {
+            run(&at, &["add", "work"])?;
+            run(&at, &["commit", "-qm", "w"])?;
+        }
+    }
+    std::fs::write(planted.tree.join("lib/plain"), "p\n")?;
+    assert_eq!(add_all(&planted)?, ["sub", "lib/bare", "lib/held"]);
+    let staged = run(&planted.tree, &["diff", "--cached", "--name-only"])?;
+    assert_eq!(staged, "lib/plain");
+    Ok(())
+}
+
+#[test]
+fn a_repository_made_as_the_add_runs_is_taken_back() -> TestResult {
+    let planted = Planted::new("between")?;
+    let writes = Does::Writes(Programs::Checked);
+    let mut git = planted.git(writes, "add", &["-A"])?;
+    let command = git.native()?;
+    // After the tree was looked at, before Git reads it.
+    let late = planted.tree.join("late");
+    std::fs::create_dir(&late)?;
+    run(&late, &["init", "-q"])?;
+    run(&late, &["commit", "-qm", "w", "--allow-empty"])?;
+    assert!(command.output()?.status.success());
+    super::submodules::take_back(&mut git)?;
+    assert_eq!(git.left_out(), ["sub", "late"]);
+    assert_eq!(run(&planted.tree, &["ls-files", "late"])?, "");
+    Ok(())
+}
+
+#[test]
+fn a_submodule_folder_with_files_and_no_git_is_left_out_and_said() -> TestResult {
+    let planted = Planted::new("files")?;
+    let before = recorded(&planted.tree)?;
+    std::fs::remove_dir_all(planted.tree.join("sub/.git"))?;
+    assert_eq!(add_all(&planted)?, ["sub"]);
+    assert_eq!(recorded(&planted.tree)?, before);
+    let staged = run(&planted.tree, &["diff", "--cached", "--name-only"])?;
+    assert_eq!(staged, "");
     Ok(())
 }

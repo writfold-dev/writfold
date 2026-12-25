@@ -31,8 +31,10 @@ struct Kid {
     /// The commit the parent's tree was on when the snapshot was taken.
     head: String,
     sealed: Option<Sealed>,
-    /// The submodules the snapshot did not record.
+    /// What the snapshot did not record.
     left_out: Vec<String>,
+    /// The tree holds files that are in no commit of it: it stays.
+    keep: bool,
     /// Why the tree could not be made: every call of the child refuses.
     problem: Option<String>,
 }
@@ -221,10 +223,8 @@ impl Trees {
 
     /// Make tree `number` for `agent`: a detached worktree at the session
     /// tree's present commit.
-    pub fn grow(&self, agent: AgentId, number: u64) {
-        let Some((main, git_dir, session)) = self.lock().home.clone() else {
-            return;
-        };
+    pub fn grow(&self, agent: AgentId, number: u64) -> Option<String> {
+        let (main, git_dir, session) = self.lock().home.clone()?;
         let path = git_dir
             .join("writfold/trees")
             .join(format!("{session}-{number}"));
@@ -242,6 +242,7 @@ impl Trees {
                 base,
                 head,
                 left_out,
+                keep: false,
                 sealed: None,
                 problem: None,
             },
@@ -250,26 +251,30 @@ impl Trees {
                 base: String::new(),
                 head: String::new(),
                 left_out: Vec::new(),
+                keep: false,
                 sealed: None,
                 problem: Some(format!(
                     "this agent's tree of its own could not be made: {why}"
                 )),
             },
         };
+        let said = said::not_in_the_snapshot(&kid.left_out);
         self.lock().kids.insert(agent, kid);
+        said
     }
 
     /// Seal what `agent` wrote in its tree as one commit, and say what it
     /// came to for its report.
     pub fn seal(&self, agent: AgentId) -> String {
-        let (path, base, mut left_out) = match self.lock().kids.get(&agent) {
+        let (path, base, snapshot_left) = match self.lock().kids.get(&agent) {
             Some(kid) if kid.problem.is_none() => {
                 (kid.path.clone(), kid.base.clone(), kid.left_out.clone())
             }
             _ => return String::new(),
         };
+        let mut still = Vec::new();
         let sealed = (|| {
-            left_out.extend(add_all(&path, None)?);
+            still = add_all(&path, None)?;
             if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
                 return Ok::<Sealed, String>(Sealed::default());
             }
@@ -296,13 +301,9 @@ impl Trees {
             Ok(_) => format!("# tree=own base={} commit=none changed=0", short(&base)),
             Err(why) => format!("# tree=own base={} commit=failed: {why}", short(&base)),
         };
-        left_out.sort();
-        left_out.dedup();
-        let line = match left_out.is_empty() {
-            true => line,
-            false => format!("{line}\n# submodules left out: {}", left_out.join(", ")),
-        };
+        let line = said::sealed(line, &snapshot_left, &still, &path);
         if let Some(kid) = self.lock().kids.get_mut(&agent) {
+            kid.keep = !still.is_empty();
             kid.sealed = Some(sealed.unwrap_or_default());
         }
         line
@@ -392,7 +393,7 @@ impl Trees {
         let (main, path) = {
             let inner = self.lock();
             match (inner.home.as_ref(), inner.kids.get(&agent)) {
-                (Some((main, ..)), Some(kid)) => (main.clone(), kid.path.clone()),
+                (Some((main, ..)), Some(kid)) if !kid.keep => (main.clone(), kid.path.clone()),
                 _ => return,
             }
         };
@@ -411,7 +412,7 @@ impl Drop for Inner {
         let Some((main, ..)) = self.home.clone() else {
             return;
         };
-        for kid in self.kids.values() {
+        for kid in self.kids.values().filter(|kid| !kid.keep) {
             if kid.path.exists() {
                 let at = kid.path.display().to_string();
                 if write(&main, &["worktree", "remove", "--force", &at]).is_err() {
@@ -423,5 +424,6 @@ impl Drop for Inner {
     }
 }
 
+mod said;
 #[cfg(test)]
 mod tests;
