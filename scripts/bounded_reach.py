@@ -148,6 +148,29 @@ def below(rows: list, at: int) -> list:
     return under
 
 
+JOINS = re.compile(r"=>|\\/|:|\b(?:IF|THEN|ELSE|CASE|LET|IN)\b")
+
+
+def conjuncts(text: str) -> list[str]:
+    """What a conjunction joins: `a /\\ b /\\ c` gives a, b and c. Text that joins anything else outside its brackets gives nothing."""
+    depth, at, last, found = 0, 0, 0, []
+    while at < len(text):
+        if text[at] in "([{" or text.startswith("<<", at):
+            depth += 1
+        elif text[at] in ")]}" or text.startswith(">>", at):
+            depth -= 1
+        elif depth == 0 and text.startswith("/\\", at):
+            found.append(text[last:at])
+            last = at + 2
+        at += 2 if text.startswith(("<<", ">>", "/\\"), at) else 1
+    found.append(text[last:])
+    outside = re.sub(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<<.*?>>", "", text)
+    for _ in range(8):
+        outside = re.sub(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}", "", outside)
+    parts = [part.strip() for part in found if part.strip()]
+    return parts if len(parts) > 1 and not JOINS.search(outside) else []
+
+
 def dark_parts(rows: list, text_of) -> set[str]:
     """The largest parts that were never evaluated, nor any part of them, wherever the same text stands under this action."""
     lit: set[str] = set()
@@ -161,13 +184,18 @@ def dark_parts(rows: list, text_of) -> set[str]:
         if covered is not None and depth > covered:
             continue
         covered = None
-        name = short(text_of(module, span))
+        whole = text_of(module, span)
+        name = short(whole)
+        under = below(rows, at)
         # TLC counts an assignment under ENABLED as 0 while it evaluates its parts.
-        if count == 0 and not any(one[3] for one in below(rows, at)):
+        if count == 0 and not any(one[3] for one in under):
             dark.add(name)
             covered = depth
         else:
             lit.add(name)
+            # TLC prints a conjunction as one row where each of its parts was evaluated as often as it.
+            if not under:
+                lit.update(short(part) for part in conjuncts(" ".join(whole.split())))
     return dark - lit
 
 

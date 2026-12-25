@@ -159,8 +159,6 @@ pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
 [model.unreached]
 "only the mutants InPlaceCreate and Rename put a file where one is; both are FALSE in every configuration that must pass" = [
   "CreateLink: clobbered' = TRUE",
-  "CreateLink: clobbered' = clobbered",
-  "CreateLink: slot' = \"Whole\"",
 ]
 
 [[model]]
@@ -195,7 +193,6 @@ pass = ["HarnessGate.cfg"]
   "Resume: named' = (CHOOSE r \\in receipts : TRUE).id",
 ]
 "not covered: the model's Crash leaves out the time before the intent is written and after the outcome is, so a resume never reads an empty journal or a finished one" = [
-  "Resume: named' = 0",
   "Resume: view' = \"done\"",
   "Resume: view' = \"none\"",
 ]
@@ -253,7 +250,6 @@ tests = [
 ]
 "only the mutant DropOnFull loses a message at a full box and says it was queued; FALSE in both configurations that must pass" = [
   "Send: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
-  "Send: told' = [told EXCEPT ![m] = \"queued\"]",
 ]
 
 [[model]]

@@ -846,6 +846,21 @@ class Words(unittest.TestCase):
                    "  ||line 5, col 15 to line 5, col 19 of module KbWrite: 2\nEnd of statistics.\n")
         both = reach.read(printed, {M: listed}, M)
         self.assertEqual((both["shown"], both["unshown"]), (["Both: x > 1 => y = 0"], ["Both: x > 100 => y = 9"]))
+        # A conjunction that TLC prints as one row was evaluated in each of its parts: the same part elsewhere is no new one.
+        joined = "---- MODULE M ----\nVARIABLES x, y\nPick ==\n  IF x = 0\n    THEN x' = 1 /\\ y' = y\n    ELSE x' = 1 /\\ y' = 9\n====\n"
+        rows = ("The coverage statistics at 2026-01-01 00:00:00\n<Pick line 3, col 1 to line 3, col 4 of module KbWrite>: 3:3\n"
+                "  line 4, col 6 to line 4, col 10 of module KbWrite: 3\n  line 5, col 10 to line 5, col 25 of module KbWrite: 3\n"
+                "  line 6, col 10 to line 6, col 15 of module KbWrite: 0\n  line 6, col 20 to line 6, col 25 of module KbWrite: 0\nEnd of statistics.\n")
+        self.assertEqual(reach.read(rows, {M: joined}, M)["unreached"], ["Pick: y' = 9"])
+        # Where TLC prints its parts, they speak for themselves.
+        apart = rows.replace("col 25 of module KbWrite: 3\n", "col 25 of module KbWrite: 3\n  |line 5, col 20 to line 5, col 25 of module KbWrite: 0\n")
+        self.assertEqual(reach.read(apart, {M: joined}, M)["unreached"], ["Pick: x' = 1", "Pick: y' = 9", "Pick: y' = y"])
+        never = rows.replace("col 25 of module KbWrite: 3\n", "col 25 of module KbWrite: 0\n")
+        self.assertEqual(reach.read(never, {M: joined}, M)["unreached"], ["Pick: x' = 1", "Pick: x' = 1 /\\ y' = y", "Pick: y' = 9"])
+        self.assertEqual(reach.conjuncts("/\\ a = 1 /\\ b' = [b EXCEPT ![i] = x /\\ y] /\\ UNCHANGED <<c, d>>"),
+                         ["a = 1", "b' = [b EXCEPT ![i] = x /\\ y]", "UNCHANGED <<c, d>>"])
+        for other in ("a /\\ b => c", "a /\\ b \\/ c", "\\A x \\in S : p /\\ q", "IF a THEN b /\\ c ELSE d", "LET n == 1 IN a /\\ b", "a = 1"):
+            self.assertEqual(reach.conjuncts(other), [], other)
         self.assertEqual(reach.premises("A == x => y \\* a => b\nB == (* c => d *) A /\\ (p <=> q)\nC == r => s\n", ["B"]), {(1, 8): "A"})
         self.assertEqual(reach.arrow("(a => b) /\\ c <=> d"), -1)
         self.assertEqual(reach.arrow("[a => b] /\\ c => d"), 14)
