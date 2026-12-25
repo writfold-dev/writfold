@@ -1,6 +1,6 @@
 //! Questions about many commits in one walk (#1212). Commit ids go on
 //! standard input, not the command line.
-use super::kb::{KbRepository, run};
+use super::kb::{KbRepository, read};
 use super::{GitBudgets, GitError, GitExecutable};
 use std::sync::atomic::AtomicBool;
 use writfold_domain::GitObjectId;
@@ -30,7 +30,7 @@ pub fn kb_beyond(
     input.extend_from_slice(without.as_str().as_bytes());
     input.push(b'\n');
     let args = ["rev-list", "--parents", "--stdin"];
-    let output = run(executable, repository, &args, &input, budgets, cancelled)?;
+    let output = read(executable, repository, &args, &input, budgets, cancelled)?;
     Ok(String::from_utf8_lossy(&output)
         .lines()
         .filter_map(|line| {
@@ -51,7 +51,7 @@ pub fn kb_unreached(
 ) -> Result<Vec<String>, GitError> {
     let args = ["rev-list", "--stdin", "--not", "--glob=refs/*"];
     let input = lines(commits);
-    let output = run(executable, repository, &args, &input, budgets, cancelled)?;
+    let output = read(executable, repository, &args, &input, budgets, cancelled)?;
     Ok(String::from_utf8_lossy(&output)
         .lines()
         .map(str::to_owned)
