@@ -1,8 +1,10 @@
-use super::{Input, build, delete_file, insert_file, insert_structure};
+use super::{
+    FILE_ROW, Input, build, delete_file, forget_file, insert_file, insert_structure, renew_file,
+};
 use crate::index::busy::unusable;
 use crate::index::schema;
 use crate::layout::Kind;
-use rusqlite::Connection;
+use rusqlite::{Connection, StatementStatus};
 use std::path::Path;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -104,9 +106,116 @@ fn the_structure_of_a_file_is_its_rows_without_references_and_text() -> TestResu
         assert!(count(&whole, table)? > 0, "{table} is empty");
         assert_eq!(rows(&whole, table)?, rows(&bare, table)?, "{table}");
     }
-    for table in ["refs", "fts", "names"] {
+    for table in ["refs", "mentions", "heads", "fts", "names"] {
         assert!(count(&whole, table)? > 0, "{table} is empty");
         assert_eq!(count(&bare, table)?, 0, "{table}");
     }
+    Ok(())
+}
+
+/// A file that is derived again keeps its row of `names`, and with it
+/// the candidates that did not change; a file that is no input any more
+/// leaves none behind.
+#[test]
+fn a_file_derived_again_keeps_its_number_and_its_candidates() -> TestResult {
+    let note = |path: &str, text: &str| Input {
+        path: path.into(),
+        kind: Kind::Dossier,
+        bytes: Ok(text.as_bytes().to_vec()),
+    };
+    let mut conn = Connection::open_in_memory()?;
+    let first = "# A\n\nSee HBR-1 and harbor-api.\n";
+    let inputs = [note("a.md", first), note("b.md", "# B\n\nOn quay-7.\n")];
+    build(&mut conn, inputs, &[], true)?;
+    let rows = |conn: &Connection| -> rusqlite::Result<Vec<(String, i64, String, u32)>> {
+        conn.prepare(
+            "SELECT n.path, n.row, m.token, m.line FROM names n JOIN mentions m ON m.file = n.row \
+             ORDER BY n.path, m.token",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+        .collect()
+    };
+    let before = rows(&conn)?;
+    assert_eq!(before.len(), 3, "{before:?}");
+    let row_of_a = before[0].1;
+    // Derived again with one more line: the same number, one row written.
+    let changes = conn.total_changes();
+    let tx = conn.transaction()?;
+    let row = delete_file(&tx, "a.md")?;
+    assert_eq!(row, Some(row_of_a));
+    let longer = format!("{first}\nAnd HBR-2.\n");
+    assert!(renew_file(&tx, note("a.md", &longer), row)?);
+    let written: i64 = tx.query_row(
+        "SELECT count(*) FROM mentions WHERE file = ?1 AND token = 'HBR-2'",
+        [row_of_a],
+        |r| r.get(0),
+    )?;
+    tx.commit()?;
+    assert_eq!(written, 1);
+    assert!(conn.total_changes() > changes);
+    let after = rows(&conn)?;
+    assert_eq!(after.len(), 4, "{after:?}");
+    assert!(before.iter().all(|row| after.contains(row)), "{after:?}");
+    // The same text again: nothing of its candidates differs.
+    let tx = conn.transaction()?;
+    let row = delete_file(&tx, "a.md")?;
+    assert!(!renew_file(&tx, note("a.md", &longer), row)?);
+    // No input any more: its candidates go with its number.
+    let row = delete_file(&tx, "a.md")?;
+    assert!(forget_file(&tx, "a.md", row)?);
+    tx.commit()?;
+    let left = rows(&conn)?;
+    assert_eq!(left.len(), 1, "{left:?}");
+    let orphans: i64 = conn.query_row(
+        "SELECT count(*) FROM mentions WHERE file NOT IN (SELECT row FROM names)",
+        [],
+        |r| r.get(0),
+    )?;
+    assert_eq!(orphans, 0);
+    Ok(())
+}
+
+fn ticket(n: usize, more: &str) -> Input {
+    let text = format!(
+        "---\nticket: T-{n}\ntitle: Ticket {n}\nstatus: todo\n---\n\n# T-{n}\n\n## Notes\n\nSee HBR-{n}.{more}\n"
+    );
+    Input {
+        path: format!("ktlo/2026/t-{n}.md"),
+        kind: Kind::Ticket,
+        bytes: Ok(text.into_bytes()),
+    }
+}
+
+/// How often the statement that writes a file's row has run since it was
+/// prepared: once for each file, when it was kept.
+fn file_rows(conn: &Connection) -> rusqlite::Result<i32> {
+    Ok(conn
+        .prepare_cached(FILE_ROW)?
+        .get_status(StatementStatus::Run))
+}
+
+/// A build and a refresh keep each of their statements for all files. A
+/// record's file is written with more of them than a connection keeps
+/// unless told, and then each was prepared again for each file.
+#[test]
+fn a_statement_is_prepared_once_for_all_files() -> TestResult {
+    let dir = writfold_runtime::testdir::Dir::new("build-statements")?;
+    let file = dir.path().join("index.sqlite");
+    let mut conn = Connection::open(&file)?;
+    build(&mut conn, (0..5).map(|n| ticket(n, "")), &[], true)?;
+    let records: i64 = conn.query_row("SELECT count(*) FROM records", [], |r| r.get(0))?;
+    assert_eq!(records, 5);
+    assert_eq!(file_rows(&conn)?, 5, "a build prepared it again");
+    drop(conn);
+    // As a refresh derives changed files, on a connection of its own.
+    let mut conn = Connection::open(&file)?;
+    let tx = conn.transaction()?;
+    for n in 0..5 {
+        let path = format!("ktlo/2026/t-{n}.md");
+        let row = delete_file(&tx, &path)?;
+        assert!(renew_file(&tx, ticket(n, " And HBR-9."), row)?);
+    }
+    tx.commit()?;
+    assert_eq!(file_rows(&conn)?, 5, "a refresh prepared it again");
     Ok(())
 }

@@ -223,6 +223,38 @@ class Producer:
             if metadata:
                 self.inspect(f"calibration-{name}", root, metadata, rule)
 
+    def effect_calibrations(self) -> None:
+        # A raw write in a tool, in a function that takes no claim, fails
+        # (#1430); the same line in a listed function passes.
+        write = 'std::fs::write("a", "b")'
+        # A start whose command was made elsewhere.
+        started = 'fn made() -> C { C }\nstruct C;\nimpl C { fn spawn(&self) -> std::io::Result<()> { Ok(()) } }\n'
+        for name, module, function, body, rule in [
+            ("unclaimed-effect", "planted", "put", write, "unclaimed-effect"),
+            ("unclaimed-start", "planted", "put", "made().spawn()", "unclaimed-effect"),
+            ("unclaimed-helper", "retain", "keep", write, None),
+        ]:
+            root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
+            self.fixtures.append(root)
+            metadata = tomllib.loads((self.root / "Cargo.toml").read_text())["workspace"]["metadata"]
+            layers = json.dumps(metadata["tauten"]["layers"])
+            (root / "Cargo.toml").write_text(
+                '[workspace]\nresolver="3"\nmembers=["apps/writfold-agent"]\n'
+                f"[workspace.metadata.tauten]\nlayers={layers}\n")
+            package = root / "apps/writfold-agent"
+            (package / "src/tools").mkdir(parents=True)
+            (package / "Cargo.toml").write_text(
+                '[package]\nname="writfold-agent"\nversion="0.0.0"\nedition="2024"\n'
+                '[package.metadata.tauten]\nlayer="application"\n')
+            (package / "src/main.rs").write_text("mod tools;\nfn main() {}\n")
+            (package / "src/tools.rs").write_text(f"pub mod {module};\n")
+            (package / f"src/tools/{module}.rs").write_text(
+                (started if name == "unclaimed-start" else "")
+                + f'pub fn {function}() -> std::io::Result<()> {{ {body} }}\n')
+            found = self.metadata(f"calibration-{name}-metadata", root, False)
+            if found:
+                self.inspect(f"calibration-{name}", root, found, rule)
+
     def boundary_calibrations(self) -> None:
         # The module boundaries (#1389) on copies of the KB crate: an upward
         # edge in parse/ is named, a listed edge the code does not have fails,
@@ -380,6 +412,7 @@ class Producer:
             self.syntax_calibrations()
             self.module_calibrations()
             self.convention_calibrations()
+            self.effect_calibrations()
             self.boundary_calibrations()
             self.graph_calibrations()
         else:

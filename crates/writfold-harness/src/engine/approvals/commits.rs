@@ -1,7 +1,8 @@
 //! What the engine makes of a `commit` call (#853): the proved
 //! `native::commit::admit` over what the host planned, and the session
 //! approval of commits on one branch.
-use super::super::{Engine, judge, judge::numbers};
+use super::super::Engine;
+use crate::wants::numbers;
 use crate::{
     event::{Command, Granted},
     site::Verdict,
@@ -170,7 +171,7 @@ impl Engine {
         let id = call.id.0;
         let commits = |want: &&Want| want.act == Act::Commit;
         let mut own = wants.must.iter().filter(commits).peekable();
-        own.peek().is_some() && own.all(|want| self.unsaid(call, &judge::effect(id, want)))
+        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(id)))
     }
 
     /// Whether a session approval covers the branch this call commits on. A

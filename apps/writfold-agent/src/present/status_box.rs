@@ -124,6 +124,7 @@ impl Present {
                 exit: self.armed,
                 copy: self.hand.word(),
                 paths,
+                unseen: self.fields.news.unseen,
                 owes: scene.owes(AgentId::MAIN).is_some(),
                 uncertain: scene.uncertain(),
                 opened,

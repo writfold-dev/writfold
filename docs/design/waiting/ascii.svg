@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="872" viewBox="0 0 1036 872" role="img" aria-label="Without colour, in ASCII: The word and its place say it, so no sign is needed. Every sign in the rows has its letter already.">
+<title>Without colour, in ASCII: The word and its place say it, so no sign is needed. Every sign in the rows has its letter already.</title>
+<rect width="1036" height="872" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M102 29.0H1018" stroke="#3B3935"/>
+<path d="M18 95.0h1000" stroke="#3B3935"/>
+<path d="M18 139.0h1000" stroke="#3B3935"/>
+<path d="M18 403.0h17M102 403.0H1018" stroke="#3B3935"/>
+<path d="M18 425.0h1000" stroke="#3B3935"/>
+<path d="M18 469.0h1000" stroke="#3B3935"/>
+<path d="M18 645.0h17M388 645.0H1018" stroke="#3B3935"/>
+<path d="M18 733.0h17M203 733.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">working</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">* Working~ (6m 40s - down 9.3k tokens)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc interrupt    down list                 working  5 running                       Using ChatGPT plan</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  * main          working         Edit(src/retry.rs)                                             4m 12s - 19.4k tokens</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o reviewer    working         Read(src/config.rs)                                     3/20 -    48s -  3.2k tokens</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o tester      working         Run(cargo test -p harbor timeout)                       7/20 - 1m 05s - 12.4k tokens</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -- --port 4010                                        34m -    214 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    x task 2      exit 101        cargo bench --bench resolve                                        3m -     96 lines</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 1     9 of 16 done    PR 41 checks                                                       8m</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     queued          deploy of harbor 0.4.1 to staging                                  2m</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">waiting</text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">&gt; _</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  2 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   down list                 waiting  for watch 2                     Using ChatGPT plan</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o task 1      running         npm run dev -- --port 4010                                           34m - 214 lines</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    v watch 1     passed          PR 41 checks                                                         11m</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    o watch 2     13 of 16 done   PR 42 checks                                                         10m</tspan></text>
+<text x="43.2" y="649" fill="#918D84" font-style="italic">the first row of a turn it started itself</text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+ watch 2 ended: PR 42 checks, 2 of 16 failed</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Writfold woke the agent - 2 of 3 since your last prompt</tspan></text>
+<text x="43.2" y="737" fill="#918D84" font-style="italic">after the last wake</text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix/retry-budget  4 changed                gpt-6.3-astra  medium                    context    74% left   #######...</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc rewind   down list                 idle     1 to tell with your prompt      Using ChatGPT plan</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    x watch 4     2 failed        PR 43 checks                                                                     14m</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    + Writfold has woken 3 times - it tells the model with your next prompt</tspan></text>
+</g>
+</svg>

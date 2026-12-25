@@ -31,12 +31,15 @@ mod agents;
 mod boxed;
 mod effort;
 mod files;
+#[cfg(test)]
+mod inert_tests;
 mod menu;
 mod modes;
 mod offer;
 mod open;
 mod paint;
 mod pointer;
+mod refused;
 mod request;
 mod review;
 mod rewind;
@@ -107,6 +110,8 @@ pub struct Present {
     rewind: Option<List>,
     login: Option<sign_in::Open>,
     note: Option<String>,
+    /// Why the last paste did not go in; it stays until a key.
+    refused: Option<String>,
     /// The model the list asks about before allowing it (#1010), and whether
     /// the operator's file has a `children` list at all.
     asking: Option<String>,
@@ -199,6 +204,7 @@ impl Present {
             rewind: None,
             login: None,
             note: None,
+            refused: None,
             asking: None,
             short: Default::default(),
             chosen: Vec::new(),
@@ -350,6 +356,12 @@ impl Present {
         let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
+}
+
+/// A prompt on one row of a list, with what a terminal would act on named.
+fn flat(text: &str) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    writfold_harness_view::inert::shown(&words, " ", &[]).text
 }
 
 #[cfg(test)]

@@ -14,10 +14,11 @@ pub fn cell(letter: char) -> bool {
 
 /// A row's text as it is painted.
 pub fn shown(text: &str) -> Cow<'_, str> {
-    if text.contains(cell) {
-        Cow::Owned(text.replace(cell, " "))
+    let safe = crate::inert::net(text);
+    if safe.contains(cell) {
+        Cow::Owned(safe.replace(cell, " "))
     } else {
-        Cow::Borrowed(text)
+        safe
     }
 }
 

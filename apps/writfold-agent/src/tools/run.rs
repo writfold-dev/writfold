@@ -42,6 +42,7 @@ use writfold_core::native::run::{
     Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
     with_work,
 };
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
@@ -181,6 +182,22 @@ fn launch(
     }
 }
 
+/// The command is claimed just before it starts, and the run with no
+/// sandbox when it is taken. What it does inside is held by the sandbox,
+/// not claimed.
+fn claim_command<'c>(
+    claims: &'c Claims<'_>,
+    line: &str,
+    open: bool,
+) -> Result<Claimed<'c>, String> {
+    let words = crate::tools::effects::command(line);
+    let ran = claims.act(Want::new(Act::Run, At::Tree, words.clone()))?;
+    match open {
+        true => claims.act(Want::new(Act::Run, At::Guarded, words)),
+        false => Ok(ran),
+    }
+}
+
 impl Tool for Run {
     fn name(&self) -> &'static str {
         "run"
@@ -188,11 +205,6 @@ impl Tool for Run {
 
     fn kind(&self) -> Kind {
         Kind::Shell
-    }
-
-    /// A free run a `no` took is one it can do without: it runs contained.
-    fn does_without(&self, lost: &Want) -> bool {
-        lost.act == Act::Run && lost.at == At::Guarded
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
@@ -203,7 +215,8 @@ impl Tool for Run {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let allowed: &Allowed = claims;
         let want = match args::parse(&call.args) {
             Ok(want) => want,
             Err(why) => return failed(why),
@@ -220,15 +233,9 @@ impl Tool for Run {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
-        let root = match self.trees.root(call.agent, &self.tree) {
-            Ok(root) => root,
+        let (tree, kb) = match self.placed(call) {
+            Ok(placed) => placed,
             Err(why) => return failed(why),
-        };
-        let (Ok(tree), Ok(kb)) = (
-            std::fs::canonicalize(&root),
-            std::fs::canonicalize(self.trees.kb_for(call.agent, &self.tree, &self.kb)),
-        ) else {
-            return failed("the work tree or the KB cannot be resolved".into());
         };
         // One plain argv runs without a shell, so what an approval's prefix
         // names is what runs; anything else is read by `sh -c`.
@@ -258,7 +265,12 @@ impl Tool for Run {
             (&more, &roots),
             &self.session,
         );
+        let claimed = match claim_command(claims, &call.subject, open) {
+            Ok(claimed) => claimed,
+            Err(why) => return failed(why),
+        };
         let (ended, mut text) = supervise(
+            &claimed,
             command,
             (want.timeout, &stop),
             Some((&self.retained, call.id)),
@@ -306,6 +318,16 @@ fn written(write: bool, tree: &Path, more: &sandbox::Folders) -> Vec<PathBuf> {
 }
 
 impl Run {
+    /// The work tree the call's agent runs in, and its KB, resolved.
+    fn placed(&self, call: &Call) -> Result<(PathBuf, PathBuf), String> {
+        let root = self.trees.root(call.agent, &self.tree)?;
+        let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        match (std::fs::canonicalize(&root), std::fs::canonicalize(kb)) {
+            (Ok(tree), Ok(kb)) => Ok((tree, kb)),
+            _ => Err("the work tree or the KB cannot be resolved".into()),
+        }
+    }
+
     /// The notes that go under what the command printed.
     fn under(
         &self,

@@ -198,7 +198,6 @@ fn no_drawn_row_holds_what_a_terminal_acts_on() {
 #[test]
 fn a_line_end_and_a_tab_keep_their_meaning() {
     assert_eq!(super::drawn("a\tb\r\nc\rd\u{1b}"), "a    b\nc\\rd\\x1b");
-    assert_eq!(super::moved("\u{1b}ab", &[(1, 2)]), [(4, 5)]);
 }
 
 /// Only a fenced block of a reply and a program's output keep the cells of a

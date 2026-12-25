@@ -144,6 +144,11 @@ impl LineCache {
                 }
             };
             self.wrapped_bytes = self.wrapped_bytes.saturating_add(bytes);
+            // Coloured here, so that a frame that changes nothing costs
+            // nothing: colours that arrive change the block's `rev`.
+            if let Some(kept) = slot.as_mut() {
+                block.colour.apply(&mut kept.lines);
+            }
         }
         slot.as_ref().map_or(&[], |kept| kept.lines.as_slice())
     }

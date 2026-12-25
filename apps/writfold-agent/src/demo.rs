@@ -183,7 +183,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
     let rest = loop {
         let frame = composer.compose(&session.scene, room, LIVE_ROWS);
         for line in frame.commit {
-            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+            crate::theme::write_line(out, &theme, line.text.trim_end())?;
         }
         let Some(views) = session.pump() else {
             break frame.live;
@@ -193,7 +193,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
         }
     };
     for line in rest {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     Ok(0)
 }

@@ -47,3 +47,6 @@ loom = "=0.7.2"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+writfold-harness = { path = "../../crates/writfold-harness", features = ["testing"] }
