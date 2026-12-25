@@ -32,6 +32,7 @@ fn text_block(body: &str, rev: u32) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 

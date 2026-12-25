@@ -1,7 +1,6 @@
 //! What one prompt's reads bring (#1048).
 use super::*;
 use writfold_harness::event::{PROMPT_BYTES, within};
-use writfold_harness::tool::Allowed;
 
 /// The harness's reads for one prompt, over generated files and orders: the
 /// lines sent, with their numbers, stay within the total, no line is cut, and every
@@ -33,7 +32,7 @@ fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
             if left == 0 {
                 break;
             }
-            let out = read.run(&call(&name, &within(left)), &Allowed::none(), &mut |_| {});
+            let out = crate::tools::done(&read, &call(&name, &within(left)));
             if out.status != Status::Ok {
                 assert!(out.text.contains("this prompt are used"), "{}", out.text);
                 continue;
@@ -78,15 +77,11 @@ fn a_prompts_read_sends_no_byte_of_a_file_that_is_not_text() -> Result<(), Strin
     ];
     for (name, bytes, said) in files {
         std::fs::write(tree.join(name), bytes).map_err(|e| e.to_string())?;
-        let out = read.run(
-            &call(name, &within(PROMPT_BYTES)),
-            &Allowed::none(),
-            &mut |_| {},
-        );
+        let out = crate::tools::done(&read, &call(name, &within(PROMPT_BYTES)));
         assert_eq!((out.text.as_str(), out.status), (said, Status::Ok));
         assert_eq!(out.receipt.coverage, Coverage::Unknown);
         // A model's own read is as it was.
-        let own = read.run(&call(name, ""), &Allowed::none(), &mut |_| {});
+        let own = crate::tools::done(&read, &call(name, ""));
         assert!(own.text.contains("SENTINEL"), "{}", own.text);
     }
     Ok(())

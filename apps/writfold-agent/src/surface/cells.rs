@@ -9,8 +9,14 @@ fn cells(text: &str, measure: Measure) -> usize {
 }
 
 /// Where each row of `text` begins and ends, no wider than `width` cells but
-/// for the spaces a row may end with.
-fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, usize)> {
+/// for the spaces a row may end with. A range of `words` is one word, with
+/// its spaces, and a row may be cut before it and after it.
+fn spans(
+    text: &str,
+    width: usize,
+    measure: Measure,
+    words: &[(usize, usize)],
+) -> Vec<(usize, usize)> {
     let width = width.max(1);
     let mut out = Vec::new();
     let (mut start, mut used) = (0_usize, 0_usize);
@@ -26,12 +32,14 @@ fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, usize)> {
             continue;
         }
         // Spaces hang off the end of a row rather than begin the next.
-        if grapheme == " " {
+        let kept = words.iter().any(|&(a, b)| a <= at && at < b);
+        if grapheme == " " && !kept {
             used = used.saturating_add(wide);
             spaced = true;
             continue;
         }
-        if std::mem::take(&mut spaced) {
+        let edge = words.iter().any(|&(a, b)| at == a || at == b) && at > start;
+        if std::mem::take(&mut spaced) || edge {
             word = Some(at);
         }
         if used.saturating_add(wide) > width
@@ -61,9 +69,15 @@ pub(super) struct Rows {
 }
 
 /// Lay `text` out in `width` cells with the cursor before byte `cursor`.
-pub(super) fn lay(text: &str, cursor: usize, width: usize, measure: Measure) -> Rows {
+pub(super) fn lay(
+    text: &str,
+    cursor: usize,
+    width: usize,
+    measure: Measure,
+    words: &[(usize, usize)],
+) -> Rows {
     let width = width.max(1);
-    let spans = spans(text, width, measure);
+    let spans = spans(text, width, measure, words);
     let row = (spans.iter())
         .rposition(|&(start, _)| start <= cursor)
         .unwrap_or_default();

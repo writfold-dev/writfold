@@ -187,6 +187,32 @@ shift_tab('confirm · asks before every change')
 shift_tab('auto')
 print('ok   three stops: open is not one yet')
 
+# `/mode` is a screen (#1435): the engine's word for the mode under the
+# cursor, and `enter` switches to it.
+typed('/mode')
+wait_for('In auto')
+for words in ('● now', 'set by', 'asks once a branch', 'esc back', 'enter use it'):
+    if words not in shown():
+        fail(f'the screen does not show: {words}')
+tmux('send-keys', 'Down')
+wait_for('In flow')
+tmux('send-keys', 'Down')
+wait_for('In open')
+wait_for('Commands run as you')
+tmux('send-keys', 'Escape')
+wait_status('auto · asks beyond the work tree')
+if 'set by' in shown():
+    fail('the screen did not close')
+print('ok   /mode lists what each mode asks, and esc leaves')
+typed('/mode')
+wait_for('In auto')
+tmux('send-keys', 'Up')
+wait_for('In confirm')
+tmux('send-keys', 'Enter')
+wait_status('confirm · asks before every change')
+print('ok   enter switches to the mode under the cursor')
+shift_tab('auto')
+
 typed('/mode open')
 wait_for('Open: no sandbox, nothing is asked')
 for words in ('takes back the conversation only', '1. Yes, for this session',

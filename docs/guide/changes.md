@@ -12,6 +12,13 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
+  - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
+  - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
+- **fix: `worktree` works outside open for a repository directly under your home folder or with its parent in a work folder.** The call declared a folder beyond the tree whatever lay there, and the claim did not match.
+- **fix: a child with the network and no right to write no longer files a fetched page in the KB's attached store.** It gets the page, and the result says `not filed`.
+- **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
+- **A long paste is one word in the prompt** ([#1464](https://github.com/writfold-dev/writfold/issues/1464)): more than 6 lines or 480 characters folds to `paste 1 · 180 lines`. `tab` on it unfolds it, Backspace removes it in two presses and `ctrl+y` puts it back ([the keys](harness.md#the-terminal)). The message sent holds every byte, as before.
 - **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
 - Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
 - A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
@@ -19,10 +26,36 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.4
 
-- **fix: a child is lent a right only when its `askable` names that right** ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). The kind of the call counted too: a child started with `askable = ["shell"]` and without the network was asked about a command that needs the network, and a yes lent it.
-  - **What you see:** such a call is now refused with no box, and the line names the right to put in the spawn's `askable`. The same holds for a command that writes or pushes from a child without that right.
-  - A child whose `askable` names every right the call lacks is asked as before. A question about something the child holds, such as a use of the network by a child that holds it where your files say `ask`, still goes by the call's kind, and the refusal now names that kind (`shell`) instead of saying only to name "it".
+Code in color, and a KB index that is a third smaller and answers `find` several times faster. **Every repository builds its KB index once after this update:** run `writfold kb brief` once in one work tree before the agents start.
+
+**In the harness**
+
+- **Code is coloured** ([#1457](https://github.com/writfold-dev/writfold/issues/1457)): the rows of an edit, a fenced block that names its language, and the change in the box that asks about it. Only the colour differs: the text, the widths, the wrapping and what a copy gives are the same. `NO_COLOR` turns colours off, and in sixteen colours diffs are not coloured. On a light terminal that does not say so (`COLORFGBG`), code blocks can be hard to read until there is a light theme ([#1433](https://github.com/writfold-dev/writfold/issues/1433)). See [the colours of code](../design/syntax.md).
 - **The agent is told that nothing goes on after its turn** ([#1489](https://github.com/writfold-dev/writfold/issues/1489)), and no longer to say that it will watch something. To wait for an outside job, such as the checks of a pull request, it runs the command that watches the job and goes on when that returns ([Waiting for an outside job](harness.md#waiting-for-an-outside-job)).
+- **fix: a child is lent a right only when its `askable` names that right** ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). The kind of the call counted too: a child started with `askable = ["shell"]` and without the network was asked about a command that needs the network, and a yes lent it.
+  - **What you see:** such a call is refused with no box, and the line names the right to put in the spawn's `askable`. The same holds for a command that writes or pushes from a child without that right.
+  - A question about something the child holds, such as a use of the network where your files say `ask`, still goes by the call's kind, and a refusal now names that kind.
+- **fix: a child that has no right to change the plan no longer changes it by loading a skill** ([#1487](https://github.com/writfold-dev/writfold/issues/1487)). It is given the skill's text, the plan is left, and the result says `not spliced`.
+
+**The KB index** (format 10: [#1242](https://github.com/writfold-dev/writfold/issues/1242), [#1364](https://github.com/writfold-dev/writfold/issues/1364))
+
+CPU time on a generated KB of 9,875 files and 216 MB; the refresh on another of 10,000 records:
+
+| | 91.3 | 91.4 |
+|---|---|---|
+| Index on disk | 1,067 MB | 742 MB |
+| `find asset-017` | 172 ms | 32 ms |
+| A `find` that matches nothing | 233 ms | 124 ms |
+| `kb record` of an ID that 1,000 files mention | 714 ms | 288 ms |
+| Refresh after 2,000 changed files | 1,174 ms | 559 ms |
+| First build of the index | 48.4 s | 51.1 s |
+
+- **After the update:** until the index is built, the session-start hook has no brief to give and a guard rule is not decided; `writfold kb brief` passes the guard and builds it. You see `index=rebuilt` once. The other work trees of the repository take the index over with their first command. An older version beside this one keeps its own index file, and nothing in Git changes.
+- **The answers are the same.** The edges of three KBs were compared row for row with those of the format before. `kb index verify` and `kb index check` list four more tables (`forms`, `heads`, `words`, `mentions`).
+- **The first build can take up to a tenth longer.** The cause is not found ([#1494](https://github.com/writfold-dev/writfold/issues/1494)).
+- **A line appended to a large file of identifiers gains less than planned:** 11% to 23%, by the kind of identifiers. Small files, prose and a changed title take about as long as before.
+- The times are medians of 3 to 15 runs with the versions in turns, on a machine that other work shared: they compare the two and are no absolute times.
+- **fix: a guard hook makes its view of the index inside its read transaction** ([#1479](https://github.com/writfold-dev/writfold/issues/1479)). It could read project titles of another moment than the one it checked. No decision was wrong because of it.
 
 ## v0.6.0-dev.91.3
 

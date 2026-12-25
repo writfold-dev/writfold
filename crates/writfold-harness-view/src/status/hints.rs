@@ -64,10 +64,12 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Decide(boxed) => decide(boxed),
         Held::Files { folder } => files(folder),
         Held::Paths { working, .. } => paths(working),
+        Held::Paste { open } => paste(open),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Slider { levels } => slider(levels),
         Held::Models { levels } => models(levels),
         Held::Usage => usage(),
+        Held::Modes => modes(),
         Held::Open => vec![
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
@@ -82,7 +84,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 /// The keys of a state that `/help` names and the status line does not.
 pub fn help_only(held: Held) -> Vec<Hint> {
     let other = hint(&[Pressed::Close], "q", "back");
-    if held == Held::Usage {
+    if matches!(held, Held::Usage | Held::Modes) {
         return vec![other];
     }
     if held == Held::Pager {
@@ -243,9 +245,11 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Decide(_)
         | Held::Files { .. }
         | Held::Paths { .. }
+        | Held::Paste { .. }
         | Held::Slider { .. }
         | Held::Models { .. }
-        | Held::Usage => Vec::new(),
+        | Held::Usage
+        | Held::Modes => Vec::new(),
     }
 }
 
@@ -280,6 +284,15 @@ fn models(levels: bool) -> Vec<Hint> {
 }
 
 /// The keys of the `/usage` screen. Its key row shows those that act now.
+fn modes() -> Vec<Hint> {
+    vec![
+        hint(&[Pressed::Close], "esc", "back"),
+        hint(&[Pressed::Scroll], "↑↓", "move"),
+        hint(&[Pressed::Choose], "enter", "use it"),
+        hint(&[Pressed::Page], "pgup pgdn", "scroll"),
+    ]
+}
+
 fn usage() -> Vec<Hint> {
     vec![
         hint(&[Pressed::Close], "esc", "back"),
@@ -308,6 +321,20 @@ fn files(folder: bool) -> Vec<Hint> {
 
 /// The keys of a prompt that names picked paths; how many go with it is said
 /// in the place for news.
+fn paste(open: bool) -> Vec<Hint> {
+    if open {
+        return vec![
+            hint(&[Pressed::Pick(Key::Tab)], "tab", "fold"),
+            hint(&[Pressed::Close], "esc", "fold"),
+        ];
+    }
+    vec![
+        hint(&[Pressed::Close], "esc", "leave it"),
+        hint(&[Pressed::Pick(Key::Tab)], "tab", "unfold"),
+        hint(&[Pressed::Remove], "backspace", "remove"),
+    ]
+}
+
 fn paths(working: bool) -> Vec<Hint> {
     let mut out = Vec::new();
     if working {

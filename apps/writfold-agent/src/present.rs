@@ -34,9 +34,12 @@ mod files;
 #[cfg(test)]
 mod inert_tests;
 mod menu;
+mod modes;
 mod offer;
 mod open;
 mod paint;
+#[cfg(test)]
+mod paste_tests;
 mod pointer;
 mod refused;
 mod request;
@@ -150,6 +153,8 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/mode` screen, from the command until it is left (#1435).
+    modes: Option<modes::Open>,
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
@@ -225,6 +230,7 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            modes: None,
             keyed: false,
             record: Default::default(),
             codex: Default::default(),
@@ -258,6 +264,7 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
+        self.surface.set_fill(screen.theme().filled());
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
@@ -265,7 +272,10 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
-        self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
+        self.ask.typing |= matches!(
+            input,
+            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
+        );
         // The empty draft that follows an Enter whose text was put back is
         // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
@@ -277,7 +287,7 @@ impl Present {
         if let Input::Draft { text, .. } = &input {
             self.drafted(text);
         }
-        if let Input::Submit(text) = &input {
+        if let Input::Submit(text) | Input::Prompt(text) = &input {
             self.brings(text);
         }
         let outcome = self.surface.take(input);
@@ -303,11 +313,15 @@ impl Present {
                 self.pointed(&outcome, screen);
                 Ok(Step::Continue)
             }
-            Outcome::Submit(text) => {
+            Outcome::Submit(_) | Outcome::Prompt(_) => {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text, scene);
+                let step = match outcome {
+                    Outcome::Prompt(text) => Step::Submit(text),
+                    Outcome::Submit(line) => self.run_line(line, scene),
+                    _ => Step::Continue,
+                };
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -317,7 +331,10 @@ impl Present {
                 Ok(Step::Continue)
             }
             Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
-            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
+            Outcome::Screen(key) if self.usage.is_some() => {
+                self.usage_key(key, screen, scene, size)
+            }
+            Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -346,7 +363,7 @@ impl Present {
 
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        let screens = self.login.is_some() || self.usage.is_some();
+        let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }

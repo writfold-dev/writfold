@@ -6,8 +6,10 @@ The operator's home has no `[web]`, no `[model] children` and a program
 under it that the first start would ask about; the project declares tool
 roots nobody accepted and a gate with no `outputs`. In open the model reads,
 searches, edits and creates beyond the work tree, runs a command, fetches a
-page, runs the gate and starts a child on a model on no list. No box is ever
-drawn and no result is a refusal or an error. Exits 1 on the first failure.
+page, runs the gate and starts a child on a model on no list, which loads a
+skill that names a plan: it holds no right to change the plan and still gets
+the skill. No box is ever drawn and no result is a refusal or an error.
+Exits 1 on the first failure.
 """
 import http.server
 import json
@@ -69,7 +71,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(length).decode()
         if json.loads(body)['model'] == 'huge':
             CHILD.append(body)
-            return self.answer(TEXT, 'text/event-stream')
+            first = len(CHILD) == 1
+            stream = calls('skill', {'id': 'review'}) if first else TEXT
+            return self.answer(stream, 'text/event-stream')
         REQUESTS.append(body)
         at = len(REQUESTS) - 1
         stream = calls(*STEPS[at][:2]) if at < len(STEPS) else TEXT
@@ -131,6 +135,9 @@ put(f'{KB}/.writfold/harness.toml', 'schema = "writfold-harness/1"\n[run]\ntools
 put(f'{KB}/.writfold/gates/plain.toml',
     'schema = "writfold-gate/1"\nid = "plain"\nversion = 1\nclass = "mechanical"\n'
     'argv = ["true"]\ntimeout_seconds = 30\nscope = ["src/config.rs"]\n')
+put(f'{KB}/.writfold/skills/review.toml',
+    'schema = "writfold-skill/1"\nid = "review"\nplan = "rev"\ninstructions = "Read the diff.\\n"\n')
+put(f'{KB}/.writfold/plans/rev.toml', 'schema = "writfold-plan/1"\nname = "rev"\nsteps = ["look:"]\n')
 run('git', 'add', '-A')
 run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture')
 out = subprocess.check_output([WRITFOLD, 'kb', 'checkpoint', '--new-run', '--project', 'demo',
@@ -192,8 +199,18 @@ for at, (tool, _, want) in enumerate(STEPS):
     if want not in got or got.startswith(('error', 'refused')) or '✗ refused' in got:
         fail(f'{tool}: {got!r}')
     print(f'ok   {tool}: no box, no refusal')
-if not CHILD:
-    fail('the child never asked its model')
+for _ in range(120):
+    no_box()
+    if len(CHILD) > 1:
+        break
+    time.sleep(0.25)
+else:
+    fail('the child never asked its model again after loading the skill')
+loaded = [str(item['output']) for item in json.loads(CHILD[1])['input']
+          if item.get('type') == 'function_call_output'][-1]
+if 'Read the diff.' not in loaded or 'not spliced' not in loaded or 'not run' in loaded:
+    fail(f'the child\'s skill: {loaded!r}')
+print('ok   a child without the plan right loads a skill that names a plan')
 if open(THERE).read() != 'the changed line\n' or open(NEW).read() != 'made\n':
     fail('the files beyond the tree are not as written')
 time.sleep(1.0)

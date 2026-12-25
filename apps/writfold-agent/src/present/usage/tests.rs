@@ -17,6 +17,7 @@ fn submit(present: &mut Present, screen: &mut Inline<Vec<u8>>, scene: &Scene) ->
     let empty = Input::Draft {
         text: String::new(),
         cursor: 0,
+        pastes: Default::default(),
     };
     let step = present.input(Input::Submit("/usage".into()), screen, scene, SIZE)?;
     present.input(empty, screen, scene, SIZE)?;

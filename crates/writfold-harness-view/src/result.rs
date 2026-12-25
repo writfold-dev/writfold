@@ -13,6 +13,7 @@
 //! one, the extent or source, what is left, the ledger record's number. It
 //! states only what the model was given; a trailer that does not parse is printed as it is.
 //! The edit tool gives each row its line number; nothing is counted here.
+use crate::drawn::numbered;
 use crate::{
     layout::{self, Look, Room},
     line::{Fill, Join, Line, Tone},
@@ -30,17 +31,6 @@ const DRAFT: &str = "report:";
 
 /// Cells of an edit row's line number.
 const NUMBER: usize = 6;
-
-/// An edit's output row `92 - text`: its number, sign and text.
-fn numbered(row: &str) -> Option<(&str, char, &str)> {
-    let (number, rest) = row.split_once(' ')?;
-    if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let (sign, text) = (rest.get(..1)?, rest.get(2..).unwrap_or_default());
-    let sign = sign.chars().next().filter(|s| matches!(s, '-' | '+'))?;
-    (rest.get(1..2) == Some(" ")).then_some((number, sign, text))
-}
 
 /// One of an edit's output rows: `<line> - <old>` on the removed fill or
 /// `<line> + <new>` on the added fill, the number right-aligned. A row
@@ -281,6 +271,7 @@ mod tests {
             since: None,
             ran_s: 0,
             live: false,
+            colour: Default::default(),
         }
     }
 

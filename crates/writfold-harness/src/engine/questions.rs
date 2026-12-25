@@ -208,6 +208,7 @@ impl Engine {
             | Event::Mode(_)
             | Event::AllowOpen { .. }
             | Event::ListApprovals
+            | Event::ShowModes
             | Event::AuthChanged { .. }
             | Event::Model(_)
             | Event::Counted { .. }

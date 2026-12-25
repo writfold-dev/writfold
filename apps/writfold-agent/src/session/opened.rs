@@ -1,5 +1,6 @@
 //! A session's journal, opened under its lock, and the engine resumed from
 //! it (#470, #849).
+use crate::theme::Theme;
 use crate::{absent, core_policy::CorePolicy, journal};
 use std::io::{self, Write};
 use std::path::Path;
@@ -50,7 +51,7 @@ pub(crate) fn journaled(
         if !operator {
             absent::goes_on(session, &read.rows).map_err(io::Error::other)?;
         } else if absent::sat(&read.rows) == Sat::Program {
-            writeln!(out, "{}", absent::MET)?;
+            crate::theme::write_line(out, &Theme::detect(), absent::MET)?;
         }
     }
     let now = policy.stands();
@@ -63,7 +64,7 @@ pub(crate) fn journaled(
         }
     };
     for line in then.map(|then| now.moved(&then)).unwrap_or_default() {
-        writeln!(out, "{line}")?;
+        crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
     file.stand(now).map_err(io::Error::other)?;
     Ok((engine, first, file))

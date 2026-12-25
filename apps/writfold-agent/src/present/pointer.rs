@@ -1,5 +1,5 @@
 //! The mouse: when it is reported, and what a press means.
-use super::{Pager, Present, Size, Step, sign_in, usage};
+use super::{Pager, Present, Size, Step, modes, sign_in, usage};
 use crate::{
     clipboard::{self, Went},
     edge::{Page as Key, ScreenKey},
@@ -96,11 +96,14 @@ fn ends(outcome: &Outcome) -> bool {
 /// What the mouse selects in now: the view on top.
 fn picking<'a>(
     login: &'a mut Option<sign_in::Open>,
-    usage: &'a mut Option<usage::Open>,
+    (usage, modes): (&'a mut Option<usage::Open>, &'a mut Option<modes::Open>),
     pager: &'a mut Option<Pager>,
     full: &'a mut Page,
 ) -> &'a mut dyn Picking {
     if let Some(open) = login {
+        return open;
+    }
+    if let Some(open) = modes {
         return open;
     }
     match (usage, pager) {
@@ -124,7 +127,12 @@ impl Present {
     ) -> io::Result<Step> {
         if let Some(full) = screen.full.as_mut() {
             let unit = self.hand.press((column, row), read);
-            let target = picking(&mut self.login, &mut self.usage, &mut self.pager, full);
+            let target = picking(
+                &mut self.login,
+                (&mut self.usage, &mut self.modes),
+                &mut self.pager,
+                full,
+            );
             if target.press((row.into(), column.into()), unit) {
                 self.hand.selecting = target.picked(self.measure).map(|text| Picked::of(&text));
                 return Ok(Step::Continue);
@@ -133,7 +141,7 @@ impl Present {
         if self.login.is_some() {
             return Ok(self.click_login(row));
         }
-        if self.usage.is_some() {
+        if self.usage.is_some() || self.modes.is_some() {
             return Ok(Step::Continue);
         }
         if let Some(step) = self.click_choice(row, screen, scene) {
@@ -168,12 +176,18 @@ impl Present {
             return;
         };
         if let Outcome::Scroll(by) = what {
-            if self.pager.is_none() && self.usage.is_none() && self.login.is_none() {
+            let screens = self.usage.is_some() || self.modes.is_some();
+            if self.pager.is_none() && !screens && self.login.is_none() {
                 full.scroll(*by);
             }
             return;
         }
-        let target = picking(&mut self.login, &mut self.usage, &mut self.pager, full);
+        let target = picking(
+            &mut self.login,
+            (&mut self.usage, &mut self.modes),
+            &mut self.pager,
+            full,
+        );
         let mut take = None;
         match what {
             Outcome::Drag { column, row } => {
@@ -213,6 +227,9 @@ impl Present {
             pager.unpick();
         }
         if let Some(open) = self.usage.as_mut() {
+            open.unpick();
+        }
+        if let Some(open) = self.modes.as_mut() {
             open.unpick();
         }
         if let Some(open) = self.login.as_mut() {

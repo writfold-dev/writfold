@@ -18,6 +18,7 @@ pub(super) fn ask(id: u64, subject: &str, argv: Option<&[&str]>) -> AskRow {
         argv: argv.map(|words| words.iter().map(|w| (*w).to_owned()).collect()),
         question: None,
         detail: Default::default(),
+        colour: Default::default(),
     }
 }
 

@@ -1,5 +1,5 @@
 //! The files a refresh reads, and their derivation in its transaction.
-use super::super::build::{Input, delete_file, digest, insert_file};
+use super::super::build::{Input, delete_file, digest, forget_file, renew_file};
 use super::super::{derive as rows, input};
 use super::graph::graph;
 use crate::error::Result;
@@ -179,14 +179,14 @@ impl Marks {
         let before = raws(tx, path)?;
         let refs_before = rows::refs_digest(tx, path)?;
         let keys_before = rows::key_inputs_digest(tx, path)?;
-        delete_file(tx, path)?;
-        match fresh {
-            Some(fresh) => insert_file(tx, fresh)?,
-            None => super::super::refs::replace(tx, path, &[])?,
-        }
+        let row = delete_file(tx, path)?;
+        let candidates = match fresh {
+            Some(fresh) => renew_file(tx, fresh, row)?,
+            None => forget_file(tx, path, row)?,
+        };
         forget_verdicts(tx, path, &before)?;
         self.changed
-            .push(rows::refs_digest(tx, path)? != refs_before);
+            .push(candidates || rows::refs_digest(tx, path)? != refs_before);
         self.keyed
             .push(rows::key_inputs_digest(tx, path)? != keys_before);
         self.rederived.push(path.to_owned());

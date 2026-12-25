@@ -75,6 +75,9 @@ impl Present {
     /// What the engine says ends a wait it names.
     pub fn heard_of<'a>(&mut self, view: &'a View) -> &'a View {
         self.sent.heard(view);
+        if let View::Modes(shown) = view {
+            self.modes_said(shown);
+        }
         if let View::Model(choice) = view {
             self.now_in_use(choice);
         }

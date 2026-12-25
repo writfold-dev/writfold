@@ -124,6 +124,8 @@ pub struct Block {
     /// Text painted from the wire (`View::Delta`) that the engine's own
     /// `View::Text` has not yet replaced.
     pub live: bool,
+    /// The colours of the code it holds.
+    pub colour: colour::Colouring,
 }
 
 /// One agent's status row.
@@ -248,6 +250,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         since: None,
         ran_s: 0,
         live: false,
+        colour: Default::default(),
     }
 }
 
@@ -425,6 +428,8 @@ impl Scene {
                 self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
             }
             View::Mode(shown) => self.moded(*shown),
+            // The `/mode` screen is the host's (#1435): no part of the scene.
+            View::Modes(_) => {}
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
@@ -485,6 +490,7 @@ impl Scene {
     }
 }
 
+pub mod colour;
 mod rewind;
 pub mod start;
 #[cfg(test)]

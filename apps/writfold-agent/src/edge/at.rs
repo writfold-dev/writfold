@@ -42,6 +42,10 @@ pub enum Said {
     NotText,
     /// A paste went in with so many characters that are drawn as text.
     Unseen(Unseen),
+    /// A paste folded: its lines and characters.
+    Folded((usize, usize)),
+    /// A key deleted the folded paste of this number.
+    Removed(usize),
     /// Enter on a draft of so many bytes, more than a prompt holds.
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.
@@ -143,7 +147,7 @@ pub(super) struct Listing {
 
 impl Reader {
     fn listed_word(&self) -> Option<Word> {
-        let command = self.draft.text().starts_with('/');
+        let command = self.draft.text().starts_with('/') && !self.draft.leads_with_paste();
         self.draft.word().filter(|_| !command)
     }
 
@@ -240,11 +244,17 @@ impl Reader {
         if let Some(bytes) = self.draft.over() {
             return vec![said(Said::Over(bytes))];
         }
+        // Decided here, where the blocks are: a prompt, or a line that may
+        // be a command.
+        let sent_as = match self.draft.leads_with_paste() {
+            true => Input::Prompt,
+            false => Input::Submit,
+        };
         let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         self.recall.remember(&text);
         self.draft.clear();
-        brought.into_iter().chain([Input::Submit(text)]).collect()
+        brought.into_iter().chain([sent_as(text)]).collect()
     }
 
     /// Enter: what is sent, then the draft as it is left. A draft that was

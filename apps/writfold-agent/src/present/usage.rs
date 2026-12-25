@@ -210,7 +210,8 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         let key = match key {
-            ScreenKey::Move(key) => key,
+            ScreenKey::Move(key) | ScreenKey::Wheel(key) => key,
+            ScreenKey::Take => return Ok(Step::Continue),
             ScreenKey::Again => {
                 self.ask_left();
                 self.clock.mark(Cause::Input);
@@ -240,6 +241,10 @@ impl Present {
         height: usize,
     ) -> io::Result<()> {
         screen.sized(height);
+        if let Some(open) = self.modes.as_mut() {
+            open.resized();
+            return Ok(());
+        }
         match self.usage.as_mut() {
             Some(open) => {
                 open.painted.clear();

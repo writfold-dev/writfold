@@ -26,6 +26,13 @@ pub struct OpenRows {
     pub following: bool,
 }
 
+/// The size of a paste: what its word counts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Size {
+    pub lines: usize,
+    pub characters: usize,
+}
+
 /// What there is to say besides the fields of the two rows above.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct News {
@@ -36,6 +43,10 @@ pub struct News {
     pub paths: usize,
     /// The characters of the last paste that are drawn as text (#1461).
     pub unseen: Unseen,
+    /// The last paste folded to one word, of this size.
+    pub folded: Option<Size>,
+    /// A folded paste was just deleted: its number.
+    pub removed: Option<usize>,
     /// The main agent's turn owes a step.
     pub owes: bool,
     /// Calls with an intent and no outcome.
@@ -144,12 +155,12 @@ fn rows(shown: OpenRows) -> Vec<Form_> {
 }
 
 /// What the narrow forms show of a mode that the middle column cannot.
-fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
+fn unsaid((mode, network, kept): (Mode, bool, bool), columns: Columns) -> Option<Vec<Form_>> {
     if !matches!(columns.form, Form::Two | Form::One | Form::Row) {
         return None;
     }
     match mode {
-        Mode::Open => Some(one(Tone::Warn, "no sandbox")),
+        Mode::Open => Some(one(Tone::Warn, super::mode::open_short(kept))),
         Mode::Flow if network => Some(one(Tone::Plain, "network on")),
         Mode::Confirm | Mode::Auto | Mode::Flow => None,
     }
@@ -159,6 +170,7 @@ fn unsaid(mode: Mode, network: bool, columns: Columns) -> Option<Vec<Form_>> {
 pub(super) struct Besides<'a> {
     pub mode: Mode,
     pub network: bool,
+    pub open_kept: bool,
     pub shares: [Option<&'a Share>; 2],
 }
 
@@ -171,6 +183,20 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         ]]
     });
     let unseen = news.unseen.any().then(|| hidden(news.unseen));
+    let folded = news.folded.map(|size| {
+        let counted = match size.lines {
+            0 | 1 => super::plural(size.characters, "character", "characters"),
+            lines => format!("{lines} lines"),
+        };
+        let said = (Tone::Good, format!("✓ pasted {counted}"));
+        let how = (Tone::Dim, "  ← then tab to see it".to_owned());
+        vec![vec![said.clone(), how], vec![said]]
+    });
+    let removed = news.removed.map(|number| {
+        let said = (Tone::Plain, format!("removed paste {number}"));
+        let how = (Tone::Dim, "  ctrl+y undoes".to_owned());
+        vec![vec![said.clone(), how], vec![said]]
+    });
     let paths = (news.paths > 0).then(|| {
         let words = match news.paths {
             1 => "1 path goes with it".to_owned(),
@@ -192,10 +218,12 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
     let forms = exit
         .or_else(|| news.copy.as_ref().and_then(copied))
         .or(unseen)
+        .or(removed)
+        .or(folded)
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))
         .or_else(shares)
-        .or_else(|| unsaid(besides.mode, besides.network, columns))
+        .or_else(|| unsaid((besides.mode, besides.network, besides.open_kept), columns))
         .or_else(|| news.opened.map(rows))
         .or_else(pay)
         .unwrap_or_default();

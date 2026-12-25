@@ -45,6 +45,16 @@ pub enum Tone {
     /// The mode without a sandbox, on the warning colour: nothing else has
     /// this fill.
     ModeOpen,
+    /// The rest of a coloured row on a diff's fill, and the classes of code
+    /// (#1457). Only the colour pass puts them on a row.
+    SynText,
+    SynComment,
+    SynKeyword,
+    SynFunction,
+    SynVariable,
+    SynString,
+    SynNumber,
+    SynType,
 }
 
 /// The background a whole row is painted on.
