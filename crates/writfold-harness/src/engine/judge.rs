@@ -9,21 +9,12 @@ use crate::site::Verdict;
 use crate::standings::{Reach, reach_of, reaches_in};
 use crate::tool::{Call, Kind};
 use crate::turn::Phase;
+use crate::wants::numbers;
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::approval::{self, Mode};
 use writfold_core::native::authority::{self, By, Effect, Far, Name, Permitted, Said, Scope, Word};
-
-/// An effect as the kernel reads it.
-pub(super) fn effect(call: u64, want: &Want) -> Effect {
-    Effect {
-        act: want.act,
-        at: want.at,
-        name: numbers(&want.name),
-        call,
-    }
-}
 
 /// Fetching from the one `origin`.
 fn origin_named(origin: &String) -> Scope {
@@ -48,21 +39,6 @@ fn unlisted(listed: &[String]) -> Scope {
         name: Name::But(names.collect()),
         call: None,
     }
-}
-
-/// A word as the proved kernel reads it: a number that is equal exactly
-/// when the words are equal (FNV-1a over its bytes).
-fn number(word: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in word.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0100_0000_01b3);
-    }
-    hash
-}
-
-pub(super) fn numbers(words: &[String]) -> Vec<u64> {
-    words.iter().map(|word| number(word)).collect()
 }
 
 impl Held {
@@ -304,17 +280,7 @@ impl Engine {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {
-            // An origin the operator lists is held; a project's list is a
-            // no on every other one; nobody speaks of the rest, whatever
-            // `web = "held"` says of the reach as a whole.
-            said.retain(|one| {
-                (one.word(), one.by()) != (Word::Hold, By::OwnFile)
-                    || one.scope().act != Some(Act::Fetch)
-            });
-            let listed = self.standings.web_operator.iter();
-            said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
-            let theirs = self.standings.web_project.as_deref();
-            said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
+            self.web_said(&mut said);
         }
         if call.kind == Kind::Shell && self.standings.forbidden_outside(&call.subject).is_some() {
             let never = Scope {
@@ -332,6 +298,20 @@ impl Engine {
             (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
         );
         said
+    }
+
+    /// The web lists as statements: an origin the operator lists is held; a
+    /// project's list is a no on every other one; nobody speaks of the rest,
+    /// whatever `web = "held"` says of the reach as a whole.
+    pub(super) fn web_said(&self, said: &mut Vec<Said>) {
+        said.retain(|one| {
+            (one.word(), one.by()) != (Word::Hold, By::OwnFile)
+                || one.scope().act != Some(Act::Fetch)
+        });
+        let listed = self.standings.web_operator.iter();
+        said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
+        let theirs = self.standings.web_project.as_deref();
+        said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
     }
 
     /// Whether a rule of this project asks about `call`.
@@ -361,7 +341,7 @@ impl Engine {
                 Some(Reach::Commit) => branch,
                 _ => false,
             })
-            .map(|want| effect(call.id.0, want))
+            .map(|want| want.effect(call.id.0))
             .collect()
     }
 
@@ -369,7 +349,7 @@ impl Engine {
     /// everything said stands now.
     pub(super) fn permitted(&self, call: &Call, wants: &Wants) -> (Vec<Want>, Permitted) {
         let musts = self.musts(call, wants);
-        let made = |want: &Want| effect(call.id.0, want);
+        let made = |want: &Want| want.effect(call.id.0);
         let must: Vec<Effect> = musts.iter().map(made).collect();
         let would: Vec<Effect> = wants.would.iter().map(made).collect();
         let said = self.said_of(call);
@@ -385,7 +365,7 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         (permitted.asks.iter())
             .filter_map(|at| musts.get(*at))
-            .map(|want| effect(call.id.0, want))
+            .map(|want| want.effect(call.id.0))
             .collect()
     }
 }

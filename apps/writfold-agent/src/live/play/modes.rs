@@ -3,7 +3,7 @@
 //! make these events.
 use super::{Command, Live, Present, Scene, Step, answer_event, send};
 use writfold_harness::event::{Event, Mode, mode_within};
-use writfold_harness_view::{decide::Reply, open_box::Opened, scene::mode::word};
+use writfold_harness_view::{decide::Reply, open_box::Opened};
 
 /// The operator's `/mode` or an answer of the box.
 pub(super) fn step(step: Step, present: &mut Present, to: (&mut Scene, &Live)) {
@@ -14,20 +14,14 @@ pub(super) fn step(step: Step, present: &mut Present, to: (&mut Scene, &Live)) {
     }
 }
 
-/// `/mode NAME`, or `/mode` for what is in force.
+/// `/mode NAME`, or `/mode` for the screen.
 fn command(wanted: Option<Mode>, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
     let ceiling = scene.mode_ceiling();
     match wanted {
+        // The screen (#1435): the engine says what each mode asks.
         None => {
-            let open = match scene.open_in_cycle() {
-                true => "Shift+Tab goes round all four",
-                false => "Shift+Tab goes confirm, auto, flow; `/mode open` turns the sandbox off",
-            };
-            scene.note(&format!(
-                "mode {} · at most {} here · {open}",
-                word(scene.mode_in_force()),
-                word(ceiling)
-            ));
+            present.ask_modes();
+            send(live, Event::ShowModes);
         }
         // Not yet allowed here: the box says what it means first.
         Some(Mode::Open)
@@ -35,7 +29,7 @@ fn command(wanted: Option<Mode>, present: &mut Present, (scene, live): (&mut Sce
                 && scene.mode_in_force() != Mode::Open
                 && mode_within(Mode::Open, ceiling) =>
         {
-            present.show_open_box();
+            present.show_open_box(scene.open_kept());
         }
         Some(mode) => send(live, Event::Mode(mode)),
     }

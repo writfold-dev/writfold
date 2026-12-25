@@ -184,7 +184,7 @@ impl Present {
         if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
             return Ok(());
         }
-        let who = scene.name(ask.agent).replace(|c: char| c.is_control(), " ");
+        let who = writfold_harness_view::decide::escape(&scene.name(ask.agent));
         screen.raw(&format!("\x07\x1b]0;writfold: {who} asks\x07"))
     }
 

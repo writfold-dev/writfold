@@ -42,6 +42,7 @@ mod refusals;
 mod release;
 pub mod report;
 mod rewind;
+mod says;
 mod steer;
 mod tree;
 pub use tree::Tree;
@@ -456,6 +457,7 @@ impl Engine {
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
+            Event::ShowModes => self.show_modes(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}
             Event::Resumed => self.resumed(&mut out),

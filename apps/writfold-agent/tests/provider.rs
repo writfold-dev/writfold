@@ -446,3 +446,6 @@ fn a_child_without_the_network_grant_does_not_reach_it_with_run() -> TestResult 
     assert!(sent.contains("holds no network grant"), "{text}\n{sent}");
     Ok(())
 }
+
+#[path = "provider/printed.rs"]
+mod printed;

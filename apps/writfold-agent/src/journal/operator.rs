@@ -60,6 +60,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "list_approvals" => Event::ListApprovals,
+        "show_modes" => Event::ShowModes,
         "work" => Event::Work(super::work::decode(v)?),
         "uncertain" => Event::Uncertain(match v.as_bool() {
             Some(true) => Count::Dismissed,

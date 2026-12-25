@@ -15,6 +15,7 @@ layer = "presentation"
 
 [dependencies]
 writfold-harness = { path = "../writfold-harness" }
+writfold-syntax = { path = "../writfold-syntax" }
 
 [lints]
 workspace = true

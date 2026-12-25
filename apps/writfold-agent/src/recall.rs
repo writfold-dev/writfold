@@ -126,8 +126,11 @@ impl Recall {
     /// The file is written on the keeper's thread, never here (#1032).
     pub fn remember(&mut self, text: &str) {
         self.browsing = None;
-        let text = text.trim();
-        if text.is_empty() || secret_like(text) || self.entries.last().is_some_and(|l| l == text) {
+        // Kept as it was sent: a paste's own blank space is part of it.
+        if text.trim().is_empty()
+            || secret_like(text)
+            || self.entries.last().is_some_and(|l| l == text)
+        {
             return;
         }
         self.entries.push(text.to_owned());

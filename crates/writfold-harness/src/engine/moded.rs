@@ -33,6 +33,7 @@ impl Engine {
             mode: self.mode(),
             cycle: self.open_unlocked(),
             ceiling: self.standings.modes.ceiling,
+            open_kept: self.open_kept(),
         }
     }
 

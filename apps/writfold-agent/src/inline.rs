@@ -29,14 +29,13 @@ pub(crate) use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 /// row reads on any terminal background.
 pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(CLEAR_ROW);
-    let (ground, on_fill) = theme.fill(line.fill);
+    let (ground, _) = theme.fill(line.fill);
     out.push_str(ground);
     for (tone, text) in line.runs() {
-        let text = &*writfold_harness_view::tab::shown(text);
-        out.push_str(theme.tone(tone));
-        if matches!(tone, Tone::Plain | Tone::Strong | Tone::Slant) {
-            out.push_str(on_fill);
-        }
+        let text = &*crate::theme::painted(text);
+        let (own, over) = theme.run(tone, line.fill);
+        out.push_str(own);
+        out.push_str(over);
         if theme.ascii {
             out.push_str(&writfold_harness_view::glyph::plain_text(text));
         } else {
@@ -70,7 +69,7 @@ pub(crate) fn reverse(
     (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
 ) {
     let text = crate::select::slice(&line.text, cells, measure);
-    let text = writfold_harness_view::tab::shown(&text).into_owned();
+    let text = crate::theme::painted(&text).into_owned();
     let text = if theme.ascii {
         writfold_harness_view::glyph::plain_text(&text).to_string()
     } else {
