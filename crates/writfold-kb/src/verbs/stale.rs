@@ -193,9 +193,8 @@ pub fn report(
             (&cites, checked),
             &unkept,
         )?);
-        answer
-            .notes
-            .extend(judged.stored.iter().map(|one| one.line()));
+        let lines = super::stale_save::unkept_lines(session, &cites, &judged)?;
+        answer.notes.extend(lines);
     }
     for (cite, checked) in cites.iter().zip(checked) {
         let name = checked.verdict.name();
@@ -240,9 +239,9 @@ pub fn report(
     }
     if absent > 0 {
         answer.counts.push(("checker-absent", absent));
-        answer.notes.push(
-            "a checked kind's checker is not on PATH; `writfold kb checker list` names it".into(),
-        );
+        answer
+            .notes
+            .extend(stale::checker::absent_notes(&session.ws.root));
     }
     answer
         .notes

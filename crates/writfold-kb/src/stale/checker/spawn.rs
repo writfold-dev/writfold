@@ -6,6 +6,7 @@
 //! are read from stdout until it exits or the deadline passes (TERM, a
 //! grace period, then KILL), so nothing it started outlives it.
 use super::held::Boxed;
+use std::ffi::OsStr;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,7 +24,38 @@ pub fn program(name: &str) -> String {
 /// Git's programs are found.
 pub fn find(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&closed_path(&path))
+    find_in(&closed_path(&path), name)
+}
+
+/// The folder of `PATH` that holds a checker [`find`] leaves out, which it
+/// does where the folder is one a session can write.
+pub fn left_out(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    match find(name) {
+        Some(_) => None,
+        None => find_in(&path, name).and_then(|file| file.parent().map(Path::to_owned)),
+    }
+}
+
+/// Why a checker that [`find`] does not give is not there.
+pub fn missing(name: &str) -> String {
+    said(name, left_out(name).as_deref())
+}
+
+fn said(name: &str, left_out: Option<&Path>) -> String {
+    let program = program(name);
+    match left_out {
+        Some(dir) => format!(
+            "{program} was left out: its folder {} is one a session can write",
+            dir.display()
+        ),
+        None => format!("{program} is not on PATH"),
+    }
+}
+
+fn find_in(search: &OsStr, name: &str) -> Option<PathBuf> {
+    std::env::split_paths(search)
+        .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(program(name)))
         .find(|file| {
             std::fs::metadata(file)
@@ -229,5 +261,19 @@ pub(super) fn run(
             .collect(),
         failed: why,
         timed_out: done.end == TailedEnd::TimedOut,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, said};
+
+    #[test]
+    fn a_checker_that_was_left_out_is_not_called_absent() {
+        assert_eq!(said("x", None), "writfold-check-x is not on PATH");
+        assert_eq!(
+            said("x", Some(Path::new("/w/bin"))),
+            "writfold-check-x was left out: its folder /w/bin is one a session can write"
+        );
     }
 }

@@ -83,6 +83,7 @@ fn asked(kb: &Path, bin: &Path, line: &str) -> TestResult<String> {
         ),
     )?;
     let path = std::env::var_os("PATH").unwrap_or_default();
+    // `bin` stands first, so what it holds is what is found.
     let path =
         std::env::join_paths(std::iter::once(bin.to_owned()).chain(std::env::split_paths(&path)))?;
     let journal = kb.join(".git/writfold/journal/session-s-1.jsonl");
@@ -119,6 +120,7 @@ fn a_turn_that_only_reads_starts_no_checker_outside_the_sandbox() -> TestResult 
             said.contains("its verdicts are shown and not stored"),
             "{said}"
         );
+        assert!(said.contains("0 of them not what is stored"), "{said}");
         // A later reader has no verdict of that run.
         let later = asked(&kb, &bin, "stale --cached")?;
         assert!(!later.contains("asked local"), "it was stored: {later}");
@@ -140,5 +142,28 @@ fn kb_check_names_the_checkers_it_did_not_start() -> TestResult {
         "{said}"
     );
     assert!(!kb.join("ran-remote").exists(), "{said}");
+    Ok(())
+}
+
+/// The line of a checker not started names the step that asks it, and one in
+/// a folder the session can write is said to be left out, not absent.
+#[test]
+fn a_checker_the_session_could_have_written_is_said_to_be_left_out() -> TestResult {
+    let (_dir, kb, bin) = world("within")?;
+    let said = asked(&kb, &bin, "stale")?;
+    assert!(
+        said.contains("`writfold kb stale` in your own terminal asks it"),
+        "{said}"
+    );
+    let within = kb.join("tools");
+    checker(&within, "local", "page")?;
+    checker(&within, "remote", "link")?;
+    let said = asked(&kb, &within, "stale")?;
+    let left = format!(
+        "writfold-check-local was left out: its folder {} is one a session can write",
+        within.display()
+    );
+    assert!(said.contains(&left), "{said}");
+    assert!(!said.contains("asked local"), "{said}");
     Ok(())
 }

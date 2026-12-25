@@ -39,6 +39,9 @@ pub(super) enum Start {
     Stored(&'static str),
 }
 
+/// The one step that asks a checker that was not heard here.
+pub(super) const OWN_RUN: &str = "`writfold kb stale` in your own terminal";
+
 pub(super) const NEEDS_NETWORK: &str = "it needs the network and nothing holds it";
 pub(super) const UNCONTAINED: &str = "containment is not available here";
 
@@ -96,19 +99,27 @@ pub enum Unkept {
 }
 
 impl Stored {
-    /// The line of an answer.
-    pub fn line(&self) -> String {
+    /// The line of an answer; `differ` counts the verdicts it shows that are
+    /// not the stored ones.
+    pub fn line(&self, differ: usize) -> String {
         let program = spawn::program(&self.checker);
         match self.why {
-            Unkept::Held(why) => format!("{program}: from the stored verdicts, {why}"),
+            Unkept::Held(why) => {
+                format!("{program}: from the stored verdicts, {why}; {OWN_RUN} asks it")
+            }
             Unkept::Shown => format!(
-                "{program}: it ran in the sandbox, so its verdicts are shown and not stored; your own `writfold kb stale` stores them"
+                "{program}: it ran in the sandbox, so its verdicts are shown and not stored ({differ} of them not what is stored); {OWN_RUN} stores them"
             ),
             Unkept::Failed => format!(
-                "{program}: it failed in the sandbox, so the verdicts stored earlier are kept; a checker that needs the network declares `network = \"allowed\"` in its kind"
+                "{program}: it failed in the sandbox, so the verdicts stored earlier are kept; {OWN_RUN} asks it with no sandbox, and a checker that needs the network declares `network = \"allowed\"` in its kind"
             ),
             Unkept::Absent => {
-                format!("{program}: not found, so the verdicts stored earlier are kept")
+                let why = spawn::missing(&self.checker);
+                let step = spawn::left_out(&self.checker).map(|_| format!("; {OWN_RUN} asks it"));
+                format!(
+                    "{why}, so the verdicts stored earlier are kept{}",
+                    step.unwrap_or_default()
+                )
             }
         }
     }

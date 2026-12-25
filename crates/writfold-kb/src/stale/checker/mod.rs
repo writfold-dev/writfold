@@ -365,20 +365,59 @@ pub(super) fn expired_with(
     ))
 }
 
-/// The session-start line naming each declared checker not on `PATH`
+/// Each declared checker that is not found: its name, and its kinds.
+fn not_found(kinds: &Kinds) -> BTreeMap<&str, Vec<&str>> {
+    let mut all: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for kind in kinds.iter() {
+        if let Some(name) = kinds.checker(&kind.name)
+            && spawn::find(name).is_none()
+        {
+            all.entry(name).or_default().push(&kind.name);
+        }
+    }
+    all
+}
+
+fn left_out_line(name: &str) -> Option<String> {
+    spawn::left_out(name)?;
+    let why = spawn::missing(name);
+    Some(format!("{why}; {} asks it", held::OWN_RUN))
+}
+
+/// The notes of an answer in which a token is `checker-absent`.
+pub(crate) fn absent_notes(root: &Path) -> Vec<String> {
+    const ABSENT: &str =
+        "a checked kind's checker is not on PATH; `writfold kb checker list` names it";
+    let Ok(kinds) = kinds::read(root) else {
+        return vec![ABSENT.into()];
+    };
+    let missing = not_found(&kinds);
+    let mut notes: Vec<String> = missing.keys().filter_map(|n| left_out_line(n)).collect();
+    if notes.is_empty() || notes.len() < missing.len() {
+        notes.push(ABSENT.into());
+    }
+    notes
+}
+
+/// The session-start lines naming each declared checker that is not found
 /// (a `PATH` stat only; nothing is run). `None` when every one is found.
 pub fn absent_line(root: &Path) -> Option<String> {
     let kinds = kinds::read(root).ok()?;
-    let missing: Vec<String> = kinds
-        .iter()
-        .filter_map(|k| Some((k.name.as_str(), kinds.checker(&k.name)?)))
-        .filter(|(_, name)| spawn::find(name).is_none())
-        .map(|(kind, name)| format!("{} (kind {kind})", spawn::program(name)))
-        .collect();
-    (!missing.is_empty()).then(|| {
-        format!(
+    let (mut absent, mut lines) = (Vec::new(), String::new());
+    for (name, of) in not_found(&kinds) {
+        match left_out_line(name) {
+            Some(line) => lines.push_str(&format!("\n{line}\n")),
+            None => absent.extend(
+                of.iter()
+                    .map(|kind| format!("{} (kind {kind})", spawn::program(name))),
+            ),
+        }
+    }
+    if !absent.is_empty() {
+        lines.push_str(&format!(
             "\nCheckers not on PATH: {}; their citations stay unverifiable (`writfold kb checker list`)\n",
-            missing.join(", ")
-        )
-    })
+            absent.join(", ")
+        ));
+    }
+    (!lines.is_empty()).then_some(lines)
 }
