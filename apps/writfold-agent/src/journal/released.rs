@@ -101,6 +101,7 @@ pub(super) fn attach(v: &Value) -> Result<Attach, String> {
     let list =
         |key: &str| (v[key].as_array()).ok_or_else(|| format!("an attach without its {key}"));
     Ok(Attach {
+        named: Vec::new(),
         text: (v["text"].as_str())
             .ok_or("an attach without its text")?
             .to_owned(),

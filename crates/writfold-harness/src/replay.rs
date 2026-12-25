@@ -84,16 +84,7 @@ impl Memory {
                 subject,
                 args,
             } => {
-                let call = Wanted {
-                    wants: None,
-                    tool: tool.clone(),
-                    kind: *kind,
-                    subject: subject.clone(),
-                    args: args.clone(),
-                    net: false,
-                    shows: Vec::new(),
-                    commit: None,
-                };
+                let call = Wanted::plain(tool.clone(), *kind, subject.clone(), args.clone());
                 self.close(*agent, &[call], model);
             }
             Event::ModelCalls { agent, calls } => self.close(*agent, calls, model),
