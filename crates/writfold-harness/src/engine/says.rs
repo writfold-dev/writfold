@@ -39,7 +39,7 @@ fn folder_kept(write: bool, secret: bool) -> bool {
 
 /// How long a yes to `row` lasts. What a sign-in folder or a folder to write
 /// gets is what `grantable` says, which the box's offer asks too.
-fn kept_for(row: Row) -> Lasts {
+fn kept_for(row: Row, mode: Mode, unsaid: bool) -> Lasts {
     let once = |kept: bool| if kept { Lasts::Folder } else { Lasts::Once };
     match row {
         Row::SignIn => once(folder_kept(false, true)),
@@ -53,7 +53,7 @@ fn kept_for(row: Row) -> Lasts {
         | Row::Publish
         | Row::Delivery
         | Row::Outside
-        | Row::Reserved => of(row).2.map_or(Lasts::Once, lasts),
+        | Row::Reserved => (of(row).2).map_or(Lasts::Once, |reach| lasts(reach, mode, unsaid)),
     }
 }
 
@@ -73,6 +73,11 @@ impl Engine {
             name,
             call: 0,
         };
+        let own = authority::decide(&said, &effect, !self.no_operator, true);
+        // The yes to the network is in force in flow, and `/mode` says so.
+        if row == Row::Network && mode == Mode::Flow && self.network.is_some() {
+            said.extend(authority::answer(0, &effect, Some(0)));
+        }
         let decided = authority::decide(&said, &effect, !self.no_operator, true);
         let now = match decided.word {
             Decision::Pass => Now::Runs,
@@ -91,7 +96,7 @@ impl Engine {
             row,
             now,
             by,
-            lasts: kept_for(row),
+            lasts: kept_for(row, mode, own.by == By::Nobody),
         }
     }
 

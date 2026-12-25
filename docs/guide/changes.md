@@ -10,6 +10,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.5
 
+- **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
+- **The network is asked once a session in `flow`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). A box of its own says what the yes gives a contained command; the status line reads `network on`, a resume keeps it and `/forget` ends it. `flow` used to ask for the network as `auto` does.
+
 - **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
 
 ## v0.6.0-dev.91.4

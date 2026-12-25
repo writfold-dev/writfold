@@ -41,6 +41,9 @@ pub(crate) struct Open {
     pub question: Option<crate::question::Question>,
     /// A way out (#456): no call waits on it; the host carries it out.
     pub detached: bool,
+    /// The box asked for the network of the session (#1297): a yes for the
+    /// session answers that and nothing else.
+    pub network: bool,
 }
 
 /// One session approval: the leading words of a command, for a reach.
@@ -114,6 +117,7 @@ impl Engine {
         }
         self.note_asks(agent, pos, &held);
         let lent = self.lent(agent, pos);
+        let detail = self.boxed(agent, &held, owed.clone(), &lent);
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
         let at = asked::raise_at(self.asks.len()).min(self.asks.len());
@@ -129,6 +133,7 @@ impl Engine {
                     .map(|wait| self.now_ms.saturating_add(wait)),
                 question: None,
                 detached: false,
+                network: detail.network,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -142,7 +147,7 @@ impl Engine {
             // at all; anything else is approved once.
             argv: self
                 .held_reach(&held)
-                .filter(|_| owed.is_none() && lent.is_empty())
+                .filter(|_| owed.is_none() && lent.is_empty() && !detail.network)
                 .and_then(|_| session_words(&held))
                 // A model on no list, which a yes may write into the
                 // operator's file.
@@ -151,7 +156,7 @@ impl Engine {
                     model.map(|model| vec![model.id])
                 }),
             question: None,
-            detail: Box::new(self.boxed(agent, &held, owed, &lent)),
+            detail: Box::new(detail),
         }));
     }
 
@@ -193,7 +198,10 @@ impl Engine {
         // There is no session form of an owed step, nor of what the agent
         // was not given.
         let once = owed || !self.lent(open.agent, pos).is_empty();
-        if answer == Answer::Session && !once {
+        // A yes to the box of the network names no words.
+        if answer == Answer::Session && open.network && words == 0 {
+            self.remember_network(&open.call, out);
+        } else if answer == Answer::Session && !once {
             self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);
         }

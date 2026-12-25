@@ -575,7 +575,7 @@ except in open.
 
 A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
-The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. "This branch" holds commits on that branch until the session ends, and never answers a rule that asks. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
+The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. In `auto` the box has "This branch" ticked: a yes holds new commits on that branch until the session ends, and `space` unticks it for this commit alone. Another branch, a renamed one, a detached `HEAD` and a call that makes a branch are asked, and so is `git commit --amend` or a rebase typed into `run`, which no branch's yes reads. The tick is not offered where a file says `ask` of commits, where a rule asks, or in `confirm`, which asks every commit and reads no earlier yes. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
 
 On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked, `git add` and `git commit` for the files shown, each with no hook, no file system monitor, no terminal prompt and a 60 second bound, and an environment that holds nothing of the session's. Hooks set in Git's configuration (`hook.NAME.command`, Git 2.54 and newer) are switched off by name and listed as not run. `git` is found on your `PATH` in a folder no command of the session can write: relative and empty entries and folders inside the repository are left out, also for the programs Git starts. A Git that runs too long is asked to end, so it removes its lock files, and killed five seconds later. A repository inside the work tree, a submodule too, is never looked into and never committed: move a submodule's pointer yourself. What you had staged for other paths stays staged. Nothing is committed when:
 
@@ -764,7 +764,7 @@ what it asks.
 | --- | --- |
 | `confirm · asks before every change` | every edit and every writing command is asked |
 | `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
-| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds |
+| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds and the network is asked once a session; `network on` after `flow ·` once you said yes |
 | `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
 | `OPEN · sandboxed · nothing is asked` | open, where a harness file keeps commands in the sandbox |
 
@@ -778,13 +778,32 @@ resume keeps confirm, auto and flow.
 | Reading, `kb`, skills, mail, `ask` | held | held | held |
 | A contained `run` that does not ask to write: the work tree is read-only for it | held | held | held |
 | An edit, or a contained `run` with `write` | asks | held | held |
-| `run` with `network` | asks | asks | asks |
+| `run` with `network` | asks | asks | [once a session](#the-network-in-flow) |
 | `run` with a folder outside the work tree, or `read`, `search`, `edit` there | asks | asks | asks |
 | A child on [a model on no list](#a-model-for-each-child) | asks | asks | asks |
 | Delivery check, publishing | asks | asks | asks |
-| [`commit`](#committing) | asks | asks | held |
+| [`commit`](#committing) | asks | once a branch | held |
+| A push typed into `run` | asks | asks | asks every time |
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
 | `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
+
+### The network in `flow`
+
+The first contained command that asks for the network raises a box of its
+own: **wants the network for this session**. It says what a yes gives every
+contained command from then on: it may send and receive, any host; it can send
+out the work tree, the work folders and the folders shown; it can reach
+services on this machine and on its network; your home folder and your
+sign-ins stay hidden. A yes lasts until the session ends, a resume keeps it
+and says so, and the status line reads `flow · network on`. `/forget N` ends
+it. It is read in `flow` alone: after a switch to `auto` or `confirm` the
+network is asked again. No yes of yours stands over a file that says `ask` or
+`off` of the network, over a rule, or over a right a child was not given. A
+box that asks for something beside the network (a folder, a publish) is the
+ordinary box, and its yes keeps no network.
+
+A push has no such answer yet: it is asked every time, in `flow` too
+([#858](https://github.com/writfold-dev/writfold/issues/858)).
 
 ### The `/mode` screen
 
