@@ -59,7 +59,7 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
-    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none();
+    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
     for (index, row) in shown {

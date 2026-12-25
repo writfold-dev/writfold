@@ -12,7 +12,6 @@ use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
 use writfold_harness::standings::Standings;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Status, Tool};
 use writfold_harness::wants::{Act, Want, Wants};
 use writfold_runtime::testdir::Dir;
