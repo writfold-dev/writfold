@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 use std::time::{Duration, Instant};
 use support::edits::{Rng, keyed, step};
-use support::{NOW, TestResult, World, ready};
+use support::{NOW, TestResult, World, git, ready};
 use writfold_kb::Verb;
 use writfold_kb::hook::{HookEnv, run};
 
@@ -159,6 +159,34 @@ fn a_fact_outside_the_view_waits_for_the_index_as_before() -> TestResult {
         reason.contains("another process was writing the index"),
         "{reason}"
     );
+    Ok(())
+}
+
+/// A hook that gets no view says why beside the reason the index gives
+/// (#1441): here Git no longer has the commit the index was stored at,
+/// so there is nothing to compare for a view, and the hook builds no
+/// index.
+#[test]
+fn a_hook_without_a_view_says_why_beside_the_reason_of_the_index() -> TestResult {
+    let w = rules()?;
+    let before = git(
+        &w.kb,
+        &["for-each-ref", "--format=%(refname)", "refs/heads"],
+    )?;
+    git(&w.kb, &["checkout", "-q", "--orphan", "afresh"])?;
+    git(&w.kb, &["add", "-A"])?;
+    git(&w.kb, &["commit", "-q", "-m", "afresh"])?;
+    for name in before.lines() {
+        git(&w.kb, &["update-ref", "-d", name])?;
+    }
+    git(&w.kb, &["reflog", "expire", "--expire=now", "--all"])?;
+    git(&w.kb, &["gc", "-q", "--prune=now"])?;
+    let (decision, reason) = bash(&w, "git commit -m x")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("cannot read the KB"), "{reason}");
+    let why = "(the hook did not read the changed files itself: Git cannot compare the commit \
+               the index was stored at with this one)";
+    assert!(reason.contains(why), "{reason}");
     Ok(())
 }
 

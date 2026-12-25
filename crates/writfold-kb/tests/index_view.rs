@@ -21,9 +21,13 @@ use support::edits::{Rng, asset, keyed, step, write};
 use support::index::built;
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
+use writfold_kb::index::lens::{Probe, Unseen};
 use writfold_kb::index::schema::CANONICAL;
 use writfold_kb::index::wait::Whole;
 use writfold_kb::index::{self, Opened};
+
+/// A view, or why there is none.
+type Sight = Result<Opened, Unseen>;
 use writfold_kb::workspace::{GitTool, discover};
 
 const LONG: Duration = Duration::from_secs(60);
@@ -50,14 +54,27 @@ fn view(w: &World, probe: &dyn Fn(&str)) -> TestResult<Option<Opened>> {
 
 /// The view of a hook of the guard that has `time` for its work.
 fn view_within(w: &World, time: Duration, probe: &dyn Fn(&str)) -> TestResult<Option<Opened>> {
+    let seam = |step: &str| {
+        probe(step);
+        Ok(())
+    };
+    match sight(w, time, &seam)? {
+        Ok(opened) => Ok(Some(opened)),
+        Err(Unseen::Failed(error)) => Err(error.into()),
+        Err(_) => Ok(None),
+    }
+}
+
+/// What a hook of the guard with `time` for its work gets for a view.
+fn sight(w: &World, time: Duration, probe: Probe<'_>) -> TestResult<Sight> {
     let mut ws = discover(Some(&w.kb), &w.base)?;
     ws.hook = true;
     let tool = GitTool::locate()?;
     let git = tool.admit()?;
     let hook = Whole::begin(Some(time));
-    let opened = index::lens::open(&ws, &git, (true, index::lens::BYTES), probe)?;
+    let sight = index::lens::open(&ws, &git, (true, index::lens::BYTES), probe);
     drop(hook);
-    Ok(opened)
+    Ok(sight)
 }
 
 /// A build of the KB as it is, in a file of its own.
@@ -315,13 +332,12 @@ fn a_change_of_more_than_the_bound_or_an_unlisted_reader_gets_no_view() -> TestR
     let git = tool.admit()?;
     let bytes = u64::try_from(small.len() + more.len())?;
     let hook = Whole::begin(Some(LONG));
-    let open = |listed, bound| index::lens::open(&ws, &git, (listed, bound), &|_| {});
-    assert!(open(true, bytes)?.is_some(), "no view at the bound");
-    assert!(open(true, bytes - 1)?.is_none(), "a view past the bound");
-    assert!(
-        open(false, bytes)?.is_none(),
-        "a view for an unlisted reader"
-    );
+    let open = |listed, bound| index::lens::open(&ws, &git, (listed, bound), &|_| Ok(()));
+    assert!(open(true, bytes).is_ok(), "at the bound");
+    let past = open(true, bytes - 1);
+    assert!(matches!(past, Err(Unseen::Large)), "past the bound");
+    let unlisted = open(false, bytes);
+    assert!(matches!(unlisted, Err(Unseen::Unasked)), "unlisted");
     drop(hook);
     assert_eq!(index::lens::BYTES, 64 * 1024 * 1024);
     Ok(())
@@ -362,14 +378,12 @@ fn a_hook_out_of_time_gets_no_view() -> TestResult {
     let (w, _file, _place) = built()?;
     write(&w.kb, "notes/late.md", "# Late\n\nharbor-api\n")?;
     let short = Duration::from_secs(4);
-    let late = view_within(&w, short, &|step| {
+    let late = sight(&w, short, &|step| {
         if step == "path" {
             std::thread::sleep(short);
         }
+        Ok(())
     })?;
-    assert!(
-        late.is_none(),
-        "a view for a hook whose time ended in the read"
-    );
+    assert_eq!(late.err(), Some(Unseen::Late), "the read went on");
     Ok(())
 }
