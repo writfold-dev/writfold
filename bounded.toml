@@ -272,6 +272,21 @@ tests = [
 name = "KbHookRead"
 pass = ["KbHookRead.cfg", "KbHookRead.view.cfg"]
 slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.view.cfg"]
+code = [
+  "crates/writfold-kb/src/session.rs::Session::for_decision",
+  "crates/writfold-kb/src/session.rs::Session::held",
+  "crates/writfold-kb/src/index/rounds.rs::go_on",
+  "crates/writfold-kb/src/index/rounds.rs::Tally::takes",
+  "crates/writfold-kb/src/index/rounds.rs::looked_at",
+  "crates/writfold-kb/src/index/lens.rs::once",
+  "crates/writfold-kb/src/index/lens.rs::Apart::holds",
+  "crates/writfold-kb/src/index/lens/views.rs::put",
+]
+tests = [
+  "crates/writfold-kb/src/index/rounds/tests.rs",
+  "crates/writfold-kb/tests/index_late.rs",
+  "crates/writfold-kb/tests/index_view.rs",
+]
 [model.violates]
 "KbHookRead.mutant-CountAcrossFiles.cfg" = "AfterBegin"
 "KbHookRead.mutant-NoPinInTxn.cfg" = "OneState"
