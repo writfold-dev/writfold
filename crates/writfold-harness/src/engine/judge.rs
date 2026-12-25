@@ -118,7 +118,7 @@ impl Engine {
         agent: AgentId,
         call: &Call,
         owed: Option<(String, Option<String>)>,
-        lent: Option<&str>,
+        lent: &[&str],
     ) -> Detail {
         let reaching = self.reaching(call);
         let mut detail = crate::detail::of_reaching(call, self.digest.of(call), &reaching);
@@ -133,10 +133,11 @@ impl Engine {
             self.worked_already(call, &mut detail.instead);
         }
         detail.owed = owed;
-        if let Some(what) = lent {
+        if !lent.is_empty() {
             detail.once = vec![format!(
-                "agent {} was started without {what}: a yes gives it for this call only",
-                agent.0
+                "agent {} was started without {}: a yes gives it for this call only",
+                agent.0,
+                lent.join(" and ")
             )];
             detail.offered.clear();
             detail.work.clear();
@@ -185,14 +186,18 @@ impl Engine {
         self.permitted(call, &wants).1.word == Decision::Pass
     }
 
-    /// The first thing the box of the call at `pos` asks that its agent was
-    /// not given, in words.
-    pub(super) fn lent(&self, agent: AgentId, pos: usize) -> Option<&'static str> {
-        let lacks = self.lacks(agent);
-        let asked = &self.agents.get(&agent)?.calls.get(pos)?.asked;
-        (lacks.into_iter())
-            .find(|(act, _)| asked.iter().any(|effect| effect.act == *act))
+    /// Every right the box of the call at `pos` asks about that its agent
+    /// was not given, in words, each once.
+    pub(super) fn lent(&self, agent: AgentId, pos: usize) -> Vec<&'static str> {
+        let asked = (self.agents.get(&agent)).and_then(|state| state.calls.get(pos));
+        let asked = asked.map_or(&[][..], |held| held.asked.as_slice());
+        let mut all: Vec<&str> = (self.lacks(agent).into_iter())
+            .filter(|(act, _)| asked.iter().any(|effect| effect.act == *act))
             .map(|(_, what)| what)
+            .collect();
+        // The network is two acts under one name, and so is publish.
+        all.dedup();
+        all
     }
 
     fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
@@ -258,7 +263,7 @@ impl Engine {
 
     /// What `call` must do, with a folder that has become a work folder
     /// counted as the tree it now is (#1293).
-    fn musts(&self, call: &Call, wants: &Wants) -> Vec<Want> {
+    pub(super) fn musts(&self, call: &Call, wants: &Wants) -> Vec<Want> {
         let worked =
             !call.shows.is_empty() && (call.shows.iter()).all(|shown| self.in_work(&[shown]));
         let tree = |want: &Want| {
@@ -319,6 +324,11 @@ impl Engine {
             (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
         );
         said
+    }
+
+    /// Whether a rule of this project asks about `call`.
+    pub(super) fn ruled(&self, call: &Call) -> bool {
+        self.record(call).is_some_and(|held| held.ruled)
     }
 
     /// What of `call` a session approval of folders or of a branch covers:
