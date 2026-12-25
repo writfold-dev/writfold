@@ -1190,13 +1190,13 @@ after = "Mode::Open => true,\n        Mode::Confirm | Mode::Auto | Mode::Flow =>
 name = "authority-lend-any-act"
 file = "crates/writfold-core/src/native/authority/child.rs"
 before = "if lends && among(askable, act) {"
-after = "if lends {"
+after = "if lends && (among(askable, act) || lends) {"
 
 [[mutant]]
 name = "authority-lend-never"
 file = "crates/writfold-core/src/native/authority/child.rs"
-before = "among(askable, act)"
-after = "among(&[], act)"
+before = "if lends && among(askable, act) {"
+after = "if lends && among(askable, act) && !lends {"
 
 [[mutant]]
 name = "authority-lend-unbarred"
