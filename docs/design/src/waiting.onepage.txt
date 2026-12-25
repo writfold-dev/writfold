@@ -1,0 +1,38 @@
+# Working, waiting, idle: one word on the line, a row for each thing that runs
+A proposal, not built. Style A is recommended; part 1 shows it beside the other two. How a job is watched and when the agent wakes is designed apart from the pictures. All names and figures are examples.
+
+## Three styles, side by side
+A is recommended: one word, one phrase, in the free cell under the mode and the model. B counts each kind, C gives each kind fixed cells.
+@ stylea styleb stylec
+
+## The words
+Each says whose move it is. With nothing beside the turn there is none, and the line is the one of today.
+@ words nothing
+
+## A story: two pull requests, seen through
+It starts two watches, works on, waits, wakes by itself when one ends, repairs what failed, and is done.
+@ step1 step2 step3
+@ step4 step5 step6
+@ step7
+
+## The rows: agents, tasks and watches in one table
+Name, state, what, how long, how much. The state column is the one to look down.
+@ rows focus
+@ opened stopping
+
+## You and the agent
+You can type while it waits. When it asks, the box wins the eye and everything that runs is dim.
+@ typing asking
+
+## After the last wake
+It does not go on by itself any more, so it is idle, and it says when the model is told.
+@ lastwake
+
+## Narrow and short
+The word stays at every width. At sixty columns it takes the place of the second key, at forty the place for news.
+@ eighty sixty forty
+@ short short60
+
+## Without colour, in ASCII
+The word and its place say it; no sign is needed.
+@ ascii ascii60
