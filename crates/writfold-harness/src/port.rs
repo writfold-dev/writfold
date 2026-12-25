@@ -239,7 +239,7 @@ pub trait Tools: Sync {
 
     /// The folders a call the model asked for wants shown, resolved by the
     /// host (#981); journaled with the call, like [`Self::needs_network`].
-    fn shows(&self, _agent: AgentId, _tool: &str, _args: &str) -> Vec<crate::event::Shown> {
+    fn shows(&self, _agent: AgentId, _tool: &str, _call: (&str, &str)) -> Vec<crate::event::Shown> {
         Vec::new()
     }
 

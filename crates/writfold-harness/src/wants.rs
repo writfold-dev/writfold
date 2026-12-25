@@ -52,6 +52,20 @@ pub trait Places {
     /// Where `path`, as `agent` named it, lies, every link followed; its
     /// components.
     fn path(&self, agent: AgentId, path: &str) -> (At, Vec<String>);
+
+    /// [`Self::path`] for a call that only reads: a reserved place is free
+    /// to read in the trees alone, and elsewhere lies where any other path
+    /// does (#1350).
+    fn reading(&self, agent: AgentId, path: &str) -> (At, Vec<String>) {
+        self.path(agent, path)
+    }
+
+    /// Why no file tool opens `path` in any mode (#1350); nothing for a path
+    /// that may be judged.
+    fn barred(&self, agent: AgentId, path: &str) -> Option<String> {
+        let _ = (agent, path);
+        None
+    }
 }
 
 /// A host that classifies nothing: what it cannot read is the farthest it

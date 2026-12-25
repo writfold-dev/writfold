@@ -16,6 +16,7 @@ mod tests;
 pub(crate) mod walk;
 
 use super::failed;
+use crate::roots::own;
 pub use scope::listing;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -26,6 +27,7 @@ use std::sync::{
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
+use writfold_harness::wants::Act;
 use writfold_harness::wants::{Places, Wants};
 
 /// The most a search shows, and the default.
@@ -130,7 +132,7 @@ impl Search {
     /// which is all the merged window can need.
     fn scan(
         &self,
-        (tree, stop): (&Path, &AtomicBool),
+        (tree, outside, stop): (&Path, bool, &AtomicBool),
         want: &Asked,
         matcher: &Matcher,
         files: &[String],
@@ -141,11 +143,15 @@ impl Search {
             .map_or(1, usize::from)
             .min(8);
         let size = files.len().div_ceil(threads).max(64);
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let secret = &own::credential(home.as_deref());
         let parts: Vec<Scan> = std::thread::scope(|scope| {
             let jobs: Vec<_> = files
                 .chunks(size)
                 .map(|chunk| {
-                    scope.spawn(move || self.scan_chunk((tree, stop), matcher, chunk, last))
+                    scope.spawn(move || {
+                        self.scan_chunk((tree, (outside, secret), stop), matcher, chunk, last)
+                    })
                 })
                 .collect();
             jobs.into_iter().filter_map(|job| job.join().ok()).collect()
@@ -172,7 +178,7 @@ impl Search {
 
     fn scan_chunk(
         &self,
-        (tree, stop): (&Path, &AtomicBool),
+        (tree, (outside, secret), stop): (&Path, Within<'_>, &AtomicBool),
         matcher: &Matcher,
         files: &[String],
         last: usize,
@@ -186,7 +192,7 @@ impl Search {
                 break;
             }
             buffer.clear();
-            let read = std::fs::File::open(tree.join(rel))
+            let read = opened(&tree.join(rel), outside, secret)
                 .and_then(|file| file.take(MAX_FILE + 1).read_to_end(&mut buffer));
             if read.is_err() {
                 out.skipped[2] = out.skipped[2].saturating_add(1);
@@ -235,16 +241,16 @@ impl Tool for Search {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let stop = self.stops.flag(call.id, call.agent);
-        let outcome = self.search(call, &stop);
+        let outcome = self.search(call, allowed, &stop);
         self.stops.done(call.id);
         outcome
     }
 }
 
 impl Search {
-    fn search(&self, call: &Call, stop: &AtomicBool) -> Outcome {
+    fn search(&self, call: &Call, allowed: &Allowed, stop: &AtomicBool) -> Outcome {
         let want = asked(call);
         let folder = self.work.named(&want.root);
         let root = match folder
@@ -257,7 +263,16 @@ impl Search {
         let Ok(tree) = std::fs::canonicalize(&root) else {
             return failed("the work tree cannot be resolved".into());
         };
-        let root = std::fs::canonicalize(tree.join(&want.root)).ok();
+        let apart = super::beyond::held((call, allowed), Act::Read, (&tree, &want.root));
+        let outside = apart.is_some();
+        // Beyond the trees the judged folder is the whole of what is looked
+        // at; a file is looked for in its folder.
+        let tree = match &apart {
+            Some(real) if real.is_dir() => real.clone(),
+            Some(real) => real.parent().map_or(tree, Path::to_owned),
+            None => tree,
+        };
+        let root = apart.or_else(|| std::fs::canonicalize(tree.join(&want.root)).ok());
         let Some(root) = root.filter(|root| root.starts_with(&tree)) else {
             return failed(format!(
                 "error: {} is not a path in the work tree; next: {}",
@@ -265,32 +280,23 @@ impl Search {
                 listing("*")
             ));
         };
-        let matcher = match (want.paths_only, want.pattern.is_empty()) {
-            (true, _) => Matcher::Literal(String::new()),
-            (false, true) => {
-                return failed(format!(
-                    "error: search needs a pattern; next: {}",
-                    listing("*")
-                ));
-            }
-            (false, false) if want.regex => match regex::Regex::new(&want.pattern) {
-                Ok(re) => Matcher::Regex(re),
-                Err(why) => {
-                    return failed(format!(
-                        "error: {:?} is not a regular expression ({why}); next: search {}",
-                        want.pattern,
-                        serde_json::json!({"pattern": want.pattern})
-                    ));
-                }
-            },
-            (false, false) => Matcher::Literal(want.pattern.clone()),
+        let matcher = match matcher(&want) {
+            Ok(matcher) => matcher,
+            Err(why) => return failed(why),
         };
         let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());
         let bounds = walk::Bounds::standard(stop);
-        let walked = walk::files(&tree, &root, glob.as_deref(), &bounds);
+        let walked = match outside {
+            true => walk::without_git(&tree, &root, glob.as_deref(), &bounds),
+            false => walk::files(&tree, &root, glob.as_deref(), &bounds),
+        };
         let looked = u64::try_from(walked.files.len()).unwrap_or(u64::MAX);
         let matches = |rel: &&String| (glob.as_deref()).is_none_or(|glob| walk::matches(glob, rel));
-        let files: Vec<String> = walked.files.iter().filter(matches).cloned().collect();
+        let mut files: Vec<String> = walked.files.iter().filter(matches).cloned().collect();
+        // Nothing reached through a link swapped in during the walk.
+        if outside {
+            files.retain(|rel| super::beyond::open(&tree.join(rel)).is_ok());
+        }
         let mut scan = if want.paths_only {
             let rows: Vec<String> = files.clone();
             Scan {
@@ -304,14 +310,62 @@ impl Search {
                 skipped: [0; 4],
             }
         } else {
-            self.scan((&tree, stop), &want, &matcher, &files)
+            self.scan((&tree, outside, stop), &want, &matcher, &files)
         };
         scan.skipped[3] = walked.ignored;
+        // A path beyond the trees is named whole, so that it can be read.
+        if outside {
+            for row in &mut scan.rows {
+                *row = format!("{}/{row}", tree.display());
+            }
+        }
         scan.skipped[2] = scan.skipped[2].saturating_add(walked.unreadable);
         if stop.load(Ordering::SeqCst) {
             return failed("stopped by the operator before it finished".into());
         }
         let cut = walked.cut.map(|cut| (cut, walked.cut_in.as_str()));
-        said::outcome(&want, (&root, &tree), scan, (cut, files.is_empty()))
+        said::outcome(
+            &want,
+            (&root, &tree, outside),
+            scan,
+            (cut, files.is_empty()),
+        )
+    }
+}
+
+/// How the lines are matched; the words of a pattern that cannot be.
+fn matcher(want: &Asked) -> Result<Matcher, String> {
+    match (want.paths_only, want.pattern.is_empty()) {
+        (true, _) => Ok(Matcher::Literal(String::new())),
+        (false, true) => Err(format!(
+            "error: search needs a pattern; next: {}",
+            listing("*")
+        )),
+        (false, false) if want.regex => match regex::Regex::new(&want.pattern) {
+            Ok(re) => Ok(Matcher::Regex(re)),
+            Err(why) => Err(format!(
+                "error: {:?} is not a regular expression ({why}); next: search {}",
+                want.pattern,
+                serde_json::json!({"pattern": want.pattern})
+            )),
+        },
+        (false, false) => Ok(Matcher::Literal(want.pattern.clone())),
+    }
+}
+
+/// Whether the files lie beyond the trees, and the credential's numbers,
+/// which no search reads.
+type Within<'a> = (bool, &'a [(u64, u64)]);
+
+/// A file of a search, opened to be read: beyond the trees through the
+/// checked descriptor, and never the stored credential.
+fn opened(path: &Path, outside: bool, secret: &[(u64, u64)]) -> std::io::Result<std::fs::File> {
+    let file = match outside {
+        true => super::beyond::open(path).map_err(std::io::Error::other)?,
+        false => std::fs::File::open(path)?,
+    };
+    match secret.contains(&own::number(&file.metadata()?)) {
+        true => Err(std::io::ErrorKind::PermissionDenied.into()),
+        false => Ok(file),
     }
 }

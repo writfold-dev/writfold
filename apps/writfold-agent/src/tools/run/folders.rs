@@ -54,6 +54,7 @@ pub fn shown(args: &str, session: Session<'_>) -> Vec<Shown> {
             signin: unknown || holds_signin(path, &places),
             place,
             repos,
+            own: write && crate::roots::own::held_in(path, session.home),
         })
     });
     each.collect::<Option<Vec<_>>>().unwrap_or_default()

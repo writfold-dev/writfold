@@ -6,6 +6,7 @@
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
 mod note;
+mod undeclared;
 mod words;
 
 use super::failed;
@@ -155,16 +156,21 @@ impl Kb {
 
 impl Kb {
     /// Run one verb line, a gate's network as `network` says.
-    fn verb(&self, call: &Call, network: bool, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn verb(
+        &self,
+        call: &Call,
+        (network, free): (bool, bool),
+        progress: &mut dyn FnMut(&str),
+    ) -> Outcome {
         let mut request = match self.request(&call.subject, (call.agent, call.id.0), network) {
             Ok(request) => request,
             Err(why) => return failed(why),
         };
         request.contain.stop = Some(self.stops.flag(call.id, call.agent));
-        let ran = writfold_kb::run_as(&request, Some(&self.session));
+        let ran = self.run_verb(&mut request, free);
         self.stops.done(call.id);
-        let out = match ran {
-            Ok(out) => out,
+        let (out, undeclared) = match ran {
+            Ok(ran) => ran,
             Err(error) => return failed(format!("kb: {error}")),
         };
         if out.exit == 0
@@ -173,6 +179,9 @@ impl Kb {
             progress(&row);
         }
         let mut text = out.text;
+        if undeclared {
+            text = format!("{}\n{}", text.trim_end(), undeclared::UNDECLARED);
+        }
         for report in out.report.iter().chain(&out.shown) {
             for entry in &report.diagnostics {
                 text.push_str(&format!(
@@ -230,7 +239,7 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
-        self.verb(call, network_approved(allowed), progress)
+        self.verb(call, (network_approved(allowed), allowed.free()), progress)
     }
 }
 
@@ -270,6 +279,7 @@ mod tests {
 
 #[cfg(test)]
 mod network_tests {
+    use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
 
@@ -297,6 +307,60 @@ mod network_tests {
             trees: Default::default(),
         };
         Ok((kb, base))
+    }
+
+    /// A gate with no `outputs` is refused to a contained call, and runs
+    /// for one that holds the free run, which the result says (#1350).
+    #[test]
+    fn a_gate_with_no_outputs_runs_only_with_the_free_run() -> Result<(), String> {
+        let (kb, base) = kb_with_gate(false)?;
+        let gate = base.join(".writfold/gates/fetch.toml");
+        let text = std::fs::read_to_string(&gate).map_err(|e| e.to_string())?;
+        let text = text.replace("outputs = []\n", "");
+        std::fs::write(&gate, text).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(base.join("inventory/assets")).map_err(|e| e.to_string())?;
+        std::fs::write(base.join("a.rs"), "").map_err(|e| e.to_string())?;
+        for args in [
+            &["init", "-q"][..],
+            &["add", "-A"],
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-qm",
+                "seed",
+            ],
+        ] {
+            let git = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&base)
+                .status();
+            assert!(git.map_err(|e| e.to_string())?.success());
+        }
+        let mut call = Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: writfold_harness::id::CallId(1),
+            agent: AgentId::MAIN,
+            tool: "kb".into(),
+            kind: Kind::Kb,
+            subject: "checkpoint --new-run --project p --task t --note go".into(),
+            args: String::new(),
+        };
+        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        assert_eq!(done.status, Status::Ok, "{}", done.text);
+        call.subject = "gate run fetch".into();
+        let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
+        assert!(done.text.contains("declares no `outputs`"), "{}", done.text);
+        assert!(done.text.contains("next: declare"), "{}", done.text);
+        let mut free = Allowed::none();
+        free.held.push(Want::new(Act::Run, At::Guarded, Vec::new()));
+        let done = Tool::run(&kb, &call, &free, &mut |_| {});
+        assert!(done.text.contains(UNDECLARED), "{}", done.text);
+        Ok(())
     }
 
     /// The effect of a `kb` call is a read, so no line of it writes a file

@@ -239,6 +239,7 @@ fn a_network_approval_does_not_answer_a_sign_in_folder() {
             unlooked: false,
         },
         repos: 0,
+        own: false,
     }];
     let (_, out) = judged(&mut engine, call);
     assert!(asked(&out) && !dispatched(&out), "{out:?}");

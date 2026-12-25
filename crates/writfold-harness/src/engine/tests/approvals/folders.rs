@@ -33,6 +33,7 @@ fn read(path: &str) -> Shown {
             unlooked: false,
         },
         repos: 0,
+        own: false,
     }
 }
 

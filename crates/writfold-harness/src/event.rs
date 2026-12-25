@@ -43,6 +43,8 @@ pub struct Shown {
     /// The repositories inside a folder to write, whose Git state stays
     /// read-only in a work folder.
     pub repos: u32,
+    /// A folder to write that holds Writfold's own, which stays read-only.
+    pub own: bool,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).

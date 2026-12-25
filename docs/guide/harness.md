@@ -270,7 +270,7 @@ A denied call fails with `EPERM`; a call from another architecture ends the proc
 result says so. This is containment, not proof: the tables are tested (every call number through an
 interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc
 still working), and the kernel and bubblewrap are trusted.
-The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable.
+The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable. A gate that declares no `outputs` cannot run through the agent outside open; in open it runs outside the sandbox, and its receipt and its result say so.
 Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
 
 **A rewrite with the same bytes** ([#955](https://github.com/writfold-dev/writfold/issues/955)). A file a command wrote again without changing it, as a test run does with its snapshots, is not listed as changed: the result says `11 files rewritten with the same bytes`. Before a command that could write, the harness digests the files it has no digest of yet; afterwards it digests again those whose time or inode alone moved. A file over 1 MiB, or past the 64 MiB one command reads, has no digest and is listed as changed, so the list can name too much and never too little.
@@ -343,7 +343,8 @@ operator has accepted those exact bytes: `writfold --kb DIR --run RUN
 --accept-tool-roots` shows the resolved list and asks once, and the answer is
 kept in `~/.config/writfold/accepted-tool-roots`, keyed by the list's digest,
 so a changed list asks again and a repository can never accept for the next
-person. Until then each `run` result says so, with the command to accept.
+person. Until then each `run` result says so, with the command to accept (not in
+open, where no sandbox hides anything).
 `~/.config/writfold/harness.toml` holds the operator's own list and needs no
 acceptance. A fetch that must write a registry is a request on the reach
 ladder, not a tool root.
@@ -763,7 +764,7 @@ what it asks.
 | --- | --- |
 | `confirm · asks before every change` | every edit and every writing command is asked |
 | `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
-| `flow · asks to leave the sandbox` | for now it asks what `auto` asks; fewer questions follow |
+| `flow · asks to leave the sandbox` | what `auto` asks, but a commit of the work tree proceeds |
 | `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
 
 `Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
@@ -771,17 +772,18 @@ what it asks.
 request and stops no running call: the next call is judged in the new mode. A
 resume keeps confirm, auto and flow.
 
-| Call | confirm | auto and flow |
-| --- | --- | --- |
-| Reading, `kb`, skills, mail, `ask` | held | held |
-| A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
-| An edit, or a contained `run` with `write` | asks | held |
-| `run` with `network` | asks | asks |
-| `run` with a folder outside the work tree | asks | asks |
-| Delivery check, publishing | asks | asks |
-| [`commit`](#committing) | asks | asks |
-| Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
-| `run` with `outside` (no sandbox) | asks | asks, never held |
+| Call | confirm | auto | flow |
+| --- | --- | --- | --- |
+| Reading, `kb`, skills, mail, `ask` | held | held | held |
+| A contained `run` that does not ask to write: the work tree is read-only for it | held | held | held |
+| An edit, or a contained `run` with `write` | asks | held | held |
+| `run` with `network` | asks | asks | asks |
+| `run` with a folder outside the work tree, or `read`, `search`, `edit` there | asks | asks | asks |
+| A child on [a model on no list](#a-model-for-each-child) | asks | asks | asks |
+| Delivery check, publishing | asks | asks | asks |
+| [`commit`](#committing) | asks | asks | held |
+| Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks | asks |
+| `run` with `outside` (no sandbox) | asks | asks, never held | asks, never held |
 
 ### Open
 
@@ -792,6 +794,20 @@ only. A command there can push by itself, so publishing is not asked either.
 Still refused: what a rule denies, what a harness file turns `off`, a command
 under `[outside] never`, and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
+
+Nothing else is asked about or missing a setting there. `read`, `search`,
+`edit` and `create` reach any folder, but for
+[what no file tool does](#files-beyond-the-work-tree); a site is fetched with
+no list, a child runs on any model the provider has, tool roots nobody
+accepted bring no box, and a gate that declares no `outputs` runs.
+
+**A command in open runs as you**, so it can read your sign-ins and change your
+`harness.toml`, the mode of a later session included. What the file tools
+refuse is no wall against it. To bar that, write `outside = "off"` or a rule
+that denies. With `outside = "off"` a command stays in the sandbox and may not
+write `~/.config/writfold`, but in open a folder it names to read, a sign-in
+place included, is still shown to it; `folders = "off"` or a rule that denies
+bars that.
 
 A rule that says `ask` does not ask in open: the call runs, and one quiet line
 says which rule asked and that open let it through. **A project that must stop
@@ -815,6 +831,36 @@ in auto and says `was open; now auto`. It is refused where a ceiling is lower,
 and with `--prompt` or `--script`. While it is on, the status line stands on
 the warning colour and the prompt's frame names it; without colour the words
 stand in square brackets.
+
+### Files beyond the work tree
+
+`read`, `search`, `edit` and `create` take the full path of a file outside
+the work tree and its work folders. Outside open this is a question. A read is
+allowed for the call or, by folder, for the session; a sign-in place such as
+`~/.ssh` is asked every time. An edit is allowed for the call, or its folder
+becomes a work folder. The path is resolved once, links followed, and the tool
+opens exactly the file that was judged: a link changed in between stops the
+call. Git is not run in such a folder, and `.git` and `.writfold` there stay
+reserved for `edit` and `create`. `[folders] off`, a rule that denies, and a
+child without the right refuse, as for `run`.
+
+A file is judged where its folder lies, so a file directly in your home folder
+is asked about every time, and so is anything under `/proc`, `/sys` and `/dev`.
+A read takes the first 4 MiB of a file there and says when it cut.
+
+Some things no file tool does, in any mode:
+
+- `edit` and `create` never write `~/.config/writfold`, or the one under
+  `$XDG_CONFIG_HOME`, and a command may not name it, or something in it, as a
+  folder to write. A command in the sandbox that may write a folder holding it,
+  such as `~/.config`, finds it read-only there, and the box says so; its
+  `auth.json` reads as empty in the sandbox. Writing a folder that holds it
+  deeper than one level, or holds a link to it, is refused, since it could not
+  be kept. Reading your `harness.toml` is asked like any sign-in place.
+- `auth.json` there, by any name, is opened by no file tool: a sign-in token
+  has no place in a model's context.
+- The entries of Writfold's own process under `/proc` are opened by no file
+  tool: its environment can hold a key.
 
 ### Modes in the files
 
@@ -1225,7 +1271,7 @@ You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the m
 - `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
 - A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.
 - The `spawn` call wins over the profile, and the profile over the session. The choice is made once, when the child starts, and it keeps it.
-- A name or an effort that the `spawn` call gives and you do not allow is refused before the child starts, with what is allowed. It costs no request.
+- A model the `spawn` call names that is on no list of yours is asked about before the child starts, with its name, the provider and the effort; **Keep this model** writes it into your `children` list. In open it is not asked. A project's list that leaves it out refuses it, and so does an effort you do not allow. A model the provider does not have is an error of its own.
 - A profile's name that you do not allow is not refused: the child runs on the session's model and the spawn's result says so. `strict = true` under `[model]` refuses it instead.
 - The spawn's result names what ran: `model=gpt-small effort=low source=spawn`.
 - If the provider refuses a child's model, the child ends and its report carries the provider's words.

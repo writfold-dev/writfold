@@ -6,6 +6,7 @@
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
+mod beyond;
 mod commit;
 mod deliver;
 mod edit;
@@ -150,11 +151,11 @@ impl Tools for CoreTools {
 
     fn shows(
         &self,
-        _agent: writfold_harness::id::AgentId,
+        agent: writfold_harness::id::AgentId,
         tool: &str,
-        args: &str,
+        (subject, args): (&str, &str),
     ) -> Vec<writfold_harness::event::Shown> {
-        if tool != "run" {
+        if !matches!(tool, "run" | "read" | "search" | "edit") {
             return Vec::new();
         }
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
@@ -165,7 +166,14 @@ impl Tools for CoreTools {
             home: home.as_deref(),
             roots: &roots,
         };
-        run::folders::shown(args, at)
+        match tool {
+            "run" => run::folders::shown(args, at),
+            _ => {
+                let base = self.trees.root(agent, &self.run.tree);
+                let base = base.unwrap_or_else(|_| self.run.tree.clone());
+                beyond::shown((tool, subject, args), (agent, &base), (self, at))
+            }
+        }
     }
 
     fn plans(
