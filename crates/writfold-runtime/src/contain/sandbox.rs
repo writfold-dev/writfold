@@ -236,11 +236,23 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
 /// The work folders, bound as the tree is, and what in them and in the tree
 /// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
 /// the KB.
-fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
+fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     let (tree, kb) = (spec.tree, spec.kb);
     let flag = if spec.write { "--bind" } else { "--ro-bind" };
+    // A pin is writable: with a read-only call it comes before the work
+    // folders, so none of them is made writable by one.
+    // Also before the outputs, which cover some pins: a covered mount still
+    // holds its folder, so the order among the writable binds does not
+    // matter. No pin is needed after them, and none here may go.
+    let holders = written(spec);
+    if !spec.write {
+        super::own::pin(cmd, own, &holders);
+    }
     for folder in &spec.more.work {
         held.bind(cmd, flag, folder);
+    }
+    if spec.write {
+        super::own::pin(cmd, own, &holders);
     }
     let places = |folder: &Path| {
         let named = [folder.join(".git"), folder.join(".writfold")];
@@ -264,15 +276,12 @@ pub(crate) fn command(spec: &Spec<'_>) -> Command {
     command_keeping(spec, &super::own::here())
 }
 
-/// Every folder the sandbox binds, with whether the command may write it.
-fn writable(spec: &Spec<'_>) -> Vec<(PathBuf, bool)> {
-    let write = spec.more.write.iter().chain(spec.outputs);
-    let all = bound(spec).into_iter().map(|folder| {
-        let tree = folder == spec.tree || spec.more.work.contains(&folder);
-        let may = (tree && spec.write) || write.clone().any(|at| *at == folder);
-        (folder, may)
-    });
-    all.collect()
+/// Every folder the command may write.
+fn written(spec: &Spec<'_>) -> Vec<PathBuf> {
+    let tree = std::iter::once(spec.tree.to_owned()).chain(spec.more.work.iter().cloned());
+    let mut all: Vec<PathBuf> = tree.filter(|_| spec.write).collect();
+    all.extend(spec.more.write.iter().chain(spec.outputs).cloned());
+    all
 }
 
 /// [`command`], keeping `own`, Writfold's own folders.
@@ -329,15 +338,22 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
             held.bind(&mut cmd, flag, folder);
         }
     }
-    kept(&mut cmd, &mut held, spec);
+    kept(&mut cmd, &mut held, spec, own);
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }
-    super::own::keep(&mut cmd, own, &writable(spec));
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);
     }
+    // Last, so nothing is bound over it.
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let shown = super::own::Shown {
+        folders: &bound(spec),
+        hidden: home.as_deref(),
+        cwd: spec.cwd,
+    };
+    super::own::cover(&mut cmd, own, &written(spec), &shown);
     cmd.arg("--chdir").arg(spec.cwd);
     let mut path: Vec<String> = tools.path.iter().map(|p| p.display().to_string()).collect();
     path.push("/usr/local/bin:/usr/bin:/bin".into());

@@ -10,18 +10,17 @@
 //! this tree is read and compared with the copy's row of it, and those
 //! that differ are derived again, whatever the pins say
 //! (`spec/KbCopy.tla`).
-use super::build::digest;
 use super::place::{self, Place};
 use super::sibling::{self, NotCopied, Sibling};
 use super::{
-    Opened, Snapshot, connect, input, listed, lock, observe, partial::Partial, refresh, space,
+    Opened, Snapshot, compare, connect, listed, lock, observe, partial::Partial, refresh, space,
     stat, wait,
 };
 use crate::error::{KbError, Result};
 use crate::index::{IndexState, busy};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use writfold_runtime::git::GitExecutable;
@@ -31,9 +30,6 @@ const ROUNDS: usize = 3;
 
 /// The `meta` key that names the work tree an index was taken from.
 pub const TAKEN_FROM: &str = "taken_from";
-
-/// The threads that read the KB's files for the comparison, at most.
-const READERS: usize = 8;
 
 /// The room a refresh of the copy needs at least, beyond the copy.
 const REFRESH_ROOM: u64 = 64 << 20;
@@ -242,51 +238,10 @@ fn look(
 ) -> Result<(stat::Taken, BTreeSet<String>)> {
     let paths = listed(repo, git)?;
     let seen = stat::take(&ws.root, &paths);
-    let differ = differing(conn, &ws.root, &paths)?;
+    // Nothing ends the comparison early: a command has no such time.
+    let differ = compare::differing(&compare::held(conn)?, &ws.root, &paths, &|| false);
+    let differ = differ.unwrap_or_default();
     Ok((seen, differ))
-}
-
-/// The paths whose bytes in the work tree are not what the index at
-/// `conn` holds a digest of, the files that are only on one side included.
-/// A file that cannot be read is always among them.
-fn differing(conn: &Connection, root: &Path, paths: &[String]) -> Result<BTreeSet<String>> {
-    let mut statement = conn.prepare("SELECT path, sha256 FROM files")?;
-    let mut held = statement
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<BTreeMap<String, Vec<u8>>>>()?;
-    let each: Vec<(&String, Option<Vec<u8>>)> =
-        paths.iter().map(|path| (path, held.remove(path))).collect();
-    let readers = std::thread::available_parallelism().map_or(1, |n| n.get().min(READERS));
-    let part = each.len().div_ceil(readers).max(1);
-    let mut differ: BTreeSet<String> = std::thread::scope(|scope| {
-        let parts: Vec<_> = each
-            .chunks(part)
-            .map(|part| scope.spawn(move || apart(root, part)))
-            .collect();
-        parts
-            .into_iter()
-            .flat_map(|part| {
-                part.join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-            })
-            .collect()
-    });
-    differ.extend(held.into_keys());
-    Ok(differ)
-}
-
-/// Those of `part`, each with the digest the copy holds for it, whose
-/// bytes are others than that digest says.
-fn apart(root: &Path, part: &[(&String, Option<Vec<u8>>)]) -> Vec<String> {
-    let same = |path: &String, stored: Option<&Vec<u8>>| match (input(root, path.clone()), stored) {
-        (None, None) => true,
-        (Some(file), Some(stored)) => file.bytes.is_ok() && digest(&file.bytes) == *stored,
-        _ => false,
-    };
-    part.iter()
-        .filter(|(path, stored)| !same(path, stored.as_ref()))
-        .map(|(path, _)| (*path).clone())
-        .collect()
 }
 
 /// The work tree the index at `conn` was taken from, if it was.

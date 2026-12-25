@@ -28,6 +28,17 @@ use writfold_core::site::Posture;
 /// The default deadline of the decision, in milliseconds.
 pub const DEADLINE_MS: u64 = 8_000;
 
+/// The seconds after which the plugin's `PreToolUse` command ends a hook
+/// that did not answer, under a closed posture (#1344): above the deadline
+/// the hook holds itself to, below the host's timeout, so that the command
+/// is still there to say what died. `plugins/writfold/hooks/hooks.json`
+/// writes both numbers; `tests/hook_times.rs` holds them to these.
+pub const KILL_AFTER_S: u64 = 9;
+
+/// The timeout the plugin registers for the guard's hooks, in seconds. A
+/// host that passes it lets the call through.
+pub const HOST_TIMEOUT_S: u64 = 10;
+
 /// How long a hook of the guard works on the index and waits for Git
 /// ([`crate::index::wait::Whole::begin`]): five eighths of the deadline,
 /// 5 s as it is registered. What is left is for undoing a refresh that

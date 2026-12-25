@@ -26,7 +26,7 @@
     "posture": {
       "type": "string",
       "title": "Guard posture",
-      "description": "What a tool call gets when the guard cannot decide it (no KB, a rule file that does not parse, a required rule missing, the 8 s deadline, writfold not on PATH): open (default: it passes, as before), ask or deny. A guard, not enforcement.",
+      "description": "What a tool call gets when the guard cannot decide it (no KB, a rule file that does not parse, a required rule missing, the 8 s deadline, writfold not on PATH, a hook that died): open (default: it passes, as before), ask or deny. A guard, not enforcement.",
       "required": false
     }
   }

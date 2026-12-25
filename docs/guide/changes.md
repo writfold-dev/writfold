@@ -14,17 +14,28 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.3
 
-- **A guard that could not decide says why its hook did not read the changed files itself** ([#1441](https://github.com/writfold-dev/writfold/issues/1441)). A hook whose rules require only `run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`, `invocation.prepared:…`, `kb.published` or `never` reads the changed files itself and waits for no index ([#1285](https://github.com/writfold-dev/writfold/issues/1285)). When it could not, it said nothing about that and opened the index as before; in a comparison of 1,248 such decisions beside files of 70,000 references one ended as `its index is 16 files behind, with more references in the changed files than a hook derives`, and nobody could tell why the hook had not read those files itself.
-  - **What you see:** the reason of a call that was not decided can now end with `(the hook did not read the changed files itself: …)`: `Git cannot compare the commit the index was stored at with this one`, `they are more than 64 MiB`, `the KB or its index changed during each of the hook's reads`, or an error in its own words. Nothing is added when the index's own reason says the same (the hook's time was over, the index is busy). What to do is what the reason before the brackets says, as before: `writfold kb brief` by itself, or the call again.
-  - **fix: a build that ends while a hook starts no longer costs the hook its own read.** A build puts a new index file in place and removes the old one. A hook that had read the pointer just before then found no file, read nothing itself and opened the new index, which a build of some seconds on a busy KB leaves behind the KB again: with many references in those files the call was not decided. The hook now reads the pointer again and looks at the KB again, as a command does.
-  - **An error on the way that can pass is tried again** within the hook's time, six tries in all: the index busy, Git or the read of a file failing. Before, the first such error sent the hook to the index.
-  - Nothing else changes: a hook that reads the changed files itself decides as before, and one whose rules need more opens the index as before and adds nothing to its reason.
-- **fix: a Git process that a signal ended is said to be that, and a command that only reads is run once more** ([#1442](https://github.com/writfold-dev/writfold/issues/1442)). Git ends with SIGBUS, and not a word, when a tracked file of more than 32 KiB whose content it is comparing is saved in place by another process meanwhile: saving in place cuts the file short first. With Git 2.53 that was 450 of 1,500 `git status` beside such a writer. Writfold said `git: native process failed (status None); bounded stderr: []` and the command failed, as one `writfold kb find` in about 20,000 commands did in the comparison on [#1285](https://github.com/writfold-dev/writfold/issues/1285).
-  - **The second start gets no time of its own.** A command's time is counted once, from its first start; when it is over, nothing is started again and the signal is the error. A guard hook therefore takes no longer than before.
-  - **What you see:** nothing, when the second start answers. When a signal ends that one too: ``git: `status` was ended by signal 7 (SIGBUS), which Writfold did not send; bounded stderr: []``, with the Git command and the signal. Run the command again.
-  - **A Git command that writes is never run again**: the worktree a gate makes and removes, the checkout of a received candidate.
-  - **A Git process that a signal ended no longer counts as "not there".** Where a failed Git command means that a commit, an upstream or a setting is absent, one that was ended by a signal is now an error and no answer.
-  - A process that Writfold stops itself (its time is over, the call is cancelled, it printed more than its bound) is reported as that, as before, and never as ended by a signal.
+Guards that decide in a new work tree, long pastes that arrive, and a sandbox that keeps commands out of Writfold's own folder. Update the Claude Code plugin too if you set its `posture` to `ask` or `deny`.
+
+**In the harness**
+
+- **fix: a paste of more than 8 KiB was dropped without a word.** A prompt holds 256 KiB now. A paste that does not fit is refused as a whole, a line says so, and what stood in the prompt stays. A prompt of more than 8 KiB is recalled with Up until the session ends and is not written to the history file.
+- **fix: a command in the sandbox finds Writfold's own folder empty**, and where that folder lies inside the work tree the folders above it stay in place ([#1450](https://github.com/writfold-dev/writfold/issues/1450)). When a command fails and names a path in there, the answer says that the folder is empty in the sandbox.
+- **A session no longer starts with its work tree in Writfold's own folder**, except in open with `outside` not off: no tool writes there, and a command in the sandbox would see none of the tree ([#1450](https://github.com/writfold-dev/writfold/issues/1450)).
+
+**Guards**
+
+- **A guard rule is decided in a new work tree** ([#1357](https://github.com/writfold-dev/writfold/issues/1357)). In a work tree that has no index yet, a rule that requires only `run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`, `invocation.prepared:…`, `kb.published` or `never` is now decided on the facts; it took its action with `there is no index yet` before. The hook reads another work tree's index, compares every KB file of yours with it and derives what differs; it writes no index.
+  - It has one second. A try that takes longer (a cold disk, many agents starting at once) gets the answer it got before, with `writfold kb brief` named. Run that, or try again a few seconds later.
+- **fix: with the plugin's `posture` option at `ask` or `deny`, a guard hook that dies no longer lets the call pass** ([#1344](https://github.com/writfold-dev/writfold/issues/1344)). Claude Code lets a call through when its hook is killed, crashes or hangs. Under `deny` the call is now blocked and under `ask` you are asked, with what happened and how to go on ([a hook that died](hooks.md#a-hook-that-died)). Under `ask`, a `writfold` that is not on `PATH` now asks where it blocked before. Under `open`, the default, nothing changes. This is in the plugin, not in the binary.
+- **A guard that could not decide says why its hook did not read the changed files itself** ([#1441](https://github.com/writfold-dev/writfold/issues/1441)): its reason can end with `(the hook did not read the changed files itself: …)`. What to do is still what stands before the brackets: `writfold kb brief`, or the call again.
+- **fix: an index build that ends while a hook starts no longer costs the hook its own read**, and an error that can pass (the index busy, Git or a file read failing) is tried again within the hook's time, six tries in all ([#1441](https://github.com/writfold-dev/writfold/issues/1441)).
+
+**Commands**
+
+- **fix: a Git command that only reads is run once more when a signal ended it** ([#1442](https://github.com/writfold-dev/writfold/issues/1442)). Git can end with SIGBUS when a tracked file of more than 32 KiB is saved in place by another process while Git compares it. Writfold failed then, now and again, with `git: native process failed (status None)`.
+  - Both starts share one time limit, so a guard hook takes no longer than before. A Git command that writes is never run again.
+  - When a signal ends the second one too, the error names the Git command and the signal. Run the command again.
+  - A Git process that a signal ended no longer counts as "not there" where a failed Git command means that a commit, an upstream or a setting is absent. It is an error.
 
 ## v0.6.0-dev.91.2
 
