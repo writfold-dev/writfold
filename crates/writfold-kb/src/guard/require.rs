@@ -246,19 +246,13 @@ pub fn evaluate_at(
         Err(e) => return unknown(format!("cannot read the KB ({e})"), false),
     };
     // A hook whose rules read only what its view of the index covers
-    // decides through that view (#1285). When there is none, or it could
-    // not be made, the index is opened as before, which says why.
-    let listed = viewed::listed(groups);
-    let viewed = Session::through_view(ws, &tool, now, listed);
-    let viewed = viewed.ok().flatten();
-    let session = match viewed.map_or_else(|| Session::for_decision(ws, &tool, now), Ok) {
+    // decides through that view (#1285). When there is none, the index
+    // is opened as before, which says why it cannot be read; why there
+    // was no view is said beside that (#1441).
+    let viewed = Session::through_view(ws, &tool, now, viewed::listed(groups));
+    let session = match viewed::session(viewed, || Session::for_decision(ws, &tool, now)) {
         Ok(session) => session,
-        Err(e) => {
-            return match super::unbuilt::why(&e) {
-                Some(why) => unknown(why, true),
-                None => unknown(super::unbuilt::unread(&e), false),
-            };
-        }
+        Err((why, unbuilt)) => return unknown(why, unbuilt),
     };
     groups
         .iter()

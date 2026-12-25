@@ -2,6 +2,7 @@
 //! at the observed snapshot.
 use crate::emit::{self, Answer, Frame, Output, Scope};
 use crate::error::{KbError, Result};
+use crate::index::lens::Unseen;
 use crate::index::{self, IndexState, Pin, query};
 use crate::workspace::{GitTool, Workspace};
 use rusqlite::Connection;
@@ -86,22 +87,23 @@ impl<'a> Session<'a> {
     /// ([`index::lens`], #1285): no write lock is taken and nothing is
     /// stored. The view is made before its read transaction begins, in
     /// which the stored pin is read again, so the facts of the decision
-    /// are of one state as in [`Self::for_decision`]. `None` when there
-    /// is no such view; the caller then opens the index as before. Only
-    /// the tables the view covers can be read through it, so `listed`
-    /// says whether every fact the decision reads was tested through it.
+    /// are of one state as in [`Self::for_decision`]. When there is no
+    /// such view, why ([`Unseen`], #1441); the caller then opens the
+    /// index as before. Only the tables the view covers can be read
+    /// through it, so `listed` says whether every fact the decision
+    /// reads was tested through it.
     pub fn through_view(
         ws: &'a Workspace,
         tool: &'a GitTool,
         now: i64,
         listed: bool,
-    ) -> Result<Option<Self>> {
+    ) -> std::result::Result<Self, Unseen> {
         if ws.repo.is_none() {
-            return Ok(None);
+            return Err(Unseen::Unasked);
         }
-        let git = tool.admit()?;
-        let opened = index::lens::open(ws, &git, (listed, index::lens::BYTES), &|_| {})?;
-        Ok(opened.map(|opened| Self::over(ws, Some(git), opened, now)))
+        let git = (tool.admit()).map_err(|error| Unseen::Failed(error.to_string()))?;
+        let opened = index::lens::open(ws, &git, (listed, index::lens::BYTES), &|_| Ok(()))?;
+        Ok(Self::over(ws, Some(git), opened, now))
     }
 
     /// Open the KB for one decision of the guard (#1272): the facts of

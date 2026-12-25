@@ -30,19 +30,25 @@
 //! read in one transaction before, and read again in the read
 //! transaction the decision is made in; a file left out because the
 //! index has its bytes is compared again there.
+//!
+//! A try that ends in an error that can pass is made again, as one that
+//! met an edit is, and why there is no view in the end is kept
+//! ([`Unseen`], #1441).
 use super::build::{Input, digest, insert_structure};
 use super::place::Place;
-use super::{IndexState, Opened, observe, refresh, schema, stat, wait};
-use crate::error::Result;
-use crate::workspace::Workspace;
+use super::{IndexState, Opened, Snapshot, busy, observe, refresh, schema, stat, wait};
+use crate::error::{KbError, Result};
+use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
 use writfold_runtime::git::GitExecutable;
 
 mod admit;
+mod unseen;
 mod views;
 
 pub use admit::{Admit, admit};
+pub use unseen::Unseen;
 
 /// How many bytes of changed files a hook derives for its view: 64 MiB,
 /// what a refresh holds in memory. Every hook reads and derives them
@@ -52,6 +58,13 @@ pub use admit::{Admit, admit};
 /// work), so the bound keeps a hook's own work near a fifth of a second.
 /// Past it the hook does as it did before.
 pub const BYTES: u64 = 64 * 1024 * 1024;
+
+/// [`BYTES`] as a call that was not decided is told it.
+const BYTES_SAID: &str = "64 MiB";
+
+/// A seam of [`open`], for tests: called with the name of a step, and
+/// an error it returns is an error of that step.
+pub type Probe<'a> = &'a dyn Fn(&str) -> Result<()>;
 
 /// How often the hook looks again when its read met an edit or the index
 /// was written meanwhile.
@@ -86,20 +99,20 @@ fn as_stored(conn: &Connection, path: &str, now: &AsRead) -> Result<bool> {
 }
 
 /// Read each of `paths` and keep those the index does not have as they
-/// are. `None` when they are more than a view derives ([`admit`]), or the
-/// hook's time ended; `probe` is called with `path` before each.
+/// are; the reason when they are more than a view derives ([`admit`]) or
+/// the hook's time ended. `probe` is called with `path` before each.
 fn read(
     conn: &Connection,
     ws: &Workspace,
     (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
-    (bound, probe): (u64, &dyn Fn(&str)),
-) -> Result<Option<Apart>> {
+    (bound, probe): (u64, Probe<'_>),
+) -> Result<std::result::Result<Apart, Unseen>> {
     let mut apart = Apart::default();
     let mut bytes = 0_u64;
     for path in paths {
-        probe("path");
+        probe("path")?;
         if wait::overdue() {
-            return Ok(None);
+            return Ok(Err(Unseen::Late));
         }
         let fresh = members
             .contains(path)
@@ -116,12 +129,12 @@ fn read(
         let size = size.map_or(0, |bytes| u64::try_from(bytes.len()).unwrap_or(u64::MAX));
         bytes = bytes.saturating_add(size);
         if admit(true, bytes, bound) == Admit::Refresh {
-            return Ok(None);
+            return Ok(Err(Unseen::Large));
         }
         apart.gone.push(path.clone());
         apart.inputs.extend(fresh);
     }
-    Ok(Some(apart))
+    Ok(Ok(apart))
 }
 
 impl Apart {
@@ -159,6 +172,91 @@ impl Apart {
     }
 }
 
+/// What one try for a view came to.
+enum Tried {
+    View(Opened),
+    /// No view, and no other try would give one.
+    No(Unseen),
+    /// The KB or the index moved meanwhile: try again, from this
+    /// observation of the KB.
+    Again(Snapshot),
+}
+
+/// Whether an error on the way to a view can pass by itself, so that
+/// another try is worth making: the index was busy, Git or a read of a
+/// file failed, or SQLite failed in a way that says nothing about the
+/// file. An index that is damaged or not this build's is not tried
+/// again: the caller opens it as before, which deals with that.
+fn passes(error: &KbError) -> bool {
+    match error {
+        KbError::Busy(_)
+        | KbError::Git(_)
+        | KbError::Process(_)
+        | KbError::Fs(_)
+        | KbError::Io(_) => true,
+        KbError::Sqlite(error) => !busy::unusable(error) && !busy::damaged(error),
+        _ => false,
+    }
+}
+
+/// One try: observe the KB (or go on from `look`), read the files that
+/// differ from the stored index between two observations that agree,
+/// put the view in front of it and begin the read transaction.
+fn once(
+    ws: &Workspace,
+    (repo, git): (&Repo, &GitExecutable<'_>),
+    look: Option<Snapshot>,
+    (bound, probe): (u64, Probe<'_>),
+) -> Result<Tried> {
+    let unasked = Ok(Tried::No(Unseen::Unasked));
+    let now = match look {
+        Some(now) => now,
+        None => observe(ws, repo, git)?,
+    };
+    let Some(file) = Place::of(repo)?.current() else {
+        return unasked;
+    };
+    let Some(conn) = super::open::ready(&file, ws.hook)? else {
+        return unasked;
+    };
+    let Some(base) = refresh::base(&conn)? else {
+        return unasked;
+    };
+    if base.pin.digest == now.pin.digest {
+        return unasked;
+    }
+    let none = BTreeSet::new();
+    let Some((paths, members)) = refresh::to_read((repo, git), &base, &now, &none)? else {
+        return Ok(Tried::No(Unseen::Uncompared));
+    };
+    let seen = stat::take(&ws.root, &paths);
+    let mut apart = match read(&conn, ws, (&paths, &members), (bound, probe))? {
+        Ok(apart) => apart,
+        Err(why) => return Ok(Tried::No(why)),
+    };
+    probe("viewed")?;
+    // What was read is the KB as observed only if the KB is still as
+    // observed, and no file was written and put back meanwhile.
+    let after = observe(ws, repo, git)?;
+    if after.pin.digest != now.pin.digest || !stat::written(&ws.root, &seen).is_empty() {
+        return Ok(Tried::Again(after));
+    }
+    views::put(&conn, &apart.derived()?, &apart.gone, &now)?;
+    conn.execute_batch("BEGIN")?;
+    if !apart.holds(&conn, &base.pin.digest)? {
+        // The index was written since its pin was read. The views go
+        // with this connection; look at the index again on a new one.
+        return Ok(Tried::Again(now));
+    }
+    Ok(Tried::View(Opened {
+        conn,
+        pin: now.pin,
+        state: IndexState::Fresh,
+        file: Some(file),
+        taken: None,
+    }))
+}
+
 /// The stored index of `ws` behind a view of the KB as this hook observes
 /// it, in a read transaction, for a reader whose facts are all `listed`
 /// as tested through the view and who derives `bound` bytes of changed
@@ -166,70 +264,44 @@ impl Apart {
 /// path is read, and with `viewed` when the files that differ are read
 /// and the KB is not yet observed again.
 ///
-/// `None` when the reader is not admitted ([`admit`]), or there is nothing
-/// to put a view in front of or no need for one: the KB is not under Git, there is no index this build reads, the
-/// index is at the KB, Git cannot compare the stored commit with this
-/// one, the files that differ are more than `bound`, or the read met an
-/// edit in each of its rounds. The caller then opens the index as it did
-/// before.
+/// No view, and why ([`Unseen`]), when the reader is not admitted
+/// ([`admit`]), there is nothing to put a view in front of or no need
+/// for one (the KB is not under Git, there is no index this build reads,
+/// the index is at the KB), Git cannot compare the stored commit with
+/// this one, the files that differ are more than `bound`, the hook's
+/// time ended, or each of its tries met an edit, a written index or an
+/// error. A try that met one of those three is made again, [`ROUNDS`]
+/// times and while the hook has time, when the error is one that can
+/// pass ([`passes`]). The caller then opens the index as it did before.
 pub fn open(
     ws: &Workspace,
     git: &GitExecutable<'_>,
     (listed, bound): (bool, u64),
-    probe: &dyn Fn(&str),
-) -> Result<Option<Opened>> {
+    probe: Probe<'_>,
+) -> std::result::Result<Opened, Unseen> {
     let Some(repo) = &ws.repo else {
-        return Ok(None);
+        return Err(Unseen::Unasked);
     };
     if admit(listed, 0, bound) == Admit::Refresh {
-        return Ok(None);
+        return Err(Unseen::Unasked);
     }
-    let place = Place::of(repo)?;
-    let mut now = super::first_look(ws, repo, git)?;
     // The hook's time bounds each read of Git, and is looked at before
     // each path is read.
+    let mut look = super::first_look(ws, repo, git).ok();
+    let mut last = Unseen::Moving;
     for _ in 0..=ROUNDS {
-        let Some(file) = place.current() else {
-            return Ok(None);
-        };
-        let Some(conn) = super::open::ready(&file, ws.hook)? else {
-            return Ok(None);
-        };
-        let Some(base) = refresh::base(&conn)? else {
-            return Ok(None);
-        };
-        if base.pin.digest == now.pin.digest {
-            return Ok(None);
+        match once(ws, (repo, git), look.take(), (bound, probe)) {
+            Ok(Tried::View(opened)) => return Ok(opened),
+            Ok(Tried::No(why)) => return Err(why),
+            Ok(Tried::Again(after)) => {
+                look = Some(after);
+                last = Unseen::Moving;
+            }
+            Err(error) if passes(&error) && !wait::overdue() => {
+                last = Unseen::Failed(error.to_string());
+            }
+            Err(error) => return Err(Unseen::Failed(error.to_string())),
         }
-        let none = BTreeSet::new();
-        let Some((paths, members)) = refresh::to_read((repo, git), &base, &now, &none)? else {
-            return Ok(None);
-        };
-        let seen = stat::take(&ws.root, &paths);
-        let Some(mut apart) = read(&conn, ws, (&paths, &members), (bound, probe))? else {
-            return Ok(None);
-        };
-        probe("viewed");
-        // What was read is the KB as observed only if the KB is still
-        // as observed, and no file was written and put back meanwhile.
-        let after = observe(ws, repo, git)?;
-        if after.pin.digest != now.pin.digest || !stat::written(&ws.root, &seen).is_empty() {
-            now = after;
-            continue;
-        }
-        views::put(&conn, &apart.derived()?, &apart.gone, &now)?;
-        conn.execute_batch("BEGIN")?;
-        if apart.holds(&conn, &base.pin.digest)? {
-            return Ok(Some(Opened {
-                conn,
-                pin: now.pin,
-                state: IndexState::Fresh,
-                file: Some(file),
-                taken: None,
-            }));
-        }
-        // The index was written since its pin was read. The views go
-        // with this connection; look at the index again on a new one.
     }
-    Ok(None)
+    Err(last)
 }

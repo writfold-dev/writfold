@@ -1,6 +1,9 @@
 //! Which rules a hook decides through its view of the index (#1285).
 use super::Place;
 use crate::guard::rules::{Require, Rule};
+use crate::guard::unbuilt;
+use crate::index::lens::Unseen;
+use crate::session::Session;
 
 /// Whether `require` is a fact that was tested through a hook's view of
 /// the index ([`crate::index::lens`]): `run.current` reads the row of
@@ -35,9 +38,38 @@ pub(super) fn listed(groups: &[(Place, Vec<&Rule>)]) -> bool {
     crate::index::wait::work_left().is_some() && rules.all(|rule| rule.require.iter().all(covered))
 }
 
+/// The session to decide from: the one through the hook's view when
+/// there is one, else the index as `open` opens it. When that fails:
+/// why the KB cannot be read, with why the hook had no view of its own
+/// beside it when that adds something (#1441), and whether the reason is
+/// an index that is not built or is behind ([`unbuilt::why`]).
+pub(super) fn session<'a>(
+    viewed: Result<Session<'a>, Unseen>,
+    open: impl FnOnce() -> crate::error::Result<Session<'a>>,
+) -> Result<Session<'a>, (String, bool)> {
+    let unseen = match viewed {
+        Ok(session) => return Ok(session),
+        Err(why) => why.said(),
+    };
+    open().map_err(|error| {
+        let (why, unbuilt) = match unbuilt::why(&error) {
+            Some(why) => (why, true),
+            None => (unbuilt::unread(&error), false),
+        };
+        match unseen {
+            Some(unseen) => (
+                format!("{why} (the hook did not read the changed files itself: {unseen})"),
+                unbuilt,
+            ),
+            None => (why, unbuilt),
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Place, covered, listed};
+    use super::{Place, Unseen, covered, listed, session};
+    use crate::error::{KbError, KeptBehind};
     use crate::guard::event::Kind;
     use crate::guard::rules::{self, Require, Rule};
     use crate::index::wait::Whole;
@@ -95,5 +127,31 @@ mod tests {
         drop(hook);
         assert!(!listed(&inside), "the hook is over");
         Ok(())
+    }
+
+    /// Why there was no view is said after the reason the index gave,
+    /// and nothing is added when there is nothing to say.
+    #[test]
+    fn why_there_was_no_view_is_said_beside_the_reason() {
+        let behind = || {
+            Err(KbError::FarBehind {
+                changed: 16,
+                kept: KeptBehind::Many,
+            })
+        };
+        let said = |unseen: Unseen| session(Err(unseen), behind).err();
+        let plain = "cannot read the KB: its index is 16 files behind, with more references in \
+                     the changed files than a hook derives. Run `writfold kb brief` by itself, \
+                     then try again";
+        assert_eq!(said(Unseen::Unasked), Some((plain.to_owned(), true)));
+        let both = format!("{plain} (the hook did not read the changed files itself: index: x)");
+        assert_eq!(said(Unseen::Failed("index: x".into())), Some((both, true)));
+        let busy = session(Err(Unseen::Moving), || {
+            Err(KbError::Busy(Duration::from_secs(1)))
+        });
+        let (why, unbuilt) = busy.err().unwrap_or_default();
+        assert!(why.starts_with("cannot read the KB (its index is busy"));
+        assert!(why.ends_with("changed during each of the hook's reads)"));
+        assert!(!unbuilt);
     }
 }
