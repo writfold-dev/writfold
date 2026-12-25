@@ -136,12 +136,23 @@ fn meta(conn: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
         .optional()
 }
 
+/// Whether `conn` is on an index this build reads.
+fn ours(conn: &Connection) -> rusqlite::Result<bool> {
+    let is = |key, this| Ok::<_, rusqlite::Error>(meta(conn, key)?.as_deref() == Some(this));
+    if !is("schema", SCHEMA)? || !is("extractor", EXTRACTOR)? {
+        return Ok(false);
+    }
+    // A write-ahead log would hold part of the state in another file.
+    let mode: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
+    Ok(mode != "wal")
+}
+
 /// The sibling to take: the one whose index is at `head`, else the one
 /// written last. One that cannot be read now counts as at no head.
 pub fn choose(place: &Place, git_dir: &Path, head: Option<&str>) -> Option<Sibling> {
     let mut found = all(place, git_dir);
     found.sort_by(|a, b| b.written.cmp(&a.written).then(a.file.cmp(&b.file)));
-    if found.len() > 1 {
+    if found.len() > 1 && head.is_some() {
         let at_head = |s: &&Sibling| {
             let said = reader(&s.file, busy::BRIEF_WAIT).and_then(|c| meta(&c, "head"));
             matches!((said, head), (Ok(Some(said)), Some(head)) if said == head)
@@ -211,18 +222,12 @@ impl Sibling {
             .is_some_and(|now| now.file == self.file && now.node == self.node)
     }
 
-    /// A connection to the file, when it is an index this build reads,
-    /// under a read transaction of no statement yet. `None` when it is
-    /// something else; a sibling that stays busy for `wait` is an error.
+    /// A connection to the file, when it is an index this build reads.
+    /// `None` when it is something else; a sibling that stays busy for
+    /// `wait` is an error.
     pub fn read(&self, wait: Duration) -> rusqlite::Result<Option<Connection>> {
         let conn = reader(&self.file, wait)?;
-        let ours = |key, this| Ok::<_, rusqlite::Error>(meta(&conn, key)?.as_deref() == Some(this));
-        if !ours("schema", SCHEMA)? || !ours("extractor", EXTRACTOR)? {
-            return Ok(None);
-        }
-        // A write-ahead log would hold part of the state in another file.
-        let mode: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
-        Ok((mode != "wal").then_some(conn))
+        Ok(ours(&conn)?.then_some(conn))
     }
 
     /// Copy the file's bytes to the new file `to`, under a read
@@ -245,8 +250,11 @@ impl Sibling {
             return Err(NotCopied::Sibling("no index of this build".into()));
         };
         conn.execute_batch("BEGIN").map_err(unread)?;
-        // The first read takes the lock the copy is made under.
-        meta(&conn, "schema").map_err(unread)?;
+        // The first read takes the lock the copy is made under; what it
+        // is asked under that lock is what is copied.
+        if !ours(&conn).map_err(unread)? {
+            return Err(NotCopied::Sibling("no index of this build".into()));
+        }
         // Closing a descriptor of a file drops this process's POSIX locks
         // on it, so this one is closed only when the copy is done.
         let mut from = File::open(&self.file).map_err(|e| NotCopied::Sibling(e.to_string()))?;

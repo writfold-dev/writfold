@@ -41,7 +41,7 @@ use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use writfold_runtime::git::GitExecutable;
 
 mod admit;
@@ -302,6 +302,19 @@ pub fn open(
     (listed, bound): (bool, u64),
     probe: Probe<'_>,
 ) -> std::result::Result<Opened, Unseen> {
+    open_within(ws, git, (listed, bound), probe, borrowed::TIME)
+}
+
+/// [`open`] with `time` for a view over a sibling's index, which a test
+/// sets so that the machine's speed decides nothing.
+#[doc(hidden)]
+pub fn open_within(
+    ws: &Workspace,
+    git: &GitExecutable<'_>,
+    (listed, bound): (bool, u64),
+    probe: Probe<'_>,
+    time: Duration,
+) -> std::result::Result<Opened, Unseen> {
     let Some(repo) = &ws.repo else {
         return Err(Unseen::Unasked);
     };
@@ -310,7 +323,7 @@ pub fn open(
     }
     // The hook's time bounds each read of Git, and is looked at before
     // each path is read.
-    let until = Instant::now() + borrowed::TIME;
+    let until = Instant::now() + time;
     let indexed = Place::of(repo).is_ok_and(|place| place.current().is_some());
     let mut look = indexed
         .then(|| super::first_look(ws, repo, git).ok())

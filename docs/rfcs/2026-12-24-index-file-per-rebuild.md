@@ -299,7 +299,7 @@ the sibling has is not in it. The hook looks at the KB with Git once, after
 the reads, and finds no file written and no path come or gone since before
 them. In one read transaction on the sibling's file it then reads the pin,
 the rows it kept and the pointer; a file that was written, replaced or
-removed meanwhile is looked at again. Nothing is written to either index, so
+removed meanwhile is looked at again. No row is written to either index, so
 no check of a copy is owed. A rule that needs another fact is told there is
 no index, as before.
 

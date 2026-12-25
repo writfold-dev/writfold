@@ -1,7 +1,7 @@
 //! A guard hook's view over a sibling work tree's index, in a work tree
 //! that has none (#1357, `spec/KbSiblingView.tla`): what it shows is what
 //! a build of this tree holds, a file only the sibling has is not in it,
-//! and nothing is written to either index.
+//! and no row is written to either index.
 mod support;
 
 use rusqlite::Connection;
@@ -30,14 +30,21 @@ const COVERED: [&str; 8] = [
 ];
 const RUN: &str = "runs/run-20261201T000000Z-aaaaaa";
 
+/// Time no machine runs out of.
+const AMPLE: Duration = Duration::from_secs(60);
+
 /// What a hook of the guard in the second tree gets for a view.
 fn sight(two: &Two, probe: Probe<'_>) -> TestResult<Result<Opened, Unseen>> {
+    within(two, probe, AMPLE)
+}
+
+fn within(two: &Two, probe: Probe<'_>, time: Duration) -> TestResult<Result<Opened, Unseen>> {
     let mut ws = two.workspace()?;
     ws.hook = true;
     let tool = GitTool::locate()?;
     let git = tool.admit()?;
     let held = Whole::begin(Some(Duration::from_secs(60)));
-    let sight = index::lens::open(&ws, &git, (true, index::lens::BYTES), probe);
+    let sight = index::lens::open_within(&ws, &git, (true, index::lens::BYTES), probe, time);
     drop(held);
     Ok(sight)
 }
@@ -172,25 +179,51 @@ fn a_sibling_that_changes_meanwhile_is_read_again() -> TestResult {
     Ok(())
 }
 
+/// The sibling's index is brought up to date in place while the hook
+/// reads: the rows it then holds are of the sibling's files as they are
+/// now, and the hook looks again.
+#[test]
+fn a_sibling_written_in_place_meanwhile_is_read_again() -> TestResult {
+    let two = main_only()?;
+    two.add("HEAD")?;
+    let first = two.w.index()?;
+    let once = Cell::new(false);
+    let written = |step: &str| {
+        if step == "viewed" && !once.replace(true) {
+            let edited = append(&two.w.kb, "harbor/STATUS.md", "\nThe sibling's alone.\n");
+            assert!(edited.is_ok());
+            let made = two.w.run(&two.w.request(Verb::IndexStatus));
+            assert!(made.is_ok_and(|(_, exit)| exit == 0));
+        }
+        Ok(())
+    };
+    let opened = sight(&two, &written)?.map_err(|e| format!("{e:?}"))?;
+    assert_eq!(two.w.index()?, first, "the same file");
+    equal(&two, &opened)
+}
+
 /// A try that outlasts its time is noted, and the next one waits; when
 /// the wait is over it decides and removes the note, as an index here does.
 #[test]
 fn a_slow_try_is_made_again_after_a_wait() -> TestResult {
     let two = main_only()?;
     two.add("HEAD")?;
-    let slow = |step: &str| {
-        if step == "compared" {
-            std::thread::sleep(Duration::from_millis(1100));
-        }
-        Ok(())
-    };
-    assert_eq!(sight(&two, &slow)?.err(), Some(Unseen::Slow));
+    let none = |_: &str| Ok(());
+    let slow = |two: &Two| within(two, &none, Duration::ZERO);
+    assert_eq!(slow(&two)?.err(), Some(Unseen::Slow));
     assert_eq!(two.names(), ["sibling-view-slow"]);
-    assert_eq!(sight(&two, &|_| Ok(()))?.err(), Some(Unseen::Tried));
-    std::thread::sleep(Duration::from_millis(5100));
-    assert!(sight(&two, &|_| Ok(()))?.is_ok(), "the wait is over");
+    assert_eq!(sight(&two, &none)?.err(), Some(Unseen::Tried));
+    // The wait is over: the note says the try failed long ago.
+    let note = two
+        .w
+        .kb
+        .join(".git/worktrees/second/writfold/sibling-view-slow");
+    let said = std::fs::read_to_string(&note)?;
+    let name = said.lines().next().ok_or("a name")?;
+    std::fs::write(&note, format!("{name}\n1\n0\n"))?;
+    assert!(sight(&two, &none)?.is_ok());
     assert_eq!(two.names(), Vec::<String>::new());
-    assert_eq!(sight(&two, &slow)?.err(), Some(Unseen::Slow));
+    assert_eq!(slow(&two)?.err(), Some(Unseen::Slow));
     let (text, exit) = two.run(Verb::IndexStatus)?;
     assert_eq!(exit, 0, "{text}");
     assert!(
@@ -230,7 +263,20 @@ fn a_guard_decides_from_the_view_and_not_from_the_siblings_runs() -> TestResult 
             cwd: two.w.base.clone(),
             now: Some(NOW),
         };
-        hook("pre-tool-use", &input.to_string(), &env).stdout
+        // The hook has its own second, which a loaded machine can miss:
+        // without the note, the next call tries again.
+        let note = two
+            .w
+            .kb
+            .join(".git/worktrees/second/writfold/sibling-view-slow");
+        let mut said = String::new();
+        for _ in 0..5 {
+            said = hook("pre-tool-use", &input.to_string(), &env).stdout;
+            if std::fs::remove_file(&note).is_err() {
+                break;
+            }
+        }
+        said
     };
     let said = call();
     assert!(said.contains("deny"), "{said}");

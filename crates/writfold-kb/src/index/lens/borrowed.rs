@@ -7,11 +7,16 @@
 //! and bytes of the KB's files and on nothing else of a work tree, so
 //! every file of this tree is read and compared with the digest the index
 //! holds, and the view derives those that differ, the files that only one
-//! side has included. Nothing is written to either index.
+//! side has included. No row is written to either index; opening the
+//! sibling's rolls a dead writer's journal back, as any reader does.
+//! Of `meta`, the view shows the pin and state of this tree and the
+//! sibling's other keys, which no covered fact reads.
 //!
-//! In one read transaction on the sibling's file the hook reads the pin
-//! and the rows it did not derive again, and the pointer: a file that is
-//! no longer the sibling's index is not decided from.
+//! In one read transaction on the sibling's file the hook reads the pin,
+//! the rows it did not derive again and the pointer, and then makes the
+//! view: it holds that state for as long as the rules read it, and a
+//! file that is no longer the sibling's index when it is checked is not
+//! decided from.
 //!
 //! The try has [`TIME`]. One that outlasts it is noted in this work
 //! tree's Git directory, and the next try waits ([`super::backoff`]).
@@ -37,6 +42,8 @@ pub(super) fn once(
     place: &Place,
     (bound, probe, until): (u64, Probe<'_>, Instant),
 ) -> Result<Tried> {
+    // The reader threads have no hook's time of their own to ask.
+    let until = wait::work_left().map_or(until, |left| until.min(Instant::now() + left));
     let none = Ok(Tried::No(Unseen::Unasked));
     let Some(from) = sibling::choose(place, &repo.git_dir, None) else {
         return none;
@@ -44,7 +51,7 @@ pub(super) fn once(
     if backoff::waits(place.dir(), &from.name(), SystemTime::now()) {
         return Ok(Tried::No(Unseen::Tried));
     }
-    let late = || Instant::now() >= until || wait::overdue();
+    let late = || Instant::now() >= until;
     let slow = || {
         backoff::failed(place.dir(), &from.name(), SystemTime::now());
         Ok(Tried::No(Unseen::Slow))
@@ -80,7 +87,7 @@ pub(super) fn once(
     if !same || !stat::written(&ws.root, &seen).is_empty() {
         return Ok(Tried::Again(now));
     }
-    views::put(&conn, &apart.derived()?, &apart.gone, &now)?;
+    let rows = apart.derived()?;
     if late() {
         return slow();
     }
@@ -96,6 +103,8 @@ pub(super) fn once(
     {
         return Ok(Tried::Again(now));
     }
+    // Inside the transaction: the view scans the sibling's rows too.
+    views::put(&conn, &rows, &apart.gone, &now)?;
     backoff::succeeded(place.dir());
     Ok(Tried::View(Opened {
         conn,

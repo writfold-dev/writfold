@@ -50,13 +50,13 @@ impl Unseen {
                 Some("the KB or its index changed during each of the hook's reads".into())
             }
             Self::Slow => Some(
-                "reading another work tree's index took more than a second; a hook tries it \
-                 again in a few seconds"
+                "looking through another work tree's index took more than a second; a hook \
+                 tries it again in a few seconds"
                     .into(),
             ),
             Self::Tried => Some(
-                "reading another work tree's index took more than a second just now; a hook \
-                 tries it again shortly"
+                "looking through another work tree's index took more than a second just now; \
+                 a hook tries it again shortly"
                     .into(),
             ),
             Self::Failed(error) => Some(error.clone()),
