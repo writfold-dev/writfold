@@ -10,6 +10,10 @@
 # A model: `pass` are the configurations that must end with no error, and
 # [model.violates] gives for each mutant and probe the invariant or property
 # it must violate. `slow` are those left to `scripts/bounded run --slow`.
+# `code` names the functions a model stands for, as file::name, and `tests`
+# the tests that hold it to them (#1473): a changed function fails the check
+# until `scripts/bounded look Model --because "..."` records a look.
+# `no_code` says why a model stands for none.
 #
 # These are checks up to a bound, and the record says no more than that.
 # The shape follows the declaration that Tauten will read (tauten #159).
@@ -166,6 +170,14 @@ pass = ["HarnessJournal.cfg"]
 [[model]]
 name = "HarnessMail"
 pass = ["HarnessMail.cfg", "HarnessMail.wide.cfg"]
+code = [
+  "crates/writfold-harness/src/bus.rs::Mailboxes::post",
+  "crates/writfold-harness/src/bus.rs::Mailboxes::take",
+  "crates/writfold-harness/src/bus.rs::Mailboxes::close",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/mail.rs",
+]
 [model.violates]
 "HarnessMail.mutant-DropOnFull.cfg" = "NothingDropped"
 "HarnessMail.mutant-MidCall.cfg" = "NeverMidCall"
@@ -198,6 +210,17 @@ slow = ["HarnessSite.cfg", "HarnessSite.live.cfg", "HarnessSite.mutant-Redispatc
 [[model]]
 name = "HarnessSteer"
 pass = ["HarnessSteer.cfg"]
+code = [
+  "crates/writfold-harness/src/engine/steer.rs::wait",
+  "crates/writfold-harness/src/engine/steer.rs::take_waiting",
+  "crates/writfold-harness/src/engine/steer.rs::give_waiting_back",
+  "crates/writfold-harness/src/engine/steer.rs::start_waiting",
+  "crates/writfold-harness/src/engine/steer.rs::steered",
+  "crates/writfold-harness/src/engine/steer.rs::not_steered",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/steer.rs",
+]
 [model.violates]
 "HarnessSteer.mutant-DropBusy.cfg" = "NothingLost"
 "HarnessSteer.mutant-ForgetOnCrash.cfg" = "NothingLost"
@@ -221,6 +244,16 @@ slow = ["Invocation.cfg"]
 [[model]]
 name = "KbCopy"
 pass = ["KbCopy.cfg"]
+code = [
+  "crates/writfold-kb/src/index/takeover.rs::take",
+  "crates/writfold-kb/src/index/takeover.rs::brought",
+  "crates/writfold-kb/src/index/takeover.rs::look",
+  "crates/writfold-kb/src/index/sibling.rs::copy",
+]
+tests = [
+  "crates/writfold-kb/tests/index_sibling.rs",
+  "crates/writfold-kb/tests/index_sibling_faults.rs",
+]
 [model.violates]
 "KbCopy.mutant-NoCompare.cfg" = "InPlaceIsDerivation"
 "KbCopy.mutant-NoReadLock.cfg" = "CopyIsCommitted"
@@ -242,6 +275,19 @@ slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.
 [[model]]
 name = "KbRefresh"
 pass = ["KbRefresh.cfg"]
+code = [
+  "crates/writfold-kb/src/index/refresh.rs::refresh_also",
+  "crates/writfold-kb/src/index/refresh.rs::to_read",
+  "crates/writfold-kb/src/index/refresh.rs::changed",
+  "crates/writfold-kb/src/index/refresh.rs::write",
+  "crates/writfold-kb/src/index/stat.rs::take",
+  "crates/writfold-kb/src/index/stat.rs::written",
+  "crates/writfold-core/src/publish.rs::derived",
+]
+tests = [
+  "crates/writfold-kb/tests/refresh.rs",
+  "crates/writfold-kb/tests/index_catch_up.rs",
+]
 [model.violates]
 "KbRefresh.mutant-DirtyRound.cfg" = "IndexIsDerivation"
 "KbRefresh.mutant-LastDifference.cfg" = "IndexIsDerivation"
@@ -252,6 +298,15 @@ pass = ["KbRefresh.cfg"]
 [[model]]
 name = "KbRepair"
 pass = ["KbRepair.cfg"]
+code = [
+  "crates/writfold-kb/src/index/verify.rs::repaired",
+  "crates/writfold-kb/src/index/verify.rs::source_moved",
+  "crates/writfold-kb/src/index/verify.rs::lock_for_repair",
+  "crates/writfold-core/src/publish.rs::repair",
+]
+tests = [
+  "crates/writfold-kb/tests/index_repair.rs",
+]
 [model.violates]
 "KbRepair.mutant-NoLiveCheck.cfg" = "RepairOnlyWhenBroken"
 "KbRepair.mutant-NoRepairRecheck.cfg" = "HealthyIsDerivation"
@@ -260,6 +315,12 @@ pass = ["KbRepair.cfg"]
 name = "KbSiblingView"
 pass = ["KbSiblingView.cfg"]
 slow = ["KbSiblingView.cfg"]
+code = [
+  "crates/writfold-kb/src/index/lens/borrowed.rs::once",
+]
+tests = [
+  "crates/writfold-kb/tests/index_borrowed.rs",
+]
 [model.violates]
 "KbSiblingView.mutant-NoCompare.cfg" = "OwnTree"
 "KbSiblingView.mutant-NoPointer.cfg" = "FromTheIndex"
@@ -270,6 +331,18 @@ slow = ["KbSiblingView.cfg"]
 name = "KbWrite"
 pass = ["KbWrite.cfg"]
 slow = ["KbWrite.cfg"]
+code = [
+  "crates/writfold-kb/src/write/atomic.rs::apply",
+  "crates/writfold-kb/src/write/atomic.rs::apply_held",
+  "crates/writfold-kb/src/write/atomic.rs::check",
+  "crates/writfold-kb/src/write/atomic.rs::publish",
+  "crates/writfold-kb/src/write/atomic.rs::stage_and_publish",
+  "crates/writfold-kb/src/write/atomic.rs::temporary_with",
+  "crates/writfold-kb/src/index/refresh.rs::write",
+]
+tests = [
+  "crates/writfold-kb/tests/faults.rs",
+]
 [model.violates]
 "KbWrite.mutant-NoLock.cfg" = "AckedSurvive"
 "KbWrite.mutant-NoPinRecheck.cfg" = "FreshIsDerivation"
