@@ -1,0 +1,175 @@
+//! What a call says it does, and the subcommands each may run.
+use super::Refused;
+use std::ffi::OsString;
+
+/// What the programs a configuration names get to do in a call that reads
+/// or writes the work tree. Hooks the configuration declares are off in
+/// both.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Programs {
+    /// Every filter is switched off: the call reads each file as it is.
+    Off,
+    /// Filters run, after the configuration was read and refused if it
+    /// names a program that is a file inside the work tree.
+    Checked,
+}
+
+/// What a call does. It decides what may run.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Does {
+    /// Reads refs, objects and settings: no file of the work tree.
+    Reads,
+    /// Reads the work tree.
+    Tree(Programs),
+    /// Writes the index, a ref, an object or the work tree.
+    Writes(Programs),
+}
+
+impl Does {
+    /// What a command that only reads does: it reads the work tree when
+    /// `subcommand` does, and then the programs get what `programs` says.
+    /// Never a write.
+    pub fn reading(subcommand: &str, args: &[&str], programs: Programs) -> Self {
+        let bytes = subcommand == "hash-object" && args.contains(&"--no-filters");
+        match TREE.contains(&subcommand) && !bytes {
+            true => Self::Tree(programs),
+            false => Self::Reads,
+        }
+    }
+
+    pub(super) fn programs(self) -> Option<Programs> {
+        match self {
+            Self::Reads => None,
+            Self::Tree(programs) | Self::Writes(programs) => Some(programs),
+        }
+    }
+}
+
+const READS: [&str; 13] = [
+    "cat-file",
+    "check-ref-format",
+    "config",
+    "diff-tree",
+    "for-each-ref",
+    "hash-object",
+    "log",
+    "ls-tree",
+    "merge-base",
+    "rev-list",
+    "rev-parse",
+    "show-ref",
+    "symbolic-ref",
+];
+
+const TREE: [&str; 6] = [
+    "check-ignore",
+    "diff",
+    "hash-object",
+    "ls-files",
+    "status",
+    "check-attr",
+];
+
+const WRITES: [&str; 12] = [
+    "add",
+    "apply",
+    "checkout",
+    "init",
+    "reset",
+    "commit",
+    "commit-tree",
+    "read-tree",
+    "switch",
+    "update-index",
+    "worktree",
+    "write-tree",
+];
+
+fn list(does: Does) -> &'static [&'static str] {
+    match does {
+        Does::Reads => &READS,
+        Does::Tree(_) => &TREE,
+        Does::Writes(_) => &WRITES,
+    }
+}
+
+pub(super) fn allowed(does: Does, subcommand: &str) -> Result<(), Refused> {
+    match list(does).contains(&subcommand) {
+        true => Ok(()),
+        false => Err(Refused::Call(format!("{does:?} does not run {subcommand}"))),
+    }
+}
+
+/// What the subcommand's name alone does not say.
+pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
+    let has = |one: &str| args.iter().any(|arg| arg == one);
+    let plain = (args.iter())
+        .filter(|arg| !arg.as_encoded_bytes().starts_with(b"-"))
+        .count();
+    let writes = match (does, subcommand) {
+        (Does::Reads, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
+            .iter()
+            .any(|one| has(one)),
+        (Does::Reads, "symbolic-ref") => plain > 1 || has("-d") || has("--delete"),
+        // Only bytes that were handed to it, as they are.
+        (Does::Reads, "hash-object") => !has("--no-filters") || has("-w"),
+        (Does::Tree(_), "hash-object") => has("-w"),
+        _ => false,
+    };
+    match writes {
+        true => Err(Refused::Call(format!(
+            "{does:?} does not run {subcommand} with these arguments"
+        ))),
+        false => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_subcommand_runs_only_where_the_table_has_it() {
+        let kinds = [
+            Does::Reads,
+            Does::Tree(Programs::Off),
+            Does::Writes(Programs::Off),
+        ];
+        for does in kinds {
+            for subcommand in list(does) {
+                for other in kinds {
+                    // `hash-object` hashes handed bytes or a file's.
+                    let listed = other == does
+                        || (*subcommand == "hash-object" && !matches!(other, Does::Writes(_)));
+                    assert_eq!(
+                        allowed(other, subcommand).is_ok(),
+                        listed,
+                        "{other:?} {subcommand}"
+                    );
+                }
+            }
+            for never in ["push", "fetch", "clone", "-c", "--git-dir", "!sh"] {
+                assert!(allowed(does, never).is_err(), "{does:?} {never}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_read_does_not_write_through_its_arguments() {
+        let ask = |does, sub, args: &[&str]| {
+            let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+            arguments(does, sub, &args).is_ok()
+        };
+        assert!(ask(Does::Reads, "config", &["--get", "a.b"]));
+        assert!(!ask(Does::Reads, "config", &["a.b", "c"]));
+        assert!(ask(Does::Reads, "symbolic-ref", &["--short", "-q", "HEAD"]));
+        assert!(!ask(Does::Reads, "symbolic-ref", &["HEAD", "refs/heads/x"]));
+        assert!(ask(
+            Does::Reads,
+            "hash-object",
+            &["--stdin", "--no-filters"]
+        ));
+        assert!(!ask(Does::Reads, "hash-object", &["--stdin-paths"]));
+        assert!(!ask(Does::Tree(Programs::Off), "hash-object", &["-w", "f"]));
+    }
+}

@@ -23,6 +23,7 @@ use crate::workspace::{CANCELLED, Workspace, budgets};
 use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeMap;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_commit, pinned_blobs, store_ls_tree};
 
 /// At most this many `README.md` files are read per store.
@@ -176,6 +177,7 @@ fn head(git: &GitExecutable<'_>, git_dir: &std::path::Path) -> Option<String> {
     let reads = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let commit = kb_commit(git, reads, "HEAD", budgets().ok()?, &CANCELLED).ok()??;
     Some(commit.as_str().to_owned())

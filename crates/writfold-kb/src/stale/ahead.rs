@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_batch_check, kb_commit};
 
 /// One answer of `--batch-check`: the object and its type, or missing.
@@ -130,5 +131,6 @@ fn reads(git_dir: &Path) -> KbRepository<'_> {
     KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Off,
     }
 }

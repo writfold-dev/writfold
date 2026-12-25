@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use writfold_core::store::{self as kernel, AtPin, Basis, Commit};
 use writfold_core::verdict::Verdict as Kernel;
 use writfold_domain::GitObjectId;
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
     GitExecutable, KbRepository, kb_anchored, kb_batch_check, kb_unreached,
 };
@@ -96,6 +97,7 @@ pub fn check(
     let reads = KbRepository {
         git_dir: dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let mut out = Vec::new();
     let mut asked = Vec::new();

@@ -16,6 +16,7 @@ mod programs;
 mod record;
 pub use programs::{configured, names_a_program};
 
+use super::start;
 use crate::contain::Spec;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -378,6 +379,12 @@ pub(super) fn allows(git_dir: &Path, work_tree: Option<&Path>) -> bool {
     fences.allows(&real(git_dir), work_tree.map(real).as_deref())
 }
 
+/// Whether a session can write `path`: it is in a fenced place.
+pub(super) fn open_to_session(path: &Path) -> bool {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    fences().covers(&real)
+}
+
 /// Why Git is not run in the repository found from `dir`, when there is one
 /// and it is not to be trusted.
 pub fn refused(dir: &Path) -> Option<String> {
@@ -428,10 +435,12 @@ pub fn reads_safely(dir: &Path) -> bool {
         return true;
     }
     let top = discover(&real).and_then(|found| found.work_tree);
-    let listed = command(dir).ok().and_then(|mut git| {
-        git.args(["config", "--list", "--show-origin", "-z"])
-            .output()
-            .ok()
+    let listed = start::host_git().ok().and_then(|program| {
+        let git = start::Git::Found(&program);
+        let at = start::At::Folder(dir);
+        let mut ask =
+            start::start(git, start::Env::Operator, at, start::Does::Reads, "config").ok()?;
+        ask.args(["--list", "--show-origin", "-z"]).output().ok()
     });
     let (Some(top), Some(listed)) = (top, listed.filter(|out| out.status.success())) else {
         return false;
@@ -469,10 +478,5 @@ pub fn aim(git: &mut Command, dir: &Path) -> Result<(), String> {
         git.arg("--work-tree").arg(tree);
     }
     git.arg("-C").arg(dir);
-    // A submodule's `.git` is a file in the tree: never run Git inside one.
-    git.args(["-c", "diff.ignoreSubmodules=dirty"]);
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"] {
-        git.env_remove(name);
-    }
     Ok(())
 }

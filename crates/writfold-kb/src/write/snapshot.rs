@@ -24,6 +24,7 @@ use crate::workspace::{CANCELLED, budgets};
 use std::path::{Path, PathBuf};
 use writfold_core::observe::embeds;
 use writfold_core::store::{AtPin, Commit, Snapshot, SnapshotFacts, Withheld, snapshot};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_commit};
 use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
 use writfold_sources::snapshot::{SUFFIX, Snapshot as Record, layout, named};
@@ -118,6 +119,7 @@ fn head(
     let reads = KbRepository {
         git_dir: dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let Some(id) = kb_commit(git, reads, "HEAD", budgets()?, &CANCELLED)? else {
         return Ok((Commit::Absent, None, vec![None, None]));
