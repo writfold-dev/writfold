@@ -8,12 +8,20 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event, Mode, PlannedCommit, Wanted};
 use crate::id::AgentId;
 use crate::site::Verdict;
-use crate::standings::{Reach, Standings};
+use crate::standings::{Reach, Standings, Words};
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
 
+/// No file has said a word, as a session starts with the host's defaults.
+pub(super) fn nothing_said() -> Standings {
+    Standings {
+        operator: Words::default(),
+        ..Standings::default()
+    }
+}
+
 fn sitting(mode: Mode, says: &[(Reach, Standing)]) -> Engine {
-    let mut engine = started().with_standings(Standings::default().says(says));
+    let mut engine = started().with_standings(nothing_said().says(says));
     engine.step(Event::Mode(mode));
     engine
 }
@@ -92,8 +100,7 @@ fn flow_asks_for_the_network_once_and_auto_does_not_read_the_yes() {
 fn a_forgotten_network_is_asked_again() {
     let mut engine = sitting(Mode::Flow, &[]);
     answered(&mut engine, network());
-    let id = engine.approvals().first().map(|held| held.0).unwrap_or(0);
-    engine.step(Event::Revoke { approval: id });
+    engine.step(Event::Revoke { approval: 1 });
     assert!(!engine.mode_shown().network);
     let out = once(&mut engine, network());
     assert_eq!(session_box(&out), Some(true));
@@ -127,7 +134,7 @@ fn a_files_word_on_the_network_stands_over_the_session() {
 fn a_child_without_the_network_gets_none_from_the_sessions_yes() {
     let mut engine = sitting(Mode::Flow, &[]);
     answered(&mut engine, network());
-    let child = without_network(&mut engine, AgentId::MAIN, 9, true);
+    let child = without_network(&mut engine, AgentId::MAIN, 2, true);
     let out = judged_of(&mut engine, child, network());
     assert!(lent(&out) && !ran(&out), "{out:?}");
     assert_eq!(session_box(&out), Some(false));
@@ -172,21 +179,19 @@ fn a_commit_yes_covers_new_commits_on_the_branch_named_and_nothing_else() {
         commit(Some("fix/renamed"), "renamed"),
         commit(None, "detached"),
         fresh,
-        // Rewriting is typed into `run`, which a branch's yes never reads.
-        wanted("run", Kind::Shell, "git commit --amend", "{}"),
     ];
     for call in not_it {
         let what = format!("{call:?}");
         let out = once(&mut engine, call);
-        if what.contains("amend") {
-            assert!(engine.approvals().len() == 1, "{out:?}");
-            finish(&mut engine, &out);
-            continue;
-        }
         assert!(!ran(&out) && boxed(&out).is_some(), "{what}: {out:?}");
         let request = engine.waiting().first().map_or(0, |id| id.0);
         settled(&mut engine, request, Answer::Refuse);
     }
+    // Rewriting is typed into `run`, where no branch's yes is read: it is
+    // refused there, as every commit typed into `run` is.
+    let amend = wanted("run", Kind::Shell, "git commit --amend", "{}");
+    let out = once(&mut engine, amend);
+    assert!(!ran(&out), "{out:?}");
 }
 
 #[test]

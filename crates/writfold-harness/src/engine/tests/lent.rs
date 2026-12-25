@@ -315,8 +315,7 @@ fn with_no_operator_the_refusal_names_the_missing_grant() {
 /// before either could be reached, so both are asked of the engine directly.
 #[test]
 fn no_branch_approval_covers_a_childs_commit() {
-    let mut engine =
-        started().with_standings(Standings::default().says(&[(Reach::Commit, Standing::Ask)]));
+    let mut engine = started().with_standings(super::kept::nothing_said());
     judged(&mut engine, MAIN, commit("one"));
     settled(&mut engine, 1, Answer::Session);
     let child = spawned(&mut engine, MAIN, CallId(2));
@@ -341,7 +340,8 @@ fn no_branch_approval_covers_a_childs_commit() {
     assert_eq!(engine.covered_now(&call), []);
     let branch = |lent: &[&str]| engine.boxed(child, &call, None, lent).commit?.branch;
     assert_eq!(branch(&["commit"]), None);
-    assert_eq!(branch(&[]).as_deref(), Some("fix/x"));
+    // Nor without the marker: the child's own grants speak of the commit.
+    assert_eq!(branch(&[]), None);
 }
 
 /// A box about what the child lacks offers no folder for the session either.
