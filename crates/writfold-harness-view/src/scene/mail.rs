@@ -133,6 +133,7 @@ impl Scene {
             | View::Asked { .. }
             | View::Owes { .. }
             | View::Mode { .. }
+            | View::Modes(_)
             | View::Closed { .. }
             | View::Approvals { .. }
             | View::Work { .. }

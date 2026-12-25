@@ -65,10 +65,14 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let done = writfold_harness::tool::Tool::run(
+    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
+    let done = writfold_harness::tool::perform(
         kb,
         &call,
-        &writfold_harness::tool::Allowed::none(),
+        (
+            &writfold_harness::tool::Allowed::host(vec![read]),
+            &writfold_harness::wants::Unread,
+        ),
         &mut |_| {},
     );
     // Core answers an unknown or closed run as a read with an exit trailer
@@ -90,8 +94,7 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 /// restore made it stale, so that no command there reads every file
 /// (#1475). The line says so.
 pub(crate) fn refreshed(at: &Where) -> Option<String> {
-    let done = [&at.cwd, &at.kb].map(|dir| writfold_runtime::git::stale::refresh_stale(dir));
-    done.contains(&true).then(|| {
+    writfold_runtime::git::stale::refresh_stale(&[&at.cwd, &at.kb]).then(|| {
         "refreshed Git's index: after a copy or a restore it made every status read all files"
             .to_owned()
     })
@@ -199,7 +202,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
 /// it owes.
 fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", theme.text(&row.status))?;
+        crate::theme::write_line(out, theme, &format!("status: {}", row.status))?;
     }
     Ok(())
 }
@@ -345,7 +348,7 @@ fn one_prompt(
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
-            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+            crate::theme::write_line(out, &theme, line.text.trim_end())?;
         }
         let mut ports = Ports {
             model: &mut *model,
@@ -370,7 +373,7 @@ fn one_prompt(
         }
     };
     for line in rest {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     footer(out, &scene, &theme)?;
     let mut ports = Ports {

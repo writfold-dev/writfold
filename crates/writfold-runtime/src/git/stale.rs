@@ -9,6 +9,11 @@ use super::{GitBudgets, GitError, GitExecutable};
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
+use std::sync::mpsc;
+use std::time::Duration;
+
+/// The longest a refresh is waited for.
+const WAIT: Duration = Duration::from_secs(2);
 
 /// The most entries that are compared.
 const SAMPLE: usize = 16;
@@ -104,12 +109,33 @@ pub fn kb_index_stale(
     Ok(looks_stale(&listing, top))
 }
 
-/// Refresh the stored data of the repository found from `dir`, once, when
-/// it is stale as a whole: what any `git status` there does. Nothing is
+/// Refresh the stored data of the repository found from each of `dirs`, once,
+/// when it is stale as a whole: what any `git status` there does. Nothing is
 /// done where its Git directory cannot be written or another Git holds the
-/// index, and nothing is waited for. True when it was done.
-pub fn refresh_stale(dir: &Path) -> bool {
-    refresh(dir).unwrap_or(false)
+/// index, and no lock is waited for. True when one was done. Where all of them
+/// take longer than [`WAIT`] it is false, and they are left to finish by
+/// themselves, so that Git still removes its lock.
+pub fn refresh_stale(dirs: &[&Path]) -> bool {
+    let dirs: Vec<PathBuf> = dirs.iter().map(|dir| (*dir).to_owned()).collect();
+    let done = within(WAIT, move || {
+        let done = (dirs.iter()).map(|dir| refresh(dir) == Some(true));
+        done.collect::<Vec<_>>().contains(&true)
+    });
+    done.unwrap_or(false)
+}
+
+/// What `work` came to, if it came within `wait`; it goes on otherwise.
+fn within<T: Send + 'static>(
+    wait: Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let (said, heard) = mpsc::sync_channel(1);
+    let thread = std::thread::Builder::new().spawn(move || {
+        // Nobody listens any more once the wait is over.
+        drop(said.send(work()));
+    });
+    thread.ok()?;
+    heard.recv_timeout(wait).ok()
 }
 
 fn refresh(dir: &Path) -> Option<bool> {
@@ -138,9 +164,11 @@ fn refresh(dir: &Path) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{looks_stale, refresh_stale};
+    use super::{looks_stale, refresh_stale, within};
     use crate::testdir::{self, Dir};
     use std::path::Path;
+    use std::sync::mpsc;
+    use std::time::Duration;
 
     type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -179,6 +207,20 @@ mod tests {
     }
 
     #[test]
+    fn work_that_takes_too_long_is_left_to_finish() {
+        let (go, waited) = mpsc::channel::<()>();
+        let (done, finished) = mpsc::channel();
+        let slow = within(Duration::from_millis(10), move || {
+            let went = waited.recv();
+            done.send(went.is_ok())
+        });
+        assert!(slow.is_none());
+        assert_eq!(go.send(()), Ok(()));
+        assert_eq!(finished.recv_timeout(Duration::from_secs(10)), Ok(true));
+        assert_eq!(within(Duration::from_secs(10), || 1), Some(1));
+    }
+
+    #[test]
     fn a_copy_is_stale_and_a_tree_that_was_worked_in_is_not() -> TestResult {
         for split in [false, true] {
             let name = if split { "split" } else { "whole" };
@@ -199,12 +241,15 @@ mod tests {
             let copy = dir.join("copy");
             assert!(stale(&copy)?, "{name}: copied");
             std::fs::write(copy.join(".git/index.lock"), "")?;
-            assert!(!refresh_stale(&copy), "{name}: another Git holds the index");
+            assert!(
+                !refresh_stale(&[&copy]),
+                "{name}: another Git holds the index"
+            );
             assert!(copy.join(".git/index.lock").exists() && stale(&copy)?);
             std::fs::remove_file(copy.join(".git/index.lock"))?;
-            assert!(refresh_stale(&copy), "{name}");
+            assert!(refresh_stale(&[&copy]), "{name}");
             assert!(!stale(&copy)?, "{name}: refreshed");
-            assert!(!refresh_stale(&copy), "{name}: once");
+            assert!(!refresh_stale(&[&copy]), "{name}: once");
         }
         Ok(())
     }

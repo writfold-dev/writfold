@@ -124,6 +124,7 @@ impl Present {
                 exit: self.armed,
                 copy: self.hand.word(),
                 paths,
+                unseen: self.fields.news.unseen,
                 owes: scene.owes(AgentId::MAIN).is_some(),
                 uncertain: scene.uncertain(),
                 opened,
@@ -139,6 +140,7 @@ impl Present {
             },
             mode: scene.mode_in_force(),
             network: self.fields.network && scene.mode_in_force() == Asked::Flow,
+            open_kept: scene.open_kept(),
             context: (self.context(scene, model.as_deref()))
                 .or_else(|| self.fields.context.clone()),
             plan: plan.or_else(|| self.fields.plan.clone()),

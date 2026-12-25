@@ -6,6 +6,8 @@
 //! under the git dir and its citation pins the source only. Tested only.
 use std::path::{Path, PathBuf};
 use writfold_fetch::snapshot::SUFFIX;
+use writfold_harness::claim::Claimed;
+use writfold_harness::wants::Act;
 use writfold_runtime::git::start::{self, Does, Programs};
 
 /// The one attached store with a clone here: its name and work tree.
@@ -30,7 +32,8 @@ pub fn attached(kb: &Path, cwd: &Path) -> Option<Attached> {
 }
 
 /// `args`, the first of them the subcommand, in the store's clone.
-fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
+fn git(claimed: &Claimed, tree: &Path, args: &[&str]) -> Result<String, String> {
+    claimed.of(Act::Kb)?;
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
     let does = match *subcommand {
         "add" | "commit" => Does::Writes(Programs::Checked),
@@ -50,11 +53,20 @@ fn git(tree: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// Commit the copy and its record in the store, then print the pair for it.
-pub fn commit_and_cite(kb: &Path, at: &Attached, rel: &str, url: &str) -> Result<String, String> {
+pub fn commit_and_cite(
+    claimed: &Claimed,
+    (kb, at): (&Path, &Attached),
+    rel: &str,
+    url: &str,
+) -> Result<String, String> {
     let record = format!("{rel}{SUFFIX}");
-    git(&at.tree, &["add", "--", rel, &record])?;
-    if git(&at.tree, &["diff", "--cached", "--quiet"]).is_err() {
-        git(&at.tree, &["commit", "-q", "-m", &format!("web: {url}")])?;
+    git(claimed, &at.tree, &["add", "--", rel, &record])?;
+    if git(claimed, &at.tree, &["diff", "--cached", "--quiet"]).is_err() {
+        git(
+            claimed,
+            &at.tree,
+            &["commit", "-q", "-m", &format!("web: {url}")],
+        )?;
     }
     let args: Vec<String> = ["cite", "make", &at.name, rel, "1-1"]
         .map(str::to_owned)
@@ -72,7 +84,7 @@ pub fn commit_and_cite(kb: &Path, at: &Attached, rel: &str, url: &str) -> Result
 
 #[cfg(test)]
 mod tests {
-    use super::git;
+    use super::{Act, Claimed, git};
     use writfold_runtime::testdir::{self, Dir};
 
     /// The commit into an attached store runs no hook and no file system
@@ -100,8 +112,9 @@ mod tests {
         let monitor = tree.join(".git/hooks/monitor");
         assert!(plain(&["config", "core.fsmonitor", &monitor.display().to_string()])?.success());
         std::fs::write(tree.join("page"), "text\n")?;
-        git(&tree, &["add", "--", "page"])?;
-        git(&tree, &["commit", "-q", "-m", "web"])?;
+        let claimed = Claimed::unchecked(Act::Kb);
+        git(&claimed, &tree, &["add", "--", "page"])?;
+        git(&claimed, &tree, &["commit", "-q", "-m", "web"])?;
         assert!(!mark.exists(), "a program of the store ran");
         Ok(())
     }

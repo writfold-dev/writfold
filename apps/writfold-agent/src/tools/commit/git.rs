@@ -10,6 +10,7 @@ use std::{
     process::{Child, Stdio},
     time::{Duration, Instant},
 };
+use writfold_harness::claim::Claimed;
 use writfold_runtime::git::start::{self, At, Does, Env, GitCommand, Programs};
 
 /// The longest one Git command may take.
@@ -185,8 +186,17 @@ impl Git<'_> {
         self.off.iter()
     }
 
-    /// Run `git ARGS`, a command that only reads.
+    /// Run `git ARGS`, a reading command only.
     pub fn run<S: AsRef<std::ffi::OsStr>>(&self, args: &[S]) -> Result<Said, String> {
+        let words: Vec<_> = (args.iter())
+            .map(|word| word.as_ref().to_string_lossy())
+            .collect();
+        if !reading(&words) {
+            return Err(format!(
+                "refused: git {} is not a reading command: it takes a claim: a bug of Writfold's",
+                words.join(" ")
+            ));
+        }
         let (subcommand, rest) = split(args)?;
         let words: Vec<&str> = rest
             .iter()
@@ -198,9 +208,39 @@ impl Git<'_> {
         bounded(command, "", self.bound)
     }
 
-    /// Run `git ARGS`, a command that writes, with `input` on standard input
-    /// and `settings` of its own.
-    pub fn write<S: AsRef<std::ffi::OsStr>>(
+    /// A command that writes to the repository: it takes the claim.
+    pub fn change<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        args: &[S],
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(&[], args, "")
+    }
+
+    /// As [`Self::change`], with settings of its own.
+    pub fn change_with<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        settings: &[(&str, &str)],
+        args: &[S],
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(settings, args, "")
+    }
+
+    /// As [`Self::change`], with `input` on standard input.
+    pub fn fed<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        args: &[S],
+        input: &str,
+    ) -> Result<Said, String> {
+        changes(claimed)?;
+        self.written(&[], args, input)
+    }
+
+    fn written<S: AsRef<std::ffi::OsStr>>(
         &self,
         settings: &[(&str, &str)],
         args: &[S],
@@ -231,6 +271,37 @@ fn split<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> Result<(&str, &[S]), String> 
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
     let subcommand = subcommand.as_ref().to_str().ok_or("no Git command")?;
     Ok((subcommand, rest))
+}
+
+/// What may run with no claim: the verbs that read, in the forms this tool
+/// uses them.
+fn reading<S: AsRef<str>>(args: &[S]) -> bool {
+    let has = |flag: &str| args.iter().any(|word| word.as_ref() == flag);
+    // `diff` and `log` write a file with `--output`, which Git also takes
+    // shortened.
+    let writes = |word: &S| {
+        let name = word.as_ref().split('=').next().unwrap_or_default();
+        name.len() >= 5 && "--output".starts_with(name)
+    };
+    if args.iter().any(writes) {
+        return false;
+    }
+    match args.first().map(AsRef::as_ref) {
+        Some(
+            "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
+            | "rev-parse" | "show-ref",
+        ) => true,
+        Some("config") => has("--list"),
+        // With one ref it reads; with two it moves the first.
+        Some("symbolic-ref") => has("--short") && args.len() == 4,
+        _ => false,
+    }
+}
+
+/// A commit, or the writing of a new folder.
+fn changes(claimed: &Claimed) -> Result<(), String> {
+    use writfold_harness::wants::Act;
+    claimed.of(Act::Commit).or_else(|_| claimed.of(Act::Write))
 }
 
 fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
@@ -299,3 +370,6 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
         err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
     })
 }
+
+#[cfg(test)]
+mod tests;

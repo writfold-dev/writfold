@@ -7,9 +7,10 @@
 use super::failed;
 use crate::{seen::Seen, trees::Trees};
 use std::path::PathBuf;
+use writfold_harness::claim::Claims;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::Want;
 use writfold_harness::wants::{Places, Wants};
 
 pub struct Adopt {
@@ -32,7 +33,10 @@ impl Tool for Adopt {
         Ok(Wants::one(writfold_harness::wants::Act::Write))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        if let Err(why) = claims.act(Want::tree(writfold_harness::wants::Act::Write)) {
+            return failed(why);
+        }
         let Ok(child) = call.args.trim().parse::<u32>() else {
             return failed("adopt: the engine names the child by number".into());
         };

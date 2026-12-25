@@ -1,6 +1,6 @@
 # How much the agent asks
 
-A proposal of 24 December 2026, built in part (the modes, `Shift+Tab` and open): how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
+A proposal of 24 December 2026, built in part (the modes, `Shift+Tab`, `/mode` and open): how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
 
 **The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: confirm, auto, flow, open. The first three are one key apart. open is turned on on purpose, by a start flag or a box, and is then a fourth stop.
 
@@ -130,7 +130,7 @@ The switch leaves one row over the prompt and the new words on the status line. 
 
 **Planned.** A full screen, as `/usage` is. Drawn at 120 columns.
 
-The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+The list has the four modes. The table is about the one the cursor is on: what each kind of call gets now, and who says so, as the decision that judges a call answers it. `↑↓` change only the table; `enter` switches. In open it says who commands run as and what still stops a call. Where the screen is short the modes stand in one row and the table scrolls.
 
 ![/mode](modes/mode120.svg)
 
@@ -143,7 +143,7 @@ On a light terminal:
 
 **Planned.** A full screen, as `/usage` is. Drawn at 80 columns.
 
-The list has the four modes. The table is about the focused one: what each kind of call does now, and who said so. Moving in the list changes only the table; Enter switches.
+The list has the four modes. The table is about the one the cursor is on: what each kind of call gets now, and who says so, as the decision that judges a call answers it. `↑↓` change only the table; `enter` switches. In open it says who commands run as and what still stops a call. Where the screen is short the modes stand in one row and the table scrolls.
 
 ![/mode](modes/mode80.svg)
 
@@ -156,7 +156,7 @@ On a light terminal:
 
 **Planned.** The project can lower the mode, never raise it. Drawn at 120 columns.
 
-The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+The project can lower the mode, never raise it. A mode above the ceiling says `not here`; with the cursor on it the screen says what is allowed, and `enter` is not offered.
 
 ![A ceiling refuses a switch](modes/ceiling120.svg)
 
@@ -165,7 +165,7 @@ The refusal names the ceiling and the file that sets it, and the mode stays. You
 
 **Planned.** The project can lower the mode, never raise it. Drawn at 80 columns.
 
-The refusal names the ceiling and the file that sets it, and the mode stays. Your own file can set a ceiling too, and is then the one named.
+The project can lower the mode, never raise it. A mode above the ceiling says `not here`; with the cursor on it the screen says what is allowed, and `enter` is not offered.
 
 ![A ceiling refuses a switch](modes/ceiling80.svg)
 

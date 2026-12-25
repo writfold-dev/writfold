@@ -242,7 +242,9 @@ in [commands.md](commands.md#markdown), and the
 
 - **Markdown is laid out, not decorated.** A heading and `**bold**` are bold and lose their marks.
   A fenced block keeps every space behind a faint `│` and is never wrapped by word; a row that is
-  cut goes on behind `┆`. There is no syntax colouring.
+  cut goes on behind `┆`. Code is coloured, in a fenced block that names its language and in the
+  rows of a diff ([syntax.md](syntax.md), #1457): colour and nothing else, so the text, the widths
+  and what a copy gives are the same without it.
 - **Each construct has its look** (#948): inline code is in the `Code` tone and loses its
   backticks; `#` has a faint rule under it, `##` is bold, `###` and deeper are bold and dim;
   `*emphasis*` is slanted; a quote stands behind a faint `▎`; a link shows its address dim; a rule

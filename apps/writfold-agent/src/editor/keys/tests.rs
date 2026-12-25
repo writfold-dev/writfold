@@ -17,7 +17,7 @@ fn alt(draft: &mut Draft, letter: char) {
 fn draft(marked: &str) -> Draft {
     let (before, after) = marked.split_once('|').unwrap_or((marked, ""));
     let mut draft = Draft::default();
-    draft.insert(&format!("{before}{after}"));
+    draft.bring_back(&format!("{before}{after}"));
     draft.cursor = before.len();
     draft
 }
@@ -214,7 +214,7 @@ fn keys_keep_the_cursor_on_a_character_and_the_text_whole() {
         if rng.below(4) == 0 {
             text.push('\u{301}');
         }
-        assert!(draft.insert(&text));
+        assert!(draft.insert(&text).is_ok());
         for _ in 0..24 {
             let before = draft.text.clone();
             if rng.below(2) == 0 {

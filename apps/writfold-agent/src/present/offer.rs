@@ -22,6 +22,7 @@ impl Present {
             && self.rewind.is_none()
             && self.pager.is_none()
             && self.usage.is_none()
+            && self.modes.is_none()
             && self.ask.idle(QUIET_MS)
     }
 

@@ -108,7 +108,9 @@ pub fn check(root: &Path, members: &[Member], whole: bool) -> Result<Outcome, St
                 .display()
                 .to_string();
             let what = "starts or looks for a `git`: every Git start goes through \
-                        `writfold_runtime::git::start`";
+                        `writfold_runtime::git::start`, and one in a tool takes its \
+                        claim (`unclaimed-effect`). This rule does not see a `git` named \
+                        inside a macro's arguments or held in a variable";
             outcome.say("git-start", &path, *line, what.to_owned());
         }
     }
