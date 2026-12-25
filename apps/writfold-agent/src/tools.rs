@@ -7,6 +7,8 @@
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod adopt;
 mod beyond;
+#[cfg(test)]
+mod claimed;
 mod commit;
 mod deliver;
 mod edit;
@@ -42,7 +44,8 @@ pub use web::Web;
 use writfold_core::native::run::Landed;
 use writfold_harness::{
     port::Tools,
-    tool::{Coverage, Outcome, Receipt, Status, Tool},
+    tool::{Allowed, Call, Coverage, Outcome, Receipt, Status, Tool},
+    wants::{Act, Unread, Want},
 };
 
 /// Where a path of the work tree (relative to it) lies: `.git` at any
@@ -73,6 +76,31 @@ fn failed(text: String) -> Outcome {
             lines: None,
         },
     }
+}
+
+/// A tool the host itself uses, holding `act` on the tree and nothing else
+/// (#1430).
+pub(crate) fn hosted(tool: &dyn Tool, call: &Call, act: Act) -> Outcome {
+    let allowed = Allowed::host(vec![Want::tree(act)]);
+    writfold_harness::tool::perform(tool, call, (&allowed, &Unread), &mut |_| {})
+}
+
+/// A tool run for what it does, apart from what it may: its own tests.
+#[cfg(test)]
+pub(crate) fn tried(
+    tool: &dyn Tool,
+    call: &Call,
+    allowed: &Allowed,
+    progress: &mut dyn FnMut(&str),
+) -> Outcome {
+    let claims = writfold_harness::claim::Claims::unchecked(call, allowed, &Unread);
+    tool.run(call, &claims, progress)
+}
+
+/// [`tried`] for a test that looks at neither the permit nor the rows.
+#[cfg(test)]
+pub(crate) fn done(tool: &dyn Tool, call: &Call) -> Outcome {
+    tried(tool, call, &Allowed::host(Vec::new()), &mut |_| {})
 }
 
 /// The words of a `kb` verb line.

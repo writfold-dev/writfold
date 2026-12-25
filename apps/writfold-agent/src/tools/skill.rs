@@ -7,8 +7,8 @@
 //! `saw:skill:<id>` requirement reads.
 use super::{Kb, failed};
 use crate::skills::{Loaded, Skills};
+use writfold_harness::claim::Claims;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, Places, Want, Wants};
 
@@ -40,8 +40,8 @@ impl Skill {
     }
 
     /// The skill's text as the model is given it, and its plan, when it
-    /// names one, spliced under `allowed` if that holds the plan.
-    pub fn outcome(&self, loaded: &Loaded, call: &Call, allowed: &Allowed) -> Outcome {
+    /// names one, spliced if the call holds the plan.
+    pub fn outcome(&self, loaded: &Loaded, call: &Call, claims: &Claims<'_>) -> Outcome {
         let short = loaded.digest.get(..12).unwrap_or(&loaded.digest);
         let mut text = format!(
             "{}\n# skill={} digest={}",
@@ -50,11 +50,15 @@ impl Skill {
             loaded.digest
         );
         let mut status = Status::Ok;
-        if let Some(plan) = loaded.plan.as_ref().filter(|_| !allowed.does(Act::Plan)) {
+        let plan_held = Want::tree(Act::Plan);
+        if let Some(plan) = loaded.plan.as_ref().filter(|_| !claims.holds(&plan_held)) {
             text.push_str(&format!(
                 "\n# plan {plan}: not spliced: this agent has no right to change the plan"
             ));
         } else if let Some(plan) = &loaded.plan {
+            if let Err(why) = claims.act(plan_held) {
+                return failed(why);
+            }
             let splice = Call {
                 tool: "kb".into(),
                 kind: Kind::Kb,
@@ -62,7 +66,7 @@ impl Skill {
                 args: String::new(),
                 ..call.clone()
             };
-            let done = self.kb.run(&splice, allowed, &mut |_| {});
+            let done = crate::tools::hosted(&self.kb, &splice, writfold_harness::wants::Act::Plan);
             text.push_str(&format!("\n# plan {plan}:\n{}", done.text));
             status = done.status;
         }
@@ -103,9 +107,12 @@ impl Tool for Skill {
         Ok(wants)
     }
 
-    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        if let Err(why) = claims.act(Want::tree(Act::Skill)) {
+            return failed(why);
+        }
         match self.skills.load(call.subject.trim()) {
-            Ok(loaded) => self.outcome(&loaded, call, allowed),
+            Ok(loaded) => self.outcome(&loaded, call, claims),
             Err(why) => failed(why),
         }
     }

@@ -1259,6 +1259,7 @@ else the agent's `kb gate run` is contained or refused.
 6. **For the proofs:** Charon and Aeneas at their pins translate the Rust faithfully; the Aeneas library's models of the Rust operations used are right; the Lean kernel and its three standard axioms. The proofs are about the kernel functions; the code that calls them is tested, not proved. `splice` is proved for plans whose new length fits in `usize`.
 7. **Git and the file system** behave as documented.
 8. **A post record is text.** `deliver posted` records that someone said the payload was posted, where (`--ref`, never fetched) and by whom (`--by`). Writfold sent nothing and saw no post: a record can name a post that did not happen, and a post made without a record leaves no trace. The guard and `posted:<mode>` rely on the record as given.
+9. **A claim says what a tool is about to do** ([#1430](harness.md#a-claim-before-each-act)). A free command and a checker claim only that they run: what they do inside is held by the sandbox, and in open by nothing. That a tool claims what it then does is held by the helpers that take the claim and by the quality check, which sees no write made by a library.
 
 ## Not determined at all
 

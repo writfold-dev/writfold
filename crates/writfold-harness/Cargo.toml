@@ -17,5 +17,10 @@ layer = "composition"
 [dependencies]
 writfold-core = { path = "../writfold-core" }
 
+[features]
+# A tool's own tests run it without judging its claims. Only a
+# dev-dependency turns it on.
+testing = []
+
 [lints]
 workspace = true

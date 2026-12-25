@@ -11,17 +11,17 @@
 //! is refused once (or judged again, without `ONCE`). Required rows (the
 //! start packet, each skill loaded) are injected again after a context cut.
 use super::CorePolicy;
-use crate::skills;
+use crate::{skills, tools};
 use serde_json::{Value, json};
 use writfold_core::guard::{Decision, Fact};
 use writfold_core::native::policy::{Prereq, judge, prerequisite};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::tool::Allowed;
-use writfold_harness::wants::{Act, Want};
+use writfold_harness::wants::{Act, Unread, Want};
 use writfold_harness::{
     id::CallId,
     site::{Injection, Verdict},
-    tool::{Call, Kind, Status, Tool},
+    tool::{Call, Kind, Outcome, Status, perform},
 };
 use writfold_harness_view::declared::Declared;
 use writfold_kb::guard::{ledger, site::Sited};
@@ -38,12 +38,13 @@ pub const ONCE: bool = true;
 /// What the host's own load of a skill for `agent` holds: the plan for the
 /// session's own agent, and nothing for a child, which is given the text.
 /// Its rights are not known here, and it may call `skill` itself.
-fn hosts(agent: writfold_harness::id::AgentId) -> Allowed {
-    let mut allowed = Allowed::none();
-    if agent == writfold_harness::id::AgentId::MAIN {
-        allowed.held.push(Want::tree(Act::Plan));
+fn hosted_load(skill: &tools::Skill, load: &Call) -> Outcome {
+    let mut held = vec![Want::tree(Act::Skill)];
+    if load.agent == writfold_harness::id::AgentId::MAIN {
+        held.push(Want::tree(Act::Plan));
     }
-    allowed
+    let allowed = Allowed::host(held);
+    perform(skill, load, (&allowed, &Unread), &mut |_| {})
 }
 
 impl CorePolicy {
@@ -191,7 +192,7 @@ impl CorePolicy {
         if judged.decision != Decision::Pass {
             return Err(refused(judged));
         }
-        let now = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
+        let now = hosted_load(&self.skill, &load);
         if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
             return Err(format!("skill {id} is already in the conversation"));
         }
@@ -283,7 +284,7 @@ impl CorePolicy {
             args: String::new(),
             ..call.clone()
         };
-        let done = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
+        let done = hosted_load(&self.skill, &load);
         if done.status != Status::Ok {
             return Err(Verdict::deny(
                 &format!(
@@ -315,7 +316,7 @@ impl CorePolicy {
             subject: id.to_owned(),
             args: String::new(),
         };
-        let done = self.skill.run(&load, &hosts(load.agent), &mut |_| {});
+        let done = hosted_load(&self.skill, &load);
         if done.status != Status::Ok {
             return Err(done.text);
         }

@@ -205,7 +205,7 @@ against = []
 [crate.writfold-xtask]
 order = [
   "claims", "boundaries", "macros", "rings", "graph", "rust_json_macro", "rust_matches_macro", "syntax",
-  "rust_safety", "tokens", "rust_attributes", "rust_macro_audit", "rust_syntax", "conventions",
+  "rust_safety", "tokens", "rust_attributes", "rust_macro_audit", "rust_syntax", "conventions", "tool_effects",
   "source", "crate",
 ]
 against = []

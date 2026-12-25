@@ -112,8 +112,9 @@ impl Driver {
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
     ) -> Outcome {
-        let work = |rows: &mpsc::Sender<Event>| {
-            crate::tool::perform(tool, call, allowed, &mut |chunk| {
+        let places = ports.tools.places();
+        let work = move |rows: &mpsc::Sender<Event>| {
+            crate::tool::perform(tool, call, (allowed, places), &mut |chunk| {
                 let event = Event::ToolOutput {
                     call: call.id,
                     chunk: chunk.to_owned(),

@@ -8,6 +8,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+- **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
+  - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
+  - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
+- **fix: `worktree` works outside open for a repository directly under your home folder or with its parent in a work folder.** The call declared a folder beyond the tree whatever lay there, and the claim did not match.
+- **fix: a child with the network and no right to write no longer files a fetched page in the KB's attached store.** It gets the page, and the result says `not filed`.
+
 ## v0.6.0-dev.91.4
 
 Code in color, and a KB index that is a third smaller and answers `find` several times faster. **Every repository builds its KB index once after this update:** run `writfold kb brief` once in one work tree before the agents start.

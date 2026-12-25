@@ -2,8 +2,9 @@
 //! a later call is covered for, and why a box offers no answer for the
 //! session. Every cover is decided in `native::approval`; this only interns
 //! the paths.
-use super::super::{Engine, judge::numbers, questions::argv};
+use super::super::{Engine, questions::argv};
 use super::web_cover::session_words;
+use crate::wants::numbers;
 use crate::{
     event::{Command, Shown},
     standings::Reach,
