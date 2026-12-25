@@ -188,7 +188,7 @@ impl Tools for OwnTrees {
         self.reads.find(name)
     }
 
-    fn grow(&self, agent: AgentId, number: u64) -> Option<String> {
+    fn grow(&self, agent: AgentId, number: u64) -> writfold_harness::port::Grown {
         self.trees.grow(agent, number)
     }
 

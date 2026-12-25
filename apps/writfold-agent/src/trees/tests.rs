@@ -4,6 +4,9 @@
 use super::*;
 use writfold_runtime::testdir::Dir;
 
+mod kept;
+mod place;
+
 type TestResult = Result<(), String>;
 
 fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
@@ -367,80 +370,5 @@ fn a_new_repository_of_the_parent_is_said_as_the_tree_is_made() -> TestResult {
     assert!(line.contains("commit=none"), "{line}");
     assert!(line.ends_with("made: \"bare\", \"held\""), "{line}");
     assert!(main.join("held/work").is_file() && main.join("bare/work").is_file());
-    Ok(())
-}
-
-#[test]
-fn a_tree_with_files_that_no_commit_holds_is_kept_and_said() -> TestResult {
-    for name in ["held", "bare"] {
-        let (_dir, main) = repo(&format!("kept-{name}"))?;
-        let root = {
-            let trees = trees_for(&main);
-            trees.grow(KID, 1);
-            let root = trees.root(KID, &main)?;
-            inner(&root.join(name), name == "held")?;
-            std::fs::write(root.join("c"), "kid\n").map_err(|e| e.to_string())?;
-            let line = trees.seal(KID);
-            assert!(line.contains("changed=1: c"), "{line}");
-            let left = format!("left out of the commit: \"{name}\"; the tree is kept");
-            assert!(line.contains(&left), "{line}");
-            assert!(line.contains(&root.display().to_string()), "{line}");
-            assert_eq!(trees.take(KID, &main)?, ["c"]);
-            root
-        };
-        let kept = std::fs::read_to_string(root.join(name).join("work"));
-        assert_eq!(kept.map_err(|e| e.to_string())?, "kept\n");
-        assert!(!main.join(name).exists());
-    }
-    Ok(())
-}
-
-#[test]
-fn files_in_an_empty_submodule_folder_keep_the_tree() -> TestResult {
-    let (_dir, main) = repo("in-submodule")?;
-    inner(&main.join("sub"), true)?;
-    sh(&main, &["add", "sub"])?;
-    sh(&main, &["commit", "-qm", "sub"])?;
-    let root = {
-        let trees = trees_for(&main);
-        trees.grow(KID, 1);
-        let root = trees.root(KID, &main)?;
-        std::fs::write(root.join("sub/made"), "kid\n").map_err(|e| e.to_string())?;
-        let line = trees.seal(KID);
-        assert!(line.contains("commit=none"), "{line}");
-        assert!(line.contains("\"sub\"; the tree is kept"), "{line}");
-        root
-    };
-    assert!(root.join("sub/made").is_file());
-    Ok(())
-}
-
-/// The trees are the project's own: under the directory its repository's
-/// work trees share, and nowhere for a folder in no repository.
-#[test]
-fn trees_are_kept_under_the_projects_shared_git_directory() -> TestResult {
-    let (dir, main) = repo("place")?;
-    let linked = main.join("linked");
-    sh(
-        &main,
-        &["worktree", "add", "-q", &linked.display().to_string()],
-    )?;
-    for tree in [&main, &linked] {
-        let trees = Trees::of(tree, "s-1");
-        assert_eq!(trees.kept_under(), Some(main.join(".git/writfold/trees")));
-    }
-    let trees = Trees::of(&linked, "s-1");
-    trees.grow(KID, 1);
-    std::fs::write(trees.root(KID, &linked)?.join("a"), "kid\n").map_err(|e| e.to_string())?;
-    // A commit of the child's own is its work too.
-    let root = trees.root(KID, &linked)?;
-    sh(&root, &["commit", "-q", "-am", "mine"])?;
-    let line = trees.seal(KID);
-    assert!(line.contains("changed=1: a"), "{line}");
-    assert_eq!(trees.take(KID, &linked)?, ["a"]);
-    drop(trees);
-    let bare = Dir::new("trees-none").map_err(|e| e.to_string())?;
-    assert!(!Trees::of(&bare, "s-1").can());
-    drop(dir);
     Ok(())
 }
