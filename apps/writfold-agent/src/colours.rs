@@ -36,7 +36,9 @@ fn text(cwd: &Path, path: &str) -> Option<String> {
     }
     let most = u64::try_from(MAX_BYTES).ok()?;
     let mut text = String::new();
-    let read = std::fs::File::open(&file).ok()?.take(most.saturating_add(1));
+    let read = std::fs::File::open(&file)
+        .ok()?
+        .take(most.saturating_add(1));
     { read }.read_to_string(&mut text).ok()?;
     (text.len() <= MAX_BYTES).then_some(text)
 }

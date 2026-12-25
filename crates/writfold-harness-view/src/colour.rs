@@ -52,8 +52,11 @@ fn code_at(line: &Line) -> Option<usize> {
             return None;
         }
     };
-    let signed = (line.text.match_indices(sign))
-        .find(|(at, _)| line.text.get(..*at).is_some_and(|before| before.ends_with(' ')));
+    let signed = (line.text.match_indices(sign)).find(|(at, _)| {
+        line.text
+            .get(..*at)
+            .is_some_and(|before| before.ends_with(' '))
+    });
     let wrapped = || line.text.find("┆ ").map(|at| at.saturating_add("┆ ".len()));
     Some(match signed {
         Some((at, _)) => at.saturating_add(sign.len()),

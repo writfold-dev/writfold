@@ -69,4 +69,3 @@ impl Language {
         Language::named(ending)
     }
 }
-

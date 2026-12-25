@@ -48,7 +48,12 @@ pub(crate) struct Quote {
     pub(crate) lines: bool,
 }
 
-pub(crate) const fn quote(open: &'static str, close: &'static [u8], escape: bool, lines: bool) -> Quote {
+pub(crate) const fn quote(
+    open: &'static str,
+    close: &'static [u8],
+    escape: bool,
+    lines: bool,
+) -> Quote {
     Quote {
         open,
         close,
@@ -103,7 +108,6 @@ pub(crate) struct Table {
     /// A type's name before `(` is a call.
     pub(crate) typed_calls: bool,
 }
-
 
 /// The most a rule looks ahead of what it takes.
 pub(crate) const LOOK: usize = 256;

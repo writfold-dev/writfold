@@ -98,7 +98,10 @@ fn number(bytes: &[u8]) -> usize {
         let sign = matches!(byte, b'+' | b'-')
             && matches!(bytes.get(at.wrapping_sub(1)), Some(b'e' | b'E'))
             && !bytes.starts_with(b"0x");
-        let point = byte == b'.' && bytes.get(at.saturating_add(1)).is_some_and(u8::is_ascii_digit);
+        let point = byte == b'.'
+            && bytes
+                .get(at.saturating_add(1))
+                .is_some_and(u8::is_ascii_digit);
         if !(byte.is_ascii_alphanumeric() || byte == b'_' || sign || point) {
             break;
         }
@@ -157,7 +160,8 @@ pub(crate) fn word(scan: &mut Scan<'_>) -> Token {
     let member = scan.before() == b'.';
     let next = scan.follows(len);
     // `from`, `get` and the like are names where a name can stand.
-    let named = listed(table.contextual, known) && matches!(next, b'(' | b')' | b',' | b'=' | b'.' | b':' | b';' | b']');
+    let named = listed(table.contextual, known)
+        && matches!(next, b'(' | b')' | b',' | b'=' | b'.' | b':' | b';' | b']');
     if !member && !named && listed(table.keywords, known) {
         if listed(table.functions, known) {
             scan.naming = Some(Class::Function);
@@ -190,7 +194,11 @@ pub(crate) fn word(scan: &mut Scan<'_>) -> Token {
         // A method of a class, or of an object: its name then `(` then a
         // body is read as a call, and its parameters are left plain.
         let constructs = table.capitals && word.first().is_some_and(u8::is_ascii_uppercase);
-        let class = if constructs { Class::Type } else { Class::Function };
+        let class = if constructs {
+            Class::Type
+        } else {
+            Class::Function
+        };
         return (len, Some(class));
     }
     let capital = !member && word.first().is_some_and(u8::is_ascii_uppercase);
@@ -243,9 +251,9 @@ fn raw(bytes: &[u8]) -> Option<usize> {
     let body = prefix.saturating_add(hashes).saturating_add(2);
     let mut at = body;
     while let Some(rest) = bytes.get(at..).filter(|rest| !rest.is_empty()) {
-        let closes = rest.strip_prefix(b"\"").is_some_and(|tail| {
-            tail.iter().take(hashes).filter(|b| **b == b'#').count() == hashes
-        });
+        let closes = rest
+            .strip_prefix(b"\"")
+            .is_some_and(|tail| tail.iter().take(hashes).filter(|b| **b == b'#').count() == hashes);
         at = at.saturating_add(1);
         if closes {
             return Some(at.saturating_add(hashes));
@@ -324,7 +332,8 @@ pub(crate) fn python(scan: &mut Scan<'_>) -> Token {
         && (rest.iter().take(len)).all(|b| b"rbfuRBFU".contains(b));
     let after = rest.get(len..).unwrap_or_default();
     if prefixed
-        && let Some(quote) = (scan.table.quotes.iter()).find(|q| after.starts_with(q.open.as_bytes()))
+        && let Some(quote) =
+            (scan.table.quotes.iter()).find(|q| after.starts_with(q.open.as_bytes()))
     {
         let raw = (rest.iter().take(len)).any(|b| b"rR".contains(b));
         let all = quoted(rest, len, quote);
@@ -385,8 +394,10 @@ fn template(bytes: &[u8]) -> usize {
 /// before says it cannot be a division and it closes on its line.
 fn expression(scan: &Scan<'_>) -> Option<usize> {
     let before = scan.word_before;
-    let opens = matches!(scan.last, b'(' | b',' | b'=' | b':' | b'[' | b'!' | b'&' | b'|' | b'?' | b'{' | b';' | b'\n')
-        || matches!(before, b"return" | b"typeof" | b"case");
+    let opens = matches!(
+        scan.last,
+        b'(' | b',' | b'=' | b':' | b'[' | b'!' | b'&' | b'|' | b'?' | b'{' | b';' | b'\n'
+    ) || matches!(before, b"return" | b"typeof" | b"case");
     if !opens || matches!(scan.peek(1), b'/' | b'*' | b'>' | b' ') {
         return None;
     }
@@ -415,10 +426,12 @@ pub(crate) fn script(scan: &mut Scan<'_>) -> Token {
             let len = template(scan.rest());
             scan.literal(len)
         }
-        b'/' => match comment(scan).or_else(|| expression(scan).map(|len| (len, Some(Class::String)))) {
-            Some(token) => token,
-            None => mark(scan),
-        },
+        b'/' => {
+            match comment(scan).or_else(|| expression(scan).map(|len| (len, Some(Class::String)))) {
+                Some(token) => token,
+                None => mark(scan),
+            }
+        }
         b'$' => word_from_dollar(scan),
         _ => code(scan),
     }
@@ -437,7 +450,10 @@ pub(crate) fn jsx(scan: &mut Scan<'_>) -> Token {
     // `inside` is 1 within a tag's `<...>`.
     if scan.inside == 0 && byte == b'<' {
         let slash = usize::from(scan.peek(1) == b'/');
-        let name = scan.rest().get(slash.saturating_add(1)..).unwrap_or_default();
+        let name = scan
+            .rest()
+            .get(slash.saturating_add(1)..)
+            .unwrap_or_default();
         let len = word_len(name);
         // `a<b` and `Vec<T>` are not tags: a tag does not follow a word.
         let opens = slash == 1 || !matches!(scan.last, b'a' | b')' | b']');
@@ -472,12 +488,23 @@ pub(crate) fn c(scan: &mut Scan<'_>) -> Token {
     let rest = scan.rest();
     let start = matches!(scan.last, b'\n') || scan.before() == b'\n';
     if scan.peek(0) == b'#' && (start || blank_before(scan)) {
-        let gap = rest.iter().skip(1).take(LOOK).take_while(|b| **b == b' ').count();
+        let gap = rest
+            .iter()
+            .skip(1)
+            .take(LOOK)
+            .take_while(|b| **b == b' ')
+            .count();
         let name = word_len(rest.get(gap.saturating_add(1)..).unwrap_or_default());
-        return (gap.saturating_add(name).saturating_add(1), Some(Class::Keyword));
+        return (
+            gap.saturating_add(name).saturating_add(1),
+            Some(Class::Keyword),
+        );
     }
     if scan.peek(0) == b'<' && scan.word_before == b"include" {
-        let close = rest.iter().take(LOOK).position(|b| *b == b'>' || *b == b'\n');
+        let close = rest
+            .iter()
+            .take(LOOK)
+            .position(|b| *b == b'>' || *b == b'\n');
         if let Some(at) = close {
             return (at.saturating_add(1), Some(Class::String));
         }
@@ -532,8 +559,12 @@ pub(crate) fn shell(scan: &mut Scan<'_>) -> Token {
         let skip = 2 + usize::from(scan.peek(2) == b'-');
         let after = rest.get(skip..).unwrap_or_default();
         let gap = after.iter().take(LOOK).take_while(|b| **b == b' ').count();
-        let quoted = after.get(gap).is_some_and(|b| matches!(b, b'\'' | b'"' | b'\\'));
-        let name = after.get(gap.saturating_add(usize::from(quoted))..).unwrap_or_default();
+        let quoted = after
+            .get(gap)
+            .is_some_and(|b| matches!(b, b'\'' | b'"' | b'\\'));
+        let name = after
+            .get(gap.saturating_add(usize::from(quoted))..)
+            .unwrap_or_default();
         let len = word_len(name);
         if len > 0 && scan.heredocs.len() < 8 && !name.first().is_some_and(u8::is_ascii_digit) {
             scan.heredocs.push(name.get(..len).unwrap_or_default());
@@ -557,7 +588,10 @@ pub(crate) fn shell(scan: &mut Scan<'_>) -> Token {
         .unwrap_or(rest.len());
     let word = rest.get(..len).unwrap_or_default();
     let starts = matches!(scan.last, b'\n' | b';' | b'|' | b'&' | b'(' | b'{' | b'`')
-        || matches!(scan.word_before, b"then" | b"do" | b"else" | b"if" | b"elif" | b"while")
+        || matches!(
+            scan.word_before,
+            b"then" | b"do" | b"else" | b"if" | b"elif" | b"while"
+        )
         || newline_before(scan);
     let assigned = rest.get(len) == Some(&b'=');
     if starts && !assigned && listed(scan.table.keywords, word) {
@@ -580,7 +614,11 @@ pub(crate) fn shell(scan: &mut Scan<'_>) -> Token {
 /// Whether a line's end stands between the last token and here, with no `\`.
 fn newline_before(scan: &Scan<'_>) -> bool {
     let before = scan.bytes.get(..scan.at).unwrap_or_default();
-    let mut back = before.iter().rev().take(LOOK).skip_while(|b| matches!(b, b' ' | b'\t'));
+    let mut back = before
+        .iter()
+        .rev()
+        .take(LOOK)
+        .skip_while(|b| matches!(b, b' ' | b'\t'));
     match back.next() {
         None => true,
         Some(b'\n') => back.next() != Some(&b'\\'),
@@ -613,7 +651,10 @@ pub(crate) fn yaml(scan: &mut Scan<'_>) -> Token {
         let len = (rest.iter().position(u8::is_ascii_whitespace)).unwrap_or(rest.len());
         return (len, Some(Class::Type));
     }
-    if byte.is_ascii_whitespace() || b"-?:,[]{}".contains(&byte) && scan.peek(1) <= b' ' || b"[]{},".contains(&byte) {
+    if byte.is_ascii_whitespace()
+        || b"-?:,[]{}".contains(&byte) && scan.peek(1) <= b' '
+        || b"[]{},".contains(&byte)
+    {
         return (1, None);
     }
     // A plain scalar, up to what ends it on its line.
@@ -647,8 +688,7 @@ pub(crate) fn toml(scan: &mut Scan<'_>) -> Token {
         .position(|b| !(wordy(*b) || *b == b'-'))
         .unwrap_or(0);
     if len > 0 {
-        let header = scan.open.last() == Some(&b'[')
-            && matches!(scan.follows(len), b']' | b'.');
+        let header = scan.open.last() == Some(&b'[') && matches!(scan.follows(len), b']' | b'.');
         let key = matches!(scan.follows(len), b'=' | b'.')
             && (matches!(scan.last, b'{' | b',' | b'.') || newline_before(scan));
         if header || key {
@@ -661,7 +701,10 @@ pub(crate) fn toml(scan: &mut Scan<'_>) -> Token {
 /// The text after `|` or `>`: every line indented past the one that opened it.
 fn block(scan: &mut Scan<'_>) -> Token {
     let before = scan.bytes.get(..scan.at).unwrap_or_default();
-    let start = before.iter().rposition(|b| *b == b'\n').map_or(0, |at| at.saturating_add(1));
+    let start = before
+        .iter()
+        .rposition(|b| *b == b'\n')
+        .map_or(0, |at| at.saturating_add(1));
     let outer = (before.get(start..).unwrap_or_default().iter())
         .take_while(|b| **b == b' ')
         .count();
@@ -692,7 +735,11 @@ pub(crate) fn html(scan: &mut Scan<'_>) -> Token {
             return token;
         }
         if byte == b'<' {
-            let skip = if matches!(scan.peek(1), b'/' | b'!') { 2 } else { 1 };
+            let skip = if matches!(scan.peek(1), b'/' | b'!') {
+                2
+            } else {
+                1
+            };
             let name = word_len(rest.get(skip..).unwrap_or_default());
             if name > 0 {
                 scan.inside = 2;
@@ -744,7 +791,8 @@ pub(crate) fn css(scan: &mut Scan<'_>) -> Token {
         }
         b'#' => {
             let len = name(rest.get(1..).unwrap_or_default());
-            let colour = scan.last == b':' || scan.word_before.first().is_some_and(u8::is_ascii_digit);
+            let colour =
+                scan.last == b':' || scan.word_before.first().is_some_and(u8::is_ascii_digit);
             return (len.saturating_add(1), colour.then_some(Class::Number));
         }
         _ if byte.is_ascii_digit() => {
@@ -773,7 +821,11 @@ pub(crate) fn markdown(scan: &mut Scan<'_>) -> Token {
     let rest = scan.rest();
     let start = scan.before() == b'\n';
     if start && (rest.starts_with(b"```") || rest.starts_with(b"~~~")) {
-        let fence: &'static [u8] = if rest.starts_with(b"`") { b"\n```" } else { b"\n~~~" };
+        let fence: &'static [u8] = if rest.starts_with(b"`") {
+            b"\n```"
+        } else {
+            b"\n~~~"
+        };
         let len = scan.find(3, fence).unwrap_or(rest.len());
         (len, Some(Class::String))
     } else if start && rest.starts_with(b"#") {

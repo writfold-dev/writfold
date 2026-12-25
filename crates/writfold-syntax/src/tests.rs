@@ -225,7 +225,9 @@ fn past_a_bound_there_are_no_spans_and_it_is_said_at_once() {
     assert!(highlight(&long, Language::Rust).is_empty());
     // Time is linear: what would make a lexer go back and forth does not.
     let started = std::time::Instant::now();
-    for opener in ["(", "/*", "\"", "'", "`", "/", "<a ", "${", "r#", "<<a ", "|\n ", "[]("] {
+    for opener in [
+        "(", "/*", "\"", "'", "`", "/", "<a ", "${", "r#", "<<a ", "|\n ", "[](",
+    ] {
         let text = opener.repeat(100_000 / opener.len());
         for language in ALL {
             holds(&text, language);
@@ -256,8 +258,14 @@ fn spanned(text: &str, language: Language, class: Class) -> Vec<&str> {
 #[test]
 fn an_escape_stands_apart_in_its_string() {
     let text = r#"a("x\ny\u{1f600}z")"#;
-    assert_eq!(spanned(text, Language::Rust, Class::Number), [r"\n", r"\u{1f600}"]);
-    assert_eq!(spanned(text, Language::Rust, Class::String), ["\"x", "y", "z\""]);
+    assert_eq!(
+        spanned(text, Language::Rust, Class::Number),
+        [r"\n", r"\u{1f600}"]
+    );
+    assert_eq!(
+        spanned(text, Language::Rust, Class::String),
+        ["\"x", "y", "z\""]
+    );
     assert!(spanned(r#"r"\n""#, Language::Python, Class::Number).is_empty());
 }
 
@@ -274,7 +282,10 @@ fn code_in_a_shell_string_does_not_end_it() {
 fn go_cpp_and_java_read_their_own_shapes() {
     let go = "func Map[T any](in []T) rune {\n\tr := '\\''\n\ts := `a \" // no\n\\`\n\treturn r // yes\n}\n";
     assert_eq!(spanned(go, Language::Go, Class::Comment), ["// yes"]);
-    assert_eq!(spanned(go, Language::Go, Class::Keyword).first(), Some(&"func"));
+    assert_eq!(
+        spanned(go, Language::Go, Class::Keyword).first(),
+        Some(&"func")
+    );
     assert!(spanned(go, Language::Go, Class::String).contains(&"`a \" // no\n\\`"));
     assert!(spanned(go, Language::Go, Class::Type).contains(&"rune"));
     let cpp = "#include <vector>\n#define N 1'000\ntemplate <class T> std::vector<std::vector<T>> f() {\n  auto s = R\"(a \" /* no )\"; // yes\n}\n";

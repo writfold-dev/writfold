@@ -84,7 +84,11 @@ fn pairs<'a>(
             if added && new.is_empty() {
                 *first = number;
             }
-            if added { new.push(text) } else { old.push(text) }
+            if added {
+                new.push(text)
+            } else {
+                old.push(text)
+            }
         }
     }
     out
@@ -105,7 +109,11 @@ fn edit(language: Language, after: &str, rows: &[String], painted: &mut Painted)
     let numbered = rows.iter().filter_map(|row| {
         let (number, rest) = row.split_once(' ')?;
         let sign = rest.chars().next().filter(|s| matches!(s, '-' | '+'))?;
-        Some((number.parse().ok()?, sign, rest.get(2..).unwrap_or_default()))
+        Some((
+            number.parse().ok()?,
+            sign,
+            rest.get(2..).unwrap_or_default(),
+        ))
     });
     let mut swaps = Vec::new();
     for (number, old, new) in pairs(numbered) {
@@ -155,8 +163,18 @@ fn change(language: Language, before: &str, rows: &[String], painted: &mut Paint
     let (after, moved) = swapped(before, &swaps);
     let (old, new) = (highlight(before, language), highlight(&after, language));
     for (swap, to) in swaps.iter().zip(moved) {
-        snippet((before, &old), (swap.at, swap.known.trim_end_matches('\n')), shown_box, painted);
-        snippet((&after, &new), (to, swap.other.trim_end_matches('\n')), shown_box, painted);
+        snippet(
+            (before, &old),
+            (swap.at, swap.known.trim_end_matches('\n')),
+            shown_box,
+            painted,
+        );
+        snippet(
+            (&after, &new),
+            (to, swap.other.trim_end_matches('\n')),
+            shown_box,
+            painted,
+        );
     }
 }
 

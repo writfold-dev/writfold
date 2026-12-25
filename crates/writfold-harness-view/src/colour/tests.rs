@@ -37,7 +37,10 @@ fn a_diff_is_coloured_from_the_whole_file() {
     let plain = rows.clone();
     apply(&mut rows, &want.paint(Some(after)));
     assert_eq!(bare(&rows), bare(&plain));
-    assert_eq!(coloured(&rows, Tone::SynComment), ["let x = 1;", "let x = 2;"]);
+    assert_eq!(
+        coloured(&rows, Tone::SynComment),
+        ["let x = 1;", "let x = 2;"]
+    );
 }
 
 #[test]
@@ -72,8 +75,24 @@ fn a_box_is_coloured_from_the_file_as_it_stands() {
 #[test]
 fn a_fence_keeps_its_rows_whatever_it_holds() {
     const PIECES: [&str; 18] = [
-        "fn ", "a", " ", "\t", "\n", "\"", "//", "/*", "*/", "界", "e\u{301}", "👩\u{200d}👧", "(",
-        "}", "\u{1b}", "let x = 1;", "│ ", "- ",
+        "fn ",
+        "a",
+        " ",
+        "\t",
+        "\n",
+        "\"",
+        "//",
+        "/*",
+        "*/",
+        "界",
+        "e\u{301}",
+        "👩\u{200d}👧",
+        "(",
+        "}",
+        "\u{1b}",
+        "let x = 1;",
+        "│ ",
+        "- ",
     ];
     let mut seed = 0x2545_F491_4F6C_DD1D_u64;
     let mut next = move |below: usize| {
