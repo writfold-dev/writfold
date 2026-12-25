@@ -45,6 +45,14 @@ impl Box {
         if !self.armed {
             return Vec::new();
         }
+        if key == Key::Back {
+            (self.armed, self.given_back, self.dropped) = (false, true, 0);
+            return Vec::new();
+        }
+        // A key that is no character was meant for the box.
+        if !matches!(key, Key::Char(_) | Key::Digit(_) | Key::Wheel(_)) {
+            self.dropped = 0;
+        }
         let typing = self.typing(asks);
         let key = if typing { typed(key) } else { meant(key) };
         match key {
@@ -52,6 +60,10 @@ impl Box {
             Key::Prev => self.turn(-1),
             Key::Left if !typing => self.turn(-1),
             Key::Right if !typing => self.turn(1),
+            // Every letter that is a key has been named by now.
+            Key::Char(letter) if !typing && letter != ' ' => {
+                self.dropped = self.dropped.saturating_add(1);
+            }
             key if self.live() => {
                 if self.open == Tab::Review {
                     return self.review_key(key);
@@ -84,7 +96,8 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_) => {}
+            | Key::Click(_)
+            | Key::Back => {}
         }
         Vec::new()
     }
@@ -237,7 +250,8 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_) => {}
+            | Key::Click(_)
+            | Key::Back => {}
         }
         Vec::new()
     }
@@ -339,7 +353,8 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_) => {}
+            | Key::Click(_)
+            | Key::Back => {}
         }
         Vec::new()
     }
@@ -395,7 +410,8 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_) => {}
+            | Key::Click(_)
+            | Key::Back => {}
         }
         Vec::new()
     }

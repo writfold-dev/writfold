@@ -201,6 +201,11 @@ impl Reader {
             return Self::rewinding(&key);
         }
         if self.shared.boxed() {
+            if ctrl(&key, 'g') {
+                // The next key is the prompt's, before the loop has painted.
+                self.shared.set_box(false, false);
+                return vec![Input::Box(writfold_harness_view::decide::Key::Back)];
+            }
             let typing = self.shared.typing();
             return pick::decide(&key, typing)
                 .map(Input::Box)

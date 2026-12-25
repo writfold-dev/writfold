@@ -122,7 +122,8 @@ impl Offer {
             | Key::PageUp
             | Key::Wheel(_)
             | Key::Shorter
-            | Key::Longer => {}
+            | Key::Longer
+            | Key::Back => {}
         }
         match key {
             Key::Enter => return self.chosen(self.at()),
@@ -147,7 +148,8 @@ impl Offer {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer => {}
+            | Key::Longer
+            | Key::Back => {}
         }
         None
     }

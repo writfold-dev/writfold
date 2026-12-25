@@ -127,7 +127,8 @@ impl Review {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer => {}
+            | Key::Longer
+            | Key::Back => {}
         }
         None
     }
