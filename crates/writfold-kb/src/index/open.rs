@@ -264,7 +264,8 @@ fn attempt(
     }
     // A work tree with no index takes a sibling's over, when one can be.
     let kb = (ws, repo, git);
-    if !force && let Some(opened) = takeover::before_build(kb, (place, probe), &snapshot)? {
+    let locks = held.as_ref().is_some_and(|held| held.sure);
+    if !force && let Some(opened) = takeover::before_build(kb, (place, probe), &snapshot, locks)? {
         return Ok(Round::Done(Box::new(opened)));
     }
     let built = build(ws, repo, git, (place, probe), snapshot)?;

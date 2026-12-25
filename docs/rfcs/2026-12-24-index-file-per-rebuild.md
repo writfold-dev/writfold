@@ -254,7 +254,10 @@ bytes are one committed state. The kernel copies the range, and a file
 system that can share blocks does. A sibling that stays busy for the time
 a read waits is not taken, nor one in write-ahead-log mode, nor one whose
 header does not state its length, nor one whose header or length is not
-the same after the copy as before it.
+the same after the copy as before it. The copy is made current only while
+the sibling's pointer still names the file copied. Where the build lock
+was not granted, the file system's locks are not to be trusted and the
+copy is read for damage first.
 
 **To this tree.** Two work trees can differ in a file that no pin shows: a
 sparse checkout, a bit that keeps Git from looking at a file, a checkout

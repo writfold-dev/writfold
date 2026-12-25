@@ -229,3 +229,48 @@ fn the_parts_have_the_tokenizer_of_the_index() {
     let tokenizer = tokenize.and_then(|t| t.strip_suffix(')'));
     assert!(tokenizer.is_some_and(|t| ddl(true).contains(t)));
 }
+
+/// `काम` is one word of the query and two tokens of FTS5, which treats the
+/// vowel sign as a separator: the two stand over the end of a part.
+#[test]
+fn a_word_over_the_end_of_a_part_is_marked_as_in_the_whole() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(&ddl(true))?;
+    // The part ends at the first line end from byte 16,384 on.
+    let body = format!(
+        "{}\u{915}\n\u{92e}\n{}",
+        "a\n".repeat(8_191),
+        "a\n".repeat(9)
+    );
+    insert(&conn, "split", "Plain", "", &body)?;
+    let want = old(&conn, "\"\u{915}\u{93e}\u{92e}\"", 5)?;
+    assert_eq!(
+        want.first()
+            .and_then(|(_, line)| line.as_ref())
+            .map(|l| l.0),
+        Some(8_192)
+    );
+    assert_eq!(ranked(&conn, "\u{915}\u{93e}\u{92e}", true, 5)?, want);
+    Ok(())
+}
+
+/// A long body that holds no word of the query is not walked: the hit is
+/// on the title.
+#[test]
+fn a_long_body_without_the_word_is_not_read_in_parts() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(&ddl(true))?;
+    insert(
+        &conn,
+        "long",
+        "titleonly",
+        "",
+        &"filler words here\n".repeat(20_000),
+    )?;
+    conn.execute_batch(super::super::PARTS)?;
+    let got = ranked(&conn, "titleonly", true, 5)?;
+    assert_eq!(got.first().map(|(_, line)| line.clone()), Some(None));
+    let asked = conn.prepare_cached(super::super::PART_LINE)?;
+    assert_eq!(asked.get_status(StatementStatus::Run), 0);
+    Ok(())
+}

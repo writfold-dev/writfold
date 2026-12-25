@@ -237,6 +237,13 @@ impl Sibling {
     /// The sibling is waited for `wait`. `late` is asked between chunks,
     /// and `probe` is called with `copied` after each one.
     ///
+    /// POSIX locks are a process's and a file's: closing any descriptor of
+    /// the file drops them all. So no other connection of this process is
+    /// on the sibling's file while this one is copied: one that closed
+    /// would take the lock from under the copy, and `from` closed early
+    /// would do the same. A caller makes the copy current only while the
+    /// sibling is [`Sibling::still`] the one copied.
+    ///
     /// The copy is `io::copy`, which asks the kernel to copy the range:
     /// a file system that can share the blocks does so.
     pub fn copy(

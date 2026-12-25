@@ -41,6 +41,9 @@ const PART: usize = 16 << 10;
 const PARTS: &str = "CREATE VIRTUAL TABLE IF NOT EXISTS temp.find_part \
      USING fts5(body, tokenize = 'porter unicode61 remove_diacritics 2')";
 
+/// Whether the body of a row holds a word at all, asked of the index.
+const HELD: &str = "SELECT 1 FROM fts WHERE fts MATCH ?1 AND rowid = ?2";
+
 const PART_LINE: &str =
     "SELECT highlight(find_part, 0, char(2), char(3)) FROM temp.find_part WHERE find_part MATCH ?1";
 
@@ -93,50 +96,70 @@ fn ranked_between(
 /// The first line of the body of `row` that `highlight()` marks for
 /// `expression`.
 fn marked_line(conn: &Connection, expression: &str, row: i64) -> Result<Marked> {
-    let body: Option<String> = conn
+    let body: String = conn
         .prepare_cached("SELECT c3 FROM fts_content WHERE id = ?1")?
         .query_row([row], |r| r.get(0))
-        .optional()?
-        .flatten();
-    let Some(body) = body else {
-        return Ok(None);
-    };
+        .map_err(missing)?;
     if body.len() > PART {
-        return in_parts(conn, expression, &body);
+        // A hit on the ID or title alone would otherwise walk every part.
+        let any = expression.replace(" AND ", " OR ");
+        let held = conn
+            .prepare_cached(HELD)?
+            .exists((format!("{{body}} : ({any})"), row))?;
+        return match held {
+            true => in_parts(conn, &any, &body),
+            false => Ok(None),
+        };
     }
     let whole: Option<String> = conn
         .prepare_cached(LINE)?
         .query_row((expression, row), |r| r.get(0))
-        .optional()?
-        .flatten();
+        .map_err(missing)?;
     Ok(whole.as_deref().and_then(marked))
 }
 
 /// [`marked_line`] of a long body: its parts in turn, up to the first with a
 /// match. A part need not hold every word, so it is asked for any of them:
-/// the first mark is the same.
-fn in_parts(conn: &Connection, expression: &str, body: &str) -> Result<Marked> {
+/// the first mark is the same. A part begins with the last line of the one
+/// before: a word of the query that FTS5 reads as several tokens can stand
+/// over a line end.
+fn in_parts(conn: &Connection, any: &str, body: &str) -> Result<Marked> {
     conn.execute_batch(PARTS)?;
-    let any = expression.replace(" AND ", " OR ");
-    let (mut rest, mut before) = (body, 0_u32);
-    while !rest.is_empty() {
-        let end = rest.as_bytes().iter().skip(PART).position(|b| *b == b'\n');
-        let cut = end.map_or(rest.len(), |at| at.saturating_add(PART).saturating_add(1));
-        let (part, after) = rest.split_at(cut);
+    // Where the part begins, where the one before ended, and the lines
+    // ahead of the part.
+    let (mut from, mut done, mut before) = (0, 0, 0_u32);
+    while done < body.len() {
+        let skip = done.saturating_add(PART);
+        let end = body.as_bytes().iter().skip(skip).position(|b| *b == b'\n');
+        let cut = end.map_or(body.len(), |at| skip.saturating_add(at).saturating_add(1));
+        let (_, rest) = body.split_at(from);
+        let (part, _) = rest.split_at(cut.saturating_sub(from));
         conn.prepare_cached("DELETE FROM temp.find_part")?
             .execute([])?;
         conn.prepare_cached("INSERT INTO temp.find_part(body) VALUES (?1)")?
             .execute([part])?;
         let found: Option<String> = conn
             .prepare_cached(PART_LINE)?
-            .query_row([&any], |r| r.get(0))
+            .query_row([any], |r| r.get(0))
             .optional()?;
         if let Some((line, text)) = found.as_deref().and_then(marked) {
             return Ok(Some((before.saturating_add(line), text)));
         }
-        let lines = part.bytes().filter(|b| *b == b'\n').count();
+        let last = part.strip_suffix('\n').unwrap_or(part);
+        let kept = last.rfind('\n').map_or(0, |at| at.saturating_add(1));
+        let (passed, _) = part.split_at(kept);
+        let lines = passed.bytes().filter(|b| *b == b'\n').count();
         before = before.saturating_add(u32::try_from(lines).unwrap_or(u32::MAX));
-        rest = after;
+        // A part of one line is not asked twice.
+        from = if kept == 0 {
+            cut
+        } else {
+            from.saturating_add(kept)
+        };
+        if kept == 0 {
+            before = before.saturating_add(u32::from(part.ends_with('\n')));
+        }
+        done = cut;
     }
     Ok(None)
 }
