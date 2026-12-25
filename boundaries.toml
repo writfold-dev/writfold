@@ -91,7 +91,7 @@ order = [
   "cancels", "colours", "cursor", "declared", "digest", "editor", "faults", "mcp", "pin", "profiles",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
-  "theme", "inline", "full", "trees", "work", "tools", "instructions", "core_policy", "look",
+  "theme", "count", "inline", "full", "trees", "work", "tools", "instructions", "core_policy", "look",
   "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage",
   "provider", "session", "child_models", "present", "live", "demo", "load", "launch",
 ]

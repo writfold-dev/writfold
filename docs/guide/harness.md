@@ -6,7 +6,7 @@ Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Cod
 
 ## Starting it
 
-Install it ([install](install.md)), type `writfold`, then `/login` in the session. `writfold` starts the harness, `writfold-agent`, found next to itself or on `PATH`. It passes on a line with no words, `login`, `logout`, `status`, and one whose first word begins with `--` (other than `--help` and `--version`); `writfold help session` shows the session's options, and every other word, `kb` among them, is Core's. Without the harness, `writfold` says that this is Core alone and how to add it. The session opens even with no key, so `/login` works there, and its first rows say `not signed in · /login`.
+Install it ([install](install.md)), type `writfold`, then `/login` in the session. `writfold` starts the harness, `writfold-agent`, found next to itself or on `PATH`. It passes on a line with no words, `login`, `logout`, `status`, `sessions`, and one whose first word begins with `--` (other than `--help` and `--version`); `writfold help session` shows the session's options, and every other word, `kb` among them, is Core's. Without the harness, `writfold` says that this is Core alone and how to add it. The session opens even with no key, so `/login` works there, and its first rows say `not signed in · /login`.
 
 `/login` opens a screen of its own that lists the providers, one row each, with how each stands. Today there is one, OpenAI. Arrows and Enter, a digit or a click choose; Esc goes back, and leaving changes nothing. Its ways in:
 
@@ -1219,6 +1219,18 @@ ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, 
 - It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
 - A `codex` inside the work tree or the knowledge base is never run.
 - With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
+
+## Counting sessions
+
+`writfold sessions count` says what the sessions of this work tree cost and waste, counted from their journals ([#1419](https://github.com/writfold-dev/writfold/issues/1419)). `--session ID` counts one, or name journal files; `--json` gives the same numbers under stable names; `--kb DIR` as for a session. It calls no model, takes no lock and writes nothing, so a session that runs can be counted. It prints numbers, tool names and classes, never a prompt, a path, a command or an answer (a tool that is not one of the built-in ones is `other`), so you can paste it into an issue.
+
+What you can act on comes first:
+
+- **Wasted requests.** Requests in which every call failed, out of those that had calls (a request may hold several). Calls an agent repeated with the same arguments after they failed. Reads repeated with nothing in between: no edit, write, command, commit or worktree by any agent, no prompt of yours and no cut, since a command can change a file unseen.
+- **Calls by tool.** Failures by class. A command that ran and ended non-zero, such as a failing test, is counted apart: it is what the command said, not a failure of the call. So are calls you stopped.
+- **Questions**, by right: how often asked and how each was answered, beside the calls a mode held that right for without asking. The two together show what a mode saves.
+
+Then requests and tokens for each agent, result sizes by tool, and how turns ended. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, that a turn ran out of model requests, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
 
 ## A refusal
 

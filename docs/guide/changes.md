@@ -12,6 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **`writfold sessions count`** ([#1419](https://github.com/writfold-dev/writfold/issues/1419), [counting sessions](harness.md#counting-sessions)): wasted requests, failed calls by tool and class, questions by right, requests and tokens, result sizes and how turns ended, counted from the journals. It writes nothing and prints no prompt, path, command or answer.
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.
   - **What you see:** a result that starts with a line `writfold: claimed …; held: …` when a tool claims what was not held: what the call names moved after it was judged (call it again), or the tool is wrong. An act that what is said of the call passes with no question is done and the line says so; any other is refused.
   - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
