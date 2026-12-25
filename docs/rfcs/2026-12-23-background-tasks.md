@@ -502,7 +502,7 @@ loop is a woken turn that starts the next wait. So:
   began (**attended**), or in a woken turn.
 - **The end of an attended wait always wakes** (when a wake is allowed
   at all: a terminal, nothing running, the last turn ended by itself,
-  nothing of the operator's in the prompt). The operator was there when
+  the operator not typing). The operator was there when
   it was registered, and each can end only once.
 - **The end of a wait started in a woken turn wakes while fewer than
   `wakes` such wakes happened since the operator's last prompt.** Three
@@ -547,10 +547,23 @@ So the plan survives a cut and a resume and the operator can read it.
 - **Several ends are one note** with a row each, in the order of their
   end lines, and at idle one wake. It is counted if any of them is a
   counted one.
-- **The operator types at the same moment.** A draft in the prompt box,
-  an open box, list or screen: the wake waits, and what the operator
-  sends carries the note. A message sent or queued is their prompt and
-  sets the count back to none.
+- **The operator is typing.** The wake waits only while they are at it:
+  a key came within the last 60 seconds and there is text in the prompt
+  box, or a list or a screen is open. What they send then carries the
+  note. After 60 seconds without a key the agent is woken and the draft
+  stays in the box, untouched: a forgotten half sentence does not stop a
+  merge sequence overnight. An open question or permission box holds
+  the wake for as long as it is open.
+- **A prompt sent in the second the wake begins.** The engine takes one
+  event at a time, in the order the journal holds. If the prompt is
+  first, it begins the operator's turn and carries the note; the wake
+  then finds a turn running and starts nothing. If the wake is first,
+  the woken turn has the note, and the prompt is a message to a running
+  turn: it is given at that turn's next step, once and in order, as
+  `spec/HarnessSteer.tla` holds. Either way the note is in one request
+  (`told_once`), the prompt in one, and nothing is lost or said twice.
+  A message sent or queued is the operator's prompt and sets the count
+  back to none.
 - **Esc** in a woken turn stops it as any turn, and nothing wakes until
   the operator sends a prompt. Esc at the idle prompt ends no task. `x`
   then `y` on the row ends the watcher only: the outside job goes on,
@@ -576,8 +589,8 @@ model said. Exactly one holds, or none.
 |---|---|---|
 | `asking` | A permission request or a question is open for the operator | Yours |
 | `working` | Not asking, and a turn runs, while something runs beside the main turn (a child, a task) | Nobody's |
-| `waiting` | No turn runs, a marked task of the main agent runs, and its end would start a turn if it came now | Nobody's: it goes on by itself |
-| `held` | No turn runs, and something waits that will **not** go on by itself: an end that is not yet told, or a marked task whose end would not wake. It says why and what to do: `held · 3 wakes used · send a prompt to go on`; `you stopped the last turn`; `waking is off`; `a draft is in the prompt` | Yours |
+| `waiting` | No turn runs, and it goes on by itself: a marked task of the main agent runs whose end would start a turn if it came now; or an end waits only for the operator to stop typing (`waiting · goes on when you pause or send`, 60 seconds at most) | Nobody's |
+| `held` | No turn runs, and something waits that will **not** go on by itself: an end that is not yet told and will not wake, or a marked task whose end would not wake. It says why and what to do: `held · 3 wakes used · send a prompt to go on`; `you stopped the last turn`; `waking is off` | Yours |
 | `idle` | No turn runs, a task that is not marked runs, and nothing is owed: `idle · 1 running` | Yours |
 | no word | Nothing beside the main turn. The working line and the box say the rest, as today | |
 
@@ -616,7 +629,7 @@ this text holds.
 | 3 | An end wakes only when no turn runs, three times at most, never after a stop; several ends are one wake | **Kept**, with the count of section 2: attended waits are free |
 | 4 | The harness knows which tasks are waited for; the agent may say it at the start | **Kept**: `wake`, at the start, not waited for when left out |
 | 5 | The first row of a woken turn is the host's; a dim row counts the wakes | **Kept.** The count is shown for counted wakes only |
-| 6 | A job that ends while you type wakes all the same; sending resets the count and ends no watch | **Changed in its first half.** A draft is the operator speaking: the wake waits and the word is `held · a draft is in the prompt`. The second half is kept |
+| 6 | A job that ends while you type wakes all the same; sending resets the count and ends no watch | **Changed in its first half.** The wake waits while a key came within the last 60 seconds, with the word `waiting · goes on when you pause or send`; then the agent is woken and the draft stays as it is. The second half is kept |
 | 7 | After the last wake nothing starts by itself; what ends is told once with the next prompt | **Kept.** The word there is `held`, not `idle` |
 | 8 | An ended row stays until the next prompt | Kept |
 | 9 | `x` then `y` ends the watching only, and wakes nobody | Kept |
@@ -651,7 +664,7 @@ nothing is given because it was woken.
 |---|---|---|
 | `native::task`, `Calculus.Task` | `no_wake_after_stop`, `operator_stop_never_wakes`, `wake_needs_operator`, `wake_needs_untold`, `wake_only_main`, `not_started_never_wakes`, `told_once` | **`wake_only_marked`**: never a wake for a task started without `wake`. **`wake_bounded`, restated**: a wake for a task started in a woken turn only while the counted wakes are below the limit; **`free_wake_was_attended`**: a wake that is not counted is for a task started in a turn the operator's prompt began. **`task_contained_or_open`** in place of `task_always_contained`: a start that is not contained only where the session holds the free run, never by an answer or a cover; `task_tree_read_only` for contained starts. Mutants: an unmarked task wakes; a task of a woken turn wakes uncounted; an answer starts a task outside |
 | `spec/HarnessTask.tla` | `NoWakeAfterStop`, `ToldOnce`, `ToldAtBoundary`, `ResumeNoneLive`, a crash and a resume | A task carries `marked` and `attended`; a start in a woken turn is a step. `WakeBounded` is restated over counted wakes; `WakeOnlyMarked`; and that the wakes after one prompt are at most the attended waits plus the limit. Mutants `WakeUnmarked`, `FreeWakeFromWoken` |
-| Tests only | | The words: over generated engine states at most one holds; `waiting` holds if and only if ending a marked task then starts a turn, and `held` if and only if it does not or an end is untold (the engine is asked, not a copy of the rule). `wait` with `until`. The `why` in its five places. Title and bell from a recorded screen. In `open` a task ends with its process group; a program that leaves its group does not, and the guide says so |
+| Tests only | | The words: over generated engine states at most one holds; `waiting` holds if and only if ending a marked task then starts a turn, and `held` if and only if it does not or an end is untold (the engine is asked, not a copy of the rule). The 60 seconds, with a given clock: a draft and a key 59 seconds ago hold the wake, 61 do not, and the draft's bytes are the same after. A prompt and a wake in either order: one note, one prompt. `wait` with `until`. The `why` in its five places. Title and bell from a recorded screen. In `open` a task ends with its process group; a program that leaves its group does not, and the guide says so |
 
 `crates/writfold-core` changes: two fields of a task and the laws above,
 in a kernel that is not merged yet. That needs **no proof run of its
@@ -714,7 +727,7 @@ by a constant. What is left:
 |---|---|---|
 | dev.91.5 | **Honest words, no engine change** (#1489). The session's instructions say that nothing runs once a turn has ended and nothing resumes it but the operator; and that to wait for an outside job the agent runs the watching command in the foreground with `timeout_s` up to 3600. The turn stays, the working line shows the command and its time, and the agent goes on when it ends | Two sentences and a section of the guide. No kernel, no proof |
 | dev.91.8 | The kernel and the model with the laws of section 7, in that release's proof run | As planned: #951 is there already. The laws add mutants, not a run |
-| dev.92 | The engine, the tool, the rows and the words, behind `[tasks] on`, off unless the operator sets it. One rebase, after the last move of dev.91.9 | A session that starts no task sends the same requests and writes the same journal; the test exists. The cost is the rebase, done once |
+| dev.92 | The engine, the tool, the rows and the words (#989, #950, moved here from dev.93), behind `[tasks] on`, off unless the operator sets it. One rebase, after the last move of dev.91.9 | A session that starts no task sends the same requests and writes the same journal; the test exists. The cost is the rebase, done once |
 | dev.93 | On by default | After use by its first operator |
 
 **Not earlier.** In dev.91.4 or 91.5 the stack would put a change of the
@@ -743,3 +756,11 @@ moves is a rebase done twice.
   `[tasks] wakes` at most 12; `[tasks] on`. Order: honest words in
   dev.91.5, the kernel in dev.91.8, the rest in dev.92 switched off, on
   in dev.93.
+- 2026-12-25: the amendment accepted, with one change: a draft holds a
+  wake only while the operator types (a key within the last 60 seconds);
+  then the agent is woken and the draft is not touched. Taken as
+  defaults the owner may change: #989 and #950 move to dev.92 behind
+  `[tasks] on`, after dev.91.9; outside `open` no task runs uncontained,
+  also not with a yes each time; the bell is on by default; three
+  counted wakes, twelve at most; in `open` a woken turn merges and
+  pushes unasked, bounded by the count.
