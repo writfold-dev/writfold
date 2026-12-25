@@ -216,6 +216,7 @@ fn tab_cells_are_only_for_what_a_copy_gives_back() {
 /// as nothing is named there, and nowhere else in its rows.
 #[test]
 fn an_edits_added_rows_name_what_draws_as_nothing() {
-    let rows = super::edit("1 - a\u{200b}b\n1 + a\u{200b}b\u{ad}\n a\u{200b}");
+    let text = "1 - a\u{200b}b\n1 + a\u{200b}b\u{ad}\n a\u{200b}";
+    let rows = super::edit(text);
     assert_eq!(rows, "1 - a\u{200b}b\n1 + a\\u{200b}b\\u{00ad}\n a\u{200b}");
 }

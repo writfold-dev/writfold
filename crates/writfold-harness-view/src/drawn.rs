@@ -37,12 +37,26 @@ pub(crate) fn output(text: &str) -> String {
 pub(crate) fn edit(text: &str) -> String {
     let rows: Vec<String> = (text.split('\n'))
         .map(|row| {
-            let added = crate::result::adds(row);
-            let rule = if added { Rule::Whole } else { Rule::Passing };
+            let rule = if numbered(row).is_some_and(|(_, sign, _)| sign == '+') {
+                Rule::Whole
+            } else {
+                Rule::Passing
+            };
             one(row, CELLS, rule)
         })
         .collect();
     rows.join("\n")
+}
+
+/// An edit's output row `92 - text`: its number, sign and text.
+pub(crate) fn numbered(row: &str) -> Option<(&str, char, &str)> {
+    let (number, rest) = row.split_once(' ')?;
+    if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let (sign, text) = (rest.get(..1)?, rest.get(2..).unwrap_or_default());
+    let sign = sign.chars().next().filter(|s| matches!(s, '-' | '+'))?;
+    (rest.get(1..2) == Some(" ")).then_some((number, sign, text))
 }
 
 /// [`drawn`] for a reply: in a fenced block a copy gives the tabs back.
