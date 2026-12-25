@@ -11,10 +11,13 @@
 //!
 //! A command the operator let out of the sandbox is theirs, so a repository
 //! it makes is trusted when it ends ([`outside`]).
+mod contained;
 mod inert;
 mod programs;
 mod record;
+pub use contained::sandbox_has_written;
 pub(crate) use programs::own_files;
+pub(crate) use programs::wants_safe_path;
 pub use programs::{configured, names_a_program};
 
 use super::start;
@@ -328,6 +331,7 @@ pub fn open(record: Option<&Path>, roots: &[&Path], earlier: bool) -> io::Result
         let protected = true;
         fences.narrow(root, Place { kept, protected });
     }
+    contained::session(record);
     fences.record = record.map(Path::to_owned);
     fences.keep()
 }
@@ -367,6 +371,7 @@ pub fn sandboxed(spec: &Spec<'_>) -> Command {
     for place in spec.more.write.iter().chain(spec.outputs) {
         fence(place, false);
     }
+    contained::starting(spec);
     crate::contain::sandbox::command(spec)
 }
 
@@ -462,7 +467,7 @@ pub fn reads_safely(dir: &Path) -> bool {
         .map(|field| String::from_utf8_lossy(field).into_owned())
         .collect();
     let search = std::env::var_os("PATH").unwrap_or_default();
-    configured(&top, &fields, &search).is_ok()
+    configured(&top, &fields, &search, false).is_ok()
 }
 
 /// Point a `git` the host is about to start at `dir`. In a fenced place the

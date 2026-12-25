@@ -166,6 +166,10 @@ impl Tools for CoreTools {
         }
     }
 
+    fn mode(&self, shown: &writfold_harness::event::ModeShown) {
+        crate::filters::follow(shown);
+    }
+
     fn ready(&self, say: &mut dyn FnMut(&str)) {
         // No tool writes an ignore rule under the look at the start (#1337).
         self.run.settled(say);

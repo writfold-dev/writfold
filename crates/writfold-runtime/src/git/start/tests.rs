@@ -213,3 +213,42 @@ fn an_add_that_names_a_submodule_is_refused_by_that_name() -> TestResult {
     assert!(!planted.ran());
     Ok(())
 }
+
+/// A filter whose program is a file of the tree: refused with a next step
+/// where programs are checked, and run where the caller's authority has
+/// nothing contained.
+#[test]
+fn a_filter_of_the_tree_runs_only_unchecked() -> TestResult {
+    let dir = Dir::new("own-filter")?;
+    let tree = dir.join("tree");
+    std::fs::create_dir_all(&tree)?;
+    run(&tree, &["init", "-q"])?;
+    let mark = dir.join("mark");
+    let script = format!("#!/bin/sh\necho ran >> {}\ncat\n", mark.display());
+    std::fs::write(tree.join("filter.sh"), script)?;
+    std::fs::set_permissions(
+        tree.join("filter.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )?;
+    run(&tree, &["config", "filter.own.clean", "./filter.sh"])?;
+    std::fs::write(tree.join(".gitattributes"), "f filter=own\n")?;
+    std::fs::write(tree.join("f"), "x\n")?;
+    let add = |programs| -> TestResult<std::process::Output> {
+        let mut git = super::operator(&tree, Does::Writes(programs), "add")?;
+        Ok(git.args(["--", "f"]).output()?)
+    };
+    let said = add(Programs::Checked).err().map(|why| why.to_string());
+    let said = said.unwrap_or_default();
+    assert!(
+        said.contains("next: ") && said.contains("/mode open"),
+        "{said}"
+    );
+    assert!(!mark.exists());
+    let said = add(Programs::CheckedAfterSandbox).err();
+    let said = said.map(|why| why.to_string()).unwrap_or_default();
+    assert!(said.contains("ran in the sandbox"), "{said}");
+    assert!(!said.contains("/mode open") && !mark.exists(), "{said}");
+    assert!(add(Programs::Unchecked)?.status.success());
+    assert!(mark.exists());
+    Ok(())
+}

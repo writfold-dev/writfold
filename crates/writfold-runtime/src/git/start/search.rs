@@ -2,7 +2,9 @@
 //! not what the variable says, so a link on the way that a session can turn
 //! elsewhere changes nothing afterwards; and since a real place stays what it
 //! is, each `PATH` is resolved once. A folder on a slow mount (a Windows
-//! drive under WSL) would cost every Git start otherwise.
+//! drive under WSL) would cost every Git start otherwise. A folder that
+//! appears later is not seen until a restart. Nor is a link that the
+//! operator turns elsewhere: a restart reads it again.
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::OsStrExt as _;

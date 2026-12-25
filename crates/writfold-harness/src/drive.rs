@@ -222,6 +222,9 @@ impl Driver {
                 if let View::AgentAdded { agent, name, .. } = &view {
                     ports.policy.started(*agent, name);
                 }
+                if let View::Mode(mode) = &view {
+                    ports.tools.mode(mode);
+                }
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),

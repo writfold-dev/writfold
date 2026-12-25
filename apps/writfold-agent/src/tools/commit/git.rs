@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 use writfold_harness::claim::Claimed;
-use writfold_runtime::git::start::{self, At, Does, Env, GitCommand, Programs};
+use writfold_runtime::git::start::{self, At, Does, Env, GitCommand};
 
 /// The longest one Git command may take.
 pub const BOUND: Duration = Duration::from_secs(60);
@@ -202,7 +202,7 @@ impl Git<'_> {
             .iter()
             .filter_map(|one| one.as_ref().to_str())
             .collect();
-        let does = Does::reading(subcommand, &words, Programs::Checked);
+        let does = Does::reading(subcommand, &words, crate::filters::programs());
         let mut command = self.command(does, subcommand)?;
         command.args(rest);
         bounded(command, "", self.bound)
@@ -247,7 +247,7 @@ impl Git<'_> {
         input: &str,
     ) -> Result<Said, String> {
         let (subcommand, rest) = split(args)?;
-        let mut command = self.command(Does::Writes(Programs::Checked), subcommand)?;
+        let mut command = self.command(Does::Writes(crate::filters::programs()), subcommand)?;
         for (key, value) in settings {
             command.setting(key, value);
         }

@@ -1,7 +1,7 @@
 //! The programs a configuration names, before a call that reads or writes
 //! the work tree: filters switched off or checked, declared hooks off.
 use super::{At, Env, Git, GitCommand, Programs, Refused, base};
-use crate::git::host::{configured, own_files};
+use crate::git::host::{configured, own_files, wants_safe_path};
 use crate::process::{self, ProcessLimits};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -131,7 +131,8 @@ pub(super) fn deal(
     {
         own_files(&top, &fields).map_err(Refused::Program)?;
     }
-    if programs == Programs::Checked
+    let after_sandbox = programs == Programs::CheckedAfterSandbox;
+    if (after_sandbox || programs == Programs::Checked)
         && let Some(top) = top(at)
     {
         let search = match env {
@@ -140,7 +141,10 @@ pub(super) fn deal(
             Env::Given(vars) => (vars.iter().find(|(name, _)| name == "PATH"))
                 .map_or_else(Default::default, |(_, value)| value.clone()),
         };
-        configured(&top, &fields, &search).map_err(Refused::Program)?;
+        configured(&top, &fields, &search, after_sandbox).map_err(Refused::Program)?;
+    }
+    if programs != Programs::Off && wants_safe_path(&fields) {
+        command.env("PYTHONSAFEPATH", "1");
     }
     let keys = (fields.iter().skip(1).step_by(2)).map(|entry| {
         entry
