@@ -59,6 +59,11 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
             draft.prefix(ask)
         ));
     }
+    if reply.folders
+        && let Some(model) = ask.model()
+    {
+        wider.push(format!("and kept: {model} in your harness.toml"));
+    }
     if reply.folders && !ask.detail.work.is_empty() {
         let paths = ask.detail.work.join(" ");
         wider.push(format!(

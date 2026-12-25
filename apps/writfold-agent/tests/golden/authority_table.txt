@@ -528,14 +528,14 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
 == spawn, a model on no list
-nothing said   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-operator held  | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-operator ask   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-operator off   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-project no     | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-network off    | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-a child        | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
-writing child  | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+project no     | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held

@@ -219,6 +219,12 @@ fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
             "Keep this site  ",
             format!("{}, {keeps}", text::escape(site)),
         )
+    } else if let Some(model) = ask.model() {
+        let keeps = "written into ~/.config/writfold/harness.toml";
+        (
+            "Keep this model  ",
+            format!("{}, {keeps}", text::escape(model)),
+        )
     } else if work.is_empty() {
         ("These folders  ", shows)
     } else if folders.is_empty() {

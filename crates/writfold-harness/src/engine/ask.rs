@@ -143,7 +143,13 @@ impl Engine {
             argv: self
                 .held_reach(&held)
                 .filter(|_| owed.is_none() && lent.is_empty())
-                .and_then(|_| session_words(&held)),
+                .and_then(|_| session_words(&held))
+                // A model on no list, which a yes may write into the
+                // operator's file.
+                .or_else(|| {
+                    let model = self.unlisted(&held).filter(|_| owed.is_none());
+                    model.map(|model| vec![model.id])
+                }),
             question: None,
             detail: Box::new(self.boxed(agent, &held, owed, &lent)),
         }));
@@ -194,6 +200,7 @@ impl Engine {
         if folders && allowed && !once {
             self.keep_work(&open.call, out);
             self.keep(&open.call, out);
+            self.list_model(&open.call);
         }
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);

@@ -112,6 +112,7 @@ impl Engine {
         &self,
         options: &Options,
         profile: Option<&Profile>,
+        more: Option<String>,
     ) -> Result<Option<Picked>, String> {
         let Some(told) = self.children.as_ref() else {
             return Ok(None);
@@ -125,6 +126,14 @@ impl Engine {
             model: profile.model.as_deref(),
             effort: profile.effort.as_deref(),
         });
+        let mut told = std::borrow::Cow::Borrowed(told);
+        if let Some(id) = more {
+            let id = crate::children::Listed {
+                id,
+                ..Default::default()
+            };
+            told.to_mut().operator.push(id);
+        }
         told.pick(session, spawn, declared).map(Some)
     }
 }
