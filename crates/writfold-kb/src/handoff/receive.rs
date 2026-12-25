@@ -14,6 +14,7 @@ use crate::write::{
 };
 use checkout::{Checkout, Scratch};
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::{GitExecutable, receive_tip};
@@ -157,64 +158,138 @@ fn open_run(
     Ok(id)
 }
 
-/// A file error says the step it came from: its own words name no file, so
+/// Where `receive` is, for a file error: its own words name no file, so
 /// without this a failure that shows once in a while cannot be found (#1305).
-fn step<T, E: Into<KbError>>(what: &str, done: std::result::Result<T, E>) -> Result<T> {
-    done.map_err(|why| match why.into() {
-        KbError::Io(why) => KbError::Io(std::io::Error::new(why.kind(), format!("{what}: {why}"))),
-        other => other,
-    })
+struct At {
+    step: &'static str,
+    gate: Option<String>,
 }
 
-pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) -> Result<Output> {
-    let dir = fs::canonicalize(
-        request
-            .cwd
-            .join(r.repo.as_deref().unwrap_or(Path::new("."))),
-    )?;
-    let project = project(r, &dir)?;
-    let (git_dir, objects) = repository(&dir)?;
-    let tool = GitTool::locate()?;
-    let git = tool.admit()?;
-    let (tip, candidate) = pins(&git, r, &git_dir)?;
-    let mut stores = vec![objects];
-    if let Some(extra) = &r.objects {
-        stores.push(fs::canonicalize(request.cwd.join(extra))?);
+impl At {
+    fn to(&mut self, step: &'static str) {
+        (self.step, self.gate) = (step, None);
     }
-    let mut scratch = step("making the scratch directory", Scratch::create())?;
-    let prepared = Checkout::prepare(&git, &scratch, project, stores, tip, candidate);
-    let checkout = step("preparing the scratch checkout", prepared)?;
-    let subject = &checkout.subject;
-    let required = policy::read(&git, subject, &checkout.policy)?;
-    checkout.validate(&required)?;
-    let receiver = super::receiver_base(&git, subject, r.base.as_deref(), &checkout.candidate)?;
-    let snapshot = gate::subject::at_commit(&git, subject, checkout.candidate.clone())?;
-    let run = {
-        let session = Session::open(ws, Some(&tool), false, now)?;
-        for d in required.definitions.iter().flatten() {
-            gate::premises::capture(&session, d)?;
-        }
-        let opened = open_run(&session, request, &checkout, &r.protected);
-        step("opening the run", opened)?
-    };
+
+    /// `why` with the step, the gate's name in it once; an error that is not
+    /// about a file says what it is about itself.
+    fn told(&self, why: KbError) -> KbError {
+        let (kind, said) = match why {
+            KbError::Io(why) => (why.kind(), why.to_string()),
+            KbError::Fs(why) => (ErrorKind::Other, why.to_string()),
+            other => return other,
+        };
+        let step = match &self.gate {
+            Some(id) if !said.starts_with(&format!("gate {id}")) => format!("running gate {id}"),
+            Some(_) => "running a gate".to_owned(),
+            None => self.step.to_owned(),
+        };
+        KbError::Io(std::io::Error::new(kind, format!("{step}: {said}")))
+    }
+}
+
+/// What every gate of one `receive` is run with.
+struct Receiving<'a> {
+    ws: &'a Workspace,
+    request: &'a Request,
+    base: Option<&'a str>,
+    now: i64,
+}
+
+/// Run each required gate in a checkout of its own.
+fn run_gates(
+    on: &Receiving<'_>,
+    (tool, git): (&GitTool, &GitExecutable<'_>),
+    (checkout, scratch): (&Checkout, &mut Scratch),
+    (required, run): (&policy::Required, &str),
+    at: &mut At,
+) -> Result<()> {
     for (n, entry) in required.definitions.iter().enumerate() {
         let definition = entry
             .as_ref()
             .map_err(|why| KbError::Refused(why.clone()))?;
         if n != 0 {
-            let reset = checkout.reset(&git, &mut scratch);
-            step("resetting the scratch checkout", reset)?;
+            at.to("resetting the scratch checkout");
+            checkout.reset(git, scratch)?;
         }
-        let session = Session::open(ws, Some(&tool), false, now)?;
+        at.to("opening the KB");
+        let session = Session::open(on.ws, Some(tool), false, on.now)?;
         // The receiver's own base is handed to the gates that declare one.
-        let asked = r.base.as_deref().filter(|_| definition.base.is_some());
-        let at = (definition, asked);
-        let ran = gate::bound(&session, &tool, request, &run, subject, at, || {
+        let asked = on.base.filter(|_| definition.base.is_some());
+        at.gate = Some(definition.id.clone());
+        let wanted = (definition, asked);
+        let subject = &checkout.subject;
+        gate::bound(&session, tool, on.request, run, subject, wanted, || {
             checkout.drift(definition)
-        });
-        step(&format!("running gate {}", definition.id), ran)?;
+        })?;
     }
+    Ok(())
+}
+
+pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) -> Result<Output> {
+    let mut at = At {
+        step: "finding the repository",
+        gate: None,
+    };
+    received(ws, request, r, (now, &mut at)).map_err(|why| at.told(why))
+}
+
+fn received(
+    ws: &Workspace,
+    request: &Request,
+    r: &Receive,
+    (now, at): (i64, &mut At),
+) -> Result<Output> {
+    let dir = fs::canonicalize(
+        request
+            .cwd
+            .join(r.repo.as_deref().unwrap_or(Path::new("."))),
+    )?;
+    at.to("reading the project's name");
+    let project = project(r, &dir)?;
+    at.to("reading the repository");
+    let (git_dir, objects) = repository(&dir)?;
+    at.to("starting Git");
+    let tool = GitTool::locate()?;
+    let git = tool.admit()?;
+    at.to("reading the pinned commits");
+    let (tip, candidate) = pins(&git, r, &git_dir)?;
+    let mut stores = vec![objects];
+    if let Some(extra) = &r.objects {
+        at.to("finding the other object store");
+        stores.push(fs::canonicalize(request.cwd.join(extra))?);
+    }
+    at.to("making the scratch directory");
+    let mut scratch = Scratch::create()?;
+    at.to("preparing the scratch checkout");
+    let checkout = Checkout::prepare(&git, &scratch, project, stores, tip, candidate)?;
+    let subject = &checkout.subject;
+    at.to("reading the required gates");
+    let required = policy::read(&git, subject, &checkout.policy)?;
+    checkout.validate(&required)?;
+    at.to("reading the candidate");
+    let receiver = super::receiver_base(&git, subject, r.base.as_deref(), &checkout.candidate)?;
+    let snapshot = gate::subject::at_commit(&git, subject, checkout.candidate.clone())?;
+    let run = {
+        at.to("opening the KB");
+        let session = Session::open(ws, Some(&tool), false, now)?;
+        at.to("reading the gates' premises");
+        for d in required.definitions.iter().flatten() {
+            gate::premises::capture(&session, d)?;
+        }
+        at.to("opening the run");
+        open_run(&session, request, &checkout, &r.protected)?
+    };
+    let receiving = Receiving {
+        ws,
+        request,
+        base: r.base.as_deref(),
+        now,
+    };
+    let checked = (&checkout, &mut scratch);
+    run_gates(&receiving, (&tool, &git), checked, (&required, &run), at)?;
+    at.to("opening the KB");
     let session = Session::open(ws, Some(&tool), false, now)?;
+    at.to("judging the receipts");
     let rec = gate::target(&session, Some(&run))?;
     let answer = super::judge(
         &session,
@@ -227,7 +302,8 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     );
     // Closed only now: a base is resolved again against the candidate's
     // objects while the receipts are judged (#507).
-    step("removing the scratch directory", scratch.close())?;
+    at.to("removing the scratch directory");
+    scratch.close()?;
     let frame = Frame {
         verb: "handoff".into(),
         args: vec![
@@ -241,6 +317,7 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         cursor: None,
         json: request.json,
     };
+    at.to("writing the answer");
     session.emit(&answer, &frame)
 }
 
@@ -250,14 +327,32 @@ mod tests {
 
     #[test]
     fn a_file_error_names_its_step_and_keeps_its_exit_code() {
-        let gone = std::io::Error::from(std::io::ErrorKind::NotFound);
-        let said = step::<(), _>("preparing the scratch checkout", Err(gone)).err();
-        let said = said.map(|why| (why.exit_code(), why.to_string()));
-        assert!(said.is_some_and(|(exit, why)| {
-            exit == 1 && why.starts_with("filesystem: preparing the scratch checkout: ")
-        }));
-        let refused = KbError::Refused("no".into());
-        let kept = step::<(), _>("opening the run", Err(refused)).err();
-        assert!(kept.is_some_and(|why| why.to_string() == "refused: no"));
+        let gone = || KbError::Io(std::io::Error::from(ErrorKind::NotFound));
+        let mut at = At {
+            step: "finding the repository",
+            gate: None,
+        };
+        let said = at.told(gone());
+        assert_eq!(said.exit_code(), 1);
+        let first = said.to_string();
+        assert!(first.starts_with("filesystem: finding the repository: "));
+        at.to("writing the answer");
+        let later = at.told(gone()).to_string();
+        assert!(later.starts_with("filesystem: writing the answer: "));
+        let refused = at.told(KbError::Refused("no".into()));
+        assert_eq!(refused.to_string(), "refused: no");
+    }
+
+    #[test]
+    fn a_gates_name_is_in_the_error_once() {
+        let at = At {
+            step: "",
+            gate: Some("unit".into()),
+        };
+        for why in ["gate unit did not run: x", "gate unit: x", "disk gone"] {
+            let said = at.told(std::io::Error::other(why).into()).to_string();
+            assert_eq!(said.matches("gate unit").count(), 1, "{said}");
+            assert!(said.starts_with("filesystem: running "), "{said}");
+        }
     }
 }
