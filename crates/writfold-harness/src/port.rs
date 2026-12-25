@@ -220,8 +220,11 @@ pub trait Tools: Sync {
 
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
-    /// calls with the reason.
-    fn grow(&self, _agent: AgentId, _number: u64) {}
+    /// calls with the reason. What the child is to read with its first
+    /// result comes back.
+    fn grow(&self, _agent: AgentId, _number: u64) -> Option<String> {
+        None
+    }
 
     /// Whether a call the model asked for needs the network without
     /// saying so in its arguments (a `kb gate run` of a gate that declares

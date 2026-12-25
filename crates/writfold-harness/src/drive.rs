@@ -53,6 +53,8 @@ pub struct Driver {
     runs: VecDeque<Call>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
+    /// What each child is to read with its next result.
+    notes: std::collections::BTreeMap<crate::id::AgentId, String>,
     /// The last time sampled that the engine was not given.
     clock: Option<u64>,
 }
@@ -268,7 +270,11 @@ impl Driver {
                 let done = ports.model.rewind(agent, passed);
                 self.push(Event::Rewound { agent, keep, done });
             }
-            Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Tree { agent, number } => {
+                if let Some(text) = ports.tools.grow(agent, number) {
+                    self.notes.insert(agent, text);
+                }
+            }
             Command::HeldIn => ports.tools.held_in(),
             Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {
@@ -332,13 +338,16 @@ impl Driver {
             return;
         }
         let tools = ports.tools;
-        let outcome = match tools.find(&call.tool) {
+        let mut outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
                 self.ran((tool, call, allowed), engine, ports, aside)
             }
             Some(_) | None => missing(call),
         };
+        if let Some(note) = self.notes.remove(&call.agent) {
+            outcome.text = format!("note: {note}\n{}", outcome.text);
+        }
         self.push(Event::ToolReturned {
             call: call.id,
             outcome,

@@ -82,7 +82,7 @@ const TREE: [&str; 6] = [
     "check-attr",
 ];
 
-const WRITES: [&str; 12] = [
+const WRITES: [&str; 13] = [
     "add",
     "apply",
     "checkout",
@@ -93,6 +93,7 @@ const WRITES: [&str; 12] = [
     "read-tree",
     "switch",
     "update-index",
+    "update-ref",
     "worktree",
     "write-tree",
 ];
@@ -146,6 +147,13 @@ fn does_more(arg: &str) -> bool {
     arg.contains("%G") || MORE.iter().any(|full| shortens(arg, full))
 }
 
+/// `refs/heads/NAME VALUE ""`: a ref under `refs/heads/` that must not be
+/// there.
+fn new_branch(args: &[OsString]) -> bool {
+    matches!(args, [name, _, old]
+        if name.as_encoded_bytes().starts_with(b"refs/heads/") && old.is_empty())
+}
+
 /// What the subcommand's name alone does not say.
 pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
     let has = |one: &str| args.iter().any(|arg| arg == one);
@@ -163,6 +171,12 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         && let Some(one) = options.iter().find(|one| does_more(one))
     {
         return Err(Refused::Call(format!("{does:?} does not pass {one}")));
+    }
+    // Only a branch that is not there yet is made with it.
+    if subcommand == "update-ref" && !new_branch(args) {
+        return Err(Refused::Call(
+            "update-ref only makes a new branch".to_owned(),
+        ));
     }
     let writes = match (does, subcommand) {
         (Does::Reads, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
@@ -265,5 +279,24 @@ mod tests {
             "switch",
             &["--ignore-submodules=none"]
         ));
+    }
+
+    #[test]
+    fn update_ref_only_makes_a_new_branch() {
+        let does = Does::Writes(Programs::Off);
+        let ask = |args: &[&str]| {
+            let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+            arguments(does, "update-ref", &args).is_ok()
+        };
+        assert!(ask(&["refs/heads/topic", "abc", ""]));
+        for args in [
+            &["refs/heads/topic", "abc"][..],
+            &["refs/heads/topic", "abc", "def"],
+            &["refs/tags/v1", "abc", ""],
+            &["HEAD", "abc", ""],
+            &["-d", "refs/heads/topic", ""],
+        ] {
+            assert!(!ask(args), "{args:?}");
+        }
     }
 }

@@ -79,7 +79,7 @@ fn commit() -> Value {
         &json!({"message": text("the commit message, whole"),
                     "paths": {"type": "array", "items": {"type": "string"},
                               "description": "files or folders of the work tree to commit, or full paths in one work folder; a folder means every change under it"},
-                    "branch": text("optional: a new branch, made at HEAD and switched to before the commit")}),
+                    "branch": text("optional: a new branch, made at HEAD and switched to before the commit. From a tree of your own it starts at the commit your tree was made from and holds what you name, and your tree stays where it was")}),
         &["message", "paths"],
     )
 }

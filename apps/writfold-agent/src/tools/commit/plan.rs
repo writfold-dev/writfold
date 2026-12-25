@@ -52,12 +52,13 @@ pub(super) fn empty(barred: String) -> PlannedCommit {
     }
 }
 
-/// The commit `asked` of the work tree at `git.at`, whose KB is at `kb`.
-pub fn plan(git: &mut Git, kb: &Path, asked: &Asked) -> PlannedCommit {
-    planned(git, kb, asked).unwrap_or_else(empty)
+/// What the call would make, the changes counted from the commit `since`: what the new
+/// commit will hold where its parent is not the tree's HEAD.
+pub fn plan_since(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> PlannedCommit {
+    planned(git, kb, asked, since).unwrap_or_else(empty)
 }
 
-fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String> {
+fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<PlannedCommit, String> {
     let tree = std::fs::canonicalize(git.at)
         .map_err(|why| format!("the work tree cannot be read: {why}"))?;
     let top = git.run(&["rev-parse", "--show-toplevel"])?;
@@ -95,7 +96,7 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
     }
     let mut files = Vec::new();
     if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
-        files = changed(git, parent.is_some(), &asked.paths)?;
+        files = changed(git, parent.is_some().then_some(since), &asked.paths)?;
         if let Some(why) = elsewhere(&tree, &asked.paths, &files) {
             return Err(why);
         }
@@ -225,7 +226,11 @@ fn place(git: &Git, tree: &Path, kb: &Path, path: &str) -> Result<Place, String>
 
 /// Each file a commit of `paths` would hold, with its added and removed
 /// lines, sorted by path.
-fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, String)>, String> {
+fn changed(
+    git: &Git,
+    since: Option<&str>,
+    paths: &[String],
+) -> Result<Vec<(String, String)>, String> {
     let with = |head: &[&str]| -> Vec<String> {
         (head.iter().map(|arg| (*arg).to_owned()))
             .chain(std::iter::once("--".to_owned()))
@@ -233,7 +238,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             .collect()
     };
     let mut files = std::collections::BTreeMap::new();
-    if born {
+    if let Some(since) = since {
         let diff = git.run(&with(&[
             "diff",
             "--numstat",
@@ -245,7 +250,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             // would look into it, running what its configuration names.
             "--ignore-submodules=all",
             "--relative",
-            "HEAD",
+            since,
         ]))?;
         if !diff.ok {
             return Err(format!("git diff failed: {}", diff.err));
@@ -264,7 +269,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             files.insert(path.to_owned(), lines);
         }
     }
-    let cached: &[&str] = if born {
+    let cached: &[&str] = if since.is_some() {
         &["ls-files", "-z", "--others", "--exclude-standard"]
     } else {
         &[
