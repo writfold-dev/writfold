@@ -58,16 +58,23 @@ impl Engine {
         all
     }
 
-    /// Everything said about what `agent` may do: what a child was not given
-    /// it is asked for, that call only, and in open refused. The mode is read
-    /// once, since the kernel's laws are over one mode's statements.
+    /// Everything said about what `agent` may do: a right a child was not
+    /// given is asked for, that call only, when its `askable` names that
+    /// right, and is refused otherwise and in open. The mode is read once,
+    /// since the kernel's laws are over one mode's statements.
     pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
         let mode = self.mode();
         let mut all = self.authority_in(mode);
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        all.extend(authority::attenuate(&lacks, &lacks, mode));
+        // By the act, not the kind of the call: a child that may ask about
+        // commands is not thereby lent what a command needs (#1431).
+        let askable: Vec<Act> = (lacks.iter())
+            .copied()
+            .filter(|act| self.named(agent, *act))
+            .collect();
+        all.extend(authority::attenuate(&lacks, &askable, mode));
         all
     }
 
