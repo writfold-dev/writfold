@@ -267,6 +267,7 @@ fn once(
     let rows = apart.derived()?;
     probe("looked")?;
     conn.execute_batch("BEGIN")?;
+    probe("begun")?;
     if !apart.holds(&conn, &base.pin.digest)? {
         // The index was written since its pin was read: look at it again
         // on a new connection.
@@ -291,7 +292,9 @@ fn once(
 /// files at most ([`BYTES`]); `probe` is called with `path` before each
 /// path is read, with `viewed` when the files that differ are read and
 /// the KB is not yet observed again, with `looked` when it was and the
-/// transaction has not begun, and with `scanned` when the view is made.
+/// transaction has not begun, with `begun` when it has, and with
+/// `scanned` when the view is made. The names, in this order, are a path
+/// of `spec/KbHookReadPath.tla` (#1498).
 ///
 /// No view, and why ([`Unseen`]), when the reader is not admitted
 /// ([`admit`]), there is nothing to put a view in front of or no need

@@ -209,6 +209,16 @@ class Runs(Tree):
         self.all_runs()
         self.assertIn(f"{M}.cfg {M}.cfg,{M}.tla", self.calls())
 
+    def test_a_model_runs_beside_the_modules_it_extends_and_their_change_asks_for_its_run(self) -> None:
+        over = M + "Over"
+        self.write(f"spec/{over}.tla", f"---- MODULE Over ----\n(* INSTANCE Gone *)\nEXTENDS {M}, Naturals\n====\n")
+        self.write(f"spec/{over}.cfg", "SPECIFICATION Spec\nINVARIANTS\n  Other\n")
+        self.write("bounded.toml", DECLARED.replace("[[kani]]", f'[[model]]\nname = "{over}"\npass = ["{over}.cfg"]\n[[kani]]', 1))
+        self.all_runs()
+        self.assertIn(f"{over}.cfg {M}.tla,{over}.cfg,{over}.tla", self.calls())
+        self.write(f"spec/{M}.tla", "---- MODULE M ----\n\\* changed\n====\n")
+        self.assertIn(f"tlc {over}.cfg: recorded for other inputs", self.go("check")[1])
+
     def test_a_run_whose_inputs_did_not_change_is_not_run_again(self) -> None:
         self.all_runs()
         before = self.calls()

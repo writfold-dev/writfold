@@ -297,6 +297,14 @@ tests = [
 "KbHookRead.mutant-StoredRows.cfg" = "AfterBegin"
 
 [[model]]
+name = "KbHookReadPath"
+pass = ["KbHookReadPath.cfg"]
+code = ["crates/writfold-kb/src/index/lens.rs::once"]
+tests = ["crates/writfold-kb/tests/index_view.rs::the_seams_of_a_view_are_a_path_of_the_model"]
+[model.violates]
+"KbHookReadPath.probe-ViewPath.cfg" = "NotPath"
+
+[[model]]
 name = "KbRefresh"
 pass = ["KbRefresh.cfg"]
 code = [

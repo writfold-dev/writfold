@@ -10,8 +10,8 @@
 //!
 //! The seams of `index::lens::open`: `path` before each path is read,
 //! `viewed` when the files that differ are read and the KB is not yet
-//! observed again, `looked` before the read transaction and `scanned`
-//! when the view is made.
+//! observed again, `looked` before the read transaction, `begun` in it
+//! and `scanned` when the view is made.
 mod support;
 
 use rusqlite::Connection;
@@ -439,4 +439,35 @@ fn a_view_is_made_from_the_rows_at_the_pin_it_checks() -> TestResult {
             Ok(())
         }
     }
+}
+
+/// The seams one view passes are a path of the model: the list is
+/// `ViewPath` of `spec/KbHookReadPath.tla`, and a probe of the model
+/// reaches a round of exactly these (`KbHookReadPath.probe-ViewPath.cfg`,
+/// #1498). The model reads the files that differ in one step.
+#[test]
+fn the_seams_of_a_view_are_a_path_of_the_model() -> TestResult {
+    let model = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/KbHookReadPath.tla");
+    let model = std::fs::read_to_string(model)?;
+    let list = (model.lines())
+        .find_map(|line| line.strip_prefix("ViewPath == <<"))
+        .ok_or("the model names no ViewPath")?;
+    let path: Vec<&str> = (list.trim_end_matches(">>").split(','))
+        .map(|name| name.trim().trim_matches('"'))
+        .collect();
+    let w = world(&[])?;
+    support::indexed(&w)?;
+    let status = w.kb.join("harbor/STATUS.md");
+    let base = std::fs::read_to_string(&status)?;
+    std::fs::write(&status, format!("{base}\nBehind the index.\n"))?;
+    let seen = RefCell::new(Vec::new());
+    let opened = view(&w, &|step| {
+        let mut seen = seen.borrow_mut();
+        if !(step == "path" && seen.last().is_some_and(|last| last == "path")) {
+            seen.push(step.to_owned());
+        }
+    })?;
+    assert!(opened.is_some(), "no view");
+    assert_eq!(*seen.borrow(), path);
+    Ok(())
 }

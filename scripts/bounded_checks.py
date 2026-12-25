@@ -125,6 +125,21 @@ def named(text: str, sections: tuple[str, ...] = SECTIONS) -> list[str]:
     return names
 
 
+def modules(root: Path, name: str) -> list[str]:
+    """A model's file and the files of the modules beside it that it extends or instantiates, and theirs."""
+    found, left = [], [name]
+    while left:
+        path = f"spec/{left.pop()}.tla"
+        if path in found or not (root / path).is_file():
+            continue
+        found.append(path)
+        text = re.sub(r"\(\*.*?\*\)", " ", (root / path).read_text(), flags=re.S)
+        for line in re.findall(r"^\s*EXTENDS\s+([^\n]+)", text, flags=re.M):
+            left += re.findall(r"\w+", line)
+        left += re.findall(r"\bINSTANCE\s+(\w+)", text)
+    return found or [f"spec/{name}.tla"]
+
+
 def declared(root: Path) -> list[Run]:
     """Every run `bounded.toml` declares, refused when it is not well formed."""
     data = tomllib.loads((root / DECLARED).read_text())
@@ -149,7 +164,7 @@ def declared(root: Path) -> list[Run]:
         for config, expect in expects.items():
             if not config.startswith(name + ".") or not config.endswith(".cfg"):
                 raise Refused(f"{DECLARED}: {config} is not a configuration of {name}")
-            runs.append(Run("tlc", config, expect, [f"spec/{name}.tla", f"spec/{config}"], config in slow, model=name))
+            runs.append(Run("tlc", config, expect, [*modules(root, name), f"spec/{config}"], config in slow, model=name))
     for check in data.get("kani", []):
         slow = set(check.get("slow", []))
         for harness in check["harnesses"]:
