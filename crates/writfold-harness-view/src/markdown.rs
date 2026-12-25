@@ -105,7 +105,7 @@ fn indent(line: &str) -> usize {
 }
 
 /// The fence `line` opens, and its language.
-fn opens(line: &str) -> Option<(Fence, &str)> {
+pub(crate) fn opens(line: &str) -> Option<(Fence, &str)> {
     let rest = line.trim_start_matches(' ');
     let mark = rest.chars().next().filter(|c| matches!(c, '`' | '~'))?;
     let info = rest.trim_start_matches(mark);
@@ -119,7 +119,7 @@ fn opens(line: &str) -> Option<(Fence, &str)> {
     (count >= 3 && !(mark == '`' && info.contains('`'))).then(|| (fence, info.trim()))
 }
 
-fn closes(line: &str, fence: Fence) -> bool {
+pub(crate) fn closes(line: &str, fence: Fence) -> bool {
     let line = line.trim();
     line.chars().count() >= fence.count && line.chars().all(|c| c == fence.mark)
 }

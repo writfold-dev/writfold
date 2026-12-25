@@ -75,8 +75,15 @@ tone is never the only thing that says it.
 | `Strong` | The model's name and the folder's last name. The model's name is no longer `Accent` |
 
 The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to yellow, Good to
-green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The
+green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme/palette.rs`). The
 256-colour fallback is the nearest cube or grey step. `NO_COLOR` paints none.
+
+## Code
+
+Eight tones for code (#1457), used only on the text of a fenced block and of a diff's rows:
+`SynText` (the rest of a row on a diff's fill), `SynComment`, `SynKeyword`, `SynFunction`,
+`SynVariable`, `SynString`, `SynNumber` and `SynType`. Their values, and what each paints, are in
+[syntax.md](syntax.md).
 
 ## Fills
 
@@ -174,9 +181,9 @@ use them for harness tones.
 | What | Where |
 |---|---|
 | Tone and fill names, and what each means | `crates/writfold-harness-view/src/line.rs` (`Tone`, `Fill`) |
-| Hex values, 256 and 16-colour fallbacks, `NO_COLOR`, ASCII detection | `apps/writfold-agent/src/theme.rs` (`rgb`, `fill_rgb`, `ansi16`, `Theme::detect`) |
+| Hex values, 256 and 16-colour fallbacks, `NO_COLOR`, ASCII detection | `apps/writfold-agent/src/theme/palette.rs` (`rgb`, `fill_rgb`, `ansi16`), `theme.rs` (`Theme::detect`) |
 | Glyphs and their ASCII map | `crates/writfold-harness-view/src/glyph.rs` |
-| The SVGs on these pages | `render.py` (`PAL`, `FILL`, `TAB`), kept equal to `theme.rs` |
+| The SVGs on these pages | `render.py` (`PAL`, `FILL`, `TAB`), kept equal to `theme/palette.rs` |
 
 ## Checked against the website
 

@@ -52,7 +52,10 @@ pub fn place(name: &str) -> Option<Place> {
         // The harness engine is pure: Core's kernels and nothing else. Core
         // never depends on it, so Core stays usable under any other harness.
         "writfold-harness" => (Composition, &["writfold-core"]),
-        "writfold-harness-view" => (Presentation, &["writfold-harness"]),
+        "writfold-harness-view" => (Presentation, &["writfold-harness", "writfold-syntax"]),
+        // Text and a language in, spans out (#1457): no crate of ours below
+        // it, and only the view draws with it.
+        "writfold-syntax" => (Adapter, &[]),
         // The harness's `kb` tool parses and runs a verb line in process
         // through `writfold-app`, the verbs' library (simplification RFC);
         // it never depends on the `writfold` application itself. The `run`

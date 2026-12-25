@@ -1266,6 +1266,8 @@ An answer is laid out as it arrives. A construct is drawn once its end has arriv
 
 A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn, without gutters and wraps. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
 
+Code in a fenced block that names its language, and in the rows of a diff, is coloured. Where `COLORFGBG` says the background is light, fenced blocks stay in the terminal's own colour; on a light terminal that does not say so they can be hard to read until there is a light theme, and `NO_COLOR` turns colours off.
+
 ### The model
 
 `/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
