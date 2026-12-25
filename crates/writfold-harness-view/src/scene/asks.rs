@@ -31,6 +31,18 @@ impl AskRow {
         let argv = self.argv.as_deref().filter(|_| self.tool == "web")?;
         argv.get(1).map(String::as_str)
     }
+
+    /// Whether the subject is no command line: a file or a pattern of a
+    /// file tool asked about beyond the work tree.
+    pub fn names_a_file(&self) -> bool {
+        matches!(self.tool.as_str(), "read" | "search")
+    }
+
+    /// The model on no list a spawn names (#1350).
+    pub fn model(&self) -> Option<&str> {
+        let argv = self.argv.as_deref().filter(|_| self.tool == "spawn")?;
+        argv.first().map(String::as_str)
+    }
 }
 
 /// The calls asked about, and what was answered for those with no block

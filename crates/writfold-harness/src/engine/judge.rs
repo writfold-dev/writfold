@@ -126,9 +126,14 @@ impl Engine {
         if owed.is_none() {
             detail.asks = self.why_asked(call);
             detail.asks.extend(self.web_rows(call));
+            if let Some(row) = self.model_row(call) {
+                detail.does = "start a child on a model on no list".to_owned();
+                detail.asks.push(row);
+            }
             detail.once = self.why_once(call);
             detail.offered = self.offered(call);
             (detail.work, detail.work_repos) = self.work_offer(call);
+            detail.own_kept = call.shows.iter().any(|shown| shown.own);
             detail.shown = self.already_shown(call);
             self.worked_already(call, &mut detail.instead);
         }
@@ -244,7 +249,10 @@ impl Engine {
             return said.clone().map(|wants| *wants);
         }
         match call.kind {
-            Kind::Spawn => Ok(Wants::one(Act::Spawn)),
+            Kind::Spawn => Ok(match self.unlisted(call) {
+                Some(model) => Wants::must(vec![Want::new(Act::Spawn, At::Beyond, vec![model.id])]),
+                None => Wants::one(Act::Spawn),
+            }),
             Kind::Mail => Ok(Wants::one(Act::Mail)),
             Kind::Ask => Ok(Wants::one(Act::Ask)),
             Kind::Read

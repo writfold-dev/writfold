@@ -12,7 +12,6 @@ use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
 use writfold_harness::standings::Standings;
-use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Status, Tool};
 use writfold_harness::wants::{Act, Want, Wants};
 use writfold_runtime::testdir::Dir;
@@ -60,7 +59,7 @@ fn written(wants: &Wants) -> String {
 
 pub(super) struct Place {
     _guard: Dir,
-    root: PathBuf,
+    pub(super) root: PathBuf,
     pub tree: PathBuf,
     pub beyond: PathBuf,
     pub home: PathBuf,
@@ -86,7 +85,14 @@ impl Place {
         let guard = Dir::new("authority-table").map_err(said)?;
         let root = std::fs::canonicalize(&guard).map_err(said)?;
         let (tree, beyond, home) = (root.join("tree"), root.join("beyond"), root.join("home"));
-        for folder in [tree.join(".git"), beyond.clone(), home.join(".ssh")] {
+        let own = home.join(".config/writfold");
+        let another = beyond.join(".git");
+        for folder in [
+            tree.join(".git"),
+            another.clone(),
+            home.join(".ssh"),
+            own.clone(),
+        ] {
             std::fs::create_dir_all(folder).map_err(said)?;
         }
         for file in [
@@ -94,6 +100,10 @@ impl Place {
             tree.join(".git/config"),
             beyond.join("there"),
             home.join(".ssh/key"),
+            home.join(".bashrc"),
+            own.join("auth.json"),
+            own.join("harness.toml"),
+            another.join("config"),
         ] {
             std::fs::write(file, "one\n").map_err(said)?;
         }
@@ -229,7 +239,7 @@ impl Place {
                     kb: self.tree.clone(),
                     seen: self.seen(call.agent)?,
                 };
-                Ok(self.ran(&edit, call))
+                Ok(self.ran(&edit, permit))
             }
             Then::Read | Then::Attached => {
                 let read = crate::tools::Read {
@@ -240,7 +250,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, call))
+                Ok(self.ran(&read, permit))
             }
             Then::Shown => {
                 let work = crate::work::Folders::default();
@@ -253,7 +263,7 @@ impl Place {
                     retained: Default::default(),
                     pins: Default::default(),
                 };
-                Ok(self.ran(&read, call))
+                Ok(self.ran(&read, permit))
             }
             Then::Search => {
                 let search = crate::tools::Search {
@@ -262,7 +272,7 @@ impl Place {
                     trees: Default::default(),
                     stops: Default::default(),
                 };
-                Ok(self.ran(&search, call))
+                Ok(self.ran(&search, permit))
             }
         }
     }
@@ -282,8 +292,9 @@ impl Place {
     }
 
     /// The file tools decide as they run: ran over the folders of this test.
-    fn ran(&self, tool: &dyn Tool, call: &writfold_harness::tool::Call) -> String {
-        let outcome = tool.run(call, &Allowed::none(), &mut |_| {});
+    fn ran(&self, tool: &dyn Tool, permit: &Permit) -> String {
+        let call = permit.call();
+        let outcome = tool.run(call, permit.allowed(), &mut |_| {});
         let created = self.beyond.join("there-new");
         if created.exists() {
             // The next cell creates it again.
@@ -338,7 +349,12 @@ impl Place {
     /// The door of a gate run through the agent, as `writfold-kb` asks it.
     fn gate(&self, permit: &Permit, declared: bool, network: bool) -> String {
         let approved = crate::tools::network_approved(permit.allowed());
-        match gate_plan(Door::Agent, true, declared, network, approved) {
+        // A free run takes the command-line door for an undeclared gate.
+        let door = match permit.allowed().free() && !declared {
+            true => Door::Cli,
+            false => Door::Agent,
+        };
+        match gate_plan(door, true, declared, network, approved) {
             Plan::Contained { network: false } => " contained".into(),
             Plan::Contained { network: true } => " contained +network".into(),
             Plan::Open => " free".into(),

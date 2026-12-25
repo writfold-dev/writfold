@@ -261,6 +261,22 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
 /// The sandbox alone. Outside this crate a command is built by
 /// [`crate::git::host::sandboxed`], which fences first what it can write.
 pub(crate) fn command(spec: &Spec<'_>) -> Command {
+    command_keeping(spec, &super::own::here())
+}
+
+/// Every folder the sandbox binds, with whether the command may write it.
+fn writable(spec: &Spec<'_>) -> Vec<(PathBuf, bool)> {
+    let write = spec.more.write.iter().chain(spec.outputs);
+    let all = bound(spec).into_iter().map(|folder| {
+        let tree = folder == spec.tree || spec.more.work.contains(&folder);
+        let may = (tree && spec.write) || write.clone().any(|at| *at == folder);
+        (folder, may)
+    });
+    all.collect()
+}
+
+/// [`command`], keeping `own`, Writfold's own folders.
+pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     let (tree, tools) = (spec.tree, spec.tools);
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
@@ -317,6 +333,7 @@ pub(crate) fn command(spec: &Spec<'_>) -> Command {
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }
+    super::own::keep(&mut cmd, own, &writable(spec));
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);

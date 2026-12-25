@@ -236,7 +236,7 @@ impl Tool for Run {
         let roots = self.roots.now();
         if !open && let Some(name) = program.missing(&roots) {
             let mut text = barred::missing(call.id, name, &self.roots);
-            self.roots_note(&mut text);
+            self.roots_note(false, &mut text);
             return failed(text);
         }
         more.work = self.work_now(home.as_deref(), &roots);
@@ -276,7 +276,7 @@ impl Tool for Run {
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             self.failure_notes(call, (words.as_deref(), &roots), &mut text);
         }
-        self.roots_note(&mut text);
+        self.roots_note(open, &mut text);
         self.lost_note(&mut text);
         say_first(kept, &mut text);
         said::report(
@@ -328,12 +328,14 @@ impl Run {
         }
     }
 
-    /// What the tool roots did or did not do, when it matters.
-    fn roots_note(&self, text: &mut String) {
+    /// What the tool roots did or did not do, when it matters. A command
+    /// with no sandbox sees what a root would have shown, so roots nobody
+    /// accepted are nothing to it (#1350).
+    fn roots_note(&self, free: bool, text: &mut String) {
         let roots = self.roots.now();
         if let Some(why) = &roots.problem {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
-        } else if roots.waiting.is_some() {
+        } else if roots.waiting.is_some() && !free {
             text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
         }
     }

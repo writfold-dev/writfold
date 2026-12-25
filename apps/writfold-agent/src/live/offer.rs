@@ -10,6 +10,7 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, TryRecvError},
 };
+use writfold_harness::event::Mode;
 use writfold_harness_view::{
     clock::Cause,
     offer_box::{Choice, Offer},
@@ -70,7 +71,10 @@ impl FirstStart {
                 self.found = now;
             }
         }
-        if self.found.is_none() || !present.free_for_offer(scene) {
+        // In open a command runs with no sandbox and sees them all (#1350):
+        // nothing is asked until the mode is another.
+        let asks = scene.mode.is_some_and(|shown| shown.mode != Mode::Open);
+        if self.found.is_none() || !asks || !present.free_for_offer(scene) {
             return;
         }
         if let Some(first) = self.found.take() {

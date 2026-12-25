@@ -1,6 +1,6 @@
 //! What each tool's call does (#1350), in the act and the place of each
 //! target: the tools' `effects()`. Nothing here decides anything.
-mod places;
+pub(crate) mod places;
 #[cfg(test)]
 pub(crate) use places::Paths;
 
@@ -42,7 +42,12 @@ fn beyond_sandbox(asked: &args::Asked, line: &str) -> Vec<Want> {
 fn folders(agent: AgentId, want: &Call, places: &dyn Places) -> Vec<Want> {
     let folder = |shown: &writfold_harness::event::Shown| {
         let act = if shown.write { Act::Write } else { Act::Read };
-        let (at, name) = places.path(agent, &shown.path);
+        // A folder to read is placed as `read` and `search` place theirs: a
+        // reserved one beyond the trees is not free for being reserved.
+        let (at, name) = match shown.write {
+            true => places.path(agent, &shown.path),
+            false => places.reading(agent, &shown.path),
+        };
         Want::new(act, at, name)
     };
     want.shows.iter().map(folder).collect()
@@ -133,21 +138,25 @@ pub(crate) fn kb(want: &Call) -> Result<Wants, String> {
     })
 }
 
-/// One act on the path a call names, where it lies. The file tools work in
-/// the trees only: beyond them the call is refused here, before anyone is
-/// asked, for a yes would end in the tool's own refusal.
-fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Result<Wants, String> {
-    let (at, name) = places.path(agent, path);
-    if matches!(at, At::Beyond | At::Guarded) {
-        return Err(format!(
-            "error: {path} is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder"
-        ));
-    }
-    Ok(Wants::must(vec![Want::new(act, at, name)]))
+/// One act on the path a call names, where it lies.
+fn on_path(act: Act, (at, name): (At, Vec<String>)) -> Wants {
+    Wants::must(vec![Want::new(act, at, name)])
+}
+
+/// The path a `search` call names; the work tree when none.
+pub(crate) fn searched(args: &str) -> String {
+    let args: serde_json::Value = serde_json::from_str(args).unwrap_or_default();
+    args["path"].as_str().unwrap_or(".").to_owned()
+}
+
+/// Refused before it is judged: what no file tool opens.
+fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String> {
+    places.barred(agent, path).map_or(Ok(()), Err)
 }
 
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-    on_path(Act::Write, agent, &want.subject, places)
+    open_to(agent, &want.subject, places)?;
+    Ok(on_path(Act::Write, places.path(agent, &want.subject)))
 }
 
 pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
@@ -155,13 +164,14 @@ pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<W
     if crate::tools::kept(&want.subject) {
         return Ok(Wants::one(Act::Read));
     }
-    on_path(Act::Read, agent, &want.subject, places)
+    open_to(agent, &want.subject, places)?;
+    Ok(on_path(Act::Read, places.reading(agent, &want.subject)))
 }
 
 pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-    let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
-    let root = args["path"].as_str().unwrap_or(".");
-    on_path(Act::Read, agent, root, places)
+    let root = searched(&want.args);
+    open_to(agent, &root, places)?;
+    Ok(on_path(Act::Read, places.reading(agent, &root)))
 }
 
 pub(crate) fn commit(want: &Call) -> Wants {

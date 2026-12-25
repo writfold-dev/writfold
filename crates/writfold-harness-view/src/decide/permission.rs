@@ -59,7 +59,7 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
-    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none();
+    let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
     for (index, row) in shown {
@@ -218,6 +218,12 @@ fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
         (
             "Keep this site  ",
             format!("{}, {keeps}", text::escape(site)),
+        )
+    } else if let Some(model) = ask.model() {
+        let keeps = "written into ~/.config/writfold/harness.toml";
+        (
+            "Keep this model  ",
+            format!("{}, {keeps}", text::escape(model)),
         )
     } else if work.is_empty() {
         ("These folders  ", shows)

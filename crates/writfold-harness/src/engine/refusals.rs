@@ -217,7 +217,7 @@ impl Engine {
         match by {
             By::Reserved => (
                 format!(
-                    "{} is in a reserved place (.git, .writfold/), which no tool writes",
+                    "{} is in a reserved place (.git, .writfold/ or ~/.config/writfold), which no tool writes",
                     call.subject
                 ),
                 "name another path".into(),

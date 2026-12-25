@@ -239,7 +239,9 @@ impl Engine {
         // request and takes no budget.
         let picked = match why {
             Some(why) => Err(format!("not started: {why}")),
-            None => self.pick_model(&options, profile.as_ref()),
+            // A call that got here was held or answered, so a model on no
+            // list is this child's (#1350).
+            None => self.pick_model(&options, profile.as_ref(), self.added(call)),
         };
         let picked = match picked {
             Ok(picked) => picked,

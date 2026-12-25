@@ -138,7 +138,7 @@ pub(super) fn asked_of(agent: AgentId, call: Named, tools: &dyn Tools) -> Wanted
     } = call;
     let mut wanted = Wanted {
         net: tools.needs_network(agent, &tool, &subject),
-        shows: tools.shows(agent, &tool, &args),
+        shows: tools.shows(agent, &tool, (&subject, &args)),
         commit: tools.plans(agent, &tool, &args).map(Box::new),
         wants: None,
         tool,

@@ -69,6 +69,18 @@ pub(super) fn answered(replies: Vec<Reply>, (scene, live): (&mut Scene, &Live)) 
             .and_then(|ask| ask.site())
             .filter(|_| reply.folders)
             .map(str::to_owned);
+        let model = (scene.asks.iter())
+            .find(|ask| ask.request == reply.request)
+            .and_then(|ask| ask.model())
+            .filter(|_| reply.folders)
+            .map(str::to_owned);
+        if let Some(model) = model {
+            let written = rewrite(|text| crate::roots::edit::allow(text, &model, true));
+            scene.note(&match written {
+                Ok(()) => format!("{model} is written into your harness.toml"),
+                Err(why) => format!("{model} is kept for this session only: {why}"),
+            });
+        }
         if let Some(site) = site {
             let written = rewrite(|text| crate::roots::edit::keep_web(text, &site));
             scene.note(&match written {

@@ -54,9 +54,13 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
 }
 
 /// Whether the box has something a yes can keep: folders to show
-/// read-only or to work in (#1293), or a site for the operator's list.
+/// read-only or to work in (#1293), or a site or a model for the
+/// operator's lists.
 pub fn offers_folders(ask: &AskRow) -> bool {
-    !ask.detail.offered.is_empty() || !ask.detail.work.is_empty() || ask.site().is_some()
+    !ask.detail.offered.is_empty()
+        || !ask.detail.work.is_empty()
+        || ask.site().is_some()
+        || ask.model().is_some()
 }
 
 /// Whether this is the host's question whose yes widens what commands see

@@ -59,6 +59,11 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
             draft.prefix(ask)
         ));
     }
+    if reply.folders
+        && let Some(model) = ask.model()
+    {
+        wider.push(format!("and kept: {model} in your harness.toml"));
+    }
     if reply.folders && !ask.detail.work.is_empty() {
         let paths = ask.detail.work.join(" ");
         wider.push(format!(
@@ -112,7 +117,7 @@ fn entry(draft: &Draft, ask: &AskRow, who: &str, room: Room, out: &mut Vec<Line>
             for (index, row) in rows.into_iter().enumerate() {
                 let lead = match () {
                     () if row.wrapped => "┆ ",
-                    () if index == 0 && ask.detail.change.is_empty() => "$ ",
+                    () if index == 0 && ask.detail.change.is_empty() && !ask.names_a_file() => "$ ",
                     () => "  ",
                 };
                 subject.push((Tone::Plain, lead, row.text));
