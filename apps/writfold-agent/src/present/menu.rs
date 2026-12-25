@@ -30,6 +30,7 @@ impl Present {
         // A key ends what was said of the last paste.
         self.refused = None;
         (self.fields.news.unseen, self.fields.news.folded) = Default::default();
+        self.fields.news.removed = None;
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;

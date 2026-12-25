@@ -61,6 +61,8 @@ pub struct Draft {
     killed: keys::Killed,
     /// The pastes that folded, and where the cursor stands to them (#1464).
     blocks: Blocks,
+    /// The number of a folded paste a key has just deleted.
+    removed: Option<usize>,
 }
 
 impl Draft {
@@ -164,6 +166,11 @@ impl Draft {
     /// `esc` closes the paste the cursor is at; false where there is none.
     pub fn escape(&mut self) -> bool {
         self.blocks.esc(&mut self.cursor)
+    }
+
+    /// The folded paste deleted since this was last asked, for the news.
+    pub fn take_removed(&mut self) -> Option<usize> {
+        self.removed.take()
     }
 
     /// The folded pastes and where the cursor is to them.

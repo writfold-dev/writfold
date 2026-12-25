@@ -129,6 +129,7 @@ impl Present {
                 paths,
                 unseen: self.fields.news.unseen,
                 folded: self.fields.news.folded,
+                removed: self.fields.news.removed,
                 owes: scene.owes(AgentId::MAIN).is_some(),
                 uncertain: scene.uncertain(),
                 opened,

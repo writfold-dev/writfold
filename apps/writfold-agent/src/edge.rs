@@ -307,6 +307,8 @@ impl Reader {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
         self.say_pastes(&mut out);
+        let removed = self.draft.take_removed();
+        out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
         out
     }
 

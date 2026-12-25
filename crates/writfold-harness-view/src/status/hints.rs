@@ -318,9 +318,9 @@ fn paste(open: bool) -> Vec<Hint> {
         ];
     }
     vec![
+        hint(&[Pressed::Close], "esc", "leave it"),
         hint(&[Pressed::Pick(Key::Tab)], "tab", "unfold"),
         hint(&[Pressed::Remove], "backspace", "remove"),
-        hint(&[Pressed::Close], "esc", "leave it"),
     ]
 }
 

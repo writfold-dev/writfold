@@ -149,7 +149,7 @@ impl Draft {
                 (within(*a), within(*b), path.clone())
             })
             .collect();
-        let blocks = (self.blocks.list.iter())
+        let blocks: Vec<Block> = (self.blocks.list.iter())
             .filter(|block| block.from >= from && block.to <= to)
             .map(|&block| Block {
                 from: block.from.saturating_sub(from),
@@ -157,6 +157,8 @@ impl Draft {
                 ..block
             })
             .collect();
+        let folded = |block: &&Block| block.folded;
+        self.removed = blocks.iter().find(folded).map(|block: &Block| block.number);
         self.killed = Killed {
             text: text.to_owned(),
             marks,

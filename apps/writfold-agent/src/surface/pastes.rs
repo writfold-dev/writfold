@@ -113,4 +113,6 @@ pub(super) fn compose(draft: &str, pastes: &Pastes, asked: &[usize], room: Room)
 }
 
 #[cfg(test)]
+mod golden;
+#[cfg(test)]
 mod tests;

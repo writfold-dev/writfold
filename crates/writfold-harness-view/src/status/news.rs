@@ -45,6 +45,8 @@ pub struct News {
     pub unseen: Unseen,
     /// The last paste folded to one word, of this size.
     pub folded: Option<Size>,
+    /// A folded paste was just deleted: its number.
+    pub removed: Option<usize>,
     /// The main agent's turn owes a step.
     pub owes: bool,
     /// Calls with an intent and no outcome.
@@ -189,6 +191,11 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         let how = (Tone::Dim, "  ← then tab to see it".to_owned());
         vec![vec![said.clone(), how], vec![said]]
     });
+    let removed = news.removed.map(|number| {
+        let said = (Tone::Plain, format!("removed paste {number}"));
+        let how = (Tone::Dim, "  ctrl+y undoes".to_owned());
+        vec![vec![said.clone(), how], vec![said]]
+    });
     let paths = (news.paths > 0).then(|| {
         let words = match news.paths {
             1 => "1 path goes with it".to_owned(),
@@ -210,6 +217,7 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
     let forms = exit
         .or_else(|| news.copy.as_ref().and_then(copied))
         .or(unseen)
+        .or(removed)
         .or(folded)
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))

@@ -48,6 +48,8 @@ pub enum Said {
     Pastes(Pastes),
     /// A paste folded: its lines and characters.
     Folded((usize, usize)),
+    /// A key deleted the folded paste of this number.
+    Removed(usize),
     /// Enter on a draft of so many bytes, more than a prompt holds.
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.
