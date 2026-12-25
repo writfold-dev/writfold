@@ -51,6 +51,16 @@ impl Present {
         }
     }
 
+    /// Where the effort of `choice` is from, when it is not the model's
+    /// own.
+    pub fn effort_from(&self, choice: &ModelChoice) -> Option<&'static str> {
+        let effort = choice.effort.as_ref()?;
+        match self.kept.start(&choice.id) {
+            Some((word, from)) if word == *effort && !self.set_here => Some(from),
+            _ => Some("this session"),
+        }
+    }
+
     /// The keys' state while the slider or its sentence shows.
     pub(super) fn sliding(&self, scene: &Scene) -> Option<Held> {
         let typed = self.surface.typed();
@@ -79,6 +89,12 @@ impl Present {
     /// choice that changes nothing asks for nothing.
     pub(super) fn chooses(&mut self, command: Command, scene: &Scene) -> Step {
         let used = self.in_use(scene).clone();
+        // Whether the line names an effort: that one is remembered (#1382).
+        let named = match &command {
+            Command::Effort { .. } => true,
+            Command::Model(choice, _) => choice.effort.is_some(),
+            _ => false,
+        };
         let same = |id: &str| providers::full(id) == providers::full(&used.id);
         let (mut choice, force) = match command {
             Command::Effort { word, force } => {
@@ -86,8 +102,14 @@ impl Present {
                 (ModelChoice { id, effort: word }, force)
             }
             Command::Model(mut choice, force) => {
-                if choice.effort.is_none() && same(&choice.id) {
-                    choice.effort.clone_from(&used.effort);
+                if choice.effort.is_none() {
+                    // A word is never carried from one model to another.
+                    match same(&choice.id) {
+                        true => choice.effort.clone_from(&used.effort),
+                        false => {
+                            choice.effort = self.kept.start(&choice.id).map(|(word, _)| word);
+                        }
+                    }
                 }
                 (choice, force)
             }
@@ -106,9 +128,19 @@ impl Present {
             return Step::Continue;
         }
         // What the loop refuses is never in use, so it is not waited for.
-        if force || self.refusal(&choice).is_none() {
+        // A word sent with `--force` is not remembered.
+        let refused = self.refusal(&choice).is_some();
+        if force || !refused {
             self.chosen.push(choice.clone());
+            self.set_here = true;
         }
+        self.row_end = match named && !refused {
+            true => self.kept.set(&choice.id, choice.effort.as_deref()),
+            false => None,
+        };
         Step::Slash(Command::Model(choice, force))
     }
 }
+
+#[cfg(test)]
+mod tests;

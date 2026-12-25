@@ -338,6 +338,10 @@ fn one_prompt(
 ) -> io::Result<u8> {
     let home = env::var_os("HOME").map(PathBuf::from);
     let (choice, _) = standings::model(home.as_deref(), options.model_id.clone());
+    let unused = crate::efforts::Kept::open(home.as_deref()).unused(&choice.id);
+    if let Some(line) = unused.filter(|_| options.session.is_none()) {
+        eprintln!("{line}");
+    }
     let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
     let about = about(&choice.id, &source);
     let mut model = provider::OpenAi::from_source(choice, tape, source, true)

@@ -11,6 +11,7 @@ fn models() -> Models {
         whole: false,
         allowed: Vec::new(),
         removed: Vec::new(),
+        starts: Default::default(),
         all: vec![
             known("big-one", Some(1_050_000), Efforts::Takes(&["low", "high"])),
             known("small", Some(128_000), Efforts::Takes(&[])),

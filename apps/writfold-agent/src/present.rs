@@ -99,6 +99,12 @@ pub struct Present {
     /// The list of models was last drawn too short to choose on: Enter and
     /// the arrows change nothing (#1375).
     short: std::cell::Cell<bool>,
+    /// What the operator's files say of efforts (#1382), and whether this
+    /// session has chosen one.
+    pub kept: crate::efforts::Kept,
+    set_here: bool,
+    /// What the row of the last choice ends with: what was remembered.
+    pub row_end: Option<String>,
     /// The choices of model and effort that were sent and not yet said to be
     /// in use, in their order: the next one is compared with the last.
     chosen: Vec<ModelChoice>,
@@ -199,6 +205,9 @@ impl Present {
             asking: None,
             short: Default::default(),
             chosen: Vec::new(),
+            kept: crate::efforts::Kept::default(),
+            set_here: false,
+            row_end: None,
             listed_children: false,
             cut_at: 0,
             models: Models::default(),
@@ -239,6 +248,7 @@ impl Present {
             shared,
             how: self.how,
             draw: self.draw,
+            kept: self.kept.clone(),
             ..Present::new(fields, self.measure)
         })
     }

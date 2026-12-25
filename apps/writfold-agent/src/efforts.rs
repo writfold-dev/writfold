@@ -1,0 +1,162 @@
+//! The effort a new session of a model starts on (#1382): the one
+//! `[model] effort` names for its `[model] id`, else the one last set for
+//! the model with `/effort` or `/model`, else the model's own.
+//! `~/.config/writfold/efforts` holds the set ones, a line `ID WORD` for
+//! each model. `harness.toml` is never written for it.
+use crate::providers::{self, models};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use writfold_harness_view::models::Efforts;
+
+/// Where a starting effort is from, as `/status` says it.
+pub const REMEMBERED: &str = "remembered";
+pub const DECLARED: &str = "harness.toml";
+
+fn file(home: &Path) -> PathBuf {
+    home.join(".config/writfold/efforts")
+}
+
+/// The id and word of a line, when it is `ID WORD`.
+fn line(text: &str) -> Option<(&str, &str)> {
+    let mut words = text.split_whitespace();
+    match (words.next(), words.next(), words.next()) {
+        (Some(id), Some(word), None) => Some((id, word)),
+        _ => None,
+    }
+}
+
+/// The remembered words by the model's name as a screen shows it. A file
+/// that cannot be read remembers nothing.
+pub fn read(home: &Path) -> BTreeMap<String, String> {
+    let text = std::fs::read_to_string(file(home)).unwrap_or_default();
+    (text.lines().filter_map(line))
+        .map(|(id, word)| (providers::short(id), word.to_owned()))
+        .collect()
+}
+
+/// Set the line of `id` to `word`, or take it out. Every other line is kept,
+/// one that is not `ID WORD` too, and the file is written whole beside
+/// itself and moved into place.
+pub fn keep(home: &Path, id: &str, word: Option<&str>) -> Result<(), String> {
+    let path = file(home);
+    // A linked file is written where it lives, so the link stays.
+    let path = std::fs::canonicalize(&path).unwrap_or(path);
+    let said = |why: std::io::Error| format!("{}: {why}", path.display());
+    let held = match std::fs::read_to_string(&path) {
+        Ok(text) => Some(text),
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
+        Err(why) => return Err(said(why)),
+    };
+    let name = providers::short(id);
+    let others = (held.as_deref().unwrap_or_default().lines())
+        .filter(|text| line(text).is_none_or(|(id, _)| providers::short(id) != name));
+    let mut out: String = others.map(|text| format!("{text}\n")).collect();
+    if let Some(word) = word {
+        out.push_str(&format!("{} {word}\n", providers::full(id)));
+    } else if held.is_none() {
+        return Ok(());
+    }
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(said)?;
+    }
+    let beside = path.with_extension("new");
+    std::fs::write(&beside, out).map_err(said)?;
+    if let Ok(before) = std::fs::metadata(&path) {
+        std::fs::set_permissions(&beside, before.permissions()).map_err(said)?;
+    }
+    std::fs::rename(&beside, &path).map_err(said)
+}
+
+/// The words `id` takes: any a provider names for a model that is not known.
+fn takes(id: &str) -> Vec<&'static str> {
+    match models::known(&providers::wire(id)).efforts {
+        Efforts::Unknown => writfold_harness::children::effort_names().to_vec(),
+        Efforts::Takes(words) => words.to_vec(),
+    }
+}
+
+/// What the operator's files say of efforts.
+#[derive(Clone, Debug, Default)]
+pub struct Kept {
+    home: Option<PathBuf>,
+    /// The model `[model] effort` is for, and its word.
+    declared: Option<(String, String)>,
+    remembered: BTreeMap<String, String>,
+}
+
+impl Kept {
+    pub fn open(home: Option<&Path>) -> Self {
+        Kept {
+            home: home.map(Path::to_path_buf),
+            declared: crate::standings::declared_effort(home),
+            remembered: home.map(read).unwrap_or_default(),
+        }
+    }
+
+    /// The word the files give `id`, whether or not it takes it.
+    fn said(&self, id: &str) -> Option<(&str, &'static str)> {
+        let name = providers::short(id);
+        match &self.declared {
+            Some((of, word)) if *of == name => Some((word, DECLARED)),
+            _ => (self.remembered.get(&name)).map(|word| (word.as_str(), REMEMBERED)),
+        }
+    }
+
+    /// The effort a session starts `id` on, and where it is from; none is
+    /// the model's own.
+    pub fn start(&self, id: &str) -> Option<(String, &'static str)> {
+        let (word, from) = self.said(id)?;
+        takes(id)
+            .contains(&word)
+            .then(|| (word.to_owned(), from))
+    }
+
+    /// What the start says of a word that `id` does not take.
+    pub fn unused(&self, id: &str) -> Option<String> {
+        let (word, from) = self.said(id)?;
+        let takes = takes(id);
+        if takes.contains(&word) {
+            return None;
+        }
+        let name = providers::short(id);
+        if from == REMEMBERED {
+            return Some(format!(
+                "the remembered effort {word} is not one {name} takes: not used"
+            ));
+        }
+        let takes = match takes.is_empty() {
+            true => "none".to_owned(),
+            false => takes.join(", "),
+        };
+        Some(format!(
+            "[model] effort = \"{word}\" is not one {name} takes: not used · it takes {takes}"
+        ))
+    }
+
+    /// Remember `word` for `id`, none being the model's own, and give what
+    /// the row of the choice says of it.
+    pub fn set(&mut self, id: &str, word: Option<&str>) -> Option<String> {
+        let name = providers::short(id);
+        if let Some((of, declared)) = &self.declared
+            && *of == name
+        {
+            return Some(format!(
+                "this session only: harness.toml sets {declared}"
+            ));
+        }
+        let home = self.home.as_deref()?;
+        Some(match keep(home, id, word) {
+            Ok(()) => {
+                match word {
+                    Some(word) => self.remembered.insert(name, word.to_owned()),
+                    None => self.remembered.remove(&name),
+                };
+                "remembered for new sessions".to_owned()
+            }
+            Err(why) => format!("not remembered: {why}"),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;
