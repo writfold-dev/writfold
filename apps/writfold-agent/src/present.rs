@@ -308,13 +308,7 @@ impl Present {
         self.typed(&outcome, screen);
         match outcome.clone() {
             Outcome::Box(key) => Ok(self.box_key(key, scene)),
-            Outcome::Menu(key) => {
-                let step = self.menu_key(key, scene);
-                let step = self.answered_here(step, screen, size);
-                // After it: a screen it opened has the keys by now.
-                self.shared.menu_done();
-                step
-            }
+            Outcome::Menu(key) => self.menu_answered(key, screen, scene, size),
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
                 Ok(self.login_input(&outcome, scene))
