@@ -4,7 +4,7 @@
 //! the user's own repository in the closed environment; adding and removing
 //! the verification worktree writes worktree metadata into it and nothing
 //! else.
-use super::kb::{object_id, run};
+use super::kb::{object_id, read, write};
 use super::{GitBudgets, GitError, GitExecutable, KbRepository};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -35,7 +35,7 @@ pub fn gate_ls_tree(
         work_tree: None,
     };
     let args = ["ls-tree", "-r", "-z", "--full-tree", commit.as_str()];
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     let mut entries = Vec::new();
     for record in output.split(|&b| b == 0).filter(|r| !r.is_empty()) {
         let line = std::str::from_utf8(record).map_err(|_| GitError::Malformed("tree path"))?;
@@ -80,7 +80,7 @@ pub fn store_ls_tree(
         work_tree: None,
     };
     let args = ["ls-tree", "-r", "-l", "-z", "--full-tree", commit.as_str()];
-    let output = run(executable, repository, &args, &[], budgets, cancelled)?;
+    let output = read(executable, repository, &args, &[], budgets, cancelled)?;
     let mut entries = Vec::new();
     for record in output.split(|&b| b == 0).filter(|r| !r.is_empty()) {
         let line = std::str::from_utf8(record).map_err(|_| GitError::Malformed("tree path"))?;
@@ -136,7 +136,7 @@ pub fn gate_hash_paths(
         work_tree: Some(work_tree),
     };
     let args = ["hash-object", "--stdin-paths"];
-    let output = run(executable, repository, &args, &input, budgets, cancelled)?;
+    let output = read(executable, repository, &args, &input, budgets, cancelled)?;
     let text = std::str::from_utf8(&output).map_err(|_| GitError::Malformed("hash-object"))?;
     let ids: Vec<String> = text.lines().map(str::to_owned).collect();
     if ids.len() != paths.len() || ids.iter().any(|id| object_id(id).is_none()) {
@@ -159,7 +159,7 @@ pub fn kb_blob_id(
         work_tree: None,
     };
     let args = ["hash-object", "--stdin", "--no-filters"];
-    let output = run(executable, repository, &args, bytes, budgets, cancelled)?;
+    let output = read(executable, repository, &args, bytes, budgets, cancelled)?;
     std::str::from_utf8(&output)
         .ok()
         .and_then(|s| s.strip_suffix('\n'))
@@ -189,7 +189,7 @@ pub fn edit_hash_bytes(
     };
     let named = format!("--path={path}");
     let args = ["hash-object", "--stdin", named.as_str()];
-    let output = run(executable, repository, &args, bytes, budgets, cancelled)?;
+    let output = read(executable, repository, &args, bytes, budgets, cancelled)?;
     #[expect(
         clippy::map_err_ignore,
         reason = "GitError::Malformed names the command; a Utf8Error carries nothing more to report"
@@ -230,7 +230,7 @@ pub fn gate_worktree_add(
         target,
         commit.as_str(),
     ];
-    run(executable, repository, &args, &[], budgets, cancelled)?;
+    write(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(())
 }
 
@@ -250,7 +250,7 @@ pub fn gate_worktree_remove(
         work_tree: None,
     };
     let args = ["worktree", "remove", "--force", "--force", target];
-    run(executable, repository, &args, &[], budgets, cancelled)?;
+    write(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(())
 }
 
@@ -267,7 +267,7 @@ pub fn gate_worktree_prune(
         git_dir,
         work_tree: None,
     };
-    run(
+    write(
         executable,
         repository,
         &["worktree", "prune"],
@@ -314,7 +314,7 @@ pub fn gate_merge_base(
     };
     let spec = format!("{revision}^{{commit}}");
     let resolved = ["rev-parse", "--verify", "--quiet", spec.as_str()];
-    let named = match run(executable, repository, &resolved, &[], budgets, cancelled) {
+    let named = match read(executable, repository, &resolved, &[], budgets, cancelled) {
         Ok(out) => String::from_utf8_lossy(&out).trim().to_owned(),
         Err(GitError::Process(crate::process::ProcessError::Command {
             status: Some(1), ..
@@ -325,7 +325,7 @@ pub fn gate_merge_base(
         return Ok(MergeBase::Unknown);
     }
     let args = ["merge-base", "--all", named.as_str(), commit.as_str()];
-    let found = match run(executable, repository, &args, &[], budgets, cancelled) {
+    let found = match read(executable, repository, &args, &[], budgets, cancelled) {
         Ok(out) => String::from_utf8_lossy(&out).into_owned(),
         Err(GitError::Process(crate::process::ProcessError::Command {
             status: Some(1), ..
@@ -336,7 +336,7 @@ pub fn gate_merge_base(
     match ids.as_slice() {
         [] => {
             let shallow = ["rev-parse", "--is-shallow-repository"];
-            let out = run(executable, repository, &shallow, &[], budgets, cancelled)?;
+            let out = read(executable, repository, &shallow, &[], budgets, cancelled)?;
             let cut = String::from_utf8_lossy(&out).trim() == "true";
             Ok(if cut {
                 MergeBase::Shallow
