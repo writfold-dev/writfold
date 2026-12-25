@@ -234,8 +234,10 @@ fn a_sibling_whose_index_disagrees_with_its_table_is_not_taken() -> TestResult {
     two.builds()
 }
 
-/// A guard hook in a work tree that has a sibling to take names the one
-/// command that takes it, and how long that takes; it copies nothing.
+/// A guard hook that cannot decide in a work tree that has a sibling to
+/// take names the one command that takes it, and how long that takes; it
+/// copies nothing. Gates are not in a hook's view, so a rule that needs
+/// them is one the hook cannot decide: not one that found them unmet.
 #[test]
 fn a_guard_hook_names_the_command_that_takes_the_index_over() -> TestResult {
     let two = main_only()?;
@@ -245,7 +247,7 @@ fn a_guard_hook_names_the_command_that_takes_the_index_over() -> TestResult {
     std::fs::write(
         rule,
         "schema = \"writfold-guard-rule/1\"\nid = \"shell\"\nevent = \"pre-tool-use\"\n\
-         tools = [\"Bash\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n\
+         tools = [\"Bash\"]\nrequire = [\"gates.met\"]\naction = \"deny\"\n\
          description = \"a shell only in a run\"\n",
     )?;
     let input = serde_json::json!({"session_id": "s1", "cwd": two.w.code.display().to_string(),
@@ -261,6 +263,7 @@ fn a_guard_hook_names_the_command_that_takes_the_index_over() -> TestResult {
     let said = "there is no index yet. Run `writfold kb brief` by itself, then try again: that \
                 command takes over another work tree's index (";
     assert!(out.stdout.contains(said), "{}", out.stdout);
+    assert!(out.stdout.contains("cannot read the KB"), "{}", out.stdout);
     assert!(
         out.stdout
             .contains(") instead of building one, in about 1 s"),

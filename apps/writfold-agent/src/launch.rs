@@ -96,8 +96,9 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return roots::accept::ask(&root, &cwd);
     }
     let operator = options.prompt.is_none() && options.script.is_none();
-    let picked =
-        attended(&options, operator).and_then(|()| pick_up(&mut options, &root, &cwd, operator));
+    let picked = own_tree(&options, &root, (&cwd, &home))
+        .and_then(|()| attended(&options, operator))
+        .and_then(|()| pick_up(&mut options, &root, &cwd, operator));
     if let Err(why) = picked {
         return Ok(refuse(&why));
     }
@@ -148,6 +149,17 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// [`start::own_tree`] under this command line and these harness files.
+fn own_tree(options: &Options, kb: &Path, (cwd, home): (&Path, &Path)) -> Result<(), String> {
+    use writfold_core::native::approval::Mode;
+    let files = [cwd, kb].map(|at| at.join(".writfold/harness.toml"));
+    let said = standings::for_session(&files, Some(home))?;
+    let outside = writfold_harness::standings::Reach::Outside;
+    let outside_off = said.turned_off_by(outside).is_some();
+    let open = options.asked_mode() == Some(Mode::Open);
+    start::own_tree(cwd, home, (open, outside_off))
 }
 
 /// The folder this was started in, and the home folder.

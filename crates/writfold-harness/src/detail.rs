@@ -43,7 +43,7 @@ pub struct Detail {
     pub work: Vec<String>,
     /// The repositories inside those folders.
     pub work_repos: u32,
-    /// A folder to write holds Writfold's own, which stays read-only.
+    /// A folder to write holds Writfold's own, which is shown empty.
     pub own_kept: bool,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,

@@ -361,3 +361,19 @@ fn a_switch_answers_no_waiting_request() {
     assert!(!ran(&out), "{out:?}");
     assert_eq!(engine.waiting().len(), 1);
 }
+
+#[test]
+fn only_open_can_leave_no_command_in_the_sandbox_and_a_no_keeps_one_in() {
+    let silent = Standings::default();
+    assert!(silent.may_contain(Mode::Auto));
+    assert!(!silent.may_contain(Mode::Open));
+    for reach in [Reach::Outside, Reach::Network] {
+        let off = silent.clone().says(&[(reach, Standing::Off)]);
+        assert!(off.may_contain(Mode::Open), "{reach:?}");
+    }
+    let never = Standings {
+        never_outside: vec![vec!["rm".to_owned()]],
+        ..Standings::default()
+    };
+    assert!(never.may_contain(Mode::Open));
+}

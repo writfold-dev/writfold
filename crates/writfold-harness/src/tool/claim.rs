@@ -42,6 +42,16 @@ impl Claimed {
     }
 }
 
+#[cfg(any(test, feature = "testing"))]
+impl Claimed {
+    /// For a test that calls a helper by itself.
+    pub fn unchecked() -> Self {
+        Claimed {
+            want: Want::tree(Act::Run),
+        }
+    }
+}
+
 /// The permit of a running call and what it has claimed. Reads as the
 /// [`Allowed`] it was made from.
 pub struct Claims<'a> {

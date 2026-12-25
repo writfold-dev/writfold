@@ -73,3 +73,18 @@ fn a_secret_is_not_recalled() {
     reader.read(key(KeyCode::Enter));
     assert!(drafted(&reader.read(key(KeyCode::Up))).is_none_or(|text| text.is_empty()));
 }
+
+#[test]
+fn a_long_paste_is_kept_whole_and_one_that_does_not_fit_is_said() {
+    let mut reader = Reader::default();
+    let log = "2026-12-25 a line of a log\n".repeat(2000);
+    let kept = reader.read(Key::Paste(log.clone()));
+    assert_eq!(drafted(&kept), Some(log.clone()));
+    let refused = reader.read(Key::Paste("x".repeat(crate::editor::MOST)));
+    assert_eq!(drafted(&refused), Some(log), "the draft stands");
+    assert!(
+        refused
+            .iter()
+            .any(|input| matches!(input, Input::File(at::Said::TooLong(crate::editor::MOST))))
+    );
+}

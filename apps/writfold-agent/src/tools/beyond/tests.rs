@@ -65,7 +65,13 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
     );
     // Nor when the swap comes between the resolving and the opening.
     assert!(open(&file).is_err());
-    assert!(folder_of(&crate::tools::claimed(), &judged.join("new")).is_err());
+    assert!(
+        folder_of(
+            &writfold_harness::claim::Claimed::unchecked(),
+            &judged.join("new")
+        )
+        .is_err()
+    );
     let edit = crate::tools::Edit {
         work: Default::default(),
         tree: tree.clone(),

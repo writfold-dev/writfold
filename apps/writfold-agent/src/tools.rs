@@ -101,26 +101,6 @@ pub(crate) fn done(tool: &dyn Tool, call: &Call) -> Outcome {
     tried(tool, call, &Allowed::host(Vec::new()), &mut |_| {})
 }
 
-/// A claim for a test that calls a helper by itself.
-#[cfg(test)]
-pub(crate) fn claimed() -> writfold_harness::claim::Claimed {
-    let call = Call {
-        tool: "run".into(),
-        kind: writfold_harness::tool::Kind::Shell,
-        id: writfold_harness::id::CallId(0),
-        agent: writfold_harness::id::AgentId::MAIN,
-        subject: String::new(),
-        args: String::new(),
-        net: false,
-        shows: Vec::new(),
-        commit: None,
-    };
-    let allowed = Allowed::host(Vec::new());
-    let claims = writfold_harness::claim::Claims::unchecked(&call, &allowed, &Unread);
-    let claim = claims.act(Want::tree(Act::Run));
-    claim.unwrap_or_else(|why| panic!("an unchecked claim passes: {why}"))
-}
-
 /// The words of a `kb` verb line.
 pub(crate) fn kb_words(line: &str) -> Result<Vec<String>, String> {
     kb::words(line)

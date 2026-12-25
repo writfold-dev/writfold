@@ -13,6 +13,10 @@ pub use keep::Pending;
 /// The most prompts kept. The file is rewritten when it holds twice this.
 pub const CAP: usize = 500;
 
+/// The longest prompt the file keeps, in bytes. A longer one holds a paste;
+/// it is recalled until the session ends.
+pub const LONGEST: usize = 8 * 1024;
+
 /// Words that begin a credential, wherever they stand in a prompt.
 const MARKERS: [&str; 12] = [
     "sk-",
@@ -132,10 +136,15 @@ impl Recall {
         let Some(keeper) = &self.keeper else {
             return;
         };
+        if text.len() > LONGEST {
+            return;
+        }
         self.lines += 1;
         if self.lines > CAP * 2 {
-            self.lines = self.entries.len();
-            keeper.tell(Change::Whole(self.entries.clone()));
+            let short = self.entries.iter().filter(|e| e.len() <= LONGEST);
+            let kept: Vec<String> = short.cloned().collect();
+            self.lines = kept.len();
+            keeper.tell(Change::Whole(kept));
         } else {
             keeper.tell(Change::Line(text.to_owned()));
         }
