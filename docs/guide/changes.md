@@ -17,6 +17,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
 
+- **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
+
 **In the harness**
 
 - **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.

@@ -157,6 +157,15 @@ fn open_run(
     Ok(id)
 }
 
+/// A file error says the step it came from: its own words name no file, so
+/// without this a failure that shows once in a while cannot be found (#1305).
+fn step<T, E: Into<KbError>>(what: &str, done: std::result::Result<T, E>) -> Result<T> {
+    done.map_err(|why| match why.into() {
+        KbError::Io(why) => KbError::Io(std::io::Error::new(why.kind(), format!("{what}: {why}"))),
+        other => other,
+    })
+}
+
 pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) -> Result<Output> {
     let dir = fs::canonicalize(
         request
@@ -172,8 +181,9 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     if let Some(extra) = &r.objects {
         stores.push(fs::canonicalize(request.cwd.join(extra))?);
     }
-    let mut scratch = Scratch::create()?;
-    let checkout = Checkout::prepare(&git, &scratch, project, stores, tip, candidate)?;
+    let mut scratch = step("making the scratch directory", Scratch::create())?;
+    let prepared = Checkout::prepare(&git, &scratch, project, stores, tip, candidate);
+    let checkout = step("preparing the scratch checkout", prepared)?;
     let subject = &checkout.subject;
     let required = policy::read(&git, subject, &checkout.policy)?;
     checkout.validate(&required)?;
@@ -184,22 +194,25 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         for d in required.definitions.iter().flatten() {
             gate::premises::capture(&session, d)?;
         }
-        open_run(&session, request, &checkout, &r.protected)?
+        let opened = open_run(&session, request, &checkout, &r.protected);
+        step("opening the run", opened)?
     };
     for (n, entry) in required.definitions.iter().enumerate() {
         let definition = entry
             .as_ref()
             .map_err(|why| KbError::Refused(why.clone()))?;
         if n != 0 {
-            checkout.reset(&git, &mut scratch)?;
+            let reset = checkout.reset(&git, &mut scratch);
+            step("resetting the scratch checkout", reset)?;
         }
         let session = Session::open(ws, Some(&tool), false, now)?;
         // The receiver's own base is handed to the gates that declare one.
         let asked = r.base.as_deref().filter(|_| definition.base.is_some());
         let at = (definition, asked);
-        gate::bound(&session, &tool, request, &run, subject, at, || {
+        let ran = gate::bound(&session, &tool, request, &run, subject, at, || {
             checkout.drift(definition)
-        })?;
+        });
+        step(&format!("running gate {}", definition.id), ran)?;
     }
     let session = Session::open(ws, Some(&tool), false, now)?;
     let rec = gate::target(&session, Some(&run))?;
@@ -214,7 +227,7 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     );
     // Closed only now: a base is resolved again against the candidate's
     // objects while the receipts are judged (#507).
-    scratch.close()?;
+    step("removing the scratch directory", scratch.close())?;
     let frame = Frame {
         verb: "handoff".into(),
         args: vec![
@@ -229,4 +242,22 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         json: request.json,
     };
     session.emit(&answer, &frame)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_error_names_its_step_and_keeps_its_exit_code() {
+        let gone = std::io::Error::from(std::io::ErrorKind::NotFound);
+        let said = step::<(), _>("preparing the scratch checkout", Err(gone)).err();
+        let said = said.map(|why| (why.exit_code(), why.to_string()));
+        assert!(said.is_some_and(|(exit, why)| {
+            exit == 1 && why.starts_with("filesystem: preparing the scratch checkout: ")
+        }));
+        let refused = KbError::Refused("no".into());
+        let kept = step::<(), _>("opening the run", Err(refused)).err();
+        assert!(kept.is_some_and(|why| why.to_string() == "refused: no"));
+    }
 }
