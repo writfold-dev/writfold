@@ -175,6 +175,12 @@ impl Menu {
         moved.or_else(|| effort::opened(levels))
     }
 
+    /// Put the slider's cursor on the level at `at`; nothing runs.
+    fn stand(&mut self, levels: &[Row], at: usize) -> Option<Did> {
+        self.level = List::on(levels.get(at)?.id.clone());
+        None
+    }
+
     /// One key at the list of models; `levels` are the slider's rows for the
     /// model in focus, none where it has no slider.
     pub fn model_key(
@@ -185,14 +191,10 @@ impl Menu {
         levels: &[Row],
     ) -> Option<Did> {
         match key {
-            Key::Lower | Key::Higher => {
-                let from = self.level(levels)?;
-                let to = match key {
-                    Key::Lower => from.saturating_sub(1),
-                    _ => (from.saturating_add(1)).min(levels.len().saturating_sub(1)),
-                };
-                self.level = List::on(levels.get(to)?.id.clone());
-                None
+            Key::Lower => self.stand(levels, self.level(levels)?.saturating_sub(1)),
+            Key::Higher => {
+                let last = levels.len().saturating_sub(1);
+                self.stand(levels, self.level(levels)?.saturating_add(1).min(last))
             }
             Key::List(list::Key::Enter) => {
                 let level = self.level(levels).and_then(|at| levels.get(at));

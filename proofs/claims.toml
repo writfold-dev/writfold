@@ -1043,6 +1043,318 @@ before = "pub fn search_saw(_found: Found, _recorded: bool, _whole: bool) -> boo
 after = "pub fn search_saw(_found: Found, _recorded: bool, _whole: bool) -> bool {\n    _recorded"
 
 [[mutant]]
+name = "authority-reserved-is-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Far::Reserved => 5,"
+after = "Far::Reserved => 4,"
+
+[[mutant]]
+name = "authority-run-writes-reserved"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "(Act::Write | Act::Run, At::Reserved) => Far::Reserved,"
+after = "(Act::Write, At::Reserved) => Far::Reserved,"
+
+[[mutant]]
+name = "authority-acts-share-a-number"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Act::Ask => 15,"
+after = "Act::Ask => 14,"
+
+[[mutant]]
+name = "authority-network-is-run"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "grants::Effect::Network => Act::Reach,"
+after = "grants::Effect::Network => Act::Run,"
+
+[[mutant]]
+name = "authority-word-no"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "    pub fn word(&self) -> Word {\n        self.word\n"
+after = "    pub fn word(&self) -> Word {\n        Word::No\n"
+
+[[mutant]]
+name = "authority-by-nobody"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "    pub fn by(&self) -> By {\n        self.by\n"
+after = "    pub fn by(&self) -> By {\n        By::Nobody\n"
+
+[[mutant]]
+name = "authority-file-holds-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Word::Hold => clip(scope, Far::Beyond),"
+after = "Word::Hold => clip(scope, Far::Reserved),"
+
+[[mutant]]
+name = "authority-project-holds"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Word::Hold => None,"
+after = "Word::Hold => Some(Said {\n            word,\n            by: By::Project,\n            scope,\n        }),"
+
+[[mutant]]
+name = "authority-rule-never-denies"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "word: if deny { Word::No } else { Word::Ask },"
+after = "word: Word::Ask,"
+
+[[mutant]]
+name = "authority-reserved-covers-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(None, Far::Reserved, Far::Reserved),"
+after = "scope: across(None, Far::Guarded, Far::Reserved),"
+
+[[mutant]]
+name = "authority-open-stops-at-beyond"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Mode::Open => Far::Guarded,"
+after = "Mode::Open => Far::Beyond,"
+
+[[mutant]]
+name = "authority-flow-stops-at-change"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Mode::Flow => Far::Commit,"
+after = "Mode::Flow => Far::Change,"
+
+[[mutant]]
+name = "authority-confirm-asks-beyond"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(None, Far::Change, Far::Commit),"
+after = "scope: across(None, Far::Change, Far::Beyond),"
+
+[[mutant]]
+name = "authority-confirm-asks-every-write"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(Some(Act::Write), Far::Beyond, Far::Beyond),"
+after = "scope: across(None, Far::Beyond, Far::Beyond),"
+
+[[mutant]]
+name = "authority-confirm-beyond-empty"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(Some(Act::Write), Far::Beyond, Far::Beyond),"
+after = "scope: across(Some(Act::Write), Far::Beyond, Far::Commit),"
+
+[[mutant]]
+name = "authority-strongest-first-only"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "best = step(best, &said[index], effect);"
+after = "best = step(best, &said[0], effect);"
+
+[[mutant]]
+name = "authority-answer-every-act"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "act: Some(effect.act),"
+after = "act: None,"
+
+[[mutant]]
+name = "authority-answer-every-rung"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "lo: reach,"
+after = "lo: Far::Within,"
+
+[[mutant]]
+name = "authority-answer-any-call"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "None => (effect.name.len(), Some(effect.call)),"
+after = "None => (effect.name.len(), None),"
+
+[[mutant]]
+name = "authority-session-holds-guarded"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "if rank(reach) > rank(Far::Beyond) {"
+after = "if rank(reach) > rank(Far::Reserved) {"
+
+[[mutant]]
+name = "authority-answer-drops-the-name"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "out.push(words[index]);\n        index += 1;"
+after = "out.push(words[0]);\n        index += 1;"
+
+[[mutant]]
+name = "authority-answer-any-target"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "if words.is_empty() {"
+after = "if !words.is_empty() {"
+
+[[mutant]]
+name = "authority-child-lacks-less"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+after = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Commit),"
+
+[[mutant]]
+name = "authority-parent-holds"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "} else {\n            said.push(Said {\n                word: Word::No,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+after = "} else {\n            said.push(Said {\n                word: Word::Hold,\n                by: By::Parent,\n                scope: across(Some(act), Far::Within, Far::Reserved),"
+
+[[mutant]]
+name = "authority-lend-mode-inverted"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "Mode::Open => false,\n        Mode::Confirm | Mode::Auto | Mode::Flow => fits_twice(lacks.len()),"
+after = "Mode::Open => fits_twice(lacks.len()),\n        Mode::Confirm | Mode::Auto | Mode::Flow => false,"
+
+[[mutant]]
+name = "authority-lend-past-the-bound"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "count <= usize::MAX / 2"
+after = "count < usize::MAX / 2"
+
+[[mutant]]
+name = "authority-lend-any-act"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if lends && among(askable, act) {"
+after = "if lends && (among(askable, act) || lends) {"
+
+[[mutant]]
+name = "authority-lend-never"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if lends && among(askable, act) {"
+after = "if lends && among(askable, act) && !lends {"
+
+[[mutant]]
+name = "authority-lend-unbarred"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if implied_act(act) {"
+after = "if implied_act(act) && lacks.is_empty() {"
+
+[[mutant]]
+name = "authority-lend-bars-any-act"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if implied_act(act) {"
+after = "if implied_act(act) || !lacks.is_empty() {"
+
+[[mutant]]
+name = "authority-lend-holds"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "word: Word::Ask,"
+after = "word: Word::Hold,"
+
+[[mutant]]
+name = "authority-lend-among-other"
+file = "crates/writfold-core/src/native/authority/child.rs"
+before = "if number(acts[index]) == number(act) {"
+after = "if number(acts[index]) != number(act) {"
+
+[[mutant]]
+name = "authority-lend-implied-other"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "if number(implied) == number(act) {"
+after = "if number(implied) != number(act) {"
+
+[[mutant]]
+name = "authority-call-covers-others"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Some(call) => call == effect.call,"
+after = "Some(call) => call != effect.call,"
+
+[[mutant]]
+name = "authority-answer-over-no"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "By::Mode(Mode::Open)) => 3,"
+after = "By::Mode(Mode::Open)) => 5,"
+
+[[mutant]]
+name = "authority-open-yields"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "By::Mode(Mode::Open)) => 3,"
+after = "By::Mode(Mode::Open)) => 1,"
+
+[[mutant]]
+name = "authority-decide-ignores-nobody"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "settled(found, present, may_ask)"
+after = "settled(found, true, may_ask)"
+
+[[mutant]]
+name = "authority-would-that-asks-is-dropped"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Decision::Ask => {}"
+after = "Decision::Ask => dropped.push(named),"
+
+[[mutant]]
+name = "authority-must-passes"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "word = combine(word, decided.word);"
+after = "word = combine(word, Decision::Pass);"
+
+[[mutant]]
+name = "authority-empty-words-cover"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "if words.is_empty() || words.len() > name.len() {"
+after = "if words.len() > name.len() {"
+
+[[mutant]]
+name = "authority-ask-passes"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Word::Ask => Decision::Ask,"
+after = "Word::Ask => Decision::Pass,"
+
+[[mutant]]
+name = "authority-last-of-equals"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "if strong > best.strong {"
+after = "if strong >= best.strong {"
+
+[[mutant]]
+name = "authority-child-asks"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Decision::Ask if !may_ask => Decided {"
+after = "Decision::Ask if may_ask => Decided {"
+
+[[mutant]]
+name = "authority-but-covers-listed"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "none = false;"
+after = "none = true;"
+
+[[mutant]]
+name = "authority-decide-ignores-bars"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "let found = barred(said, effect, strongest(said, effect));"
+after = "let found = strongest(said, effect);"
+
+[[mutant]]
+name = "authority-would-ignores-bars"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "let found = barred(said, &would[at], strongest(said, &would[at]));"
+after = "let found = strongest(said, &would[at]);"
+
+[[mutant]]
+name = "authority-barred-asks"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "word: Decision::Deny,\n            by,"
+after = "word: Decision::Ask,\n            by,"
+
+[[mutant]]
+name = "authority-free-run-stops-at-beyond"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "rank(Far::Guarded)"
+after = "rank(Far::Beyond)"
+
+[[mutant]]
+name = "authority-might-misses-the-call"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "Some(of) => of == call,"
+after = "Some(of) => of != call,"
+
+[[mutant]]
+name = "authority-implies-reserved"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "(Act::Write, At::Guarded),"
+after = "(Act::Write, At::Reserved),"
+
+[[mutant]]
+name = "authority-implies-nothing"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "if might(scope, act, at, call) {\n            found = true;"
+after = "if might(scope, act, at, call) {\n            found = false;"
+
+[[mutant]]
+name = "authority-a-hold-bars"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "let no = matches!(one.word, Word::No);"
+after = "let no = matches!(one.word, Word::Hold);"
+
+[[mutant]]
 name = "web-project-widens"
 file = "crates/writfold-core/src/native/web.rs"
 before = "Some(held) => in_operator && held,"
@@ -8109,6 +8421,305 @@ function = "short"
 lean = "writfold_core.native.provider.short"
 theorems = ["Writfold.Core.Conform.provider_short_implements"]
 mutants = ["provider-short-always"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "rank"
+lean = "writfold_core.native.authority.rank"
+theorems = ["Writfold.Core.Conform.authority_rank_implements"]
+total = "Writfold.Core.Conform.authority_rank_implements"
+mutants = ["authority-reserved-is-guarded"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "far"
+lean = "writfold_core.native.authority.far"
+theorems = ["Writfold.Core.Conform.authority_far_implements"]
+total = "Writfold.Core.Conform.authority_far_implements"
+mutants = ["authority-run-writes-reserved"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "number"
+lean = "writfold_core.native.authority.number"
+theorems = ["Writfold.Core.Conform.authority_number_implements"]
+total = "Writfold.Core.Conform.authority_number_implements"
+mutants = ["authority-acts-share-a-number"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "act_of"
+lean = "writfold_core.native.authority.act_of"
+theorems = ["Writfold.Core.Conform.authority_act_of_implements"]
+total = "Writfold.Core.Conform.authority_act_of_implements"
+mutants = ["authority-network-is-run"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "word"
+lean = "writfold_core.native.authority.Said.impl.word"
+theorems = ["Writfold.Core.Conform.authority_word_implements", "Writfold.Core.Conform.authority_scope_implements"]
+total = "Writfold.Core.Conform.authority_word_implements"
+mutants = ["authority-word-no"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "by"
+lean = "writfold_core.native.authority.Said.impl.by"
+theorems = ["Writfold.Core.Conform.authority_by_implements"]
+total = "Writfold.Core.Conform.authority_by_implements"
+mutants = ["authority-by-nobody"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "own_file"
+lean = "writfold_core.native.authority.own_file"
+theorems = ["Writfold.Core.Conform.authority_own_file_implements"]
+total = "Writfold.Core.Conform.authority_own_file_implements"
+mutants = ["authority-file-holds-guarded"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "project"
+lean = "writfold_core.native.authority.project"
+theorems = ["Writfold.Core.Conform.authority_project_implements"]
+total = "Writfold.Core.Conform.authority_project_implements"
+mutants = ["authority-project-holds"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "rule"
+lean = "writfold_core.native.authority.rule"
+theorems = ["Writfold.Core.Conform.authority_rule_implements"]
+total = "Writfold.Core.Conform.authority_rule_implements"
+mutants = ["authority-rule-never-denies"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "reserved"
+lean = "writfold_core.native.authority.reserved"
+theorems = ["Writfold.Core.Conform.authority_reserved_implements"]
+total = "Writfold.Core.Conform.authority_reserved_implements"
+mutants = ["authority-reserved-covers-guarded"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority.rs"
+function = "mode"
+lean = "writfold_core.native.authority.mode"
+theorems = ["Writfold.Core.Conform.authority_mode_implements"]
+total = "Writfold.Core.Conform.authority_mode_implements"
+mutants = ["authority-open-stops-at-beyond", "authority-flow-stops-at-change", "authority-confirm-asks-beyond", "authority-confirm-asks-every-write", "authority-confirm-beyond-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+function = "answer"
+lean = "writfold_core.native.authority.answer.answer"
+theorems = ["Writfold.Core.Conform.authority_answer_implements", "Writfold.Core.Conform.authority_first_loop_spec", "Writfold.Core.Conform.authority_first_implements", "Writfold.Core.Conform.authority_beginning_implements"]
+total = "Writfold.Core.Conform.authority_answer_implements"
+mutants = ["authority-answer-every-act", "authority-answer-every-rung", "authority-answer-any-call", "authority-session-holds-guarded", "authority-answer-drops-the-name", "authority-answer-any-target"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/child.rs"
+function = "attenuate"
+lean = "writfold_core.native.authority.child.attenuate"
+theorems = ["Writfold.Core.Conform.authority_attenuate_implements", "Writfold.Core.Conform.authority_attenuate_loop_spec", "Writfold.Core.Conform.childSaid_length", "Writfold.Core.Conform.childSaid_length_unlent"]
+total = "Writfold.Core.Conform.authority_attenuate_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-child-lacks-less", "authority-parent-holds", "authority-lend-mode-inverted", "authority-lend-any-act", "authority-lend-never", "authority-lend-unbarred", "authority-lend-bars-any-act", "authority-lend-holds"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/child.rs"
+function = "fits_twice"
+lean = "writfold_core.native.authority.child.fits_twice"
+theorems = ["Writfold.Core.Conform.authority_fits_twice_implements"]
+total = "Writfold.Core.Conform.authority_fits_twice_implements"
+subsumes = ["TAU-N001"]
+mutants = ["authority-lend-past-the-bound"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/child.rs"
+function = "among"
+lean = "writfold_core.native.authority.child.among"
+theorems = ["Writfold.Core.Conform.authority_among_implements", "Writfold.Core.Conform.authority_among_loop_spec"]
+total = "Writfold.Core.Conform.authority_among_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-lend-among-other"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "implied_act"
+lean = "writfold_core.native.authority.free.implied_act"
+theorems = ["Writfold.Core.Conform.authority_implied_act_implements", "Writfold.Core.Conform.authority_implied_act_loop_spec"]
+total = "Writfold.Core.Conform.authority_implied_act_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-lend-implied-other"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "covers"
+lean = "writfold_core.native.authority.decide.covers"
+theorems = ["Writfold.Core.Conform.authority_covers_implements"]
+total = "Writfold.Core.Conform.authority_covers_implements"
+mutants = ["authority-call-covers-others"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "strength"
+lean = "writfold_core.native.authority.decide.strength"
+theorems = ["Writfold.Core.Conform.authority_strength_implements"]
+total = "Writfold.Core.Conform.authority_strength_implements"
+mutants = ["authority-answer-over-no", "authority-open-yields"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "decide"
+lean = "writfold_core.native.authority.decide.decide"
+theorems = ["Writfold.Core.Conform.authority_decide_implements"]
+total = "Writfold.Core.Conform.authority_decide_implements"
+mutants = ["authority-decide-ignores-nobody", "authority-decide-ignores-bars"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "permit"
+lean = "writfold_core.native.authority.decide.permit"
+theorems = ["Writfold.Core.Conform.authority_permit_implements", "Writfold.Core.Conform.authority_must_loop_spec", "Writfold.Core.Conform.authority_would_loop_spec"]
+total = "Writfold.Core.Conform.authority_permit_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-would-that-asks-is-dropped", "authority-must-passes", "authority-would-ignores-bars"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+function = "first"
+lean = "writfold_core.native.authority.answer.first"
+theorems = ["Writfold.Core.Conform.authority_first_implements", "Writfold.Core.Conform.authority_first_loop_spec"]
+total = "Writfold.Core.Conform.authority_first_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-answer-drops-the-name"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "strongest"
+lean = "writfold_core.native.authority.decide.strongest"
+theorems = ["Writfold.Core.Conform.authority_strongest_implements", "Writfold.Core.Conform.authority_strongest_loop_spec"]
+total = "Writfold.Core.Conform.authority_strongest_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-strongest-first-only"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "under"
+lean = "writfold_core.native.authority.decide.under"
+theorems = ["Writfold.Core.Conform.authority_under_implements"]
+total = "Writfold.Core.Conform.authority_under_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-empty-words-cover"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "word_of"
+lean = "writfold_core.native.authority.decide.word_of"
+theorems = ["Writfold.Core.Conform.authority_word_of_implements"]
+total = "Writfold.Core.Conform.authority_word_of_implements"
+mutants = ["authority-ask-passes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "step"
+lean = "writfold_core.native.authority.decide.step"
+theorems = ["Writfold.Core.Conform.authority_step_implements"]
+total = "Writfold.Core.Conform.authority_step_implements"
+mutants = ["authority-last-of-equals"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "settled"
+lean = "writfold_core.native.authority.decide.settled"
+theorems = ["Writfold.Core.Conform.authority_settled_implements"]
+total = "Writfold.Core.Conform.authority_settled_implements"
+mutants = ["authority-child-asks"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "none_of"
+lean = "writfold_core.native.authority.decide.none_of"
+theorems = ["Writfold.Core.Conform.authority_none_of_implements", "Writfold.Core.Conform.authority_none_of_loop_spec"]
+total = "Writfold.Core.Conform.authority_none_of_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-but-covers-listed"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "free_run"
+lean = "writfold_core.native.authority.free.free_run"
+theorems = ["Writfold.Core.Conform.authority_free_run_implements"]
+total = "Writfold.Core.Conform.authority_free_run_implements"
+mutants = ["authority-free-run-stops-at-beyond"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "might"
+lean = "writfold_core.native.authority.free.might"
+theorems = ["Writfold.Core.Conform.authority_might_implements"]
+total = "Writfold.Core.Conform.authority_might_implements"
+mutants = ["authority-might-misses-the-call"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "implies"
+lean = "writfold_core.native.authority.free.implies"
+theorems = ["Writfold.Core.Conform.authority_implies_implements", "Writfold.Core.Conform.authority_implies_loop_spec", "Writfold.Core.Conform.authority_implied_implements"]
+total = "Writfold.Core.Conform.authority_implies_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-implies-reserved", "authority-implies-nothing"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/free.rs"
+function = "bars"
+lean = "writfold_core.native.authority.free.bars"
+theorems = ["Writfold.Core.Conform.authority_bars_implements", "Writfold.Core.Conform.authority_bars_loop_spec", "Writfold.Core.Conform.authority_implies_eq"]
+total = "Writfold.Core.Conform.authority_bars_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-a-hold-bars"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+function = "barred"
+lean = "writfold_core.native.authority.decide.barred"
+theorems = ["Writfold.Core.Conform.authority_barred_implements", "Writfold.Core.Conform.authority_barred_tail"]
+total = "Writfold.Core.Conform.authority_barred_implements"
+mutants = ["authority-barred-asks"]
 
 [[claim]]
 crate = "writfold-core"
