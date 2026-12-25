@@ -10,7 +10,7 @@
   policy        pinned at 9c41e07 · 3 guard rules · 1 delivery mode
   sandbox       bubblewrap · a filter on 41 system calls · 2 tool roots accepted
   instructions  ~/workspace/AGENTS.md · AGENTS.md@4f2a91c
-  standing      auto · change held · network held · folders held · web off · deliver held · publish
+  standing      auto · change held · network held · folders held · web asks · deliver held · publish
                 held · outside asks · report asks
 ######## status 60
 · status
@@ -29,8 +29,8 @@
                 tool roots accepted
   instructions  ~/workspace/AGENTS.md · AGENTS.md@4f2a91c
   standing      auto · change held · network held · folders
-                held · web off · deliver held · publish held
-                · outside asks · report asks
+                held · web asks · deliver held · publish
+                held · outside asks · report asks
 ######## new 100
 · status
   signed in  not signed in; type /login
@@ -38,7 +38,7 @@
   run        run-0 · KB ~/kb
   policy     none configured
   sandbox    bubblewrap
-  standing   confirm · change asks · network held · folders held · web off · deliver held · publish
+  standing   confirm · change asks · network held · folders held · web asks · deliver held · publish
              held · outside asks · report asks
 ######## new 60
 · status
@@ -48,5 +48,5 @@
   policy     none configured
   sandbox    bubblewrap
   standing   confirm · change asks · network held · folders
-             held · web off · deliver held · publish held ·
+             held · web asks · deliver held · publish held ·
              outside asks · report asks

@@ -13,7 +13,7 @@ use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::approval::{self, Mode};
-use writfold_core::native::authority::{self, Effect, Far, Name, Permitted, Said, Scope, Word};
+use writfold_core::native::authority::{self, By, Effect, Far, Name, Permitted, Said, Scope, Word};
 
 /// An effect as the kernel reads it.
 pub(super) fn effect(call: u64, want: &Want) -> Effect {
@@ -22,6 +22,17 @@ pub(super) fn effect(call: u64, want: &Want) -> Effect {
         at: want.at,
         name: numbers(&want.name),
         call,
+    }
+}
+
+/// Fetching from the one `origin`.
+fn origin_named(origin: &String) -> Scope {
+    Scope {
+        act: Some(Act::Fetch),
+        lo: Far::Beyond,
+        hi: Far::Beyond,
+        name: Name::Under(numbers(std::slice::from_ref(origin))),
+        call: None,
     }
 }
 
@@ -114,6 +125,7 @@ impl Engine {
         crate::detail::publishing(&mut detail, call, &self.standings);
         if owed.is_none() {
             detail.asks = self.why_asked(call);
+            detail.asks.extend(self.web_rows(call));
             detail.once = self.why_once(call);
             detail.offered = self.offered(call);
             (detail.work, detail.work_repos) = self.work_offer(call);
@@ -279,8 +291,15 @@ impl Engine {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {
-            let listed = &self.standings.web_operator;
-            said.push(authority::own_file(Word::No, unlisted(listed)));
+            // An origin the operator lists is held; a project's list is a
+            // no on every other one; nobody speaks of the rest, whatever
+            // `web = "held"` says of the reach as a whole.
+            said.retain(|one| {
+                (one.word(), one.by()) != (Word::Hold, By::OwnFile)
+                    || one.scope().act != Some(Act::Fetch)
+            });
+            let listed = self.standings.web_operator.iter();
+            said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
             let theirs = self.standings.web_project.as_deref();
             said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
         }

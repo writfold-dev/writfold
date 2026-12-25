@@ -40,6 +40,7 @@ fn tool(name: &str, allow: Vec<String>) -> Result<(Dir, Web), String> {
     let dir = Dir::new(&format!("web-{name}")).map_err(|e| e.to_string())?;
     let web = Web {
         allow,
+        project: None,
         store: dir.join("store"),
         kb: std::env::temp_dir(),
         cwd: std::env::temp_dir(),
@@ -206,5 +207,65 @@ fn a_stop_ends_a_fetch_that_waits() -> TestResult {
     );
     assert_eq!(out.status, Status::Error);
     assert!(out.text.contains("stopped by the operator"), "{}", out.text);
+    Ok(())
+}
+
+/// A server that redirects every page to `to`.
+fn redirects(to: String) -> Result<String, String> {
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    let at = listener.local_addr().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut head = [0u8; 2048];
+            let read = stream.read(&mut head).unwrap_or(0);
+            let asked = String::from_utf8_lossy(&head[..read]).into_owned();
+            let reply = if asked.starts_with("GET /robots.txt") {
+                "HTTP/1.1 404 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned()
+            } else {
+                format!(
+                    "HTTP/1.1 302 X\r\nLocation: {to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+            };
+            let _ = stream.write_all(reply.as_bytes());
+        }
+    });
+    Ok(format!("http://{at}"))
+}
+
+/// #1339: a redirect to another origin is named and left, also in open when
+/// it leads to this machine; one to a listed origin is followed.
+#[test]
+fn a_redirect_to_another_origin_is_not_followed_silently() -> TestResult {
+    let there = serve("text/plain", "other place")?;
+    let here = redirects(format!("{there}/x"))?;
+    let (_dir, web) = tool("redirect", vec![here.clone()])?;
+    let open = Allowed {
+        open: true,
+        ..Allowed::none()
+    };
+    for allowed in [Allowed::none(), open] {
+        let out = web.run(&call(&format!("{here}/a")), &allowed, &mut |_| {});
+        assert_eq!(out.status, Status::Error, "{}", out.text);
+        let said = format!("redirects to another origin, {there}/x, which was not followed");
+        assert!(out.text.contains(&said), "{}", out.text);
+        assert!(walk(&web.store).is_empty());
+    }
+    let (_dir, web) = tool("listed", vec![here.clone(), there])?;
+    let out = web.run(&call(&format!("{here}/a")), &Allowed::none(), &mut |_| {});
+    assert!(out.text.contains("other place"), "{}", out.text);
+    Ok(())
+}
+
+/// In open a public origin is followed, unless the project leaves it out.
+#[test]
+fn open_follows_to_a_public_origin_the_project_does_not_leave_out() -> TestResult {
+    let (_dir, mut web) = tool("follows", Vec::new())?;
+    let public = "https://example.org";
+    assert!(web.follows(true, public));
+    assert!(!web.follows(false, public));
+    assert!(!web.follows(true, "http://192.168.1.1"));
+    web.project = Some(vec!["https://example.com".into()]);
+    assert!(!web.follows(true, public));
+    assert!(web.follows(true, "https://example.com"));
     Ok(())
 }

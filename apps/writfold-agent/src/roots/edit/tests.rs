@@ -86,3 +86,39 @@ fn a_file_it_cannot_read_is_not_touched() {
     assert!(allow(file, "a b", true).is_err());
     assert!(allow(file, "a\"]", true).is_err());
 }
+
+#[test]
+fn a_kept_origin_joins_the_list_and_every_other_byte_stays() -> Result<(), String> {
+    let schema = "schema = \"writfold-harness/1\"\n";
+    let has = |text: &str| -> Result<Vec<String>, String> {
+        Ok(super::super::parse(text)?
+            .web_allow
+            .map_or_else(Vec::new, |(list, _)| list))
+    };
+    let new = keep_web(schema, "https://docs.rs")?;
+    assert_eq!(
+        new,
+        format!("{schema}\n[web]\nallow = [\"https://docs.rs\"]\n")
+    );
+    assert_eq!(keep_web(&new, "https://docs.rs")?, new);
+    let held = format!("{schema}[web]\n# mine\nallow = [\"https://a.example\"]\n[screen]\n");
+    let out = keep_web(&held, "https://b.example")?;
+    assert_eq!(
+        out,
+        held.replace("allow = [", "allow = [\"https://b.example\", ")
+    );
+    assert_eq!(has(&out)?, ["https://b.example", "https://a.example"]);
+    let empty = format!("{schema}[web]\nallow = []\n");
+    assert_eq!(
+        has(&keep_web(&empty, "https://c.example")?)?,
+        ["https://c.example"]
+    );
+    let bare = format!("{schema}[web]\n");
+    assert_eq!(
+        has(&keep_web(&bare, "https://c.example")?)?,
+        ["https://c.example"]
+    );
+    assert!(keep_web(schema, "https://a\"b").is_err());
+    assert!(keep_web("nonsense", "https://c.example").is_err());
+    Ok(())
+}

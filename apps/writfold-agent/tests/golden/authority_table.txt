@@ -205,11 +205,25 @@ outside off    | confirm: refused (the project says `cargo publish` never runs o
 
 == web, a listed origin
 effects        | Fetch Beyond https://listed.example
-nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
 project no     | confirm: refused (this project's .writfold/harness.toml turns off fetching a web page) | auto: refused (this project's .writfold/harness.toml turns off fetching a web page) | flow: refused (this project's .writfold/harness.toml turns off fetching a web page) | open: refused (this project's .writfold/harness.toml turns off fetching a web page)
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+
+== web, an origin on no list
+effects        | Fetch Beyond https://other.example
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
 network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
@@ -217,31 +231,17 @@ no operator    | confirm: refused (fetching a web page needs the operator's appr
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
-== web, an origin on no list
-effects        | Fetch Beyond https://other.example
-nothing said   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-operator held  | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-operator ask   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-operator off   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-project no     | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-network off    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-a child        | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-writing child  | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-no operator    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: no such session | open: no such session
-rule denies    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-rule asks      | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
-
 == web, an origin the project leaves out
 effects        | Fetch Beyond https://left.example
-nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | auto: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | flow: refused (your ~/.config/writfold/harness.toml turns off fetching a web page) | open: refused (your ~/.config/writfold/harness.toml turns off fetching a web page)
-project no     | confirm: refused (https://left.example is not in the web allowlist (the operator's) | auto: refused (https://left.example is not in the web allowlist (the operator's) | flow: refused (https://left.example is not in the web allowlist (the operator's) | open: refused (https://left.example is not in the web allowlist (the operator's)
-network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
-no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+project no     | confirm: refused (this project's .writfold/harness.toml lists the origins of this project,) | auto: refused (this project's .writfold/harness.toml lists the origins of this project,) | flow: refused (this project's .writfold/harness.toml lists the origins of this project,) | open: refused (this project's .writfold/harness.toml lists the origins of this project,)
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 

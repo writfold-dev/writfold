@@ -158,7 +158,11 @@ impl Engine {
             ),
             By::NoOperator => self.nobody_lends(call, want).unwrap_or_else(|| {
                 let why = format!("{words} needs the operator's approval and there is no operator");
-                (why, "none without an operator".into())
+                let fix = match crate::web::origin_of(&call.subject) {
+                    Some(origin) if call.kind == crate::tool::Kind::Web => self.lists(&origin),
+                    _ => "none without an operator".into(),
+                };
+                (why, fix)
             }),
             By::Parent => self.not_given(call, want, words),
             By::Rule(_) | By::OwnFile | By::Project | By::Mode(_) | By::Answer(_) | By::Nobody => {
@@ -185,10 +189,13 @@ impl Engine {
                 let words = (off.iter())
                     .find(|reach| self.standings.turned_off_by(**reach).is_some())
                     .map_or(words, |reach| reach.words());
-                (
-                    format!("{} turns off {words}", self.turned_off_by(&off)),
-                    "do without it; only that file can turn it on".into(),
-                )
+                let by = self.turned_off_by(&off);
+                let fix = if call.kind == crate::tool::Kind::Web {
+                    format!("take `web = \"off\"` out of `[effects]` in {by}")
+                } else {
+                    "do without it; only that file can turn it on".into()
+                };
+                (format!("{by} turns off {words}"), fix)
             }
         }
     }

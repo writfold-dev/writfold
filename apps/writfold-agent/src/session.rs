@@ -386,6 +386,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         (policy.ws.repo.as_ref()).map_or_else(|| at.cwd.join(".git"), |r| r.git_dir.clone());
     tools::Web {
         allow,
+        project: standings.web_project.clone(),
         store: git_dir.join("writfold").join("web"),
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),

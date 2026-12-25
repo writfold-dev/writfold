@@ -57,6 +57,7 @@ mod spent;
 pub use agents::Permit;
 pub use session::reason as ended_word;
 mod turns;
+mod web;
 
 /// How often one turn may continue past a blocked stop; the next blocked
 /// stop ends it `Unsettled` (`stop_bounded`, #464). The harness's only

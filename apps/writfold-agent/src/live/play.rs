@@ -296,6 +296,7 @@ impl Table<'_> {
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
+                Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
                 step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
                     modes::step(step, present, (&mut scene, live));
                 }
@@ -373,9 +374,6 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         },
         Step::TakeBack => Event::TakeBack,
         Step::Mail(to, text) => Event::OperatorMail { to, text },
-        Step::Answer(replies) => {
-            return (replies.into_iter()).for_each(|reply| send(live, answer_event(reply)));
-        }
         Step::Mode(mode) => Event::Mode(mode),
         Step::Rewind(keep) => Event::Rewind {
             agent: AgentId::MAIN,
@@ -395,6 +393,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Report(_)
         | Step::Offer(_)
         | Step::Opened(_)
+        | Step::Answer(_)
         | Step::Quit => return,
     };
     send(live, event);

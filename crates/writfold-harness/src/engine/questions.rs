@@ -354,31 +354,6 @@ impl Engine {
         }
         self.judged(call, &wants, verdict)
     }
-
-    /// A web call to an origin the lists do not allow, or to a URL with no
-    /// origin, is denied without asking: asking cannot widen an allowlist.
-    fn web_refusal(&self, call: &Call) -> Option<Verdict> {
-        let Some(origin) = crate::web::origin_of(&call.subject) else {
-            return Some(Verdict::deny(
-                "the web tool takes one absolute http or https URL with no credentials",
-                "name the page as https://host/path",
-            ));
-        };
-        if self.standings.web_allowed(&origin) {
-            return None;
-        }
-        let why = if self.standings.web_operator.is_empty() {
-            "the operator's harness file lists no web origin, so there is no web".to_owned()
-        } else {
-            format!(
-                "{origin} is not in the web allowlist (the operator's list met with the project's)"
-            )
-        };
-        Some(Verdict::deny(
-            &why,
-            "do without it; only the operator's own file can list an origin",
-        ))
-    }
 }
 
 /// The count of uncertain calls was carried or ended (#972).

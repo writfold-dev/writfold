@@ -7,7 +7,7 @@ use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
 use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
-use writfold_core::native::approval::Standing;
+use writfold_core::native::approval::{Mode, Standing};
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -102,14 +102,13 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
 }
 
 #[test]
-fn an_origin_outside_the_lists_is_refused_without_asking() {
+fn a_bad_url_and_an_origin_the_project_leaves_out_are_refused_without_asking() {
     for (standings, url) in [
-        (lists(&[], None), "https://example.org/a"),
-        (lists(&["https://example.org"], None), "https://other.org/a"),
         (
             lists(&["https://example.org"], Some(&["https://elsewhere.org"])),
             "https://example.org/a",
         ),
+        (lists(&[], Some(&[])), "https://other.org/a"),
         (
             lists(&["https://example.org"], None),
             "https://user:pw@example.org/",
@@ -125,6 +124,50 @@ fn an_origin_outside_the_lists_is_refused_without_asking() {
             "{url}: no refusal shown: {out:?}"
         );
     }
+}
+
+/// #1339: nobody spoke about an origin on no list, so it is asked about;
+/// `web = "held"` alone holds no origin. A listed one is held.
+#[test]
+fn an_origin_on_no_list_is_asked_about_and_a_listed_one_is_held() {
+    let held = |operator: &[&str]| Standings {
+        web_operator: operator.iter().map(|o| (*o).to_owned()).collect(),
+        ..Standings::default().says(&[(Reach::Web, Standing::Held)])
+    };
+    for operator in [&[][..], &["https://example.org"]] {
+        let mut engine = engine(held(operator));
+        let out = fetch(&mut engine, "https://other.org/a");
+        assert_eq!(asked(&out), 1, "{out:?}");
+        assert!(dispatched(&out).is_empty());
+    }
+    let mut engine = engine(held(&["https://example.org"]));
+    let out = fetch(&mut engine, "https://example.org/a");
+    assert_eq!((asked(&out), dispatched(&out).len()), (0, 1), "{out:?}");
+}
+
+/// Open asks nothing: a public origin is fetched, and an address of this
+/// machine only when it is listed, with the lines that list it.
+#[test]
+fn open_fetches_a_public_origin_and_a_local_one_only_when_listed() {
+    let fetched = |operator: &[&str], url: &str| {
+        let mut engine = engine(lists(operator, None));
+        engine.mode = Some(Mode::Open);
+        let out = fetch(&mut engine, url);
+        assert_eq!(asked(&out), 0, "{url}");
+        let next = out.iter().find_map(|command| match command {
+            Command::Show(crate::event::View::Refused { fix, .. }) => fix.clone(),
+            _ => None,
+        });
+        (dispatched(&out).len(), next.unwrap_or_default())
+    };
+    assert_eq!(fetched(&[], "https://example.org/a").0, 1);
+    let listed = ["http://127.0.0.1:8000"];
+    assert_eq!(fetched(&listed, "http://127.0.0.1:8000/a").0, 1);
+    let next = "write the two lines `[web]` and `allow = [\"http://127.0.0.1:8000\"]` in your ~/.config/writfold/harness.toml (a new file starts with `schema = \"writfold-harness/1\"`)";
+    assert_eq!(
+        fetched(&[], "http://127.0.0.1:8000/a"),
+        (0, next.to_owned())
+    );
 }
 
 #[test]
