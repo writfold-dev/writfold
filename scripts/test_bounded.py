@@ -484,6 +484,133 @@ class Declared(Tree):
         self.assertIn(f"[cited] planned lists {later}, which nothing cites", self.faults())
 
 
+STEPS = '''/// The steps of a refresh.
+pub fn refresh(rows: &mut Vec<u8>, pin: u8) -> bool {
+    let held = lock(rows); // under the lock
+    recheck(rows, pin) && held
+}
+pub fn helper() {}
+pub struct Index;
+impl Index {
+    pub fn len(&self) -> usize { 0 }
+}
+pub struct Copy;
+impl Copy {
+    pub fn len(&self) -> usize { 1 }
+}
+'''
+CODE = "crates/thing/src/other.rs"
+
+
+class Tie(Tree):
+    """A model that names its functions (#1473)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write(CODE, STEPS)
+        self.tie(f'code = ["{CODE}::refresh", "{CODE}::Index::len"]\ntests = ["crates/thing/src/queue.rs"]')
+        self.all_runs()
+
+    def tie(self, lines: str) -> None:
+        self.write("bounded.toml", DECLARED.replace("[model.violates]", lines + "\n[model.violates]"))
+
+    def looks(self) -> list[dict]:
+        return json.loads((self.root / "proofs/bounded.json").read_text()).get("looks", [])
+
+    def test_a_named_function_fails_the_check_until_it_is_looked_at_with_a_reason(self) -> None:
+        code, text = self.go("check")
+        self.assertEqual(code, 1)
+        self.assertIn(f'{M}: {CODE}::refresh was never looked at: `scripts/bounded look {M} --because', text)
+        before = self.calls()
+        code, text = self.go("look", M, "--because", "declared: the refresh locks, then rechecks, as the model's Lock and Recheck")
+        self.assertEqual((code, self.calls()), (0, before), "a look starts no tool")
+        self.assertIn("2 looks recorded", text)
+        look = self.looks()[1]
+        self.assertEqual((look["model"], look["function"], look["before"]), (M, f"{CODE}::refresh", None))
+        self.assertEqual(look["because"], "declared: the refresh locks, then rechecks, as the model's Lock and Recheck")
+        self.assertRegex(look["after"], "^sha256:[0-9a-f]{64}$")
+        code, text = self.go("check")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.go("run", "--all")[0], 0)
+        self.assertEqual(len(self.looks()), 2, "a run keeps the looks")
+        self.assertEqual(len(self.record()), 7, "and a look kept the runs")
+
+    def test_a_change_of_comments_or_formatting_asks_for_nothing_and_a_change_of_tokens_does(self) -> None:
+        self.go("look", M, "--because", "declared")
+        self.write(CODE, STEPS.replace("/// The steps of a refresh.", "/// The steps.\n/* and more */")
+                   .replace("(rows: &mut Vec<u8>, pin: u8)", "(\n    rows: &mut Vec<u8>,\n    pin: u8,\n)")
+                   .replace(" // under the lock", "").replace("pub fn helper() {}", "pub fn helper() { let _ = 1; }"))
+        code, text = self.go("check")
+        self.assertEqual(code, 0, text)
+        self.write(CODE, STEPS.replace("recheck(rows, pin) && held", "held && recheck(rows, pin)"))
+        code, text = self.go("check")
+        self.assertEqual(code, 1)
+        self.assertIn(f"{M}: {CODE}::refresh changed since the look of", text)
+        self.assertNotIn("Index::len", text)
+        old = self.looks()[1]["after"]
+        self.assertEqual(self.go("look", M, "--because", "the lock is tested first now; the model's order of steps is the same")[0], 0)
+        looks = [look for look in self.looks() if look["function"].endswith("::refresh")]
+        self.assertEqual((len(self.looks()), looks[1]["before"]), (3, old))
+        self.assertNotEqual(looks[1]["after"], old)
+        self.assertEqual(self.go("check")[0], 0)
+
+    def test_an_empty_or_repeated_reason_is_refused(self) -> None:
+        for reason in ("", "  \n "):
+            code, text = self.go("look", M, "--because", reason)
+            self.assertEqual(code, 2)
+            self.assertIn("a look needs a reason", text)
+        self.assertEqual(self.go("look", M, "--because", "Declared: read against the model")[0], 0)
+        self.write(CODE, STEPS.replace("&& held", "|| held"))
+        code, text = self.go("look", M, "--because", "declared:  read against the MODEL")
+        self.assertEqual(code, 2)
+        self.assertIn("that reason is the reason of an earlier look", text)
+        self.assertEqual(len(self.looks()), 2)
+        self.assertEqual(self.go("check")[0], 1)
+        self.write(CODE, STEPS)
+        code, text = self.go("look", M, "--because", "nothing changed")
+        self.assertIn("nothing recorded", text)
+        self.assertEqual(len(self.looks()), 2)
+
+    def test_a_function_that_is_gone_or_named_twice_is_said(self) -> None:
+        self.tie(f'code = ["{CODE}::refreshed", "{CODE}::len", "{CODE}::Copy::len", "crates/thing/src/gone.rs::f", "{CODE}"]\n'
+                 f'tests = ["crates/thing/src/queue.rs::interleaved", "crates/thing/src/gone.rs"]')
+        code, text = self.go("check")
+        self.assertEqual(code, 1)
+        self.assertIn(f"{M}: {CODE} has no function refreshed. If it was renamed or split", text)
+        self.assertIn(f"{M}: {CODE} has 2 functions len: say which as Type::len", text)
+        self.assertIn(f"{M}: {CODE}::Copy::len was never looked at", text)
+        self.assertIn(f"{M}: crates/thing/src/gone.rs::f names no function of a file that is there", text)
+        self.assertIn(f"{M}: {CODE} names no function of a file that is there", text)
+        self.assertIn(f"{M}: crates/thing/src/queue.rs has no test interleaved", text)
+        self.assertIn(f"{M}: its test crates/thing/src/gone.rs is not there", text)
+        self.assertEqual(self.go("look", M, "--because", "declared")[0], 2, "nothing is recorded while a name is wrong")
+
+    def test_a_method_is_told_from_another_types_method_of_the_same_name(self) -> None:
+        self.go("look", M, "--because", "declared")
+        self.write(CODE, STEPS.replace("usize { 1 }", "usize { 2 }"))
+        self.assertEqual(self.go("check")[0], 0, "Copy::len is not named")
+        self.write(CODE, STEPS.replace("usize { 0 }", "usize { 2 }"))
+        self.assertIn(f"{M}: {CODE}::Index::len changed", self.go("check")[1])
+
+    def test_models_without_a_tie_are_listed_and_a_tie_needs_a_test(self) -> None:
+        self.write("bounded.toml", DECLARED)
+        code, text = self.go("check")
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"1 models name no code yet, so a change of their code asks nobody: {M}", text)
+        self.tie('no_code = "a design that is not built"')
+        code, text = self.go("check")
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"1 models stand for no code, as declared: {M}", text)
+        self.tie(f'code = ["{CODE}::helper"]')
+        self.assertIn(f"{M}: names code and no test that holds it to that code", self.go("check")[1])
+        self.tie(f'code = ["{CODE}::helper"]\ntests = ["{CODE}"]\nno_code = "x"')
+        self.assertIn(f"{M}: names code and says `no_code`", self.go("check")[1])
+        self.tie('code = []\ntests = ["x"]')
+        self.assertIn(f"{M}: `code` is empty", self.go("check")[1])
+        code, text = self.go("look", "Absent", "--because", "x")
+        self.assertEqual(code, 2)
+
+
 class Words(unittest.TestCase):
     def test_what_tlc_kani_and_loom_print_is_read_as_what_it_says(self) -> None:
         ok = "Model checking completed. No error has been found.\n2 states generated, 1 distinct states found, 0 states left on queue.\n"
@@ -502,12 +629,13 @@ class Words(unittest.TestCase):
         self.assertEqual(runner.read_loom("test result: FAILED. 3 passed; 1 failed", 101, 4)["result"][:7], "failed:")
 
     def test_the_check_starts_no_process(self) -> None:
-        text = (HERE / "bounded_checks.py").read_text()
-        for word in ("subprocess", "os.system", "os.exec", "import os"):
-            self.assertNotIn(word, text)
+        for name in ("bounded_checks.py", "bounded_tie.py"):
+            text = (HERE / name).read_text()
+            for word in ("subprocess", "os.system", "os.exec", "import os"):
+                self.assertNotIn(word, text)
 
     def test_the_script_and_the_declaration_never_say_more_than_bounded(self) -> None:
-        for name in ("scripts/bounded_checks.py", "scripts/bounded_run.py", "scripts/bounded", "bounded.toml"):
+        for name in ("scripts/bounded_checks.py", "scripts/bounded_tie.py", "scripts/bounded_run.py", "scripts/bounded", "bounded.toml"):
             found = MORE.search((HERE.parent / name).read_text())
             self.assertIsNone(found, f"{name} says {found.group(0) if found else ''}")
 

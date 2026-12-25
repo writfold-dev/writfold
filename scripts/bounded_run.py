@@ -5,6 +5,7 @@
     scripts/bounded run [--slow | --all] [--again] [--only TEXT] [--tool T] [--jobs N]
     scripts/bounded plan [--slow | --all] [--again] [--only TEXT] [--tool T]
     scripts/bounded check
+    scripts/bounded look MODEL --because "..."      (bounded_tie.py)
 
 `run` runs what is stale: a run whose inputs are those of its record is
 not run again (`--again` runs it all the same). Without `--slow` or
@@ -32,6 +33,7 @@ import sys
 import tempfile
 import time
 
+import bounded_tie
 from bounded_checks import (NO_ERROR, ROOT, SECTIONS, TEMPORAL, TOOLS, Refused, Run, check, declared, named, pins,
                             read_record, seal, settings, source_faults, spec_faults, tool_identities, write_record)
 
@@ -370,10 +372,15 @@ def main() -> int:
         one.add_argument("--jobs", type=int, default=8)
         one.add_argument("--no-write", action="store_true", help="leave the record as it is")
     sub.add_parser("check")
+    one = sub.add_parser("look", help="record that a model's changed functions were read against it")
+    one.add_argument("model")
+    one.add_argument("--because", required=True, help="what changed, and why the model still stands for it")
     args = parser.parse_args()
     try:
         if args.command == "check":
-            return check(args.root.resolve())
+            return max(check(args.root.resolve()), bounded_tie.check(args.root.resolve()))
+        if args.command == "look":
+            return bounded_tie.look(args.root.resolve(), args.model, args.because)
         return (run if args.command == "run" else plan)(args.root.resolve(), args)
     except Refused as refused:
         print(f"bounded: {refused}")
