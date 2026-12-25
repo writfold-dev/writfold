@@ -380,10 +380,10 @@ pub(super) fn allows(git_dir: &Path, work_tree: Option<&Path>) -> bool {
     fences.allows(&real(git_dir), work_tree.map(real).as_deref())
 }
 
-/// Whether a session can write `path`: it is in a fenced place.
-pub(super) fn open_to_session(path: &Path) -> bool {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    fences().covers(&real)
+/// Whether a session can write `real`, a path without links: it is in a
+/// fenced place.
+pub(super) fn open_to_session(real: &Path) -> bool {
+    fences().covers(real)
 }
 
 /// The keys under which the repository found from `dir` names programs in
