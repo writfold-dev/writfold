@@ -189,6 +189,15 @@ tests = [
 [[model]]
 name = "HarnessMailRoute"
 pass = ["HarnessMailRoute.cfg"]
+code = [
+  "crates/writfold-core/src/native/mail.rs::route",
+  "crates/writfold-core/src/native/mail.rs::at_end",
+  "crates/writfold-harness/src/engine/mail.rs::route_to",
+  "crates/writfold-harness/src/engine/mail.rs::close_box",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/mail.rs",
+]
 [model.violates]
 "HarnessMailRoute.mutant-ByName.cfg" = "RightBox"
 
@@ -354,6 +363,16 @@ tests = [
 name = "KbWriteGated"
 pass = ["KbWriteGated.cfg"]
 slow = ["KbWriteGated.cfg", "KbWriteGated.mutant-SecondRead.cfg"]
+code = [
+  "crates/writfold-kb/src/write/lifecycle.rs::plan",
+  "crates/writfold-kb/src/write/lifecycle.rs::settle",
+  "crates/writfold-kb/src/write/gated.rs::judge",
+  "crates/writfold-kb/src/write/atomic.rs::check",
+  "crates/writfold-kb/src/write/atomic.rs::publish",
+]
+tests = [
+  "crates/writfold-kb/tests/vocab_gated.rs",
+]
 [model.violates]
 "KbWriteGated.mutant-GateNotRechecked.cfg" = "ReplacedIsBase"
 "KbWriteGated.mutant-NoPremisePin.cfg" = "GatedPremiseHeld"
