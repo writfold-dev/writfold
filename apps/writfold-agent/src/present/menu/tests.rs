@@ -253,6 +253,10 @@ fn enter_changes_nothing_on_a_screen_too_short_to_choose() -> io::Result<()> {
         crate::providers::models::known("gpt-6.3-astra"),
     ];
     present.surface.load("/model ");
+    let down = slash::Key::List(list::Key::Down);
+    present.input(Input::Menu(down), &mut screen, &scene, size)?;
+    let marked = |present: &Present| present.menu_rows(&scene, present.room(size), (40, 0));
+    let before = marked(&present);
     let room = present.room(size);
     let rows = present.menu_rows(&scene, room, (size.height, 0));
     assert!(
@@ -263,6 +267,12 @@ fn enter_changes_nothing_on_a_screen_too_short_to_choose() -> io::Result<()> {
         let step = present.input(Input::Menu(key), &mut screen, &scene, size)?;
         assert_eq!(step, Step::Continue);
     }
+    let cleared = Input::Draft {
+        text: String::new(),
+        cursor: 0,
+    };
+    present.input(cleared, &mut screen, &scene, size)?;
     assert_eq!(present.surface.typed(), "/model ");
+    assert_eq!(marked(&present), before, "the marked model and level stay");
     Ok(())
 }

@@ -260,14 +260,16 @@ impl Present {
         self.armed = false;
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
-        if let Input::Draft { text, .. } = &input {
-            self.drafted(text);
-        }
+        // The empty draft that follows an Enter whose text was put back is
+        // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
             && matches!(&input, Input::Draft { text, .. } if text.is_empty())
         {
             self.surface.load(&text);
             return Ok(Step::Continue);
+        }
+        if let Input::Draft { text, .. } = &input {
+            self.drafted(text);
         }
         if let Input::Submit(text) = &input {
             self.brings(text);

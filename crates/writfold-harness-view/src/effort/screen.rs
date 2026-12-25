@@ -95,3 +95,6 @@ pub(crate) fn short_under(
 pub(crate) fn opened(levels: &[Row]) -> Option<usize> {
     start(levels, used_word(levels), "")
 }
+
+#[cfg(test)]
+mod tests;
