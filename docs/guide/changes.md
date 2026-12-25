@@ -8,6 +8,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
+  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
+  - A session says in one line which keys of a repository's configuration name programs.
+  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+
 ## v0.6.0-dev.91.4
 
 - **fix: a child that has no right to change the plan no longer changes it by loading a skill** ([#1487](https://github.com/writfold-dev/writfold/issues/1487)). A skill that names a plan template splices it into the session's plan. A child's load, its own or one the harness makes for it, now returns the text and leaves the plan, and says `not spliced`.
