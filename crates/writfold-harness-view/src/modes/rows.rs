@@ -38,17 +38,20 @@ fn label(row: Row) -> &'static str {
 }
 
 fn who(by: &[By]) -> &'static str {
-    match by {
-        [By::OwnFile, By::Project] => "both files",
-        [By::OwnFile] => "your file",
-        [By::Project] => "the project's file",
-        [By::Rule(_)] => "a rule",
-        [By::Reserved] => "a reserved place",
-        [By::Answer(_)] => "you",
-        [By::NoOperator] => "nobody can answer",
-        [By::Parent] => "the parent's grants",
+    // Two are named only where both files turn a thing off.
+    if by.len() > 1 {
+        return "both files";
+    }
+    match by.first() {
+        Some(By::OwnFile) => "your file",
+        Some(By::Project) => "the project's file",
+        Some(By::Rule(..)) => "a rule",
+        Some(By::Reserved) => "a reserved place",
+        Some(By::Answer(..)) => "you",
+        Some(By::NoOperator) => "nobody can answer",
+        Some(By::Parent) => "the parent's grants",
         // No statement, or the mode's own.
-        [By::Mode(_) | By::Nobody] | [] | [_, _, ..] => "the mode",
+        Some(By::Mode(..) | By::Nobody) | None => "the mode",
     }
 }
 
