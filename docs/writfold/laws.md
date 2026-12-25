@@ -6674,7 +6674,7 @@ attenuate_narrows (l : List Said) (lacks askable : List Act) (md : Mode) (e : Ef
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Derived: no_holds_only_narrow over attenuate_never_holds: authority-law-lend-holds breaks attenuate_never_holds
+- Derived: no_holds_only_narrow over attenuate_never_holds: authority-law-lend-holds breaks attenuate_never_holds; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.attenuate_trans`
 
@@ -6685,7 +6685,7 @@ attenuate_trans (l : List Said) (a x b y : List Act) (md : Mode) (e : Effect) (p
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Derived: attenuate_narrows of a longer list: authority-law-lend-holds
+- Derived: attenuate_narrows of a longer list: authority-law-lend-holds; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.lacking_is_denied`
 
@@ -6899,7 +6899,7 @@ A mode's statements with a file's word decide what `standing` decides, on every 
 decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) (hb : ¬ (e.act = .write ∧ e.far = .beyond)) : (decide' (mode md ++ filed e.act d) e true true).word = (Approval.standing md (classOf e.far) d).decision
 ```
 
-- Derived: top_mode and top_filed: authority-law-confirm-asks-all-beyond and authority-law-file-unclipped break them
+- Derived: top_mode and top_filed: authority-law-confirm-asks-all-beyond and authority-law-file-unclipped break them; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.confirm_asks_before_a_change`
 
@@ -6910,7 +6910,7 @@ confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool) (h : (Far
 ```
 
 - Implemented by: `native.authority.mode`
-- Derived: top_mode and top_attained: authority-law-confirm-skips-beyond breaks top_mode
+- Derived: top_mode and top_attained: authority-law-confirm-skips-beyond breaks top_mode; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.write_beyond_is_reach_and_change`
 
@@ -6921,7 +6921,7 @@ write_beyond_is_reach_and_change (md : Mode) (d : Option Standing) (e : Effect) 
 ```
 
 - Implemented by: `native.authority.mode`
-- Derived: top_mode and top_filed: authority-law-confirm-skips-beyond and authority-law-file-unclipped break them
+- Derived: top_mode and top_filed: authority-law-confirm-skips-beyond and authority-law-file-unclipped break them; the RFC's laws.py (2026-12-24-one-authority) finds a counterexample under it
 
 ### `Calculus.Authority.standingAt_decision`
 

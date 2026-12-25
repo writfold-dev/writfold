@@ -1082,7 +1082,7 @@ after = "    pub fn by(&self) -> By {\n        By::Nobody\n"
 name = "authority-file-holds-guarded"
 file = "crates/writfold-core/src/native/authority.rs"
 before = "Word::Hold => clip(scope, Far::Beyond),"
-after = "Word::Hold => scope,"
+after = "Word::Hold => clip(scope, Far::Reserved),"
 
 [[mutant]]
 name = "authority-project-holds"
@@ -1160,7 +1160,7 @@ after = "if rank(reach) > rank(Far::Reserved) {"
 name = "authority-answer-drops-the-name"
 file = "crates/writfold-core/src/native/authority/answer.rs"
 before = "out.push(words[index]);\n        index += 1;"
-after = "index += 1;"
+after = "out.push(words[0]);\n        index += 1;"
 
 [[mutant]]
 name = "authority-answer-any-target"
