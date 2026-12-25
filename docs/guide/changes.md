@@ -10,10 +10,12 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.2
 
-Open now means open: no call needs your permission there, and only a "no"
-of yours, or what guards Writfold's own files, stops one. The model can still put a question to you with `ask`. One proved
-decision answers for every tool in every mode, a session can work in more than
-one folder, and `/effort` sets how hard the model thinks.
+Open now means open: no call needs your permission there. What stops one is a
+"no" in your file or the project's, a rule that denies, a right a child was not
+given, or a place that is reserved, such as `.git` and Writfold's own files.
+The model can still put a question to you with `ask`. One proved decision
+answers for every tool in every mode, a session can work in more than one
+folder, and `/effort` sets how hard the model thinks.
 
 ### New
 
@@ -30,7 +32,7 @@ one folder, and `/effort` sets how hard the model thinks.
 - **One decision for every tool.** Commands, files, web pages, commits, worktrees and children are judged by the same proved function, once when the call arrives and again when it starts, and a tool gets only what that judgement gave it. A refusal names the file or the rule that said no ([#1349](https://github.com/writfold-dev/writfold/issues/1349), [#1350](https://github.com/writfold-dev/writfold/issues/1350)).
 - **In open, a project rule that says `ask` no longer asks.** The call runs, and one quiet line names the rule. A project that must stop something writes `deny`.
 - **`flow` commits without asking.** `confirm` and `auto` ask before a commit, as before.
-- **`confirm` asks before a write beyond the work tree even where your file holds `folders`.** What a file holds covers reading there, not changing.
+- **`confirm` asks before a write beyond the work tree even where your file holds `folders`.** In `auto` and `flow` that word still covers both, reading and changing.
 - **fix: what a file turns `off` holds for a plain command in open too.** With `change`, `network`, `folders` or `outside` off, in your file or a project's, such a command ran with no sandbox. It now runs in the sandbox, without what is turned off, and its result says why ([#1371](https://github.com/writfold-dev/writfold/issues/1371)).
 - **The web asks instead of refusing.** A site on no list brings up a box with the whole URL, and a yes can keep the site in your `harness.toml`; open fetches any origin the call names, an address of this machine too. A redirect to another site is not followed silently. `web = "held"` no longer holds an unlisted site ([#1339](https://github.com/writfold-dev/writfold/issues/1339)).
 - **The row after a choice names what changed first and the effort always**, `default` too: `effort high · gpt-6.3-astra · from the next request`. A choice that changes nothing writes no row.
@@ -39,7 +41,7 @@ one folder, and `/effort` sets how hard the model thinks.
 - **The status box is three rows in three columns.** Where you are on the left, the mode and the model in the middle, what is left of your limit and of the context on the right; the keys and one place for news on the last row. It no longer repeats the running command, what the session is doing, the count of agents or the session's ID, and the context is said as what is left before a cut. The line that closes a turn says how it ended ([#1380](https://github.com/writfold-dev/writfold/issues/1380)).
 - **A short terminal has a status line of one row**: with fewer than 14 rows it is the mode, the keys and one place for news, so the transcript keeps its room.
 - **The rows of keys under a pager, under `/usage` and on a box are laid out as the status line's**: `esc` first, no dots, and which rows show at the right end. The pager's is `esc back` now; `q` and `Ctrl+O` still close it, as `/help` says.
-- **A child may ask for a right it lacks**, for one call, when its spawn named that right in `askable`. The box names every right a yes lends ([#1353](https://github.com/writfold-dev/writfold/issues/1353)).
+- **A child may ask for a right it lacks**, for one call, when its spawn named that right, or the kind of the call, in `askable`. The box names every right a yes lends ([#1353](https://github.com/writfold-dev/writfold/issues/1353)).
 - **`run` names the smaller step.** When a folder, `commit` or `worktree` would do, the box and the refusal of an `outside` call say so ([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
 - **One row for one thing that happened.** Your answer stands on the call it belongs to, and a stopped child says who stopped it ([#985](https://github.com/writfold-dev/writfold/issues/985)).
 - **fix: two quick presses of `Shift+Tab` are two steps** ([#1358](https://github.com/writfold-dev/writfold/issues/1358)).
