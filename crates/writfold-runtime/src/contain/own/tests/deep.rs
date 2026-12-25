@@ -3,6 +3,7 @@
 use super::super::super::sandbox::{Folders, Spec, Tools, available, command_keeping};
 use super::super::*;
 use super::{CASES, TestResult, made, said};
+use std::process::Command;
 
 /// A repository the host keeps is held in place as Writfold's own folder is
 /// (#1337), and a folder of Writfold's that is not there yet is made with
@@ -68,5 +69,29 @@ fn a_contained_command_cannot_put_anything_at_a_deep_place() -> TestResult {
     assert_eq!(made.printed(&script)?, "done\n");
     assert!(made.own.is_dir() && !made.own.join("harness.toml").exists());
     assert!(!kept.join("config").exists());
+    Ok(())
+}
+
+/// Past the shell's limit of open files the message names that limit.
+#[test]
+fn past_the_limit_of_open_files_the_refusal_names_it() -> TestResult {
+    if !available() || !crate::contain::sandbox::by_descriptor() {
+        return Ok(());
+    }
+    let mut made = made(&CASES[4])?;
+    for n in 0..30 {
+        let kept = made.holder.join(format!("r{n}/.git"));
+        std::fs::create_dir_all(&kept).map_err(said)?;
+        made.folders.keep.push(kept);
+    }
+    let inner = made.command("true");
+    let out = Command::new("bash")
+        .args(["-p", "-c", "ulimit -n 24; exec \"$0\" \"$@\""])
+        .arg(inner.get_program())
+        .args(inner.get_args())
+        .output()
+        .map_err(said)?;
+    let why = String::from_utf8_lossy(&out.stderr);
+    assert!(why.contains("the limit of open files here is 24"), "{why}");
     Ok(())
 }

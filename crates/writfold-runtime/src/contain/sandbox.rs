@@ -90,7 +90,7 @@ const FIRST: usize = 10;
 /// Whether a folder can be bound by an open descriptor (#1002): bubblewrap
 /// 0.10 or later, and `bash` to hold descriptors above 9. Where it cannot,
 /// folders are bound by path.
-fn by_descriptor() -> bool {
+pub(super) fn by_descriptor() -> bool {
     static HELD: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *HELD.get_or_init(|| {
         let help = Command::new("bwrap")
@@ -141,7 +141,7 @@ impl Held {
         for at in 0..self.0.len() {
             let (path, number) = (at.saturating_add(1), FIRST.saturating_add(at));
             script.push_str(&format!(
-                "exec {number}<\"${{{path}}}\" && [ \"$(readlink /proc/self/fd/{number})\" = \"${{{path}}}\" ] || {{ echo \"writfold: not run: ${{{path}}} does not lead where it did when this command was judged\" >&2; exit 126; }}\n"
+                "exec {number}<\"${{{path}}}\" || {{ echo \"writfold: not run: ${{{path}}} could not be opened; the limit of open files here is $(ulimit -n)\" >&2; exit 126; }}\n[ \"$(readlink /proc/self/fd/{number})\" = \"${{{path}}}\" ] || {{ echo \"writfold: not run: ${{{path}}} does not lead where it did when this command was judged\" >&2; exit 126; }}\n"
             ));
         }
         if !self.0.is_empty() {

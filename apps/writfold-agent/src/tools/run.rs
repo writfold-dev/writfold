@@ -246,7 +246,10 @@ impl Tool for Run {
             return failed(text);
         }
         more.work = self.work_now(home.as_deref(), &roots);
-        let looked = self.looked(&mut more, (&tree, &kb), (write, open));
+        let looked = match self.looked(&mut more, (&tree, &kb), (write, open)) {
+            Ok(looked) => looked,
+            Err(why) => return failed(why),
+        };
         let stop = self.stops.flag(call.id, call.agent);
         let written = written(write, &tree, &more);
         let guards = host_guards(open, &written);
@@ -269,25 +272,17 @@ impl Tool for Run {
         );
         self.stops.done(call.id);
         drop(guards);
-        let mounts = blame::Mounts {
-            tree: &tree,
-            kb: &kb,
-            contained: !open,
-            write,
-            folders: &more.write,
-            kept: &more.keep,
-            watched: &looked.watched,
-        };
         let cut = matches!(ended, Ended::Cancelled);
-        let before = (&looked.before, looked.cached);
-        let observed = self.attributed(mounts, before, looked.beside, cut, call.id);
+        let ran_in = (tree.as_path(), kb.as_path());
+        let watched_cut = looked.watched.cut;
+        let observed = self.observed(ran_in, (open, write), (&more, looked), (cut, call.id));
         let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
         let ran = (words.as_deref(), &roots);
         self.under(
             call,
             (open, failed),
             ran,
-            (&tree, &written, &more.keep),
+            (&tree, &written, (&more.keep, watched_cut)),
             &mut text,
         );
         say_first(allowed.dropped.first(), &mut text);
@@ -357,7 +352,7 @@ impl Run {
         more: &mut sandbox::Folders,
         (tree, kb): (&Path, &Path),
         (write, open): (bool, bool),
-    ) -> Looked {
+    ) -> Result<Looked, String> {
         // Only a command with nowhere to write can stand on the last walk.
         let reads = !write && more.write.is_empty();
         let (before, cached) = self.known.before((tree, kb), self.seen.writes(), reads);
@@ -367,14 +362,17 @@ impl Run {
         // A work folder can change only under a command that writes.
         let beside = self.folders_before(more, kb, write || open);
         let watched = match !open && (write || !more.write.is_empty()) {
-            true => repos::protect(more, tree, &before),
+            true => repos::protect(more, tree, &before, &self.known.kept),
             false => repos::Watched::default(),
         };
-        Looked {
-            before,
-            cached,
-            beside,
-            watched,
+        match repos::too_many(&more.keep).filter(|_| !open) {
+            Some(why) => Err(why),
+            None => Ok(Looked {
+                before,
+                cached,
+                beside,
+                watched,
+            }),
         }
     }
 
@@ -384,7 +382,7 @@ impl Run {
         call: &Call,
         (open, failed): (bool, bool),
         (words, roots): (Option<&[String]>, &crate::roots::Roots),
-        (tree, written, kept): (&Path, &[PathBuf], &[PathBuf]),
+        (tree, written, kept): (&Path, &[PathBuf], (&[PathBuf], bool)),
         text: &mut String,
     ) {
         if !open {

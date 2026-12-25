@@ -148,7 +148,7 @@ fn measure_the_inventory_saving() -> TestResult {
         .map(|_| {
             let at = Instant::now();
             let mut more = sandbox::Folders::default();
-            let watched = super::repos::protect(&mut more, &root, &inventory);
+            let watched = super::repos::protect(&mut more, &root, &inventory, &Default::default());
             let (kept, took) = (more.keep.len(), at.elapsed());
             eprintln!("kept {kept}, watched changed {}", watched.changed().len());
             took

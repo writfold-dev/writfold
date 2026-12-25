@@ -12,7 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
-- **A repository nested in the work tree is read-only to a sandboxed command** ([#1337](https://github.com/writfold-dev/writfold/issues/1337)): its `.git`, as the tree's own already was.
+- **A repository nested in the work tree is read-only to a sandboxed command** ([#1337](https://github.com/writfold-dev/writfold/issues/1337)): its `.git`, or the whole of a bare one, as the tree's own `.git` already was.
   - **What you see:** `git commit` there, or `rm -rf` of a folder that holds it, fails in the sandbox with a line that says why. A repository under a folder Git ignores stays writable, and a changed hook or configuration in one is told as `violation`.
 - **A folder that holds Writfold's own folder deeper than one level may be written** ([#1477](https://github.com/writfold-dev/writfold/issues/1477)). The command finds Writfold's folder empty and read-only there, and the folders above it stay in place.
 - **Every tool claims each act just before it does it** ([#1430](https://github.com/writfold-dev/writfold/issues/1430), [a claim before each act](harness.md#a-claim-before-each-act)). A call was judged by what its tool declared, and nothing compared that with what it then did.

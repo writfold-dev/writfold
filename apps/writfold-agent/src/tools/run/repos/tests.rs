@@ -1,5 +1,6 @@
 //! What a look through a work folder finds.
 use super::*;
+use writfold_core::native::run::Landed;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -54,6 +55,86 @@ fn a_look_that_reached_its_bound_says_so() {
     assert!(of(Path::new("/nonexistent"), &held).cut);
 }
 
+fn repository(at: &Path, args: &[&str]) -> TestResult {
+    let done = std::process::Command::new("git")
+        .args(["init", "-q"])
+        .args(args)
+        .arg(at)
+        .output()?;
+    done.status.success().then_some(()).ok_or("git init".into())
+}
+
+fn kept(tree: &Path, session: &Mutex<BTreeSet<PathBuf>>) -> Vec<PathBuf> {
+    let held = inventory::take(tree, &tree.join("kb"));
+    let mut more = Folders::default();
+    protect(&mut more, tree, &held, session);
+    more.keep
+}
+
+#[test]
+fn a_bare_repository_and_a_named_git_directory_are_kept() -> TestResult {
+    let dir = Dir::new("repos-bare")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("fixtures/bare.git"), &["--bare"])?;
+    std::fs::create_dir_all(tree.join("store"))?;
+    let apart = format!("--separate-git-dir={}", tree.join("store/lib").display());
+    repository(&tree.join("lib"), &[&apart])?;
+    let found = kept(&tree, &Default::default());
+    for at in ["fixtures/bare.git", "lib/.git", "store/lib"] {
+        assert!(found.contains(&tree.join(at)), "{at}: {found:?}");
+    }
+    // A change there is told as one in the tree's own `.git` is.
+    for at in ["fixtures/bare.git/config", "store/lib/hooks/pre-commit"] {
+        let said = crate::tools::landed(Path::new(at), &tree, &tree.join("kb"));
+        assert_eq!(said, Landed::Reserved, "{at}");
+    }
+    Ok(())
+}
+
+#[test]
+fn what_was_kept_stays_kept_in_the_session_while_it_exists() -> TestResult {
+    let dir = Dir::new("repos-session")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("lib/one"), &[])?;
+    let session = Mutex::default();
+    let one = tree.join("lib/one/.git");
+    assert!(kept(&tree, &session).contains(&one));
+    std::fs::write(tree.join(".gitignore"), "lib/\n")?;
+    assert!(kept(&tree, &session).contains(&one));
+    assert!(!kept(&tree, &Default::default()).contains(&one));
+    std::fs::remove_dir_all(tree.join("lib"))?;
+    assert!(kept(&tree, &session).is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_tree_past_the_inventorys_limit_is_looked_through_by_its_own_walk() -> TestResult {
+    let dir = Dir::new("repos-walk")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    repository(&tree, &[])?;
+    repository(&tree.join("a/b/c"), &[])?;
+    repository(&tree.join("z.git"), &["--bare"])?;
+    let mut held = inventory::take(&tree, &tree.join("kb"));
+    held.complete = false;
+    held.entries.clear();
+    let (found, cut) = walked(&tree, &held, WALK);
+    let mut found: Vec<PathBuf> = kept_for(&tree, found).into_iter().collect();
+    found.sort();
+    assert_eq!(found, [tree.join("a/b/c/.git"), tree.join("z.git")]);
+    assert!(!cut);
+    assert!(walked(&tree, &held, 2).1);
+    Ok(())
+}
+
+#[test]
+fn a_command_that_would_keep_too_many_is_refused_by_name() {
+    let many = vec![PathBuf::from("/a"); MOST_KEPT + 1];
+    assert!(too_many(&many).is_some_and(|why| why.contains("repositories")));
+    assert!(too_many(&many[1..]).is_none());
+}
+
 #[test]
 fn a_nested_repository_git_does_not_ignore_is_kept_and_an_ignored_one_watched() -> TestResult {
     let dir = Dir::new("repos-tree")?;
@@ -70,7 +151,7 @@ fn a_nested_repository_git_does_not_ignore_is_kept_and_an_ignored_one_watched() 
     std::fs::write(tree.join("lib/linked/.git"), "gitdir: ../x\n")?;
     let held = inventory::take(&tree, &tree.join("kb"));
     let mut more = Folders::default();
-    let watched = protect(&mut more, &tree, &held);
+    let watched = protect(&mut more, &tree, &held, &Default::default());
     more.keep.sort();
     let kept = [tree.join("lib/linked/.git"), tree.join("lib/one/.git")];
     assert_eq!(more.keep, kept);

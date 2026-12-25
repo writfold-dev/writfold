@@ -152,3 +152,52 @@ fn status_and_diff_work_in_a_submodule_a_worktree_and_a_nested_repository() -> T
     assert!(changed.text.contains("1 file changed"), "{}", changed.text);
     Ok(())
 }
+
+#[test]
+fn a_bare_repository_and_a_named_git_directory_are_read_only() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("nested-bare")?;
+    let tree = run.tree.clone();
+    git(&tree, "init -q")?;
+    git(&tree, "init -q --bare fixtures/bare.git")?;
+    std::fs::create_dir_all(tree.join("store")).map_err(|why| why.to_string())?;
+    git(&tree, "init -q --separate-git-dir=store/lib lib")?;
+    for at in ["fixtures/bare.git", "store/lib"] {
+        for line in [
+            format!("echo x >> {at}/config"),
+            format!("echo x > {at}/hooks/pre-commit"),
+        ] {
+            let args = serde_json::json!({"write": true});
+            let said = run.run_given(&call(&line, args), &mut |_| {});
+            assert!(
+                said.text.contains("Read-only file system"),
+                "{line}: {}",
+                said.text
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn what_cannot_be_renamed_is_said_with_why() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("nested-moved")?;
+    repository(&run.tree.join("lib/vendor"), "target/\n", &run.tree)?;
+    for (line, said) in [
+        ("mv lib other", "note: lib holds a repository"),
+        (
+            "ln src/lib.rs lib/vendor/copy",
+            "note: lib/vendor holds a repository",
+        ),
+    ] {
+        let args = serde_json::json!({"write": true});
+        let out = run.run_given(&call(line, args), &mut |_| {});
+        assert!(out.text.contains(said), "{line}: {}", out.text);
+    }
+    Ok(())
+}

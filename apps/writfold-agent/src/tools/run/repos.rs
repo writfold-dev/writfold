@@ -5,16 +5,21 @@
 //! inventory, which does not descend what Git ignores: there only the
 //! folder itself and its direct children are looked at.
 //!
-//! In the work tree itself (#1337) each `.git` of a repository nested in it
-//! that Git does not ignore is bound read-only too. One under a folder Git
-//! ignores is where builds and tests leave their small repositories: it
-//! stays writable, and a change of what it runs is told as a violation.
+//! In the work tree itself (#1337) each repository nested in it that Git does
+//! not ignore is kept too: its `.git`, a bare one, and the Git directory a
+//! `.git` file names inside the tree. What a session has kept it keeps while
+//! it exists. Under a folder Git ignores builds and tests leave small
+//! repositories of their own: they stay writable, and a new or different
+//! file that names what Git runs is told as a violation.
 use super::inventory::{self, Inventory, LIMIT};
 use super::unknown::Why;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use writfold_runtime::contain::gitdir;
+use writfold_runtime::contain::own::pinned;
 use writfold_runtime::contain::sandbox::Folders;
 
 /// What a look through a folder found.
@@ -71,7 +76,7 @@ pub fn of(folder: &Path, held: &Inventory) -> Repos {
             let git = dir.join(".git");
             if std::fs::symlink_metadata(&git).is_ok() {
                 found.insert(git);
-            } else if writfold_runtime::contain::gitdir::is_git_state(&dir) {
+            } else if gitdir::is_git_state(&dir) {
                 found.insert(dir);
             }
         }
@@ -91,36 +96,121 @@ pub fn of(folder: &Path, held: &Inventory) -> Repos {
     Repos { keep, count, cut }
 }
 
-/// The `.git` of each repository nested in the work tree that the inventory
-/// walked, which is every one Git does not ignore: a folder's, a file that
-/// names one, or a link and what it leads to inside the tree.
-fn nested(tree: &Path, held: &Inventory) -> Vec<PathBuf> {
-    let own = tree.join(".git");
+/// The most entries the look walks by itself, when the inventory stopped
+/// before the end of the tree.
+const WALK: usize = 1_000_000;
+
+/// The most places one command keeps: each is a mount of its sandbox.
+const MOST_KEPT: usize = 500;
+
+/// The `.git` entries and the Git directories of the tree that the inventory
+/// walked, which is every one Git does not ignore.
+fn listed(tree: &Path, held: &Inventory) -> Vec<PathBuf> {
     let mut found = Vec::new();
-    for path in held.entries.keys() {
-        if path.file_name().is_none_or(|name| name != ".git") || *path == Path::new(".git") {
-            continue;
-        }
-        let at = tree.join(path);
-        if let Ok(real) = std::fs::canonicalize(&at)
-            && real != at
-            && real.starts_with(tree)
-            && !real.starts_with(&own)
-        {
-            found.push(real);
-        }
-        if !at.starts_with(&own) {
-            found.push(at);
+    for (path, entry) in &held.entries {
+        match path.file_name() {
+            Some(name) if name == ".git" => found.push(tree.join(path)),
+            Some(name) if name == "HEAD" && !entry.dir => {
+                let dir = path.parent().filter(|dir| !dir.as_os_str().is_empty());
+                let dir = dir.map(|dir| tree.join(dir));
+                found.extend(dir.filter(|dir| gitdir::is_git_state(dir)));
+            }
+            _ => {}
         }
     }
     found
 }
 
+/// The same by a walk of its own that stops at a Git directory and at what
+/// Git ignores, for at most `most` entries; `true` when that was not all.
+fn walked(tree: &Path, held: &Inventory, most: usize) -> (Vec<PathBuf>, bool) {
+    let mut found = Vec::new();
+    let mut seen: usize = 0;
+    let mut todo = vec![tree.to_owned()];
+    while let Some(dir) = todo.pop() {
+        if dir != tree && gitdir::is_git_state(&dir) {
+            found.push(dir);
+            continue;
+        }
+        for item in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            seen = seen.saturating_add(1);
+            if seen > most {
+                return (found, true);
+            }
+            let at = item.path();
+            if item.file_name() == ".git" {
+                found.push(at);
+            } else if item.file_type().is_ok_and(|kind| kind.is_dir())
+                && !at.strip_prefix(tree).is_ok_and(|from| held.ignores(from))
+            {
+                todo.push(at);
+            }
+        }
+    }
+    (found, false)
+}
+
+/// The Git directory the `.git` file at `at` names.
+fn named(at: &Path) -> Option<PathBuf> {
+    let file = std::fs::symlink_metadata(at).ok()?.is_file();
+    let text = file.then(|| std::fs::read_to_string(at).ok())??;
+    let to = text.strip_prefix("gitdir:")?.trim();
+    Some(at.parent()?.join(to))
+}
+
+/// What is kept for the repositories `found` in the tree, its own `.git`
+/// apart: each, what a link among them leads to, and what a `.git` file
+/// names, where that lies in the tree.
+fn kept_for(tree: &Path, found: Vec<PathBuf>) -> BTreeSet<PathBuf> {
+    let own = tree.join(".git");
+    let mut kept = BTreeSet::new();
+    for at in found {
+        for place in std::iter::once(at.clone()).chain(named(&at)) {
+            let real = std::fs::canonicalize(&place).ok();
+            let inside = |real: &PathBuf| real.starts_with(tree) && !real.starts_with(&own);
+            kept.extend(real.filter(inside));
+            if place == at && !at.starts_with(&own) {
+                kept.insert(place);
+            }
+        }
+    }
+    kept
+}
+
 /// Keep the repositories nested in the work tree, for a command that may
-/// write there, and watch those that stay writable.
-pub fn protect(more: &mut Folders, tree: &Path, held: &Inventory) -> Watched {
-    more.keep.extend(nested(tree, held));
-    Watched::take(tree, held)
+/// write there, and watch those that stay writable. `session` is what was
+/// kept before and is still there.
+pub fn protect(
+    more: &mut Folders,
+    tree: &Path,
+    held: &Inventory,
+    session: &Mutex<BTreeSet<PathBuf>>,
+) -> Watched {
+    let (found, cut) = match held.complete {
+        true => (listed(tree, held), false),
+        false => walked(tree, held, WALK),
+    };
+    let mut kept = kept_for(tree, found);
+    if let Ok(mut before) = session.lock() {
+        before.retain(|at| std::fs::symlink_metadata(at).is_ok());
+        kept.extend(before.iter().filter(|at| at.starts_with(tree)).cloned());
+        before.extend(kept.iter().cloned());
+    }
+    more.keep.extend(kept);
+    Watched {
+        cut,
+        ..Watched::take(tree, held)
+    }
+}
+
+/// Why a command that would have to keep `kept` places does not run.
+pub fn too_many(kept: &[PathBuf]) -> Option<String> {
+    (kept.len() > MOST_KEPT).then(|| {
+        format!(
+            "refused: {} repositories lie in the folders this command may write, more than the {MOST_KEPT} a sandbox keeps read-only; next: let Git ignore the folder that holds them, or ask for `outside`",
+            kept.len()
+        )
+    })
 }
 
 /// The files of a Git directory that name what Git runs.
@@ -132,6 +222,8 @@ const MOST: u64 = 256 * 1024;
 /// What the repositories under ignored folders run, before a command.
 #[derive(Debug, Default)]
 pub struct Watched {
+    /// The look for repositories stopped before the end of the tree.
+    pub cut: bool,
     tree: PathBuf,
     held: Vec<(PathBuf, BTreeMap<PathBuf, Vec<u8>>)>,
 }
@@ -152,6 +244,7 @@ impl Watched {
             }
         }
         Self {
+            cut: false,
             tree: tree.to_owned(),
             held: found,
         }
@@ -203,15 +296,41 @@ fn runs(git: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
         .collect()
 }
 
-/// Under a command that failed on a repository that is kept, why.
-pub fn note(failed: bool, tree: &Path, kept: &[PathBuf], text: &mut String) {
-    let kept = kept.iter().filter(|_| failed);
-    let named = (kept.filter_map(|at| at.strip_prefix(tree).ok()))
-        .find(|from| text.contains(&*from.to_string_lossy()));
-    if let Some(from) = named {
-        let from = from.display();
+/// What `mv` and `ln` print of a folder that is held where it is.
+const HELD: [&str; 2] = ["Device or resource busy", "Invalid cross-device link"];
+
+/// Under a command's result: why it failed on a repository that is kept or
+/// on a folder that holds one, and that not all of the tree was looked at.
+pub fn note(failed: bool, tree: &Path, (kept, cut): (&[PathBuf], bool), text: &mut String) {
+    if cut {
         text.push_str(&format!(
-            "\nnote: {from} is read-only in the sandbox, as the work tree's own .git is, and the folders above it stay in place; next: to commit or re-clone there, do it under a folder Git ignores, or ask for `outside`\n"
+            "\nnote: this tree has more than {WALK} entries, and a repository beyond them is not kept read-only\n"
+        ));
+    }
+    if !failed {
+        return;
+    }
+    let from = |at: &Path| at.strip_prefix(tree).ok().map(Path::to_owned);
+    let mentioned = |text: &str, at: &Path| text.contains(&*at.to_string_lossy());
+    let named = (kept.iter().filter_map(|at| from(at))).find(|at| mentioned(text, at));
+    if let Some(at) = named {
+        let at = at.display();
+        text.push_str(&format!(
+            "\nnote: {at} is read-only in the sandbox, as the work tree's own .git is, and the folders above it stay in place; next: to commit or re-clone there, do it under a folder Git ignores, or ask for `outside`\n"
+        ));
+    }
+    if !HELD.iter().any(|words| text.contains(words)) {
+        return;
+    }
+    let held: Vec<PathBuf> = (pinned(kept, std::slice::from_ref(&tree.to_owned())).iter())
+        .filter_map(|at| from(at))
+        .collect();
+    // The deepest of those named: a short name is part of other paths.
+    let folder = (held.iter().rev().find(|at| mentioned(text, at))).or(held.first());
+    if let Some(folder) = folder {
+        let folder = folder.display();
+        text.push_str(&format!(
+            "\nnote: {folder} holds a repository and stays in place in the sandbox: it cannot be renamed, and no file is renamed or linked into or out of it; next: copy instead, or ask for `outside`\n"
         ));
     }
 }

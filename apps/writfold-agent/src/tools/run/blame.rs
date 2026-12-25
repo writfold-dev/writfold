@@ -5,6 +5,7 @@
 use super::*;
 use crate::{roots::Roots, work::Session};
 use std::path::Path;
+use writfold_runtime::contain::sandbox::Folders;
 
 /// What one command changed, sorted.
 pub(super) struct Observed {
@@ -127,6 +128,27 @@ pub(super) fn place(
 }
 
 impl Run {
+    /// What the command changed, seen against what `looked` found first.
+    pub(super) fn observed(
+        &self,
+        (tree, kb): (&Path, &Path),
+        (open, write): (bool, bool),
+        (more, looked): (&Folders, super::Looked),
+        (cut, call): (bool, CallId),
+    ) -> Observed {
+        let mounts = Mounts {
+            tree,
+            kb,
+            contained: !open,
+            write,
+            folders: &more.write,
+            kept: &more.keep,
+            watched: &looked.watched,
+        };
+        let before = (&looked.before, looked.cached);
+        self.attributed(mounts, before, looked.beside, cut, call)
+    }
+
     /// What the command changed in the tree, taken after the kill: never
     /// claimed complete for a stopped command, and against a cached
     /// inventory never attributed when someone else may have made a change
