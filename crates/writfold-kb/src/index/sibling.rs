@@ -10,15 +10,17 @@
 //! followed. The index of another repository is in another common
 //! directory and is never read.
 use super::busy;
+use super::held;
 use super::place::Place;
 use super::schema::{EXTRACTOR, SCHEMA};
 use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
 use std::os::unix::fs::FileExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::PoisonError;
 use std::time::{Duration, SystemTime};
 
 /// How much is copied between two looks at the deadline.
@@ -237,12 +239,10 @@ impl Sibling {
     /// The sibling is waited for `wait`. `late` is asked between chunks,
     /// and `probe` is called with `copied` after each one.
     ///
-    /// POSIX locks are a process's and a file's: closing any descriptor of
-    /// the file drops them all. So no other connection of this process is
-    /// on the sibling's file while this one is copied: one that closed
-    /// would take the lock from under the copy, and `from` closed early
-    /// would do the same. A caller makes the copy current only while the
-    /// sibling is [`Sibling::still`] the one copied.
+    /// The file is read through a descriptor that stays open ([`held`]):
+    /// closing it would drop the lock under this copy, and under whatever
+    /// else of this process is on the file. A caller makes the copy current
+    /// only while the sibling is [`Sibling::still`] the one copied.
     ///
     /// The copy is `io::copy`, which asks the kernel to copy the range:
     /// a file system that can share the blocks does so.
@@ -263,13 +263,15 @@ impl Sibling {
         if !ours(&conn).map_err(unread)? {
             return Err(NotCopied::Sibling("no index of this build".into()));
         }
-        // Closing a descriptor of a file drops this process's POSIX locks
-        // on it, so this one is closed only when the copy is done.
-        let mut from = File::open(&self.file).map_err(|e| NotCopied::Sibling(e.to_string()))?;
-        if !same_file(&self.file, &from) {
+        let gone = |e: std::io::Error| NotCopied::Sibling(e.to_string());
+        let source = held::source(&self.file).map_err(gone)?;
+        let kept = source.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut from: &File = &kept;
+        from.rewind().map_err(gone)?;
+        if !same_file(&self.file, from) {
             return Err(NotCopied::Sibling("the file is not at its name".into()));
         }
-        let stated = Stated::of(&from)?;
+        let stated = Stated::of(from)?;
         let mut out = File::create_new(to).map_err(NotCopied::Io)?;
         loop {
             if late() {
@@ -284,10 +286,9 @@ impl Sibling {
         // No writer of SQLite can have changed it under the lock: this is
         // of a lock the file system does not keep, and of other programs.
         let copied = out.metadata().map_err(NotCopied::Io)?.len();
-        if Stated::of(&from)? != stated || copied != stated.bytes {
+        if Stated::of(from)? != stated || copied != stated.bytes {
             return Err(NotCopied::Sibling("the file changed under the copy".into()));
         }
-        drop(from);
         conn.execute_batch("COMMIT").map_err(unread)
     }
 }
