@@ -24,6 +24,15 @@ pub struct AskRow {
     pub detail: writfold_harness::detail::Detail,
 }
 
+impl AskRow {
+    /// The origin of a web call that can be approved past this once
+    /// (#1339): the second of its session words.
+    pub fn site(&self) -> Option<&str> {
+        let argv = self.argv.as_deref().filter(|_| self.tool == "web")?;
+        argv.get(1).map(String::as_str)
+    }
+}
+
 /// The calls asked about, and what was answered for those with no block
 /// yet: a call starts only after its answer.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

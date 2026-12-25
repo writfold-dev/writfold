@@ -493,8 +493,9 @@ files, and leaves the folders as they are.
 
 ## The web
 
-`web` fetches one page by its URL. There is no web until you say which sites:
-list them in your own file, `~/.config/writfold/harness.toml`.
+`web` fetches one page by its URL. You are asked about a site the first time,
+and a yes can keep it. Your list is in your own file,
+`~/.config/writfold/harness.toml`:
 
 ```toml
 schema = "writfold-harness/1"
@@ -505,39 +506,69 @@ allow = ["https://docs.rs", "https://buck2.build"]
 
 The `schema` line is needed once in the file. The next session reads the list.
 
-- **An entry is one origin**: the scheme, the host and, if it is not the
-  usual one, the port. No path, no wildcard. `https://docs.rs` does not cover
-  `https://static.docs.rs`.
-- **Without a list, or for a site that is not on it,** the call is refused
-  before anything is sent and nobody is asked. The refusal says `the
-  operator's harness file lists no web origin, so there is no web`, or that
-  the origin is not in the allowlist. `open` does not change this in this
-  version.
-- **For a listed site** you are asked: the box shows the URL, and an answer
-  for the session covers exactly that origin. `[effects]` with `web = "held"`
-  in your file stops the question for every listed site, and `web = "off"`
-  turns the tool off. `open` asks nothing.
-- **A project can only remove.** `.writfold/harness.toml` may hold its own
-  `[web] allow`; the session then has the origins that both lists name. It
-  cannot add one.
-- **A redirect** is judged against the list again. One that leads to a site
-  not on it ends the fetch.
-- **This machine and private networks** are not treated apart. An origin such
-  as `http://localhost:8000` or a host of your network is fetched only if you
-  list it, and then from this machine, outside the sandbox.
-- **What is sent:** a `GET` of the URL and of the site's `robots.txt`, which
-  is obeyed, with the user agent `writfold-crawl/VERSION`. No cookie, no
+**An entry is one origin**: the scheme, the host and, if it is not the usual
+one, the port. No path, no wildcard. `https://docs.rs` does not cover
+`https://static.docs.rs`.
+
+### The box
+
+The box shows the whole URL and its origin, says that the request leaves this
+machine and that the page is untrusted text from the site, and nothing is sent
+before you answer. A yes is for this once. Two rows widen it:
+
+- **This site** holds the origin until the session ends.
+- **Keep this site** also writes it into `allow` in your own file. Your
+  comments and the order stay. If the file cannot be written, a line says why
+  and the answer counts for the session.
+
+### When you are not asked
+
+| | confirm, auto, flow | open |
+|---|---|---|
+| A site on your list | asked, or held with `web = "held"` | held |
+| A public site on no list | asked | held |
+| This machine or a private network, on no list | asked, and the box says so | held |
+| Left out by the project's list | refused | refused |
+| `web = "off"`, or a rule that denies | refused | refused |
+
+`[effects] web = "held"` in your file does not hold a site that is on no list.
+A refusal ends with a `next:` line: the file and the lines to write, or the
+project's file when that is what refuses. A headless run cannot ask, so there
+only your list counts.
+
+**This machine and private networks** are `localhost`, a name without a dot,
+`.local` and `.internal`, and the loopback, private and link-local addresses.
+The kind of an address is read from the URL as written, so a name that
+resolves to a private address is shown as a public one.
+
+**A project can only remove.** `.writfold/harness.toml` may hold its own
+`[web] allow`; the session then has no web but the origins it names. It adds
+none to your list.
+
+**A redirect to another origin is a new question.** It is not followed: the
+result names the address, and fetching it is a new call, judged as above. A
+redirect to a site on your list is followed, and so, in open, is one to a
+public site that the project does not leave out. A redirect to an address
+of this machine or of a private network that is on no list is never
+followed: there the page chose the address, not the model.
+
+**Children** have no web unless their profile or spawn lists `web`, `fetch`
+or `network`. A child that may not ask you is refused an origin on no list,
+except in open.
+
+### What is sent and what is kept
+
+- **Sent:** a `GET` of the URL and of the site's `robots.txt`, which is
+  obeyed, with the user agent `writfold-crawl/VERSION`. No cookie, no
   credential and no header the model chose; a URL with a credential in it is
   refused. The URL itself leaves this machine, so read it in the box. A page
   may be at most 5 MiB and take 30 seconds.
 - **What comes back** is the page's text, marked as untrusted data, and up to
   50 of its links. Reading a link is a new call, judged the same way.
-- **What is kept:** a snapshot of the page under `writfold/web` in the
-  repository's Git directory, with a citation the model can quote. With
-  exactly one attached [store](stores.md) cloned on this machine, the copy is
-  committed there instead, and never pushed.
-- **Children** have no web unless their profile or spawn lists `web`, `fetch`
-  or `network`. Their questions name them.
+- **Kept:** a snapshot of the page under `writfold/web` in the repository's
+  Git directory, with a citation the model can quote. With exactly one
+  attached [store](stores.md) cloned on this machine, the copy is committed
+  there instead, and never pushed. Only **Keep this site** changes your file.
 
 ## Committing
 

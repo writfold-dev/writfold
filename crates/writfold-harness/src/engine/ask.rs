@@ -13,7 +13,7 @@
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
 //! An approval of folders (#981, [`super::approvals::folders`]) is not one
 //! of those: a resume replays its answer and keeps it.
-use super::approvals::web_cover::session_words;
+use super::approvals::web_cover::{session_words, shown_words};
 use super::{Engine, effect::gate, turns::Refused};
 /// The rungs a call can reach for, apart from the held `Reach`.
 use crate::{
@@ -347,7 +347,7 @@ impl Engine {
     /// The session approvals in force, as words.
     pub fn approvals(&self) -> Vec<(u64, String)> {
         (self.approvals.iter())
-            .map(|held| (held.id, held.words.join(" ")))
+            .map(|held| (held.id, shown_words(&held.words)))
             .collect()
     }
 

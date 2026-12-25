@@ -171,8 +171,8 @@ fn rung(reach: Reach, call: &Call) -> Option<Rung> {
         Reach::Web => said(
             "a web page",
             "read a web page",
-            "one GET of this URL by the host through the crawler's fetch path: the origin's allowlist entry, robots.txt, size and time caps, redirects judged against the allowlist, no cookies and no credentials; the page is filed as a snapshot and its text comes back marked as untrusted",
-            "no web access",
+            "one request that leaves this machine, with no cookies and no credentials; the page is untrusted text from the site, filed as a snapshot and marked as such",
+            "nothing is sent",
         ),
         Reach::Publish => said(
             "publishing",

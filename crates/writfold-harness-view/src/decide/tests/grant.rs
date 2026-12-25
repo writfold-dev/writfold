@@ -70,3 +70,23 @@ fn the_outside_box_says_how_often_it_asks_and_what_would_do_instead() {
         "{line:?}"
     );
 }
+
+/// #1339: a site is kept only from session words. A box without them, as a
+/// lent one is (#1413), has no row that keeps it, and its yes keeps nothing.
+#[test]
+fn only_a_box_with_session_words_keeps_a_site() {
+    let sent = |words: Option<&[&str]>| {
+        let mut row = super::ask(1, "https://example.org/a", words);
+        row.tool = "web".into();
+        let asks = [row];
+        let mut reader = super::Reader::new(&asks, false);
+        let keys = [Key::Digit(5), Key::Yes];
+        let replies = keys.iter().flat_map(|key| reader.press(key.clone(), &asks));
+        let sent: Vec<_> = replies.map(|r| (r.answer, r.folders)).collect();
+        (asks[0].site().map(str::to_owned), sent)
+    };
+    let (site, got) = sent(Some(&["\u{0}web", "https://example.org"]));
+    assert_eq!(site.as_deref(), Some("https://example.org"));
+    assert_eq!(got, [(Answer::Session, true)]);
+    assert_eq!(sent(None), (None, vec![(Answer::Once, false)]));
+}

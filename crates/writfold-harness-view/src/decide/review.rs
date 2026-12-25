@@ -44,6 +44,15 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
         wider.push(format!(
             "and wider: commits on {branch} until the session ends"
         ));
+    } else if reply.answer == Answer::Session
+        && let Some(site) = ask.site()
+    {
+        wider.push(format!(
+            "and wider: any page of {site} until the session ends"
+        ));
+        if reply.folders {
+            wider.push(format!("and kept: {site} in your harness.toml"));
+        }
     } else if reply.answer == Answer::Session {
         wider.push(format!(
             "and wider: commands that start with `{}` until the session ends",

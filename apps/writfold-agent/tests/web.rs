@@ -108,6 +108,13 @@ fn agent(kb: &Path, run: &str, session: &str, origin: &str, script: &str) -> Tes
             "schema = \"writfold-harness/1\"\n[effects]\nweb = \"held\"\n[web]\nallow = [\"{origin}\"]\n"
         ),
     )?;
+    agent_in(kb, run, session, script)
+}
+
+/// The agent over a script, with the home beside the KB as it stands.
+fn agent_in(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<String> {
+    let home = kb.with_extension("home");
+    std::fs::create_dir_all(&home)?;
     let file = kb.with_extension("script.json");
     put(&file, script)?;
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
@@ -124,6 +131,31 @@ fn agent(kb: &Path, run: &str, session: &str, origin: &str, script: &str) -> Tes
 fn journal(kb: &Path, session: &str) -> String {
     std::fs::read_to_string(kb.join(format!(".git/writfold/journal/session-{session}.jsonl")))
         .unwrap_or_default()
+}
+
+/// #1339: with no web origin listed, a run with nobody to ask refuses and
+/// says what to write. Written as it says, the page is fetched.
+#[test]
+fn the_next_line_of_a_refusal_can_be_followed_as_written() -> TestResult {
+    let origin = serve()?;
+    let (_dir, kb, run) = world("next")?;
+    let script = format!(
+        "{{\"prompt\": \"Look it up.\", \"turns\": [[{{\"call\": {{\"tool\": \"web\", \"kind\": \"web\", \"subject\": \"{origin}/limits\", \"args\": \"\"}}}}], [\"done\"]]}}"
+    );
+    let home = kb.with_extension("home");
+    let text = agent_in(&kb, &run, "s-none", &script)?;
+    assert!(!journal(&kb, "s-none").contains("40 per minute"), "{text}");
+    let next = format!("write the two lines `[web]` and `allow = [\"{origin}\"]` in");
+    assert!(text.contains(&next), "{text}");
+    put(
+        &home.join(".config/writfold/harness.toml"),
+        &format!(
+            "schema = \"writfold-harness/1\"\n[web]\nallow = [\"{origin}\"]\n[effects]\nweb = \"held\"\n"
+        ),
+    )?;
+    let text = agent_in(&kb, &run, "s-listed", &script)?;
+    assert!(journal(&kb, "s-listed").contains("40 per minute"), "{text}");
+    Ok(())
 }
 
 /// The first citation token a result printed.

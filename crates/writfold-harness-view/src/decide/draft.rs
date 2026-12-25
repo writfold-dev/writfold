@@ -53,10 +53,10 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     rows
 }
 
-/// Whether the box has folders a yes can keep: to show read-only, or to
-/// work in (#1293).
+/// Whether the box has something a yes can keep: folders to show
+/// read-only or to work in (#1293), or a site for the operator's list.
 pub fn offers_folders(ask: &AskRow) -> bool {
-    !ask.detail.offered.is_empty() || !ask.detail.work.is_empty()
+    !ask.detail.offered.is_empty() || !ask.detail.work.is_empty() || ask.site().is_some()
 }
 
 /// Whether this is the host's question whose yes widens what commands see
@@ -227,6 +227,11 @@ impl Draft {
         };
         let mut reply = self.reply(ask, answer, None);
         reply.folders = self.folders && offers_folders(ask);
+        // A site kept is held for this session too, also where the file
+        // cannot be written.
+        if reply.folders && ask.site().is_some() {
+            reply.answer = Answer::Session;
+        }
         reply
     }
 

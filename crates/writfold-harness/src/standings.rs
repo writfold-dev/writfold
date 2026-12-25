@@ -9,7 +9,7 @@
 //! stricter of the project file's standing and the operator's).
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::{Class, Mode, Standing};
-use writfold_core::native::authority::{self, Effect};
+use writfold_core::native::authority::{self, By, Effect, Word};
 
 mod words;
 use crate::wants::{Act, At, Want};
@@ -237,7 +237,8 @@ pub struct Standings {
     /// it: the host posts, so it is not a [`Reach`].
     pub report: Standing,
     /// The origins the operator's own file lets `web` reach (`[web] allow`).
-    /// Empty: no web at all (#677).
+    /// A listed origin is fetched without a question; any other is asked
+    /// about (#677, #1339).
     pub web_operator: Vec<String>,
     /// The origins a project's files list, met together; `None` when no
     /// project file names a list. A project can only remove an origin.
@@ -267,11 +268,12 @@ impl Standings {
 
     /// How an effect stands in a mode, as the kernel gives it, in a word.
     pub fn word(&self, reach: Reach, mode: Mode) -> &'static str {
-        // No origin until the operator's own file names one.
-        if reach == Reach::Web && self.web_operator.is_empty() {
-            return "off";
-        }
         let mut said = self.statements();
+        // The word is about an origin on no list, which `web = "held"` does
+        // not hold.
+        if reach == Reach::Web {
+            said.retain(|one| (one.word(), one.by()) != (Word::Hold, By::OwnFile));
+        }
         said.extend(authority::mode(mode));
         let (act, at) = words::done(reach);
         let effect = Effect {
