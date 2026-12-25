@@ -244,6 +244,8 @@ pub enum Pressed {
     Menu(list::Key),
     /// ← and → on the effort slider.
     Slide,
+    /// Ctrl+S at the list of models.
+    Allow,
     /// Tab in the command list.
     Complete,
     /// Esc, where it closes what is open.
@@ -298,11 +300,14 @@ pub enum Held {
     Decide(Deciding),
     /// The command list shows (#847).
     Menu,
-    /// The effort slider, or the sentence of a model without one (#1375):
-    /// `back` when it is `/model`'s second step.
+    /// The effort slider, or the sentence of a model without one (#1375).
     Slider {
         levels: bool,
-        back: bool,
+    },
+    /// The list of models with the slider of the one in focus under it;
+    /// `levels` when that model has a slider.
+    Models {
+        levels: bool,
     },
     /// The rewind list shows.
     Rewind,
@@ -330,6 +335,7 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Decide(_)
         | Held::Menu
         | Held::Slider { .. }
+        | Held::Models { .. }
         | Held::Rewind
         | Held::Files { .. }
         | Held::Paths { .. }

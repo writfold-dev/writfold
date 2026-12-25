@@ -65,7 +65,8 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Files { folder } => files(folder),
         Held::Paths { working, .. } => paths(working),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
-        Held::Slider { levels, back } => slider(levels, back),
+        Held::Slider { levels } => slider(levels),
+        Held::Models { levels } => models(levels),
         Held::Usage => usage(),
         Held::Open => vec![
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
@@ -243,19 +244,38 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Files { .. }
         | Held::Paths { .. }
         | Held::Slider { .. }
+        | Held::Models { .. }
         | Held::Usage => Vec::new(),
     }
 }
 
 /// The keys of the effort slider, `esc` first; a model without one has only
 /// that.
-fn slider(levels: bool, back: bool) -> Vec<Hint> {
-    let esc = if back { "back" } else { "close" };
-    let mut out = vec![hint(&[Pressed::Close], "esc", esc)];
+fn slider(levels: bool) -> Vec<Hint> {
+    let mut out = vec![hint(&[Pressed::Close], "esc", "close")];
     if levels {
         out.push(hint(&[Pressed::Menu(list::Key::Enter)], "enter", "set"));
         out.push(hint(&[Pressed::Slide], "←→", "move"));
     }
+    out
+}
+
+/// The keys at the list of models, `esc` first; a model without a slider
+/// has no effort to move.
+fn models(levels: bool) -> Vec<Hint> {
+    let mut out = vec![
+        hint(&[Pressed::Close], "esc", "close"),
+        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "set"),
+        hint(
+            &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
+            "↑↓",
+            "model",
+        ),
+    ];
+    if levels {
+        out.push(hint(&[Pressed::Slide], "←→", "effort"));
+    }
+    out.push(hint(&[Pressed::Allow], "ctrl+s", "subagents"));
     out
 }
 

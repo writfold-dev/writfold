@@ -30,7 +30,7 @@ fn shown(typed: &str) -> Vec<(String, String, String, String)> {
 }
 
 #[test]
-fn a_model_with_efforts_opens_them_and_one_without_is_chosen() {
+fn a_row_says_what_efforts_a_model_takes() {
     let row = |id: &str, label: &str, middle: &str, right: &str| {
         (
             id.to_owned(),
@@ -48,7 +48,7 @@ fn a_model_with_efforts_opens_them_and_one_without_is_chosen() {
                 "1.05M window · low to high · now high",
                 "in use"
             ),
-            row("/model small", "small", "128k window", ""),
+            row("/model small", "small", "128k window · no effort", ""),
             row("/model new", "new", "window not known", ""),
         ]
     );

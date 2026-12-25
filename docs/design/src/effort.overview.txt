@@ -1,5 +1,5 @@
 # /effort: a slider for the effort of the model in use
-Mocks, not built. The first five parts show variant A, which is decided; part 6 compares it with B and C. Model names and figures are examples.
+Built. The first five parts show variant A, which is decided; part 6 compares it with B and C. Model names and figures are examples.
 
 ## The slider
 ● is the level in use, ▼ the cursor. ← → move, enter sets, esc closes with nothing changed.
@@ -20,9 +20,9 @@ The effort stands beside the model, and is not named when it is the model's own.
 @ status status60
 
 ## The same slider in /model
-Left: the first step, in place of today's second list. Right: decided, both on one screen.
-@ modelstep modelone
-@ modelnone short
+The list and, under it, the slider of the model in focus.
+@ modelone modelnone
+@ short
 
 ## Three variants, side by side
 A is decided. B looks like a measured amount. C is used where A has no room.
