@@ -55,7 +55,7 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-harness-view" => (Presentation, &["writfold-harness", "writfold-syntax"]),
         // Text and a language in, spans out (#1457): no crate of ours below
         // it, and only the view draws with it.
-        "writfold-syntax" => (Adapter, &[]),
+        "writfold-syntax" => (Domain, &[]),
         // The harness's `kb` tool parses and runs a verb line in process
         // through `writfold-app`, the verbs' library (simplification RFC);
         // it never depends on the `writfold` application itself. The `run`
