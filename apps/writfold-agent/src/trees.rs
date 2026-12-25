@@ -31,6 +31,8 @@ struct Kid {
     /// The commit the parent's tree was on when the snapshot was taken.
     head: String,
     sealed: Option<Sealed>,
+    /// The submodules the snapshot did not record.
+    left_out: Vec<String>,
     /// Why the tree could not be made: every call of the child refuses.
     problem: Option<String>,
 }
@@ -86,8 +88,8 @@ fn write(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// A commit of the work tree as it is now (tracked changes and untracked,
 /// non-ignored files) on top of HEAD, made in a temporary index so neither
 /// the index nor HEAD moves; the commit is HEAD itself when nothing differs.
-/// The snapshot and the HEAD it was taken on.
-fn snapshot(main: &Path) -> Result<(String, String), String> {
+/// The snapshot, the HEAD it was taken on and the submodules it left out.
+fn snapshot(main: &Path) -> Result<(String, String, Vec<String>), String> {
     let head = read(main, &["rev-parse", "HEAD"])?;
     let real = read(
         main,
@@ -95,8 +97,10 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
     )?;
     static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let nth = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // A name nothing else can have put there first.
+    let salt = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), nth);
     let temp = std::env::temp_dir().join(format!(
-        "writfold-snapshot-{}-{nth}.index",
+        "writfold-snapshot-{}-{salt:016x}.index",
         std::process::id()
     ));
     let temp_name = temp.display().to_string();
@@ -109,12 +113,12 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
         if std::fs::copy(&real, &temp).is_err() {
             indexed(main, &temp_name, &["read-tree", "HEAD"])?;
         }
-        indexed(main, &temp_name, &["add", "-A"])?;
+        let left_out = add_all(main, Some(&temp_name))?;
         let tree = indexed(main, &temp_name, &["write-tree"])?;
         if tree == read(main, &["rev-parse", "HEAD^{tree}"])? {
-            return Ok::<String, String>(head.clone());
+            return Ok::<_, String>((head.clone(), left_out));
         }
-        write(
+        let made = write(
             main,
             &[
                 "commit-tree",
@@ -124,14 +128,32 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
                 "-m",
                 "writfold: the parent's tree when its child began",
             ],
-        )
+        )?;
+        Ok((made, left_out))
     })();
     #[expect(
         clippy::let_underscore_must_use,
         reason = "a leftover temporary file does not change what is reported"
     )]
     let _ = std::fs::remove_file(&temp);
-    Ok((made?, head))
+    let (base, left_out) = made?;
+    Ok((base, head, left_out))
+}
+
+/// `git add -A` in `dir`, into `index` when one is named. The submodules it
+/// did not record come back.
+fn add_all(dir: &Path, index: Option<&str>) -> Result<Vec<String>, String> {
+    let args = ["add", "-A"];
+    let mut git = git_at(dir, &args, true)?;
+    if let Some(index) = index {
+        git.env("GIT_INDEX_FILE", index);
+    }
+    let out = git.output().map_err(|why| why.to_string())?;
+    if !out.status.success() {
+        let said = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("git add -A: {}", said.trim()));
+    }
+    Ok(git.left_out().to_vec())
 }
 
 /// `git` with a temporary index in place of the real one.
@@ -207,18 +229,19 @@ impl Trees {
             .join("writfold/trees")
             .join(format!("{session}-{number}"));
         let made = (|| {
-            let (base, head) = snapshot(&main)?;
+            let (base, head, left_out) = snapshot(&main)?;
             std::fs::create_dir_all(path.parent().ok_or("no parent")?)
                 .map_err(|why| why.to_string())?;
             let at = path.display().to_string();
             write(&main, &["worktree", "add", "--detach", &at, &base])?;
-            Ok::<(String, String), String>((base, head))
+            Ok::<_, String>((base, head, left_out))
         })();
         let kid = match made {
-            Ok((base, head)) => Kid {
+            Ok((base, head, left_out)) => Kid {
                 path,
                 base,
                 head,
+                left_out,
                 sealed: None,
                 problem: None,
             },
@@ -226,6 +249,7 @@ impl Trees {
                 path,
                 base: String::new(),
                 head: String::new(),
+                left_out: Vec::new(),
                 sealed: None,
                 problem: Some(format!(
                     "this agent's tree of its own could not be made: {why}"
@@ -238,12 +262,14 @@ impl Trees {
     /// Seal what `agent` wrote in its tree as one commit, and say what it
     /// came to for its report.
     pub fn seal(&self, agent: AgentId) -> String {
-        let (path, base) = match self.lock().kids.get(&agent) {
-            Some(kid) if kid.problem.is_none() => (kid.path.clone(), kid.base.clone()),
+        let (path, base, mut left_out) = match self.lock().kids.get(&agent) {
+            Some(kid) if kid.problem.is_none() => {
+                (kid.path.clone(), kid.base.clone(), kid.left_out.clone())
+            }
             _ => return String::new(),
         };
         let sealed = (|| {
-            write(&path, &["add", "-A"])?;
+            left_out.extend(add_all(&path, None)?);
             if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
                 return Ok::<Sealed, String>(Sealed::default());
             }
@@ -269,6 +295,12 @@ impl Trees {
             ),
             Ok(_) => format!("# tree=own base={} commit=none changed=0", short(&base)),
             Err(why) => format!("# tree=own base={} commit=failed: {why}", short(&base)),
+        };
+        left_out.sort();
+        left_out.dedup();
+        let line = match left_out.is_empty() {
+            true => line,
+            false => format!("{line}\n# submodules left out: {}", left_out.join(", ")),
         };
         if let Some(kid) = self.lock().kids.get_mut(&agent) {
             kid.sealed = Some(sealed.unwrap_or_default());

@@ -68,7 +68,7 @@ pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
     }
     let git = |args: &[&str]| {
         let (subcommand, rest) = args.split_first()?;
-        let does = Does::reading(subcommand, rest, Programs::Checked);
+        let does = Does::reading(subcommand, rest, Programs::Off);
         start::operator(tree, does, subcommand)
             .ok()?
             .env("GIT_LITERAL_PATHSPECS", "1")

@@ -103,15 +103,9 @@ fn no_program_the_work_tree_selects_is_run() -> TestResult {
         format!("echo ran >> '{}'\ncat\n", marker.display()),
     )?;
     let program = format!("sh '{}'", program.display());
-    for key in [
-        "diff.evil.command",
-        "diff.evil.textconv",
-        "filter.evil.clean",
-        "core.fsmonitor",
-    ] {
+    for key in ["diff.evil.command", "diff.evil.textconv", "core.fsmonitor"] {
         run(at, &["config", key, &program])?;
     }
-    run(at, &["config", "filter.evil.required", "true"])?;
     std::fs::write(at.join(".gitattributes"), "* diff=evil filter=evil\n")?;
     std::fs::write(at.join("edited.txt"), "one\n")?;
     // The set-up is real: a plain diff runs them.
@@ -120,6 +114,15 @@ fn no_program_the_work_tree_selects_is_run() -> TestResult {
     std::fs::remove_file(&marker)?;
     let page = diff(at)?;
     assert!(page.rows.contains(&"2 - two".to_owned()), "{page:?}");
+    assert!(!marker.exists(), "a program ran");
+    // A filter whose program is a file of the work tree refuses the page.
+    std::fs::write(
+        at.join("filter.sh"),
+        std::fs::read(at.join(".git/program.sh"))?,
+    )?;
+    run(at, &["config", "filter.evil.clean", "sh filter.sh"])?;
+    let said = diff(at).err().unwrap_or_default();
+    assert!(said.contains("inside the work tree"), "{said}");
     assert!(!marker.exists(), "a program ran");
     Ok(())
 }

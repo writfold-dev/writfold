@@ -1,7 +1,7 @@
 //! The programs a configuration names, before a call that reads or writes
 //! the work tree: filters switched off or checked, declared hooks off.
 use super::{At, Env, Git, GitCommand, Programs, Refused, base};
-use crate::git::host::configured;
+use crate::git::host::{configured, own_files};
 use crate::process::{self, ProcessLimits};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -125,6 +125,12 @@ pub(super) fn deal(
         return Ok(());
     }
     let fields = listed(git, env, at)?;
+    // A file of the tree configures nothing, whatever the call runs.
+    if programs == Programs::Off
+        && let Some(top) = top(at)
+    {
+        own_files(&top, &fields).map_err(Refused::Program)?;
+    }
     if programs == Programs::Checked
         && let Some(top) = top(at)
     {

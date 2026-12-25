@@ -293,3 +293,47 @@ fn a_path_the_parent_changed_again_after_the_snapshot_is_a_conflict() -> TestRes
     );
     Ok(())
 }
+
+#[test]
+fn a_snapshot_and_a_seal_look_into_no_submodule_and_say_what_they_left() -> TestResult {
+    let (_dir, main) = repo("submodule")?;
+    let why = |e: std::io::Error| e.to_string();
+    let sub = main.join("sub");
+    std::fs::create_dir(&sub).map_err(why)?;
+    sh(&sub, &["init", "-q"])?;
+    std::fs::write(sub.join("f"), "a\n").map_err(why)?;
+    sh(&sub, &["add", "f"])?;
+    sh(&sub, &["commit", "-qm", "s"])?;
+    let modules = "[submodule \"sub\"]\n\tpath = sub\n\turl = ./sub\n\tignore = none\n";
+    std::fs::write(main.join(".gitmodules"), modules).map_err(why)?;
+    sh(&main, &["add", ".gitmodules", "sub"])?;
+    sh(&main, &["commit", "-qm", "sub"])?;
+    let mark = main.join(".git/mark");
+    let filter = format!("sh -c 'echo ran >> {}; cat'", mark.display());
+    sh(&sub, &["config", "filter.marks.clean", &filter])?;
+    std::fs::write(sub.join(".git/info/attributes"), "* filter=marks\n").map_err(why)?;
+    std::fs::File::options()
+        .write(true)
+        .open(sub.join("f"))
+        .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+        .map_err(why)?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    // The child's own tree gets a checkout of its own at the recorded commit.
+    let kids = root.join("sub");
+    let from = sub.display().to_string();
+    let to = kids.display().to_string();
+    let copy = format!("rm -rf '{to}' && cp -a '{from}' '{to}'");
+    let done = writfold_runtime::testdir::command("sh")
+        .args(["-c", &copy])
+        .status()
+        .map_err(why)?;
+    assert!(done.success());
+    std::fs::write(root.join("c"), "kid\n").map_err(why)?;
+    let line = trees.seal(KID);
+    assert!(!mark.exists());
+    assert!(line.contains("changed=1: c"), "{line}");
+    assert!(line.ends_with("\n# submodules left out: sub"), "{line}");
+    Ok(())
+}
