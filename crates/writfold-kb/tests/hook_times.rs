@@ -23,7 +23,9 @@ fn the_plugin_registers_the_times_the_hook_is_built_for() -> TestResult {
         command.contains(&format!("no answer in {KILL_AFTER_S} s")),
         "{command}"
     );
-    assert!(DEADLINE_MS < KILL_AFTER_S * 1000);
-    assert!(KILL_AFTER_S < HOST_TIMEOUT_S);
+    const {
+        assert!(DEADLINE_MS < KILL_AFTER_S * 1000);
+        assert!(KILL_AFTER_S < HOST_TIMEOUT_S);
+    }
     Ok(())
 }
