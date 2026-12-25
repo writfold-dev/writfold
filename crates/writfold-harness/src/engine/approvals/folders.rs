@@ -7,11 +7,12 @@ use super::web_cover::session_words;
 use crate::{
     event::{Command, Shown},
     standings::Reach,
-    tool::Call,
+    tool::{Call, Kind},
 };
 use writfold_core::native::{
     absent::{self, Giver},
     approval::{self, Folder, Standing},
+    authority::{self, By},
 };
 
 /// Folders the operator let calls read until the session ends.
@@ -153,7 +154,7 @@ impl Engine {
             let auto = approval::standing(approval::Mode::Auto, reach.class(), Some(declared));
             auto != Standing::Ask
         };
-        let mut rows: Vec<String> = (self.reaching(call).into_iter())
+        let rows: Vec<String> = (self.reaching(call).into_iter())
             .filter(|reach| self.stands(*reach) == Standing::Ask)
             .map(|reach| match reach {
                 Reach::Outside => format!("{}: always asked", reach.words()),
@@ -175,13 +176,32 @@ impl Engine {
             })
             .collect();
         if rows.is_empty() {
-            let secret = call.shows.iter().any(|shown| shown.signin);
-            rows.push(if secret {
-                "a folder that may hold a sign-in: asked every time".to_owned()
-            } else {
-                "a rule of this project asks".to_owned()
-            });
+            return self.asked_otherwise(call);
         }
+        rows
+    }
+
+    /// The row when nothing the session's settings hold at `ask` explains a
+    /// box: who asked, by what was noted of the call and Core's word on each
+    /// effect asked about. Nobody is named who did not ask, so there may be
+    /// none: a lent right has its own row.
+    fn asked_otherwise(&self, call: &Call) -> Vec<String> {
+        let row = |text: &str| vec![text.to_owned()];
+        if call.shows.iter().any(|shown| shown.signin) {
+            return row("a folder that may hold a sign-in: asked every time");
+        }
+        if self.ruled(call) {
+            return row("a rule of this project asks");
+        }
+        if call.kind == Kind::Worktree {
+            return row("every new worktree is asked about");
+        }
+        let said = self.said_of(call);
+        let mut rows: Vec<String> = (self.asks_of(call).iter())
+            .filter_map(|asked| asker(authority::decide(&said, asked, true, true).by))
+            .map(str::to_owned)
+            .collect();
+        rows.dedup();
         rows
     }
 
@@ -222,5 +242,18 @@ impl Engine {
             }
         }
         rows
+    }
+}
+
+/// Whose word asked, as a box says it. A `rule` here is one the engine said
+/// for itself, since a site's is noted; a lacked right has its own row.
+fn asker(by: By) -> Option<&'static str> {
+    match by {
+        By::Mode(_) => Some("confirm mode is on"),
+        By::OwnFile => Some("your settings say it asks"),
+        By::Project => Some("this project's settings say it asks"),
+        By::Rule(_) | By::Parent | By::Reserved | By::Answer(_) | By::NoOperator | By::Nobody => {
+            None
+        }
     }
 }

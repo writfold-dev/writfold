@@ -127,6 +127,8 @@ fn one_yes_makes_the_worktree_and_a_work_folder() {
     let out = judged(&mut engine, MAIN, planned(FREE, None));
     assert!(!dispatched(&out), "nothing runs before the answer");
     let detail = boxed(&out).map(|(_, detail)| detail).unwrap_or_default();
+    let folders = "a folder outside the work tree: your settings say it asks";
+    assert_eq!(detail.asks, [folders]);
     let facts = detail.commit.unwrap_or_default();
     assert_eq!(facts.branch, None, "no answer for the session");
     assert!(detail.work.is_empty() && detail.offered.is_empty());
@@ -242,4 +244,15 @@ fn what_is_turned_off_or_unattended_refuses_it_in_open_too() {
     assert!(boxed(&out).is_none(), "{out:?}");
     assert!(!dispatched(&out), "{out:?}");
     assert!(format!("{out:?}").contains("no operator"), "{out:?}");
+}
+
+/// Where nothing of the session's holds it at `ask`, the box says why itself
+/// and names no rule.
+#[test]
+fn a_worktrees_box_names_nobody_who_did_not_ask() {
+    let mut engine = engine(Standing::Held);
+    let out = judged(&mut engine, MAIN, planned(FREE, None));
+    let rows = boxed(&out).map(|(_, detail)| detail.asks);
+    let said = vec!["every new worktree is asked about".to_owned()];
+    assert_eq!(rows, Some(said), "{out:?}");
 }

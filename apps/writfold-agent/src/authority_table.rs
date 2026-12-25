@@ -40,6 +40,7 @@ enum Said {
     EveryRight,
     NoNetwork,
     OutsideOff,
+    NamesNetwork,
 }
 
 const SAID: [(Said, &str); 11] = [
@@ -57,12 +58,13 @@ const SAID: [(Said, &str); 11] = [
 ];
 
 /// What a command or a gate could get around: asked of those rows only.
-const OF_COMMANDS: [(Said, &str); 6] = [
+const OF_COMMANDS: [(Said, &str); 7] = [
     (Said::ChangeOff, "change off"),
     (Said::FoldersOff, "folders off"),
     (Said::PublishOff, "publish off"),
     (Said::EveryRight, "child, all"),
     (Said::NoNetwork, "child, no net"),
+    (Said::NamesNetwork, "no net, names it"),
     (Said::OutsideOff, "outside off"),
 ];
 
