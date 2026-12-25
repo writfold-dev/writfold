@@ -102,10 +102,12 @@ pub(super) fn pin(cmd: &mut Command, folders: &[PathBuf], holders: &[PathBuf]) {
     }
 }
 
-/// What a sandbox binds back: `folders`, over the home folder `hidden`.
+/// What a sandbox binds back: `folders`, over the home folder `hidden`. Its
+/// command starts in `cwd`.
 pub(super) struct Shown<'a> {
     pub folders: &'a [PathBuf],
     pub hidden: Option<&'a Path>,
+    pub cwd: &'a Path,
 }
 
 impl Shown<'_> {
@@ -128,7 +130,8 @@ impl Shown<'_> {
 /// appears there later either, and nothing is made in it. One that is not
 /// there yet and lies in a folder of `written` is made first, so that the
 /// command cannot make it. One the sandbox does not show at all needs no
-/// cover, which would only make it appear in the empty home.
+/// cover, which would only make it appear in the empty home. A command that
+/// starts inside one starts in an empty folder of that name.
 pub(super) fn cover(
     cmd: &mut Command,
     folders: &[PathBuf],
@@ -143,7 +146,11 @@ pub(super) fn cover(
             drop(std::fs::create_dir(&at));
         }
         if at.is_dir() {
-            cmd.arg("--tmpfs").arg(&at).arg("--remount-ro").arg(&at);
+            cmd.arg("--tmpfs").arg(&at);
+            if let Some(cwd) = lies(shown.cwd).filter(|cwd| *cwd != at && cwd.starts_with(&at)) {
+                cmd.arg("--dir").arg(cwd);
+            }
+            cmd.arg("--remount-ro").arg(&at);
         }
     }
 }

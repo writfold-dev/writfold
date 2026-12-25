@@ -856,17 +856,20 @@ Some things no file tool does, in any mode:
   is shown a folder holding it, such as `~/.config`, finds it empty and
   read-only there: nothing in it is shown, not your settings, not the stored
   sign-in, and not a file that appears while the command runs. Where the command
-  may write that folder, the box says so. Naming a folder to write that holds it
-  deeper than one level, or holds a link on the way to it, is refused, since it
-  could not be kept. Where it lies inside the work tree or a work folder, as in a
-  dotfiles repository that `~/.config` links into, a command finds it empty and
-  read-only too, and each folder between the tree and it stays in place: it
-  cannot be renamed or removed, and a file cannot be renamed into or out of it
+  may write that folder, the box says so. Naming a folder to
+  write, or adding a work folder, that holds it deeper than one level is
+  refused; so is a folder to write that holds a link on the way to it, since a
+  link cannot be kept. Where it lies inside the work tree, as in a dotfiles
+  repository that `~/.config` links into, a command finds it empty and read-only
+  too, and each folder between the tree and it stays in place: it cannot be
+  renamed or removed, and a file cannot be renamed into or out of it
   (`mv` copies instead; a plain rename fails with `Invalid cross-device link`).
-  A link to it inside the work tree or a work folder is not kept, and, except in
-  open, the session says so at its start, or at `/work`: do not keep such a link
-  in a project you let a model change. Reading your `harness.toml` by a file tool
-  is asked like any sign-in place.
+  A link to it inside the work tree or a work folder is not kept, and where a
+  command can run in the sandbox the session says so at its start, or at
+  `/work`: do not keep such a link in a project you let a model change. A
+  session does not start with its work tree in Writfold's folder, except in open
+  with `outside` not off. Reading your `harness.toml` by a file tool is asked
+  like any sign-in place.
 - `auth.json` there, by any name, is opened by no file tool: a sign-in token
   has no place in a model's context.
 - The entries of Writfold's own process under `/proc` are opened by no file

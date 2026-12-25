@@ -93,12 +93,16 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let remotes = remotes.into_iter().map(|name| {
         format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
     });
-    // In open no command is held, so there is nothing to say of a link.
-    let open = at.mode == Some(writfold_core::native::approval::Mode::Open);
+    // A session starts in open only by its flag. Where no command can be
+    // held in the sandbox there is nothing to say of a link.
+    let mode = at
+        .mode
+        .unwrap_or(writfold_core::native::approval::Mode::Auto);
+    let contained = standings(at).map_or(true, |said| said.may_contain(mode));
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let work = engine.work_folders().into_iter().chain(at.work.clone());
     let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
-    let written: Vec<PathBuf> = written.filter(|_| !open).collect();
+    let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
     remotes.chain(linked).collect()
 }

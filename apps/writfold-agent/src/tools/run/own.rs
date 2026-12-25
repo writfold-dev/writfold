@@ -9,19 +9,20 @@ const EMPTY: &str = "note: Writfold's own folder is empty in the sandbox; the `r
 const HELD: [&str; 2] = ["Device or resource busy", "Invalid cross-device link"];
 
 /// Add to `text`, what the command printed, the lines it calls for.
-pub(super) fn notes(ran: (&str, bool), written: &[PathBuf], text: &mut String) {
-    noted(&here(), ran, written, text);
+pub(super) fn notes(failed: bool, written: &[PathBuf], text: &mut String) {
+    noted(&here(), failed, written, text);
 }
 
 /// [`notes`] for `own`, Writfold's folders.
-fn noted(own: &[PathBuf], (line, failed): (&str, bool), written: &[PathBuf], text: &mut String) {
-    // The folder is named under `.config`, or under the XDG folder.
-    let named = |said: &str| {
-        said.contains(".config/writfold")
-            || own.iter().any(|at| said.contains(&*at.to_string_lossy()))
-    };
-    let empty = named(line) || named(text);
-    let held = failed && HELD.iter().any(|words| text.contains(words));
+fn noted(own: &[PathBuf], failed: bool, written: &[PathBuf], text: &mut String) {
+    // Nothing is said of a command that worked.
+    if !failed {
+        return;
+    }
+    // A path in the folder is named under `.config`, or under the XDG one.
+    let empty = text.contains(".config/writfold")
+        || own.iter().any(|at| text.contains(&*at.to_string_lossy()));
+    let held = HELD.iter().any(|words| text.contains(words));
     if empty {
         text.push_str(&format!("\n{EMPTY}\n"));
     }

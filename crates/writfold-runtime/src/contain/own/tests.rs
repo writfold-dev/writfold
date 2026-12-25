@@ -86,7 +86,15 @@ const PLAIN: Case = Case {
     holder: "",
 };
 
-const CASES: [Case; 9] = [
+const CASES: [Case; 10] = [
+    Case {
+        name: "the tree is inside Writfold's own",
+        tree: "config/writfold/project",
+        tree_written: true,
+        own: "config/writfold",
+        holder: "config/writfold/project",
+        ..PLAIN
+    },
     Case {
         name: "a tree it may only read",
         own: "tree/dots/config/writfold",
@@ -291,12 +299,18 @@ fn a_contained_command_finds_writfolds_own_empty_and_in_place() -> TestResult {
         if case.outputs.is_empty() {
             script.push_str(&format!("; echo x > {holder}/dots/.git/x && echo git"));
         }
-        let beside = if case.writes() && made.holder != made.own {
+        let beside = if case.writes() && !made.holder.starts_with(&made.own) {
             "beside\n"
         } else {
             ""
         };
-        assert_eq!(made.printed(&script)?, beside, "{}", case.name);
+        // A command that starts inside it finds an empty folder to start in.
+        let start = match made.tree.strip_prefix(&made.own) {
+            Ok(below) if !below.as_os_str().is_empty() => format!("{}\n", below.display()),
+            _ => String::new(),
+        };
+        let expected = format!("{start}{beside}");
+        assert_eq!(made.printed(&script)?, expected, "{}", case.name);
         for name in FILES {
             let kept = std::fs::read_to_string(made.own.join(name)).map_err(said)?;
             assert_eq!(kept, "kept", "{}: {name}", case.name);
@@ -312,7 +326,7 @@ fn a_sign_in_saved_during_a_command_is_not_uncovered() -> TestResult {
     if !available() {
         return Ok(());
     }
-    let made = made(&CASES[3])?;
+    let made = made(&CASES[4])?;
     let go = made.holder.join("go");
     let ready = made.holder.join("ready");
     let script = format!(
@@ -348,7 +362,7 @@ fn a_work_folder_in_a_held_folder_stays_read_only() -> TestResult {
     if !available() {
         return Ok(());
     }
-    let mut made = made(&CASES[3])?;
+    let mut made = made(&CASES[4])?;
     let work = made.holder.join("dots/w");
     std::fs::create_dir_all(&work).map_err(said)?;
     made.folders.work.push(work.clone());
@@ -371,6 +385,7 @@ fn an_own_folder_that_is_not_shown_is_not_made_to_appear() -> TestResult {
         let shown = Shown {
             folders: &folders,
             hidden: Some(&home),
+            cwd: &home,
         };
         cover(&mut cmd, std::slice::from_ref(&own), &[], &shown);
         cmd.get_args().count() > 0

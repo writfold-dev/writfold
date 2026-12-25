@@ -351,6 +351,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     let shown = super::own::Shown {
         folders: &bound(spec),
         hidden: home.as_deref(),
+        cwd: spec.cwd,
     };
     super::own::cover(&mut cmd, own, &written(spec), &shown);
     cmd.arg("--chdir").arg(spec.cwd);

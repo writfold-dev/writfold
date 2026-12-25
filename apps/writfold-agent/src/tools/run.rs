@@ -318,7 +318,7 @@ impl Run {
             if failed {
                 self.failure_notes(call, (words, roots), text);
             }
-            own::notes((&call.subject, failed), written, text);
+            own::notes(failed, written, text);
         }
         self.roots_note(open, text);
         self.lost_note(text);

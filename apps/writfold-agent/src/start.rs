@@ -153,6 +153,21 @@ pub fn tree(cwd: &Path, home: &Path) -> Result<(), String> {
     ))
 }
 
+/// Refuse a work tree that is Writfold's own folder or lies in it, where a
+/// command could be held in the sandbox: it would see none of the tree, and
+/// no tool writes there (#1450). `open` is the flag's word; `outside` off
+/// holds commands in open too.
+pub fn own_tree(cwd: &Path, home: &Path, (open, outside_off): (bool, bool)) -> Result<(), String> {
+    let real = std::fs::canonicalize(cwd).unwrap_or_else(|_| cwd.to_owned());
+    if !crate::roots::own::inside(&real, Some(home)) || (open && !outside_off) {
+        return Ok(());
+    }
+    Err(format!(
+        "refused: {} is in Writfold's own folder, which no tool writes and no command in the sandbox sees; next: start in the folder above it, or in open (`writfold --open`, with `outside` not off)",
+        cwd.display()
+    ))
+}
+
 /// The KB to use. `Err` is a message for the operator (exit 2).
 pub fn kb(explicit: Option<PathBuf>, cwd: &Path, home: &Path) -> Result<Kb, String> {
     if let Some(root) = explicit {

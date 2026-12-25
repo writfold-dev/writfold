@@ -22,7 +22,8 @@ use std::time::{Duration, Instant};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
-    event::{Command, Event, Mode, ModelChoice, View},
+    engine::Engine,
+    event::{Command, Event, ModelChoice, View},
     id::AgentId,
     port::Model,
     turn::Ended,
@@ -243,9 +244,7 @@ fn work(
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Work(words) => {
-                work_typed(&words, (&at, &set, engine.mode()), (&mut driver, &seen))
-            }
+            Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -305,7 +304,7 @@ fn waited(
 /// and looked at here, and the engine decides.
 fn work_typed(
     words: &str,
-    (at, set, mode): (&Where, &crate::tools::CoreTools, Mode),
+    (at, set, engine): (&Where, &crate::tools::CoreTools, &Engine),
     (driver, seen): (&mut Driver, &Sender<Vec<View>>),
 ) {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
@@ -319,7 +318,7 @@ fn work_typed(
     match crate::work::typed(words, session) {
         Ok(ask) => {
             let (text, done) = crate::work::used(&ask, &at.cwd);
-            let linked = crate::work::linked(&ask, session, mode);
+            let linked = crate::work::linked(&ask, session, engine.may_contain());
             for text in text.into_iter().chain(linked) {
                 let agent = AgentId::MAIN;
                 drop(seen.send(vec![View::Notice { agent, text }]));

@@ -7,7 +7,7 @@ use crate::tools::run::repositories;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::approval::workable;
-use writfold_harness::event::{Mode, WorkAsk, WorkBy, WorkPlace};
+use writfold_harness::event::{WorkAsk, WorkBy, WorkPlace};
 use writfold_runtime::contain::holds_home;
 
 /// The session's work folders, shared by its tools. The engine says what
@@ -187,13 +187,13 @@ pub fn used(ask: &WorkAsk, tree: &Path) -> (Option<String>, bool) {
 }
 
 /// What is said of a folder taken as a work folder that holds a link on the
-/// way to Writfold's own, as at a session's start; in open no command is
-/// held, so nothing.
-pub fn linked(ask: &WorkAsk, session: Session<'_>, mode: Mode) -> Option<String> {
+/// way to Writfold's own, as at a session's start: nothing when no command
+/// can be held in the sandbox.
+pub fn linked(ask: &WorkAsk, session: Session<'_>, contained: bool) -> Option<String> {
     let WorkAsk::Add { path, place, .. } = ask else {
         return None;
     };
-    let held = workable(*place) && mode != Mode::Open;
+    let held = workable(*place) && contained;
     let folder = held.then(|| PathBuf::from(path))?;
     crate::roots::own::linked(&[folder], session.home)
 }

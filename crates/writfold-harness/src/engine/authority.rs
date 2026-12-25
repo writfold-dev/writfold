@@ -4,7 +4,7 @@
 //! is an answer, said while it is in force ([`super::judge`]).
 use super::Engine;
 use crate::id::AgentId;
-use crate::standings::{DECLARED, Reach, done};
+use crate::standings::{DECLARED, Reach, Standings, done};
 use crate::tool::{Allowed, Call, Dropped, Kept};
 use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
@@ -23,7 +23,29 @@ fn effect(reach: Reach) -> Effect {
     }
 }
 
+impl Standings {
+    /// Whether some command may run in the sandbox in `mode`: only in open
+    /// can every one run free, and there the authority says whether anything
+    /// keeps one in.
+    pub fn may_contain(&self, mode: Mode) -> bool {
+        if mode != Mode::Open || !self.never_outside.is_empty() {
+            return true;
+        }
+        let mut said = vec![authority::reserved()];
+        said.extend(self.statements());
+        said.extend(authority::mode(mode));
+        let free = effect(Reach::Outside);
+        let permitted = authority::permit(&said, &[], &[free], true, true);
+        !permitted.dropped.is_empty()
+    }
+}
+
 impl Engine {
+    /// [`Standings::may_contain`] as the session stands.
+    pub fn may_contain(&self) -> bool {
+        self.standings.may_contain(self.mode())
+    }
+
     /// Everything said about what the session may do.
     pub(super) fn authority(&self) -> Vec<Said> {
         self.authority_in(self.mode())
