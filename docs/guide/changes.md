@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.4
+
+- **fix: a child is lent a right only when its `askable` names that right** ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). The kind of the call counted too: a child started with `askable = ["shell"]` and without the network was asked about a command that needs the network, and a yes lent it.
+  - **What you see:** such a call is now refused with no box, and the line names the right to put in the spawn's `askable`. The same holds for a command that writes or pushes from a child without that right.
+  - A child whose `askable` names every right the call lacks is asked as before. A question about something the child holds, such as a use of the network by a child that holds it where your files say `ask`, still goes by the call's kind, and the refusal now names that kind (`shell`) instead of saying only to name "it".
+
 ## v0.6.0-dev.91.3
 
 Guards that decide in a new work tree, long pastes that arrive, and a sandbox that keeps commands out of Writfold's own folder. Update the Claude Code plugin too if you set its `posture` to `ask` or `deny`.

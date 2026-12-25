@@ -26,6 +26,7 @@ mod fleet;
 mod gate_reach;
 mod grants;
 mod lent;
+mod lent_kinds;
 mod mail;
 mod modes;
 mod modes_left;
