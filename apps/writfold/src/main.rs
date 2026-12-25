@@ -25,6 +25,7 @@ Writfold: a coding agent for the terminal, with project memory in Git.
 
   writfold                            a session in this project
   writfold login | logout | status    your sign-in
+  writfold sessions count             what your sessions cost and waste
   writfold kb VERB                    the project memory; writfold kb help
 
   writfold --resume [ID]              go on with an earlier session
@@ -111,7 +112,7 @@ fn session_words(rest: &[String]) -> Option<Vec<String>> {
     let Some(first) = rest.first() else {
         return Some(Vec::new());
     };
-    let passed = matches!(first.as_str(), "login" | "logout" | "status")
+    let passed = matches!(first.as_str(), "login" | "logout" | "status" | "sessions")
         || (first.starts_with("--") && !matches!(first.as_str(), "--help" | "--version"));
     if passed {
         return Some(rest.to_vec());
