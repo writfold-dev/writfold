@@ -68,8 +68,14 @@ fn contained_unfenced(place: &Place, script: &str) -> TestResult {
     }
 }
 
-/// Run `script` as a contained command that may write the tree.
+/// Run `script` as a contained command that may write the tree. Where there
+/// is no sandbox, as in the unit gate's container, it runs as it is: it leaves
+/// the same files, and what the host then does with them is what is tested.
 fn contained(place: &Place, script: &str) -> TestResult {
+    if !sandbox::available() {
+        let _writing = host::writing(std::slice::from_ref(&place.tree));
+        return contained_unfenced(place, script);
+    }
     let argv = ["sh".to_owned(), "-ec".to_owned(), script.to_owned()];
     let (more, tools) = (Folders::default(), Tools::default());
     let _writing = host::writing(std::slice::from_ref(&place.tree));
