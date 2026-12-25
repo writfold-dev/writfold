@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  Stop tester?   esc keep   y stop
  :  aaaaaaaaaaaa      ddddd    ddddd
+######## 119x12
+== status (1 rows)
+ |  Stop tester?   esc keep   y stop
+ :  aaaaaaaaaaaa      ddddd    ddddd
+######## 80x12
+== status (1 rows)
+ |  Stop tester?   esc keep   y stop
+ :  aaaaaaaaaaaa      ddddd    ddddd
+######## 48x12
+== status (1 rows)
+ |  Stop tester?   esc keep   y stop
+ :  aaaaaaaaaaaa      ddddd    ddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  Stop tester?   esc keep   y stop
+ :  aaaaaaaaaaaa      ddddd    ddddd

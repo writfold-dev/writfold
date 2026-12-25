@@ -833,8 +833,27 @@ theorem childSaid_length (askable : List Calculus.Authority.Act) (lends : Bool)
     simp only [List.flatMap_cons, List.length_append, List.length_cons]
     omega
 
+@[step]
+theorem authority_fits_twice_implements (count : Usize) :
+    native.authority.child.fits_twice count ⦃ b => b = decide (2 * count.val ≤ Usize.max) ⦄ := by
+  unfold native.authority.child.fits_twice
+  step as ⟨half, hh⟩
+  have : half.val = Usize.max / 2 := by simp [hh]
+  simp only [decide_eq_decide]
+  scalar_tac
+
+theorem childSaid_length_unlent (askable : List Calculus.Authority.Act)
+    (acts : List Calculus.Authority.Act) :
+    (acts.flatMap (childSaid askable false)).length = acts.length := by
+  induction acts with
+  | nil => simp
+  | cons a acts ih =>
+    have : (childSaid askable false a).length = 1 := by simp [childSaid]
+    simp only [List.flatMap_cons, List.length_append, List.length_cons, this, ih]
+    omega
+
 theorem authority_attenuate_loop_spec (lacks askable : Slice native.authority.Act) (lends : Bool)
-    (short : 2 * lacks.val.length ≤ Usize.max) :
+    (short : lends = true → 2 * lacks.val.length ≤ Usize.max) :
     native.authority.child.attenuate_loop lacks askable lends
         (alloc.vec.Vec.new native.authority.Said) 0#usize
       ⦃ r => r.val.map saidOf =
@@ -852,12 +871,22 @@ theorem authority_attenuate_loop_spec (lacks askable : Slice native.authority.Ac
     dsimp only at hle inv ⊢
     split
     · have hil : i.val < lacks.val.length := by scalar_tac
-      have room : v.val.length + 2 ≤ Usize.max := by
-        have h1 := childSaid_length (askable.val.map actOfKernel) lends
-          ((lacks.val.take i.val).map actOfKernel)
-        rw [← inv] at h1
-        simp only [List.length_map, List.length_take] at h1
-        omega
+      have fits : lacks.val.length ≤ Usize.max := by scalar_tac
+      have room : v.val.length + (if lends = true then 2 else 1) ≤ Usize.max := by
+        cases lends
+        · have h1 := childSaid_length_unlent (askable.val.map actOfKernel)
+            ((lacks.val.take i.val).map actOfKernel)
+          rw [← inv] at h1
+          simp only [List.length_map, List.length_take] at h1
+          simp only [Bool.false_eq_true, ↓reduceIte]
+          omega
+        · have h1 := childSaid_length (askable.val.map actOfKernel) true
+            ((lacks.val.take i.val).map actOfKernel)
+          rw [← inv] at h1
+          simp only [List.length_map, List.length_take] at h1
+          have := short rfl
+          simp only [↓reduceIte]
+          omega
       step as ⟨x, hx⟩
       have next : ((lacks.val.take (i.val + 1)).map actOfKernel).flatMap
             (childSaid (askable.val.map actOfKernel) lends) =
@@ -865,14 +894,14 @@ theorem authority_attenuate_loop_spec (lacks askable : Slice native.authority.Ac
         rw [List.take_succ_eq_append_getElem hil, ← hx, inv]
         simp
       cases lends
-      · simp only [Bool.false_eq_true, ↓reduceIte]
+      · simp only [Bool.false_eq_true, ↓reduceIte] at room ⊢
         step with authority_across_implements as ⟨s, hs⟩
         step as ⟨v1, hv1⟩
         step as ⟨j, hj⟩
         refine ⟨by scalar_tac, ?_, by scalar_tac⟩
         rw [hj, next, hv1]
         simp [childSaid, saidOf, saidWordOf, byOf, Calculus.Authority.lack, hs, farOf]
-      · simp only [↓reduceIte]
+      · simp only [↓reduceIte] at room ⊢
         step with authority_among_implements as ⟨b, hb⟩
         by_cases lent : actOfKernel x ∈ askable.val.map actOfKernel
         · have bt : b = true := by rw [hb]; simpa using lent
@@ -915,35 +944,51 @@ theorem authority_attenuate_loop_spec (lacks askable : Slice native.authority.Ac
       simp [WP.spec_ok, inv]
   · simp
 
-/-- A child's missing rights as statements, for every list short enough to be
-said twice over. -/
+/-- A child's missing rights as statements, for every list. One too long to be
+said twice over is lent nothing. -/
 theorem authority_attenuate_implements (lacks askable : Slice native.authority.Act)
-    (mode : native.approval.Mode) (short : 2 * lacks.val.length ≤ Usize.max) :
+    (mode : native.approval.Mode) :
     native.authority.child.attenuate lacks askable mode ⦃ r =>
       r.val.map saidOf = Calculus.Authority.attenuate (lacks.val.map actOfKernel)
-        (askable.val.map actOfKernel) (approvalModeOf mode) ⦄ := by
+        (if 2 * lacks.val.length ≤ Usize.max then askable.val.map actOfKernel else [])
+        (approvalModeOf mode) ⦄ := by
   unfold native.authority.child.attenuate
-  have model : ∀ lends : Bool, (lends = true ↔ approvalModeOf mode ≠ .open) →
+  have model : ∀ lends : Bool,
+      (lends = true ↔ approvalModeOf mode ≠ .open ∧ 2 * lacks.val.length ≤ Usize.max) →
       (lacks.val.map actOfKernel).flatMap (childSaid (askable.val.map actOfKernel) lends) =
         Calculus.Authority.attenuate (lacks.val.map actOfKernel)
-          (askable.val.map actOfKernel) (approvalModeOf mode) := by
+          (if 2 * lacks.val.length ≤ Usize.max then askable.val.map actOfKernel else [])
+          (approvalModeOf mode) := by
     intro lends h
     unfold Calculus.Authority.attenuate
     congr 1
     funext a
-    simp only [childSaid, h]
-  have runs : ∀ lends : Bool, (lends = true ↔ approvalModeOf mode ≠ .open) →
+    by_cases short : 2 * lacks.val.length ≤ Usize.max
+    · simp only [childSaid, h, short, and_true, ↓reduceIte]
+    · have : lends = false := by
+        cases lends
+        · rfl
+        · exact absurd (h.1 rfl).2 short
+      simp [childSaid, this, short]
+  have runs : ∀ lends : Bool,
+      (lends = true ↔ approvalModeOf mode ≠ .open ∧ 2 * lacks.val.length ≤ Usize.max) →
       native.authority.child.attenuate_loop lacks askable lends
           (alloc.vec.Vec.new native.authority.Said) 0#usize ⦃ r =>
         r.val.map saidOf = Calculus.Authority.attenuate (lacks.val.map actOfKernel)
-          (askable.val.map actOfKernel) (approvalModeOf mode) ⦄ := by
+          (if 2 * lacks.val.length ≤ Usize.max then askable.val.map actOfKernel else [])
+          (approvalModeOf mode) ⦄ := by
     intro lends h
-    apply WP.spec_mono (authority_attenuate_loop_spec lacks askable lends short)
+    apply WP.spec_mono (authority_attenuate_loop_spec lacks askable lends fun t => (h.1 t).2)
     intro r hr
     rw [hr]; exact model lends h
-  -- The match on the mode is a bind of a pure value, which `step` goes through.
-  cases mode <;> simp only [Std.bind_ok] <;>
-    exact runs _ (by simp [approvalModeOf])
+  cases mode
+  case Open =>
+    simp only [Std.bind_ok]
+    exact runs false (by simp [approvalModeOf])
+  all_goals
+    step with authority_fits_twice_implements as ⟨short, hs⟩
+    refine runs short ?_
+    simp [hs, approvalModeOf, Slice.len]
 
 theorem authority_implies_loop_spec (s : native.authority.Scope) (call : U64) :
     native.authority.free.implies_loop s call false 0#usize ⦃ r =>

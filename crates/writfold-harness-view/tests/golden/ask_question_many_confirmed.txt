@@ -29,8 +29,8 @@ F|│  ❯ 3  [x] 50 ms                     slow, and safe on a busy host
  :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · space untick · enter sends 2 ticked · o other · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends 2 ticked   ↑↓ move   space untick   o other
+ :fff   dddddddd           ddddddddddddddd     ddddd        ddddddd    dddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))
 == pager (2 rows)
@@ -75,8 +75,8 @@ F|│  ❯ 3  [x] 50 ms                     slow, and safe on a
  :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · space untick · enter sends 2 ticked · o other
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      enter sends 2 ticked   ↑↓ move
+ :fff   dddddddd           ddddddddddddddd     ddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))
 == pager (3 rows)
@@ -117,8 +117,8 @@ F||  > 3  [x] 50 ms                     slow, and safe on a busy host
  :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - space untick - enter sends 2 ticked - o other - esc dismiss
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc dismiss      enter sends 2 ticked   up/down move   space untick   o other
+ :fff   dddddddd           ddddddddddddddd          ddddd        ddddddd    dddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))
 == pager (2 rows)

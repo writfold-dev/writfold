@@ -20,7 +20,7 @@
   gpt-6.1                    2.1M    1%        ▪
                                          Sun   ·
 
-usage · overview · rows 1–19 of 27 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–19 of 27
 ######## 60x22
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -43,7 +43,7 @@ usage · overview · rows 1–19 of 27 · ← → tab · ↑↓ scroll · esc or
         ▪
   Sun   ·
 
-rows 1–19 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–19 of 36
 ######## 100x22 ascii
   Usage     > Overview     Session     Models                       gpt-6.3-astra - OpenAI API key
 ----------------------------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ rows 1–19 of 36 · esc or q back
   gpt-6.1                    2.1M    1%        o
                                          Sun   -
 
-usage - overview - rows 1-19 of 27 - <- -> tab - up/down scroll - esc or q back
+  esc back         left/right tab   up/down scroll   pgup pgdn a page           rows 1-19 of 27
 ######## 90x14
   Usage     ❯ Overview     Session     Models             gpt-6.3-astra · OpenAI API key
 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ usage - overview - rows 1-19 of 27 - <- -> tab - up/down scroll - esc or q back
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
-usage · overview · rows 1–11 of 32 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page              rows 1–11 of 32
 ######## 40x22
   Usage   ❯ Overview   Session   Models
 ────────────────────────────────────────
@@ -104,4 +104,4 @@ usage · overview · rows 1–11 of 32 · ← → tab · ↑↓ scroll · esc or
         ▪
   Sun   ·
 
-rows 1–19 of 43 · esc or q back
+  esc back          rows 1–19 of 43

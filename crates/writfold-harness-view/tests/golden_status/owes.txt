@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      ! work is owed
  :         ddddddd            ddddd      wwwwwwwwwwwwww
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ! work is owed  /status
+ :  gggg            ddddddd            ddddd         ddddddd                            wwwwwwwwwwwwwwddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! work is owed
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwww
+######## 48x12
+== status (1 rows)
+ |  auto                     ! work is owed
+ :  gggg                     wwwwwwwwwwwwww
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! work is owed
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwww

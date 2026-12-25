@@ -97,7 +97,7 @@ impl Present {
             .surface
             .chrome(
                 room,
-                self.status(scene, None, roster, room),
+                self.status(scene, None, roster, (room, size.height)),
                 agents.clone(),
                 Some(&to),
             )
@@ -118,7 +118,7 @@ impl Present {
             following,
         };
         let crumb = openview::crumb(scene, agent, room);
-        let bar = self.status(scene, Some(shown), roster, room);
+        let bar = self.status(scene, Some(shown), roster, (room, size.height));
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen((&crumb, rows, &below), (room, size.height), screen.theme())
     }

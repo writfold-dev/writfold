@@ -90,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -307,4 +307,4 @@ code, said = program('--resume robot --prompt "Again?"')
 if code != 2 or f'session robot {REFUSED}' not in said:
     fail(f'a session a person opened still went on: {code} {said}')
 print('ok   a person who opens a program\'s session is told, and the program is refused')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

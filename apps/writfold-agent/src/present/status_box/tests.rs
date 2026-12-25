@@ -21,9 +21,9 @@ fn started() -> Scene {
 }
 
 fn texts(present: &Present, scene: &Scene, width: usize) -> [String; 3] {
-    present
-        .status(scene, None, 0, room(width))
-        .map(|line| line.text)
+    let lines = present.status(scene, None, 0, (room(width), 40));
+    let text = |at: usize| lines.get(at).map(|line| line.text.clone());
+    [0, 1, 2].map(|at| text(at).unwrap_or_default())
 }
 
 /// The branch and the context come from the session's views; 0% is said

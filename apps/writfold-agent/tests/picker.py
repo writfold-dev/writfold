@@ -50,7 +50,7 @@ def expect(ok, what):
     if not ok:
         print('FAIL:', what)
         print('\n'.join(screen()))
-        tmux('kill-server')
+        own_home.kill_server(SOCK)
         sys.exit(1)
     print('ok  ', what)
 
@@ -91,5 +91,5 @@ click(row)
 expect('agent-0 › agent-2' in screen()[0], 'a press on the focused row opens')
 click(30 - 5 + 1)
 expect('agent-0 › agent-2' not in screen()[0], 'a press on main returns')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('picker: all checks passed')

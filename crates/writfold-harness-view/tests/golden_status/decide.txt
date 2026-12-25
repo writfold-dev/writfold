@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  ctrl+o the whole request             Using ChatGPT plan
  :        dddddddddddddddddd             dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     ctrl+o the whole request                                                   Using ChatGPT plan
+ :  gggg           dddddddddddddddddd                                                   dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     ctrl+o the whole request                        Using ChatGPT plan
+ :  gggg           dddddddddddddddddd                        dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     ctrl+o the whole request                        Using ChatGPT plan
+ :  gggg           dddddddddddddddddd                        dddddddddddddddddd

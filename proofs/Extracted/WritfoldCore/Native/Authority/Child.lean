@@ -67,8 +67,14 @@ def native.authority.child.among
   := do
   native.authority.child.among_loop acts act false 0#usize
 
+/-- [writfold_core::native::authority::child::fits_twice]:
+    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 21:0-23:1 -/
+def native.authority.child.fits_twice (count : Std.Usize) : Result Bool := do
+  let i ← core.num.Usize.MAX / 2#usize
+  ok (count <= i)
+
 /-- [writfold_core::native::authority::child::attenuate]: loop body 0:
-    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 32:4-55:5
+    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 38:4-61:5
     Visibility: public -/
 @[rust_loop_body]
 def native.authority.child.attenuate_loop.body
@@ -138,7 +144,7 @@ def native.authority.child.attenuate_loop.body
   else ok (done said)
 
 /-- [writfold_core::native::authority::child::attenuate]: loop 0:
-    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 32:4-55:5
+    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 38:4-61:5
     Visibility: public -/
 @[rust_loop]
 def native.authority.child.attenuate_loop
@@ -153,7 +159,7 @@ def native.authority.child.attenuate_loop
     (said, index)
 
 /-- [writfold_core::native::authority::child::attenuate]:
-    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 25:0-57:1
+    Source: 'crates/writfold-core/src/native/authority/child.rs', lines 31:0-63:1
     Visibility: public -/
 def native.authority.child.attenuate
   (lacks : Slice native.authority.Act) (askable : Slice native.authority.Act)
@@ -162,9 +168,15 @@ def native.authority.child.attenuate
   := do
   let lends ←
     match mode with
-    | native.approval.Mode.Confirm => ok true
-    | native.approval.Mode.Auto => ok true
-    | native.approval.Mode.Flow => ok true
+    | native.approval.Mode.Confirm =>
+      let i := Slice.len lacks
+      native.authority.child.fits_twice i
+    | native.approval.Mode.Auto =>
+      let i := Slice.len lacks
+      native.authority.child.fits_twice i
+    | native.approval.Mode.Flow =>
+      let i := Slice.len lacks
+      native.authority.child.fits_twice i
     | native.approval.Mode.Open => ok false
   native.authority.child.attenuate_loop lacks askable lends (alloc.vec.Vec.new
     native.authority.Said) 0#usize

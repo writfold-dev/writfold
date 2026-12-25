@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc close        enter run           Using ChatGPT plan
  :     dddddd             dddd           dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc close        enter run   ↑↓ move   tab complete                        Using ChatGPT plan
+ :  gggg        dddddd             dddd     ddddd      ddddddddd                        dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc close        enter run   ↑↓ move            Using ChatGPT plan
+ :  gggg        dddddd             dddd     ddddd            dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc close        enter run   up/down move       Using ChatGPT plan
+ :  gggg        dddddd             dddd          ddddd       dddddddddddddddddd

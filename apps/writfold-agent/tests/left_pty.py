@@ -108,7 +108,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -234,7 +234,7 @@ for folder, _, files in os.walk(ROOT):
         if MINE.encode() in body or THEIRS.encode() in body:
             fail(f'an address is in {folder}/{name}')
 print('ok   no address is written')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 time.sleep(0.5)
 
 # Another account: the screen says whose, and the status line has no number.
@@ -254,7 +254,7 @@ if re.search(r'weekly +!? *\d+% left', '\n'.join(screen())):
 print('ok   the status line has no number of another account')
 keys('C-d')
 wait('the session ends', lambda: has('--resume s-other') or has('exit=0'))
-tmux('kill-server')
+own_home.kill_server(SOCK)
 time.sleep(0.5)
 
 # Codex hangs: the turn does not wait for it, and it does not outlive the
@@ -280,7 +280,7 @@ for attempt in range(4):
     keys('C-d')
     wait('the session ends', lambda: has(f'--resume s-hang{attempt}') or has('exit=0'))
     wait('no process is left', lambda: not alive('child') and not alive('pid'))
-    tmux('kill-server')
+    own_home.kill_server(SOCK)
     time.sleep(0.5)
     if ALIVE[0]:
         print('ok   the turn did not wait for codex')

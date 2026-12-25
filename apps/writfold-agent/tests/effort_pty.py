@@ -96,7 +96,7 @@ def fail(what):
     print(screen())
     for body in REQUESTS:
         print(body.get('model'), body.get('reasoning'))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -235,5 +235,5 @@ until('does not take the effort hgih')
 if KEY in screen():
     fail('the key is on the screen')
 
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok: /effort opens, moves, sets and closes')

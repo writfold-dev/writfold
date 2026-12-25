@@ -295,5 +295,5 @@ move_to('gpt-6.2-sol')
 if not any('gpt-6.2-sol' in line and line.rstrip().endswith('subagents')
            for line in screen().splitlines()):
     fail('the resumed session does not mark the model', screen())
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('ok   a model is allowed from the list, asked about first, and children run on it')

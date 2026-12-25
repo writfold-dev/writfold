@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc esc rewind   shift+tab mode      Using ChatGPT plan
  :         ddddddd            ddddd      dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ! 5 hours 9% left
+ :  gggg            ddddddd            ddddd         ddddddd                            wwwwwwwwwwwwwwwww
+######## 80x12
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! 5 hours 9% left
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwwwwww
+######## 48x12
+== status (1 rows)
+ |  auto                     ! 5 hours 9% left
+ :  gggg                     wwwwwwwwwwwwwwwww
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc esc rewind   shift+tab mode                 ! 5 hours 9% left
+ :  gggg            ddddddd            ddddd                 wwwwwwwwwwwwwwwww

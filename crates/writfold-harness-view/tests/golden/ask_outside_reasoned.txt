@@ -41,8 +41,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y to Yes · n no · o other · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No   ↑↓ move   y to Yes   n no   o other
+ :fff   ddd                ddddddddd     ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -97,8 +97,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y to Yes · n no · o other
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter sends No   ↑↓ move   y to Yes
+ :fff   ddd                ddddddddd     ddddd    ddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -147,8 +147,8 @@ F||  > 2  No      do not run it
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - enter sends No - y to Yes - n no - o other - esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no           enter sends No   up/down move   y to Yes   n no   o other
+ :fff   ddd                ddddddddd          ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

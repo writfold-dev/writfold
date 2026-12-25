@@ -96,7 +96,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -253,4 +253,4 @@ print('ok   a turn that ends first goes on with what waits')
 tmux('send-keys', '-t', 'one', 'C-d')
 until('one', 'exit=', 12)
 print('ok   leaving during a turn does not wait for it')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
