@@ -335,6 +335,11 @@ impl Search {
             return failed("stopped by the operator before it finished".into());
         }
         let cut = walked.cut.map(|cut| (cut, walked.cut_in.as_str()));
-        said::outcome(&want, (&root, &tree), scan, (cut, files.is_empty()))
+        said::outcome(
+            &want,
+            (&root, &tree, outside),
+            scan,
+            (cut, files.is_empty()),
+        )
     }
 }

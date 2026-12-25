@@ -10,7 +10,8 @@ use writfold_harness_view::decide;
 /// The result: the rows, then what was looked at and the step for the rest.
 pub(super) fn outcome(
     want: &Asked,
-    (root, tree): (&Path, &Path),
+    // `apart`: a folder beyond the trees, named whole, where Git is not run.
+    (root, tree, apart): (&Path, &Path, bool),
     scan: Scan,
     (ended, none): (Option<(walk::Cut, &str)>, bool),
 ) -> Outcome {
@@ -38,7 +39,11 @@ pub(super) fn outcome(
         .and_then(|p| p.to_str())
         .unwrap_or("");
     let rel = if rel.is_empty() { "." } else { rel };
-    let at = pinned_at(tree, rel);
+    let whole = root.display().to_string();
+    let (rel, at) = match apart {
+        true => (whole.as_str(), "worktree".to_owned()),
+        false => (rel, pinned_at(tree, rel)),
+    };
     let mut text = scan.rows.join("\n");
     if !text.is_empty() {
         text.push('\n');
