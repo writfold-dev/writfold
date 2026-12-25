@@ -222,8 +222,10 @@ impl Surface {
         let shown = drawn::prompt(draft, &asked);
         let at = shown.at.first().copied().unwrap_or_default();
         let paths: Vec<(usize, usize)> = (shown.at.get(1..).unwrap_or_default())
-            .chunks_exact(2)
-            .filter_map(|ends| Some((*ends.first()?, *ends.get(1)?)))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&[from, to]| (from, to))
             .collect();
         let draft = shown.text.as_str();
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);

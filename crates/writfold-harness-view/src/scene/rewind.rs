@@ -16,8 +16,8 @@ impl Scene {
         let ends: Vec<usize> = places.iter().flat_map(|&(a, b)| [a, b]).collect();
         let shown = drawn::prompt(text, &ends);
         let mut prompt = super::block(agent, BlockKind::Prompt, shown.text, false);
-        prompt.places = (shown.at.chunks_exact(2))
-            .filter_map(|ends| Some((*ends.first()?, *ends.get(1)?)))
+        prompt.places = (shown.at.as_chunks::<2>().0.iter())
+            .map(|&[from, to]| (from, to))
             .collect();
         prompt.named = shown.named;
         self.push(prompt);

@@ -34,7 +34,9 @@ fn nothing(before: Option<char>, c: char, after: Option<char>) -> bool {
         | '\u{fff9}'..='\u{fffb}'
         | '\u{1d173}'..='\u{1d17a}'
         | '\u{e0000}'..='\u{e007f}'
-        | '\u{e0100}'..='\u{e01ef}' => true,
+        | '\u{e0100}'..='\u{e01ef}'
+        // Noncharacters: a row holds a tab as four of them (`tab`).
+        | '\u{fdd0}'..='\u{fdef}' => true,
         _ => false,
     }
 }
@@ -42,7 +44,7 @@ fn nothing(before: Option<char>, c: char, after: Option<char>) -> bool {
 /// `c` is not drawn as itself where it stands between `before` and `after`.
 /// A line break and a tab keep their meaning and are not of these.
 pub fn unseen(before: Option<char>, c: char, after: Option<char>) -> bool {
-    !matches!(c, '\n' | '\t') && (acts(c) || nothing(before, c, after) || crate::tab::cell(c))
+    !matches!(c, '\n' | '\t') && (acts(c) || nothing(before, c, after))
 }
 
 /// How `c` is written where it is shown as text.

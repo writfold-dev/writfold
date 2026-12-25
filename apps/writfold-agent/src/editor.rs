@@ -104,6 +104,12 @@ impl Draft {
         }
     }
 
+    /// Put back what a draft, a sent prompt or the history held: it was
+    /// within the limit there and holds no NUL, and nothing is said of it.
+    pub fn bring_back(&mut self, text: &str) {
+        self.put(&text.replace("\r\n", "\n").replace('\r', "\n"), true);
+    }
+
     fn put(&mut self, text: &str, pasted: bool) -> bool {
         if self.text.len().saturating_add(text.len()) > MOST {
             return false;

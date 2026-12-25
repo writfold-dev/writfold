@@ -193,8 +193,7 @@ impl Reader {
         }
         if let Some(text) = self.shared.take_loaded() {
             self.draft.clear();
-            // What was in a draft before goes back into one.
-            let _ = self.draft.insert(&text);
+            self.draft.bring_back(&text);
             self.menu_closed = false;
         }
         if self.shared.rewinding() {
@@ -290,7 +289,7 @@ impl Reader {
             }
         }?;
         self.draft.clear();
-        let _ = self.draft.insert(&text);
+        self.draft.bring_back(&text);
         self.menu_closed = false;
         Some(vec![self.draft()])
     }
@@ -323,7 +322,7 @@ impl Reader {
             Key::Paste(text) if self.shared.login() == 2 => {
                 // A key holds no control character: one is not put.
                 let key = crate::editor::clean(&text.replace(['\r', '\n'], ""));
-                let _ = self.secret.insert(&key);
+                self.secret.bring_back(&key);
                 vec![Input::Masked(self.secret.text().chars().count())]
             }
             Key::Paste(_) if self.shared.login() != 0 => Vec::new(),
