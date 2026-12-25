@@ -12,11 +12,10 @@ mod words;
 use super::failed;
 use std::path::PathBuf;
 pub use words::words;
-use writfold_harness::claim::Claims;
-use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Act, At, Want};
 use writfold_harness::wants::{Places, Wants};
+use writfold_harness::{claim::Claims, id::AgentId};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
