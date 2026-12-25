@@ -68,26 +68,26 @@ struct Effects<'a> {
     diagnostics: &'a mut Vec<Value>,
 }
 
-/// Whether a type names `Claimed`.
-#[derive(Default)]
-struct Names(bool);
-
-impl<'ast> Visit<'ast> for Names {
-    fn visit_path_segment(&mut self, node: &'ast syn::PathSegment) {
-        self.0 |= node.ident == "Claimed";
-        visit::visit_path_segment(self, node);
+/// Whether a parameter of this type is a claim in the function's hand:
+/// `Claimed`, a reference to one, or a tuple that holds one. A type that only
+/// mentions it, such as `Option<&Claimed>`, can be had with none.
+fn claim(of: &syn::Type) -> bool {
+    match of {
+        syn::Type::Reference(one) => claim(&one.elem),
+        syn::Type::Paren(one) => claim(&one.elem),
+        syn::Type::Tuple(all) => all.elems.iter().any(claim),
+        syn::Type::Path(named) => {
+            let last = named.path.segments.last();
+            last.is_some_and(|last| last.ident == "Claimed")
+        }
+        _ => false,
     }
 }
 
 impl Effects<'_> {
     fn enter(&mut self, signature: &syn::Signature) -> bool {
-        let takes = (signature.inputs.iter()).any(|input| {
-            let mut names = Names::default();
-            if let syn::FnArg::Typed(typed) = input {
-                names.visit_type(&typed.ty);
-            }
-            names.0
-        });
+        let takes = (signature.inputs.iter())
+            .any(|input| matches!(input, syn::FnArg::Typed(typed) if claim(&typed.ty)));
         let listed =
             (EXEMPT.iter()).any(|(file, name, _)| *file == self.within && signature.ident == name);
         std::mem::replace(&mut self.may, takes || listed)
@@ -200,6 +200,10 @@ mod tests {
         assert_eq!(found(at, "fn f() { std::fs::read(\"a\").ok(); }"), 0);
         let claimed = "fn f(_: &Claimed<'_>) { std::fs::write(\"a\", \"b\").ok(); }";
         assert_eq!(found(at, claimed), 0);
+        let held = "fn f((_, k): (&Claimed, &K)) { std::fs::write(\"a\", \"b\").ok(); }";
+        assert_eq!(found(at, held), 0);
+        let maybe = "fn f(_: Option<&Claimed>) { std::fs::write(\"a\", \"b\").ok(); }";
+        assert_eq!(found(at, maybe), 1);
         let test = "#[cfg(test)] mod t { fn f() { std::fs::write(\"a\", \"b\").ok(); } }";
         assert_eq!(found(at, test), 0);
         let named = "apps/writfold-agent/src/tools/footests.rs";

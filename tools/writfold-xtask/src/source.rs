@@ -103,7 +103,9 @@ pub fn check(root: &Path, metadata: &Value, diagnostics: &mut Vec<Value>) -> Res
             .map_err(|error| error.to_string())?
             .to_string_lossy();
         inspected_sources.insert(relative.to_string());
-        let dev = unit.path.components().any(|component| {
+        // By the path in the repository: where it is checked out says nothing.
+        let inside = Path::new(relative.as_ref());
+        let dev = inside.components().any(|component| {
             matches!(
                 component.as_os_str().to_str(),
                 Some("tests" | "examples" | "benches")

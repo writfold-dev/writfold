@@ -358,10 +358,16 @@ impl Tool for Web {
                     format!("not pinned ({why}); the citation above pins the source only")
                 })
             }
-            (None, Some(at)) => Err(format!(
-                "not filed in the attached store {}: this agent has no right to write; the citation pins the source only",
-                at.name
-            )),
+            (None, Some(at)) => {
+                let why = match allowed.agent.write {
+                    true => "the record was not allowed",
+                    false => "this agent has no right to write",
+                };
+                Err(format!(
+                    "not filed in the attached store {}: {why}; the citation pins the source only",
+                    at.name
+                ))
+            }
             (None, None) => Err("the citation pins the source only (no attached store)".to_owned()),
         };
         let cut = text.floor_char_boundary(text.len().min(MAX_TEXT));

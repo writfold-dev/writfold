@@ -207,11 +207,6 @@ impl Tool for Run {
         Kind::Shell
     }
 
-    /// A free run a `no` took is one it can do without: it runs contained.
-    fn does_without(&self, lost: &Want) -> bool {
-        lost.act == Act::Run && lost.at == At::Guarded
-    }
-
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
         crate::tools::effects::run(agent, want, places)
     }

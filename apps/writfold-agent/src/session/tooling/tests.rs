@@ -2,8 +2,8 @@
 use super::*;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::port::Tools as _;
-use writfold_harness::tool::{Allowed, Call, Dropped, Kept, Status, perform};
-use writfold_harness::wants::{Act, At, Unread, Want};
+use writfold_harness::tool::{Allowed, Call, Status, perform};
+use writfold_harness::wants::Unread;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -76,15 +76,6 @@ fn no_tool_runs_without_what_it_was_judged_to_hold() -> TestResult {
     let mut policy = CorePolicy::open(&at.kb, &at.cwd, &at.session, None)?;
     policy.run = Some(at.run.clone());
     let set = tool_set(&at, &policy);
-    let free = Want::new(Act::Run, At::Guarded, Vec::new());
-    // A permit that holds something and lost the free run.
-    let mut lost = Allowed::host(Vec::new());
-    lost.held.push(Want::new(Act::Run, At::Tree, Vec::new()));
-    lost.dropped.push(Dropped {
-        want: free.clone(),
-        why: Kept::Lacks("write"),
-    });
-    let mut without = Vec::new();
     for name in registered(&set) {
         let tool = set.find(name).ok_or(name)?;
         let nothing = perform(
@@ -96,17 +87,7 @@ fn no_tool_runs_without_what_it_was_judged_to_hold() -> TestResult {
         assert_eq!(nothing.status, Status::Error, "{name}");
         assert!(nothing.did.is_empty(), "{name}: {:?}", nothing.did);
         assert!(nothing.text.starts_with("not run:"), "{name}");
-        if tool.does_without(&free) {
-            without.push(name);
-        } else {
-            let outcome = perform(tool, &call(name), (&lost, &Unread), &mut |_| {});
-            assert_eq!(
-                outcome.text, "not run: this agent was not given write",
-                "{name}"
-            );
-        }
     }
-    assert_eq!(without, ["run", "kb"], "only these run contained instead");
     assert!(!at.cwd.join("ran").exists());
     Ok(())
 }

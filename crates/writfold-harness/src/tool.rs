@@ -284,12 +284,6 @@ pub trait Tool: Sync {
     /// `progress` receives output as it is produced; it is a view of the
     /// work, never the evidence.
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome;
-    /// Whether this tool can run a call without an effect it would also
-    /// have used: it runs it contained instead. Only such a tool says so;
-    /// for every other, a call that lost an effect is not run ([`perform`]).
-    fn does_without(&self, _lost: &Want) -> bool {
-        false
-    }
     /// The operator stopped the call while it ran (#529): end the work it
     /// started, every descendant included. Called from the edge's
     /// supervisor, possibly while [`Tool::run`] is blocked on another
@@ -314,8 +308,9 @@ pub(crate) fn failed(text: String) -> Outcome {
 }
 
 /// The one way a dispatched call reaches its tool, the same for all of them:
-/// a permit that holds nothing, or that dropped an effect the tool cannot do
-/// without, runs nothing, and the result says why.
+/// a permit that holds nothing runs nothing, and the result says why. What a
+/// `no` took from the permit's optional effects refuses no call: a tool
+/// claims such an effect only when it is held, and does without it.
 pub fn perform(
     tool: &dyn Tool,
     call: &Call,
@@ -324,10 +319,6 @@ pub fn perform(
 ) -> Outcome {
     if allowed.held.is_empty() {
         return failed("not run: the call's effects were not judged".into());
-    }
-    let needed = (allowed.dropped.iter()).find(|dropped| !tool.does_without(&dropped.want));
-    if let Some(dropped) = needed {
-        return failed(format!("not run: {}", dropped.why.refused()));
     }
     let claims = Claims::new(call, allowed, places).declaring(tool);
     let mut outcome = tool.run(call, &claims, progress);
@@ -391,6 +382,49 @@ mod tests {
             None
         );
         assert_eq!(Receipt::parse("coverage=complete source=a record=b"), None);
+    }
+
+    /// What a `no` took from a call's optional effects refuses no call.
+    #[test]
+    fn a_dropped_effect_refuses_no_call() {
+        use crate::wants::Unread;
+
+        struct Runs;
+        impl Tool for Runs {
+            fn name(&self) -> &'static str {
+                "runs"
+            }
+            fn kind(&self) -> Kind {
+                Kind::Read
+            }
+            fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+                Ok(Wants::one(Act::Read))
+            }
+            fn run(&self, _: &Call, _: &Claims<'_>, _: &mut dyn FnMut(&str)) -> Outcome {
+                Outcome {
+                    status: Status::Ok,
+                    ..failed("ran".into())
+                }
+            }
+        }
+        let mut allowed = Allowed::host(vec![Want::tree(Act::Read)]);
+        allowed.dropped.push(Dropped {
+            want: Want::tree(Act::Plan),
+            why: Kept::Lacks("the plan"),
+        });
+        let call = Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: CallId(1),
+            agent: AgentId(1),
+            tool: "runs".into(),
+            kind: Kind::Read,
+            subject: String::new(),
+            args: String::new(),
+        };
+        let done = perform(&Runs, &call, (&allowed, &Unread), &mut |_| {});
+        assert_eq!((done.status, done.text.as_str()), (Status::Ok, "ran"));
     }
 
     #[test]

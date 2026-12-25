@@ -13,7 +13,7 @@ use super::failed;
 use std::path::PathBuf;
 pub use words::words;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Act, At, Want};
+use writfold_harness::wants::{Act, At};
 use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{claim::Claims, id::AgentId};
 use writfold_kb::Request;
@@ -225,11 +225,6 @@ impl Tool for Kb {
         Kind::Kb
     }
 
-    /// A free run a `no` took is one it can do without: it runs contained.
-    fn does_without(&self, lost: &Want) -> bool {
-        lost.act == Act::Run && lost.at == At::Guarded
-    }
-
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
         crate::tools::effects::kb(want)
     }
@@ -293,6 +288,7 @@ mod network_tests {
     use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
+    use writfold_harness::wants::Want;
 
     fn kb_with_gate(network: bool) -> Result<(Kb, writfold_runtime::testdir::Dir), String> {
         let base = writfold_runtime::testdir::Dir::new(&format!("kbnet-{network}"))

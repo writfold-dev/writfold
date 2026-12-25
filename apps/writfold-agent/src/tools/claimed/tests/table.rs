@@ -6,13 +6,14 @@ use super::{acts::*, outside::*, records::*};
 pub(super) type Scene = fn() -> TestResult;
 
 /// One row for each tool that acts, and a second where it acts two ways.
-pub(super) const ROWS: [(&str, Scene); 17] = [
+pub(super) const ROWS: [(&str, Scene); 18] = [
     ("skill", a_childs_skill),
     ("worktree", a_worktree_added),
     ("run", a_command_run),
     ("web", a_page_fetched_through_a_redirect),
     ("web", a_page_filed_in_a_store),
     ("web", a_childs_page_not_filed),
+    ("web", a_page_whose_record_was_not_allowed),
     ("kb", a_gate_run),
     ("read", a_file_read),
     ("edit", created_in_the_tree),

@@ -882,7 +882,11 @@ A claim is not a lock. These are its limits:
 | `web` | each origin is claimed before it is asked, a redirect's too; the fetcher's own file of the page is not claimed |
 | project rules matched by path at `pre-tool` | they are not looked at again when a target has moved |
 | `commit`, `worktree` | one claim covers the Git commands of the call, and Git works by path |
-| `adopt`, `report`, `deliver`, `kb` | one claim, then a library writes |
+| `adopt`, `report`, `deliver`, `kb`, `skill` | one claim, then a library writes |
+| `read`, `search` | Git is asked with no claim which commit a file is at, where its folders are and what it ignores |
+
+Filing a fetched page in an attached store is a record of the KB's: `web`
+claims it as one, and only for an agent with the write right.
 
 Beyond the trees `edit` writes through the folder it holds open
 ([#1002](https://github.com/writfold-dev/writfold/issues/1002)), and its

@@ -181,7 +181,8 @@ pub(super) fn attach(world: &World) -> TestResult {
 /// A page fetched with a store attached: filed and committed there by a
 /// call that holds the writing of it, and left out of it by one that does
 /// not, such as a child with no write right.
-pub(super) fn page_and_store(write: bool) -> TestResult {
+pub(super) fn page_and_store(without: &'static [Act]) -> TestResult {
+    let write = without.is_empty();
     let world = World::new(if write { "filed" } else { "not-filed" })?;
     attach(&world)?;
     let (session, home) = (session(), world.root.join("home"));
@@ -217,17 +218,23 @@ pub(super) fn page_and_store(write: bool) -> TestResult {
         reaches: &["here"],
         changes: if write { &["clone"] } else { &["store"] },
     };
-    let how: (&[Act], &str) = match write {
-        true => (&[], "-- pin"),
-        false => (&[Act::Write], "not filed in the attached store scratch"),
+    let how: (&[Act], &str) = match without {
+        [] => (&[], "-- pin"),
+        [Act::Write] => (without, "scratch: this agent has no right to write"),
+        _ => (without, "scratch: the record was not allowed"),
     };
     check_as(&world, &session.places(&world, &home), row, how)
 }
 
 pub(super) fn a_page_filed_in_a_store() -> TestResult {
-    page_and_store(true)
+    page_and_store(&[])
 }
 
 pub(super) fn a_childs_page_not_filed() -> TestResult {
-    page_and_store(false)
+    page_and_store(&[Act::Write])
+}
+
+/// A record a `no` took: the page is fetched and not filed.
+pub(super) fn a_page_whose_record_was_not_allowed() -> TestResult {
+    page_and_store(&[Act::Kb])
 }

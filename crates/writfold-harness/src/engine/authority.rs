@@ -198,7 +198,8 @@ impl Engine {
                 allowed.dropped.push(Dropped { want, why });
             }
         }
-        if allowed.open && !allowed.dropped.is_empty() {
+        let kept_in = |one: &Dropped| (one.want.act, one.want.at) == (Act::Run, At::Guarded);
+        if allowed.open && allowed.dropped.iter().any(kept_in) {
             self.spare(call, &mut allowed);
         }
         allowed

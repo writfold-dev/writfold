@@ -259,6 +259,15 @@ impl Git<'_> {
 /// uses them.
 fn reading<S: AsRef<str>>(args: &[S]) -> bool {
     let has = |flag: &str| args.iter().any(|word| word.as_ref() == flag);
+    // `diff` and `log` write a file with `--output`, which Git also takes
+    // shortened.
+    let writes = |word: &S| {
+        let name = word.as_ref().split('=').next().unwrap_or_default();
+        name.len() >= 5 && "--output".starts_with(name)
+    };
+    if args.iter().any(writes) {
+        return false;
+    }
     match args.first().map(AsRef::as_ref) {
         Some(
             "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
@@ -343,3 +352,6 @@ fn bounded(mut command: Command, input: &str, bound: Duration) -> Result<Said, S
         err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
     })
 }
+
+#[cfg(test)]
+mod tests;
