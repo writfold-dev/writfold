@@ -294,11 +294,37 @@ fn a_refusal_with_nobody_to_ask_says_what_would_hold_the_address() {
             "http://127.0.0.1:8000/a",
             "`allow = [\\\"http://127.0.0.1:8000\\\"]`",
         ),
-        ("http://intra.example/a", "no list covers this address"),
+        (
+            "http://host.docker.internal:3000/a",
+            "no list covers this name; for a server of your own, write its address itself",
+        ),
+        (
+            "http://169.254.169.254/latest",
+            "none: no list covers this address",
+        ),
     ] {
         let mut engine = engine(lists(&[], None)).without_operator();
         let out = guarded(&mut engine, url);
         assert_eq!(asked(&out), 0, "{url}");
         assert!(format!("{out:?}").contains(says), "{url}: {out:?}");
+    }
+}
+
+/// The box of a name that is asked every time says what would hold the
+/// server; the box of an address that nothing holds does not.
+#[test]
+fn the_box_of_a_name_says_to_write_the_address() {
+    for (url, says) in [
+        ("http://host.docker.internal:3000/a", true),
+        ("http://169.254.169.254/latest", false),
+    ] {
+        let mut engine = engine(lists(&[], None));
+        let out = format!("{:?}", guarded(&mut engine, url));
+        assert!(out.contains("asked every time"), "{url}: {out}");
+        assert_eq!(
+            out.contains("write its address itself"),
+            says,
+            "{url}: {out}"
+        );
     }
 }

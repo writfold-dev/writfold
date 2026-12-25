@@ -68,11 +68,7 @@ pub fn is_local(origin: &str) -> bool {
 /// resolves there, a link-local address and a metadata address get neither
 /// (#1355).
 pub fn is_literal_local(origin: &str) -> bool {
-    let rest = origin.split_once("://").map_or(origin, |(_, rest)| rest);
-    let host = match rest.strip_prefix('[') {
-        Some(v6) => v6.split_once(']').map_or(v6, |(host, _)| host),
-        None => rest.split_once(':').map_or(rest, |(host, _)| host),
-    };
+    let host = host(origin);
     match host.parse() {
         Ok(at) => is_local_address(at) && !is_metadata_address(at),
         Err(_) => {
@@ -80,6 +76,19 @@ pub fn is_literal_local(origin: &str) -> bool {
             name == "localhost" || name.ends_with(".localhost")
         }
     }
+}
+
+fn host(origin: &str) -> &str {
+    let rest = origin.split_once("://").map_or(origin, |(_, rest)| rest);
+    match rest.strip_prefix('[') {
+        Some(v6) => v6.split_once(']').map_or(v6, |(host, _)| host),
+        None => rest.split_once(':').map_or(rest, |(host, _)| host),
+    }
+}
+
+/// Whether the host of `origin` is written as an IP address.
+pub fn is_written_as_address(origin: &str) -> bool {
+    host(origin).parse::<std::net::IpAddr>().is_ok()
 }
 
 /// Link-local addresses, and those where a cloud machine reads its own

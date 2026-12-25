@@ -579,7 +579,9 @@ one: `localhost`, a name under `.localhost`, or a loopback or private address,
 for that scheme, host and port. A name that only resolves there, the
 link-local addresses (`169.254.0.0/16`, `fe80::/10`) and the addresses where
 a cloud machine reads its credentials are asked about every time. A project's
-file holds nothing here either.
+file holds nothing here either. For a server of your own under such a name
+(`host.docker.internal`, `printer.local`), write its address itself in your
+own file and fetch that.
 This is the `web` tool alone: a command you give the network reaches what
 your machine reaches, these addresses too.
 

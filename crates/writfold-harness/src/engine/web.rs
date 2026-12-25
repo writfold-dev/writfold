@@ -7,7 +7,7 @@ use crate::site::Verdict;
 use crate::standings::{OWN_FILE, PROJECT_FILE};
 use crate::tool::{Call, Kind};
 use crate::wants::{Act, At};
-use crate::web::{is_literal_local, is_local, origin_of};
+use crate::web::{is_literal_local, is_local, is_written_as_address, origin_of};
 
 impl Engine {
     pub(super) fn web_refusal(&self, call: &Call) -> Option<Verdict> {
@@ -45,12 +45,24 @@ impl Engine {
             && (self.wants(call)).is_ok_and(|wants| wants.must.iter().any(guarded))
     }
 
+    /// What would hold a server of the operator's own that `origin` only
+    /// names: its address, written. Nothing does for an address that is
+    /// written already and asked every time.
+    fn own_server(origin: &str) -> Option<String> {
+        (!is_written_as_address(origin)).then(|| {
+            format!(
+                "for a server of your own, write its address itself (`localhost` or the private address) under `[web]` in {OWN_FILE} and fetch that"
+            )
+        })
+    }
+
     /// The next step for a web call that nobody can be asked about.
     pub(super) fn web_unasked(&self, call: &Call, origin: &str) -> String {
         match self.every_time(call) {
-            true => format!(
-                "no list covers this address; a server of your own is listed as `localhost` or as its private address under `[web]` in {OWN_FILE}"
-            ),
+            true => match Self::own_server(origin) {
+                Some(way) => format!("no list covers this name; {way}"),
+                None => "none: no list covers this address".to_owned(),
+            },
             false => self.lists(origin),
         }
     }
@@ -61,9 +73,12 @@ impl Engine {
         if let Some(origin) = origin.clone().flatten()
             && self.every_time(call)
         {
-            return vec![format!(
+            let why = format!(
                 "{origin} is or resolves to an address of this machine or of a private network: asked every time, on your list or not"
-            )];
+            );
+            return std::iter::once(why)
+                .chain(Self::own_server(&origin))
+                .collect();
         }
         let listed = |origin: &String| self.standings.web_operator.contains(origin);
         let Some(origin) = origin.flatten().filter(|origin| !listed(origin)) else {
