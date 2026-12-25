@@ -42,6 +42,24 @@ fn run(place: &Place, name: &'static str, line: &str, more: serde_json::Value) -
     row
 }
 
+/// A command a project says never runs outside, however the line runs it
+/// (#1355).
+fn wrapped_never(place: &Place) -> [Row; 3] {
+    [
+        ("a never command through a shell", "sh -c \"cargo publish\""),
+        (
+            "a never command after an assignment",
+            "env X=1 cargo publish",
+        ),
+        ("a command that cannot be read", "$tool publish"),
+    ]
+    .map(|(name, line)| {
+        let mut row = run(place, name, line, serde_json::json!({}));
+        row.never = true;
+        row
+    })
+}
+
 fn runs(place: &Place) -> Vec<Row> {
     let why = "a test";
     let beyond = place.beyond.display().to_string();
@@ -62,7 +80,7 @@ fn runs(place: &Place) -> Vec<Row> {
         serde_json::json!({}),
     );
     listed.never = true;
-    vec![
+    let mut rows = vec![
         listed,
         plain("run plain", "cargo test", serde_json::json!({})),
         plain(
@@ -112,7 +130,9 @@ fn runs(place: &Place) -> Vec<Row> {
         ),
         plain("git push typed into run", "git push", serde_json::json!({})),
         never,
-    ]
+    ];
+    rows.splice(1..1, wrapped_never(place));
+    rows
 }
 
 fn web() -> Vec<Row> {

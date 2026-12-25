@@ -24,6 +24,69 @@ child, no net  | confirm: held contained | auto: held contained | flow: held con
 no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
 
+== a never command through a shell
+effects        | Run Tree sh -c "cargo publish" | would Run Guarded sh -c "cargo publish"
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
+== a never command after an assignment
+effects        | Run Tree env X=1 cargo publish | would Run Guarded env X=1 cargo publish
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
+== a command that cannot be read
+effects        | Run Tree $tool publish | would Run Guarded $tool publish
+nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+no net, names it | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+outside off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained +write +network (ran in the sandbox: this project's .writfold/harness.toml says `cargo publish` never runs outside it)
+
 == run plain
 effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
