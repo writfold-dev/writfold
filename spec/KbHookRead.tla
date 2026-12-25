@@ -67,7 +67,7 @@ change is enough), FileReset (a replaced file starts the count again),
 PinInTxn (the pin is read again in the transaction), ReadTxn (the facts
 are read in one transaction); and with the view, ViewPinInTxn (the pin of
 the file behind the view is read again in the transaction) PutInTxn
-(the view is made inside that transaction) and Shadow
+(that scan is made inside that transaction) and Shadow
 (the derived rows are in front of the stored ones: without it the hook
 reads the stored rows, as a timing prototype of the view did).
 
