@@ -54,6 +54,11 @@ pub(super) struct Mounts<'a> {
     pub write: bool,
     /// The folders it asked to write by name.
     pub folders: &'a [PathBuf],
+    /// What it found read-only in the tree and the work folders: the
+    /// repositories nested in them.
+    pub kept: &'a [PathBuf],
+    /// The repositories under ignored folders, which it could write.
+    pub watched: &'a repos::Watched,
 }
 
 impl Mounts<'_> {
@@ -66,8 +71,8 @@ impl Mounts<'_> {
 }
 
 /// Whether the reserved `path` was bound read-only: the sandbox binds only
-/// what exists when the command starts, a nested repository's `.git` it does
-/// not bind at all, and a folder above the KB can be renamed away.
+/// what exists when the command starts, so not the `.git` of a repository it
+/// makes, and a folder above the KB can be renamed away.
 fn guarded(
     path: &Path,
     at: &Mounts<'_>,
@@ -82,6 +87,13 @@ fn guarded(
         if path.starts_with(name) {
             return there(Path::new(name)).is_some();
         }
+    }
+    let nested = (at.kept.iter()).filter_map(|kept| kept.strip_prefix(at.tree).ok());
+    if nested
+        .filter(|kept| path.starts_with(kept))
+        .any(|kept| there(kept).is_some())
+    {
+        return true;
     }
     // The KB is bound over the whole tree from above it.
     if at.tree.starts_with(at.kb) {
@@ -131,6 +143,8 @@ impl Run {
         let mut changed = inventory::changed(before, &after);
         let digests = &self.known.digests;
         let same = digests.unchanged(at.tree, (before, &after), &mut changed);
+        // In folders the walk leaves out (#1337).
+        changed.extend(at.watched.changed());
         let unseen = inventory::unseen(before, &after);
         for path in &changed {
             self.seen.moved(&at.tree.join(path));

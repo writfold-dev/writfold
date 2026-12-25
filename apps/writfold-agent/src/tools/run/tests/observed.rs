@@ -171,6 +171,54 @@ fn measure_the_inventory_saving() -> TestResult {
     Ok(())
 }
 
+/// A repository at `at`, with `ignored` in the tree's `.gitignore`.
+fn repository(at: &Path, ignored: &str, tree: &Path) -> TestResult {
+    std::fs::write(tree.join(".gitignore"), ignored).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(at.join(".git/hooks")).map_err(|e| e.to_string())?;
+    std::fs::write(at.join(".git/config"), "[core]\n").map_err(|e| e.to_string())
+}
+
+/// A repository nested in the tree is read-only as the tree's own `.git` is,
+/// and the folders above it stay in place (#1337).
+#[test]
+fn a_nested_repository_is_read_only_and_held_where_it_is() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("nested-git")?;
+    repository(&run.tree.join("lib/vendor"), "out/\n", &run.tree)?;
+    let ask =
+        |line: &str| run.run_given(&call(line, serde_json::json!({"write": true})), &mut |_| {});
+    for line in [
+        "echo x > lib/vendor/.git/hooks/pre-commit",
+        "echo x >> lib/vendor/.git/config",
+        "echo ../x > lib/vendor/.git/commondir",
+        "rm -rf lib/vendor/.git",
+        "mv lib/vendor lib/other",
+        "mv lib other",
+    ] {
+        let kept = ask(line);
+        let refused = ["Read-only file system", "Device or resource busy"];
+        assert!(
+            refused.iter().any(|words| kept.text.contains(words)),
+            "{line}: {}",
+            kept.text
+        );
+        assert!(!kept.text.contains("violation"), "{line}: {}", kept.text);
+    }
+    let said = ask("echo x > lib/vendor/.git/hooks/pre-commit");
+    assert!(
+        said.text.contains("note: lib/vendor/.git is read-only"),
+        "{}",
+        said.text
+    );
+    let beside = ask("echo x > lib/vendor/source");
+    assert_eq!(beside.status, Status::Ok, "{}", beside.text);
+    let config = std::fs::read_to_string(run.tree.join("lib/vendor/.git/config"));
+    assert_eq!(config.ok().as_deref(), Some("[core]\n"));
+    Ok(())
+}
+
 /// Run `line`, and have another program write `path` once it has started.
 fn beside(run: &Guarded<Run>, line: &str, args: serde_json::Value, path: &str) -> Outcome {
     let file = run.tree.join(path);
@@ -222,15 +270,29 @@ fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResu
     if !contained() {
         return Ok(());
     }
-    // A nested repository's `.git` is writable in a tree that is.
-    let run = built("nested-git")?;
-    std::fs::create_dir_all(run.tree.join("vendor/.git")).map_err(|e| e.to_string())?;
+    // A repository under a folder Git ignores is writable (#1337).
+    let run = built("ignored-git")?;
+    repository(&run.tree.join("out/clone"), "out/\n", &run.tree)?;
     let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {});
-    let nested = ask(
-        "echo x > vendor/.git/hook",
+    let hooked = ask(
+        "echo x > out/clone/.git/hooks/pre-commit",
         serde_json::json!({"write": true}),
     );
-    assert!(nested.text.contains("violation"), "{}", nested.text);
+    assert!(hooked.text.contains("violation"), "{}", hooked.text);
+    assert!(
+        hooked.text.contains("out/clone/.git/hooks/pre-commit"),
+        "{}",
+        hooked.text
+    );
+    // The same bytes again are no change, and its removal is none.
+    for line in [
+        "cp out/clone/.git/config c && cp c out/clone/.git/config && rm c",
+        "rm -rf out",
+    ] {
+        let quiet = ask(line, serde_json::json!({"write": true}));
+        assert_eq!(quiet.status, Status::Ok, "{line}: {}", quiet.text);
+        assert!(!quiet.text.contains("violation"), "{line}: {}", quiet.text);
+    }
     // So is a `.writfold/` that was not there to be bound.
     let run = built("made-writfold")?;
     std::fs::remove_dir_all(run.tree.join(".writfold")).map_err(|e| e.to_string())?;
@@ -263,6 +325,8 @@ fn a_kb_below_a_folder_that_was_moved_is_not_guarded() -> TestResult {
         contained: true,
         write: true,
         folders: &[],
+        kept: &[],
+        watched: &Default::default(),
     };
     let record = std::path::Path::new("docs/kb/record");
     let before = inventory::whole(&tree, inventory::LIMIT);

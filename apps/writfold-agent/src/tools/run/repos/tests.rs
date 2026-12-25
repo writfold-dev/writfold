@@ -53,3 +53,42 @@ fn a_look_that_reached_its_bound_says_so() {
     });
     assert!(of(Path::new("/nonexistent"), &held).cut);
 }
+
+#[test]
+fn a_nested_repository_git_does_not_ignore_is_kept_and_an_ignored_one_watched() -> TestResult {
+    let dir = Dir::new("repos-tree")?;
+    let tree = std::fs::canonicalize(&dir)?;
+    for repo in [".", "lib/one", "out/clone"] {
+        let done = std::process::Command::new("git")
+            .args(["init", "-q"])
+            .arg(tree.join(repo))
+            .output()?;
+        assert!(done.status.success());
+    }
+    std::fs::write(tree.join(".gitignore"), "out/\n")?;
+    std::fs::create_dir_all(tree.join("lib/linked"))?;
+    std::fs::write(tree.join("lib/linked/.git"), "gitdir: ../x\n")?;
+    let held = inventory::take(&tree, &tree.join("kb"));
+    let mut more = Folders::default();
+    let watched = protect(&mut more, &tree, &held);
+    more.keep.sort();
+    let kept = [tree.join("lib/linked/.git"), tree.join("lib/one/.git")];
+    assert_eq!(more.keep, kept);
+    assert!(watched.changed().is_empty());
+    let clone = tree.join("out/clone/.git");
+    std::fs::write(clone.join("index"), "x")?;
+    std::fs::remove_file(clone.join("description"))?;
+    assert!(watched.changed().is_empty(), "nothing Git runs");
+    std::fs::write(clone.join("commondir"), "../x\n")?;
+    std::os::unix::fs::symlink("/bin/true", clone.join("hooks/pre-commit"))?;
+    let mut changed = watched.changed();
+    changed.sort();
+    let new = [
+        "out/clone/.git/commondir",
+        "out/clone/.git/hooks/pre-commit",
+    ];
+    assert_eq!(changed, new.map(PathBuf::from));
+    std::fs::remove_dir_all(tree.join("out"))?;
+    assert!(watched.changed().is_empty(), "a repository that is gone");
+    Ok(())
+}

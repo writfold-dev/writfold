@@ -1,16 +1,23 @@
 //! What a contained command is told of Writfold's own folder (#1450), which
 //! it finds empty and in place.
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use writfold_runtime::contain::own::{here, pinned};
 
 const EMPTY: &str = "note: Writfold's own folder is empty in the sandbox; the `read` tool still shows harness.toml after its question";
+
+const STARTED: &str = "note: this command started in Writfold's own folder, which is empty in the sandbox: it saw none of the files there";
 
 /// What `mv` and `rm` print of a folder that is held where it is.
 const HELD: [&str; 2] = ["Device or resource busy", "Invalid cross-device link"];
 
 /// Add to `text`, what the command printed, the lines it calls for.
-pub(super) fn notes(failed: bool, written: &[PathBuf], text: &mut String) {
-    noted(&here(), failed, written, text);
+pub(super) fn notes(failed: bool, (cwd, written): (&Path, &[PathBuf]), text: &mut String) {
+    let own = here();
+    let inside = own.iter().filter_map(|at| std::fs::canonicalize(at).ok());
+    if inside.into_iter().any(|at| cwd.starts_with(at)) {
+        text.push_str(&format!("\n{STARTED}\n"));
+    }
+    noted(&own, failed, written, text);
 }
 
 /// [`notes`] for `own`, Writfold's folders.

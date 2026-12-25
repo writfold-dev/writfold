@@ -41,8 +41,10 @@ pub struct Folders {
     /// The work folders (#1293): as the tree, writable for a command that
     /// may write, their Git directories and `.writfold/` read-only.
     pub work: Vec<std::path::PathBuf>,
-    /// What inside the work folders stays read-only (#1293): the Git and
-    /// `.writfold/` folders of the repositories the host found in them.
+    /// What inside the tree and the work folders stays read-only (#1293,
+    /// #1337): the Git and `.writfold/` folders of the repositories the host
+    /// found in them. The folders above each are held, as above Writfold's
+    /// own ([`super::own`]).
     pub keep: Vec<std::path::PathBuf>,
 }
 
@@ -245,14 +247,15 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     // holds its folder, so the order among the writable binds does not
     // matter. No pin is needed after them, and none here may go.
     let holders = written(spec);
+    let places: Vec<PathBuf> = own.iter().chain(&spec.more.keep).cloned().collect();
     if !spec.write {
-        super::own::pin(cmd, own, &holders);
+        super::own::pin(cmd, &places, &holders);
     }
     for folder in &spec.more.work {
         held.bind(cmd, flag, folder);
     }
     if spec.write {
-        super::own::pin(cmd, own, &holders);
+        super::own::pin(cmd, &places, &holders);
     }
     let places = |folder: &Path| {
         let named = [folder.join(".git"), folder.join(".writfold")];
@@ -287,6 +290,7 @@ fn written(spec: &Spec<'_>) -> Vec<PathBuf> {
 /// [`command`], keeping `own`, Writfold's own folders.
 pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     let (tree, tools) = (spec.tree, spec.tools);
+    super::own::make(own, &written(spec));
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
     if spec.network {
@@ -353,7 +357,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
         hidden: home.as_deref(),
         cwd: spec.cwd,
     };
-    super::own::cover(&mut cmd, own, &written(spec), &shown);
+    super::own::cover(&mut cmd, own, &shown);
     cmd.arg("--chdir").arg(spec.cwd);
     let mut path: Vec<String> = tools.path.iter().map(|p| p.display().to_string()).collect();
     path.push("/usr/local/bin:/usr/bin:/bin".into());

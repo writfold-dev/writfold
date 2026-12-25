@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.5
+
+- **A repository nested in the work tree is read-only to a sandboxed command** ([#1337](https://github.com/writfold-dev/writfold/issues/1337)): its `.git`, as the tree's own already was.
+  - **What you see:** `git commit` there, or `rm -rf` of a folder that holds it, fails in the sandbox with a line that says why. A repository under a folder Git ignores stays writable, and a changed hook or configuration in one is told as `violation`.
+- **A folder that holds Writfold's own folder deeper than one level may be written** ([#1477](https://github.com/writfold-dev/writfold/issues/1477)). The command finds Writfold's folder empty and read-only there, and the folders above it stay in place.
+
 ## v0.6.0-dev.91.4
 
 - **fix: a child that has no right to change the plan no longer changes it by loading a skill** ([#1487](https://github.com/writfold-dev/writfold/issues/1487)). A skill that names a plan template splices it into the session's plan. A child's load, its own or one the harness makes for it, now returns the text and leaves the plan, and says `not spliced`.

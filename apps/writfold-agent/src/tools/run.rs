@@ -249,6 +249,11 @@ impl Tool for Run {
         }
         // A work folder can change only under a command that writes.
         let beside = self.folders_before(&mut more, &kb, write || open);
+        let writes = write || !more.write.is_empty();
+        let watched = match !open && writes {
+            true => repos::protect(&mut more, &tree, &before),
+            false => repos::Watched::default(),
+        };
         let stop = self.stops.flag(call.id, call.agent);
         let written = written(write, &tree, &more);
         let guards = host_guards(open, &written);
@@ -272,12 +277,15 @@ impl Tool for Run {
             contained: !open,
             write,
             folders: &more.write,
+            kept: &more.keep,
+            watched: &watched,
         };
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
-        let ran = (words.as_deref(), &roots, written.as_slice());
-        self.under(call, (open, failed), ran, &mut text);
+        let ran = (words.as_deref(), &roots);
+        self.under(call, (open, failed), ran, (&tree, &written), &mut text);
+        repos::note(failed && !open, &tree, &more.keep, &mut text);
         say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
@@ -311,14 +319,15 @@ impl Run {
         &self,
         call: &Call,
         (open, failed): (bool, bool),
-        (words, roots, written): (Option<&[String]>, &crate::roots::Roots, &[PathBuf]),
+        (words, roots): (Option<&[String]>, &crate::roots::Roots),
+        (tree, written): (&Path, &[PathBuf]),
         text: &mut String,
     ) {
         if !open {
             if failed {
                 self.failure_notes(call, (words, roots), text);
             }
-            own::notes(failed, written, text);
+            own::notes(failed, (tree, written), text);
         }
         self.roots_note(open, text);
         self.lost_note(text);
