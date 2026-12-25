@@ -121,18 +121,19 @@ fn help_names_every_hook_the_plugin_registers() -> Result {
         .find(|l| l.trim_start().starts_with("hook "))
         .ok_or("a hook line in the help")?;
     let listed: Vec<&str> = line.trim_start()["hook ".len()..].split('|').collect();
-    let mut registered = 0;
+    // A site may name its command twice (#1344), so the events are a set.
+    let mut registered = std::collections::BTreeSet::new();
     for (at, _) in hooks.match_indices("writfold kb hook ") {
         let event = hooks[at + "writfold kb hook ".len()..]
-            .split(|c: char| c == '"' || c.is_whitespace())
+            .split(|c: char| !(c.is_ascii_lowercase() || c == '-'))
             .next()
             .unwrap_or_default();
         assert!(
             listed.contains(&event),
             "{event} is not in the help: {line}"
         );
-        registered += 1;
+        registered.insert(event);
     }
-    assert_eq!(registered, listed.len(), "{line}");
+    assert_eq!(registered.len(), listed.len(), "{line}");
     Ok(())
 }

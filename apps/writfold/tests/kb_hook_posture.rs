@@ -1,7 +1,8 @@
 //! The guard site's posture through the real binary and the plugin's own
-//! PreToolUse command (#184): the strict shim blocks with writfold off
-//! PATH while the default one passes, and under a closed posture an event
-//! not decided by the deadline gets the posture's decision.
+//! PreToolUse command (#184, #1344): under a closed posture it asks or
+//! refuses when writfold is off PATH or ends without a decision, while the
+//! default one passes; and an event not decided by the deadline gets the
+//! posture's decision.
 mod own_home;
 use serde_json::Value;
 use std::fs;
@@ -89,31 +90,123 @@ fn event(r: &Root) -> String {
     )
 }
 
+/// A PATH of its own: the shell's helpers the command calls, and the
+/// `writfold` given, as a script.
+fn path(r: &Root, name: &str, helpers: &[&str], writfold: Option<&str>) -> Result<String> {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = r.0.join(name);
+    fs::create_dir_all(&dir)?;
+    for helper in helpers {
+        std::os::unix::fs::symlink(Path::new("/usr/bin").join(helper), dir.join(helper))?;
+    }
+    if let Some(script) = writfold {
+        let file = dir.join("writfold");
+        fs::write(&file, format!("#!/bin/sh\n{script}\n"))?;
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(dir.display().to_string())
+}
+
+/// What the PreToolUse command came to under `posture`: its status, what it
+/// told the host and what it said.
+fn ran(r: &Root, command: &str, path: &str, posture: &str) -> Result<(i32, String, String)> {
+    let mut env = vec![("PATH", path)];
+    if !posture.is_empty() {
+        env.push(("CLAUDE_PLUGIN_OPTION_POSTURE", posture));
+    }
+    let out = run(&r.0, "/bin/sh", &["-c", command], &env, &event(r))?;
+    Ok((
+        out.status.code().ok_or("no status")?,
+        String::from_utf8(out.stdout)?,
+        String::from_utf8(out.stderr)?,
+    ))
+}
+
+/// The reason of an answer that asks the operator.
+fn asked(stdout: &str) -> Result<String> {
+    let value: Value = serde_json::from_str(stdout)?;
+    let out = &value["hookSpecificOutput"];
+    assert_eq!(out["permissionDecision"], "ask", "{stdout}");
+    Ok(out["permissionDecisionReason"]
+        .as_str()
+        .ok_or("reason")?
+        .to_owned())
+}
+
 #[test]
-fn the_strict_shim_blocks_without_the_binary_and_the_default_passes() -> Result {
+fn without_the_binary_the_command_passes_asks_or_refuses() -> Result {
     let r = root("shim")?;
     let command = shim()?;
-    let empty = r.0.join("empty-path").display().to_string();
-    let default = run(
-        &r.0,
-        "/bin/sh",
-        &["-c", &command],
-        &[("PATH", &empty)],
-        &event(&r),
-    )?;
-    assert_eq!(default.status.code(), Some(0));
-    assert!(default.stdout.is_empty() && default.stderr.is_empty());
-    for posture in ["ask", "deny"] {
-        let strict = run(
-            &r.0,
-            "/bin/sh",
-            &["-c", &command],
-            &[("PATH", &empty), ("CLAUDE_PLUGIN_OPTION_POSTURE", posture)],
-            &event(&r),
-        )?;
-        assert_eq!(strict.status.code(), Some(2), "{posture}");
-        let said = String::from_utf8_lossy(&strict.stderr);
-        assert!(said.contains(&format!("posture={posture}")), "{said}");
+    let empty = path(&r, "empty", &[], None)?;
+    for posture in ["", "open"] {
+        let (status, told, said) = ran(&r, &command, &empty, posture)?;
+        assert_eq!((status, told.as_str(), said.as_str()), (0, "", ""));
+    }
+    let (status, told, _) = ran(&r, &command, &empty, "ask")?;
+    assert_eq!(status, 0);
+    let reason = asked(&told)?;
+    let (status, told, said) = ran(&r, &command, &empty, "deny")?;
+    assert_eq!((status, told.as_str()), (2, ""));
+    for (posture, words) in [("ask", &reason), ("deny", &said)] {
+        assert!(words.contains(&format!("posture={posture}")), "{words}");
+        assert!(
+            words.contains("not on PATH") && words.contains("install.sh"),
+            "{words}"
+        );
+        assert!(words.contains("/plugin"), "{words}");
+    }
+    Ok(())
+}
+
+/// A hook that ends without a decision (#1344): killed, crashed or past its
+/// time. `deny` refuses, `ask` asks, `open` is as before; what a hook that
+/// did decide says is passed on unchanged. With no `timeout` on the host the
+/// command runs the hook without it.
+#[test]
+fn a_hook_that_died_is_refused_or_asked_about() -> Result {
+    let r = root("died")?;
+    // One second for nine, so that the hook that hangs is soon ended.
+    let command = shim()?.replace("-s KILL 9", "-s KILL 1");
+    let helpers = ["timeout", "sleep"];
+    let died = [
+        ("crash", "exit 101", "ended with status 101"),
+        ("kill", "kill -9 $$", "was killed"),
+        ("half", "printf '{\"half'; exit 1", "ended with status 1"),
+        ("hang", "exec sleep 30", "no answer in 9 s or was killed"),
+    ];
+    for (name, script, why) in died {
+        let with = path(&r, name, &helpers, Some(script))?;
+        let (status, told, said) = ran(&r, &command, &with, "deny")?;
+        assert_eq!((status, told.as_str()), (2, ""), "{name}: {said}");
+        assert!(said.contains(why), "{name}: {said}");
+        assert!(
+            said.contains("run the call again") && said.contains("/plugin"),
+            "{said}"
+        );
+        let (status, told, _) = ran(&r, &command, &with, "ask")?;
+        assert_eq!(status, 0, "{name}");
+        assert!(asked(&told)?.contains(why), "{name}: {told}");
+    }
+    let open = path(&r, "open", &helpers, Some("exit 101"))?;
+    assert_eq!(ran(&r, &command, &open, "")?.0, 101);
+    // Without the helper: nothing is refused for the lack of it.
+    for (name, helpers) in [("with", &helpers[..]), ("bare", &[][..])] {
+        let decides = "printf '%s\\n' '{\"decided\":1}'; echo noted >&2";
+        let well = path(&r, &format!("{name}-well"), helpers, Some(decides))?;
+        let refuses = "echo no >&2; exit 2";
+        let no = path(&r, &format!("{name}-no"), helpers, Some(refuses))?;
+        for posture in ["ask", "deny"] {
+            let (status, told, said) = ran(&r, &command, &well, posture)?;
+            assert_eq!(
+                (status, told.as_str(), said.as_str()),
+                (0, "{\"decided\":1}\n", "noted\n"),
+                "{name} {posture}"
+            );
+            let (status, _, said) = ran(&r, &command, &no, posture)?;
+            assert_eq!((status, said.as_str()), (2, "no\n"), "{name} {posture}");
+        }
+        let crash = path(&r, &format!("{name}-crash"), helpers, Some("exit 101"))?;
+        assert_eq!(ran(&r, &command, &crash, "deny")?.0, 2, "{name}");
     }
     Ok(())
 }

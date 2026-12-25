@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.4
+
+- **fix: with the plugin's `posture` option at `ask` or `deny`, a guard hook that dies no longer lets the call pass** ([#1344](https://github.com/writfold-dev/writfold/issues/1344)). Claude Code lets a call through when its hook is killed, crashes or hangs.
+  - **What you see:** under `deny` the call is blocked, and under `ask` you are asked, with what happened and how to go on ([a hook that died](hooks.md#a-hook-that-died)). Under `ask`, a `writfold` that is not on `PATH` now asks where it blocked before.
+  - Under `open`, the default, nothing changes. The plugin has to be updated; the binary does not.
+
 ## v0.6.0-dev.91.3
 
 - **A guard that could not decide says why its hook did not read the changed files itself** ([#1441](https://github.com/writfold-dev/writfold/issues/1441)). A hook whose rules require only `run.current`, `saw:…`, `checkpoint.fresh`, `sites.whole`, `invocation.prepared:…`, `kb.published` or `never` reads the changed files itself and waits for no index ([#1285](https://github.com/writfold-dev/writfold/issues/1285)). When it could not, it said nothing about that and opened the index as before; in a comparison of 1,248 such decisions beside files of 70,000 references one ended as `its index is 16 files behind, with more references in the changed files than a hook derives`, and nobody could tell why the hook had not read those files itself.
