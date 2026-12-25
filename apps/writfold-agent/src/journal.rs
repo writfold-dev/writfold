@@ -260,6 +260,13 @@ impl Journal for FileJournal {
     }
 }
 
+/// Whether an intent's tool and subject are a `kb gate run`: the one kind
+/// of call Core's attempt ledger counts, and a resume can reconcile.
+pub fn is_gate_run(tool: &str, subject: &str) -> bool {
+    let mut words = subject.split_whitespace();
+    tool == "kb" && words.next() == Some("gate") && words.next() == Some("run")
+}
+
 /// A journal read back.
 #[derive(Debug, Default)]
 pub struct Read {
@@ -339,8 +346,7 @@ impl Read {
     /// gate run is ever reconciled (#456), so a line that names another
     /// call settles nothing.
     pub fn settled(&self) -> Vec<(CallId, String)> {
-        let gates = (self.intents.iter())
-            .filter(|(_, tool, subject)| crate::attempts::is_gate_run(tool, subject));
+        let gates = (self.intents.iter()).filter(|(_, tool, subject)| is_gate_run(tool, subject));
         let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
         let open = writfold_harness::replay::uncertain(&calls, &self.events, &[]);
         let first = |call: &CallId| self.reconciled.iter().find(|(done, _)| done == call);
