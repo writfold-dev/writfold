@@ -31,6 +31,7 @@ mod kept;
 mod lent;
 mod lent_kinds;
 mod mail;
+mod mode_told;
 mod modes;
 mod modes_left;
 mod profiles;

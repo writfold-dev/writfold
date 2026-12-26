@@ -257,6 +257,7 @@ impl Tool for Run {
             return failed(text);
         }
         more.work = self.work_now(home.as_deref(), &roots);
+        (self.known.once).shown(format!("{:?}{:?}", roots.bind, more.work));
         let looked = match self.looked(&mut more, (&tree, &kb), (write, open)) {
             Ok(looked) => looked,
             Err(why) => return failed(why),
@@ -300,7 +301,7 @@ impl Tool for Run {
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
-            &self.known.told,
+            (&self.known, call.agent),
             &mut text,
         )
     }
