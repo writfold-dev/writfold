@@ -13,6 +13,14 @@ use writfold_harness::{
 };
 
 impl OpenAi {
+    /// What a response to a request with no effort says the model took.
+    pub(super) fn hear_effort(&mut self, agent: AgentId, last: Option<&Value>) {
+        let word = last.and_then(|last| last["response"]["reasoning"]["effort"].as_str());
+        if let (Some(model), Some(word)) = (self.bare.remove(&agent), word) {
+            self.reported.responded(&model, word);
+        }
+    }
+
     /// Where responses are recorded. A replayed recording is not use.
     pub fn set_record(&mut self, record: Record) {
         self.record = (!self.tape.replaying()).then_some(record);

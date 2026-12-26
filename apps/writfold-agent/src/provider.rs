@@ -450,14 +450,6 @@ impl OpenAi {
         self.body(agent)
     }
 
-    /// What a response to a request with no effort says the model took.
-    fn hear_effort(&mut self, agent: AgentId, last: Option<&Value>) {
-        let word = last.and_then(|last| last["response"]["reasoning"]["effort"].as_str());
-        if let (Some(model), Some(word)) = (self.bare.remove(&agent), word) {
-            self.reported.responded(&model, word);
-        }
-    }
-
     /// A response, or why there is none, as steps.
     fn finish(
         &mut self,
