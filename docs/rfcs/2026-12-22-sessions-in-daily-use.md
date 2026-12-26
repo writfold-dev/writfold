@@ -390,6 +390,13 @@ host moves the cut to a whole place by a loop of its own.
   (and so a goal's, [#1599](https://github.com/writfold-dev/writfold/pull/1599))
   and is never its last request: with one left the cut is made without a
   summary, and with none left the turn makes no request, so it is not cut.
+  At a turn's end no turn is open and the summary is charged to none, as
+  today. Under an open goal that would be a request of the goal that
+  nothing counts, so there it draws on the goal's allowance by the same
+  rule: it is asked only while the goal keeps a request after it, else
+  the cut is made without one
+  ([#1602](https://github.com/writfold-dev/writfold/issues/1602) builds the
+  allowance).
 - **Only the main agent**, as today. A child's turn is its whole life and
   its report is its summary.
 
@@ -531,3 +538,6 @@ probes reach their states. Nothing of the product was built or run.
   the turn's kernel is not changed; credit ends at this cut as at any.
   Accepted under the maintainers' standing approval; the draft laws and
   model were checked as the amendment says.
+- 2026-12-26, on review: under an open goal the summary of a cut at a
+  turn's end draws on the goal's allowance, so no request of a goal goes
+  uncharged.
