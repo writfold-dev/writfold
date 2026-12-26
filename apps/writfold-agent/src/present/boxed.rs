@@ -35,12 +35,12 @@ pub(super) struct Asking {
     pub top: usize,
 }
 
-/// A box the operator asked for: which it is, and how many keys there were
-/// at the command.
+/// A box that is no request: which it is, and how many keys there were at
+/// the command that asked for it; none when none did.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Opened {
     nth: u64,
-    asked: u64,
+    asked: Option<u64>,
 }
 
 impl Opened {
@@ -62,7 +62,15 @@ impl Asking {
     pub fn opened(&mut self) -> Opened {
         Opened {
             nth: self.next(),
-            asked: self.commanded,
+            asked: Some(self.commanded),
+        }
+    }
+
+    /// A box that came by itself.
+    pub fn came(&mut self) -> Opened {
+        Opened {
+            nth: self.next(),
+            asked: None,
         }
     }
 
@@ -103,7 +111,7 @@ impl Present {
     /// The one box in front, and when the operator asked for it. None when
     /// there is none, or its question was answered.
     fn front(&self, scene: &Scene) -> Option<(Front, Option<u64>)> {
-        let asked = |opened: Opened| Some((opened.front(), Some(opened.asked)));
+        let asked = |opened: Opened| Some((opened.front(), opened.asked));
         if scene.front().is_some() {
             let boxed = self.ask.boxed.as_ref().filter(|boxed| !boxed.answered())?;
             let front = Front {

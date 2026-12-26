@@ -142,7 +142,7 @@ fn ruled(past: &[Step], key: Step) -> Goes {
             let quiet = last.is_none_or(|at| key.at >= at + QUIET_MS);
             let own = key.at >= first.at + QUIET_MS && quiet;
             let asked = first.did == Did::Asks
-                && !since.iter().any(|step| to_prompt(step))
+                && !since.iter().any(to_prompt)
                 && key.at >= first.at + ASKED_MS;
             !held_text && !list && (own || asked)
         }

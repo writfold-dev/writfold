@@ -7,7 +7,8 @@ use writfold_harness_view::{decide::Key, line::Line, offer_box::Offer, scene::Sc
 impl Present {
     pub fn show_offer(&mut self, offer: Offer) {
         self.offer = Some(offer);
-        self.ask.offer = self.ask.opened();
+        // Nobody asked for it: it comes when the folders were looked through.
+        self.ask.offer = self.ask.came();
     }
 
     /// Whether the box may take the prompt's place now: no request, draft,

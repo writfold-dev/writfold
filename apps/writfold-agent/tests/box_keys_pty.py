@@ -245,7 +245,7 @@ for case in (Permission(), Claim()):
         press(*keys)
         stands(case, what)
         if left is not None:
-            row = next(row for row in screen().splitlines() if row.startswith('❯'))
+            row = [row for row in screen().splitlines() if row.startswith('❯')][-1]
             check(row[2:].startswith(left), f'{what}: the prompt holds {row!r}')
         check(waits(), f'{what}: a pause gave the box the keyboard')
         press('C-g')
