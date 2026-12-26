@@ -7,7 +7,9 @@ use writfold_harness_view::{decide::Key, line::Line, open_box::OpenBox, scene::S
 impl Present {
     pub fn show_open_box(&mut self, kept: bool) {
         self.open_box = Some(OpenBox::new(kept));
-        self.ask.open = self.ask.opened();
+        // Asked for, but its yes takes the sandbox away: it waits the full
+        // second, as a box that came by itself.
+        self.ask.open = self.ask.came();
     }
 
     pub fn close_open_box(&mut self) {
