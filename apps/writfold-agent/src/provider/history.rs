@@ -310,11 +310,10 @@ impl History {
 
     /// What a cut would do now: the newest whole items that fit `room`
     /// characters are kept, by the proved `packet::cut` over the sizes with
-    /// the newest first. A call an interrupted turn left open is closed, as
-    /// the next prompt would close it.
-    pub fn weigh(&mut self, agent: AgentId, room: usize) -> Option<Weight> {
-        let one = self.agents.get_mut(&agent)?;
-        one.close(INTERRUPTED);
+    /// the newest first. Nothing is changed: a call with no result yet stays
+    /// open, and [`History::cut`] refuses while one is.
+    pub fn weigh(&self, agent: AgentId, room: usize) -> Option<Weight> {
+        let one = self.agents.get(&agent)?;
         let sizes: Vec<usize> = one.items.iter().rev().map(Item::size).collect();
         let keep = packet::cut(&sizes, room).max(1);
         let dropped = one.dropped(keep).iter().filter(|item| item.goes()).count();
@@ -345,8 +344,6 @@ impl History {
             return Cut::Unsupported;
         };
         let kinds = one.kinds();
-        let open = !one.awaiting.is_empty();
-        let keep = whole(&kinds, keep);
         // The cut is planned with the room left after the kept part.
         let at = compact::cut_at(&kinds, keep);
         let (dropped, kept) = one.items.split_at(at);
@@ -355,8 +352,9 @@ impl History {
             .filter(|item| matches!(item, Item::Prompt(_)))
             .count();
         let stay: usize = kept.iter().chain(left.iter()).map(Item::size).sum();
-        match compact::plan(&kinds, keep, owed, room.saturating_sub(stay), open) {
+        match compact::plan(&kinds, keep, owed, room.saturating_sub(stay)) {
             compact::Plan::Open => Cut::Open,
+            compact::Plan::Parted => Cut::Parted,
             compact::Plan::Tiny => Cut::Tiny,
             compact::Plan::Cut(n) => {
                 left.extend(one.items.split_off(n));
@@ -400,27 +398,6 @@ fn left_by(dropped: &[Item], summary: Option<&str>) -> Vec<Item> {
     left
 }
 
-/// How many of the newest items a cut must keep, at least `keep`, so that
-/// it parts no result from its call. The calls of one response stand before
-/// all their results, so the kernel's cut, which brings along only the one
-/// item before a result, can fall inside such a group: the cut then moves
-/// back to the last place where every call before it has its result.
-fn whole(kinds: &[compact::Item], keep: usize) -> usize {
-    let at = compact::cut_at(kinds, keep);
-    let (mut open, mut last) = (0_usize, 0);
-    for place in 0..=at {
-        if open == 0 {
-            last = place;
-        }
-        match kinds.get(place) {
-            Some(compact::Item::Call) => open += 1,
-            Some(compact::Item::Output) => open = open.saturating_sub(1),
-            _ => {}
-        }
-    }
-    keep.max(kinds.len() - last)
-}
-
 impl One {
     fn kinds(&self) -> Vec<compact::Item> {
         self.items.iter().map(Item::kind).collect()
@@ -428,7 +405,7 @@ impl One {
 
     fn dropped(&self, keep: usize) -> &[Item] {
         let kinds = self.kinds();
-        let at = compact::cut_at(&kinds, whole(&kinds, keep));
+        let at = compact::cut_at(&kinds, keep);
         self.items.get(..at).unwrap_or_default()
     }
 

@@ -1949,16 +1949,22 @@ before = "            } else {\n                step\n            }"
 after = "            } else {\n                Owed::Clear\n            }"
 
 [[mutant]]
-name = "compact-prompt-is-output"
+name = "compact-result-closes-none"
 file = "crates/writfold-core/src/native/compact.rs"
-before = "    matches!(item, Item::Output)"
-after = "    matches!(item, Item::Output | Item::Prompt)"
+before = "                open - 1\n"
+after = "                open\n"
 
 [[mutant]]
-name = "compact-cut-splits-pair"
+name = "compact-orphan-taken"
 file = "crates/writfold-core/src/native/compact.rs"
-before = "    if want > 0 && want < len && is_output(&items[want]) {"
-after = "    if false && want > 0 && want < len && is_output(&items[want]) {"
+before = "Item::Output => open == 0,"
+after = "Item::Output => false,"
+
+[[mutant]]
+name = "compact-parted-taken"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "        if orphan(open, item) {"
+after = "        if false && orphan(open, item) {"
 
 [[mutant]]
 name = "compact-cut-keeps-too-few"
@@ -1967,10 +1973,22 @@ before = "    let want = if keep < len { len - keep } else { 0 };"
 after = "    let want = if keep < len { len - keep + 1 } else { 0 };"
 
 [[mutant]]
+name = "compact-cut-inside-group"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "        if open == 0 {\n            last = at;"
+after = "        if open <= 1 {\n            last = at;"
+
+[[mutant]]
 name = "compact-cuts-mid-turn"
 file = "crates/writfold-core/src/native/compact.rs"
-before = "    if open {\n        return Plan::Open;\n    }\n"
+before = "    if open > 0 {\n        return Plan::Open;\n    }\n"
 after = ""
+
+[[mutant]]
+name = "compact-cuts-when-tiny"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "    if owed > budget {"
+after = "    if owed > budget + 1 {"
 
 [[mutant]]
 name = "compact-due-unlimited"
@@ -1985,10 +2003,28 @@ before = "    limit > 0 && context >= limit"
 after = "    limit > 0 && context > limit"
 
 [[mutant]]
-name = "compact-cuts-when-tiny"
+name = "compact-zero-is-a-mark"
 file = "crates/writfold-core/src/native/compact.rs"
-before = "    if owed > budget {"
-after = "    if owed > budget + 1 {"
+before = "    mark > 0 && (added"
+after = "    (added"
+
+[[mutant]]
+name = "compact-before-spent"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "    if left == 0 {"
+after = "    if left == usize::MAX {"
+
+[[mutant]]
+name = "compact-before-no-gap"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "    if reached(reported, added, limit) && spaced {"
+after = "    if reached(reported, added, limit) {"
+
+[[mutant]]
+name = "compact-summary-takes-last"
+file = "crates/writfold-core/src/native/compact.rs"
+before = "    let room = 2 <= left;"
+after = "    let room = 1 <= left;"
 
 [[mutant]]
 name = "session-opens-held"
@@ -8910,11 +8946,31 @@ mutants = ["approval-passed-settles"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/compact.rs"
-function = "is_output"
-lean = "writfold_core.native.compact.is_output"
-theorems = ["Writfold.Core.Conform.compact_is_output_spec"]
-total = "Writfold.Core.Conform.compact_is_output_spec"
-mutants = ["compact-prompt-is-output"]
+function = "after"
+lean = "writfold_core.native.compact.after"
+theorems = ["Writfold.Core.Conform.compact_after_spec", "Writfold.Core.Conform.compact_after_total"]
+total = "Writfold.Core.Conform.compact_after_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["compact-result-closes-none"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "orphan"
+lean = "writfold_core.native.compact.orphan"
+theorems = ["Writfold.Core.Conform.compact_orphan_spec"]
+total = "Writfold.Core.Conform.compact_orphan_spec"
+mutants = ["compact-orphan-taken"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "open_calls"
+lean = "writfold_core.native.compact.open_calls"
+theorems = ["Writfold.Core.Conform.compact_open_calls_spec"]
+total = "Writfold.Core.Conform.compact_open_calls_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["compact-parted-taken"]
 
 [[claim]]
 crate = "writfold-core"
@@ -8924,7 +8980,17 @@ lean = "writfold_core.native.compact.cut_at"
 theorems = ["Writfold.Core.Conform.compact_cut_at_spec"]
 total = "Writfold.Core.Conform.compact_cut_at_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["compact-cut-splits-pair", "compact-cut-keeps-too-few"]
+mutants = ["compact-cut-keeps-too-few", "compact-cut-inside-group"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "plan"
+lean = "writfold_core.native.compact.plan"
+theorems = ["Writfold.Core.Conform.compact_plan_spec"]
+total = "Writfold.Core.Conform.compact_plan_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["compact-cuts-mid-turn", "compact-cuts-when-tiny"]
 
 [[claim]]
 crate = "writfold-core"
@@ -8938,12 +9004,21 @@ mutants = ["compact-due-unlimited", "compact-due-late"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/compact.rs"
-function = "plan"
-lean = "writfold_core.native.compact.plan"
-theorems = ["Writfold.Core.Conform.compact_plan_spec"]
-total = "Writfold.Core.Conform.compact_plan_spec"
+function = "reached"
+lean = "writfold_core.native.compact.reached"
+theorems = ["Writfold.Core.Conform.compact_reached_spec"]
+total = "Writfold.Core.Conform.compact_reached_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["compact-cuts-mid-turn", "compact-cuts-when-tiny"]
+mutants = ["compact-zero-is-a-mark"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "before"
+lean = "writfold_core.native.compact.before"
+theorems = ["Writfold.Core.Conform.compact_before_spec"]
+total = "Writfold.Core.Conform.compact_before_spec"
+mutants = ["compact-before-spent", "compact-before-no-gap", "compact-summary-takes-last"]
 
 # Whether a session may be opened from its journal (#849): the index is guarded by the
 # loop's test.
@@ -17483,3 +17558,24 @@ lean = "writfold_core.native.mode.child_mode"
 theorems = ["Writfold.Core.Conform.mode_child_mode_implements"]
 total = "Writfold.Core.Conform.mode_child_mode_implements"
 mutants = ["mode-child-looser"]
+
+[[amend]]
+file = "crates/writfold-core/src/native/compact.rs"
+function = "is_output"
+kind = "theorem"
+name = "Writfold.Core.Conform.compact_is_output_spec"
+reason = "the function is gone: the cut no longer reads one item, it walks the calls that lack a result (#1597), claimed as after, orphan, open_calls and cut_at"
+
+[[amend]]
+file = "crates/writfold-core/src/native/compact.rs"
+function = "is_output"
+kind = "mutant"
+name = "compact-prompt-is-output"
+reason = "the line it changes is gone with is_output (#1597); what counts as a result is now compact-orphan-taken and compact-result-closes-none"
+
+[[amend]]
+file = "crates/writfold-core/src/native/compact.rs"
+function = "cut_at"
+kind = "mutant"
+name = "compact-cut-splits-pair"
+reason = "the line it changes is gone (#1597); a cut inside a group is now compact-cut-inside-group, and the old kernel is the law mutant compact-law-cut-as-it-was"

@@ -33,6 +33,8 @@ pub enum Cut {
     },
     /// A call is open: not between turns; nothing was cut.
     Open,
+    /// A result stands with no call before it; nothing was cut.
+    Parted,
     /// The rows that must be put back do not fit; nothing was cut.
     Tiny,
     /// The model cannot be cut; nothing was.

@@ -221,7 +221,7 @@ fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
 }
 
 #[test]
-fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
+fn weighing_closes_no_open_call_and_the_next_prompt_does() {
     let agent = AgentId::MAIN;
     let mut history = History::default();
     talked(&mut history, agent, 4);
@@ -230,14 +230,20 @@ fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
         "",
         vec![("call_x".into(), "read".into(), "{}".into())],
     );
+    let open = history.items(agent).to_vec();
+    let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
+    assert_eq!(history.items(agent), open);
+    assert_eq!(history.cut(agent, keep, (0, 1_000_000), None), Cut::Open);
+    history.release(
+        agent,
+        &[Released::Prompt {
+            text: "next".into(),
+        }],
+    );
     let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
     assert!(matches!(
         history.cut(agent, keep, (0, 1_000_000), None),
         Cut::Done { .. }
-    ));
-    assert!(matches!(
-        history.items(agent).last(),
-        Some(Item::Output { id, .. }) if id == "call_x"
     ));
 }
 

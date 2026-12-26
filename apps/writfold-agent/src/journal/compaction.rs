@@ -26,6 +26,7 @@ pub(super) fn encode(event: &Event) -> Option<Value> {
             } => json!({"done": {"dropped": dropped, "kept": kept, "prompts": prompts}}),
             Cut::Open => json!("open"),
             Cut::Tiny => json!("tiny"),
+            Cut::Parted => json!("parted"),
             Cut::Unsupported => json!("unsupported"),
         };
         json!({"cut": {"agent": agent.0, "how": how}})
@@ -80,6 +81,7 @@ fn cut(v: &Value) -> Result<Cut, String> {
     match v.as_str() {
         Some("open") => Ok(Cut::Open),
         Some("tiny") => Ok(Cut::Tiny),
+        Some("parted") => Ok(Cut::Parted),
         Some("unsupported") => Ok(Cut::Unsupported),
         Some(word) => Err(format!("an unknown cut {word:?}")),
         None => Ok(Cut::Done {

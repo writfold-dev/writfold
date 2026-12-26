@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Native.Compact.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -21,18 +22,107 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::native::compact::is_output]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 44:0-46:1
-    Visibility: public -/
-def native.compact.is_output (item : native.compact.Item) : Result Bool := do
+/-- [writfold_core::native::compact::after]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 65:0-83:1 -/
+def native.compact.after
+  («open» : Std.Usize) (item : native.compact.Item) : Result Std.Usize := do
+  match item with
+  | native.compact.Item.Prompt => ok «open»
+  | native.compact.Item.Said => ok «open»
+  | native.compact.Item.Call =>
+    if «open» < core.num.Usize.MAX
+    then «open» + 1#usize
+    else ok «open»
+  | native.compact.Item.Output =>
+    if «open» > 0#usize
+    then «open» - 1#usize
+    else ok 0#usize
+
+/-- [writfold_core::native::compact::orphan]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 86:0-91:1 -/
+def native.compact.orphan
+  («open» : Std.Usize) (item : native.compact.Item) : Result Bool := do
   match item with
   | native.compact.Item.Prompt => ok false
   | native.compact.Item.Said => ok false
   | native.compact.Item.Call => ok false
-  | native.compact.Item.Output => ok true
+  | native.compact.Item.Output => ok («open» = 0#usize)
+
+/-- [writfold_core::native::compact::open_calls]: loop body 0:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 98:4-107:1 -/
+@[rust_loop_body]
+def native.compact.open_calls_loop.body
+  (items : Slice native.compact.Item) («at» : Std.Usize)
+  («open» : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) (Option Std.Usize))
+  := do
+  let i := Slice.len items
+  if «at» < i
+  then
+    let item ← Slice.index_usize items «at»
+    let b ← native.compact.orphan «open» item
+    if b
+    then ok (done none)
+    else
+      let open1 ← native.compact.after «open» item
+      let at1 ← «at» + 1#usize
+      ok (cont (at1, open1))
+  else ok (done (some «open»))
+
+/-- [writfold_core::native::compact::open_calls]: loop 0:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 98:4-107:1 -/
+@[rust_loop]
+def native.compact.open_calls_loop
+  (items : Slice native.compact.Item) («at» : Std.Usize)
+  («open» : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun (at1, open1) => native.compact.open_calls_loop.body items at1 open1)
+    («at», «open»)
+
+/-- [writfold_core::native::compact::open_calls]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 95:0-107:1 -/
+@[reducible]
+def native.compact.open_calls
+  (items : Slice native.compact.Item) : Result (Option Std.Usize) := do
+  native.compact.open_calls_loop items 0#usize 0#usize
+
+/-- [writfold_core::native::compact::cut_at]: loop body 0:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 121:4-127:5
+    Visibility: public -/
+@[rust_loop_body]
+def native.compact.cut_at_loop.body
+  (items : Slice native.compact.Item) (want : Std.Usize) («at» : Std.Usize)
+  («open» : Std.Usize) (last : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize × Std.Usize) Std.Usize)
+  := do
+  if «at» < want
+  then
+    let i ← Slice.index_usize items «at»
+    let open1 ← native.compact.after «open» i
+    let at1 ← «at» + 1#usize
+    if open1 = 0#usize
+    then ok (cont (at1, open1, at1))
+    else ok (cont (at1, open1, last))
+  else ok (done last)
+
+/-- [writfold_core::native::compact::cut_at]: loop 0:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 121:4-127:5
+    Visibility: public -/
+@[rust_loop]
+def native.compact.cut_at_loop
+  (items : Slice native.compact.Item) (want : Std.Usize) («at» : Std.Usize)
+  («open» : Std.Usize) (last : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (at1, open1, last1) => native.compact.cut_at_loop.body items want at1
+      open1 last1)
+    («at», «open», last)
 
 /-- [writfold_core::native::compact::cut_at]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 54:0-62:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 115:0-129:1
     Visibility: public -/
 def native.compact.cut_at
   (items : Slice native.compact.Item) (keep : Std.Usize) :
@@ -42,42 +132,74 @@ def native.compact.cut_at
   let want ← if keep < len
                then len - keep
                else ok 0#usize
-  if want > 0#usize
-  then
-    if want < len
-    then
-      let i ← Slice.index_usize items want
-      let b ← native.compact.is_output i
-      if b
-      then want - 1#usize
-      else ok want
-    else ok want
-  else ok want
+  native.compact.cut_at_loop items want 0#usize 0#usize 0#usize
 
 /-- [writfold_core::native::compact::plan]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 67:0-75:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 134:0-146:1
     Visibility: public -/
 def native.compact.plan
   (items : Slice native.compact.Item) (keep : Std.Usize) (owed : Std.Usize)
-  (budget : Std.Usize) («open» : Bool) :
+  (budget : Std.Usize) :
   Result native.compact.Plan
   := do
-  if «open»
-  then ok native.compact.Plan.Open
-  else
-    if owed > budget
-    then ok native.compact.Plan.Tiny
+  let o ← native.compact.open_calls items
+  match o with
+  | none => ok native.compact.Plan.Parted
+  | some «open» =>
+    if «open» > 0#usize
+    then ok native.compact.Plan.Open
     else
-      let i ← native.compact.cut_at items keep
-      ok (native.compact.Plan.Cut i)
+      if owed > budget
+      then ok native.compact.Plan.Tiny
+      else
+        let i ← native.compact.cut_at items keep
+        ok (native.compact.Plan.Cut i)
 
 /-- [writfold_core::native::compact::due]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 79:0-81:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 150:0-152:1
     Visibility: public -/
 def native.compact.due
   (context : Std.U64) (limit : Std.U64) : Result Bool := do
   if limit > 0#u64
   then ok (context >= limit)
   else ok false
+
+/-- [writfold_core::native::compact::reached]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 156:0-158:1 -/
+def native.compact.reached
+  (reported : Std.U64) (added : Std.U64) (mark : Std.U64) : Result Bool := do
+  if mark > 0#u64
+  then
+    if added >= mark
+    then ok true
+    else let i ← mark - added
+         ok (reported >= i)
+  else ok false
+
+/-- [writfold_core::native::compact::before]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 167:0-190:1
+    Visibility: public -/
+def native.compact.before
+  (reported : Std.U64) (added : Std.U64) (limit : Std.U64) (hard : Std.U64)
+  (since : Std.Usize) (gap : Std.Usize) (left : Std.Usize) :
+  Result native.compact.Before
+  := do
+  if left = 0#usize
+  then ok native.compact.Before.Go
+  else
+    let b ← native.compact.reached reported added hard
+    if b
+    then
+      if gap <= since
+      then ok (native.compact.Before.Cut (2#usize <= left))
+      else ok (native.compact.Before.Cut false)
+    else
+      let b1 ← native.compact.reached reported added limit
+      if b1
+      then
+        if gap <= since
+        then ok (native.compact.Before.Cut (2#usize <= left))
+        else ok native.compact.Before.Go
+      else ok native.compact.Before.Go
 
 end writfold_core

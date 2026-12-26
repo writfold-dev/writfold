@@ -430,7 +430,7 @@ inductive native.commit.Admission where
 | Refuse : native.commit.Refusal → native.commit.Admission
 
 /-- [writfold_core::native::compact::Item]
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 21:0-30:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 30:0-39:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.compact.Item where
@@ -440,13 +440,14 @@ inductive native.compact.Item where
 | Output : native.compact.Item
 
 /-- [writfold_core::native::compact::Plan]
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 34:0-41:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 43:0-52:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.compact.Plan where
 | Cut : Std.Usize → native.compact.Plan
 | Open : native.compact.Plan
 | Tiny : native.compact.Plan
+| Parted : native.compact.Plan
 
 /-- [writfold_core::native::grants::Class]
     Source: 'crates/writfold-core/src/native/grants.rs', lines 178:0-190:1

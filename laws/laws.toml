@@ -716,13 +716,19 @@ why = "turn::step while the operator is asked about a call; proved inside step_i
 function = "native.compact.cut_at"
 implements = "Calculus.Compact.cutAt"
 theorem = "Writfold.Core.Conform.compact_cut_at_spec"
-laws = ["Calculus.Compact.cut_bounded", "Calculus.Compact.cut_keeps", "Calculus.Compact.cut_pairs"]
+laws = ["Calculus.Compact.cut_bounded", "Calculus.Compact.cut_keeps", "Calculus.Compact.cut_keeps_unsent", "Calculus.Compact.cut_whole", "Calculus.Compact.cut_latest", "Calculus.Compact.cut_parts_none", "Calculus.Compact.cut_pairs"]
 
 [[link]]
 function = "native.compact.plan"
 implements = "Calculus.Compact.plan"
 theorem = "Writfold.Core.Conform.compact_plan_spec"
-laws = ["Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits"]
+laws = ["Calculus.Compact.plan_parted", "Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits", "Calculus.Compact.plan_parts_none"]
+
+[[link]]
+function = "native.compact.before"
+implements = "Calculus.Compact.before"
+theorem = "Writfold.Core.Conform.compact_before_spec"
+laws = ["Calculus.Compact.cut_needs_due", "Calculus.Compact.appended_counts", "Calculus.Compact.cut_spaced", "Calculus.Compact.hard_always_tries", "Calculus.Compact.summaries_spaced", "Calculus.Compact.over_limit_only_spaced", "Calculus.Compact.spent_never_cuts", "Calculus.Compact.summary_leaves_one", "Calculus.Compact.last_request_cuts_bare", "Calculus.Compact.never_cut_unlimited"]
 
 [[link]]
 function = "native.compact.due"
@@ -731,8 +737,20 @@ theorem = "Writfold.Core.Conform.compact_due_spec"
 laws = ["Calculus.Compact.due_iff", "Calculus.Compact.never_due_unlimited"]
 
 [[out]]
-function = "native.compact.is_output"
-why = "whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at"
+function = "native.compact.after"
+why = "the calls lacking a result after one more item; proved by compact_after_spec and used inside open_calls and cut_at"
+
+[[out]]
+function = "native.compact.orphan"
+why = "whether an item is a result with no call before it; proved by compact_orphan_spec and used inside open_calls"
+
+[[out]]
+function = "native.compact.open_calls"
+why = "the grouped walk; proved by compact_open_calls_spec and used inside plan"
+
+[[out]]
+function = "native.compact.reached"
+why = "a mark reached without overflow; proved by compact_reached_spec and used inside before"
 
 [[local]]
 type = "native.compact.Item"

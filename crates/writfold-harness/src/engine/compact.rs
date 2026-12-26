@@ -5,8 +5,8 @@
 //! part that goes, and a summary that cannot be had stops nothing (#854);
 //! then `post-compact` names the rows that must be put back; then the
 //! adapter cuts its conversation
-//! with the proved `native::compact::plan`, which refuses while a call is
-//! open and when the rows owed do not fit. Only a cut that was made
+//! with the proved `native::compact::plan`, which refuses items that are not
+//! grouped, a conversation with a call open and rows owed that do not fit. Only a cut that was made
 //! releases the rows with the next request, so a refused cut leaves the
 //! conversation and the model's context as they were.
 use super::Engine;
@@ -217,6 +217,7 @@ impl Engine {
                 return;
             }
             Cut::Open => "a call is open: nothing was cut",
+            Cut::Parted => "a result has no call before it: nothing was cut",
             Cut::Tiny => {
                 "the rows that must be put back do not fit the room left: nothing was cut and nothing was dropped"
             }
