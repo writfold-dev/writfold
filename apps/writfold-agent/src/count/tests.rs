@@ -96,3 +96,24 @@ fn every_table_is_aligned_and_within_the_width_at_80_and_at_120() -> TestResult 
     }
     Ok(())
 }
+
+#[test]
+fn a_command_that_printed_and_then_exited_1_ended_non_zero() -> TestResult {
+    let run = |call: u64, did: &str| {
+        let outcome = json!({"status": "ok", "text": format!("out\n{did}"), "record": null,
+               "source": null, "coverage": "whole", "lines": null, "did": [did]});
+        [
+            json!({"applied": {"call": {"agent": 0, "tool": "run", "kind": "shell",
+                   "subject": "x", "args": call.to_string()}}}),
+            json!({"intent": {"call": call, "agent": 0, "tool": "run", "kind": "shell",
+                   "subject": "x", "args": call.to_string(), "held": []}}),
+            json!({"applied": {"returned": {"call": call, "outcome": outcome}}}),
+            json!({"released": {"agent": 0, "call": call, "kind": "shell", "how": "ok"}}),
+        ]
+    };
+    let lines = [run(1, "exit 1"), run(2, "exit 0")].concat();
+    let tally = counted(&lines)?;
+    let tool = tally.tools.get("run").ok_or("no run")?;
+    assert_eq!((tool.calls, tool.non_zero, tool.failures()), (2, 1, 0));
+    Ok(())
+}

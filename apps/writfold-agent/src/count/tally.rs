@@ -5,15 +5,17 @@ use crate::journal::{Line, Read};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::guard::Decision;
 use writfold_harness::{
+    did::Did,
     engine::report::How,
-    event::{Command, Cut, Event, View},
+    event::{Command, Event, View},
     id::{AgentId, CallId, RequestId},
     mock::ScriptedModel,
     site::Site,
-    tool::{Coverage, Kind, Status},
+    tool::{Coverage, Kind, Outcome, Status},
 };
 
 mod questions;
+mod turns;
 
 /// The tools whose names are printed; any other name is a model's or a
 /// server's words, and is said as `other`.
@@ -68,7 +70,6 @@ pub struct Right {
 #[derive(Default)]
 pub struct Tally {
     pub sessions: usize,
-    pub unread: usize,
     /// The sessions each build wrote in (#1587).
     pub versions: BTreeMap<String, usize>,
     pub turns: usize,
@@ -88,6 +89,10 @@ pub struct Tally {
     pub held_recorded: bool,
     pub answered: usize,
     pub out_of_requests: usize,
+    /// Answered with the turn's last request, in a journal with no line.
+    pub at_allowance: usize,
+    /// The journals that could not be read: each file's name and why.
+    pub refused: Vec<(String, String)>,
     pub interrupted: usize,
     pub failed: usize,
     pub unrecorded: usize,
@@ -113,7 +118,7 @@ fn class(made: &Made<'_>, by: &Refusals) -> Option<&'static str> {
     let text = made.outcome.map_or("", |outcome| outcome.text.as_str());
     // A command that ran and ended non-zero is a result like any other.
     let ran = made.tool == "run" && matches!(release.how, How::Result(_));
-    if ran && ended_non_zero(text) {
+    if ran && made.outcome.is_some_and(ended_non_zero) {
         return Some(ENDED_NON_ZERO);
     }
     Some(match release.how {
@@ -144,9 +149,16 @@ fn of_text(tool: &str, text: &str) -> &'static str {
     }
 }
 
-fn ended_non_zero(text: &str) -> bool {
-    let mut words = text.split_whitespace();
-    words.next() == Some("exit") && words.next().is_some_and(|code| code != "0")
+/// Whether the command ended otherwise than with 0, whatever it printed
+/// first. A result that says nothing of what it did is read by its words.
+fn ended_non_zero(outcome: &Outcome) -> bool {
+    let timed_out = |did: &Did| matches!(did, Did::TimedOut { .. });
+    if outcome.did.is_empty() {
+        let mut words = outcome.text.split_whitespace();
+        return words.next() == Some("exit") && words.next().is_some_and(|code| code != "0");
+    }
+    !outcome.did.iter().any(timed_out)
+        && (outcome.did.iter()).any(|did| matches!(did, Did::Exit(code) if *code != Some(0)))
 }
 
 /// Who refused a call.
@@ -186,7 +198,7 @@ impl Tally {
             ..Refusals::default()
         };
         self.requests(read);
-        self.turns(read);
+        turns::count(self, read);
         for event in &read.events {
             if let Event::Verdict {
                 site: Site::PreTool | Site::Publish | Site::Deliver,
@@ -314,73 +326,6 @@ impl Tally {
                 output: used.output,
             });
         }
-    }
-
-    /// How each turn of main ended: its last word before the next prompt.
-    fn turns(&mut self, read: &Read) {
-        #[derive(Clone, Copy)]
-        enum End {
-            Unrecorded,
-            Answered,
-            Interrupted,
-            Failed,
-            OutOfRequests,
-        }
-        let mut turn: Option<End> = None;
-        let mut size = None;
-        let close = |tally: &mut Tally, end: Option<End>| {
-            let cell = match end {
-                None => return,
-                Some(End::Unrecorded) => &mut tally.unrecorded,
-                Some(End::Answered) => &mut tally.answered,
-                Some(End::Interrupted) => &mut tally.interrupted,
-                Some(End::Failed) => &mut tally.failed,
-                Some(End::OutOfRequests) => &mut tally.out_of_requests,
-            };
-            *cell = cell.saturating_add(1);
-        };
-        for row in &read.rows {
-            let event = match row {
-                Line::Applied(event) => event,
-                // It stands after the event that ended the turn.
-                Line::OutOfRequests(_) => {
-                    turn = turn.map(|_| End::OutOfRequests);
-                    continue;
-                }
-                _ => continue,
-            };
-            match event {
-                Event::Prompt { agent, .. } if *agent == AgentId::MAIN => {
-                    close(self, turn.replace(End::Unrecorded));
-                    self.turns = self.turns.saturating_add(1);
-                }
-                Event::ModelDone { agent } if *agent == AgentId::MAIN => {
-                    turn = turn.map(|_| End::Answered);
-                }
-                Event::Interrupt { agent } if *agent == AgentId::MAIN => {
-                    turn = turn.map(|_| End::Interrupted);
-                }
-                Event::ModelFailed { agent, .. } if *agent == AgentId::MAIN => {
-                    turn = turn.map(|_| End::Failed);
-                }
-                Event::ModelUsage { agent, used, .. } if *agent == AgentId::MAIN => {
-                    size = used.input;
-                }
-                Event::Verdict {
-                    site: Site::Stop,
-                    verdict,
-                    ..
-                } if verdict.decision == Decision::Deny => {
-                    self.held_back = self.held_back.saturating_add(1);
-                }
-                Event::Cut {
-                    cut: Cut::Done { dropped, kept, .. },
-                    ..
-                } => self.cuts.push((*dropped, *kept, size)),
-                _ => {}
-            }
-        }
-        close(self, turn);
     }
 }
 

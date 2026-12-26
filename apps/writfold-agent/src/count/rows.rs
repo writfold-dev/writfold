@@ -282,6 +282,9 @@ fn ends(out: &mut Vec<String>, tally: &Tally) {
         "answered {} · out of requests {} · interrupted {} · failed {} · end not recorded {}",
         tally.answered, tally.out_of_requests, tally.interrupted, tally.failed, tally.unrecorded
     ));
+    if tally.at_allowance > 0 {
+        out.push(format!("answered, at the allowance {}", tally.at_allowance));
+    }
     out.push(format!("ends a stop rule held back: {}", tally.held_back));
     out.push(format!("cuts: {}", tally.cuts.len()));
     for (dropped, kept, size) in &tally.cuts {
@@ -293,7 +296,14 @@ fn ends(out: &mut Vec<String>, tally: &Tally) {
 }
 
 fn text(tally: &Tally) -> String {
-    let mut out = vec![top(tally)];
+    let mut out: Vec<String> = (tally.refused.iter())
+        .map(|(name, why)| format!("not read: {name}: {why}"))
+        .collect();
+    out.push(top(tally));
+    if !tally.refused.is_empty() {
+        let all = tally.sessions.saturating_add(tally.refused.len());
+        out.push(format!("totals of {} of {all} journals", tally.sessions));
+    }
     out.extend(versions(tally));
     section(&mut out, "Wasted requests");
     out.push(format!(
@@ -314,7 +324,6 @@ fn text(tally: &Tally) -> String {
     sizes(&mut out, tally);
     ends(&mut out, tally);
     let left = [
-        (tally.unread, "journals not read"),
         (tally.unmatched_calls, "calls that no line says the end of"),
         (tally.strays, "released lines with no call line"),
     ];

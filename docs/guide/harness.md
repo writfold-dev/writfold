@@ -1343,7 +1343,9 @@ What you can act on comes first:
 - **Calls by tool.** Failures by class. A command that ran and ended non-zero, such as a failing test, is counted apart: it is what the command said, not a failure of the call. So are calls you stopped.
 - **Questions**, by right: how often asked and how each was answered, beside the calls a mode held that right for without asking. The two together show what a mode saves.
 
-`written by` names the versions that wrote the journals counted, with the number of sessions each where there are several. Then requests and tokens for each agent, result sizes by tool, and how turns ended. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, that a turn of a journal from before v0.6.0-dev.91.7 ran out of model requests, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
+`written by` names the versions that wrote the journals counted, with the number of sessions each where there are several. Then requests and tokens for each agent, result sizes by tool, and how turns ended. A turn is what one prompt started: a message you type while it runs opens no other. A turn that had no model request left is `out of requests`; in a journal from before v0.6.0-dev.91.7, which has no line for it, one that was answered with its last request is `answered, at the allowance`. A command ended non-zero by its exit, whatever it printed. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
+
+A journal that cannot be read is named first, by its file, with why and the versions it names, the totals say how many journals they are from, and the command exits 1.
 
 ## A refusal
 

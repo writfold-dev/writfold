@@ -260,6 +260,31 @@ fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
     let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
     assert_eq!(counted["turn_ends"]["out_of_requests"], 1, "{counted}");
     assert_eq!(counted["turn_ends"]["answered"], 0, "{counted}");
+    // A journal with no line, as before v0.6.0-dev.91.7: it asked for one
+    // request more than it had, which the replay says by itself.
+    let old = written.replace(&format!("{line}\n"), "");
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let of_old = ["sessions", "count", &file.display().to_string()];
+    let rows = agent(&kb, &of_old)?;
+    assert!(rows.contains("out of requests 1"), "{rows}");
+    // One this build cannot read: named first, with why, and exit 1.
+    let damaged = written.replacen("{\"applied\":{\"prompt\"", "{\"applied\":{\"nonsense\"", 1);
+    let file = dir.join("newer.jsonl");
+    std::fs::write(&file, damaged)?;
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .current_dir(&kb)
+        .args(["sessions", "count", &file.display().to_string()])
+        .output()?;
+    let rows = String::from_utf8_lossy(&out.stdout);
+    let first = rows.lines().next().unwrap_or_default();
+    assert!(
+        first.starts_with("not read: newer.jsonl: line ") && first.contains("written by:"),
+        "{rows}"
+    );
+    assert!(rows.contains("totals of 0 of 1 journals"), "{rows}");
+    assert_eq!(out.status.code(), Some(1), "{rows}");
     // Resumed, the journaled number and line replay.
     let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
     agent(&kb, &flags)?;
