@@ -232,3 +232,20 @@ fn forget_verdicts(
     }
     Ok(())
 }
+
+/// How many of `paths` the index on `conn` does not have as they are.
+/// Nothing is derived and nothing written.
+pub(super) fn count(
+    conn: &Connection,
+    ws: &Workspace,
+    (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
+) -> Result<usize> {
+    let tx = conn.unchecked_transaction()?;
+    let mut found = 0_usize;
+    for path in paths {
+        if differing(&tx, ws, members, path)?.is_some() {
+            found = found.saturating_add(1);
+        }
+    }
+    Ok(found)
+}

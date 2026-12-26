@@ -60,6 +60,7 @@ pub mod template;
 pub mod template_check;
 pub(crate) mod timeline;
 mod until;
+pub mod view;
 mod write;
 
 use crate::emit::Answers as _;
