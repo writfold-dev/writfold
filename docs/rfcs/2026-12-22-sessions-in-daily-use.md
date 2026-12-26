@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-26
 issue: "https://github.com/writfold-dev/writfold/issues/457"
 milestone: "v0.6.0-dev.101"
 supersedes: []
@@ -350,6 +350,164 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
 4. **Journals are kept for ever.** Default: for now. A prune command with an
    age comes with retention.
 
+## Amendment: a cut inside a turn, over groups of calls (26 December 2026)
+
+For [#1588](https://github.com/writfold-dev/writfold/issues/1588) and
+[#1597](https://github.com/writfold-dev/writfold/issues/1597). Laws first:
+drafts are beside this file
+([Cut.lean](2026-12-22-sessions-in-daily-use/Cut.lean),
+[HarnessCutInTurn.tla](2026-12-22-sessions-in-daily-use/HarnessCutInTurn.tla))
+and were checked; nothing is built.
+
+**The need.** A cut comes only at a turn's end. One turn of 50 requests took
+a context from 147,000 to 273,000 tokens through a limit of 250,000 that
+exists to stay under 272,000. And the proved `cut_pairs` speaks only of a
+conversation in which each result directly follows its call, while a
+response with several calls has all its results after all of them: the
+host moves the cut to a whole place by a loop of its own.
+
+### What changes
+
+- **Where a cut may be.** At the latest place, at or before the one
+  wanted, where no call lacks its result. That is one rule for a response
+  of one call and of several, and the host's loop goes.
+- **When.** At a turn's end, as today; and inside a turn before its next
+  request, when every call of the last response has its result, the
+  context has reached the limit, and eight requests were sent since a cut
+  was last tried. The request waits and is sent after, cut or not.
+- **The cut is the same cut.** The same two sites, the same summary, the
+  same rows put back, the same room kept (the newest whole items within
+  20,000 tokens, so at least the last response's calls with their
+  results), the operator's prompts word for word.
+- **Credit is the same too.** A cut is a cut wherever it comes: `pre-compact`
+  writes the ledger's cut line, so nothing read before it meets a `saw:`
+  requirement with the default scope after it, and, for as long as an edit
+  needs a read ([#1584](https://github.com/writfold-dev/writfold/issues/1584)
+  ends that), no read before it is an edit's licence. What a rule, a gate
+  or a stop keeps over a cut at a turn's end, it keeps over this one,
+  because nothing differs.
+- **The summary is a request of the turn.** It spends the turn's allowance
+  (and so a goal's, [#1599](https://github.com/writfold-dev/writfold/pull/1599))
+  and is never its last request: with one left the cut is made without a
+  summary, and with none left the turn makes no request, so it is not cut.
+- **Only the main agent**, as today. A child's turn is its whole life and
+  its report is its summary.
+
+### The questions of the issue
+
+| Question | Answer |
+|---|---|
+| The turn | `native::turn` is not changed and gains no phase. The moment exists already: `Calculus.Batch` proves `request_needs_all_answered`, and a request that waits for the harness is not new (a picked file's read holds one today). The engine holds the request while a cut is in progress, and the model checks that (`RequestWaits`, `NeverCutOpen`) |
+| The sites | `pre-compact` and `post-compact` mean what they mean. Refused or late in a turn: nothing is cut, the turn goes on, and one row says `not cut: REASON; the next try is in 8 requests or at the turn's end` |
+| Credit, and an `edit` after the cut | As after any cut. Under the edit's law as it stands the first edit of a file is refused and names the read, as after a cut at a turn's end. Under the restated law of [#1584](https://github.com/writfold-dev/writfold/issues/1584) an edit needs no read first and a cut changes no view of a file: the cut takes nothing an edit needs, and a file another writer changed is still refused |
+| The stop | Unchanged. A scoped stop rule reads the ledger since the session began ([stop scope](2026-12-19-stop-scope.md): "a context cut does not end" it), and a cut asks no stop |
+| The summary | One of the turn's requests, charged, through `model-request`, never the last |
+| Children | Not cut |
+| How often | A try inside a turn at most every eight requests (`cut_spaced`, `Spaced`). After a cut that was made the context is small, so the gap matters after one that was not |
+| An open goal | The goal is the session's state and not in the context; its note is one of the rows put back. A cut opens, changes and ends no goal, asks no stop, and its summary is charged to the one allowance |
+| What the operator types into the turn | It waits, as today, and goes with the request after the cut, as a prompt. A cut keeps every prompt (`TypedKept`) |
+| An interrupt | Ends the turn (`interrupt_ends`) and gives up a cut in progress: the conversation is as it was. If `pre-compact` had passed, the ledger is cut and the context is not, which is the safe side (probe `GivenUp`). The turn's end then tries the cut as today |
+| Resume | Nothing new is journaled. The cut is the one line it is today; a crash before it leaves the conversation whole, after it cut, and a turn does not survive a crash either way |
+
+### What the model is told
+
+The marker the cut leaves says where it came:
+
+```text
+[context cut inside a turn] 212 earlier items were dropped. The operator's
+prompts follow unchanged. The turn goes on: continue from the results
+below. Anything else you need from before the cut, read again.
+```
+
+then the summary, the rows put back, and the kept items. The transcript has
+the block it has today, with `inside a turn`.
+
+### Proof obligations
+
+**Kernel**, `crates/writfold-core/src/native/compact.rs`, proved in
+`proofs/Calculus/Compact.lean`:
+
+```text
+cut_at(items, keep) -> usize          the latest whole place at or before the wanted one
+plan(items, keep, owed, budget) -> Cut(n) | Open | Tiny       no `open` flag: the items say it
+before(context, limit, since, gap, left) -> Go | Cut { summary: bool }
+```
+
+| Statement | Change |
+|---|---|
+| `cut_at` | Restated. It brought along the one item before a result; it now goes back to the latest whole place |
+| `cut_pairs` | Restated under a weaker premise. `Paired` (each result directly after its call) becomes `Grouped` (no result without a call that still lacks one), which every conversation the harness writes meets |
+| `cut_whole`, `cut_latest` | New: the cut is at a whole place, and at the latest one that keeps the newest `keep` |
+| `cut_parts_none` | New, and the statement that matters: what is kept is a conversation of its own, in which no result comes without its call |
+| `plan`, `plan_open`, `plan_tiny`, `plan_cut_fits` | Restated: whether a call is open is read from the items and no longer told by the host |
+| `cut_bounded`, `cut_keeps`, `due_iff`, `never_due_unlimited` | Stand |
+| `cut_needs_due`, `cut_spaced`, `over_limit_only_spaced`, `spent_never_cuts`, `summary_leaves_one`, `last_request_cuts_bare`, `never_cut_unlimited` | New, of `before`: a cut is tried only when due and at most every `gap` requests; a context at the limit goes uncut only for the gap or for an empty allowance; the summary never takes the last request |
+
+`Calculus.Turn` and `Calculus.Batch` stand as they are. The restated
+kernel rides the proof run of v0.6.0-dev.91.8, called by nothing new: the
+host's loop is removed in the same change, and the wiring of the cut
+inside a turn follows.
+
+Mutants of the draft, fourteen, each killed at a named law and a ground
+case: the kernel as it was; a latest place that is not whole, or that gives
+up; one item fewer kept; a depth that forgets results; an orphan result
+taken for grouped; a plan that cuts with a call open, ignores what is owed,
+or counts it one late; no gap, a gap one late, no test of due; a summary
+that takes the last request; a cut for a turn with no request left.
+
+**Model**, `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a cut
+tried inside it and at its end, its four steps, a refusal at each, typed
+messages, an interrupt and a crash at any step.
+
+| Invariant | Says |
+|---|---|
+| `NeverCutOpen` | The conversation is cut only with no call open and no request in flight |
+| `RequestWaits` | While a cut is in progress the turn's request is not sent |
+| `CreditInContext` | Credit never outlives the context: the ledger is cut before the conversation, whatever is given up or lost between |
+| `TypedKept` | What the operator typed is in the conversation or waits |
+| `Spaced` | Two tries inside turns are at least `gap` requests apart |
+| `CutIsFollowed` | A cut in progress leaves the request it was made for |
+| `TriedWhenDue` | No request leaves when a cut was due and allowed and was not tried |
+| `CutEnds`, `AskEnds` (liveness) | A cut in progress ends, and a turn that waits to send its request moves on |
+
+Mutants, each violating the invariant it names: `CutWhileOpen`,
+`SendDuringCut`, `ConvFirst`, `KeepCredit`, `DropTyped`, `NoGap`,
+`SummaryLast`, `SkipCut`. Probes: `MidTurnCut`, `OverAfterTry` (a request
+over the limit after a try that made no cut: reachable, and what "when a
+cut was possible" means), `GivenUp`.
+
+**Tested and unproved:** the engine's hold and its row; the marker's words
+and the transcript's block as golden frames; a wiring test with a planted
+miswire for `before` and for the restated `plan`.
+
+### Evidence
+
+Run on the drafts, 26 December 2026, in the project's proof and tools
+images, with `sh docs/rfcs/2026-12-22-sessions-in-daily-use/check.sh`:
+Lean 4.35, core only, `Cut.lean`: 22 theorems, 25 ground cases, 14 of 14
+mutants killed. TLC 2.19, four workers: the design, no error over 48,771
+distinct states; the two liveness properties on a smaller instance, no
+error over 8,269; eight mutants each violate the invariant they name; three
+probes reach their states. Nothing of the product was built or run.
+
+### Steps
+
+| # | Step | Issue | Size |
+|---|---|---|---|
+| 1 | The restated kernel with its laws and mutants; the host's loop removed; `before` proved and called by nothing | [#1597](https://github.com/writfold-dev/writfold/issues/1597) | small; in the proof run of v0.6.0-dev.91.8 |
+| 2 | The model; the engine's hold before a request, the row, the marker, the allowance | [#1588](https://github.com/writfold-dev/writfold/issues/1588) | medium |
+
+### Left open
+
+- After a cut that was tried and not made, requests leave over the limit
+  for up to eight requests. That is the gap, and the row says it.
+- A cut that makes no room (prompts and rows alone are over the limit) is
+  tried again every eight requests, each with a summary. It is so at a
+  turn's end today; nothing here makes it worse or better.
+- A child's context is not cut.
+- The gap is a constant. If field experience shows it wrong it becomes a
+  word of `[compact]`.
+
 ## Decision log
 
 - 2026-12-22: drafted as the first slice of the session authority RFC, after
@@ -368,3 +526,8 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
   before, so the next line ran on from it and the resume after that one was
   refused as damaged. The mutant `KeepTorn` of `spec/HarnessJournal.tla` is
   that fault.
+- 2026-12-26: amended for a cut inside a turn and a cut over groups of
+  calls (#1588, #1597): one restatement of the cut's kernel serves both;
+  the turn's kernel is not changed; credit ends at this cut as at any.
+  Accepted under the maintainers' standing approval; the draft laws and
+  model were checked as the amendment says.
