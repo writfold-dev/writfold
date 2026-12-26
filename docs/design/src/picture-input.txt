@@ -8,17 +8,17 @@ Mocks of 26 December 2026, not built: what the operator sees when a picture goes
 
 **Who acts is said by the sign that is there today**: `◆` for what the harness did (attached, taken out), `●` for a call of the agent, `✗` for a file that did not go. Each has its words, so no state is told by colour alone.
 
-**Other words than the RFC’s.** These are the rows for the operator. What stands in the conversation for the model stays as the RFC has it.
+**The words are the RFC’s.** They were drawn here first and the RFC took them, for these rows and, with `taken out`, for what stands in the conversation for the model.
 
-| The RFC | Drawn here | Why |
+| The RFC said | It says now, as drawn here | Why |
 |---|---|---|
 | 2 pictures left the conversation | 2 pictures taken out | A picture does not leave by itself, and `left` can be read as “2 are left” |
 | They are not sent again | the request was sent once more without them | Says what happened. The other is not quite so either: a new read may bring the picture back once |
-| 5.2 MB and at most 1 MiB | 5.2 MiB and at most 1 MiB | One unit in one sentence |
+| 212 KB; 5.2 MB and at most 1 MiB | 212 KiB; 5.2 MiB and at most 1 MiB | One unit for a size and for its limit, wherever a picture is spoken of; and `KB` is this project’s word for something else |
 | is in two requests that failed | two requests that carried it failed | The picture is what the row is about |
 | `next: read docs/mock.png` for the operator | the agent can read it again | The step is the agent’s, not yours |
 
-**What the RFC does not say and the pictures assume**: the row of a picture that was taken out names the file, or for room how many and which end; a row of `@` that does not go begins with `✗ not attached`, as for a file that has gone.
+**What the pictures assumed, and the RFC now says**: the row of a picture that was taken out names the file, or for room how many and which end; a row of `@` that does not go begins with `✗ not attached`, as for a file that has gone.
 
 **What changes when this is accepted**: the row `pictures are not sent to the model yet` on [paths.md](paths.md#sentnot). No new tone and no new sign.
 
@@ -49,7 +49,7 @@ x   esc esc{dim: rewind}   alt+enter{dim: a new line}   ctrl+c{dim: clear}      
 ~ sent
 x {band}{dim:❯} Does the settings page look like {ho:@docs/mock.png}?
 x {ho:◆} {b:Attached}(docs/mock.png)
-x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4}
+x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KiB · sha256:3f9a2c41d07e · #4}
 
 x {ac:●} Not yet. In the mock the Save button stands at the right edge, and the page has it under the last field.
 
@@ -61,14 +61,14 @@ x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium    
 x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
 
 ## look | It looks at what it has drawn | planned | The row: #1577. The recipe, render and then look: #1578. | 117 | paper
-A command writes the picture and an ordinary read looks at it. The second look has another digest, so it is plain that it saw the new file and not the old one. The row says `picture` where a read of text says `complete`: a look is no reading of the file, so it meets no rule that asks for one and allows no edit.
+A command writes the picture and an ordinary read looks at it. The second look has another digest, so it is plain that it saw the new file and not the old one. The row says `picture` where a read of text says `complete`: a look is no read and gives no view of the file, so it meets no rule that asks for a read.
 x {band}{dim:❯} Draw the flow of a retry as a diagram and make sure that it can be read.
 
 x {ok:●} {b:Run}(dot -Tpng docs/retry.dot -o target/retry.png)
 x   {f:⎿} {dim:exit 0 · #11}
 
 x {ok:●} {b:Read}(target/retry.png)
-x   {f:⎿} {dim:picture · PNG 960×540 · 48 KB · sha256:b81e07f2c95a · #12}
+x   {f:⎿} {dim:picture · PNG 960×540 · 48 KiB · sha256:b81e07f2c95a · #12}
 
 x {ac:●} The label “budget spent” runs over the edge of its box, and two arrows cross. I widen the box and turn the order.
 
@@ -79,7 +79,7 @@ x {ok:●} {b:Run}(dot -Tpng docs/retry.dot -o target/retry.png)
 x   {f:⎿} {dim:exit 0 · #14}
 
 x {ok:●} {b:Read}(target/retry.png)
-x   {f:⎿} {dim:picture · PNG 1080×540 · 51 KB · sha256:5c02d9ae7714 · #15}
+x   {f:⎿} {dim:picture · PNG 1080×540 · 51 KiB · sha256:5c02d9ae7714 · #15}
 
 x {ac:●} Now every label is inside its box and no arrow crosses another.
 
@@ -120,15 +120,15 @@ The prompt is sent in every case, and you and the agent are told the same. A lim
 ~ picked with @, on a model that takes pictures
 x {band}{dim:❯} Compare {ho:@docs/mock.png}, {ho:@docs/photo.jpg}, {ho:@docs/big.png} and {ho:@docs/tall.png}
 x {ho:◆} {b:Attached}(1 of 4 paths){dim: · read when the prompt was sent}
-x   {f:⎿} docs/mock.png     {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4}
-x   {f:⎿} docs/photo.jpg    {dim:path only · an image, 640 KB: only PNG is sent}
+x   {f:⎿} docs/mock.png     {dim:picture · PNG 1280×800 · 212 KiB · sha256:3f9a2c41d07e · #4}
+x   {f:⎿} docs/photo.jpg    {dim:path only · an image, 640 KiB: only PNG is sent}
 x   {f:⎿} docs/big.png      {err:✗ not attached: 5.2 MiB, and a picture is at most 1 MiB}
 x   {f:⎿} docs/tall.png     {err:✗ not attached: 1280×9000, and a side is at most 4096}
 
 ~ a model that takes no pictures
 x {band}{dim:❯} Does the settings page look like {ho:@docs/mock.png}?
 x {ho:◆} {b:Attached}(docs/mock.png)
-x   {f:⎿} {dim:path only · an image, 212 KB: this model takes no pictures}
+x   {f:⎿} {dim:path only · an image, 212 KiB: this model takes no pictures}
 
 ~ the agent reads one that is too large, and then one that was refused twice
 x {err:●} {b:Read}(docs/big.png)
@@ -153,7 +153,7 @@ x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}           
 =
 x {ac:❯} This is what I see after Save: {here: paste 1 · PNG · 1280×800 }
 =
-x   {b:paste 1}{dim:  picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e}
+x   {b:paste 1}{dim:  picture · PNG 1280×800 · 212 KiB · sha256:3f9a2c41d07e}
 x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
 x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   esc{dim: leave it}     backspace{dim: remove}                                                 {dim:Using ChatGPT plan}
@@ -161,7 +161,7 @@ x   esc{dim: leave it}     backspace{dim: remove}                               
 ~ sent
 x {band}{dim:❯} This is what I see after Save: {wait: paste 1 · PNG · 1280×800 }
 x {ho:◆} {b:Attached}(paste 1)
-x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e}
+x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KiB · sha256:3f9a2c41d07e}
 
 ~ no way to read a picture from this clipboard
 =

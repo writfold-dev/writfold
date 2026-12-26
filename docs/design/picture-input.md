@@ -8,17 +8,17 @@ Mocks of 26 December 2026, not built: what the operator sees when a picture goes
 
 **Who acts is said by the sign that is there today**: `◆` for what the harness did (attached, taken out), `●` for a call of the agent, `✗` for a file that did not go. Each has its words, so no state is told by colour alone.
 
-**Other words than the RFC’s.** These are the rows for the operator. What stands in the conversation for the model stays as the RFC has it.
+**The words are the RFC’s.** They were drawn here first and the RFC took them, for these rows and, with `taken out`, for what stands in the conversation for the model.
 
-| The RFC | Drawn here | Why |
+| The RFC said | It says now, as drawn here | Why |
 |---|---|---|
 | 2 pictures left the conversation | 2 pictures taken out | A picture does not leave by itself, and `left` can be read as “2 are left” |
 | They are not sent again | the request was sent once more without them | Says what happened. The other is not quite so either: a new read may bring the picture back once |
-| 5.2 MB and at most 1 MiB | 5.2 MiB and at most 1 MiB | One unit in one sentence |
+| 212 KB; 5.2 MB and at most 1 MiB | 212 KiB; 5.2 MiB and at most 1 MiB | One unit for a size and for its limit, wherever a picture is spoken of; and `KB` is this project’s word for something else |
 | is in two requests that failed | two requests that carried it failed | The picture is what the row is about |
 | `next: read docs/mock.png` for the operator | the agent can read it again | The step is the agent’s, not yours |
 
-**What the RFC does not say and the pictures assume**: the row of a picture that was taken out names the file, or for room how many and which end; a row of `@` that does not go begins with `✗ not attached`, as for a file that has gone.
+**What the pictures assumed, and the RFC now says**: the row of a picture that was taken out names the file, or for room how many and which end; a row of `@` that does not go begins with `✗ not attached`, as for a file that has gone.
 
 **What changes when this is accepted**: the row `pictures are not sent to the model yet` on [paths.md](paths.md#sentnot). No new tone and no new sign.
 
@@ -52,7 +52,7 @@ On a light terminal with the light table of tones:
 
 **Planned.** The row: [#1577](https://github.com/writfold-dev/writfold/issues/1577). The recipe, render and then look: [#1578](https://github.com/writfold-dev/writfold/issues/1578). Drawn at 117 columns.
 
-A command writes the picture and an ordinary read looks at it. The second look has another digest, so it is plain that it saw the new file and not the old one. The row says `picture` where a read of text says `complete`: a look is no reading of the file, so it meets no rule that asks for one and allows no edit.
+A command writes the picture and an ordinary read looks at it. The second look has another digest, so it is plain that it saw the new file and not the old one. The row says `picture` where a read of text says `complete`: a look is no read and gives no view of the file, so it meets no rule that asks for a read.
 
 ![It looks at what it has drawn](picture-input/look.svg)
 
