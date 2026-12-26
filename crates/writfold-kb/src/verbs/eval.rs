@@ -218,7 +218,7 @@ pub fn eval(session: &Session<'_>, file: Option<&Path>) -> Result<Answer> {
     let shown = path
         .strip_prefix(root)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
-    let text = match std::fs::read_to_string(&path) {
+    let text = match writfold_runtime::fs::read_file_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(KbError::Refused(format!("cannot read {shown}: {e}"))),

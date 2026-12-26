@@ -138,6 +138,15 @@ fn a_file_that_does_not_read_adds_no_model_for_children() -> Result<(), Box<dyn 
     std::fs::create_dir_all(home.join(".config/writfold/harness.toml"))?;
     let (told, notes) = super::told(Some(&home), &[], session());
     assert!(told.strict && told.operator.is_empty(), "{told:?}");
+    let files = Files {
+        home: Some(tmp.0.clone()),
+        projects: vec![folder],
+    };
+    let unread = files.marks().unread;
+    assert!(
+        unread.len() == 1 && unread[0].contains("project.toml"),
+        "{unread:?}"
+    );
     assert!(
         notes.iter().any(|note| note.contains("harness.toml")),
         "{notes:?}"

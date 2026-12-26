@@ -131,6 +131,8 @@ pub struct Marks {
     pub allowed: Vec<String>,
     /// Those a project's list removes.
     pub removed: Vec<String>,
+    /// Why a file that lists children does not read.
+    pub unread: Vec<String>,
 }
 
 /// The operator's harness file and the project's.
@@ -178,6 +180,7 @@ impl Files {
             listed,
             allowed: short(allowed),
             removed: short(removed),
+            unread: why,
         }
     }
 
@@ -197,11 +200,7 @@ pub fn rewrite(
     // A linked file is written where it lives, so the link stays.
     let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let said = |why: std::io::Error| format!("{}: {why}", file.display());
-    let held = match writfold_runtime::fs::read_file_to_string(&file) {
-        Ok(text) => Some(text),
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
-        Err(why) => return Err(said(why)),
-    };
+    let held = crate::roots::file_text(&file)?;
     let text = held
         .as_deref()
         .unwrap_or("schema = \"writfold-harness/1\"\n");

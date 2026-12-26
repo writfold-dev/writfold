@@ -92,3 +92,32 @@ fn a_file_that_does_not_read_records_and_asks_nothing() {
     assert!(!asks(Some(dir.path()), &[]));
     assert!(!loads_instructions(Some(dir.path())));
 }
+
+#[test]
+fn a_link_that_leads_nowhere_is_refused_and_named() -> TestResult {
+    let dir = Dir::new("file-text-link")?;
+    let at = |name: &str| dir.join(name);
+    symlink("moved/harness.toml", at("harness.toml"))?;
+    let why = file_text(&at("harness.toml"))
+        .err()
+        .ok_or("taken as absent")?;
+    assert!(
+        why.contains("harness.toml is a link to moved/harness.toml"),
+        "{why}"
+    );
+
+    // The folder that holds it is the link.
+    symlink("dotfiles", at("config"))?;
+    let why = file_text(&at("config/harness.toml"))
+        .err()
+        .ok_or("absent")?;
+    assert!(why.contains("config is a link to dotfiles"), "{why}");
+    std::fs::write(at("plain"), "held")?;
+    symlink("plain", at("to-file"))?;
+    assert!(file_text(&at("to-file/harness.toml")).is_err());
+
+    // A linked folder that is there and holds no file has no entry.
+    std::fs::create_dir(at("dotfiles"))?;
+    assert_eq!(file_text(&at("config/harness.toml")), Ok(None));
+    Ok(())
+}
