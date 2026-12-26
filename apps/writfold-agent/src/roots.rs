@@ -438,6 +438,20 @@ impl Roots {
     }
 }
 
+/// The text of a harness file, or none where there is none to read. What
+/// stands there and is no regular file, or is too large, is refused: taken
+/// as absent, it would take back what the file narrows.
+pub(crate) fn file_text(file: &Path) -> Result<Option<String>, String> {
+    use std::io::ErrorKind::{FileTooLarge, InvalidInput};
+    match writfold_runtime::fs::read_file_to_string(file) {
+        Ok(text) => Ok(Some(text)),
+        Err(why) if matches!(why.kind(), InvalidInput | FileTooLarge) => {
+            Err(format!("{}: {why}", file.display()))
+        }
+        Err(_) => Ok(None),
+    }
+}
+
 /// The roots a session in `tree` binds: the operator's own file, then the
 /// project's list when it was accepted. A list that cannot be read or
 /// resolved binds nothing and says why (`problem`).
@@ -453,12 +467,9 @@ fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> 
     let mut bound = Roots::default();
     let mut lists = Vec::new();
     let read = |file: &Path| -> Result<Option<Declared>, String> {
-        match std::fs::read_to_string(file) {
-            Ok(text) => parse(&text)
-                .map(Some)
-                .map_err(|why| format!("{}: {why}", file.display())),
-            Err(_) => Ok(None),
-        }
+        file_text(file)?
+            .map(|text| parse(&text).map_err(|why| format!("{}: {why}", file.display())))
+            .transpose()
     };
     lists.extend(read(&mine)?.map(|declared| (declared, true)));
     let added = lists.iter().filter_map(|(mine, _)| mine.signin.as_ref());

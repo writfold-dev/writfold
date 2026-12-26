@@ -137,3 +137,27 @@ fn a_commands_read_folder_beyond_the_tree_is_judged_as_a_read() -> TestResult {
     assert_eq!(read.map(|want| want.at), Some(At::Beyond));
     Ok(())
 }
+
+#[test]
+fn a_pipe_beyond_the_trees_is_refused_unopened() -> TestResult {
+    let dir = writfold_runtime::testdir::Dir::new("beyond-pipe").map_err(|why| why.to_string())?;
+    let pipe = std::fs::canonicalize(dir.path())
+        .map_err(said)?
+        .join("pipe");
+    let mode = rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR;
+    rustix::fs::mkfifoat(rustix::fs::CWD, &pipe, mode).map_err(|why| why.to_string())?;
+    // A writer waits until the pipe is opened to be read.
+    let (send, joined) = std::sync::mpsc::channel();
+    let at = pipe.clone();
+    std::thread::spawn(move || send.send(File::options().write(true).open(at).map(drop)));
+    assert_eq!(open(&pipe).err().as_deref(), Some("not a regular file"));
+    let waits = joined.recv_timeout(std::time::Duration::from_millis(300));
+    assert!(waits.is_err(), "the pipe was opened");
+    let reader = rustix::fs::open(
+        &pipe,
+        OFlags::RDONLY | OFlags::NONBLOCK,
+        rustix::fs::Mode::empty(),
+    );
+    reader.map_err(|why| why.to_string())?;
+    Ok(())
+}

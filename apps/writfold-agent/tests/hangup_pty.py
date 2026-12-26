@@ -84,8 +84,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             stream = runs(f'sleep {SCENE["sleep"]}; echo done')
         if SCENE['kind'] == 'gate' and 'function_call_output' not in body:
             stream = gate()
-        if SCENE['kind'] == 'stuck' and 'function_call_output' not in body:
-            stream = asks('read', {'path': 'pipe'})
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
         self.send_header('Connection', 'close')
@@ -197,15 +195,11 @@ def gone(name, kind, ignored=False, hangup=None):
     subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
     SCENE.clear()
     SCENE.update(kind=kind, asked=False, sleep=f'311.{os.getpid()}{len(name)}')
-    plain = kind == 'plain'
-    if plain:
+    plain = kind in ('plain', 'stuck')
+    if kind == 'plain':
         # No terminal sitting: the script's one prompt, its lines written
         # to the terminal as to any output.
         kind = 'gate'
-    if kind == 'stuck':
-        # A read of a pipe nobody writes to never returns, and no stop
-        # reaches it: the session cannot end in order.
-        os.mkfifo(os.path.join(kb, 'pipe'))
     if kind == 'gate':
         os.makedirs(os.path.join(kb, '.writfold', 'gates'))
         with open(os.path.join(kb, '.writfold', 'gates', 'slow.toml'), 'w') as out:
@@ -217,9 +211,13 @@ def gone(name, kind, ignored=False, hangup=None):
         subprocess.run([*git, 'commit', '-q', '-m', 'gate'], check=True)
     script = os.path.join(own_home.folder(), 'script.json') if plain else None
     if plain:
+        # A request nobody answers never returns, and no stop reaches it:
+        # that session cannot end in order.
+        turns = ([[{'call': {'tool': 'kb', 'kind': 'kb', 'subject': 'find held'}}], 'hold']
+                 if kind == 'stuck' else
+                 [[{'call': {'tool': 'kb', 'kind': 'kb', 'subject': 'gate run slow'}}], ['done']])
         with open(script, 'w') as out:
-            json.dump({'prompt': 'go', 'turns': [
-                [{'call': {'tool': 'kb', 'kind': 'kb', 'subject': 'gate run slow'}}], ['done']]}, out)
+            json.dump({'prompt': 'go', 'turns': turns}, out)
     session = Session(kb, ignored, script)
     if not plain:
         check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
@@ -237,10 +235,10 @@ def gone(name, kind, ignored=False, hangup=None):
             session.until(lambda: False, 0.3)
             os.write(session.fd, b'\r')
 
-        def reading():
-            return any('"subject":"pipe"' in open(path).read() for path in glob.glob(pattern))
+        def asked_held():
+            return any('"subject":"find held"' in open(path).read() for path in glob.glob(pattern))
 
-        busy = {'command': sleepers, 'gate': sleepers, 'stuck': reading}.get(kind, lambda: SCENE['asked'])
+        busy = {'command': sleepers, 'gate': sleepers, 'stuck': asked_held}.get(kind, lambda: SCENE['asked'])
         check(f'{name}: the turn is under way', session.until(busy), session.seen)
         session.until(lambda: False, 1)
     used = cpu(session.pid)
@@ -264,7 +262,7 @@ def gone(name, kind, ignored=False, hangup=None):
     check(f'{name}: the process ends', ended, f'{spent:.1f} s of CPU')
     if hangup:
         check(f'{name}: the process dies of the signal', code == -hangup, code)
-    if plain:
+    if plain and kind != 'stuck':
         # Not a panic (101), and not an error of writing: the hangup.
         check(f'{name}: the process dies of the hangup', code == -signal.SIGHUP, code)
     time.sleep(0.5)
@@ -288,8 +286,10 @@ def gone(name, kind, ignored=False, hangup=None):
         begun = [row['attempt'] for row in lines if 'attempt' in row]
         closed = [row['closed'] for row in lines if 'closed' in row]
         check(f'{name}: the gate\'s attempt is closed', len(begun) == 1 and closed == begun, lines)
-    if hangup:
+    if hangup and not plain:
         check(f'{name}: the terminal is given back', b'\x1b[?2004l' in session.seen, session.seen[-300:])
+        os.close(session.fd)
+    elif hangup:
         os.close(session.fd)
 
 
@@ -348,6 +348,6 @@ gone('command, SIGTERM', 'command', hangup=signal.SIGTERM)
 gone('command, SIGINT', 'command', hangup=signal.SIGINT)
 gone('stream, SIGTERM', 'stream', hangup=signal.SIGTERM)
 gone('gate, SIGTERM', 'gate', hangup=signal.SIGTERM)
-gone('a read that never returns, SIGTERM', 'stuck', hangup=signal.SIGTERM)
+gone('a request that never returns, SIGTERM', 'stuck', hangup=signal.SIGTERM)
 gone('no terminal sitting, closed', 'plain')
 print('hangup: ok')

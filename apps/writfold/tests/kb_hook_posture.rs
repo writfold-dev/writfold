@@ -269,12 +269,23 @@ fn a_closed_posture_decides_at_the_deadline() -> Result {
     let kb = r.0.join("kb").display().to_string();
     let args = ["kb", "hook", "pre-tool-use", "--posture", "deny"];
     // A limit of 0 ms alone does not make a hook late: a decision that is
-    // already there is taken. So the guard is held, reading a rule that is
-    // a pipe nobody writes to, and cannot decide.
+    // already there is taken. So the work is held: the rule's line in the
+    // guard log goes to a pipe nobody reads.
     let rules = r.0.join("kb/.writfold/guards");
     fs::create_dir_all(&rules)?;
-    let held = rules.join("held.toml");
-    let made = crate::own_home::command("mkfifo").arg(&held).status()?;
+    let rule = rules.join("shell.toml");
+    fs::write(
+        &rule,
+        "schema = \"writfold-guard-rule/1\"\nid = \"shell\"\nevent = \"pre-tool-use\"\ntools = [\"Bash\"]\nrequire = [\"run.current\"]\naction = \"deny\"\ndescription = \"a shell only in a run\"\n",
+    )?;
+    let made = crate::own_home::command("git")
+        .args(["init", "-q"])
+        .arg(r.0.join("kb"))
+        .status()?;
+    assert!(made.success(), "git init");
+    let log = r.0.join("kb/.git/writfold/guard-log.jsonl");
+    fs::create_dir_all(r.0.join("kb/.git/writfold"))?;
+    let made = crate::own_home::command("mkfifo").arg(&log).status()?;
     assert!(made.success(), "mkfifo");
     let late = run(
         &r.0,
@@ -283,7 +294,8 @@ fn a_closed_posture_decides_at_the_deadline() -> Result {
         &[("WRITFOLD_KB", &kb), ("WRITFOLD_HOOK_DEADLINE_MS", "200")],
         &event(&r),
     )?;
-    fs::remove_file(&held)?;
+    fs::remove_file(&log)?;
+    fs::remove_file(&rule)?;
     assert_eq!(late.status.code(), Some(0));
     let value: Value = serde_json::from_slice(&late.stdout)?;
     let specific = &value["hookSpecificOutput"];
@@ -291,7 +303,9 @@ fn a_closed_posture_decides_at_the_deadline() -> Result {
     let reason = specific["permissionDecisionReason"]
         .as_str()
         .ok_or("reason")?;
-    assert!(reason.contains("did not decide within 200 ms"), "{reason}");
+    assert!(reason.contains("the hook's time was over"), "{reason}");
+    let said = String::from_utf8_lossy(&late.stderr);
+    assert!(said.contains("did not decide within 200 ms"), "{said}");
     let in_time = run(&r.0, WRITFOLD, &args, &[("WRITFOLD_KB", &kb)], &event(&r))?;
     assert!(
         in_time.stdout.is_empty(),

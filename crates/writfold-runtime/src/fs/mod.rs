@@ -8,6 +8,7 @@ mod error;
 mod identity;
 mod path;
 mod read;
+mod regular;
 mod root;
 mod space;
 
@@ -15,5 +16,6 @@ pub use error::{BudgetKind, FsError, PathError, WriteError};
 pub use identity::FileIdentity;
 pub use path::RelativePath;
 pub use read::{OpenedFile, ReadExtent, ReadResult};
+pub use regular::{open_regular_file, open_regular_file_unlinked, read_file, read_file_to_string};
 pub use root::{ContainedRoot, PinnedFile};
 pub use space::free_bytes;

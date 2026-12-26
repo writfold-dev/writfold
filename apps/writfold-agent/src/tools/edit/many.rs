@@ -182,7 +182,7 @@ impl Edit {
         };
         let lands = target.lands();
         let file = target.file;
-        let text = match std::fs::read(&target.from) {
+        let text = match crate::tools::bytes_of(&target.from) {
             Ok(text) => text,
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };

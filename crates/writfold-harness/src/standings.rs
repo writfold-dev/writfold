@@ -115,9 +115,9 @@ fn may_be(prefix: &[String], inv: &writfold_core::command::Invocation, expands: 
         }
         if at == 0 {
             // A command is known by its name, however its path was written.
-            let named = prefix.first().map(|first| first.rsplit('/').next());
-            if named.flatten() == Some(word.as_str()) {
-                word.clone_from(&prefix[0]);
+            let first = prefix.first();
+            if let Some(first) = first.filter(|first| first.rsplit('/').next() == Some(word)) {
+                word.clone_from(first);
             }
         }
     }

@@ -69,12 +69,9 @@ fn keep(standings: &mut Standings, name: &str, (said, own): (Standing, bool)) {
 }
 
 fn read(file: &Path) -> Result<Option<Declared>, String> {
-    match std::fs::read_to_string(file) {
-        Ok(text) => parse(&text)
-            .map(Some)
-            .map_err(|why| format!("{}: {why}", file.display())),
-        Err(_) => Ok(None),
-    }
+    crate::roots::file_text(file)?
+        .map(|text| parse(&text).map_err(|why| format!("{}: {why}", file.display())))
+        .transpose()
 }
 
 /// The origins a `[web] allow` list names, each in its one spelling.

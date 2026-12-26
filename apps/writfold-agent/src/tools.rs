@@ -74,6 +74,18 @@ pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
     }
 }
 
+/// The bytes of the regular file `path` leads to; a pipe or a device is
+/// refused, not waited for.
+fn bytes_of(path: &Path) -> std::io::Result<Vec<u8>> {
+    all_of(writfold_runtime::fs::open_regular_file(path)?)
+}
+
+fn all_of(mut file: std::fs::File) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut file, &mut bytes)?;
+    Ok(bytes)
+}
+
 fn failed(text: String) -> Outcome {
     Outcome {
         did: Vec::new(),

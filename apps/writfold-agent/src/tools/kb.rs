@@ -8,6 +8,7 @@
 mod claimed;
 mod note;
 pub(crate) mod reads;
+mod refused;
 mod undeclared;
 mod words;
 
@@ -73,22 +74,6 @@ pub fn core_coverage(text: &str) -> Coverage {
     }
 }
 
-/// A reading verb that also writes a file at a path the line names: the
-/// `kb` tool's effect is a read, which no edit or command grant bounds.
-fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
-    use writfold_kb::Verb;
-    match verb {
-        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => writes_a_file(verb),
-        verb => matches!(
-            verb,
-            Verb::Impact {
-                manifest: Some(_),
-                ..
-            }
-        ),
-    }
-}
-
 /// Whether a gate may have the network it declares: the network is held for
 /// this call, and its agent has it or the operator said yes to it.
 pub(crate) fn network_approved(granted: &Allowed) -> bool {
@@ -123,7 +108,12 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
-        if writes_a_file(&request.verb) {
+        if refused::reads_stdin(&request.verb) {
+            return Err(
+                "kb: `--from -` reads standard input, and the kb tool has none; name a file".into(),
+            );
+        }
+        if refused::writes_a_file(&request.verb) {
             return Err(format!(
                 "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
             ));
