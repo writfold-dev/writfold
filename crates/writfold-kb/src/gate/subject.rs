@@ -384,6 +384,34 @@ impl Snapshot {
         paths
     }
 
+    /// What the digest of `patterns` leaves out, for the run that makes a
+    /// receipt to say: the files changed inside a submodule checked checked_out in
+    /// `subject`. Read from the kinds already held; no Git start.
+    pub fn uncovered(&self, subject: &Subject, patterns: &[&str]) -> Option<String> {
+        let checked_out = |path: &&str| {
+            subject
+                .top
+                .join(path)
+                .join(".git")
+                .symlink_metadata()
+                .is_ok()
+        };
+        let paths = self.present(patterns);
+        let inside: Vec<&str> = (paths.keys().copied())
+            .filter(|path| self.kinds.get(*path) == Some(&Kind::Submodule))
+            .filter(checked_out)
+            .collect();
+        let shown = inside[..inside.len().min(3)].join(", ");
+        let more = if inside.len() > 3 { ", ..." } else { "" };
+        let s = if inside.len() == 1 { "" } else { "s" };
+        (!inside.is_empty()).then(|| {
+            format!(
+                "{} submodule{s} in scope ({shown}{more}): what is changed inside a submodule and not committed there is not covered",
+                inside.len()
+            )
+        })
+    }
+
     /// One path of a digest as Git would commit it: its mode, which says
     /// what it is, and its object.
     fn line(&self, path: &str, id: &str) -> String {

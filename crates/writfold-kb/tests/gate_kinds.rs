@@ -308,15 +308,25 @@ fn files_changed_inside_a_submodule_are_not_part_of_the_subject() -> TestResult 
     library(&origin)?;
     let url = origin.display().to_string();
     let allow = ["-c", "protocol.file.allow=always"];
+    // Without a submodule in scope a run says nothing of one.
+    let (said, _) = run(&w, NOW - 60)?;
+    assert!(!said.contains("submodule"), "{said}");
     git(
         &w.code,
         &[&allow[..], &["submodule", "add", "-q", &url, "lib"]].concat(),
     )?;
     commit_all(&w.code, "a submodule")?;
-    satisfied(&w, NOW)?;
     // A commit of the outer repository records the submodule's commit and
-    // nothing of the files in it, and so does the digest.
+    // nothing of the files in it, and so does the digest. The run that
+    // makes the receipt says so, once, and names the submodule.
+    let (said, _) = run(&w, NOW)?;
+    let note = "1 submodule in scope (lib): what is changed inside a submodule and not committed there is not covered";
+    assert_eq!(said.matches(note).count(), 1, "{said}");
     std::fs::write(w.code.join("lib/x"), "changed and not committed\n")?;
     assert_eq!(state(&w)?, "satisfied");
+    // One that is not checked out has nothing inside to change.
+    git(&w.code, &["submodule", "deinit", "-q", "-f", "lib"])?;
+    let (said, _) = run(&w, NOW + 60)?;
+    assert!(!said.contains("submodule"), "{said}");
     Ok(())
 }
