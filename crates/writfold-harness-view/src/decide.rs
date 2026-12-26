@@ -21,6 +21,11 @@
 //! prompt behind it: a word that holds `y` or `1` must not answer. The last
 //! row counts them and names `ctrl+g`, which gives the keyboard back to the
 //! prompt until the operator pauses again (#1504).
+//!
+//! An Enter that follows typed or pasted text answers nothing: the prompt
+//! held a draft when the box opened, got text under it, or a letter was
+//! dropped. An arrow, a key of the box or a click lifts that; Esc always
+//! works (#1608).
 use crate::scene::AskRow;
 use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 
@@ -147,6 +152,9 @@ pub struct Box {
     armed: bool,
     /// Letters dropped since the last key the box acted on.
     dropped: usize,
+    /// Text was typed or pasted and no key has chosen since: Enter does not
+    /// answer (#1608).
+    stray: bool,
     /// The keyboard was given back: the quiet time starts at the next tick.
     given_back: bool,
     drawn_at: Option<u64>,
@@ -180,6 +188,7 @@ impl Box {
             typed_at: None,
             armed: false,
             dropped: 0,
+            stray: held,
             given_back: false,
             drawn_at: None,
             wait: true,
@@ -230,6 +239,12 @@ impl Box {
         let shown = (self.began).is_some_and(|at| now_ms >= at.saturating_add(ARM_MS));
         let quiet = (self.typed_at).is_none_or(|at| now_ms >= at.saturating_add(QUIET_MS));
         self.armed = self.armed || (shown && quiet);
+    }
+
+    /// The prompt got text while the box stood: Enter does not answer until
+    /// a key says which answer is meant.
+    pub fn stray(&mut self) {
+        self.stray = true;
     }
 
     /// A key went to the prompt: a box not yet armed waits longer.

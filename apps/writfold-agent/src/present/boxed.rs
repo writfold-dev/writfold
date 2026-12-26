@@ -1,7 +1,10 @@
 //! The decision box in the live session (#551, #966): when it has the
 //! keys and what it paints.
 use super::{Present, Size, Step};
-use crate::inline::Inline;
+use crate::{
+    edge::{Input, at::Said},
+    inline::Inline,
+};
 use std::io::{self, Write};
 use writfold_harness_view::{
     clock::Cause,
@@ -44,6 +47,42 @@ impl Asking {
 }
 
 impl Present {
+    /// A box that opens over a draft takes no default from Enter. A command
+    /// line is no draft: it opened the box, and leaves the prompt after it.
+    pub(super) fn typed_before(&mut self) {
+        if !self.surface.draft_empty() && !self.surface.typed().starts_with('/') {
+            self.stray();
+        }
+    }
+
+    /// Text that went to the prompt, typed or pasted, or a paste it refused:
+    /// whichever box stands takes no default from the next Enter (#1608).
+    pub(super) fn meant_for_the_prompt(&mut self, input: &Input) {
+        let text = match input {
+            Input::Draft { text, .. } => !text.is_empty(),
+            Input::File(Said::TooLong(_) | Said::NotText) => true,
+            _ => false,
+        };
+        if text {
+            self.stray();
+        }
+    }
+
+    fn stray(&mut self) {
+        if let Some(open) = self.open_box.as_mut() {
+            open.stray();
+        }
+        if let Some(offer) = self.offer.as_mut() {
+            offer.stray();
+        }
+        if let Some(review) = self.review.as_mut() {
+            review.stray();
+        }
+        if let Some(boxed) = self.ask.boxed.as_mut() {
+            boxed.stray();
+        }
+    }
+
     /// A key for whichever box is in front.
     pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
         if self.opening(scene) {

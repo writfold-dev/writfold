@@ -49,6 +49,8 @@ pub struct Reading {
     focus: Option<usize>,
     scroll: usize,
     seen_end: bool,
+    /// Words were typed or pasted since a key that chooses: Enter waits.
+    typing: bool,
     /// The rows shown and the rows there are, as last painted.
     window: usize,
     total: usize,
@@ -99,10 +101,25 @@ impl Review {
         }
     }
 
+    /// The prompt got text while the box stood, or held some when it
+    /// opened: Enter does not take the default (#1608).
+    pub fn stray(&mut self) {
+        (self.reading.typing, self.reading.focus) = (true, None);
+    }
+
     /// Take one key. `y` and `1` move to posting and never post by
     /// themselves: what is public takes Enter.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
+            Key::Up | Key::Down | Key::Digit(_) | Key::Yes | Key::Click(_) => {
+                self.reading.typing = false;
+            }
+            Key::Char(letter) if !matches!(letter, ' ' | 'y' | 'n') => self.reading.typing = true,
+            Key::Backspace => self.reading.typing = true,
+            _ => {}
+        }
+        match key {
+            Key::Enter if self.reading.typing => {}
             Key::Enter => return self.chosen(self.at()),
             // The terminal sends letters; what they mean is the box's to say.
             Key::Esc | Key::No | Key::Char('n') => return Some(Choice::Keep),
@@ -184,6 +201,10 @@ impl Review {
             push(&mut out, room, line);
         }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        if self.reading.typing {
+            let hint = "   typing does not answer: ↑ or ↓ first · esc keeps the draft";
+            push(&mut out, room, Line::new(Tone::Dim, hint));
+        }
         out
     }
 

@@ -297,6 +297,7 @@ impl Present {
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
         self.surface.set_fill(screen.theme().filled());
+        self.meant_for_the_prompt(&input);
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
