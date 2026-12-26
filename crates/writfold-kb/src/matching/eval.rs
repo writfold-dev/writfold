@@ -236,27 +236,13 @@ impl<'s, 'a> Evaluator<'s, 'a> {
                 Owner::Read(hit) => {
                     let keys = typed_keys(v, hit.index);
                     typed = keys.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
-                    let (chain, rooted) = v.chain(hit.index);
-                    whole = rooted
-                        && (chain.iter())
-                            .all(|i| v.kinds.files.get(*i).is_some_and(|f| f.value.is_ok()));
+                    whole = v.chain(hit.index).1;
                 }
                 Owner::Unread => whole = false,
                 Owner::Absent => {}
             }
         }
-        let there = |typed| live::present(Some(raw), key, typed);
-        match typed {
-            Some(typed) => known(there(typed)),
-            None => {
-                let untyped = there(live::Typed::No);
-                let may = [live::Typed::Value, live::Typed::List];
-                match whole || may.into_iter().all(|t| there(t) == untyped) {
-                    true => known(untyped),
-                    false => Fact::Unknown,
-                }
-            }
-        }
+        live::presence(Some(raw), key, typed, whole)
     }
 
     /// `out:` and `in:`: the index's live edges, each `from` read as the

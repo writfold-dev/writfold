@@ -17,6 +17,7 @@ use crate::emit::{Answer, More};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec};
 use crate::session::Session;
+use crate::vocab::chain::Taken;
 use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Value, json};
 use writfold_core::life::{Way, way_of};
@@ -76,8 +77,9 @@ fn table<'a>(v: &'a Vocabulary, rec: &Rec) -> Judge<'a> {
     let (key, named) = match rec.kind.as_str() {
         "asset" => match rec.field("kind").map(|k| owner(&v.kinds, "", &k)) {
             Some(Owner::Read(k)) => match v.lifecycle_of(k.index) {
-                Some((name, ns)) => ("lifecycle", (Some(name), ns)),
-                None => ("lifecycle", (None, "")),
+                Taken::Named(name, ns) => ("lifecycle", (Some(name), ns)),
+                Taken::Nowhere => ("lifecycle", (None, "")),
+                Taken::Untold => return Judge::Unread,
             },
             Some(Owner::Unread) => return Judge::Unread,
             _ => return Judge::Not,

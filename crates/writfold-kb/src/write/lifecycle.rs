@@ -18,6 +18,7 @@ use crate::index::query::Rec;
 use crate::session::Session;
 use crate::time;
 use crate::vocab::admit::{admit_state, pending, shown};
+use crate::vocab::chain::Taken;
 use crate::vocab::places::{Owner, owner};
 use crate::vocab::places_rel::Table;
 use crate::vocab::{Lifecycle, Need, Vocabulary};
@@ -34,7 +35,9 @@ pub(crate) fn named(v: &Vocabulary, rec: &Rec) -> Option<(&'static str, String, 
     match rec.kind.as_str() {
         "asset" => match owner(&v.kinds, "", &rec.field("kind")?) {
             Owner::Read(kind) => {
-                let (name, ns) = v.lifecycle_of(kind.index)?;
+                let Taken::Named(name, ns) = v.lifecycle_of(kind.index) else {
+                    return None;
+                };
                 Some(("lifecycle", name.to_owned(), ns.to_owned()))
             }
             _ => None,

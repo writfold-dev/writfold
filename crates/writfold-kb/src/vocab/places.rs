@@ -9,6 +9,7 @@ use super::places_rel::{Table, state};
 use super::snapshot::Snapshot;
 use super::{Decl, Group, KINDS, Parsed, Vocabulary};
 use crate::index::query::Rec;
+use crate::vocab::chain::Taken;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
@@ -217,8 +218,9 @@ fn asset((v, conn): (&Vocabulary, &Connection), rec: &Rec) -> Vec<Place> {
         Some(Owner::Read(hit)) => {
             out.extend(super::places_kind::of((v, conn), rec, hit.index));
             match v.lifecycle_of(hit.index) {
-                Some((name, ns)) => Table::of(v, ns, Some(name)),
-                None => Table::Builtin,
+                Taken::Named(name, ns) => Table::of(v, ns, Some(name)),
+                Taken::Nowhere => Table::Builtin,
+                Taken::Untold => Table::Unread,
             }
         }
         Some(Owner::Unread) => Table::Unread,
