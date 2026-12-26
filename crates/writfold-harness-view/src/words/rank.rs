@@ -128,14 +128,16 @@ pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
     let name = path.get(name_at(path)..).unwrap_or(path);
     let class = within(path, name, letters);
     let from = match class {
-        Class::NameRun | Class::NameOrder => name_at(path),
-        _ => 0,
+        Class::Exact | Class::Prefix | Class::NameRun | Class::NameOrder => name_at(path),
+        Class::PathRun | Class::PathOrder => 0,
     };
     let text = path.get(from..).unwrap_or_default();
     let shifted = |(a, b): (usize, usize)| (a.saturating_add(from), b.saturating_add(from));
     match class {
-        Class::NameRun | Class::PathRun => run(text, letters).map(shifted).into_iter().collect(),
-        _ => {
+        Class::Exact | Class::Prefix | Class::NameRun | Class::PathRun => {
+            run(text, letters).map(shifted).into_iter().collect()
+        }
+        Class::NameOrder | Class::PathOrder => {
             let mut found: Vec<(usize, usize)> = Vec::new();
             ordered(text, letters, |a, b| {
                 let (a, b) = shifted((a, b));
