@@ -13,6 +13,7 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
         ],
         folders: vec![at(".cargo/registry/index"), at(".local/bin")],
         left_out: vec![at("tools/lib")],
+        refused: vec![(at("tools/lib/libx.so.1"), "it does not read as a library")],
         already: 2,
     };
     let offer = box_of(&first, home);
@@ -28,6 +29,9 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
     assert_eq!(offer.already, 2);
     assert_eq!(
         offer.left_out,
-        ["~/tools/lib, which may hold a sign-in. Programs that need it may not start."]
+        [
+            "~/tools/lib, which may hold a sign-in. Programs that need it may not start.",
+            "~/tools/lib/libx.so.1: not shown, it does not read as a library."
+        ]
     );
 }

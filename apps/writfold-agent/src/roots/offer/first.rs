@@ -21,6 +21,8 @@ pub struct First {
     pub folders: Vec<PathBuf>,
     /// What may not be shown.
     pub left_out: Vec<PathBuf>,
+    /// The libraries that may not be named, and why.
+    pub refused: Vec<(PathBuf, &'static str)>,
     /// How many folders are shown already.
     pub already: usize,
 }
@@ -158,6 +160,7 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     let inside = (venv.exists()).then(|| (".venv's python".to_owned(), venv));
     let mut folders = Vec::new();
     for (name, file) in named.chain(inside) {
+        all.refused.extend(loads::refused(&file, home));
         let mut needs = beside_links(&file, home);
         needs.retain(|folder| !folder.starts_with(tree));
         if needs.is_empty() {
@@ -175,6 +178,8 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     folders.sort();
     folders.dedup();
     all.folders = folders;
+    all.refused.sort();
+    all.refused.dedup();
     all
 }
 

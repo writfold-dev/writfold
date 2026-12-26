@@ -133,6 +133,8 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         let folder = shown(folder, home);
         format!("{folder}, which may hold a sign-in. {says}")
     });
+    let refused = (first.refused.iter())
+        .map(|(file, why)| format!("{}: not shown, {why}.", shown(file, home)));
     Offer {
         programs: (programs.into_iter())
             .map(|(names, folder)| (names.join(", "), shown(folder, home)))
@@ -141,7 +143,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         yes: groups::answer(&first.folders),
         already: first.already,
         also: also(&first.folders),
-        left_out: left_out.collect(),
+        left_out: left_out.chain(refused).collect(),
         libraries: (first.folders.iter()).any(|f| named_library(f) && f.is_file()),
         ..Offer::default()
     }

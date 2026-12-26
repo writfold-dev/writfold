@@ -441,10 +441,17 @@ impl Run {
         names.sort_unstable();
         names.dedup();
         for (name, theirs, got) in self.roots.now().others(&names) {
+            // For a name the model gave, no path of the operator's is said.
+            let is = if named.is_some_and(|named| named == name) {
+                format!("another program of the name `{name}` stands on your PATH")
+            } else {
+                let (got, theirs) = (got.display(), theirs.display());
+                format!(
+                    "in a command `{name}` is {got}, not {theirs} as in your shell, which commands are not shown"
+                )
+            };
             text.push_str(&format!(
-                "\nnote: in a command `{name}` is {}, not {} as in your shell, which commands are not shown\nnext: tell the operator; the next start asks to show it\n",
-                got.display(),
-                theirs.display()
+                "\nnote: {is}\nnext: tell the operator; the next start asks to show it\n"
             ));
         }
     }
@@ -458,6 +465,12 @@ impl Run {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
         } else if roots.waiting.is_some() && !free {
             text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
+        }
+        for (library, why) in roots.unshown_libraries().iter().filter(|_| !free) {
+            let library = library.display();
+            text.push_str(&format!(
+                "\ntool roots: {library} is not shown: {why}\nnext: tell the operator; the next start asks about what is loaded then\n"
+            ));
         }
     }
 }

@@ -131,16 +131,12 @@ impl Held {
         self.0.push(from.to_owned());
     }
 
-    /// A tool root, read-only at its own path. A link to the file beside
-    /// it, as a library's name is (#1112), is that file under the link's
-    /// name; a path that goes anywhere else through a link is refused as
-    /// any other is.
+    /// A tool root, read-only at its own path. A library's link to the
+    /// library file beside it (#1112) is that file under the link's name;
+    /// any other path that goes through a link is refused.
     fn root(&mut self, cmd: &mut Command, root: &Path) {
-        let beside = std::fs::read_link(root)
-            .ok()
-            .and_then(|_| std::fs::canonicalize(root).ok())
-            .filter(|file| file.parent() == root.parent() && file.is_file());
-        self.bind_at(cmd, "--ro-bind", beside.as_deref().unwrap_or(root), root);
+        let file = super::library_link(root);
+        self.bind_at(cmd, "--ro-bind", file.as_deref().unwrap_or(root), root);
     }
 
     /// `place` kept read-only, if it exists. One that is itself a link is

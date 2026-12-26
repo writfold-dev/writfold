@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 use std::path::{Component, Path, PathBuf};
+use writfold_runtime::contain::library_link;
+pub use writfold_runtime::contain::named_library;
 
 /// Libraries followed for one program, and entries read of one header table.
 const OBJECTS: usize = 128;
@@ -27,23 +29,10 @@ struct Wants {
     runpath: Option<String>,
 }
 
-/// Whether `path` is named like a shared library: `x.so` or `x.so.1.2`.
-pub fn named_library(path: &Path) -> bool {
-    let name = path.file_name().and_then(|name| name.to_str());
-    name.is_some_and(|name| name.ends_with(".so") || name.contains(".so."))
-}
-
 /// Whether what `path` names is still only itself: not a link, or a
-/// library's link to a library file of the same folder.
+/// library's link to a library file beside it.
 pub fn stands(path: &Path) -> bool {
-    let Ok(real) = std::fs::canonicalize(path) else {
-        return false;
-    };
-    real == path
-        || (named_library(path)
-            && named_library(&real)
-            && real.parent() == path.parent()
-            && real.is_file())
+    library_link(path).is_some() || std::fs::canonicalize(path).is_ok_and(|real| real == path)
 }
 
 fn bytes<const N: usize>(file: &File, at: u64) -> Option<[u8; N]> {
@@ -183,7 +172,8 @@ fn searched(path: Option<&str>, origin: &Path, prefix: &Path) -> Vec<PathBuf> {
 #[derive(Default)]
 pub(super) struct Libraries {
     pub found: Vec<PathBuf>,
-    pub refused: bool,
+    /// Each library that may not be named, and why.
+    pub refused: Vec<(PathBuf, &'static str)>,
 }
 
 /// Every library `program` loads from a folder of `prefix`, itself or
@@ -193,7 +183,7 @@ pub(super) fn of(program: &Path, prefix: &Path) -> Libraries {
     let (Some(first), Some(bin)) = (wants(program), program.parent()) else {
         return Libraries::default();
     };
-    let mut refused = false;
+    let mut refused = Vec::new();
     // The program's own `rpath` holds for what its libraries load too.
     let inherited = match first.runpath {
         Some(_) => Vec::new(),
@@ -221,10 +211,18 @@ pub(super) fn of(program: &Path, prefix: &Path) -> Libraries {
             if found.contains(&file) {
                 continue;
             }
-            let Some(more) = wants_of(&file).filter(|_| found.len() < OBJECTS && stands(&file))
-            else {
-                refused = true;
-                continue;
+            let more = match wants_of(&file) {
+                _ if found.len() >= OBJECTS => Err("it is past the 128 one program may name"),
+                _ if !stands(&file) => Err("it is a link to no library file beside it"),
+                None => Err("it does not read as a library"),
+                Some(more) => Ok(more),
+            };
+            let more = match more {
+                Ok(more) => more,
+                Err(why) => {
+                    refused.push((file, why));
+                    continue;
+                }
             };
             found.insert(file);
             queue.push(more);

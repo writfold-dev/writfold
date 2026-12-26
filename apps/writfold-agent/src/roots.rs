@@ -395,6 +395,8 @@ pub struct Roots {
     pub bind: Vec<PathBuf>,
     /// Credential files inside them, bound over by an empty file.
     pub masked: Vec<PathBuf>,
+    /// Each library link among them, and the file it led to at its yes.
+    pub led: Vec<(PathBuf, PathBuf)>,
     /// Roots that are or hold a `bin`, as they were added. The sandbox's
     /// `PATH` has them in the operator's order.
     pub path: Vec<PathBuf>,

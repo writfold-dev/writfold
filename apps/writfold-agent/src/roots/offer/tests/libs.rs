@@ -121,7 +121,9 @@ fn a_library_linked_elsewhere_is_never_named_and_the_lib_is_said_left_out() -> T
         asked.folders,
         [prefix.join("bin"), lib.join("libnode.so.1")]
     );
-    assert_eq!(asked.left_out, [lib]);
+    assert_eq!(asked.left_out, std::slice::from_ref(&lib));
+    let why = "it is a link to no library file beside it";
+    assert_eq!(asked.refused, [(lib.join("libuv.so.1"), why)]);
     Ok(())
 }
 
@@ -181,5 +183,34 @@ fn a_program_met_later_says_how_many_library_files_it_asks_for() -> TestResult {
         words,
         "gh loads 2 library files from ~/store/a/lib and the folders ~/store/a/bin. Show those files, no other there, read-only in this project, until you remove them?"
     );
+    Ok(())
+}
+
+/// A yes to a library's link is kept with the file it led to: one that
+/// leads elsewhere is not bound, is said, and is asked about again.
+#[test]
+fn a_yes_to_a_librarys_link_holds_for_the_file_it_led_to() -> TestResult {
+    let at = at("libs-led")?;
+    std::fs::write(at.tree.join("package.json"), "{}")?;
+    let prefix = node(&at, "store/a", "libuv.so.1")?;
+    let lib = prefix.join("lib");
+    let (name, first) = (lib.join("libuv.so.1"), lib.join("libuv.so.1.0"));
+    let shared = session(&at, true);
+    let asked = shared.first(&machine(&prefix)).ok_or("asked")?;
+    shared.answer_first(&asked, true);
+    assert!(shared.now().tools().bind.contains(&name));
+    // Another file beside it, under the same name.
+    std::fs::copy(&first, lib.join("libuv.so.1.1"))?;
+    std::fs::remove_file(&name)?;
+    symlink("libuv.so.1.1", &name)?;
+    let roots = shared.now();
+    assert!(!roots.tools().bind.contains(&name));
+    assert_eq!(
+        roots.unshown_libraries(),
+        [(name.as_path(), "it now leads elsewhere")]
+    );
+    let again = session(&at, true);
+    let asked = again.first(&machine(&prefix)).ok_or("asked again")?;
+    assert!(asked.folders.contains(&name), "{:?}", asked.folders);
     Ok(())
 }

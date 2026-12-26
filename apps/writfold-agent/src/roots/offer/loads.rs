@@ -50,6 +50,28 @@ fn npm_of(file: &Path) -> Option<&Path> {
         .find(|folder| folder.ends_with("lib/node_modules/npm"))
 }
 
+/// The `PREFIX` of a `bin` under `home`, which is no `PREFIX` itself.
+fn prefix_of(bin: &Path, home: &Path) -> Option<PathBuf> {
+    let prefix = bin.parent().filter(|_| bin.ends_with("bin"))?;
+    (prefix != home && prefix.starts_with(home)).then(|| prefix.to_owned())
+}
+
+/// The libraries `file` loads that may not be named, and why: what the box
+/// says beside the `lib` it then leaves out.
+pub(super) fn refused(file: &Path, home: &Path) -> Vec<(PathBuf, &'static str)> {
+    let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
+    let Ok(real) = std::fs::canonicalize(file) else {
+        return Vec::new();
+    };
+    let Some(prefix) = real.parent().and_then(|bin| prefix_of(bin, &home)) else {
+        return Vec::new();
+    };
+    match credentials(&prefix.join("lib")) {
+        Ok(found) if found.is_empty() => Vec::new(),
+        _ => libs::of(&real, &prefix).refused,
+    }
+}
+
 /// The folders to name beside those on the links of `file`: what its own
 /// `PREFIX` holds for it, and the `lib` beside a `bin` of `chain` that the
 /// program itself lies in; for npm, the parts of its package instead. Each
@@ -59,10 +81,7 @@ pub(super) fn beside(file: &Path, chain: &[PathBuf], home: &Path) -> Vec<PathBuf
     let Ok(real) = std::fs::canonicalize(file) else {
         return Vec::new();
     };
-    let prefix_of = |bin: &Path| {
-        let prefix = bin.parent().filter(|_| bin.ends_with("bin"))?;
-        (prefix != home && prefix.starts_with(&home)).then(|| prefix.to_owned())
-    };
+    let prefix_of = |bin: &Path| prefix_of(bin, &home);
     let mut all: Vec<PathBuf> = real
         .parent()
         .and_then(prefix_of)
@@ -101,7 +120,7 @@ fn by_name(all: &mut Vec<PathBuf>, program: &Path, prefix: &Path) {
         return;
     }
     let libraries = libs::of(program, prefix);
-    if !libraries.found.is_empty() && !libraries.refused {
+    if !libraries.found.is_empty() && libraries.refused.is_empty() {
         all.retain(|folder| *folder != lib);
     }
     all.extend(libraries.found);

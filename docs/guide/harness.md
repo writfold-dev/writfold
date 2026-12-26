@@ -422,8 +422,13 @@ neither that `.npmrc` nor the rest of `lib` becomes readable. A `node` that load
 `lib` is named library by library when that `lib` holds such a file: each name
 the program's headers ask for, followed through each library, and read without
 running it. A library that is a link out of its folder, or is no library, is
-not named, and the box then says that the `lib` is left out. An update with a
-new library name or a new folder is asked about at the next start. A command gets by a name what your shell gets:
+not named: the box says that the `lib` is left out, and names that library and
+the reason. A yes is to the name and to the library file beside it that the
+name leads to. It is kept with that file: a name that later leads elsewhere is
+not shown, a command's result says so, and the next start asks again. An
+update with a new library name or a new folder is asked about at the next
+start. The question asked in the middle of a session is short: for libraries it
+gives their number and their folder, not their names. A command gets by a name what your shell gets:
 the sandbox's `PATH` keeps your order, and it has the folder links the shown
 programs go through, such as a tool manager's `current`. A link shows nothing
 that was not already shown. Where yours is not shown and another of that name

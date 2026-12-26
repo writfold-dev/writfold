@@ -165,7 +165,7 @@ fn a_bind_below_a_link_costs_the_link_and_not_the_command() -> TestResult {
     assert!(starts(&links, (&work, &work), (&[], &[], &[]))?, "the tree");
     assert!(starts(&links, (tree, &work), (&[], &[], &[]))?, "the KB");
     assert!(!starts(&links, (tree, tree), (&[], one, &[]))?, "a folder");
-    assert!(starts(&links, (tree, tree), (&[], &[], one))?, "an output");
+    assert!(!starts(&links, (tree, tree), (&[], &[], one))?, "an output");
     // A link inside a bound folder.
     let around = std::slice::from_ref(&at.home);
     assert!(starts(&links, (tree, tree), (around, &[], &[]))?);
@@ -295,5 +295,37 @@ fn a_librarys_link_beside_its_file_is_bound_under_its_own_name() -> TestResult {
         "the library",
         "{out:?}"
     );
+    Ok(())
+}
+
+/// The sandbox asks the same of a link as the host that names it: both a
+/// library's names. One that leads to another file is not bound through.
+#[test]
+fn a_link_to_a_file_with_no_librarys_name_is_not_bound_through() -> TestResult {
+    let at = machine("not-a-library")?;
+    let lib = at.home.join("gen24/lib");
+    std::fs::create_dir_all(&lib)?;
+    std::fs::write(lib.join(".npmrc"), "kept")?;
+    symlink(".npmrc", lib.join("libx.so.1"))?;
+    let tools = Tools {
+        bind: vec![lib.join("libx.so.1")],
+        ..Tools::default()
+    };
+    let argv = ["/bin/cat".to_owned(), tools.bind[0].display().to_string()];
+    let out = sandboxed(&Spec {
+        tree: &at.tree,
+        kb: &at.tree,
+        write: false,
+        network: false,
+        more: &Folders::default(),
+        outputs: &[],
+        tools: &tools,
+        cwd: &at.tree,
+        env: &[],
+        argv: &argv,
+    })
+    .output()?;
+    assert_eq!(out.status.code(), Some(126), "{out:?}");
+    assert!(out.stdout.is_empty(), "{out:?}");
     Ok(())
 }

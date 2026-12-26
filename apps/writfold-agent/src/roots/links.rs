@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
+use writfold_runtime::contain::library_link;
 
 /// Links followed for one program.
 const HOPS: usize = 8;
@@ -162,7 +163,7 @@ impl Roots {
         // A library file that is gone, or has become a link elsewhere,
         // is not bound; the next start asks about what is new.
         let bind: Vec<PathBuf> = (self.bind.iter())
-            .filter(|path| !offer::named_library(path) || offer::stands(path))
+            .filter(|path| self.gone(path).is_none())
             .cloned()
             .collect();
         let path = self.search_path();
@@ -174,6 +175,29 @@ impl Roots {
             env: self.env.clone(),
             links,
         }
+    }
+
+    /// Why a library that had a yes is not shown now; none for one that is,
+    /// and for any other root.
+    fn gone(&self, path: &Path) -> Option<&'static str> {
+        if !offer::named_library(path) {
+            return None;
+        }
+        let led = (self.led.iter()).find_map(|(link, file)| (link == path).then_some(file));
+        if std::fs::canonicalize(path).is_err() {
+            Some("it is gone")
+        } else if !offer::stands(path) || library_link(path).as_ref() != led {
+            Some("it now leads elsewhere")
+        } else {
+            None
+        }
+    }
+
+    /// The libraries that had a yes and are not shown now, and why.
+    pub fn unshown_libraries(&self) -> Vec<(&Path, &'static str)> {
+        (self.bind.iter())
+            .filter_map(|path| Some((path.as_path(), self.gone(path)?)))
+            .collect()
     }
 
     /// The folders of the sandbox's `PATH`, in the operator's order.
