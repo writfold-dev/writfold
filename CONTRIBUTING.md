@@ -35,8 +35,9 @@ for the dependency rules, proof obligations and how to add an application.
   citations and decisions with the KB and never reads one. It is, with the agent, the only application that links an HTTP client.
 - `tools/`: `writfold-xtask` (source and dependency checks).
 - `crates/`: `writfold-app`
-  (argument handling), `writfold-kb` (records, index, runs, gates, plans,
-  deliveries, hooks), `writfold-core` (the pure decision functions),
+  (argument handling), `writfold-kb` (index, runs, gates, plans,
+  deliveries, hooks), `writfold-records` (a path's kind and one file's
+  facts, with no IO), `writfold-core` (the pure decision functions),
   `writfold-runtime` (Git, file and process effects), `writfold-domain` (shared checked values), `writfold-sources`
   (citation, front matter and Markdown codecs). `writfold-harness` and
   `writfold-harness-view` are the [harness](docs/rfcs/2026-12-18-harness-machinery.md)
