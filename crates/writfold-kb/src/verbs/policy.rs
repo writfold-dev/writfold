@@ -180,8 +180,11 @@ fn flow_lines(root: &Path, top: Option<&Path>, lines: &mut Vec<String>) {
         let dir = base.join(crate::guard::flow::DIR);
         let (_, names, _) = crate::gate::discover::classify(&dir, crate::gate::discover::list);
         for name in names.iter().filter(|n| n.ends_with(".toml")) {
-            let bytes = std::fs::read(dir.join(name)).unwrap_or_default();
-            let digest = crate::index::hex(&Sha256::digest(&bytes));
+            // One that does not read is told apart from an empty one.
+            let digest = writfold_runtime::fs::read_file(&dir.join(name)).map_or_else(
+                |_| "unreadable".to_owned(),
+                |bytes| crate::index::hex(&Sha256::digest(&bytes)),
+            );
             lines.push(format!("flow:{name}\t{digest}"));
         }
     }

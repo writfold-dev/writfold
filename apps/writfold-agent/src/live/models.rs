@@ -55,8 +55,16 @@ impl Catalogue {
             all.iter().map(|id| crate::providers::models::known(id)),
             whole,
         );
-        present.marked(self.files.marks());
+        self.mark(present);
         present.clock.mark(Cause::Stream);
+    }
+
+    fn mark(&self, present: &mut Present) {
+        let marks = self.files.marks();
+        for why in &marks.unread {
+            present.say(why.clone());
+        }
+        present.marked(marks);
     }
 
     /// Allow or disallow `id` in the operator's file, and tell the session.
@@ -70,7 +78,7 @@ impl Catalogue {
             }
             Err(why) => present.say(format!("not changed: {why}")),
         }
-        present.marked(self.files.marks());
+        self.mark(present);
         present.clock.mark(Cause::Input);
     }
 

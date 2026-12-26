@@ -27,6 +27,7 @@ pub mod own;
 mod reports;
 mod screen;
 pub mod signin;
+mod text;
 pub use at::At;
 use kept::state_dir;
 pub use kept::{accept, accepted};
@@ -35,6 +36,7 @@ pub use offer::{
 };
 pub use reports::Tracker;
 pub use screen::Screen;
+pub(crate) use text::file_text;
 
 /// Credential files that read as empty inside any root.
 pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.json"];
@@ -435,20 +437,6 @@ impl Roots {
             point_browsers(&mut roots, &folder);
         }
         Ok(roots)
-    }
-}
-
-/// The text of a harness file, or none where there is none to read. What
-/// stands there and is no regular file, or is too large, is refused: taken
-/// as absent, it would take back what the file narrows.
-pub(crate) fn file_text(file: &Path) -> Result<Option<String>, String> {
-    use std::io::ErrorKind::{FileTooLarge, InvalidInput};
-    match writfold_runtime::fs::read_file_to_string(file) {
-        Ok(text) => Ok(Some(text)),
-        Err(why) if matches!(why.kind(), InvalidInput | FileTooLarge) => {
-            Err(format!("{}: {why}", file.display()))
-        }
-        Err(_) => Ok(None),
     }
 }
 

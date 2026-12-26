@@ -31,15 +31,30 @@ fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
     held.into_iter().filter_map(both).collect()
 }
 
-/// A file that cannot be read says nothing: the start has refused it. The
-/// models it lists for children are named in full.
-fn read(file: &Path) -> Option<Declared> {
-    let text = writfold_runtime::fs::read_file_to_string(file).ok()?;
-    let mut said = crate::roots::parse(&text).ok()?;
+/// What `file` says, or none where nothing stands. The models it lists for
+/// children are named in full.
+fn read(file: &Path) -> Result<Option<Declared>, String> {
+    let Some(text) = crate::roots::file_text(file)? else {
+        return Ok(None);
+    };
+    let mut said =
+        crate::roots::parse(&text).map_err(|why| format!("{}: {why}", file.display()))?;
     for one in said.children.iter_mut().flatten() {
         one.id = providers::full(&one.id);
     }
-    Some(said)
+    Ok(Some(said))
+}
+
+/// The children `file` lists. One that does not read allows none, and `why`
+/// takes the reason: a list only removes.
+fn listed_in(file: &Path, why: &mut Vec<String>) -> Option<Vec<Listed>> {
+    match read(file) {
+        Ok(said) => said.and_then(|said| said.children),
+        Err(said) => {
+            why.push(format!("{said}: no model is added for children"));
+            Some(Vec::new())
+        }
+    }
 }
 
 /// What to tell, and a line for each model a project names that the
@@ -50,13 +65,22 @@ pub fn told(
     mut session: ModelChoice,
 ) -> (Told, Vec<String>) {
     session.id = providers::full(&session.id);
-    let mine = home.and_then(|home| read(&home.join(".config/writfold/harness.toml")));
-    let mine = mine.unwrap_or_default();
+    let mut notes = Vec::new();
+    let mine = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
+    // The operator's own file that does not read adds no model, and is taken
+    // as strict.
+    let (mine, unread) = match mine {
+        Some(Err(why)) => {
+            notes.push(format!("{why}: no model is added for children"));
+            (Declared::default(), true)
+        }
+        Some(Ok(said)) => (said.unwrap_or_default(), false),
+        None => (Declared::default(), false),
+    };
     let operator = mine.children.unwrap_or_default();
     let mut project: Option<Vec<Listed>> = None;
-    let mut notes = Vec::new();
     for file in projects {
-        let Some(list) = read(file).and_then(|said| said.children) else {
+        let Some(list) = listed_in(file, &mut notes) else {
             continue;
         };
         let lacks =
@@ -92,7 +116,7 @@ pub fn told(
         session,
         operator,
         project,
-        strict: mine.strict.is_some_and(|(on, _)| on),
+        strict: unread || mine.strict.is_some_and(|(on, _)| on),
         takes,
         providers: providers::ids(),
     };
@@ -107,6 +131,8 @@ pub struct Marks {
     pub allowed: Vec<String>,
     /// Those a project's list removes.
     pub removed: Vec<String>,
+    /// Why a file that lists children does not read.
+    pub unread: Vec<String>,
 }
 
 /// The operator's harness file and the project's.
@@ -134,12 +160,12 @@ impl Files {
     }
 
     pub fn marks(&self) -> Marks {
-        let said = self.mine().and_then(|file| read(&file));
-        let children = said.and_then(|said| said.children);
+        let mut why = Vec::new();
+        let children = self.mine().and_then(|file| listed_in(&file, &mut why));
         let listed = children.is_some();
         let allowed: Vec<String> = (children.into_iter().flatten()).map(|one| one.id).collect();
         let lists: Vec<Vec<Listed>> = (self.projects.iter())
-            .filter_map(|file| read(file)?.children)
+            .filter_map(|file| listed_in(file, &mut why))
             .collect();
         let removed: Vec<String> = (allowed.iter())
             .filter(|id| {
@@ -154,6 +180,7 @@ impl Files {
             listed,
             allowed: short(allowed),
             removed: short(removed),
+            unread: why,
         }
     }
 
@@ -173,11 +200,7 @@ pub fn rewrite(
     // A linked file is written where it lives, so the link stays.
     let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let said = |why: std::io::Error| format!("{}: {why}", file.display());
-    let held = match writfold_runtime::fs::read_file_to_string(&file) {
-        Ok(text) => Some(text),
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
-        Err(why) => return Err(said(why)),
-    };
+    let held = crate::roots::file_text(&file)?;
     let text = held
         .as_deref()
         .unwrap_or("schema = \"writfold-harness/1\"\n");

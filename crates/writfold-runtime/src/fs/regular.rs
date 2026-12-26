@@ -3,7 +3,7 @@
 //! looked at before it is opened, opened without waiting, and looked at
 //! again, since another may have taken the name between the two.
 
-use super::{PinnedFile, ReadExtent};
+use super::{FsError, PinnedFile, ReadExtent};
 use rustix::fs::{CWD, Mode, OFlags};
 use std::fs::{File, Metadata};
 use std::io;
@@ -15,11 +15,32 @@ const MOST: u64 = 16 << 20;
 
 /// The bytes of the regular file `path` leads to: the links are followed
 /// first, and the file they lead to is read by the bounded reader, whole or
-/// not at all.
+/// not at all. A file of `/proc`, whose size reads 0, is reported as changed.
 pub fn read_file(path: &Path) -> io::Result<Vec<u8>> {
     // Looked at through the name as given: what a link into `/proc` leads
     // to, a pipe, has no name to resolve.
     looked(&std::fs::metadata(path)?)?;
+    read_looked_at(path).map_err(gone_is_a_change)
+}
+
+/// Whether a read failed because the file moved under it, so that a later
+/// read may not.
+pub fn changed_while_read(why: &io::Error) -> bool {
+    let inner = why.get_ref().and_then(|why| why.downcast_ref::<FsError>());
+    matches!(inner, Some(FsError::ChangedSource))
+}
+
+/// What was there when it was looked at and is not found now has changed,
+/// and is not absent.
+fn gone_is_a_change(why: io::Error) -> io::Error {
+    let inner = why.get_ref().and_then(|why| why.downcast_ref::<FsError>());
+    match why.kind() == io::ErrorKind::NotFound || matches!(inner, Some(FsError::Missing)) {
+        true => io::Error::other(FsError::ChangedSource),
+        false => why,
+    }
+}
+
+fn read_looked_at(path: &Path) -> io::Result<Vec<u8>> {
     let real = std::fs::canonicalize(path)?;
     looked(&std::fs::metadata(&real)?)?;
     let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
