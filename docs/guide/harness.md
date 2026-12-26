@@ -126,6 +126,8 @@ One goal is open at a time. The words and the command are at most 300 characters
 
 The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
 
+Where the run has a [plan](#the-plan-screen), the goal's note and the note of a refused end also carry where the plan stands, as `writfold kb resume` says it: `plan: step 3/7, change#1/implement, owes: quality [open], unit [failed]`, marked as the run's plan and not this goal's check. A refused end adds the plan's own next command. The line is read from the run's files each time it is sent, and no request is added for it.
+
 ## Searching
 
 `search PATTERN` looks for text under the work tree (or under `{"path": …}`,

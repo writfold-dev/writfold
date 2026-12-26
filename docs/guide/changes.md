@@ -8,6 +8,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.3
+
+**In the harness**
+
+- **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
+
+- **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
+
 ## v0.6.0-dev.91.7.2
 
 **In the harness**

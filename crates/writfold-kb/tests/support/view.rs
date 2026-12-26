@@ -7,6 +7,7 @@ use std::path::Path;
 use writfold_domain::plan_view::{How, PlanView, Shape, State};
 use writfold_kb::Verb;
 use writfold_kb::plan::PlanVerb;
+use writfold_kb::plan::goal_line;
 use writfold_kb::plan::view::{self, From};
 
 pub fn word(state: State) -> &'static str {
@@ -44,8 +45,30 @@ fn rows(w: &World, run: &str, cwd: &Path) -> TestResult<(String, Vec<Value>)> {
     Ok((text, rows))
 }
 
+/// A goal's line of the plan is `kb resume`'s plan row, in one line.
+fn lined(w: &World, run: &str, cwd: &Path) -> TestResult {
+    let mut request = w.request(Verb::Resume {
+        run: Some(run.into()),
+    });
+    request.cwd = cwd.to_owned();
+    request.json = true;
+    request.budget = writfold_kb::MAX_BUDGET;
+    let (text, _) = w.run(&request)?;
+    let answer: Value = serde_json::from_str(&text)?;
+    let row = (answer["rows"].as_array().ok_or("rows")?.iter()).find(|r| r["kind"] == "plan");
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), cwd)?;
+    let said = goal_line::read(&ws, cwd, Some(run), NOW).map(|place| place.line);
+    let shown = row.map(|row| {
+        let (id, text) = (row["id"].as_str(), row["text"].as_str());
+        goal_line::line(id.unwrap_or_default(), text.unwrap_or_default())
+    });
+    assert_eq!(said, shown, "{text}");
+    Ok(())
+}
+
 /// The view of `run` says what `plan status` says, step by step.
 pub fn agreed(w: &World, run: &str, cwd: &Path) -> TestResult<PlanView> {
+    lined(w, run, cwd)?;
     let (text, rows) = rows(w, run, cwd)?;
     let from = From {
         kb: Some(&w.kb),

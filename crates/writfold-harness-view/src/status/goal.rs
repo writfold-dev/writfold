@@ -54,7 +54,7 @@ pub(super) fn row(
         let words = row::cut(words, most.saturating_sub(taken), room.measure);
         line.push(Tone::Plain, &words);
         if let Some(step) = step {
-            line.push(Tone::Dim, "   ");
+            line.push(Tone::Dim, " · ");
             line.push(Tone::Plain, &shown(&step.place));
         }
     } else if let Some(step) = &fields.step {
