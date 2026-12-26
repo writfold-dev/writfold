@@ -2,7 +2,7 @@
 # Check the drafts beside the RFC (docs/rfcs/2026-12-26-pictures-as-content.md).
 #
 #   sh check.sh lean    # Picture.lean, then every mutant of mutants.py
-#   sh check.sh tlc     # HarnessPicture.tla: the design, each mutant, each probe
+#   sh check.sh tlc     # HarnessPicture.tla: the design (two sets of bounds), each mutant, each probe
 #
 # Needs `lean` (4.35, core only) for the first and `java` with tla2tools.jar
 # for the second: both are in the project's proof and tools images. Set LEAN
@@ -23,13 +23,13 @@ tlc)
   cp "$here"/HarnessPicture.tla "$here"/HarnessPicture*.cfg "$work"
   cd "$work"
   bad=0
-  for cfg in HarnessPicture.cfg HarnessPicture.mutant-*.cfg HarnessPicture.probe-*.cfg; do
+  for cfg in HarnessPicture.cfg HarnessPicture.design-*.cfg HarnessPicture.mutant-*.cfg HarnessPicture.probe-*.cfg; do
     out=$(java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers "${WORKERS:-4}" \
       -metadir "$work/states-$cfg" -config "$cfg" HarnessPicture.tla 2>&1 || true)
     hit=$(printf '%s\n' "$out" | sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated.*/\1/p' | head -1)
     want=$(sed -n '1s/.*\(Must violate\|Expected: a\) \([A-Za-z]*\).*/\2/p' "$cfg")
     if [ "$hit" = "$want" ] && { [ -n "$want" ] || printf '%s\n' "$out" | grep -q 'No error has been found'; }; then
-      echo "ok   $cfg: ${hit:-no error}"
+      echo "ok   $cfg: ${hit:-no error, $(printf '%s\n' "$out" | sed -n 's/.* \([0-9]* distinct states\) found.*/\1/p' | tail -1)}"
     else
       echo "FAIL $cfg: wanted ${want:-no error}, got ${hit:-$(printf '%s\n' "$out" | grep -m1 -E 'Error|No error' || echo nothing)}"
       bad=1
