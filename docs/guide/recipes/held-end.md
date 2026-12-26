@@ -8,6 +8,12 @@ gate and a blocking stop rule make it one for the length of a turn
 does not do is [below](#what-it-cannot-do); read that first if you want a
 goal that lasts for hours.
 
+For one session, `/goal until "CMD"`
+([#1600](https://github.com/writfold-dev/writfold/issues/1600), from
+v0.6.0-dev.91.7) is the short way: no file, and you say the end in the
+session. The files below are for an end the project states for every session,
+and for Claude Code.
+
 ## The two files
 
 The gate runs your check. Put your command in `argv`, and in `scope` the
@@ -99,9 +105,10 @@ let a later turn end.
 
 - **It holds inside one turn.** After the third refused stop the turn ends.
   Your next prompt starts a turn that is held again.
-- **The turn's requests still run out.** A prompt has 100 model requests, its
-  children's included, and a turn that has spent them ends wherever it is
-  ([#1581](https://github.com/writfold-dev/writfold/issues/1581)).
+- **The turn's requests still run out.** A prompt has 300 model requests, its
+  children's included, unless `[turn] requests` says otherwise
+  ([what a turn may spend](../harness.md#spawning-by-profile)). A turn that has
+  spent them ends with `ended: out of requests`, the gate passed or not.
 - **Nothing wakes the session.** When the turn has ended no rule starts
   another one ([#989](https://github.com/writfold-dev/writfold/issues/989)).
 - **It is not a goal.** Nobody approves it, nothing counts it over several
