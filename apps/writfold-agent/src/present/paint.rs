@@ -64,8 +64,7 @@ impl Present {
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
-        let rowed = scene.goal().is_some() || self.stepped().is_some();
-        let goal = status::goal_rows(rowed, room, size.height);
+        let goal = self.goal_rows(scene, room, size.height);
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         let place = boxed::Place {
@@ -100,6 +99,12 @@ impl Present {
         self.clock.painted(now_ms);
         self.drawn(scene);
         Ok(Some(screen.last_bytes))
+    }
+
+    /// The rows a goal or a plan's step has over the status line.
+    fn goal_rows(&self, scene: &Scene, room: Room, height: usize) -> usize {
+        let rowed = scene.goal().is_some() || self.stepped().is_some();
+        status::goal_rows(rowed, room, height)
     }
 
     /// Who the prompt is addressed to: the root, or the child a line of
