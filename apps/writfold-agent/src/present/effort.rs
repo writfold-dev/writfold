@@ -33,7 +33,8 @@ impl Present {
         let free = height.saturating_sub(effort::TRACK_CHROME);
         let columns = effort::columns(room);
         let form = effort::form(model.efforts.words().len(), columns, free);
-        let used = Some(&models.used);
+        let own = models.own.get(&model.id).map(|own| own.word.as_str());
+        let used = (Some(&models.used), own);
         let mut lines = effort::lines(model, used, at, letters, form, room);
         lines.push(Line::new(Tone::Plain, ""));
         Some(lines)

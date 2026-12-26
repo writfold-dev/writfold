@@ -137,6 +137,7 @@ pub(super) fn status(
         known: models::known(&model.id),
         model: Some(model.clone()),
         effort_from,
+        own: present.reported.of(&model.id),
         step: step(at),
         children: children(at, model),
         ..facts.stands.clone()

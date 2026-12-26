@@ -151,6 +151,7 @@ impl Present {
                 .all
                 .push(crate::providers::models::known(&models.used.id));
         }
+        models.own = self.reported.all();
         models.starts = (models.all.iter())
             .filter_map(|one| Some((one.id.clone(), self.kept.start(&one.id)?.0)))
             .collect();

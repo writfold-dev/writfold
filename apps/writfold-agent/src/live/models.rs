@@ -98,12 +98,13 @@ impl Catalogue {
                 );
                 let (to, from) = channel();
                 let source = self.source.clone();
+                let own = present.reported.clone();
                 std::thread::spawn(move || {
                     #[expect(
                         clippy::let_underscore_must_use,
                         reason = "a closed channel means the session has gone, and there is no one left to tell"
                     )]
-                    let _ = to.send(provider::offered(&source));
+                    let _ = to.send(provider::offered(&source, &own));
                 });
                 self.state = State::Reading(from);
             }
