@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+**In the harness**
+
+- **A recipe for an end that holds the turn** ([#1590](https://github.com/writfold-dev/writfold/issues/1590), [A stated end holds the turn](recipes/held-end.md)): a command gate and a blocking stop rule keep a turn from ending before a check passes, for as long as a turn lasts. Writfold's harness continues a refused turn twice; a rule's `limit` is read by Claude Code's hook only.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
