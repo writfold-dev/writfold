@@ -3,6 +3,7 @@
 #
 #   sh check.sh lean    # Goal.lean, then every mutant of mutants.py
 #   sh check.sh tlc     # HarnessGoal.tla: the design, its liveness, each mutant, each probe
+#                       # (about ten minutes on four cores)
 #
 # Needs `lean` (4.35, core only) for the first and `java` with tla2tools.jar
 # for the second: both are in the project's proof and tools images. Set LEAN

@@ -12,16 +12,24 @@
 (* stands still.                                                           *)
 (*                                                                         *)
 (* A turn is: a request (charged), then one act of the model (it runs the  *)
-(* check, works, starts a marked task, or says it is done), and so on. The *)
+(* check, works, starts a marked task, claims that the end is reached, or  *)
+(* says it is done), and so on. A goal has a check or is in words. The     *)
 (* check passes or not as the world stands; a pass is a receipt, fresh     *)
 (* when it was filed after the goal's approval, and gone when the tree     *)
-(* moves. The operator may set a goal, add to it, end it, send a prompt    *)
-(* and stop a turn at any time. The process may crash; a resume starts     *)
-(* nothing.                                                                *)
+(* moves. A goal in words has no check: only the operator ends it. A claim *)
+(* puts one box before the operator (yes, it is reached; no, go on) and    *)
+(* the session is `asking` until it is answered; claims are counted from   *)
+(* the operator's last prompt. The operator may set a goal, add to it, end *)
+(* it, send a prompt and stop a turn at any time. The process may crash; a *)
+(* resume starts nothing.                                                  *)
 (*                                                                         *)
 (* Mutants (each must fail the property its configuration names):          *)
 (*   GoalByModel       the model sets a goal                               *)
 (*   ClaimMeets        the model's "done" ends the goal as reached         *)
+(*   ClaimSays         the model's claim ends the goal as said             *)
+(*   ClaimUncounted    a claim is not counted                              *)
+(*   WordsMet          a receipt reaches a goal in words                   *)
+(*   WakeWhileAsking   a wake starts a turn while a claim is unanswered    *)
 (*   StaleMeets        a pass filed before the approval counts             *)
 (*   SettleOwing       the stop site passes with the goal open             *)
 (*   ResetOnWake       a woken turn starts the allowance again             *)
@@ -39,19 +47,24 @@
 (*   Reached   a goal ends on a fresh receipt                              *)
 (*   Spent     a goal stands held with its allowance spent                 *)
 (*   Waits     a goal waits for a task whose end will start a turn         *)
+(*   Asks      a claim is before the operator                              *)
+(*   SaidYes   the operator's yes on a claim ends a goal in words          *)
 (***************************************************************************)
 EXTENDS Naturals
 
-CONSTANTS Grant, TurnFuel, StopBound, WakeBound,
+CONSTANTS Grant, TurnFuel, StopBound, WakeBound, Kinds,
           MaxSets, MaxMore, MaxPrompts, MaxEsc, MaxFails, MaxFlips, MaxCrashes,
           GoalByModel, ClaimMeets, StaleMeets, SettleOwing, ResetOnWake,
           ResetOnPrompt, WakeAtZero, WakeAfterEnd, WakeAfterStop, ResumeStarts,
-          SilentEnd, SetStartsNothing, OwnFuel, FreeRequests
+          SilentEnd, SetStartsNothing, OwnFuel, FreeRequests,
+          ClaimSays, ClaimUncounted, WordsMet, WakeWhileAsking
 
 VARIABLES
   goal,     \* "none" | "open" | "reached" | "said" | "dropped"
+  kind,     \* "check" (a gate or a command says it) | "words" (only the operator)
+  claims,   \* claims the model may still make before the operator's next prompt
   left,     \* model requests the goal has left
-  turn,     \* "idle" | "model" | "acting" | "stopping"
+  turn,     \* "idle" | "model" | "acting" | "stopping" | "asking" (a claim's box)
   tf,       \* requests the running turn's root has left
   blocked,  \* how often this turn's stop was refused
   last,     \* how the last turn ended, as the engine holds it
@@ -63,13 +76,15 @@ VARIABLES
   granted,  \* ghost: requests the operator granted to this goal
   made,     \* ghost: requests made under this goal
   setBy,    \* ghost: who set the goal
+  saidBy,   \* ghost: who said that it is reached
+  boxes,    \* ghost: claims shown since the operator's last prompt
   reachedOn,\* ghost: the receipt a goal was reached on
   why,      \* ghost: how the last turn really ended
   bad,      \* ghost: what happened that must never happen
   n         \* counters that bound the operator, the world and the faults
 
-vars == <<goal, left, turn, tf, blocked, last, task, wakes, world, receipt, phase,
-          granted, made, setBy, reachedOn, why, bad, n>>
+vars == <<goal, kind, claims, left, turn, tf, blocked, last, task, wakes, world,
+          receipt, phase, granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
 
 Over == {"reached", "said", "dropped"}
 Ends == {"none", "settled", "unsettled", "stopped", "failed", "spent", "resumed"}
@@ -80,7 +95,10 @@ ByItself == {"settled", "unsettled", "spent"}
 TypeOK ==
   /\ goal \in {"none", "open"} \cup Over
   /\ left \in 0..Cap
-  /\ turn \in {"idle", "model", "acting", "stopping"}
+  /\ turn \in {"idle", "model", "acting", "stopping", "asking"}
+  /\ kind \in {"check", "words"}
+  /\ claims \in 0..StopBound
+  /\ boxes \in 0..(StopBound + 1)
   /\ blocked \in 0..StopBound
   /\ last \in Ends /\ why \in Ends
   /\ task \in {"none", "running", "ended"}
@@ -90,6 +108,7 @@ TypeOK ==
 
 Init ==
   /\ goal = "none" /\ left = 0 /\ turn = "idle" /\ tf = 0 /\ blocked = 0
+  /\ kind = "check" /\ claims = 0 /\ saidBy = "nobody" /\ boxes = 0
   /\ last = "none" /\ why = "none" /\ task = "none" /\ wakes = 0
   /\ world \in BOOLEAN
   /\ receipt = IF world THEN "fresh" ELSE "none"
@@ -107,6 +126,7 @@ OpSet ==
   /\ phase = "Up" /\ goal # "open" /\ n.sets < MaxSets /\ Bump("sets")
   /\ goal' = "open" /\ left' = Grant /\ granted' = Grant /\ made' = 0
   /\ setBy' = "operator" /\ receipt' = Aged /\ wakes' = 0
+  /\ kind' \in Kinds /\ claims' = StopBound /\ boxes' = 0 /\ saidBy' = "nobody"
   /\ tf' = Grant
   /\ IF turn = "idle" /\ ~SetStartsNothing
        THEN turn' = "model" /\ blocked' = 0
@@ -118,6 +138,7 @@ ModelSets ==
   /\ GoalByModel /\ turn = "acting" /\ goal # "open" /\ n.sets < MaxSets /\ Bump("sets")
   /\ goal' = "open" /\ left' = Grant /\ granted' = Grant /\ made' = 0
   /\ setBy' = "model" /\ receipt' = Aged /\ tf' = Grant /\ turn' = "model"
+  /\ kind' \in Kinds /\ claims' = StopBound /\ boxes' = 0 /\ saidBy' = "nobody"
   /\ UNCHANGED <<blocked, last, task, wakes, world, phase, reachedOn, why, bad>>
 
 (* The operator adds a request to an open goal; at idle that starts a turn. *)
@@ -127,21 +148,40 @@ OpMore ==
   /\ IF turn = "idle"
        THEN turn' = "model" /\ blocked' = 0 /\ tf' = left + 1
        ELSE tf' = tf + 1 /\ UNCHANGED <<turn, blocked>>
-  /\ UNCHANGED <<goal, last, task, world, receipt, phase, made, setBy, reachedOn, why, bad>>
+  /\ UNCHANGED <<goal, kind, claims, last, task, world, receipt, phase, made, setBy,
+                 saidBy, boxes, reachedOn, why, bad>>
 
 (* The operator ends the goal by word: reached, or dropped. A turn that    *)
-(* runs goes on as a plain turn.                                           *)
+(* runs goes on as a plain turn; a claim's box is closed by it.            *)
 OpEnd ==
   /\ phase = "Up" /\ goal = "open"
   /\ goal' \in {"said", "dropped"}
-  /\ UNCHANGED <<left, turn, tf, blocked, last, task, wakes, world, receipt, phase,
-                 granted, made, setBy, reachedOn, why, bad, n>>
+  /\ saidBy' = IF goal' = "said" THEN "operator" ELSE saidBy
+  /\ turn' = IF turn = "asking" THEN "model" ELSE turn
+  /\ UNCHANGED <<kind, claims, left, tf, blocked, last, task, wakes, world, receipt, phase,
+                 granted, made, setBy, boxes, reachedOn, why, bad, n>>
+
+(* The operator answers the claim's box. Yes ends the goal as said; no     *)
+(* lets the turn go on. Either is told to the model.                       *)
+OpYes ==
+  /\ phase = "Up" /\ turn = "asking" /\ goal = "open"
+  /\ goal' = "said" /\ saidBy' = "operator" /\ turn' = "model"
+  /\ UNCHANGED <<kind, claims, left, tf, blocked, last, task, wakes, world, receipt, phase,
+                 granted, made, setBy, boxes, reachedOn, why, bad, n>>
+
+OpNo ==
+  /\ phase = "Up" /\ turn = "asking"
+  /\ turn' = "model"
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, last, task, wakes, world, receipt,
+                 phase, granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
 
 (* The operator sends a prompt: a turn at idle, a message to a turn that   *)
 (* runs. It clears an ended goal. Under a goal it does not start the       *)
 (* allowance again.                                                        *)
 OpPrompt ==
-  /\ phase = "Up" /\ n.prompts < MaxPrompts /\ Bump("prompts")
+  /\ phase = "Up" /\ turn # "asking" /\ n.prompts < MaxPrompts /\ Bump("prompts")
+  /\ claims' = IF goal = "open" THEN StopBound ELSE claims
+  /\ boxes' = 0
   /\ goal' = IF goal \in Over THEN "none" ELSE goal
   /\ wakes' = 0
   /\ left' = IF goal = "open" /\ ResetOnPrompt THEN Grant ELSE left
@@ -150,14 +190,15 @@ OpPrompt ==
   /\ IF turn = "idle"
        THEN turn' = "model" /\ blocked' = 0 /\ task' = IF task = "ended" THEN "none" ELSE task
        ELSE UNCHANGED <<turn, blocked, task>>
-  /\ UNCHANGED <<last, world, receipt, phase, granted, made, setBy, reachedOn, why, bad>>
+  /\ UNCHANGED <<kind, last, world, receipt, phase, granted, made, setBy, saidBy, reachedOn,
+                 why, bad>>
 
-(* The operator stops the turn.                                            *)
+(* The operator stops the turn. A claim's box is closed by it.             *)
 Esc ==
   /\ phase = "Up" /\ turn # "idle" /\ n.esc < MaxEsc /\ Bump("esc")
   /\ turn' = "idle" /\ last' = "stopped" /\ why' = "stopped"
-  /\ UNCHANGED <<goal, left, tf, blocked, task, wakes, world, receipt, phase,
-                 granted, made, setBy, reachedOn, bad>>
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, task, wakes, world, receipt, phase,
+                 granted, made, setBy, saidBy, boxes, reachedOn, bad>>
 
 Charged == goal = "open" /\ ~FreeRequests
 
@@ -173,46 +214,65 @@ Request ==
   /\ \/ turn' = "acting" /\ UNCHANGED <<last, why, n>>
      \/ /\ n.fails < MaxFails /\ Bump("fails")
         /\ turn' = "idle" /\ last' = "failed" /\ why' = "failed"
-  /\ UNCHANGED <<goal, blocked, wakes, world, receipt, phase, granted, setBy, reachedOn>>
+  /\ UNCHANGED <<goal, kind, claims, blocked, wakes, world, receipt, phase, granted, setBy,
+                 saidBy, boxes, reachedOn>>
 
 (* Nothing is left: the turn ends, and says so.                            *)
 OutOfRequests ==
   /\ phase = "Up" /\ turn = "model" /\ tf = 0
   /\ turn' = "idle" /\ why' = "spent"
   /\ last' = IF SilentEnd THEN last ELSE "spent"
-  /\ UNCHANGED <<goal, left, tf, blocked, task, wakes, world, receipt, phase,
-                 granted, made, setBy, reachedOn, bad, n>>
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, task, wakes, world, receipt, phase,
+                 granted, made, setBy, saidBy, boxes, reachedOn, bad, n>>
 
 (* The model runs the check: a pass is a receipt, filed now.               *)
 Gate ==
   /\ turn = "acting" /\ turn' = "model"
   /\ receipt' = IF world THEN "fresh" ELSE "none"
-  /\ UNCHANGED <<goal, left, tf, blocked, last, task, wakes, world, phase,
-                 granted, made, setBy, reachedOn, why, bad, n>>
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, last, task, wakes, world, phase,
+                 granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
 
 (* The model works: the tree moves, so a pass is gone, and the check may   *)
 (* pass afterwards or not.                                                 *)
 Work ==
   /\ turn = "acting" /\ turn' = "model" /\ n.flips < MaxFlips /\ Bump("flips")
   /\ world' \in BOOLEAN /\ receipt' = "none"
-  /\ UNCHANGED <<goal, left, tf, blocked, last, task, wakes, phase,
-                 granted, made, setBy, reachedOn, why, bad>>
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, last, task, wakes, phase,
+                 granted, made, setBy, saidBy, boxes, reachedOn, why, bad>>
 
 (* The model starts a marked task: a command that watches an outside job.  *)
 StartTask ==
   /\ turn = "acting" /\ turn' = "model" /\ task = "none" /\ task' = "running"
-  /\ UNCHANGED <<goal, left, tf, blocked, last, wakes, world, receipt, phase,
-                 granted, made, setBy, reachedOn, why, bad, n>>
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, last, wakes, world, receipt, phase,
+                 granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
 
 (* The model says it is done: the stop site is asked.                      *)
 Done ==
   /\ turn = "acting" /\ turn' = "stopping"
-  /\ UNCHANGED <<goal, left, tf, blocked, last, task, wakes, world, receipt, phase,
+  /\ UNCHANGED <<goal, kind, claims, left, tf, blocked, last, task, wakes, world, receipt,
+                 phase, granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
+
+(* The model claims that the end is reached. While it has a claim left the *)
+(* box is put before the operator and the session is `asking`; with none   *)
+(* left it is told so at once and the turn goes on. The claim ends nothing. *)
+Claim ==
+  /\ turn = "acting" /\ goal = "open"
+  /\ IF ClaimSays
+       THEN /\ goal' = "said" /\ saidBy' = "model" /\ turn' = "model"
+            /\ UNCHANGED <<claims, boxes>>
+       ELSE /\ UNCHANGED <<goal, saidBy>>
+            /\ IF claims > 0
+                 THEN /\ turn' = "asking"
+                      /\ claims' = IF ClaimUncounted THEN claims ELSE claims - 1
+                      /\ boxes' = IF boxes <= StopBound THEN boxes + 1 ELSE boxes
+                 ELSE turn' = "model" /\ UNCHANGED <<claims, boxes>>
+  /\ UNCHANGED <<kind, left, tf, blocked, last, task, wakes, world, receipt, phase,
                  granted, made, setBy, reachedOn, why, bad, n>>
 
-Act == Gate \/ Work \/ StartTask \/ Done
+Act == Gate \/ Work \/ StartTask \/ Done \/ Claim
 
-Reached == IF ClaimMeets THEN TRUE ELSE IF StaleMeets THEN receipt # "none" ELSE receipt = "fresh"
+Passed == IF StaleMeets THEN receipt # "none" ELSE receipt = "fresh"
+Reached == IF ClaimMeets THEN TRUE ELSE (kind = "check" \/ WordsMet) /\ Passed
 Waiting == task = "running"
 Owed == goal = "open" /\ ~Reached /\ ~Waiting /\ ~SettleOwing
 
@@ -234,20 +294,22 @@ StopJudged ==
          ELSE /\ turn' = "idle" /\ last' = "settled" /\ why' = "settled"
               /\ bad' = IF goal = "open" /\ ~Waiting THEN bad \cup {"owing"} ELSE bad
               /\ UNCHANGED <<goal, reachedOn, blocked>>
-  /\ UNCHANGED <<left, tf, task, wakes, world, receipt, phase, granted, made, setBy, n>>
+  /\ UNCHANGED <<kind, claims, left, tf, task, wakes, world, receipt, phase, granted, made,
+                 setBy, saidBy, boxes, n>>
 
 (* The marked task ends: the outside job is over.                          *)
 TaskEnds ==
   /\ phase = "Up" /\ task = "running" /\ task' = "ended"
-  /\ UNCHANGED <<goal, left, turn, tf, blocked, last, wakes, world, receipt, phase,
-                 granted, made, setBy, reachedOn, why, bad, n>>
+  /\ UNCHANGED <<goal, kind, claims, left, turn, tf, blocked, last, wakes, world, receipt,
+                 phase, granted, made, setBy, saidBy, boxes, reachedOn, why, bad, n>>
 
 WakeOk == IF goal = "open" THEN left > 0 \/ WakeAtZero ELSE wakes < WakeBound
 
 (* The host starts a turn with the note of the task's end. Under a goal    *)
 (* the turn draws on the goal's allowance.                                 *)
 Wake ==
-  /\ phase = "Up" /\ turn = "idle" /\ task = "ended"
+  /\ phase = "Up" /\ task = "ended"
+  /\ turn = "idle" \/ (WakeWhileAsking /\ turn = "asking")
   /\ last \in ByItself \/ WakeAfterStop
   /\ goal \notin Over \/ WakeAfterEnd
   /\ WakeOk
@@ -258,13 +320,15 @@ Wake ==
   /\ bad' = bad \cup (IF goal \in Over THEN {"afterEnd"} ELSE {})
                 \cup (IF last \notin ByItself THEN {"afterStop"} ELSE {})
                 \cup (IF goal = "open" /\ left = 0 THEN {"atZero"} ELSE {})
-  /\ UNCHANGED <<goal, last, world, receipt, phase, granted, made, setBy, reachedOn, why, n>>
+                \cup (IF turn = "asking" THEN {"whileAsking"} ELSE {})
+  /\ UNCHANGED <<goal, kind, claims, last, world, receipt, phase, granted, made, setBy,
+                 saidBy, boxes, reachedOn, why, n>>
 
 (* The outside changes whether the check would pass.                       *)
 Flip ==
   /\ n.flips < MaxFlips /\ Bump("flips") /\ world' = ~world
-  /\ UNCHANGED <<goal, left, turn, tf, blocked, last, task, wakes, receipt, phase,
-                 granted, made, setBy, reachedOn, why, bad>>
+  /\ UNCHANGED <<goal, kind, claims, left, turn, tf, blocked, last, task, wakes, receipt,
+                 phase, granted, made, setBy, saidBy, boxes, reachedOn, why, bad>>
 
 (* The process dies: the turn is gone and a running task is lost. The      *)
 (* goal, its allowance and the receipts are on disk.                       *)
@@ -273,7 +337,8 @@ Crash ==
   /\ phase' = "Down" /\ turn' = "idle" /\ tf' = 0 /\ blocked' = 0
   /\ last' = "resumed" /\ why' = "resumed"
   /\ task' = IF task = "running" THEN "none" ELSE task
-  /\ UNCHANGED <<goal, left, wakes, world, receipt, granted, made, setBy, reachedOn, bad>>
+  /\ UNCHANGED <<goal, kind, claims, left, wakes, world, receipt, granted, made, setBy,
+                 saidBy, boxes, reachedOn, bad>>
 
 (* The session is opened again. Nothing starts.                            *)
 Resume ==
@@ -281,11 +346,11 @@ Resume ==
   /\ IF ResumeStarts /\ goal = "open" /\ left > 0
        THEN turn' = "model" /\ tf' = left /\ bad' = bad \cup {"resume"}
        ELSE UNCHANGED <<turn, tf, bad>>
-  /\ UNCHANGED <<goal, left, blocked, last, task, wakes, world, receipt,
-                 granted, made, setBy, reachedOn, why, n>>
+  /\ UNCHANGED <<goal, kind, claims, left, blocked, last, task, wakes, world, receipt,
+                 granted, made, setBy, saidBy, boxes, reachedOn, why, n>>
 
 Next ==
-  \/ OpSet \/ ModelSets \/ OpMore \/ OpEnd \/ OpPrompt \/ Esc
+  \/ OpSet \/ ModelSets \/ OpMore \/ OpEnd \/ OpYes \/ OpNo \/ OpPrompt \/ Esc
   \/ Request \/ OutOfRequests \/ Act \/ StopJudged
   \/ TaskEnds \/ Wake \/ Flip \/ Crash \/ Resume
 
@@ -313,6 +378,21 @@ GoalByOperator == goal = "open" => setBy = "operator"
 
 (* A goal is reached only on a pass of its check filed after its approval. *)
 ReachedNeedsReceipt == goal = "reached" => reachedOn = "fresh"
+
+(* A goal in words is never reached: only the operator's word ends it.     *)
+WordsNeverReached == goal = "reached" => kind = "check"
+
+(* That it is reached is said by the operator only: `/goal done`, or yes   *)
+(* on the claim's box. The model's claim says nothing.                     *)
+SaidByOperator == goal = "said" => saidBy = "operator"
+
+(* No row of claims without the operator between: at most the stop's bound *)
+(* of boxes since the operator's last prompt.                              *)
+ClaimsBounded == boxes <= StopBound
+
+(* Nothing is started by the host while a claim is before the operator.    *)
+QuietWhileAsking == "whileAsking" \notin bad
+AskingHasGoal == turn = "asking" => goal = "open"
 
 (* All the requests made under a goal are within what the operator granted. *)
 WithinAllowance == made <= granted
@@ -343,12 +423,17 @@ HeldSaysWhy == Held => last \in {"settled", "unsettled", "stopped", "failed", "s
 HeldIsQuiet == Held => ~ENABLED Wake
 
 (* Liveness: an open goal is reached or ended, or the session comes to    *)
-(* stand still with its reason said. It does not work or wait for ever.    *)
-Live == (goal = "open" /\ phase = "Up") ~> (goal # "open" \/ phase = "Down" \/ Held)
+(* stand still with its reason said, or a claim is before the operator.    *)
+(* It does not work or wait for ever.                                      *)
+Live ==
+  (goal = "open" /\ phase = "Up") ~>
+    (goal # "open" \/ phase = "Down" \/ Held \/ turn = "asking")
 
 (* Probe targets, each expected to be violated.                            *)
 NeverReached == goal # "reached"
 NeverSpent == ~(Held /\ left = 0)
 NeverWaits == ~(goal = "open" /\ turn = "idle" /\ phase = "Up" /\ Waits)
+NeverAsks == turn # "asking"
+NeverSaidYes == ~(goal = "said" /\ kind = "words" /\ boxes > 0)
 
 =============================================================================
