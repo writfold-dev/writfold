@@ -132,10 +132,12 @@ fn hidden(Unseen { control, invisible }: Unseen) -> Vec<Form_> {
 fn low(share: &Share) -> Option<Vec<Form_>> {
     let level = cells::level(share.left);
     (level != Level::Fine).then(|| {
-        one(
-            tone(level),
-            format!("! {} {}% left", share.label, share.left),
-        )
+        let left = format!("! {} {}% left", share.label, share.left);
+        let alone = share.instead.as_ref().filter(|_| share.alone);
+        (alone.map(|words| format!("! {words}")).into_iter())
+            .chain([left])
+            .map(|words| vec![(tone(level), words)])
+            .collect()
     })
 }
 

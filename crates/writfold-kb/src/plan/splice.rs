@@ -172,7 +172,7 @@ fn write(
             continue;
         }
         seen.push(snapshot.clone());
-        match std::fs::read(ws.root.join(&snapshot)) {
+        match crate::files::bytes(ws.root.join(&snapshot)) {
             Ok(bytes) if bytes == t.bytes => {}
             Ok(_) => {
                 return Err(KbError::Refused(format!(

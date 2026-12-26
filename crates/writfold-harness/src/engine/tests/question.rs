@@ -25,6 +25,7 @@ fn question(many: bool, typed: bool) -> Question {
         many,
         typed,
         grant: false,
+        claim: false,
     }
 }
 
@@ -338,6 +339,7 @@ fn a_call_cannot_make_the_hosts_grant() {
     let grant = Question {
         options: vec![("Yes".into(), "a".into()), ("No".into(), "b".into())],
         grant: true,
+        claim: false,
         ..question(false, false)
     };
     assert!(shown(&asked(&mut engine, &grant)).is_empty());

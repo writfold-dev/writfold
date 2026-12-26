@@ -90,12 +90,12 @@ fn remote_urls(git_dir: &Path) -> Option<Vec<String>> {
     let link = git_dir.join("commondir");
     let common = match fs::symlink_metadata(&link) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => git_dir.to_owned(),
-        Ok(_) if regular(&link) => git_dir.join(fs::read_to_string(link).ok()?.trim()),
+        Ok(_) if regular(&link) => git_dir.join(crate::files::text(link).ok()?.trim()),
         _ => return None,
     };
     let path = common.join("config");
     regular(&path).then_some(())?;
-    literal_urls(&fs::read_to_string(path).ok()?)
+    literal_urls(&crate::files::text(path).ok()?)
 }
 
 /// `remotes` takes the first URL per remote. Withhold the optional key if

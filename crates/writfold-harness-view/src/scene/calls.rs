@@ -146,19 +146,25 @@ impl Scene {
         else {
             return;
         };
+        let mut parts = parts.clone();
+        if *site == Site::Stop && !self.count_early(*agent, parts.as_mut()) {
+            return;
+        }
         let shown = Refusal {
             site: site.name().to_owned(),
             reason: crate::drawn::whole(reason),
             fix: fix.as_deref().map(drawn),
             head: (head.as_ref()).map(|(tool, subject)| called(&escape(tool), &command(subject))),
-            parts: parts.clone().map(drawn_parts),
+            parts: parts.map(drawn_parts),
         };
         self.refused(*agent, *site, *call, shown);
     }
 
     /// A refusal: a stop's is what the turn still owes.
     fn refused(&mut self, agent: AgentId, site: Site, call: Option<CallId>, shown: Refusal) {
-        if site == Site::Stop {
+        let goal = (shown.parts.as_ref())
+            .is_some_and(|parts| parts.rule.as_deref() == Some(crate::goal::REFUSAL));
+        if site == Site::Stop && !goal {
             self.owed.retain(|(who, _)| *who != agent);
             let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
             // The next step is short; what is owed is whole in the refusal.

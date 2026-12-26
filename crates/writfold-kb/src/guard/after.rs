@@ -138,7 +138,7 @@ pub(super) fn edit_of(input: &Map<String, Value>, abs: &Path, top: &Path) -> Map
 /// The files the session's ledger gained since `from` that an edit tool
 /// wrote (a `file.write` line without `found`): judged at their own call.
 fn covered(ws: &Workspace, session: &str, from: u64, cwd: &Path) -> Vec<PathBuf> {
-    let Some(mut f) = ledger::path(ws, session).and_then(|p| std::fs::File::open(p).ok()) else {
+    let Some(mut f) = ledger::path(ws, session).and_then(|p| crate::files::open(p).ok()) else {
         return Vec::new();
     };
     let mut body = String::new();

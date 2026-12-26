@@ -17,6 +17,10 @@ impl Present {
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
+        self.tell(now_ms, screen, scene)?;
+        if let Some(boxed) = self.goal_box.as_mut() {
+            boxed.clock(now_ms);
+        }
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
@@ -63,13 +67,15 @@ impl Present {
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
+        let goal = status::goal_rows(scene.goal().is_some(), room, size.height);
         let above = if boxed > 0 {
-            boxed.saturating_add(under)
+            boxed.saturating_add(under).saturating_add(goal)
         } else {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
                 .saturating_sub(missing)
                 .max(listed.saturating_add(3).saturating_add(under))
+                .saturating_add(goal)
                 .saturating_add(working.len())
         };
         self.surface.set_working(working);

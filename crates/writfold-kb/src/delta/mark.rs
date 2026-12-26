@@ -87,7 +87,7 @@ fn prune(state: &Path, now: i64) {
 /// Read a mark; refused when it is missing or not a mark.
 pub fn read(state: &Path, name: &str) -> Result<Mark> {
     let path = file(state, name)?;
-    let text = std::fs::read_to_string(&path).map_err(|e| {
+    let text = crate::files::text(&path).map_err(|e| {
         KbError::Refused(format!(
             "no mark named {name} ({e}): take one with delta --mark {name}"
         ))

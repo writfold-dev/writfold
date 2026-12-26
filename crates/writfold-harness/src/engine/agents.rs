@@ -113,7 +113,11 @@ impl Engine {
                 grants,
                 tree: Tree::Shared,
                 spent: false,
+                warned: false,
+                asked: None,
+                unwritten: 0,
                 released: Vec::new(),
+                resume_note: None,
                 reads: Default::default(),
                 reading: None,
                 paid: false,
@@ -210,15 +214,8 @@ impl Engine {
         let (held, together) = parent.sharing;
         let cap = budget::share(held, together, options.requests.is_some());
         let (left, kid, verdict) = budget::child(parent.budget, fuel, cap, self.limits.live);
-        let why = match verdict {
-            budget::Verdict::Granted => None,
-            budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),
-            budget::Verdict::Full => Some("the most live children is reached"),
-            budget::Verdict::Overflow => Some("the request account is full"),
-            budget::Verdict::NoRequests => Some(
-                "no model request is left to give it; next: do this task yourself, or ask for fewer children at once",
-            ),
-        };
+        let named = options.requests.map(|_| fuel);
+        let why = super::allowance::unmet((verdict, kid.fuel), named, parent.budget.fuel);
         let asks = asked(&mut options, profile.as_ref());
         let parent_held = parent.grants;
         let lent = grants::lend(parent.grants, asks);
@@ -230,7 +227,7 @@ impl Engine {
             None
         };
         let why = refusal(
-            why,
+            why.as_deref(),
             lent.is_some(),
             admitted,
             !parent.grants.write,
@@ -266,6 +263,7 @@ impl Engine {
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
+            state.asked = options.requests;
         }
         self.place(child, (admitted, tree), &mut shown);
         out.extend(shown);

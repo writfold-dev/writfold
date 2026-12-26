@@ -4,6 +4,7 @@ use super::*;
 use draft::Row;
 use writfold_harness::{id::AgentId, question::Question};
 
+mod claim;
 mod dropped;
 mod grant;
 mod long;
@@ -49,6 +50,7 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
             many,
             typed,
             grant: false,
+            claim: false,
         }),
         ..plain(id)
     }
@@ -347,10 +349,14 @@ fn a_question_takes_typed_words_only_where_typing_was_offered() {
         "nothing typed"
     );
     let closed = query(1, false, false);
+    let stray = [Key::Other, Key::Char('x'), Key::Enter];
     assert_eq!(
-        chose(&closed, &[Key::Other, Key::Char('x'), Key::Enter]),
-        Some(Choice::Picks(vec![1]))
+        chose(&closed, &stray),
+        None,
+        "the letter was for the prompt"
     );
+    let meant = [Key::Char('x'), Key::Down, Key::Up, Key::Enter];
+    assert_eq!(chose(&closed, &meant), Some(Choice::Picks(vec![1])));
 }
 
 #[test]
@@ -405,4 +411,30 @@ fn the_folders_box_is_sent_with_yes_and_never_with_no() {
         [(Answer::Session, true)]
     );
     assert_eq!(sent(&[Key::Digit(5), Key::No]), [(Answer::Refuse, false)]);
+}
+
+#[test]
+fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+    let asks = [query(1, false, false)];
+    let mut over_a_draft = Reader::new(&asks, true);
+    let keys = [Key::Enter, Key::Down, Key::Enter];
+    let choices: Vec<Option<Choice>> = (keys.into_iter())
+        .map(|key| over_a_draft.press(key, &asks).pop().and_then(|r| r.choice))
+        .collect();
+    assert_eq!(choices, [None, None, Some(Choice::Picks(vec![2]))]);
+}
+
+#[test]
+fn esc_is_a_choice_and_lifts_what_typing_held() {
+    let asks = [query(1, false, false), query(2, false, false)];
+    let mut over_a_draft = Reader::new(&asks, true);
+    // Esc keeps the first as dismissed, Enter the second's first row, and
+    // Enter on Review sends both.
+    let sent: Vec<Option<Choice>> = [Key::Esc, Key::Enter, Key::Enter]
+        .into_iter()
+        .flat_map(|key| over_a_draft.press(key, &asks))
+        .map(|reply| reply.choice)
+        .collect();
+    let picked = Some(Choice::Picks(vec![1]));
+    assert_eq!(sent, [Some(Choice::Dismissed), picked]);
 }

@@ -8,7 +8,9 @@ Steps, in order (a lane of `side by side` runs in its own thread):
   release-commit   "release: vX Refs ..."                              -> commit R
   side by side:
     claims         `scripts/release claims` in a detached worktree at R (the
-                   gate binds the checkout, so the record is written outside it)
+                   gate binds the checkout, so the record is written outside it);
+                   at the ship level it stops at a plan of more than 200 mutants,
+                   naming the inputs that moved, unless the cut has --many-mutants
     build, unit    the musl release build of R, then the unit gate run by that
                    binary from main (its scope leaves proofs/claims.json out)
   timing           the latency budget, after the others end (load-sensitive)
@@ -255,6 +257,7 @@ class Cut:
     no_push: bool = False
     known: dict[str, str] = field(default_factory=dict)   # group that passed only alone -> its issue
     dry_run: bool = False
+    many_mutants: bool = False   # a ship plan above scripts/release's limit of mutants is meant
     kb: Path = KB
     grace: float = 10.0   # seconds between SIGINT, SIGTERM and SIGKILL of a stopped lane
     docker: str = "docker"
@@ -820,6 +823,14 @@ def claims_done(cut: Cut) -> str | None:
     return None
 
 
+def claims_args(cut: Cut) -> list[str]:
+    """The arguments of `scripts/release claims` for this cut: its level, and
+    whether a ship plan of many mutants is meant (the step stops at such a
+    plan otherwise, before the gate)."""
+    return (["claims", "--no-preflight"] + (["--full"] if cut.level == "full" else [])
+            + (["--many-mutants"] if cut.many_mutants else []))
+
+
 def do_claims(cut: Cut) -> str:
     """`scripts/release claims` in a detached worktree at HEAD (the release
     commit, or a fix commit after it); the record is kept beside the step
@@ -832,8 +843,7 @@ def do_claims(cut: Cut) -> str:
     if not tree.exists():
         cut.sh("claims", "git", "worktree", "add", "-q", "--detach", str(tree), release)
     cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json")
-    args = ["claims", "--no-preflight"] + (["--full"] if cut.level == "full" else [])
-    cut.sh("claims", *release_script(cut, tree), *args, cwd=tree)
+    cut.sh("claims", *release_script(cut, tree), *claims_args(cut), cwd=tree)
     if record_commit(tree / "proofs/claims.json") != release:
         raise StepFailed(f"the record in {tree} does not name {release[:12]}")
     shutil.copy2(tree / "proofs/claims.json", cut.dir / "claims.json")

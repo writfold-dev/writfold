@@ -45,7 +45,10 @@ other = ["Invocation.probe-MergeAfterDone.trace.txt"]
 [cited]
 # Models that documents name and nobody has written. A document says
 # "planned" where it cites one.
-planned = ["AgentInvocation.tla", "HarnessInbox.tla", "HarnessTask.tla", "NativeEffect.tla"]
+planned = [
+  "AgentInvocation.tla", "HarnessCutInTurn.tla", "HarnessGoal.tla", "HarnessInbox.tla",
+  "HarnessPicture.tla", "HarnessTask.tla", "NativeEffect.tla",
+]
 
 [[kani]]
 package = "writfold-harness"

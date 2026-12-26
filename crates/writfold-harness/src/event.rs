@@ -58,6 +58,7 @@ pub struct Setup {
     pub own_trees: bool,
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
+    pub requests: Option<u64>, // a turn's model requests (#1581)
 }
 
 /// One state change. The edge builds these; the engine never does IO.
@@ -255,7 +256,8 @@ pub enum Event {
     /// The session resumes from its journal: every request that was open
     /// is closed and never shown again, and no session approval by words is
     /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
-    /// Folder approvals (#981) are kept.
+    /// Folder approvals (#981) are kept. Each agent there then is told with
+    /// its next request, in a row whose source is [`crate::engine::RESUMED_SOURCE`].
     Resumed,
 }
 
@@ -587,6 +589,10 @@ pub enum View {
     /// The operator recorded this call's attempt as failed (#1542): it is
     /// not uncertain either. A host-side view only.
     Abandoned(CallId),
+    /// The main turn that ends next spent its whole `allowance` (#1581).
+    OutOfRequests(u64),
+    /// Where a child that ended ran, and what it was granted (#1585).
+    Ran(AgentId, String),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

@@ -75,6 +75,7 @@ pub fn question(held: &Held) -> Option<Question> {
         many: false,
         typed: false,
         grant: false,
+        claim: false,
     })
 }
 

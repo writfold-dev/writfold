@@ -15,11 +15,12 @@
 //! them folds as every call's does (#1310). It always ends in
 //! one `next:` row.
 use crate::{
+    goal,
     layout::{self, Look, Room, fold},
     line::{Line, Tone},
     scene::{Block, Refusal},
 };
-use writfold_harness::site::Parts;
+use writfold_harness::{engine::STOP_LIMIT, site::Parts};
 
 /// `2nd`, `3rd`, `4th`: how often the same call was refused.
 fn ordinal(times: u32) -> String {
@@ -70,6 +71,16 @@ pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
         return Vec::new();
     };
     let mut out = Vec::new();
+    let rule = (refusal.parts.as_ref()).and_then(|parts| parts.rule.as_deref());
+    if rule == Some(goal::REFUSAL) {
+        goal_end(&mut out, refusal, room, form);
+        return out;
+    }
+    // The last line of a rule's refusal may name the open goal (#1600).
+    let (reason, too) = match refusal.reason.rsplit_once('\n') {
+        Some((reason, last)) if last.starts_with(goal::TOO) => (reason, Some(last)),
+        _ => (refusal.reason.as_str(), None),
+    };
     if let Some(parts) = refusal.parts.as_ref().filter(|parts| parts.carried) {
         // Said whole when the turn that brought it in ended; a repeat is
         // one row (#916).
@@ -100,17 +111,43 @@ pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
     let owes = parts.and_then(|parts| parts.rule.as_ref().zip(parts.owes.as_ref()));
     let (label, text) = match owes {
         Some((_, owes)) => (format!("{indent}owes  "), without_next(owes)),
-        None => (indent.to_owned(), without_next(&refusal.reason)),
+        None => (indent.to_owned(), without_next(reason)),
     };
     named(&mut out, (&label, indent), Tone::Plain, &text, room);
     if let Some(file) = parts.and_then(|parts| parts.file.as_ref()) {
         let label = format!("{indent}rule  ");
         named(&mut out, (&label, indent), Tone::Dim, file, room);
     }
+    if let Some(too) = too {
+        named(&mut out, (indent, indent), Tone::Dim, too, room);
+    }
     let fix = refusal.fix.as_deref().unwrap_or("none named");
     let label = format!("{indent}next: ");
     named(&mut out, (&label, indent), Tone::Warn, fix, room);
     out
+}
+
+/// A goal's own refusal is no fault of anyone's: one quiet row of the
+/// harness and why. The pager shows the note the agent got with it.
+fn goal_end(out: &mut Vec<Line>, refusal: &Refusal, room: Room, form: fold::Form) {
+    let parts = refusal.parts.as_ref();
+    let ends = parts.map_or(0, |parts| parts.times);
+    let head = format!("◆ Goal still open: the agent goes on · early end {ends} of {STOP_LIMIT}");
+    layout::rows(
+        out,
+        Look::new("", "  ", Tone::Host, Tone::Plain),
+        &head,
+        room,
+    );
+    let why = parts
+        .and_then(|parts| parts.owes.as_deref())
+        .unwrap_or_default();
+    named(out, ("  ⎿ ", "    "), Tone::Faint, why, room);
+    if form == fold::Form::Whole {
+        let fix = refusal.fix.as_deref().unwrap_or_default();
+        named(out, ("    ", "    "), Tone::Dim, &refusal.reason, room);
+        named(out, ("    next: ", "    "), Tone::Dim, fix, room);
+    }
 }
 
 /// A part under its name. The indent before the name is the layout's; the

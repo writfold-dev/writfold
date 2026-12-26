@@ -7,7 +7,7 @@
 //! every one applied. Tested here: the arguments, the refusal text and the
 //! report.
 use super::{Edit, digest, hex, publish};
-use crate::tools::{failed, read::bound::guttered};
+use crate::tools::{failed, read, read::bound::guttered};
 use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
 use writfold_harness::claim::Claims;
@@ -115,6 +115,15 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
     }
 }
 
+/// A file no read gives sight of is changed with `run`; reading it again
+/// would not help.
+fn too_long(path: &str, most: u64) -> String {
+    let mib = most >> 20;
+    format!(
+        "refused: {path} is larger than the {mib} MiB `read` takes in, so no read gives `edit` sight of it; nothing was changed; next: `run` with `sed -n 'A,Bp'` or `tail -n N` to see the lines, and `sed -i` to change them"
+    )
+}
+
 /// Where `needle` first starts in `text`.
 fn position(text: &[u8], needle: &[u8]) -> Option<usize> {
     (!needle.is_empty())
@@ -202,7 +211,15 @@ impl Edit {
             match apply_all(&text, flags, list, seen, seen_generation, &now, generation) {
                 Edited::Applied(bytes, flags) => (bytes, flags),
                 Edited::Refused(balk, at) => {
-                    return failed(refusal(balk, &call.subject, &text, list, at));
+                    let most = match target._held {
+                        Some(_) => read::BEYOND_MOST,
+                        None => read::MOST,
+                    };
+                    let unsighted = matches!(balk, Balk::Unread | Balk::Stale);
+                    return failed(match unsighted && text.len() as u64 > most {
+                        true => too_long(&call.subject, most),
+                        false => refusal(balk, &call.subject, &text, list, at),
+                    });
                 }
             };
         let claimed = match claims.path(Act::Write, &lands) {

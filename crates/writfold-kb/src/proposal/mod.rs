@@ -121,7 +121,7 @@ pub fn load(state: &Path, id: &str) -> Result<Option<Proposal>> {
 
 /// The proposal `id` in `file`, if present.
 fn read(file: &Path, id: &str) -> Result<Option<Proposal>> {
-    let text = match std::fs::read_to_string(file) {
+    let text = match crate::files::text(file) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),

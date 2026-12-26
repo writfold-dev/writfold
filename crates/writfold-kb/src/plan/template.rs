@@ -131,7 +131,7 @@ pub fn find(kb: &Path, repo: Option<(&Path, &str)>, name: &str) -> Result<(Templ
             "no plan template {name}: add {file} to the KB root or the repository"
         ))),
         [(path, source)] => Ok((
-            parse_shown(&std::fs::read(path)?, Some(name), source)?,
+            parse_shown(&crate::files::bytes(path)?, Some(name), source)?,
             source.clone(),
         )),
         _ => Err(bad(format!(

@@ -31,6 +31,7 @@ mod agents;
 mod boxed;
 mod effort;
 mod files;
+pub(crate) mod goal;
 #[cfg(test)]
 mod inert_tests;
 mod menu;
@@ -41,6 +42,7 @@ mod paint;
 #[cfg(test)]
 mod paste_tests;
 mod pointer;
+mod presence;
 mod refused;
 mod request;
 mod review;
@@ -137,7 +139,10 @@ pub struct Present {
     review: Option<writfold_harness_view::review_box::Review>,
     /// The box of the first start (#1062).
     offer: Option<writfold_harness_view::offer_box::Offer>,
+    /// What the title says and when the bell rang (#1589).
+    presence: writfold_harness_view::presence::Presence,
     open_box: Option<writfold_harness_view::open_box::OpenBox>,
+    goal_box: Option<writfold_harness_view::goal::GoalBox>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -229,7 +234,9 @@ impl Present {
             drafts: Default::default(),
             review: None,
             offer: None,
+            presence: writfold_harness_view::presence::Presence::default(),
             open_box: None,
+            goal_box: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
@@ -274,6 +281,9 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
+        if !matches!(input, Input::Resize) {
+            self.presence.key();
+        }
         self.ask.typing |= matches!(
             input,
             Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
@@ -290,6 +300,7 @@ impl Present {
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
         self.surface.set_fill(screen.theme().filled());
+        self.meant_for_the_prompt(&input);
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);

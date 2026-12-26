@@ -74,6 +74,46 @@ fn journal(kb: &Path) -> TestResult<Vec<u8>> {
     Ok(std::fs::read(path)?)
 }
 
+/// Which build wrote the journal is printed, and that a journal from before
+/// does not say (#1587).
+fn says_who_wrote_it(dir: &Dir, kb: &Path, rows: &str, journal: &[u8]) -> TestResult {
+    let version = env!("CARGO_PKG_VERSION");
+    let written = format!("written by: {version}");
+    assert!(rows.contains(&written), "{rows}");
+    let stamped = format!("{{\"version\":\"{version}\"}}");
+    let old = std::str::from_utf8(journal)?.replace(&stamped, "true");
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let of_old = agent(kb, &["sessions", "count", &file.display().to_string()])?;
+    let unsaid = "written by: version not recorded";
+    assert!(of_old.contains(unsaid), "{of_old}");
+    Ok(())
+}
+
+/// Each call the model was answered for has a line with what it was told: a
+/// `returned` line, or a `given` one (#1587).
+fn every_release_has_its_words(journal: &[u8]) -> TestResult {
+    let lines: Vec<Value> = (std::str::from_utf8(journal)?.lines())
+        .map(serde_json::from_str)
+        .collect::<Result<_, _>>()?;
+    let calls = |of: fn(&Value) -> &Value| -> Vec<u64> {
+        lines.iter().filter_map(|line| of(line).as_u64()).collect()
+    };
+    let released = calls(|line| &line["released"]["call"]);
+    let mut told = calls(|line| &line["applied"]["returned"]["call"]);
+    told.extend(calls(|line| &line["given"]["call"]));
+    assert!(!released.is_empty());
+    for call in released {
+        assert!(told.contains(&call), "call {call}: {lines:#?}");
+    }
+    assert!(
+        lines
+            .iter()
+            .any(|line| line["given"]["refused"].is_string())
+    );
+    Ok(())
+}
+
 /// The failures of `run`, its commands that ended non-zero, and the requests
 /// of which every call failed. Without a sandbox, as in the unit gate's
 /// container, `run` starts no command: request 5, `exit 3` and the one that
@@ -106,8 +146,10 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
     agent(&kb, &flags)?;
     let before = journal(&kb)?;
 
+    every_release_has_its_words(&before)?;
     let count = ["sessions", "count", "--kb", "."];
     let rows = agent(&kb, &count)?;
+    says_who_wrote_it(&dir, &kb, &rows, &before)?;
     let told = agent(&kb, &[count.as_slice(), &["--json"]].concat())?;
     let counted: Value = serde_json::from_str(&told)?;
     assert_eq!(rows, agent(&kb, &count)?, "two counts differ");
@@ -142,7 +184,7 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
     assert_eq!(wasted["read_again"], 2, "{told}");
     assert_eq!(counted["turns"], 1);
     assert_eq!(counted["turn_ends"]["answered"], 1);
-    assert_eq!(counted["turn_ends"]["out_of_requests"], Value::Null);
+    assert_eq!(counted["turn_ends"]["out_of_requests"], 0);
 
     // The tokens are those of `/usage`.
     let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
@@ -169,5 +211,123 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
         (&json!(10), &json!(11_900), &json!(500)),
     );
     assert_eq!(total["cached_per_mille"], 500);
+    Ok(())
+}
+
+/// A turn that spends its whole allowance ends out of requests (#1581): in
+/// its last words, in the count, and never as answered.
+#[test]
+fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
+    let dir = Dir::new("agent-count-allowance")?;
+    for folder in ["kb/inventory/assets", "home/.config/writfold", "tmp"] {
+        std::fs::create_dir_all(dir.join(folder))?;
+    }
+    std::fs::write(
+        dir.join("home/.config/writfold/harness.toml"),
+        "schema = \"writfold-harness/1\"\n[turn]\nrequests = 20\n",
+    )?;
+    let kb = std::fs::canonicalize(dir.join("kb"))?;
+    std::fs::write(kb.join("a.txt"), "alpha\n")?;
+    let git = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&kb)
+        .args(["init", "-q"])
+        .status()?;
+    assert!(git.success());
+    let turns: Vec<Value> = (0..25).map(|_| json!([read("a.txt")])).collect();
+    let file = dir.join("script.json");
+    let script = json!({"prompt": "go", "turns": turns});
+    std::fs::write(&file, script.to_string())?;
+    let file = file.display().to_string();
+    let flags = ["--kb", ".", "--session", "s-count", "--script", &file];
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .env("TMPDIR", dir.join("tmp"))
+        .current_dir(&kb)
+        .args(flags)
+        .output()?;
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        said.contains("status: ended: out of requests (20) · a prompt goes on"),
+        "{said}"
+    );
+    assert!(said.contains("6 model requests left") || said.contains("4 model requests left"));
+    let line = "{\"out_of_requests\":20}";
+    let written = String::from_utf8(journal(&kb)?)?;
+    assert_eq!(written.matches(line).count(), 1);
+    let count = ["sessions", "count", "--kb", ".", "--json"];
+    let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
+    assert_eq!(counted["turn_ends"]["out_of_requests"], 1, "{counted}");
+    assert_eq!(counted["turn_ends"]["answered"], 0, "{counted}");
+    // A journal with no line, as before v0.6.0-dev.91.7: it asked for one
+    // request more than it had, which the replay says by itself.
+    let old = written.replace(&format!("{line}\n"), "");
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let of_old = ["sessions", "count", &file.display().to_string()];
+    let rows = agent(&kb, &of_old)?;
+    assert!(rows.contains("out of requests 1"), "{rows}");
+    // One this build cannot read: named first, with why, and exit 1.
+    let damaged = written.replacen("{\"applied\":{\"prompt\"", "{\"applied\":{\"nonsense\"", 1);
+    let file = dir.join("newer.jsonl");
+    std::fs::write(&file, damaged)?;
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .current_dir(&kb)
+        .args(["sessions", "count", &file.display().to_string()])
+        .output()?;
+    let rows = String::from_utf8_lossy(&out.stdout);
+    let first = rows.lines().next().unwrap_or_default();
+    assert!(
+        first.starts_with("not read: newer.jsonl: line ") && first.contains("written by:"),
+        "{rows}"
+    );
+    assert!(rows.contains("totals of 0 of 1 journals"), "{rows}");
+    assert_eq!(out.status.code(), Some(1), "{rows}");
+    // Resumed, the journaled number and line replay.
+    let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
+    agent(&kb, &flags)?;
+    Ok(())
+}
+
+/// A turn answered with its last request is answered. In a journal from
+/// before v0.6.0-dev.91.7, whose sittings name no number and had 100, it is
+/// not said whether it was cut, and the count says that.
+#[test]
+fn an_answer_on_the_last_request_is_answered_but_in_an_old_journal() -> TestResult {
+    let dir = Dir::new("agent-count-last")?;
+    for folder in ["kb/inventory/assets", "home", "tmp"] {
+        std::fs::create_dir_all(dir.join(folder))?;
+    }
+    let kb = std::fs::canonicalize(dir.join("kb"))?;
+    std::fs::write(kb.join("a.txt"), "alpha\n")?;
+    let git = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&kb)
+        .args(["init", "-q"])
+        .status()?;
+    assert!(git.success());
+    let mut turns: Vec<Value> = (0..99).map(|_| json!([read("a.txt")])).collect();
+    turns.push(json!(["done"]));
+    let file = dir.join("script.json");
+    std::fs::write(&file, json!({"prompt": "go", "turns": turns}).to_string())?;
+    let file = file.display().to_string();
+    writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .env("TMPDIR", dir.join("tmp"))
+        .current_dir(&kb)
+        .args(["--kb", ".", "--session", "s-count", "--script", &file])
+        .output()?;
+    let written = String::from_utf8(journal(&kb)?)?;
+    let count = ["sessions", "count", "--kb", ".", "--json"];
+    let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
+    assert_eq!(counted["turn_ends"]["answered"], 1, "{counted}");
+    assert!(written.contains(",\"requests\":300"), "{written}");
+    let old = written.replace(",\"requests\":300", "");
+    // Its sittings had 100 requests, and the answer took the last one.
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let rows = agent(&kb, &["sessions", "count", &file.display().to_string()])?;
+    assert!(rows.contains("answered, at the allowance 1"), "{rows}");
     Ok(())
 }

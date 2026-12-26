@@ -165,7 +165,9 @@ impl Engine {
                 let kind = format!("{:?}", self.effect(call)).to_lowercase();
                 (
                     "this agent may not ask the operator for that effect".into(),
-                    format!("name `{kind}` in the spawn's `askable`"),
+                    format!(
+                        "do without it, or say so in your report: your parent can name `{kind}` in the spawn's `askable`"
+                    ),
                 )
             }
         }
@@ -222,6 +224,16 @@ impl Engine {
         )
     }
 
+    /// `mine` is a step of whoever has the operator's files and keys; a
+    /// child has its report.
+    fn next_step(&self, agent: AgentId, mine: &str) -> String {
+        let child = (self.agents.get(&agent)).is_some_and(|state| state.parent.is_some());
+        match child {
+            true => "do without it, or say so in your report".to_owned(),
+            false => mine.to_owned(),
+        }
+    }
+
     /// Why `want` is refused, by who refused it, and the next step.
     fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, String) {
         let reach = crate::standings::reach_of(want);
@@ -239,7 +251,7 @@ impl Engine {
                     Some(origin) if call.kind == crate::tool::Kind::Web => {
                         self.web_unasked(call, &origin)
                     }
-                    _ => "none without an operator".into(),
+                    _ => self.next_step(call.agent, "none without an operator"),
                 };
                 (why, fix)
             }),
@@ -270,7 +282,8 @@ impl Engine {
                     .map_or(words, |reach| reach.words());
                 let by = self.turned_off_by(&off);
                 let fix = if call.kind == crate::tool::Kind::Web {
-                    format!("take `web = \"off\"` out of `[effects]` in {by}")
+                    let out = format!("take `web = \"off\"` out of `[effects]` in {by}");
+                    self.next_step(call.agent, &out)
                 } else {
                     "do without it; only that file can turn it on".into()
                 };

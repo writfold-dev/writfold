@@ -99,7 +99,8 @@ fn missing_plan(t: &Table, p: &Def, spliced: &[Vec<u8>]) -> Option<(String, Stri
 }
 
 fn read_input(cwd: &Path, input: &Path) -> std::result::Result<Vec<u8>, String> {
-    let bytes = std::fs::read(cwd.join(input)).map_err(|e| format!("{}: {e}", input.display()))?;
+    let bytes =
+        crate::files::whole(cwd.join(input)).map_err(|e| format!("{}: {e}", input.display()))?;
     match bytes.len() {
         0 => Err(format!("{} is empty", input.display())),
         n if n > MAX_INPUT => Err(format!(

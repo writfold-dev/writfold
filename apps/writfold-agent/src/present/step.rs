@@ -33,6 +33,8 @@ pub enum Step {
     Report(writfold_harness_view::review_box::Choice),
     /// An answer of the first start's box (#1062).
     Offer(writfold_harness_view::offer_box::Choice),
+    /// The box of a goal was answered (#1600).
+    Goal(bool),
     /// The box of open was answered (#1298).
     Opened(writfold_harness_view::open_box::Opened),
     /// Subagents may use this model from now on, or may not (#1010).

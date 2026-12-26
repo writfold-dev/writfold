@@ -293,6 +293,13 @@ impl crate::port::Journal for MemoryJournal {
         Ok(())
     }
 
+    fn given(&mut self, _: crate::id::AgentId, _: &[crate::event::Released]) -> Result<(), String> {
+        match self.broken {
+            true => Err("an earlier write failed".into()),
+            false => Ok(()),
+        }
+    }
+
     fn counts(&self, agent: crate::id::AgentId) -> crate::engine::report::Tally {
         crate::engine::report::fold(&self.releases, agent)
     }

@@ -218,7 +218,7 @@ pub fn main_with(args: &[String]) -> Option<std::process::ExitCode> {
     Some(match done {
         Ok(code) => std::process::ExitCode::from(code),
         Err(why) => {
-            eprintln!("writfold: {why}");
+            crate::last_word::say(format_args!("writfold: {why}"));
             std::process::ExitCode::FAILURE
         }
     })

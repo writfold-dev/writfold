@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::crawl::Held;
 use writfold_sources::instant;
-use writfold_sources::snapshot::{SUFFIX, Snapshot, sha256_hex};
+use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot, sha256_hex};
 
 /// A copy in the store whose bytes match its record.
 pub struct Stored {
@@ -17,28 +17,42 @@ pub struct Stored {
     pub rel: String,
 }
 
-fn records(store: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let Ok(dirs) = fs::read_dir(store.join("snapshots")) else {
-        return out;
+/// The entries of `dir` of one sort, read without following a link: a
+/// linked folder, record or file is not in the store.
+fn entries(dir: &Path, folders: bool) -> Vec<PathBuf> {
+    let Ok(found) = fs::read_dir(dir) else {
+        return Vec::new();
     };
-    for dir in dirs.flatten() {
-        let Ok(files) = fs::read_dir(dir.path()) else {
-            continue;
-        };
-        for file in files.flatten() {
-            if file.file_name().to_string_lossy().ends_with(SUFFIX) {
-                out.push(file.path());
-            }
-        }
+    found
+        .flatten()
+        .filter(|e| {
+            e.file_type()
+                .is_ok_and(|t| if folders { t.is_dir() } else { t.is_file() })
+        })
+        .map(|e| e.path())
+        .collect()
+}
+
+fn records(store: &Path) -> Vec<PathBuf> {
+    let root = store.join("snapshots");
+    if !fs::symlink_metadata(&root).is_ok_and(|m| m.is_dir()) {
+        return Vec::new();
     }
+    let mut out: Vec<PathBuf> = entries(&root, true)
+        .iter()
+        .flat_map(|dir| entries(dir, false))
+        .filter(|file| file.to_string_lossy().ends_with(SUFFIX))
+        .collect();
     out.sort();
     out
 }
 
-/// The newest stored copy of `locator` whose bytes match its record.
-pub fn newest(store: &Path, locator: &str) -> Option<Stored> {
+/// The newest stored copy of `locator` that a reader at `now` takes and
+/// whose bytes match its record, and whether a record of it was left out
+/// for being dated after `now`.
+pub fn newest(store: &Path, locator: &str, now: i64) -> (Option<Stored>, bool) {
     let mut best: Option<Stored> = None;
+    let mut ahead = false;
     for path in records(store) {
         let Some(record) = fs::read(&path).ok().and_then(|b| Snapshot::parse(&b)) else {
             continue;
@@ -46,11 +60,23 @@ pub fn newest(store: &Path, locator: &str) -> Option<Stored> {
         if record.locator != locator || record.status != "ok" {
             continue;
         }
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        let beside = name.as_deref().and_then(|n| n.strip_suffix(SUFFIX));
+        match beside.map(|beside| record.taken_beside(beside, now)) {
+            Some(Ok(())) => {}
+            Some(Err(why)) => {
+                ahead |= why == NotTaken::Ahead;
+                continue;
+            }
+            None => continue,
+        }
         let Some(seen) = instant::parse(&record.taken) else {
             continue;
         };
         let body = path.with_file_name(&record.file);
-        if !fs::read(&body).is_ok_and(|b| sha256_hex(&b) == record.sha256) {
+        if !fs::symlink_metadata(&body).is_ok_and(|m| m.is_file())
+            || !fs::read(&body).is_ok_and(|b| sha256_hex(&b) == record.sha256)
+        {
             continue;
         }
         let rel = body.strip_prefix(store).map_or_else(
@@ -61,7 +87,7 @@ pub fn newest(store: &Path, locator: &str) -> Option<Stored> {
             best = Some(Stored { record, seen, rel });
         }
     }
-    best
+    (best, ahead)
 }
 
 /// What `path` holds against the bytes about to be written there.

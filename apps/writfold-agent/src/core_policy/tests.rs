@@ -12,6 +12,7 @@ mod child_stop;
 mod cuts;
 mod deliver;
 mod ends;
+mod goal;
 mod held_open;
 mod lookup;
 mod members;
@@ -24,6 +25,7 @@ mod skills;
 mod starts;
 mod stop_scope;
 mod stops;
+mod turns_goal;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 

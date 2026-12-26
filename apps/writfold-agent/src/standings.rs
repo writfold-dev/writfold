@@ -248,6 +248,27 @@ fn any_off(home: Option<&Path>, project: &[PathBuf], off: fn(&Declared) -> bool)
     })
 }
 
+/// The model requests a turn may spend where a file sets them (#1581), and
+/// whose file: the operator's number, else the default, which a project's
+/// file may only lower. A file that does not read sets nothing here: the
+/// session's standings refuse the start.
+pub fn turn(home: Option<&Path>, project: &[PathBuf]) -> (Option<u64>, &'static str) {
+    let own = mine(home).turn.map(|(count, _)| count);
+    let mut said = match own {
+        Some(count) => (Some(count), "harness.toml"),
+        None => (None, "the default"),
+    };
+    for file in project {
+        let lower = read(file).ok().flatten().and_then(|declared| declared.turn);
+        if let Some((count, _)) = lower
+            && count < said.0.unwrap_or(writfold_harness::engine::ROOT_FUEL)
+        {
+            said = (Some(count), "the project's harness.toml");
+        }
+    }
+    said
+}
+
 /// When the operator's own file says a cut of the context is due (#854).
 pub fn compact_at(home: Option<&Path>) -> Option<crate::roots::At> {
     mine(home).compact.map(|(at, _)| at)

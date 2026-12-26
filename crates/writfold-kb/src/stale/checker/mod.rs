@@ -131,7 +131,7 @@ fn speak(
 
 /// The verdict of one token from its exchange.
 fn judged(name: &str, kind: &str, x: &Exchange, id: &str, cite: &Cite) -> Answered {
-    let fields: Value = serde_json::from_str(&cite.fields).unwrap_or_default();
+    let fields = cite.sent_fields();
     let version = proto::token_version(&fields);
     let reads = x.description.as_ref().map(|d| d.token_versions.as_slice());
     let readable = version.is_some_and(|v| reads.unwrap_or_default().contains(&v));
@@ -236,10 +236,7 @@ pub fn ask(
         .filter_map(|(kind, indexes)| {
             let requests = indexes
                 .iter()
-                .map(|i| {
-                    let fields = serde_json::from_str(&cites[*i].fields).unwrap_or_default();
-                    (i.to_string(), fields)
-                })
+                .map(|i| (i.to_string(), cites[*i].sent_fields()))
                 .collect();
             let name = kinds.checker(kind)?;
             let boxed = match held::start(how, (root, &available), kinds, kind) {

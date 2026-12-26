@@ -235,6 +235,16 @@ impl<'a> Session<'a> {
         writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()
     }
 
+    /// The text of a KB file a write adds to: none when there is no file. One
+    /// that is there and cannot be read is said, not taken for absent.
+    pub fn to_add_to(&self, path: &str) -> Result<Option<String>> {
+        match crate::files::text(self.ws.root.join(path)) {
+            Ok(text) => Ok(Some(text)),
+            Err(why) if why.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(why) => Err(KbError::Refused(format!("{path} cannot be read: {why}"))),
+        }
+    }
+
     /// Lines `first..=last` (one-based) of a KB file.
     pub fn lines(&self, path: &str, first: u32, last: u32) -> Vec<String> {
         let skip = usize::try_from(first.saturating_sub(1)).unwrap_or(usize::MAX);
