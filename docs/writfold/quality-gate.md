@@ -101,6 +101,8 @@ compiler error and primary source span remain required.
 
 Integration tests, examples and benches are development contexts for the syntax audit, but workspace Clippy policies still apply to all targets. Fallible test setup uses `Result` rather than panic/unwrap waivers. Development contexts are not excluded from size or unsafe checks. `writfold-xtask` is explicitly a tooling crate permitted to inspect JSON metadata and perform IO; its Rust source still receives syntax, budget and error-path inspection.
 
+In `writfold-kb` a file is read through `crates/writfold-kb/src/files.rs`, which takes only a regular file: the standard library's `fs::read`, `fs::read_to_string` and `File::open` are refused in every other module outside tests (rule `plain-read`, [#1568](https://github.com/writfold-dev/writfold/issues/1568)). The rule reads paths as written, so it does not see a read a macro builds or one made through `OpenOptions`.
+
 ## Mutants that no stage runs
 
 `writfold-xtask quality` refuses, and names, a kernel mutant of `proofs/mutants.py` that no claim of `proofs/claims.toml` names, since a release runs only those a claim names ([#1378](https://github.com/writfold-dev/writfold/issues/1378)). It also refuses a mutant written outside `MUTANTS` or, for `laws/core_mutants.py`, outside `CORE_MUTANTS`. A kernel mutant that is outside the claims on purpose is listed with its reason in `EXEMPT` (`tools/writfold-xtask/src/claims.rs`); there is none. That `claims.toml` declares each mutant as `mutants.py` has it is the `claims-mutants` check.

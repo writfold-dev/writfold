@@ -188,7 +188,7 @@ fn repo_of(v: &Value) -> Option<Repo> {
 /// A call's state as read; `None` when there is none or it does not
 /// parse (the report is then `unknown`).
 pub fn load(file: &Path) -> Option<State> {
-    let v: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    let v: Value = serde_json::from_slice(&crate::files::bytes(file).ok()?).ok()?;
     if v["schema"] != SCHEMA {
         return None;
     }

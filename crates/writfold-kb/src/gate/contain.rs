@@ -339,7 +339,7 @@ pub fn receipt_declares_network(kb: &Path, cwd: &Path, given: &str) -> bool {
     let Ok((path, run, name)) = super::verify::file(kb, cwd, given) else {
         return false;
     };
-    std::fs::read_to_string(path)
+    crate::files::text(path)
         .ok()
         .and_then(|text| super::receipt::parse(&text, &run, &name).ok())
         .and_then(|r| r.cover)

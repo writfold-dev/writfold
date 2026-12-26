@@ -164,12 +164,24 @@ fn bounded(dir: &Path) -> Result<Output> {
 
 #[test]
 fn a_binding_that_does_not_read_makes_the_shell_an_agents() -> Result {
-    for case in ["pipe", "no permission", "not UTF-8", "folder", "absent"] {
+    for case in [
+        "pipe",
+        "no permission",
+        "not UTF-8",
+        "folder",
+        "does not parse",
+        "link to nothing",
+        "folder link to nothing",
+        "absent",
+    ] {
         let scratch = Dir::new("whole-binding")?;
         let dir = scratch.join("kb");
         kb(&dir, WHOLE)?;
         let at = dir.join(".writfold/harness/host.toml");
-        std::fs::create_dir_all(dir.join(".writfold/harness"))?;
+        let bindings = dir.join(".writfold/harness");
+        if case != "folder link to nothing" {
+            std::fs::create_dir_all(&bindings)?;
+        }
         match case {
             "pipe" => {
                 let made = crate::own_home::command("mkfifo").arg(&at).status()?;
@@ -185,6 +197,9 @@ fn a_binding_that_does_not_read_makes_the_shell_an_agents() -> Result {
             }
             "not UTF-8" => std::fs::write(&at, [0xff, 0xfe])?,
             "folder" => std::fs::create_dir(&at)?,
+            "does not parse" => std::fs::write(&at, "shell_marker = 7\n")?,
+            "link to nothing" => std::os::unix::fs::symlink("gone", &at)?,
+            "folder link to nothing" => std::os::unix::fs::symlink("gone", &bindings)?,
             _ => {}
         }
         let out = bounded(&dir)?;
@@ -196,12 +211,14 @@ fn a_binding_that_does_not_read_makes_the_shell_an_agents() -> Result {
         }
         assert!(!out.status.success(), "{case}: {text}");
         assert!(text.contains("owes: no session"), "{case}: {text}");
-        let note = "this shell counts as an agent's";
-        assert_eq!(text.matches(note).count(), 1, "{case}: {text}");
-        assert!(
-            text.contains(".writfold/harness/host.toml"),
-            "{case}: {text}"
-        );
+        let file = match case {
+            "folder link to nothing" => ".writfold/harness",
+            _ => ".writfold/harness/host.toml",
+        };
+        let note = format!("this shell is taken for an agent's, because {file} cannot be read");
+        // Once as a note, once in what the refusal owes.
+        assert_eq!(text.matches(&note).count(), 2, "{case}: {text}");
+        assert!(!text.contains("an agent host's shell"), "{case}: {text}");
     }
     Ok(())
 }

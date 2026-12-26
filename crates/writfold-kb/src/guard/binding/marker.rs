@@ -32,8 +32,9 @@ pub(super) fn read(c: &mut Check<'_>) -> Option<Option<String>> {
 
 /// The environment variables that say an agent host's shell is here: the
 /// built-in binding's and every valid binding file's `shell_marker`. With
-/// them, what stands there and does not read: its marker is not known, so
-/// the caller takes the shell for an agent's.
+/// them, what stands there and does not read or parse, a link to nothing
+/// among it: its marker is not known, so the caller takes the shell for an
+/// agent's.
 pub fn markers(kb: &Path) -> (Vec<String>, Vec<Problem>) {
     let mut out: Vec<String> = Binding::claude_code().shell_marker.into_iter().collect();
     let mut unread = Vec::new();
@@ -45,7 +46,7 @@ pub fn markers(kb: &Path) -> (Vec<String>, Vec<Problem>) {
         Ok(())
     });
     if let Err(why) = listed
-        && why.kind() != ErrorKind::NotFound
+        && !absent(&kb.join(DIR), &why)
     {
         unread.push(unreadable(DIR, &why));
     }
@@ -55,22 +56,28 @@ pub fn markers(kb: &Path) -> (Vec<String>, Vec<Problem>) {
             continue;
         };
         let path = format!("{DIR}/{name}");
-        let text = match writfold_runtime::fs::read_file_to_string(&kb.join(&path)) {
+        let text = match crate::files::text(kb.join(&path)) {
             Ok(text) => text,
-            Err(why) if why.kind() == ErrorKind::NotFound => continue,
+            Err(why) if absent(&kb.join(&path), &why) => continue,
             Err(why) => {
                 unread.push(unreadable(&path, &why));
                 continue;
             }
         };
-        if let Ok(b) = check(&text, stem, &path)
-            && let Some(m) = b.shell_marker
-            && !out.contains(&m)
-        {
-            out.push(m);
+        match check(&text, stem, &path) {
+            Ok(b) => out.extend(b.shell_marker.filter(|m| !out.contains(m))),
+            Err(report) => unread.push(Problem {
+                path: path.clone(),
+                report,
+            }),
         }
     }
     (out, unread)
+}
+
+/// Whether nothing stands at `path`: a link to nothing does.
+fn absent(path: &Path, why: &std::io::Error) -> bool {
+    why.kind() == ErrorKind::NotFound && path.symlink_metadata().is_err()
 }
 
 fn unreadable(path: &str, why: &std::io::Error) -> Problem {

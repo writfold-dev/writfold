@@ -59,14 +59,14 @@ fn repository(dir: &Path, home: Option<&str>, known: &mut Known) -> Result<()> {
     let common = common_dir(&repo.git_dir);
     let config = common.join("config");
     identity(&config, home, known, 0);
-    let text = std::fs::read_to_string(&config).unwrap_or_default();
+    let text = crate::files::text(&config).unwrap_or_default();
     for (name, url) in remotes(&text) {
         known.remotes.push(name);
         known.remotes.extend(url);
     }
     let heads = common.join("refs").join("heads");
     loose(&heads, "", &mut known.branches);
-    let packed = std::fs::read_to_string(common.join("packed-refs")).unwrap_or_default();
+    let packed = crate::files::whole_text(common.join("packed-refs")).unwrap_or_default();
     let heads = packed.lines().filter_map(|l| l.split_once(" refs/heads/"));
     known.branches.extend(heads.map(|h| h.1.to_owned()));
     Ok(())
@@ -93,7 +93,7 @@ const INCLUDES: usize = 5;
 /// includes. An `includeIf` is followed whatever its condition says: one name
 /// too many is redacted, never one too few.
 fn identity(file: &Path, home: Option<&str>, known: &mut Known, depth: usize) {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let text = crate::files::text(file).unwrap_or_default();
     let mut section = String::new();
     for line in text.lines().map(str::trim) {
         if let Some(header) = line.strip_prefix('[') {

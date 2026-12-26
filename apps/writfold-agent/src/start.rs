@@ -10,7 +10,7 @@
 //! Everything is asked of Core (`writfold_app::kb`, `writfold_kb`).
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use writfold_kb::runs::applies;
+use writfold_kb::declared::applies;
 use writfold_runtime::git::start::{self, Does, Programs};
 
 /// The project setting: `<Git top-level>/.writfold/kb.toml`.

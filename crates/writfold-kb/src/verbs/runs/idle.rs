@@ -99,7 +99,7 @@ fn stamps(session: &Session<'_>, rec: &Rec, at: &str) -> Activity {
 fn pins(dir: &Path) -> impl Iterator<Item = i64> {
     let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
     files.filter_map(|entry| {
-        let text = std::fs::read_to_string(entry.path()).ok()?;
+        let text = crate::files::text(entry.path()).ok()?;
         let pin: serde_json::Value = serde_json::from_str(&text).ok()?;
         crate::time::parse(pin.get("recorded")?.as_str()?)
     })

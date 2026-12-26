@@ -94,7 +94,7 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     // A run another project's session made current is not written into from
     // a repository known to be another's (#1582).
     if request.run.is_none()
-        && let Some(refusal) = runs::applies::another_project(session.ws)
+        && let Some(refusal) = crate::declared::applies::another_project(session.ws)
     {
         return Err(KbError::Refused(refusal));
     }
@@ -109,7 +109,7 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     // publishing the tracked entry or its artifacts.
     crate::seat::pointer_line(&rec.id)?;
     let (path, entries) = runs::entries(session, &rec);
-    let old = session.text(&path);
+    let old = session.to_add_to(&path)?;
     if let Some(last) = entries.last() {
         let body = session.lines(&path, last.first + 1, last.last).join("\n");
         if body.trim() == note {

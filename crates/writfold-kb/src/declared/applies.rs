@@ -13,7 +13,7 @@ use writfold_runtime::fs::read_file_to_string;
 
 /// The run a session takes as its own: its seat's current run under this
 /// rule. What a session starts from reads this; a guard or a gate verb
-/// reads [`super::current_in`], which does not ask.
+/// reads [`crate::runs::current_in`], which does not ask.
 pub fn current_in(ws: &Workspace) -> Option<String> {
     let seat = &ws.seat;
     let found = crate::seat::current_following(ws, seat, &|id| about(ws, seat, id));

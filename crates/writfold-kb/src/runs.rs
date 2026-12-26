@@ -5,7 +5,6 @@
 //! worktree and base commit, and the `closed` state), `checkpoint.md`, and
 //! the local current-run pointers under `<git dir>/writfold/`
 //! ([`crate::seat`]).
-pub mod applies;
 pub mod key;
 pub mod policy;
 pub mod reopened;

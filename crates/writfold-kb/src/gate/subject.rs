@@ -129,7 +129,7 @@ pub fn locate(
 /// holds a KB at the KB's prefix (another clone of that repository).
 fn checkout_of(repo: &crate::workspace::Repo, kb: &crate::workspace::Repo) -> bool {
     let common = |git_dir: &Path| {
-        let linked = std::fs::read_to_string(git_dir.join("commondir")).ok();
+        let linked = crate::files::text(git_dir.join("commondir")).ok();
         let dir = linked.map_or_else(|| git_dir.to_path_buf(), |c| git_dir.join(c.trim()));
         std::fs::canonicalize(dir).ok()
     };

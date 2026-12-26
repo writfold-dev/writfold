@@ -52,7 +52,7 @@ fn bound(conn: &Connection, root: &Path, rec: &Rec) -> Result<String, Gap> {
     let Ok(limit) = u64::try_from(CAP + 1) else {
         return Err(Gap::Limit);
     };
-    if std::fs::File::open(path)
+    if crate::files::open(path)
         .and_then(|f| f.take(limit).read_to_end(&mut bytes))
         .is_err()
     {

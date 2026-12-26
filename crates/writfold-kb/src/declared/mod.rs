@@ -15,6 +15,7 @@
 //! (or a mirror) as a candidate ([`writfold_core::target::choose_in`],
 //! proved). Reading and checking the files, the alias lookup and the strings
 //! are tested, not proved.
+pub mod applies;
 use crate::error::{KbError, Result};
 use std::path::Path;
 
@@ -70,7 +71,7 @@ pub fn read(root: &Path) -> Result<Vec<Declared>> {
     let mut out: Vec<Declared> = Vec::new();
     for slug in slugs {
         let path = format!("{DIR}/{slug}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let found = check::check(&text, &slug, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;
@@ -129,7 +130,7 @@ pub fn last_two(url: &str) -> Option<String> {
 /// The URLs of every remote of the clone whose Git directory is `git_dir`.
 pub fn remote_urls(git_dir: &Path) -> Vec<String> {
     let config = crate::stale::repos::common_dir(git_dir).join("config");
-    let text = std::fs::read_to_string(config).unwrap_or_default();
+    let text = crate::files::text(config).unwrap_or_default();
     crate::stale::target::remotes(&text)
         .into_iter()
         .filter_map(|(_, url)| url)

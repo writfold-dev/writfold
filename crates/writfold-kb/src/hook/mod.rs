@@ -38,7 +38,7 @@
 use crate::draft;
 use crate::index::wait::Whole;
 use crate::workspace::{GitTool, Workspace, discover};
-use crate::{Request, Verb, runs, time};
+use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -437,7 +437,7 @@ fn record(
         d.insert("cwd".into(), cwd.to_string_lossy().into_owned().into());
         d
     });
-    if let Some(run) = runs::applies::current_in(ws) {
+    if let Some(run) = crate::declared::applies::current_in(ws) {
         d.insert("run".into(), run.into());
     }
     if let Some(trigger) = field("trigger") {

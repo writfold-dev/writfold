@@ -70,7 +70,7 @@ impl Place {
                     .and_then(|n| n.split_once('.'))
                     .map(|(stem, _)| self.dir.join(format!("{stem}.current")));
                 if let Some(pointer) = pointer
-                    && std::fs::read_to_string(&pointer).is_ok_and(|t| t.trim_end() == name)
+                    && crate::files::text(&pointer).is_ok_and(|t| t.trim_end() == name)
                 {
                     remove(&pointer);
                 }
