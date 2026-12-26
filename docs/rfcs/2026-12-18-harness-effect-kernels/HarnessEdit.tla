@@ -23,6 +23,15 @@
 (* A crash loses the record, so every view held becomes `Lost`, which is   *)
 (* never current: the agent reads again. A context cut changes no view.    *)
 (*                                                                         *)
+(* One call runs at a time. The session's driver takes one call from its   *)
+(* queue and waits for it to end before it applies the next event          *)
+(* (`Driver::pump_beside` in crates/writfold-harness/src/drive.rs), and    *)
+(* that holds for every agent of the session: a child is an entry in the   *)
+(* engine's map and not a thread. So no read, command or edit of one agent *)
+(* starts while an edit of another is between its first read and its       *)
+(* rename. `Free(a)` is that; `Interleave` is the mutant without it. What  *)
+(* the driver cannot hold back is a writer outside the session.            *)
+(*                                                                         *)
 (* `Outside` lets another writer change the file at any moment without a   *)
 (* lock. A command of an agent may change the file too; its result names   *)
 (* the file, and that renews the view of the agent that ran it and of no   *)
@@ -39,6 +48,8 @@
 (*   StaleAsNone     a view of another version is taken for no view: the   *)
 (*                   one occurrence is enough                              *)
 (*   SharedSeen      one record of views serves every agent                *)
+(*   Interleave      two agents' calls run at once: one edit's rename      *)
+(*                   replaces what the other wrote after its second check  *)
 (*   ForgetOnResume  a crash leaves no view where it should leave `Lost`   *)
 (*   CutForgets      a context cut drops the view                          *)
 (*   InPlaceCreate, Rename   as before, for a new file                     *)
@@ -57,7 +68,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS MaxEdits, MaxOutside, MaxCmds, MaxCrashes, Outside, NAgents,
   InPlace, NoRecheck, SecondRead, FirstOfMany, StaleAsNone, SharedSeen,
-  ForgetOnResume, CutForgets, InPlaceCreate, Rename
+  ForgetOnResume, CutForgets, Interleave, InPlaceCreate, Rename
 
 VARIABLES
   file,      \* the version on disk; 0 is a torn file
@@ -74,7 +85,7 @@ VARIABLES
   newval,    \* per agent: the value its call puts there
   at,        \* per agent: the place where the tool found the value
   had,       \* per agent: `got` when the call was made
-  lost,      \* ghost: outside versions an agent rename overwrote
+  lost,      \* ghost: versions an edit's rename replaced that it was not computed from
   window,    \* ghost: outside versions made while an edit was between its second check and its rename
   wrong,     \* ghost: an edit replaced something other than the one occurrence of what it named
   untrue,    \* ghost: an edit applied to a version other than the one its agent's context had
@@ -126,6 +137,10 @@ Init ==
 (* serves every agent of the session.                                      *)
 Renewed(a, v) == IF SharedSeen THEN [b \in Ag |-> v] ELSE [seen EXCEPT ![a] = v]
 
+(* One call at a time: no call of `a` starts while another agent's edit is *)
+(* in progress.                                                            *)
+Free(a) == Interleave \/ \A b \in Ag \ {a} : phase[b] = "Idle"
+
 (* An edit ended: what its call held is of no further use. *)
 Forget(a) ==
   /\ base' = [base EXCEPT ![a] = 0] /\ baseText' = [baseText EXCEPT ![a] = Start]
@@ -134,7 +149,7 @@ Forget(a) ==
 
 (* An agent reads the file: that is its view. *)
 Read(a) ==
-  /\ phase[a] = "Idle" /\ file # 0
+  /\ phase[a] = "Idle" /\ file # 0 /\ Free(a)
   /\ got' = [got EXCEPT ![a] = file]
   /\ seen' = Renewed(a, file)
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, base, baseText, named, newval,
@@ -145,7 +160,7 @@ Read(a) ==
 (* the command runs and the command was not contained. Its result names    *)
 (* the file: the agent's view is the file as the command left it.          *)
 Command(a) ==
-  /\ phase[a] = "Idle" /\ file # 0 /\ cmds < MaxCmds
+  /\ phase[a] = "Idle" /\ file # 0 /\ cmds < MaxCmds /\ Free(a)
   /\ \E t \in Texts \ {text} : text' = t
   /\ file' = nextVer /\ nextVer' = nextVer + 1
   /\ \/ hidden' = hidden
@@ -162,7 +177,7 @@ Command(a) ==
 (* it is not). The value must stand at exactly one place (FirstOfMany: at  *)
 (* one or more, and the first is taken).                                   *)
 Match(a) ==
-  /\ phase[a] = "Idle" /\ file # 0 /\ edits < MaxEdits
+  /\ phase[a] = "Idle" /\ file # 0 /\ edits < MaxEdits /\ Free(a)
   /\ seen[a] = 0 \/ seen[a] = file \/ StaleAsNone
   /\ \E x \in Vals : \E y \in Vals \ {x} :
        LET hits == {p \in Places : text[p] = x} IN
@@ -216,7 +231,7 @@ Publish(a) ==
   /\ beside' = (beside \/ base[a] \in hidden)
   /\ wrong' = (wrong \/ baseText[a][at[a]] # named[a]
                      \/ Cardinality({p \in Places : baseText[a][p] = named[a]}) # 1)
-  /\ lost' = IF file \in outsideV /\ file # base[a] THEN lost \cup {file} ELSE lost
+  /\ lost' = IF file # base[a] THEN lost \cup {file} ELSE lost
   /\ edits' = edits + 1
   /\ phase' = [phase EXCEPT ![a] = "Idle"]
   /\ got' = [got EXCEPT ![a] = nextVer]
@@ -241,7 +256,7 @@ OutsideEdit ==
 (* A context cut: the agent's context no longer holds the bytes it read.   *)
 (* Its view is as it was (CutForgets: it is dropped).                      *)
 Cut(a) ==
-  /\ ~cut /\ phase[a] = "Idle" /\ seen[a] # 0
+  /\ ~cut /\ phase[a] = "Idle" /\ seen[a] # 0 /\ Free(a)
   /\ cut' = TRUE
   /\ seen' = IF CutForgets THEN [seen EXCEPT ![a] = 0] ELSE seen
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, got, base, baseText, named,
@@ -320,7 +335,8 @@ Spec == Init /\ [][Next]_vars
 NeverTorn == file # 0
 
 (* Every edit was computed from the version it replaced, unless an outside *)
-(* writer slipped into the window after the second check.                  *)
+(* writer slipped into the window after the second check. A sibling's      *)
+(* version counts as any other: one call at a time keeps it out.           *)
 ReplacedWhatItRead == lost \subseteq window
 
 (* With one writer, no edit is ever lost. *)

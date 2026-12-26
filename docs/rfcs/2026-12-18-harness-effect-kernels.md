@@ -252,6 +252,32 @@ there.
 | A context cut | Changes no view. A view is about the file, not about the context: after a cut the harness still knows whether the file is the one the agent last had. (`Seen::forget` goes; the ledger's cut line still ends what a `saw:` rule counts) |
 | A resume | The record is in memory and is gone. Every file the journal shows the agent read, edited or was told changed has a **lost** view, which is never current: the first edit of it is refused and names the read. A file the agent never touched has none, as before the crash |
 
+**A view is for a splice and for nothing else.** A view is asked for by
+one kernel, `apply_all`, and that kernel splices: the only bytes it removes
+are the ones its call names, at the one place where they stand
+(`removed_is_named`, `complement_unchanged_all`). Whatever another program
+wrote into the file is still there after the edit, byte for byte, unless
+the call itself named it. That is why a view renewed by the word of a
+command, even one that was not contained, is enough for an `edit`.
+
+It would not be enough for a write that replaces a file whole: that would
+discard bytes the model never named. No such write exists, and the
+amendment holds that by construction:
+
+- `current` has one caller, `apply_all` (in `laws/laws.toml` it is a helper
+  proved inside `apply_all_implements`, as `fresh` is today);
+- `create` takes no view and answers `Exists` for a path that holds a file
+  (`create_needs_absent`);
+- the tools of kind write are `edit` and `adopt`, and `adopt` applies a
+  commit under its own kernel (`native::fleet::adopt`) and takes no view. A
+  test lists them and fails when a third is added.
+
+A kernel that replaces a file whole, if one is ever wanted, is owed a view
+made by a `read` of the whole file at the same digest and generation. A
+view that a command, an edit or a partial read made is none for it, and
+the record of views would then have to say how each was made. It does not
+today, because nothing asks.
+
 ### The questions of the issue
 
 | Question | Answer |
@@ -318,16 +344,27 @@ names what it replaces, and the publication is as it was.
 |---|---|
 | `NamedOnly` | An edit replaces the one occurrence of what its call named, in the bytes it was computed from, and nothing else. Replaces `SpliceOnSeen` |
 | `ViewTrue` | An agent whose context had the file edits only the version it had: across a sibling's write, an outside writer, a cut and a resume. Replaces `OwnRead` |
-| `NeverTorn`, `ReplacedWhatItRead`, `NoLostEdit`, `CreateNeverTorn`, `CreateNeverOverwrites` | Stand |
+| `ReplacedWhatItRead`, `NoLostEdit` | Stand, and count more: a version an edit's rename replaced without being computed from it is lost whoever made it, a sibling agent as well as an outside writer |
+| `NeverTorn`, `CreateNeverTorn`, `CreateNeverOverwrites` | Stand |
+
+The model now says what keeps a sibling out, as the code has it: one call
+runs at a time. The session's driver takes one call from its queue and
+waits for it to end before it applies the next event
+(`Driver::pump_beside`), for every agent of the session; a child is an
+entry in the engine's map and not a thread. The model as it was let two
+agents' edits interleave and counted only an outside writer's version as
+lost, so it could not see the difference. It also dropped every agent's
+record at a rename, where the code leaves the others stale; the restated
+model renews the writer's view and no other.
 
 Mutants, each violating the invariant it names: `InPlace`, `NoRecheck`,
 `SecondRead`, `FirstOfMany`, `StaleAsNone`, `SharedSeen`,
-`ForgetOnResume`, `CutForgets`, `InPlaceCreate`, `Rename`. Probes:
+`ForgetOnResume`, `CutForgets`, `Interleave`, `InPlaceCreate`, `Rename`. Probes:
 `WindowLoss` (as before), `NoRead` (an edit applies for an agent that never
 read the file: the amendment), `BesideEdit` (below).
 
 **Tested and unproved:** the record of views (renewed, kept, lost as the
-table says); the digest of a file a command's result names, taken when the
+table says); that `edit` and `adopt` are the tools of kind write; the digest of a file a command's result names, taken when the
 result is written; the refusal's words; the scripted sessions of the
 issue's acceptance, both orders of another writer.
 
@@ -336,20 +373,21 @@ issue's acceptance, both orders of another writer.
 Run on the drafts, 26 December 2026, in the project's proof and tools
 images, with `sh docs/rfcs/2026-12-18-harness-effect-kernels/check.sh`:
 Lean 4.35, core only, `Splice.lean`: 15 theorems, 16 ground cases, 12 of
-12 mutants killed. TLC 2.19, four workers, 211 s: one writer, no error
-over 27,083 distinct states; two agents, 6,920,823; an outside writer,
-7,872,361; ten mutants each violate the invariant they name; three probes
-reach their states. Nothing of the product was built or run.
+12 mutants killed. TLC 2.19, four workers, 118 s: one writer, no error
+over 27,083 distinct states; two agents, 383,243; an outside writer,
+7,872,361; eleven mutants each violate the invariant they name; three
+probes reach their states. Nothing of the product was built or run.
 
 ### The prices
 
 - **A command that was not contained.** Its result cannot tell its own
   writes from another program's and says so. The view is renewed all the
   same, or the loop of edit, format, edit would pay a read every time in
-  exactly the sessions the issue reports. Another program's write during
-  such a command is therefore edited without a refusal (probe
-  `BesideEdit`). A contained command has the same limit inside the tree it
-  may write, as the amendment on attribution says.
+  exactly the sessions the issue reports. A file that another program
+  wrote during such a command is therefore edited without a refusal (probe
+  `BesideEdit`), and that program's bytes stay: the edit is a splice (above).
+  A contained command has the same limit inside the tree it may write, as
+  the amendment on attribution says.
 - **No view, no comparison.** An agent that saw a file only through a
   command has no view, and a change by another writer before its first
   edit is not refused. The licence read it used to pay showed it the lines
@@ -396,3 +434,8 @@ record of views; the refusal; the tests.
   view, per agent, and a file another writer changed since it is refused.
   Accepted under the maintainers' standing approval; the draft laws and
   model were checked as the amendment says.
+- 2026-12-26, decided on review: a command that was not contained renews
+  the view, for an edit only. A view is for a splice and for nothing else,
+  by construction; a write that replaces a file whole would be owed a read.
+  The model says that one call runs at a time, and counts a sibling's
+  version as lost like any other.
