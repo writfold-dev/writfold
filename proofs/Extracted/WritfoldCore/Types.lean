@@ -311,7 +311,7 @@ inductive native.absent.Goes where
 | Unanswered : native.absent.Goes
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 54:0-63:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 48:0-57:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -321,7 +321,7 @@ inductive native.approval.Mode where
 | Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:0-80:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 61:0-74:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -333,7 +333,7 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 84:0-88:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 78:0-82:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
