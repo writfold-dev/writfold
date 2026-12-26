@@ -64,6 +64,34 @@ pub struct Styles {
 /// Run `writfold kb <args>` in `cwd`, diagnostics drawn in `styles`
 /// (`--color always|never` overrides the caller's choice).
 pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) -> Outcome {
+    let home = from_home(args, &cwd);
+    let mut outcome = routed(args, cwd, styles);
+    if let Some(kb) = home {
+        let line = format!(
+            "writfold kb: no KB named or above here, using ~/kb ({})\n",
+            kb.display()
+        );
+        outcome.stderr.insert_str(0, &line);
+    }
+    outcome
+}
+
+/// The `~/kb` this command is answered from unasked (#1676); none for a
+/// hook or a guard, which it does not answer, or a verb that reads no KB.
+fn from_home(args: &[String], cwd: &std::path::Path) -> Option<std::path::PathBuf> {
+    let named = args.iter().any(|a| a == "--kb" || a.starts_with("--kb="));
+    let none = match args {
+        [] => true,
+        [first, rest @ ..] => {
+            matches!(first.as_str(), "hook" | "init" | "help")
+                || (first == "guard" && rest.first().is_some_and(|v| v == "check" || v == "record"))
+                || args.iter().any(|a| a == "--help" || a == "-h")
+        }
+    };
+    (!named && !none).then(|| writfold_kb::workspace::fallback(cwd))?
+}
+
+fn routed(args: &[String], cwd: std::path::PathBuf, styles: &Styles) -> Outcome {
     if let Some((first, rest)) = args.split_first()
         && first == "hook"
     {

@@ -14,7 +14,7 @@
     "kb_root": {
       "type": "directory",
       "title": "KB root",
-      "description": "The project KB (the directory holding inventory/assets/). Leave empty to use $WRITFOLD_KB, the project's .writfold/kb.toml, the nearest KB above the session's directory, or ~/kb.",
+      "description": "The project KB (the directory holding inventory/assets/). Leave empty to use $WRITFOLD_KB, the project's .writfold/kb.toml, or the nearest KB above the session's directory.",
       "required": false
     },
     "prompt_lookup": {

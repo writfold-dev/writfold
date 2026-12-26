@@ -1,7 +1,7 @@
 //! Finding the KB root, its repository, and the Git executable.
 pub(crate) mod look;
 mod which;
-pub use which::{Asked, SETTING, Via, which};
+pub use which::{Asked, Asker, SETTING, Via, fallback, which};
 pub mod seat;
 
 use crate::error::{KbError, Result};
@@ -77,16 +77,19 @@ pub(crate) fn is_root(path: &Path) -> bool {
     path.join("inventory").join("assets").is_dir()
 }
 
-/// The KB of the one order ([`which`]), opened; `explicit` is `--kb`.
+/// The KB a person's command is about ([`which`]), opened; `explicit` is
+/// `--kb`.
 pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
-    let variable = std::env::var_os("WRITFOLD_KB").map(PathBuf::from);
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    let found = which(Asked {
-        flag: explicit,
-        variable: variable.as_deref(),
-        cwd,
-        home: home.as_deref(),
-    })?;
+    opened(explicit, cwd, Asker::Person)
+}
+
+/// [`discover`] for a hook or a guard, which `~/kb` does not answer.
+pub fn discover_hooked(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
+    opened(explicit, cwd, Asker::Hook)
+}
+
+fn opened(explicit: Option<&Path>, cwd: &Path, asker: Asker) -> Result<Workspace> {
+    let found = which::which_here(explicit, cwd, asker)?;
     let (root, _) = found.ok_or_else(|| {
         KbError::NoKb(
             "no KB found: pass --kb DIR, set WRITFOLD_KB, name one in .writfold/kb.toml, run inside a KB, or create one here: writfold kb init".into(),

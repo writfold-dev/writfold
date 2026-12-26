@@ -36,8 +36,9 @@ fn said(command: &mut Command, input: &str) -> Result<String> {
 
 /// KBs `var`, `set`, `above` and `home/kb`, each with one run named after
 /// it, and a repository inside `above` whose setting names `set`.
-fn laid() -> Result<PathBuf> {
-    let top = std::env::temp_dir().join(format!("writfold-which-cli-{}", std::process::id()));
+fn laid(name: &str) -> Result<PathBuf> {
+    let top =
+        std::env::temp_dir().join(format!("writfold-which-cli-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&top);
     for dir in [
         "above/proj/.git",
@@ -78,12 +79,12 @@ fn laid() -> Result<PathBuf> {
 
 #[test]
 fn the_command_line_and_the_hook_say_the_same_kb() -> Result {
-    let top = laid()?;
+    let top = laid("both")?;
     for (cwd, variable, task) in [
         ("above/proj", "var", "in-var"),
         ("above/proj", "", "in-set"),
         ("above/plain", "", "in-above"),
-        ("bare", "", "in-home"),
+        ("bare", "var", "in-var"),
     ] {
         let listed = said(
             writfold(&top, cwd, variable).args(["kb", "runs", "--open"]),
@@ -104,6 +105,38 @@ fn the_command_line_and_the_hook_say_the_same_kb() -> Result {
             );
         }
     }
+    fs::remove_dir_all(top)?;
+    Ok(())
+}
+
+#[test]
+fn a_person_is_answered_from_the_home_kb_and_told_so_and_a_hook_is_not() -> Result {
+    let top = laid("home")?;
+    let mut command = writfold(&top, "bare", "");
+    let out = command.args(["kb", "runs", "--open", "--json"]).output()?;
+    let (stdout, stderr) = (
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr),
+    );
+    assert!(
+        stdout.contains("in-home") && !stdout.contains("using ~/kb"),
+        "{stdout}"
+    );
+    assert!(stderr.contains("using ~/kb"), "{stderr}");
+    let named = said(
+        writfold(&top, "above/plain", "").args(["kb", "runs", "--open"]),
+        "",
+    )?;
+    assert!(!named.contains("using ~/kb"), "{named}");
+    let event = format!(
+        "{{\"session_id\":\"s1\",\"cwd\":\"{}\",\"source\":\"startup\"}}",
+        top.join("bare").display()
+    );
+    let briefed = said(
+        writfold(&top, "bare", "").args(["kb", "hook", "session-start"]),
+        &event,
+    )?;
+    assert!(!briefed.contains("in-home"), "{briefed}");
     fs::remove_dir_all(top)?;
     Ok(())
 }

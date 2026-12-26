@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use writfold_kb::declared::applies;
-use writfold_kb::workspace::{Asked, which};
+use writfold_kb::workspace::{Asked, Asker, which};
 use writfold_runtime::git::start::{self, Does, Programs};
 
 pub use writfold_kb::workspace::{SETTING, Via};
@@ -159,6 +159,7 @@ fn chosen(
         variable,
         cwd,
         home: Some(home),
+        asker: Asker::Person,
     };
     let made = false;
     if let Some((root, via)) = which(asked).map_err(|why| why.to_string())? {

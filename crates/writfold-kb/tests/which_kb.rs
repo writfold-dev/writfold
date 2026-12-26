@@ -1,7 +1,7 @@
 //! Which KB (#1676): one order over a table of folders and environments,
 //! and the command line following it.
 use std::path::{Path, PathBuf};
-use writfold_kb::workspace::{Asked, Via, which};
+use writfold_kb::workspace::{Asked, Asker, Via, which};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -74,6 +74,7 @@ fn the_first_candidate_that_is_there_answers_and_a_named_one_never_falls_through
             variable: variable.as_deref(),
             cwd: &top.join(cwd),
             home: Some(&home),
+            asker: Asker::Person,
         });
         match want {
             Ok((path, via)) => assert_eq!(got?, Some((top.join(path), via)), "{cwd}"),
@@ -88,8 +89,25 @@ fn the_first_candidate_that_is_there_answers_and_a_named_one_never_falls_through
         variable: Some(Path::new("")),
         cwd: &top.join("bare"),
         home: Some(&top.join("bare")),
+        asker: Asker::Person,
     })?;
     assert_eq!(nothing, None);
+    // A hook is answered as a person is, but never from `~/kb`.
+    for (flag, variable, cwd, want) in cases {
+        let (flag, variable) = (at(flag), at(variable));
+        let got = which(Asked {
+            flag: flag.as_deref(),
+            variable: variable.as_deref(),
+            cwd: &top.join(cwd),
+            home: Some(&home),
+            asker: Asker::Hook,
+        });
+        match want {
+            Ok((_, Via::Home)) => assert_eq!(got?, None, "{cwd}"),
+            Ok((path, via)) => assert_eq!(got?, Some((top.join(path), via)), "{cwd}"),
+            Err(_) => assert!(got.is_err(), "{cwd}"),
+        }
+    }
     Ok(())
 }
 
@@ -108,6 +126,7 @@ fn a_project_setting_that_names_no_kb_refuses() -> TestResult {
             variable: None,
             cwd: &top.join("above/proj"),
             home: Some(&top.join("home")),
+            asker: Asker::Person,
         });
         let why = got.err().ok_or("accepted")?.to_string();
         assert!(why.contains(says) && why.contains("kb.toml"), "{why}");
