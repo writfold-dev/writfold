@@ -296,3 +296,29 @@ fn a_session_compacted_inside_a_group_sends_whole_groups() {
         }
     }
 }
+
+/// A journal that 0.6.0-dev.91.4 wrote: eight calls in one response, then a
+/// `/compact` that kept the newest four items, so the last four results and
+/// not their calls (the read texts are shortened). The journal holds how
+/// many items were asked for, not which, so the cut is made again on
+/// resume, and whole.
+#[test]
+fn a_session_an_older_release_cut_inside_a_group_resumes_whole() {
+    let at = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/provider/fixtures/cut_mid_group_91_4.jsonl");
+    let read = crate::journal::read(&at).ok().flatten();
+    let events = read.map(|read| read.events).unwrap_or_default();
+    let cut = events
+        .iter()
+        .any(|event| format!("{event:?}").contains("keep: 4"));
+    assert!(cut, "the journal holds the old cut");
+    let mut resumed = model("http://127.0.0.1:1".into());
+    let (engine, first) = Engine::new();
+    replay_in(engine, first, events, &mut resumed);
+    let wire = resumed.history.wire(AgentId::MAIN);
+    let rows = wire_rows(&wire);
+    assert_eq!(unpaired(&rows), Vec::<String>::new());
+    assert_eq!(rows.len(), 16, "the group is kept whole");
+    let text = json!(wire).to_string();
+    assert!(text.contains("[context cut]"), "{text}");
+}
