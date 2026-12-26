@@ -56,7 +56,8 @@ impl Names {
             .map(|word| match table.get(word) {
                 Some(number) => *number,
                 None => {
-                    let number = table.len() as u64;
+                    // A table of strings in memory never nears the last number.
+                    let number = u64::try_from(table.len()).unwrap_or(u64::MAX);
                     table.insert(word.clone(), number);
                     number
                 }

@@ -182,7 +182,14 @@ impl Engine {
                 again: match self.record(call).and_then(|held| held.again.as_ref()) {
                     Some(said) => match said.by() {
                         By::Answer(approval) => Some(approval),
-                        _ => None,
+                        By::Reserved
+                        | By::NoOperator
+                        | By::Parent
+                        | By::Rule(_)
+                        | By::OwnFile
+                        | By::Project
+                        | By::Mode(_)
+                        | By::Nobody => None,
                     },
                     None => None,
                 },
