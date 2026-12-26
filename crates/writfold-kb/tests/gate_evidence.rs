@@ -345,3 +345,33 @@ fn a_repo_scope_entry_stales_a_receipt_when_the_store_moves() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_link_in_a_store_and_a_file_of_its_text_are_not_the_same() -> TestResult {
+    use support::git;
+    let w = set_up("")?;
+    let (origin, clone) = docs_store(&w)?;
+    let moved = |message: &str| -> TestResult {
+        git(&origin, &["add", "-A"])?;
+        git(&origin, &["commit", "-q", "-m", message])?;
+        git(&clone, &["pull", "-q", "--ff-only"])?;
+        Ok(())
+    };
+    std::os::unix::fs::symlink("0035.md", origin.join("adr/latest"))?;
+    moved("a link")?;
+    let unit = UNIT.replace(
+        "scope = [\"src/ledger.rs\"]",
+        "scope = [\"src/ledger.rs\", \"repo:docs/adr/**\"]",
+    );
+    put(&w.kb.join(".writfold/gates/unit.toml"), &unit)?;
+    run_unit(&w)?;
+    let (text, _) = status(&w)?;
+    assert_eq!(gate_standing(&text, "unit"), "satisfied", "{text}");
+    // The same blob in the store's tree, under another mode.
+    std::fs::remove_file(origin.join("adr/latest"))?;
+    std::fs::write(origin.join("adr/latest"), "0035.md")?;
+    moved("a file in its place")?;
+    let (text, _) = status(&w)?;
+    assert_eq!(gate_standing(&text, "unit"), "stale", "{text}");
+    Ok(())
+}

@@ -34,6 +34,9 @@ publish = false
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
 sha2 = "=0.11.0"
+# Git names objects by SHA-1 in most repositories: the id of a link's text
+# is made in the process (#1559). The family of `sha2`, with no feature.
+sha1 = { version = "=0.11.0", default-features = false }
 # Checks the signature of a sign-in's id token; already the TLS stack's crypto.
 ring = "=0.17.14"
 thiserror = "=2.0.20"

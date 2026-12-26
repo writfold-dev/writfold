@@ -81,6 +81,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
         subject: "demo-service".into(),
         commit: None,
         content,
+        form: Some(2),
         definition: def.digest.clone(),
         text: "flaky here".into(),
         by: "owner".into(),

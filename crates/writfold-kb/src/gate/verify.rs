@@ -232,13 +232,18 @@ fn check(
     let rerun = format!("re-run {} {ended} in {ms} ms", again.name());
     let at = format!("at {}@{}", r.repo, r.commit.get(..12).unwrap_or(&r.commit));
     let mut text = format!("{recorded}; {rerun} {at}");
-    if !scope_same {
+    let other = subject::form_why(r.form, "the receipt's", "run the gate again");
+    if let Some(why) = &other {
+        text = format!("{text}; {why}");
+    } else if !scope_same {
         text.push_str("; the commit's in-scope content differs from the receipt's");
     }
     Ok(match (r.outcome, again) {
         (Outcome::Unknown, _) | (_, Outcome::Unknown) => {
             ("inconclusive", text, Some("unverifiable"))
         }
+        // Another form's digest cannot be compared with this one's.
+        _ if other.is_some() => ("inconclusive", text, Some("unverifiable")),
         (a, b) if a == b && scope_same => ("agree", text, None),
         _ => ("disagree", text, Some("disagree")),
     })

@@ -93,6 +93,12 @@ Patterns are anchored at the top of the repository. `*` and `?` match within one
 
 The scope decides staleness. A receipt is about the HEAD commit plus the content of the in-scope paths, uncommitted edits included. Committing the exact bytes a receipt was taken on leaves it satisfied; reverting to them makes it satisfied again.
 
+Each path counts as Git would commit it: what it is (a regular file, an executable one, a symbolic link, a submodule) beside its content. So setting or clearing the executable bit is a change, and so is a file put in a link's place or a submodule moved to another commit. Where Git does not trust the file system (`core.fileMode=false`, `core.symlinks=false`, as on a drive with no executable bit) the mode in Git's index counts and not the file's, so a tree there is not stale at every look.
+
+- **A symbolic link** is the text it holds. What it points to is never opened, so a link that dangles, or leads out of the repository, to a folder, a pipe or a device costs nothing, and a change behind a link is no change of the link. Pointing a link elsewhere is a change, also when the bytes behind it are the same.
+- **A submodule** is the commit checked out in it. Files changed inside it and not committed there are not part of the subject: a commit of the outer repository does not record them either. `gate run` says so in a note when a submodule that is checked out lies in the gate's scope (`1 submodule in scope (lib): what is changed inside a submodule and not committed there is not covered`).
+- **A receipt, an attestation, a waiver or a checklist row made before v0.6.0-dev.91.6** holds a digest of an older form, which did not cover any of this. Each is stale once, and its `why:` line says so (`this receipt's scope digest is of an older form ...; run the gate again`) and not that the content changed; `handoff check` and a row that cites such a receipt say the same. One made by a newer Writfold than the one reading it is said to be of a newer form, with `update Writfold here`. So where two machines judge the same receipts (a receiver, CI), update both: an older release calls the newer one's receipts stale.
+
 **A gate about the KB itself.** When the subject is the KB's own repository and the scope admits `runs/` (`**`, say), every statement, cover row and receipt the run files is inside the scope: writing it changes the content it is bound to, and the gate reads `open` again (`why: a waiver exists, but for other content or another definition`). Exclude the run's own files with `!runs/**`. `gate waive`, `gate attest` and `gate cover` re-check the gate after their own write and, when this happened, add `# note: this gate's scope includes the run's own files, so the statement changed the content it is about; exclude runs/** from the scope` (built in v0.6.0-dev.1).
 
 ## Running, and the receipt
@@ -116,7 +122,7 @@ The receipt is one JSON file, `runs/<run>/gates/<gate>-<UTC time>-<6 hex>.json` 
                   "path": ".writfold/gates/unit.toml", "scope": ["src/**"] },
   "run": "run-20261112T211025Z-7fe148",
   "subject": { "repo": "harbor-api", "commit": "4be03f7897b691715114a229ab1acc307f5de90f",
-               "scope": "sha256:01cc14a5…", "paths": 2, "dirty": 2, "dirty_digest": "sha256:51157194…" },
+               "scope": "sha256:01cc14a5…", "form": 2, "paths": 2, "dirty": 2, "dirty_digest": "sha256:51157194…" },
   "command": { "argv": ["grep", "-rq", "with_retry", "src"], "workdir": ".", "timeout_seconds": 60 },
   "result": { "outcome": "pass", "exit_code": 0, "signal": null, "timed_out": false,
               "error": null, "subject_moved": false, "duration_ms": 6 },
@@ -141,7 +147,7 @@ gate decommission [pass] mechanical pass exit=0 record=harbor-api@39b7f6933ab1 @
 ```
 
 ```json
-"subject": { "repo": "harbor-api", "commit": "4be03f78…", "scope": "sha256:01cc14a5…", "paths": 2, "dirty": 0,
+"subject": { "repo": "harbor-api", "commit": "4be03f78…", "scope": "sha256:01cc14a5…", "form": 2, "paths": 2, "dirty": 0,
              "dirty_digest": null, "record": { "id": "harbor-api", "digest": "sha256:39b7f693…" } },
 ```
 

@@ -4,6 +4,14 @@
 //! every in-scope path, taking a dirty file's work-tree bytes as the blob
 //! Git would store, so committing those bytes later leaves the digest
 //! unchanged, and any edit, addition or removal in scope changes it.
+//!
+//! Each path is held as Git would commit it: its kind (a regular file, an
+//! executable one, a link, a submodule) beside its object, so that a
+//! change of the executable bit, a file in a link's place or a submodule
+//! at another commit is a change. A link is the text it holds, and a
+//! submodule the commit checked out in it. Nothing a link points to is
+//! opened or read, in the tree or outside it, and only regular files are
+//! handed to Git to hash ([`look`]).
 use crate::error::{KbError, Result};
 use crate::look::SharedLook;
 use crate::stale::repos;
@@ -16,8 +24,16 @@ use writfold_core::subject::{Pick, pick};
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
-    GitExecutable, KbRepository, KbStatus, gate_hash_paths, gate_ls_tree, kb_diff_tree, kb_status,
+    GateEntry, GitExecutable, KbRepository, KbStatus, gate_hash_paths, gate_ls_tree, kb_diff_tree,
+    kb_status,
 };
+
+mod blob;
+mod form;
+mod look;
+pub use form::{FORM, form_of, form_why, form_word};
+pub(crate) use look::Kind;
+use look::{Look, Seen};
 
 /// A located subject repository.
 #[derive(Clone, Debug)]
@@ -128,6 +144,10 @@ pub struct Snapshot {
     pub commit: GitObjectId,
     tree: Vec<(String, String)>,
     dirty: Vec<(String, Option<String>)>,
+    /// The paths that are no plain regular file as the subject stands,
+    /// with what they are: the tree's word, but for a dirty path what the
+    /// work tree holds now.
+    kinds: BTreeMap<String, Kind>,
     /// The stores `repo:` scope entries name ([`super::repos`]).
     others: super::repos::Trees,
 }
@@ -176,22 +196,36 @@ fn from_tree_state(
     let commit = status
         .head
         .ok_or_else(|| KbError::Refused(format!("{} has no commit yet", subject.top.display())))?;
-    let tree = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?
-        .into_iter()
-        .map(|e| (e.path, e.id))
-        .collect();
+    let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
+    let (tree, mut kinds) = entries(listed);
+    let mut look = Look::new(git, subject, commit.as_str());
     let mut present = Vec::new();
     let mut dirty = Vec::new();
     for entry in status.dirty {
         if !wanted(&entry.path) {
             continue;
         }
-        let file = subject.top.join(&entry.path);
-        match std::fs::symlink_metadata(&file) {
-            Ok(meta) if meta.is_file() || meta.file_type().is_symlink() => present.push(entry.path),
-            Ok(_) => dirty.push((entry.path, Some("not-a-file".to_owned()))),
-            Err(_) => dirty.push((entry.path, None)),
-        }
+        let seen = look.at(&entry)?;
+        // Git names a repository it does not track as a folder (`lib/`),
+        // and would add it as the path without the stroke.
+        let path = match &seen {
+            Seen::Object(Kind::Submodule, _) => entry.path.trim_end_matches('/').to_owned(),
+            _ => entry.path,
+        };
+        // What the tree said of a dirty path is past: the look decides.
+        kinds.remove(&path);
+        let (kind, id) = match seen {
+            Seen::Gone => (Kind::File, None),
+            Seen::Other => (Kind::File, Some("not-a-file".to_owned())),
+            Seen::Object(kind, id) => (kind, Some(id)),
+            Seen::Bytes(kind) => {
+                kinds.extend((kind != Kind::File).then(|| (path.clone(), kind)));
+                present.push(path);
+                continue;
+            }
+        };
+        kinds.extend((kind != Kind::File).then(|| (path.clone(), kind)));
+        dirty.push((path, id));
     }
     let ids = gate_hash_paths(
         git,
@@ -208,8 +242,19 @@ fn from_tree_state(
         commit,
         tree,
         dirty,
+        kinds,
         others: super::repos::Trees::new(),
     })
+}
+
+/// A tree's entries as paths with their objects, and what each is that
+/// is no plain regular file.
+fn entries(tree: Vec<GateEntry>) -> (Vec<(String, String)>, BTreeMap<String, Kind>) {
+    let kinds = (tree.iter().map(|e| (e, Kind::of(e.mode))))
+        .filter(|(_, kind)| *kind != Kind::File)
+        .map(|(e, kind)| (e.path.clone(), kind))
+        .collect();
+    (tree.into_iter().map(|e| (e.path, e.id)).collect(), kinds)
 }
 
 /// The tree of `commit` as a snapshot with no dirty paths: what a gate's
@@ -219,14 +264,13 @@ pub fn at_commit(
     subject: &Subject,
     commit: GitObjectId,
 ) -> Result<Snapshot> {
-    let tree = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?
-        .into_iter()
-        .map(|e| (e.path, e.id))
-        .collect();
+    let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
+    let (tree, kinds) = entries(listed);
     Ok(Snapshot {
         commit,
         tree,
         dirty: Vec::new(),
+        kinds,
         others: super::repos::Trees::new(),
     })
 }
@@ -271,7 +315,7 @@ impl Snapshot {
             return out;
         }
         let mut all = Sha256::new();
-        all.update(format!("writfold-gate-scope-repos/1\n{}\n", out.digest).as_bytes());
+        all.update(format!("writfold-gate-scope-repos/{FORM}\n{}\n", out.digest).as_bytes());
         for (store, globs) in &stores {
             let globs: Vec<&str> = globs.iter().map(String::as_str).collect();
             let Some(Some(tree)) = self.others.get(*store) else {
@@ -328,6 +372,41 @@ impl Snapshot {
         paths
     }
 
+    /// What the digest of `patterns` leaves out, for the run that makes a
+    /// receipt to say: the files changed inside a submodule checked checked_out in
+    /// `subject`. Read from the kinds already held; no Git start.
+    pub fn uncovered(&self, subject: &Subject, patterns: &[&str]) -> Option<String> {
+        let checked_out = |path: &&str| {
+            subject
+                .top
+                .join(path)
+                .join(".git")
+                .symlink_metadata()
+                .is_ok()
+        };
+        let paths = self.present(patterns);
+        let inside: Vec<&str> = (paths.keys().copied())
+            .filter(|path| self.kinds.get(*path) == Some(&Kind::Submodule))
+            .filter(checked_out)
+            .collect();
+        let shown = inside[..inside.len().min(3)].join(", ");
+        let more = if inside.len() > 3 { ", ..." } else { "" };
+        let s = if inside.len() == 1 { "" } else { "s" };
+        (!inside.is_empty()).then(|| {
+            format!(
+                "{} submodule{s} in scope ({shown}{more}): what is changed inside a submodule and not committed there is not covered",
+                inside.len()
+            )
+        })
+    }
+
+    /// One path of a digest as Git would commit it: its mode, which says
+    /// what it is, and its object.
+    fn line(&self, path: &str, id: &str) -> String {
+        let kind = self.kinds.get(path).copied().unwrap_or(Kind::File);
+        format!("{path}\0{}\0{id}\n", kind.mode())
+    }
+
     /// The scope digest and counts over the subject's own patterns.
     fn local(&self, patterns: &[&str]) -> Scoped {
         let paths = self.present(patterns);
@@ -335,12 +414,16 @@ impl Snapshot {
         let mut count = 0;
         for (path, id) in self.dirty.iter().filter(|(p, _)| in_scope(patterns, p)) {
             count += 1;
-            dirty.update(format!("{path}\0{}\n", id.as_deref().unwrap_or("deleted")).as_bytes());
+            let line = match id {
+                Some(id) => self.line(path, id),
+                None => format!("{path}\0deleted\n"),
+            };
+            dirty.update(line.as_bytes());
         }
         let mut all = Sha256::new();
-        all.update(b"writfold-gate-scope/1\n");
+        all.update(format!("writfold-gate-scope/{FORM}\n").as_bytes());
         for (path, id) in &paths {
-            all.update(format!("{path}\0{id}\n").as_bytes());
+            all.update(self.line(path, id).as_bytes());
         }
         let hex = |d: Sha256| format!("sha256:{}", crate::index::hex(&d.finalize()));
         Scoped {
