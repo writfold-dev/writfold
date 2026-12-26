@@ -297,7 +297,7 @@ impl CorePolicy {
                 }
                 Some(match how {
                     Prereq::SatisfyThenRefuse => Prereqd::Refused(Verdict {
-                        decision: Decision::Deny,
+                        decision: Decision::Deny.into(),
                         reason: format!(
                             "this call owes the skill {}: the harness loaded it, recorded it and put it in your context; decide again with it",
                             ids.join(", ")

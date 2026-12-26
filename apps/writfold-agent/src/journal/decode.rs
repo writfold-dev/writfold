@@ -1,12 +1,12 @@
 //! Reading journal lines back (#470). A line that does not parse is not
 //! guessed at: the reader says where the journal stops being readable.
 use serde_json::Value;
-use writfold_core::{extent::Lines, guard::Decision};
+use writfold_core::extent::Lines;
 use writfold_harness::{
     did::Did,
     event::{Event, Named, Recorded, Wanted},
     id::{AgentId, CallId, Consult},
-    site::{Injection, Parts, Site, Verdict},
+    site::{Injection, Origin, Parts, Ruling, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
     turn::Ended,
 };
@@ -78,11 +78,12 @@ pub(super) fn optional(value: &Value, key: &str) -> Option<String> {
     value[key].as_str().map(str::to_owned)
 }
 
-fn decision(name: &str) -> Result<Decision, String> {
+fn ruling(name: &str) -> Result<Ruling, String> {
     Ok(match name {
-        "pass" => Decision::Pass,
-        "deny" => Decision::Deny,
-        "ask" => Decision::Ask,
+        "pass" => Ruling::Pass,
+        "deny" => Ruling::Deny,
+        "ask" => Ruling::Ask(Origin::Written),
+        "ask_owed" => Ruling::Ask(Origin::Owed),
         other => return Err(format!("unknown decision {other:?}")),
     })
 }
@@ -97,7 +98,7 @@ fn verdict(value: &Value) -> Result<Verdict, String> {
         });
     }
     Ok(Verdict {
-        decision: decision(&text(value, "decision")?)?,
+        decision: ruling(&text(value, "decision")?)?,
         reason: text(value, "reason")?,
         fix: optional(value, "fix"),
         injected,

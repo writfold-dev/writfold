@@ -1029,6 +1029,10 @@ A rule that says `ask` does not ask in open: the call runs, and one quiet line
 says which rule asked and that open let it through. **A project that must stop
 something writes `deny`** (or the file says `off`).
 
+A rule that denies for something owed does not pass in open. In the other modes
+the third time the same call is refused becomes a question to you; open asks
+nobody, so the call stays refused, each time, until what is owed is met.
+
 A call that has not started when you leave open is judged again in the mode it
 starts in. If it would be asked about there, it does not run and its result
 says so.

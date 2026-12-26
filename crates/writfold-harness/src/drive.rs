@@ -217,7 +217,8 @@ impl Driver {
         if settles && let Some(what) = ports.policy.owes(agent) {
             shown.push(View::Owes { agent, what });
         }
-        let refused = site == crate::site::Site::PreTool && wayout::refuses(verdict.decision);
+        let refused =
+            site == crate::site::Site::PreTool && wayout::refuses(verdict.decision.word());
         self.push(Event::Verdict {
             agent,
             site,

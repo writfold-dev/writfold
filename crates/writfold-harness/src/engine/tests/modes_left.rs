@@ -75,7 +75,7 @@ fn a_call_not_started_when_open_is_left_is_judged_again() {
 fn an_answer_given_after_leaving_open_holds_only_what_it_named() {
     let mut engine = opened(Standings::default());
     let mut ask = Verdict::deny("rule asks", "choose another call");
-    ask.decision = Decision::Ask;
+    ask.decision = Decision::Ask.into();
     ask.fix = None;
     let out = judged(&mut engine, removes(), ask.clone());
     assert!(

@@ -12,6 +12,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **fix: in open, what is owed is no longer let through** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). A rule that denies for something owed (a read, a gate, a checkpoint) refused a call twice, and open then let the same call pass the third time. It now stays refused until what is owed is met. A rule written with `ask` passes in open as before.
+
 - **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).

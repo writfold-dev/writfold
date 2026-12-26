@@ -214,11 +214,12 @@ impl CorePolicy {
         );
         let before = self.refused.get(&key).copied().unwrap_or(0);
         let shown = escalate(decided, refusal::kind(&sited), before, LIMIT);
-        if shown == Decision::Deny {
+        // Counted also once it is put to the operator: open still refuses it.
+        if decided == Decision::Deny {
             self.refused.insert(key, before.saturating_add(1));
         }
         Verdict {
-            decision: shown,
+            decision: refusal::ruling(decided, shown),
             reason: refusal::reason(&sited),
             fix: Some(refusal::next(&sited)),
             injected: Vec::new(),

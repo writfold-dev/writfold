@@ -56,6 +56,7 @@ fn native_stop(policy: &mut CorePolicy, agent: u32) -> Decision {
             said: Some("Done."),
         })
         .decision
+        .word()
 }
 
 fn ask_start(policy: &mut CorePolicy) {
