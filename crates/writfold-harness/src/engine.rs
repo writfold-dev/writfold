@@ -330,6 +330,8 @@ pub struct Engine {
     open_allowed: bool,
     /// The main turn that ended last had no model request left.
     ran_out: bool,
+    /// The mode the model last knew, where the operator has left it since.
+    mode_known: Option<writfold_core::native::approval::Mode>,
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,

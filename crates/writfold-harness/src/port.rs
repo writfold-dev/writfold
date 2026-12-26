@@ -258,6 +258,10 @@ pub trait Tools: Sync {
     /// The mode in force, told at the start and after each change.
     fn mode(&self, _shown: &crate::event::ModeShown) {}
 
+    /// The model's context lost results, to a cut or a rewind: what was
+    /// said once is owed again.
+    fn forgot(&self) {}
+
     /// The session's work folders (#1293): the tools take them as the work
     /// tree from now on.
     fn work(&self, _folders: &[String]) {}

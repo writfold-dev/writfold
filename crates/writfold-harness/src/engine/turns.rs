@@ -247,6 +247,7 @@ impl Engine {
             self.interrupt(agent, out);
             return;
         }
+        self.tell_mode(agent, out);
         self.warn_low(agent, left, out);
         let mut mail = self.mail.take(agent);
         mail.extend(steered);

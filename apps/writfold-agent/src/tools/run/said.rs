@@ -1,5 +1,8 @@
 //! What a `run` result says after the command's own output.
 use super::*;
+use std::collections::HashSet;
+use std::sync::Mutex;
+use writfold_core::native::approval::Mode;
 use writfold_harness_view::decide;
 
 /// A word of a command's output, with nothing in it that draws.
@@ -7,12 +10,55 @@ pub(super) fn plain(word: &str) -> String {
     decide::escape(word)
 }
 
+/// The lines of a result that are the same for every command: each agent's
+/// model reads one once, until the mode, the folders shown or its own
+/// context change (#1583). A receipt holds what they say every time.
+#[derive(Default)]
+pub struct Once(Mutex<Said>);
+
+#[derive(Default)]
+struct Said {
+    mode: Option<Mode>,
+    folders: String,
+    lines: HashSet<(AgentId, String)>,
+}
+
+impl Once {
+    pub fn follow(&self, mode: Mode) {
+        if let Ok(mut said) = self.0.lock()
+            && said.mode.replace(mode) != Some(mode)
+        {
+            said.lines.clear();
+        }
+    }
+
+    pub fn forget(&self) {
+        if let Ok(mut said) = self.0.lock() {
+            said.lines.clear();
+        }
+    }
+
+    /// The folders the session shows as a command starts.
+    pub(super) fn shown(&self, folders: String) {
+        if let Ok(mut said) = self.0.lock()
+            && said.folders != folders
+        {
+            said.folders = folders;
+            said.lines.clear();
+        }
+    }
+
+    fn first(&self, agent: AgentId, line: &str) -> bool {
+        (self.0.lock()).map_or(true, |mut said| said.lines.insert((agent, line.to_owned())))
+    }
+}
+
 /// The result: what the command printed, then one line for each thing it
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
     (ended, open, could_write, limit): (Ended, bool, bool, Duration),
     observed: &blame::Observed,
-    told: &std::sync::atomic::AtomicBool,
+    (known, agent): (&inventory::Known, AgentId),
     text: &mut String,
 ) -> Outcome {
     let (attributed, changed, unseen) = (observed.attributed, &observed.own, &observed.unseen);
@@ -44,6 +90,7 @@ pub(super) fn report(
     };
     let mut did = vec![ended];
     let listed = first(changed);
+    let once = |line: &str| known.once.first(agent, line);
     match attributed {
         // A command that could write may have written where no one looked.
         Attribution::Clean if (could_write || open) && !unseen.is_empty() => {
@@ -66,12 +113,13 @@ pub(super) fn report(
             did.push(Did::Unattributed);
         }
         Attribution::Unknown => {
-            text.push_str(&observed.why.lines(told));
+            text.push_str(&observed.why.lines(&known.told));
             did.push(Did::Unknown);
         }
         Attribution::Violation => {
+            let whole = every(changed);
             text.push_str(&format!(
-                "violation: it changed what it had no right to: {listed}\n"
+                "violation: it changed what it had no right to: {whole}\n"
             ));
             status = Status::Error;
         }
@@ -79,12 +127,9 @@ pub(super) fn report(
     if !observed.elsewhere.is_empty() {
         text.push_str(&by_another(&observed.elsewhere, observed.cached));
     }
-    beside(unseen, observed.same, text);
+    beside(unseen, observed.same, (&once, text));
     if open {
-        text.push_str(&format!(
-            "{} outside the work tree: it ran outside the sandbox\n",
-            Did::Unobserved.words()
-        ));
+        outside(&once, text);
         did.push(Did::Unobserved);
     }
     Outcome {
@@ -100,12 +145,53 @@ pub(super) fn report(
     }
 }
 
-/// The first twenty of `paths`, as a result lists them.
-fn first(paths: &[PathBuf]) -> String {
-    let listed: Vec<String> = (paths.iter().take(20))
+/// That nothing outside the work tree was looked at.
+fn outside(once: &dyn Fn(&str) -> bool, text: &mut String) {
+    let line = format!(
+        "{} outside the work tree: it ran outside the sandbox\n",
+        Did::Unobserved.words()
+    );
+    if once(&line) {
+        text.push_str(&line);
+    }
+}
+
+/// The first twenty of `paths`, as a result lists them: Git's own files
+/// are counted, and only a ref or a `HEAD` among them is named (#1583).
+pub(super) fn first(paths: &[PathBuf]) -> String {
+    let (own, named): (Vec<&PathBuf>, Vec<&PathBuf>) =
+        paths.iter().partition(|path| gits_own(path));
+    let mut listed = every(named.into_iter().take(20));
+    if !own.is_empty() {
+        let and = if listed.is_empty() { "" } else { ", and " };
+        listed.push_str(&format!("{and}{} of Git's own files", own.len()));
+    }
+    listed
+}
+
+/// Paths as they are listed, twenty at most.
+fn every<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -> String {
+    let listed: Vec<String> = (paths.into_iter().take(20))
         .map(|path| path.display().to_string())
         .collect();
     listed.join(", ")
+}
+
+/// A path under `.git/` that is no branch, tag or `HEAD`.
+fn gits_own(path: &Path) -> bool {
+    let mut parts = path.components().map(|part| part.as_os_str());
+    if !parts.any(|part| part == ".git") {
+        return false;
+    }
+    let rest: Vec<_> = parts.collect();
+    let head = rest.last().is_some_and(|last| *last == "HEAD");
+    // A ref's own file, not its log.
+    let under = |at: usize, name: &str| rest.get(at).is_some_and(|part| *part == name);
+    let a_ref = under(0, "refs")
+        && ["heads", "tags", "remotes"]
+            .iter()
+            .any(|kind| under(1, kind));
+    !(head && !under(0, "logs") || a_ref && rest.len() > 2)
 }
 
 /// The line for what changed that the command could not have changed: told,
@@ -128,13 +214,16 @@ fn by_another(paths: &[PathBuf], cached: bool) -> String {
 
 /// What stands beside the list of changes: the files written again with
 /// the bytes they had, and the folders not observed.
-fn beside(unseen: &[PathBuf], same: usize, text: &mut String) {
+fn beside(unseen: &[PathBuf], same: usize, (once, text): (&dyn Fn(&str) -> bool, &mut String)) {
     if same > 0 {
         let files = if same == 1 { "file" } else { "files" };
         text.push_str(&format!("{same} {files} rewritten with the same bytes\n"));
     }
     if !unseen.is_empty() {
-        text.push_str(&not_observed(unseen));
+        let line = not_observed(unseen);
+        if once(&line) {
+            text.push_str(&line);
+        }
     }
 }
 

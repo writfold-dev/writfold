@@ -188,6 +188,11 @@ impl Tools for CoreTools {
 
     fn mode(&self, shown: &writfold_harness::event::ModeShown) {
         crate::filters::follow(shown);
+        self.run.known.once.follow(shown.mode);
+    }
+
+    fn forgot(&self) {
+        self.run.known.once.forget();
     }
 
     fn ready(&self, say: &mut dyn FnMut(&str)) {
