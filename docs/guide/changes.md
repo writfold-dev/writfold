@@ -14,6 +14,8 @@ Every gate runs once more after the update: a gate now records what kind of file
 
 **In core**
 
+- **fix: a gate sees a change in a file that is hidden from `git status`** ([#1562](https://github.com/writfold-dev/writfold/issues/1562)), by `assume-unchanged`, by `skip-worktree` or by a sparse checkout. Its receipt goes stale, and a run on such a tree is `unknown` until the file is shown again or put back. A file hidden on purpose that lies outside every gate's scope is left alone. `plan status`, `gate status` and the session start run one `git` command more for it.
+
 - **fix: a `find` of common words no longer takes seconds on a KB with very large files** ([#1533](https://github.com/writfold-dev/writfold/issues/1533)). The line shown under a text match was marked in the whole body at once, which for a body of 5 MB that holds the word took about 2 s. A long body is marked part by part, up to the first match. Same answers: 5.3 s before, 0.5 s after, for two common words on a field-shaped generated KB. A `find` of one word that names tens of thousands of headings asks for the name and line of the rows it shows only, where it asked for every one.
 
 - **fix: the first command of a new work tree is faster** ([#1357](https://github.com/writfold-dev/writfold/issues/1357), [#1533](https://github.com/writfold-dev/writfold/issues/1533)). The copy of another work tree's index is no longer checked before it is used. It is made under SQLite's read lock, so it is that file as its own work tree reads it, and a file that is cut short, has a write-ahead log or changes during the copy is not taken. On a field-shaped generated KB of 9,875 records it takes 0.8 to 2.1 s where it took 6.5 to 7.4 s. A counted row holds it.
