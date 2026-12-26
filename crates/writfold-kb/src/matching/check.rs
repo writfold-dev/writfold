@@ -4,9 +4,9 @@
 //! that did not list in full cannot say a name is absent, so it is not
 //! refused then. Tested.
 use super::expr::{Atom, Expr, Fault};
+use crate::vocab::LINK_TYPES;
 use crate::vocab::Vocabulary;
 use crate::vocab::names::Found;
-use crate::write::record::LINK_TYPES;
 use writfold_core::diag::suggest::{did_you_mean, listed, suggest};
 
 fn refuse<T>(col: usize, message: String) -> Result<T, Fault> {

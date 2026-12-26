@@ -160,8 +160,8 @@ pub fn answer(
     };
     let rec = match query::resolve(&session.conn, id)? {
         Resolved::One(rec) => *rec,
-        Resolved::Many(found) => return Ok(crate::verbs::ambiguous(session, id, &found)),
-        Resolved::None => return crate::verbs::unknown(session, "unresolved-id", id, &[]),
+        Resolved::Many(found) => return Ok(super::row::ambiguous(session, id, &found)),
+        Resolved::None => return super::row::unknown(session, "unresolved-id", id, &[]),
     };
     let Some((_, life, ns)) = named(v, &rec) else {
         let note = format!(

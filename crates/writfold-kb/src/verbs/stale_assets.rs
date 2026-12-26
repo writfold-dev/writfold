@@ -1,17 +1,11 @@
 //! The assets `stale` reports: past their lifetime, or with a
 //! `verified_at` or `ttl` that cannot be read (#942).
-use super::record_row;
 use crate::emit::Row;
 use crate::error::Result;
-use crate::index::query::{self, Rec};
+use crate::index::query;
 use crate::session::Session;
-use crate::time::{self, Aged};
-
-/// What the asset's own two values say at `now`.
-pub(super) fn aged(rec: &Rec, now: i64) -> Aged {
-    let (verified, ttl) = (rec.said("verified_at"), rec.said("ttl"));
-    time::aged(verified.as_deref(), ttl.as_deref(), now)
-}
+use crate::time::Aged;
+use crate::vocab::row::{aged, record_row};
 
 pub(super) struct Assets {
     pub rows: Vec<Row>,
