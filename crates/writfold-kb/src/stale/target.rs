@@ -12,6 +12,7 @@ use crate::error::Result;
 use std::path::Path;
 use writfold_core::target::{Choice, Names, Pinned, Remote, Tip, Why, choose_in};
 use writfold_domain::GitObjectId;
+use writfold_records::repo_url;
 use writfold_runtime::git::GitExecutable;
 
 /// The chosen target, or why there is none.
@@ -48,44 +49,21 @@ struct Seen {
     tip: Option<(String, GitObjectId)>,
 }
 
-/// `host/path` in lower case without a scheme, user, port or trailing
-/// `.git` or `/`: equal for the forms of one repository.
-pub fn normalize(url: &str) -> Option<String> {
-    let url = url.trim();
-    let rest = match url.split_once("://") {
-        Some((_, rest)) => rest.to_owned(),
-        None => match url.split_once(':') {
-            // The scp form `user@host:org/name`.
-            Some((host, path)) if !host.contains('/') && !path.starts_with('/') => {
-                format!("{host}/{path}")
-            }
-            _ => return url.starts_with('/').then(|| url.to_owned()),
-        },
-    };
-    let rest = rest.rsplit_once('@').map_or(rest.as_str(), |(_, r)| r);
-    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    let host = host.split(':').next().unwrap_or(host).to_ascii_lowercase();
-    let path = path.trim_end_matches('/');
-    let path = path
-        .strip_suffix(".git")
-        .unwrap_or(path)
-        .trim_end_matches('/');
-    (!path.is_empty()).then(|| format!("{host}/{}", path.to_ascii_lowercase()))
-}
-
 /// How a remote's URL names the cited repository.
 pub fn names(url: Option<&str>, asked: &Asked<'_>, only: bool) -> Names {
-    let Some(remote) = url.and_then(normalize) else {
+    let Some(remote) = url.and_then(repo_url::key) else {
         return Names::Unread;
     };
     // A declared repository is its declared URL or a mirror, and nothing else.
     if let Some(d) = asked.declared {
-        let at = d.urls().filter_map(normalize).any(|u| u == remote);
+        let at = d.urls().filter_map(repo_url::key).any(|u| u == remote);
         return if at { Names::Url } else { Names::Other };
     }
-    if asked.url.and_then(normalize).as_deref() == Some(remote.as_str()) {
+    if asked.url.and_then(repo_url::key).as_deref() == Some(remote.as_str()) {
         return Names::Url;
     }
+    // A name is matched without case, a local path's too.
+    let remote = remote.to_ascii_lowercase();
     let repo = asked.repo.trim_matches('/').to_ascii_lowercase();
     if repo.contains('/') {
         if remote.ends_with(&format!("/{repo}")) {
@@ -394,33 +372,6 @@ pub(super) fn resolve_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_forms_of_one_repository_normalise_equal() {
-        let forms = [
-            "https://github.com/org/service.git",
-            "https://user@GitHub.com/org/service/",
-            "ssh://git@github.com:22/org/service.git",
-            "git@github.com:org/service.git",
-            "git@github.com:org/service",
-        ];
-        for f in forms {
-            assert_eq!(
-                normalize(f).as_deref(),
-                Some("github.com/org/service"),
-                "{f}"
-            );
-        }
-        assert_ne!(normalize("git@github.com:me/service"), normalize(forms[0]));
-        assert_ne!(
-            normalize("git@github.com:org/service-two"),
-            normalize(forms[0])
-        );
-        assert_eq!(
-            normalize("/srv/git/service.git").as_deref(),
-            Some("/srv/git/service.git")
-        );
-    }
 
     #[test]
     fn a_remote_names_the_cited_repository_or_another() {

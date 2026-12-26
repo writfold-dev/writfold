@@ -38,7 +38,7 @@ fn project(r: &Receive, dir: &Path) -> Result<String> {
     let name = r
         .project
         .as_deref()
-        .unwrap_or_else(|| base.strip_suffix(".git").unwrap_or(base));
+        .unwrap_or_else(|| writfold_records::repo_url::without_git(base));
     if matches!(name, "" | "." | ".." | ".git")
         || name.contains(['/', '\\'])
         || name.trim() != name

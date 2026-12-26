@@ -103,11 +103,11 @@ pub(super) fn declared_fact(root: &Path, subject: &Subject) -> Fact {
     let remotes: Vec<Option<String>> = crate::stale::target::remotes(&text)
         .into_iter()
         .filter_map(|(_, url)| url)
-        .map(|u| crate::stale::target::normalize(&u))
+        .map(|u| writfold_records::repo_url::key(&u))
         .collect();
     let found = all.iter().any(|d| {
         d.urls()
-            .map(crate::stale::target::normalize)
+            .map(writfold_records::repo_url::key)
             .any(|u| u.is_some() && remotes.contains(&u))
     });
     search(true, found)
