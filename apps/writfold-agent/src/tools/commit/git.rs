@@ -12,6 +12,7 @@ use std::{
 };
 use writfold_harness::claim::Claimed;
 use writfold_runtime::git::start::{self, At, Does, Env, GitCommand};
+use writfold_runtime::process::Watcher;
 
 /// The longest one Git command may take.
 pub const BOUND: Duration = Duration::from_secs(60);
@@ -360,6 +361,9 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = command.spawn()?;
+    // Hooks run in Git's group: they go with a session that is killed (#1546).
+    let group = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
+    let _watched = group.map(Watcher::over).transpose().map_err(failed)?;
     let out = drained(child.stdout.take());
     let err = drained(child.stderr.take());
     if let Some(mut stdin) = child.stdin.take() {

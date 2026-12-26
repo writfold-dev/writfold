@@ -26,6 +26,8 @@ struct OwnedChild<'a> {
     stderr: Option<ChildStderr>,
     reaped: bool,
     supervisor: &'a ProcessSupervisor,
+    /// For a command whose end this process waits for: see [`super::Watcher`].
+    watcher: Option<super::Watcher>,
 }
 
 impl<'a> OwnedChild<'a> {
@@ -48,6 +50,7 @@ impl<'a> OwnedChild<'a> {
             child,
             group,
             reaped: false,
+            watcher: None,
             supervisor,
         };
         if let Some(pipe) = &owned.stdin {
@@ -120,6 +123,8 @@ impl<'a> OwnedChild<'a> {
         let drained = drain(&mut self.stdout, &mut self.stderr);
         self.await_exit()?;
         self.supervisor.reap_descendants(self.group)?;
+        // While the leader is unreaped the group's number is nobody else's.
+        self.watcher.take();
         // Reap the reserved leader last; never signal or enumerate this group
         // after its identity can be reused by another process.
         let waited = self.child.wait().map_err(ProcessError::Cleanup);
