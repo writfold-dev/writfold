@@ -2,7 +2,7 @@
 <title>A goal: the session holds to what you said</title>
 <rect width="3217" height="7518" fill="#0F0E0D"/>
 <text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">A goal: the session holds to what you said</text>
-<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Proposed, not built. In reading order, from the command to the closing row. Of the two variants in 2 and in 5, A is recommended. All texts and figures are examples.</text>
+<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Proposed, not built. In reading order, from the command to the closing row. Of the two variants in 2 and in 5, A was chosen; B is kept for comparison. All texts and figures are examples.</text>
 <text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
 <text x="78" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">You state it, and approve one box</text>
 <text x="78" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">In words, or with a command whose exit decides. Enter approves, because you typed it yourself. At the right, what the first step already shows.</text>
@@ -201,9 +201,9 @@
 <text x="40" y="1804" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">2</text>
 <text x="78" y="1792" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">It works, and the line says for what</text>
 <text x="78" y="1816" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A has a row for the goal while it is open, over the three rows of today. B has no row and does not say which goal.</text>
-<text x="40" y="1850" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, A: a row for the goal (recommended) · 117 columns</text>
-<svg x="40" y="1860" xmlns="http://www.w3.org/2000/svg" width="1019" height="542" viewBox="0 0 1019 542" role="img" aria-label="At work, A: a row for the goal (recommended)">
-<title>At work, A: a row for the goal (recommended)</title>
+<text x="40" y="1850" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, A: a row for the goal (chosen) · 117 columns</text>
+<svg x="40" y="1860" xmlns="http://www.w3.org/2000/svg" width="1019" height="542" viewBox="0 0 1019 542" role="img" aria-label="At work, A: a row for the goal (chosen)">
+<title>At work, A: a row for the goal (chosen)</title>
 <rect width="1019" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#3B3935"/>
@@ -230,9 +230,9 @@
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E8B98A">working</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="1099" y="1850" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B: no row for it · 117 columns</text>
-<svg x="1099" y="1860" xmlns="http://www.w3.org/2000/svg" width="1019" height="520" viewBox="0 0 1019 520" role="img" aria-label="At work, B: no row for it">
-<title>At work, B: no row for it</title>
+<text x="1099" y="1850" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B, not chosen: no row for it · 117 columns</text>
+<svg x="1099" y="1860" xmlns="http://www.w3.org/2000/svg" width="1019" height="520" viewBox="0 0 1019 520" role="img" aria-label="At work, B, not chosen: no row for it">
+<title>At work, B, not chosen: no row for it</title>
 <rect width="1019" height="520" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#3B3935"/>
@@ -318,9 +318,9 @@
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="186.0" fill="#E8B98A">working</tspan><tspan x="345.6" fill="#918D84">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="1368" y="2444" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B: no row for it, at eighty columns · 80 columns</text>
-<svg x="1368" y="2454" xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="At work, B: no row for it, at eighty columns">
-<title>At work, B: no row for it, at eighty columns</title>
+<text x="1368" y="2444" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B, not chosen: no row for it, at eighty columns · 80 columns</text>
+<svg x="1368" y="2454" xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="At work, B, not chosen: no row for it, at eighty columns">
+<title>At work, B, not chosen: no row for it, at eighty columns</title>
 <rect width="708" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H690" stroke="#3B3935"/>
@@ -347,9 +347,9 @@
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> interrupt</tspan><tspan x="144.0" fill="#E8E4DA">    shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="312.0" fill="#E8B98A">working</tspan><tspan x="387.6" fill="#918D84">goal, 212</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="2116" y="2444" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B: no row for it, at sixty columns · 60 columns</text>
-<svg x="2116" y="2454" xmlns="http://www.w3.org/2000/svg" width="540" height="542" viewBox="0 0 540 542" role="img" aria-label="At work, B: no row for it, at sixty columns">
-<title>At work, B: no row for it, at sixty columns</title>
+<text x="2116" y="2444" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, B, not chosen: no row for it, at sixty columns · 60 columns</text>
+<svg x="2116" y="2454" xmlns="http://www.w3.org/2000/svg" width="540" height="542" viewBox="0 0 540 542" role="img" aria-label="At work, B, not chosen: no row for it, at sixty columns">
+<title>At work, B, not chosen: no row for it, at sixty columns</title>
 <rect width="540" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H522" stroke="#3B3935"/>
@@ -555,9 +555,9 @@
 <text x="40" y="4520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
 <text x="78" y="4508" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">It thinks that it is reached: only you can say so</text>
 <text x="78" y="4532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A is the box of every question and opens on No. B has two answers, with the line to type on the No.</text>
-<text x="40" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, A: the box of every question (recommended) · 117 columns</text>
-<svg x="40" y="4576" xmlns="http://www.w3.org/2000/svg" width="1019" height="608" viewBox="0 0 1019 608" role="img" aria-label="The agent says it is reached, A: the box of every question (recommended)">
-<title>The agent says it is reached, A: the box of every question (recommended)</title>
+<text x="40" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, A: the box of every question (chosen) · 117 columns</text>
+<svg x="40" y="4576" xmlns="http://www.w3.org/2000/svg" width="1019" height="608" viewBox="0 0 1019 608" role="img" aria-label="The agent says it is reached, A: the box of every question (chosen)">
+<title>The agent says it is reached, A: the box of every question (chosen)</title>
 <rect width="1019" height="608" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#3B3935"/>
@@ -590,9 +590,9 @@
 <text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="379.2" fill="#E5B454">asking</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="1099" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, B: two answers · 117 columns</text>
-<svg x="1099" y="4576" xmlns="http://www.w3.org/2000/svg" width="1019" height="564" viewBox="0 0 1019 564" role="img" aria-label="The agent says it is reached, B: two answers">
-<title>The agent says it is reached, B: two answers</title>
+<text x="1099" y="4566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, B, not chosen: two answers · 117 columns</text>
+<svg x="1099" y="4576" xmlns="http://www.w3.org/2000/svg" width="1019" height="564" viewBox="0 0 1019 564" role="img" aria-label="The agent says it is reached, B, not chosen: two answers">
+<title>The agent says it is reached, B, not chosen: two answers</title>
 <rect width="1019" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#3B3935"/>
@@ -696,9 +696,9 @@
 <text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="345.6" fill="#E5B454">asking</tspan></text>
 </g>
 </svg>
-<text x="1368" y="5226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The claim, B, at eighty columns · 80 columns</text>
-<svg x="1368" y="5236" xmlns="http://www.w3.org/2000/svg" width="708" height="586" viewBox="0 0 708 586" role="img" aria-label="The claim, B, at eighty columns">
-<title>The claim, B, at eighty columns</title>
+<text x="1368" y="5226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The claim, B, not chosen, at eighty columns · 80 columns</text>
+<svg x="1368" y="5236" xmlns="http://www.w3.org/2000/svg" width="708" height="586" viewBox="0 0 708 586" role="img" aria-label="The claim, B, not chosen, at eighty columns">
+<title>The claim, B, not chosen, at eighty columns</title>
 <rect width="708" height="586" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H690" stroke="#3B3935"/>
@@ -730,9 +730,9 @@
 <text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="312.0" fill="#E5B454">asking</tspan><tspan x="513.6" fill="#918D84">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="2116" y="5226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The claim, B, at sixty columns · 60 columns</text>
-<svg x="2116" y="5236" xmlns="http://www.w3.org/2000/svg" width="540" height="586" viewBox="0 0 540 586" role="img" aria-label="The claim, B, at sixty columns">
-<title>The claim, B, at sixty columns</title>
+<text x="2116" y="5226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The claim, B, not chosen, at sixty columns · 60 columns</text>
+<svg x="2116" y="5236" xmlns="http://www.w3.org/2000/svg" width="540" height="586" viewBox="0 0 540 586" role="img" aria-label="The claim, B, not chosen, at sixty columns">
+<title>The claim, B, not chosen, at sixty columns</title>
 <rect width="540" height="586" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M211 29.0H522" stroke="#3B3935"/>
@@ -839,9 +839,9 @@
 <text x="40" y="6756" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
 <text x="78" y="6744" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">On a light terminal</text>
 <text x="78" y="6768" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The same places; each tone from the light table.</text>
-<text x="40" y="6802" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, A: a row for the goal (recommended) · 117 columns</text>
-<svg x="40" y="6812" xmlns="http://www.w3.org/2000/svg" width="1019" height="542" viewBox="0 0 1019 542" role="img" aria-label="At work, A: a row for the goal (recommended)">
-<title>At work, A: a row for the goal (recommended)</title>
+<text x="40" y="6802" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">At work, A: a row for the goal (chosen) · 117 columns</text>
+<svg x="40" y="6812" xmlns="http://www.w3.org/2000/svg" width="1019" height="542" viewBox="0 0 1019 542" role="img" aria-label="At work, A: a row for the goal (chosen)">
+<title>At work, A: a row for the goal (chosen)</title>
 <rect width="1019" height="542" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#D8D3C7"/>
@@ -868,9 +868,9 @@
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> interrupt</tspan><tspan x="144.0" fill="#1D2320">    shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="379.2" fill="#A66421">working</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
 </g>
 </svg>
-<text x="1099" y="6802" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, A: the box of every question (recommended) · 117 columns</text>
-<svg x="1099" y="6812" xmlns="http://www.w3.org/2000/svg" width="1019" height="608" viewBox="0 0 1019 608" role="img" aria-label="The agent says it is reached, A: the box of every question (recommended)">
-<title>The agent says it is reached, A: the box of every question (recommended)</title>
+<text x="1099" y="6802" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">The agent says it is reached, A: the box of every question (chosen) · 117 columns</text>
+<svg x="1099" y="6812" xmlns="http://www.w3.org/2000/svg" width="1019" height="608" viewBox="0 0 1019 608" role="img" aria-label="The agent says it is reached, A: the box of every question (chosen)">
+<title>The agent says it is reached, A: the box of every question (chosen)</title>
 <rect width="1019" height="608" rx="10" fill="#FDFBF6"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
 <path d="M18 29.0h17M211 29.0H1001" stroke="#D8D3C7"/>

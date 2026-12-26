@@ -1,6 +1,6 @@
 # Pictures
 
-Mocks of 26 December 2026, not built: what the operator sees when a picture goes to the model, for #1575. The behaviour is in the accepted [pictures RFC](https://github.com/writfold-dev/writfold/blob/rfc/pictures/docs/rfcs/2026-12-26-pictures-as-content.md) (#1594), and #1577 builds these rows; where a picture and the RFC differ in what happens, the RFC wins. [One picture](pictures/overview.svg) shows all of it.
+Mocks of 26 December 2026, not built: what the operator sees when a picture goes to the model, for #1575. The behaviour is in the accepted [pictures RFC](https://github.com/writfold-dev/writfold/blob/rfc/pictures/docs/rfcs/2026-12-26-pictures-as-content.md) (#1594), and #1577 builds these rows; where a picture and the RFC differ in what happens, the RFC wins. [One picture](picture-input/overview.svg) shows all of it.
 
 **The idea.** A picture is one more kind of what a read returns, so it gets one row where every result has its row. Nothing is drawn as an image in the terminal, no new screen, no new key.
 
