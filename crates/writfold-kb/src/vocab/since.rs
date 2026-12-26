@@ -120,7 +120,7 @@ fn mark(answer: &mut Answer, session: &Session<'_>, rec: &Rec, line: String, l: 
     let said = json!({"fit": "off-table", "place": "state", "word": rec.status,
         "path": at.path, "line": Some(at.line).filter(|n| *n > 0), "why": line});
     if !answer.rows.iter().any(|r| r.id == rec.id) {
-        let fresh = crate::verbs::record_row_with(session, rec, None);
+        let fresh = super::row::record_row_with(session, rec, None);
         answer.rows.push(fresh);
     }
     if let Some(row) = answer.rows.iter_mut().find(|r| r.id == rec.id) {

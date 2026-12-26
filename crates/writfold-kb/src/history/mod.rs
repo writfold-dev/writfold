@@ -20,6 +20,7 @@ use writfold_core::account::{Member, member, search, whole};
 use writfold_core::guard::Fact;
 use writfold_runtime::git::{KbMessage, KbWalk, kb_history};
 
+pub(crate) mod decision_source;
 pub mod links;
 pub mod trailers;
 

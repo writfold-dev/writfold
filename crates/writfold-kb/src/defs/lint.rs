@@ -97,7 +97,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::Source => crate::stale::kind_check::check(text, stem, shown).err(),
         Kind::Store => crate::store::check::check(text, stem, shown).err(),
         Kind::Repo => crate::declared::check::check(text, stem, shown).err(),
-        Kind::Queries => crate::verbs::eval::lint(text, shown),
+        Kind::Queries => super::queries::lint(text, shown),
         Kind::Record => None,
         Kind::Links => crate::history::links::check(text, shown).err(),
         Kind::Catalog => crate::catalog::decl::check(text, stem, shown).err(),
@@ -226,7 +226,7 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
 
 /// `.writfold/queries.jsonl` of the KB root, when it exists.
 pub(super) fn queries(kb: &Path) -> Option<File> {
-    let shown = crate::verbs::eval::DEFAULT;
+    let shown = super::queries::DEFAULT;
     let path = kb.join(shown);
     if !path.is_file() {
         return None;

@@ -263,7 +263,7 @@ pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, snap: Option<&Sn
 /// for its record kind, as `vocab=unknown` has always meant: judged by
 /// the kernel with the built-in list as the declaration.
 pub fn builtin_unknown(rec: &Rec) -> bool {
-    let list = crate::verbs::vocabulary(&rec.kind);
+    let list = super::row::vocabulary(&rec.kind);
     let Some(word) = &rec.status else {
         return false;
     };

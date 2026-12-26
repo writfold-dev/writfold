@@ -53,6 +53,19 @@ pub fn expired(observed: &str, ttl_text: Option<&str>, now: i64) -> Option<bool>
     }
 }
 
+/// `7d`, `36h`, `90m` or `45s` in seconds.
+pub fn age(text: &str) -> Option<i64> {
+    let unit = match text.chars().last()? {
+        'd' => 86_400,
+        'h' => 3_600,
+        'm' => 60,
+        's' => 1,
+        _ => return None,
+    };
+    let n: i64 = text.get(..text.len() - 1)?.parse().ok()?;
+    (n >= 0).then(|| n.checked_mul(unit)).flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::expired;
