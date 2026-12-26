@@ -2,9 +2,13 @@
 //! everything that draws as nothing named, as where a command is asked about.
 use writfold_harness_view::inert::{Rule, written};
 
-/// `name` in quotes, its backslashes and quotes escaped.
+/// The most characters of one name, which holds a whole path too.
+const MOST: usize = 300;
+
+/// `name` in quotes, its backslashes and quotes escaped, no longer than
+/// [`MOST`].
 pub(crate) fn quoted(name: &str) -> String {
-    format!("\"{}\"", escaped(name))
+    cut(name, MOST)
 }
 
 /// As [`quoted`], no longer than `most` characters.

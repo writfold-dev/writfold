@@ -200,10 +200,22 @@ fn main() -> ExitCode {
     if let Some(code) = count::main_with(&args) {
         return code;
     }
+    if let Some(code) = trees::cli::main_with(&args) {
+        return code;
+    }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
     let ran = launch::start(Options::parse());
+    for (line, named) in trees::left::said_at_exit() {
+        // Marked only where it was seen: the terminal may be gone, and at a
+        // signal the output may be the null device (#1545). A later start
+        // says it again.
+        let wrote = writeln!(std::io::stderr(), "writfold: {line}").is_ok();
+        if wrote && signals::came().is_none() {
+            trees::left::named(&named);
+        }
+    }
     // After a signal the process dies of it (#1545).
     signals::die();
     match ran {

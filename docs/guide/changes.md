@@ -49,6 +49,8 @@ Every gate runs once more after the update: a gate now records what kind of file
 - **fix: `SIGTERM`, `SIGINT` and `SIGHUP` end a session in order** ([#1545](https://github.com/writfold-dev/writfold/issues/1545), [in the harness](harness.md)). What runs is stopped, the attempt of a gate that ran is closed, the journal ends the session, and the process then dies of the signal, at a terminal or with none. That end may take 5 seconds. A signal that was ignored when the process began stays ignored.
 - **fix: a gate call that a kill cut off holds the session until you answer for it** ([#1542](https://github.com/writfold-dev/writfold/issues/1542), [in the harness](harness.md)). Before, such a call counted as still running after a resume, so nothing was held and a call that changes something ran. `reconcile to FILE` and `abandon the attempt` now end it at once; with no operator the refusal names `writfold --resume SESSION`. In `open` one quiet line says it and the call goes on.
   - **What you can notice:** abandoning an attempt writes an `abandoned` line in the session's journal. An earlier binary refuses a journal that holds one.
+- **A child's own tree that holds work is kept when its session ends** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). The way out names it, and `writfold trees list`, `show ID`, `rm ID` and `prune` look after what is kept: a tree goes when it loses nothing, or when you say so.
+  - **What you can notice:** the trees are kept under `<git-dir>/writfold/child-trees/`; those an earlier release listed are still found.
 
 ## v0.6.0-dev.91.5
 
