@@ -18,6 +18,7 @@ impl Present {
         self.shared.clock(now_ms);
         self.follow_size(screen, size);
         self.hear_record();
+        self.hear_plan(scene.settled());
         self.tell(now_ms, screen, scene)?;
         if !self.clock.due(now_ms) {
             return Ok(None);
@@ -63,7 +64,8 @@ impl Present {
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
-        let goal = status::goal_rows(scene.goal().is_some(), room, size.height);
+        let rowed = scene.goal().is_some() || self.stepped().is_some();
+        let goal = status::goal_rows(rowed, room, size.height);
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         let place = boxed::Place {

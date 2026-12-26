@@ -14,6 +14,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A skill is named anywhere in a prompt** ([#1669](https://github.com/writfold-dev/writfold/issues/1669)). `/` at the start of a word lists the declared skills, and a prompt that holds `/ID` of one loads it, as `/skills ID` does. The word of a command, a named skill and a picked path are coloured in the prompt if and only if they act. A prompt that names files or skills, typed into a running turn, now goes with that turn's next request; before, one with files waited for the turn's end.
 
+- **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
+
+- **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
+
 ## v0.6.0-dev.91.7.2
 
 **In the harness**

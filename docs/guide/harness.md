@@ -126,6 +126,8 @@ One goal is open at a time. The words and the command are at most 300 characters
 
 The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
 
+Where the run has a [plan](#the-plan-screen), the goal's note and the note of a refused end also carry where the plan stands, as `writfold kb resume` says it: `plan: step 3/7, change#1/implement, owes: quality [open], unit [failed]`, marked as the run's plan and not this goal's check. A refused end adds the plan's own next command. The line is read from the run's files each time it is sent, and no request is added for it.
+
 ## Searching
 
 `search PATTERN` looks for text under the work tree (or under `{"path": …}`,
@@ -1358,6 +1360,7 @@ exist is not sent; the harness says so and names `/help`.
 - `/help` opens the pager with the version, the commands and every key.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
+- `/show-plan` opens [the plan screen](#the-plan-screen).
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/goal` holds the session to [a goal](#a-goal): `/goal WORDS`,
   `/goal until "CMD"`, `/goal done`, `/goal drop`.
@@ -1439,6 +1442,20 @@ ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, 
 - It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
 - A `codex` inside the work tree or the knowledge base is never run.
 - With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
+
+## The plan screen
+
+`/show-plan` draws the run's [plan](run-graph.md) on the whole screen: the steps from the first to the last, each with its gates, and under the current step what it owes and the command that settles it. It says what `writfold kb plan status --gates` says. It changes no plan, runs no gate and spends no request.
+
+Type it on an empty prompt: there is no key for it, so what you were writing has to be sent or cleared first.
+
+`↑` `↓` move from row to row. `Enter` opens a step or a fold, and on an open step or a gate shows its record or receipt in the pager. `c` goes back to the current step, `r` reads again, `Esc` or `q` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box.
+
+On a run with no plan it lists the plans defined here; a plan file that does not read is named as such, and `writfold kb lint` says why.
+
+The screen reads again when a `kb` or `run` call ends, when a turn ends, when the run's `plan/` folder gets a file, and on `r`. It reads the KB's index as it is stored and never refreshes it: the last row says when the gates were judged, `index N files behind` when the KB has moved since, and `index busy` while another process holds it, after which it tries again on its own.
+
+While the run has a plan, a row over the status line says where it is, such as `plan  change   step 4 of 7 · review   owes 1 gate`. With a [goal](#a-goal) open the step stands in the goal's row where the terminal is 80 columns or wider.
 
 ## Counting sessions
 

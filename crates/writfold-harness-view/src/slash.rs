@@ -35,6 +35,8 @@ pub enum Command {
     Settle,
     /// What the session used, as the provider reported it.
     Usage,
+    /// The run's plan on a screen of its own (#1654).
+    ShowPlan,
     /// Cut the context now, with words for the summary.
     Compact(String),
     /// The work tree against `HEAD`, in the pager.
@@ -89,7 +91,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 21] = [
+const COMMANDS: [(&str, &str); 22] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -98,6 +100,7 @@ const COMMANDS: [(&str, &str); 21] = [
     ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
     ("/mode", "how much you are asked: confirm, auto, flow, open"),
+    ("/show-plan", "the run's plan and its gates, on one screen"),
     (
         "/goal",
         "hold the session to a goal: /goal WORDS, done, drop",
@@ -190,6 +193,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/status"] => Ok(Command::Status),
         ["/settle"] => Ok(Command::Settle),
         ["/usage" | "/cost"] => Ok(Command::Usage),
+        ["/show-plan"] => Ok(Command::ShowPlan),
         ["/approvals"] => Ok(Command::Approvals),
         ["/work", ..] => Ok(Command::Work(rest(line, "/work"))),
         ["/goal", ..] => Ok(Command::Goal(rest(line, "/goal"))),

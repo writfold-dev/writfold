@@ -1407,6 +1407,7 @@ dependencies = [
 name = "writfold-harness-view"
 version = "0.1.0-dev.0"
 dependencies = [
+ "writfold-domain",
  "writfold-harness",
  "writfold-syntax",
 ]
