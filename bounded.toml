@@ -233,9 +233,10 @@ pass = ["HarnessGate.cfg"]
 # #1602), counted claims (`claims`, `boxes`; step 2), a gate as the check
 # (step 3, #1603), the marked task, the wake and the word (StartTask,
 # TaskEnds, Wake, `last`; step 4, #1604). Until step 4 the program refuses a
-# stop while a task runs, where the model lets it settle and wait. As built,
-# `Held::heard` and `take` are the mutant ShowFirst (#1665), and an end of
-# the goal does not close a claim's box as OpEnd does (#1664).
+# stop while a task runs, where the model lets it settle and wait. Since
+# v0.6.0-dev.91.7.2 `take` writes before it shows (#1665; the other order
+# stays as the mutant ShowFirst), and `Held::outlived` closes a claim's box
+# with its goal, as OpEnd does (#1664).
 name = "HarnessGoal"
 pass = ["HarnessGoal.cfg", "HarnessGoal.live.cfg"]
 slow = ["HarnessGoal.cfg"]
@@ -252,6 +253,7 @@ code = [
   "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_owed",
   "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_noted",
   "apps/writfold-agent/src/live/goal.rs::Held::heard",
+  "apps/writfold-agent/src/live/goal.rs::Held::outlived",
   "apps/writfold-agent/src/live/goal.rs::Held::between",
   "apps/writfold-agent/src/live/goal.rs::Held::follow",
   "apps/writfold-agent/src/live/goal.rs::take",
@@ -261,6 +263,7 @@ tests = [
   "apps/writfold-agent/src/core_policy/tests/goal.rs",
   "apps/writfold-agent/src/core_policy/tests/turns_goal.rs",
   "apps/writfold-agent/tests/goal_pty.py",
+  "apps/writfold-agent/tests/goal_shown_pty.py",
 ]
 [model.violates]
 "HarnessGoal.mutant-ClaimMeets.cfg" = "ReachedNeedsReceipt"
