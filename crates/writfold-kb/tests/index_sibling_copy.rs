@@ -172,6 +172,10 @@ fn a_file_that_changes_under_the_copy_is_not_taken() -> TestResult {
     Ok(())
 }
 
+/// How often [`locks`] reads the list before it says there is no lock.
+#[cfg(target_os = "linux")]
+const LOOKS: usize = 200;
+
 /// How many POSIX locks this process holds on `file`, as Linux lists them.
 #[cfg(target_os = "linux")]
 fn locks(file: &Path) -> Result<usize, std::io::Error> {
@@ -182,10 +186,20 @@ fn locks(file: &Path) -> Result<usize, std::io::Error> {
         let mut words = line.split_whitespace().skip(4);
         words.next() == Some(me.as_str()) && words.next().is_some_and(|at| at.ends_with(&node))
     };
-    Ok(std::fs::read_to_string("/proc/locks")?
-        .lines()
-        .filter(held)
-        .count())
+    // The list is given in pieces, and an entry is skipped when other
+    // programs lock and unlock between two of them (#1645): it can hide a
+    // lock and never makes one up, so none is only said after many reads.
+    let mut count = 0;
+    for _ in 0..LOOKS {
+        count = std::fs::read_to_string("/proc/locks")?
+            .lines()
+            .filter(held)
+            .count();
+        if count > 0 {
+            break;
+        }
+    }
+    Ok(count)
 }
 
 /// Closing a descriptor of a file drops every POSIX lock the process has on
