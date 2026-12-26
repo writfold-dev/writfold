@@ -4,7 +4,7 @@ and the check of the two that starts no tool (#1390).
 
 Three kinds: TLC over the models under `spec/`, Kani over the declared
 harnesses, loom over the declared tests. `bounded.toml` declares every
-run and what it must say; `proofs/bounded.json` records, for each run,
+run and what it must say; `bounded.json` records, for each run,
 the digest of what it depends on, what it said, what was explored and
 how long it took.
 
@@ -28,7 +28,9 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 DECLARED = "bounded.toml"
-RECORD = "proofs/bounded.json"
+# Not under proofs/: every claim there has the folder as its input, so a record
+# of another tool would make all of them stale.
+RECORD = "bounded.json"
 NO_ERROR = "no error"
 TEMPORAL = "violates a temporal property"
 TOOLS = ("tlc", "kani", "loom")

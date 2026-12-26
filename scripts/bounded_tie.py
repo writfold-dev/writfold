@@ -4,7 +4,7 @@ name, and a look at each one that changed.
 
 A model in `bounded.toml` lists its functions as `code = ["file::name"]`
 (`file::Type::name` for a method) and the tests that hold it to them as
-`tests = ["file"]` or `["file::name"]`. `proofs/bounded.json` keeps, for
+`tests = ["file"]` or `["file::name"]`. `bounded.json` keeps, for
 each function, the digest of its tokens at the last look. When the tokens
 change, `scripts/bounded check` fails until someone has looked:
 
