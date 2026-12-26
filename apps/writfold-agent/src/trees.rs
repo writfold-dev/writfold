@@ -396,12 +396,20 @@ impl Trees {
                 _ => return,
             }
         };
-        let at = path.display().to_string();
-        let removed = write(&main, &["worktree", "remove", "--force", &at]);
-        if removed.is_err() {
-            std::fs::remove_dir_all(&path).unwrap_or_default();
-            write(&main, &["worktree", "prune"]).unwrap_or_default();
-        }
+        remove(&main, &path);
+    }
+}
+
+/// Remove the tree at `path`, a worktree this session added to `main`, with
+/// its entry and no other: the person's work trees are theirs, on a disk
+/// that is away too.
+fn remove(main: &Path, path: &Path) {
+    let at = path.display().to_string();
+    let args = ["worktree", "remove", "--force", &at];
+    if write(main, &args).is_err() {
+        std::fs::remove_dir_all(path).unwrap_or_default();
+        // With its folder gone Git takes the entry.
+        write(main, &args).unwrap_or_default();
     }
 }
 
@@ -411,15 +419,12 @@ impl Drop for Inner {
         let Some((main, ..)) = self.home.clone() else {
             return;
         };
-        for kid in self.kids.values() {
-            if kid.path.exists() {
-                let at = kid.path.display().to_string();
-                if write(&main, &["worktree", "remove", "--force", &at]).is_err() {
-                    std::fs::remove_dir_all(&kid.path).unwrap_or_default();
-                }
+        for (agent, kid) in &self.kids {
+            // An adopted one went as it was taken.
+            if kid.problem.is_none() && !self.adopted.contains(agent) {
+                remove(&main, &kid.path);
             }
         }
-        write(&main, &["worktree", "prune"]).unwrap_or_default();
     }
 }
 
