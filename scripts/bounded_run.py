@@ -153,7 +153,11 @@ def run_tlc(root: Path, run: Run, tool: list[str], workers: int, limit: int, scr
             if len(properties) == 1:
                 said["result"] = f"violates {properties[0]}"
         if said["result"] == NO_ERROR and coverage:
-            reached = bounded_reach.read(output, {model: (root / f"spec/{model}.tla").read_text()}, model)
+            try:
+                reached = bounded_reach.read(output, {model: (root / f"spec/{model}.tla").read_text()}, model,
+                                             (root / "spec" / run.name).read_text())
+            except bounded_reach.Unread as why:
+                reached, said["result"] = {}, str(why)
             if reached is None:
                 said["result"] = "incomplete: TLC printed no coverage"
             else:

@@ -40,8 +40,11 @@ Rare ==
   /\\ y' = 9
 AckedSurvive == x > 1 => y = 0
 Other == x > 100 => y = 9
+Next == Step \\/ Rare
+Spec == Init /\\ [][Next]_<<x, y>>
 ====
 """
+CONFIG = "SPECIFICATION Spec\n"
 # What TLC prints with -coverage for MODEL when every action is taken, every part evaluated and both premises held once.
 COVER = """The coverage statistics at 2026-01-01 00:00:00
 <Init line 3, col 1 to line 3, col 4 of module KbWrite>: 1:1
@@ -65,6 +68,8 @@ End of statistics.
 """
 NO_RARE = COVER.replace(">: 1:2", ">: 0:0").replace("col 10 of module KbWrite: 4\n  line 10, col 6 to line 10, col 11 of module KbWrite: 2",
                                                     "col 10 of module KbWrite: 0\n  line 10, col 6 to line 10, col 11 of module KbWrite: 0")
+# TLC made no instance of Rare: it prints no row of it at all.
+NO_ROW = COVER.split("<Rare line")[0] + "<AckedSurvive line" + COVER.split("<AckedSurvive line")[1]
 NO_KEEP = COVER.replace("line 7, col 6 to line 7, col 11 of module KbWrite: 3", "line 7, col 6 to line 7, col 11 of module KbWrite: 0")
 FLAT = COVER.replace("  |line 12, col 10 to line 12, col 16 of module KbWrite: 4\n  |line 12, col 21 to line 12, col 25 of module KbWrite: 1\n", "")
 JAVA = r'''#!/usr/bin/env python3
@@ -271,7 +276,7 @@ class Runs(Tree):
 
     def test_an_edit_of_the_model_fails_the_check_by_name_until_it_is_run(self) -> None:
         self.all_runs()
-        self.write(f"spec/{M}.tla", "---- MODULE M ----\n\\* changed\n====\n")
+        self.write(f"spec/{M}.tla", MODEL.replace("====", "\\* changed\n===="))
         code, text = self.go("check")
         self.assertEqual(code, 1)
         for config in (f"{M}.cfg", f"{M}.wide.cfg", f"{M}.mutant-NoLock.cfg"):
@@ -739,6 +744,30 @@ class Reach(Tree):
         self.assertEqual(code, 1)
         self.assertIn('    "Rare: y\' = 9",', text)
 
+    def test_a_part_is_not_reached_by_a_configuration_that_has_no_instance_of_its_action(self) -> None:
+        dim = COVER.replace("line 10, col 6 to line 10, col 11 of module KbWrite: 2", "line 10, col 6 to line 10, col 11 of module KbWrite: 0")
+        self.cover({f"{M}.cfg": NO_ROW, f"{M}.wide.cfg": dim})
+        code, text = self.checked()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.record()[f"tlc {M}.cfg"]["idle"], ["Rare"])
+        self.assertIn(f"{M}.cfg never takes Rare, and bounded.toml does not say why", text)
+        self.assertIn('    "Rare: y\' = 9",', text)
+        self.assertIn("  idle  taken  Rare", self.go("reach", M)[1])
+        # In no passing configuration at all: each one is asked.
+        self.cover({"else": NO_ROW})
+        code, text = self.checked()
+        self.assertEqual(code, 1)
+        for name in ("", ".wide"):
+            self.assertIn(f"{M}{name}.cfg never takes Rare, and bounded.toml does not say why", text)
+
+    def test_a_configuration_whose_next_state_relation_is_not_found_has_no_record(self) -> None:
+        self.all_runs()
+        self.write(f"spec/{M}.tla", MODEL.replace("[][Next]_<<x, y>>", "TRUE"))
+        code, text = self.go("run", "--only", f"{M}.cfg")
+        self.assertEqual(code, 1)
+        self.assertIn("incomplete: the next-state relation", text)
+        self.assertNotIn(f"tlc {M}.cfg", self.record())
+
     def test_an_implication_whose_premise_no_passing_run_shows_is_declared(self) -> None:
         self.cover({"else": FLAT})
         code, text = self.checked()
@@ -781,7 +810,12 @@ class Reach(Tree):
         self.assertEqual(code, 0, text)
         record = json.loads((self.root / "bounded.json").read_text())
         entry = record["runs"][f"tlc {M}.cfg"]
-        for field in reach.FIELDS:
+        # A record of before the actions were read from the model (#1530) is one without its coverage.
+        del entry["actions"]
+        entry["seal"] = bounded.seal(f"tlc {M}.cfg", entry)
+        bounded.write_record(self.root, record)
+        self.assertIn(f"tlc {M}.cfg: recorded without its coverage", self.go("check")[1])
+        for field in set(reach.FIELDS) - {"actions"}:
             del entry[field]
         entry["seal"] = bounded.seal(f"tlc {M}.cfg", entry)
         bounded.write_record(self.root, record)
@@ -807,9 +841,9 @@ class Reach(Tree):
 class Words(unittest.TestCase):
     def test_what_tlc_prints_as_coverage_is_read_as_what_was_never_reached(self) -> None:
         def read(text: str) -> dict:
-            return reach.read(text, {M: MODEL}, M)
+            return reach.read(text, {M: MODEL}, M, CONFIG)
         self.assertIsNone(read("Model checking completed. No error has been found.\n"))
-        self.assertEqual(read(COVER), {"idle": [], "unreached": [], "unshown": [],
+        self.assertEqual(read(COVER), {"idle": [], "unreached": [], "unshown": [], "actions": ["Rare", "Step"],
                                        "shown": ["AckedSurvive: x > 1 => y = 0", "Other: x > 100 => y = 9"]})
         self.assertEqual(read("an earlier one\n" + NO_KEEP + COVER)["unreached"], [], "the last coverage is the one read")
         self.assertEqual(read(COVER + NO_RARE)["idle"], ["Rare"], "and not the two together")
@@ -835,28 +869,28 @@ class Words(unittest.TestCase):
         self.assertEqual(read(gone)["unshown"], ["Other: x > 100 => y = 9 (TLC printed no part of it)"])
         # An implication in an operator that two invariants read is one implication, shown where either evaluates it.
         both = MODEL.replace("Other == x > 100 => y = 9", "Other == x > 100 => y = 9\nThird == Other")
-        self.assertEqual(reach.read(COVER + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M)["unshown"], [])
-        self.assertEqual(reach.read(gone + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M)["unshown"],
+        self.assertEqual(reach.read(COVER + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M, CONFIG)["unshown"], [])
+        self.assertEqual(reach.read(gone + "<Third line 13, col 1 to line 13, col 5 of module KbWrite>\n", {M: both}, M, CONFIG)["unshown"],
                          ["Other: x > 100 => y = 9 (TLC printed no part of it)"])
         # A list of implications is not one implication: what the second evaluates shows nothing of the first.
-        listed = "---- MODULE M ----\nVARIABLES x, y\nBoth ==\n  /\\ x > 100 => y = 9\n  /\\ x > 1 => y = 0\n====\n"
+        listed = "---- MODULE M ----\nVARIABLES x, y\nBoth ==\n  /\\ x > 100 => y = 9\n  /\\ x > 1 => y = 0\nSpec == [][Both]_x\n====\n"
         printed = ("The coverage statistics at 2026-01-01 00:00:00\n<Both line 3, col 1 to line 3, col 4 of module KbWrite>\n"
                    "  line 4, col 3 to line 5, col 19 of module KbWrite: 4\n  |line 4, col 6 to line 4, col 21 of module KbWrite: 4\n"
                    "  |line 5, col 6 to line 5, col 19 of module KbWrite: 4\n  ||line 5, col 6 to line 5, col 10 of module KbWrite: 4\n"
                    "  ||line 5, col 15 to line 5, col 19 of module KbWrite: 2\nEnd of statistics.\n")
-        both = reach.read(printed, {M: listed}, M)
+        both = reach.read(printed, {M: listed}, M, CONFIG)
         self.assertEqual((both["shown"], both["unshown"]), (["Both: x > 1 => y = 0"], ["Both: x > 100 => y = 9"]))
         # A conjunction that TLC prints as one row was evaluated in each of its parts: the same part elsewhere is no new one.
-        joined = "---- MODULE M ----\nVARIABLES x, y\nPick ==\n  IF x = 0\n    THEN x' = 1 /\\ y' = y\n    ELSE x' = 1 /\\ y' = 9\n====\n"
+        joined = "---- MODULE M ----\nVARIABLES x, y\nPick ==\n  IF x = 0\n    THEN x' = 1 /\\ y' = y\n    ELSE x' = 1 /\\ y' = 9\nSpec == [][Pick]_x\n====\n"
         rows = ("The coverage statistics at 2026-01-01 00:00:00\n<Pick line 3, col 1 to line 3, col 4 of module KbWrite>: 3:3\n"
                 "  line 4, col 6 to line 4, col 10 of module KbWrite: 3\n  line 5, col 10 to line 5, col 25 of module KbWrite: 3\n"
                 "  line 6, col 10 to line 6, col 15 of module KbWrite: 0\n  line 6, col 20 to line 6, col 25 of module KbWrite: 0\nEnd of statistics.\n")
-        self.assertEqual(reach.read(rows, {M: joined}, M)["unreached"], ["Pick: y' = 9"])
+        self.assertEqual(reach.read(rows, {M: joined}, M, CONFIG)["unreached"], ["Pick: y' = 9"])
         # Where TLC prints its parts, they speak for themselves.
         apart = rows.replace("col 25 of module KbWrite: 3\n", "col 25 of module KbWrite: 3\n  |line 5, col 20 to line 5, col 25 of module KbWrite: 0\n")
-        self.assertEqual(reach.read(apart, {M: joined}, M)["unreached"], ["Pick: x' = 1", "Pick: y' = 9", "Pick: y' = y"])
+        self.assertEqual(reach.read(apart, {M: joined}, M, CONFIG)["unreached"], ["Pick: x' = 1", "Pick: y' = 9", "Pick: y' = y"])
         never = rows.replace("col 25 of module KbWrite: 3\n", "col 25 of module KbWrite: 0\n")
-        self.assertEqual(reach.read(never, {M: joined}, M)["unreached"], ["Pick: x' = 1", "Pick: x' = 1 /\\ y' = y", "Pick: y' = 9"])
+        self.assertEqual(reach.read(never, {M: joined}, M, CONFIG)["unreached"], ["Pick: x' = 1", "Pick: x' = 1 /\\ y' = y", "Pick: y' = 9"])
         self.assertEqual(reach.conjuncts("/\\ a = 1 /\\ b' = [b EXCEPT ![i] = x /\\ y] /\\ UNCHANGED <<c, d>>"),
                          ["a = 1", "b' = [b EXCEPT ![i] = x /\\ y]", "UNCHANGED <<c, d>>"])
         for other in ("a /\\ b => c", "a /\\ b \\/ c", "\\A x \\in S : p /\\ q", "IF a THEN b /\\ c ELSE d", "LET n == 1 IN a /\\ b", "a = 1"):
@@ -864,6 +898,41 @@ class Words(unittest.TestCase):
         self.assertEqual(reach.premises("A == x => y \\* a => b\nB == (* c => d *) A /\\ (p <=> q)\nC == r => s\n", ["B"]), {(1, 8): "A"})
         self.assertEqual(reach.arrow("(a => b) /\\ c <=> d"), -1)
         self.assertEqual(reach.arrow("[a => b] /\\ c => d"), 14)
+
+    def test_an_action_tlc_made_no_instance_of_is_one_the_run_never_took(self) -> None:
+        def read(text: str, model: str = MODEL, config: str = CONFIG) -> dict:
+            return reach.read(text, {M: model}, M, config)
+        # No row at all: `\\E o \\in Operators : Rare` with no operator. Its parts are not named, as an idle action's are not.
+        self.assertEqual((read(NO_ROW)["idle"], read(NO_ROW)["unreached"], read(NO_ROW)["actions"]), (["Rare"], [], ["Rare", "Step"]))
+        # A part TLC could not take apart stands under the name of the definition it is written in, with its own place.
+        inline = NO_ROW.replace("<AckedSurvive line", "<Next line 13, col 1 to line 13, col 4 of module KbWrite (13 17 13 20)>: 1:2\n<AckedSurvive line", 1)
+        self.assertEqual(read(inline)["idle"], [])
+        elsewhere = inline.replace("(13 17 13 20)", "(13 9 13 12)")
+        self.assertEqual(read(elsewhere)["idle"], ["Rare"], "the row is of Step's place in Next")
+        own = NO_ROW.replace("<Step line 4, col 1 to line 4, col 4 of module KbWrite>", "<Step line 4, col 1 to line 4, col 4 of module KbWrite (13 17 13 20)>")
+        self.assertEqual(read(own)["idle"], ["Rare"], "a row of an action is of that action, whatever its text names")
+        # The relation is found through the definitions the configuration's formula names, and through a group of actions.
+        live = MODEL.replace("====", "Live == Spec /\\ WF_<<x, y>>(Next)\n====")
+        self.assertEqual(read(NO_ROW, live, "SPECIFICATION Live\n")["idle"], ["Rare"])
+        self.assertEqual(read(NO_ROW, MODEL.replace("[][Next]_", "[][Step]_"))["actions"], ["Step"])
+        grouped = MODEL.replace("Next == Step \\/ Rare", "Group == \\E n \\in {} : Rare\nNext == Step \\/ Group")
+        self.assertEqual(read(NO_ROW, grouped)["idle"], ["Rare"])
+        # A list of actions that also says what stays is still a list.
+        listed = MODEL.replace("Next == Step \\/ Rare", "Next ==\n  \\/ Step\n  \\/ Rare\n  \\/ UNCHANGED <<x, y>>")
+        self.assertEqual(read(NO_ROW, listed)["actions"], ["Rare", "Step"])
+        # What only reads is no action, and neither is a name in a comment.
+        helper = MODEL.replace("Next == Step \\/ Rare", "RECURSIVE Sum(_)\nSum(n) == IF n = 0 THEN 0 ELSE Sum(n - 1)\n"
+                               "Late == x' = 7 /\\ y' = y\nNext == Step \\/ (Sum(2) = 3 /\\ Rare) \\* \\/ Late")
+        self.assertEqual(read(NO_ROW, helper)["actions"], ["Rare", "Step"])
+        # An action may say only what stays.
+        stays = MODEL.replace("  /\\ x > 5\n  /\\ y' = 9", "  /\\ x > 5\n  /\\ UNCHANGED <<x, y>>")
+        self.assertEqual(read(NO_ROW, stays)["actions"], ["Rare", "Step"])
+        # A configuration whose next-state relation is not found has no coverage that can be read.
+        for model, config in ((MODEL, "INVARIANT Other\n"), (MODEL.replace("[][Next]_<<x, y>>", "TRUE"), CONFIG)):
+            with self.assertRaises(reach.Unread) as said:
+                read(COVER, model, config)
+            self.assertIn("incomplete: the next-state relation", str(said.exception))
+        self.assertEqual(read(COVER, MODEL.replace("[][Next]_<<x, y>>", "TRUE"), "INIT Init\nNEXT Next\n")["actions"], ["Rare", "Step"])
 
     def test_what_tlc_kani_and_loom_print_is_read_as_what_it_says(self) -> None:
         ok = "Model checking completed. No error has been found.\n2 states generated, 1 distinct states found, 0 states left on queue.\n"

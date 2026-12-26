@@ -2,9 +2,12 @@
 
 A configuration that must end with no error says something only of the part
 of its model that it reaches. `scripts/bounded run` asks TLC for its coverage
-and records three lists beside the result:
+and records these lists beside the result:
 
-    idle       the actions that generated no state
+    actions    the actions the configuration's next-state relation names
+    idle       those of them that generated no state, and those TLC made no
+               instance of and printed no row for (an action of each
+               operator, in a configuration that has no operator)
     unreached  the parts of the other actions that were never evaluated,
                each as `Action: the text of the expression`
     shown      the implications its invariants read, of whose consequent a
@@ -27,7 +30,10 @@ longer so. It starts no tool.
 What this cannot see is in docs/guide/assurance.md: TLC prints a part of an
 expression only where its count differs from the whole, a part is counted
 once however it was reached, and no count of parts finds a combination of
-events that no run had.
+events that no run had. The actions are read from the module's text: a
+definition that changes a variable itself and is no list of disjuncts is taken
+as one action, so actions named only inside such a definition are not told
+apart from it.
 """
 from __future__ import annotations
 
@@ -37,16 +43,23 @@ from pathlib import Path
 
 from bounded_checks import DECLARED, NO_ERROR, RECORD, Refused, Run, declared, read_record
 
-FIELDS = ("idle", "unreached", "shown", "unshown")
+FIELDS = ("actions", "idle", "unreached", "shown", "unshown")
 BLOCK = "The coverage statistics at"
-HEAD = re.compile(r"^<(\w+) line (\d+), col (\d+) to line (\d+), col (\d+) of module (\w+)(?: \([\d ]+\))?>(?:: (\d+):(\d+))?$")
+HEAD = re.compile(r"^<(\w+) line (\d+), col (\d+) to line (\d+), col (\d+) of module (\w+)(?: \(([\d ]+)\))?>(?:: (\d+):(\d+))?$")
 PART = re.compile(r"^\s+(\|*)line (\d+), col (\d+) to line (\d+), col (\d+) of module (\w+): (\d+)(?::\d+)?$")
 DEFINED = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?\s*==", re.M)
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+FORMULA = re.compile(r"^[ \t]*SPECIFICATION[ \t]+(\w+)", re.M)
+NEXT = re.compile(r"^[ \t]*NEXT[ \t]+(\w+)", re.M)
+BOX = re.compile(r"\[\]\s*\[\s*(\w+)\s*\]_")
 WIDTH = 110
 OWED = "why it cannot be reached, or that it is not covered"
 OWED_IDLE = "why this configuration cannot take them"
 NO_PROBE = "no probe yet"
+
+
+class Unread(Exception):
+    """A run's coverage cannot be read; the message is what the run is recorded to say."""
 
 
 def wants(run: Run) -> bool:
@@ -112,30 +125,75 @@ def premises(text: str, names: list[str]) -> dict[tuple[int, int], str]:
     return places
 
 
-def trees(output: str) -> tuple[dict[str, int], dict[str, list], dict[str, list]] | None:
-    """The last coverage TLC printed: what each action generated, and the rows under each action and each invariant."""
+def definitions(module: str) -> dict[str, str]:
+    """Each definition that starts a line of the module, with its text, comments left out."""
+    plain = blanked(module)
+    found = list(DEFINED.finditer(plain))
+    return {one.group(1): plain[one.end():found[at + 1].start() if at + 1 < len(found) else len(plain)]
+            for at, one in enumerate(found)}
+
+
+def named(module: str, config: str) -> list[str] | None:
+    """The actions the configuration's next-state relation names, or None when the relation is not found.
+
+    The relation is `NEXT`'s, or the `[][Next]_vars` of the formula `SPECIFICATION` names, itself or in a
+    definition it names. From there every definition is followed that is a list of disjuncts or changes no
+    variable itself; one that changes a variable itself is an action.
+    """
+    texts = definitions(module)
+    top = (NEXT.findall(config) or [None])[-1]
+    todo, seen = FORMULA.findall(config), set()
+    while todo and top is None:
+        one = todo.pop(0)
+        if one not in seen and one in texts:
+            seen.add(one)
+            box = BOX.search(texts[one])
+            top = box.group(1) if box else None
+            todo += WORD.findall(texts[one])
+    if top not in texts:
+        return None
+    out, seen, todo = set(), set(), [top]
+    while todo:
+        one = todo.pop()
+        if one in seen:
+            continue
+        seen.add(one)
+        text = texts[one]
+        if ("'" in text or "UNCHANGED" in text) and not text.lstrip().startswith("\\/"):
+            out.add(one)
+        else:
+            todo += [word for word in WORD.findall(text) if word in texts]
+    return sorted(out)
+
+
+def trees(output: str) -> tuple[dict[str, int], dict[str, list], dict[str, list], list] | None:
+    """The last coverage TLC printed: what each action generated, the rows under each action and each
+    invariant, and of each action's row its name, its module and the place of its text where TLC gives one."""
     if BLOCK not in output:
         return None
     generated: dict[str, int] = {}
     actions: dict[str, list] = {}
     invariants: dict[str, list] = {}
+    places: list = []
     rows: list | None = None
     for line in output.rsplit(BLOCK, 1)[1].splitlines():
         head = HEAD.match(line)
         if head:
             name = head.group(1)
-            if head.group(8) is None:
+            if head.group(9) is None:
                 rows = invariants.setdefault(name, [])
             else:
-                generated[name] = generated.get(name, 0) + int(head.group(8))
+                generated[name] = generated.get(name, 0) + int(head.group(9))
                 rows = actions.setdefault(name, [])
+                span = tuple(int(n) for n in (head.group(7) or "").split())
+                places.append((name, head.group(6), span if len(span) == 4 else None))
             rows.append(None)  # a new tree under the same name
             continue
         part = PART.match(line)
         if part and rows is not None:
             span = tuple(int(part.group(at)) for at in (2, 3, 4, 5))
             rows.append((len(part.group(1)), part.group(6), span, int(part.group(7))))
-    return generated, actions, invariants
+    return generated, actions, invariants, places
 
 
 def below(rows: list, at: int) -> list:
@@ -225,18 +283,28 @@ def printed(rows: list, text_of, model: str) -> tuple[dict[tuple[int, int], str]
     return texts, shown
 
 
-def read(output: str, modules: dict[str, str], model: str) -> dict | None:
-    """The three lists of a run that ended with no error, or None when TLC printed no coverage."""
+def read(output: str, modules: dict[str, str], model: str, config: str) -> dict | None:
+    """The lists of a run that ended with no error, or None when TLC printed no coverage."""
     found = trees(output)
     if found is None:
         return None
-    generated, actions, invariants = found
+    generated, actions, invariants, places = found
     lines = {name: text.splitlines() for name, text in modules.items()}
+    all_actions = named(modules.get(model, ""), config)
+    if all_actions is None:
+        raise Unread("incomplete: the next-state relation of the configuration was not found in the model, "
+                     "so an action TLC made no instance of cannot be told")
 
     def text_of(module: str, span: tuple) -> str:
         return source(lines[module], span) if module in lines else f"{module}, line {span[0]}, column {span[1]}"
 
-    idle = sorted(name for name, count in generated.items() if count == 0)
+    # A row is of the action it names. A row under another name (a part of `Next` that TLC could not
+    # take apart) is of the actions its own text names.
+    there = {name for name, _, _ in places}
+    for name, module, span in places:
+        if name not in all_actions and span and module in lines:
+            there |= set(WORD.findall(source(lines[module], span)))
+    idle = sorted({name for name, count in generated.items() if count == 0} | (set(all_actions) - there))
     unreached = sorted(f"{name}: {part}" for name, rows in actions.items() if name not in idle
                        for part in dark_parts(rows, text_of))
     texts: dict[tuple[int, int], str] = {}
@@ -251,7 +319,8 @@ def read(output: str, modules: dict[str, str], model: str) -> dict | None:
         own = re.sub(r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s*==|/\\|\\/)?\s*", "", line)
         names[place in shown].add(f"{definition}: {texts[place]}" if place in texts
                                   else f"{definition}: {short(own)} (TLC printed no part of it)")
-    return {"idle": idle, "unreached": unreached, "shown": sorted(names[True]), "unshown": sorted(names[False] - names[True])}
+    return {"actions": all_actions, "idle": idle, "unreached": unreached,
+            "shown": sorted(names[True]), "unshown": sorted(names[False] - names[True])}
 
 
 def reasons(root: Path) -> dict[str, dict]:
