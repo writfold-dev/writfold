@@ -104,17 +104,21 @@ impl Engine {
         }));
     }
 
+    /// The requests the main agent has left, for a reader of a journal that
+    /// says of no turn that it ran out (#1586).
+    pub fn requests_left(&self) -> u64 {
+        let main = self.agents.get(&AgentId::MAIN);
+        main.map_or(0, |state| state.budget.fuel)
+    }
+
     /// The main turn ends `how` with nothing left: say so before its end.
-    /// An answer that took the last request is no answer either.
     pub(super) fn note_ran_out(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         let Some(state) = self.agents.get(&agent) else {
             return;
         };
-        let out_of = match how {
-            Ended::Settled => state.budget.fuel == 0,
-            Ended::Interrupted => state.spent,
-            Ended::Unsettled | Ended::Declined | Ended::Held => false,
-        };
+        // Only a turn that wanted to go on: an answer that took the last
+        // request is an answer.
+        let out_of = how == Ended::Interrupted && state.spent;
         if agent != AgentId::MAIN || !out_of {
             return;
         }

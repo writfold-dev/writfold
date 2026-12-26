@@ -78,7 +78,7 @@ pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this ca
 /// shares included. A child's share is [`budget::DEFAULT_FUEL`]; the
 /// owner fixed 20, depth 2 and 8 children (#525, 18 December 2026), the
 /// root's own allowance is the harness's.
-pub const ROOT_FUEL: u64 = 100;
+pub const ROOT_FUEL: u64 = 300;
 
 /// What the main agent may do: every effect; the tools and the sites narrow
 /// it, and a child holds at most what it asked for and its parent holds.

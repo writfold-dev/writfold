@@ -199,7 +199,7 @@ pub(crate) fn configure(
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
-        requests: turn(at).0,
+        requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
         standings,
         own_trees: set.trees.can(),
         no_operator,
