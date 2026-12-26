@@ -76,6 +76,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get('Content-Length', '0')))
         ASKED.append(body.decode())
         stream = ANSWERS.pop(0) if ANSWERS else TEXT
+        if isinstance(stream, threading.Event):
+            # Held until the script lets it go: a turn that stays at work.
+            stream.wait(60)
+            stream = TEXT
         # A turn the loop never saw at work has no closing row.
         time.sleep(0.3)
         self.send_response(200)
@@ -303,6 +307,34 @@ check('Hold this session' not in screen() and not goal_row() and 'Goal set' not 
       'and none of them opens a goal')
 line('/quit')
 until(lambda: 'exit=0' in shown(), 'it leaves')
+own_home.kill_server(SOCK)
+
+# At the claim's box esc is no answer and the turn goes on; a second esc,
+# with no box, stops the turn. The goal stays through both.
+held = threading.Event()
+ANSWERS.extend([claim(), held])
+asked = len(ASKED)
+start('s-esc')
+line('/goal keep the door shut')
+box('Hold this session to a goal?')
+keys('Enter')
+box('Is the goal reached?')
+keys('Escape')
+until(lambda: len(ASKED) == asked + 2 and 'esc interrupt' in shown()
+      and 'Is the goal reached?' not in shown(), 'esc is no answer, and the turn goes on')
+check('unanswered' in screen() and 'Stopped by you' not in screen(),
+      'nothing was stopped')
+time.sleep(1.5)
+keys('Escape')
+until(lambda: 'esc interrupt' not in shown(), 'a second esc stops the turn')
+check('Stopped by you' in screen(), 'and says so')
+held.set()
+time.sleep(1)
+check(goal_row() and 'Goal reached' not in screen() and 'Goal dropped' not in screen(),
+      'the goal stays')
+check(len(ASKED) == asked + 2, 'and nothing is started by it')
+line('/quit')
+until(lambda: 'exit=' in shown(), 'it leaves')
 own_home.kill_server(SOCK)
 
 # With nobody there it is not held.
