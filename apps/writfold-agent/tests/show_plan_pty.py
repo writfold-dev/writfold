@@ -198,20 +198,35 @@ until('step 1 of 2')
 keys('r', 'c', 'x', 'y')
 until('working · ')
 keys('Escape')
-gone('step 1 of 2')
+gone('Plan  change')
 until('esc interrupt')
 if 'xy' in screen():
     fail('a key of the screen reached the draft')
 if kept() != before:
     fail(f'the screen wrote: {sorted(set(kept().items()) ^ set(before.items()))}')
 
-# A question closes the screen, and the box is there.
+# The row over the status line says where the plan is, turn or no turn.
+until('plan  change   step 1 of 2 · research   owes 1 gate')
+show('the row')
+
+# Another process skips the step: the open screen says so within two
+# seconds, and so does the row.
 line('/show-plan')
 until('step 1 of 2')
+run(WRITFOLD, 'kb', 'plan', 'skip', '--reason', 'read already', '--by', 'you')
+skipped = time.monotonic()
+until('step 2 of 2')
+if time.monotonic() - skipped > 4:
+    fail('the screen was late to say the step was skipped')
+until('research skipped, docs is next')
+show('after another process skipped the step')
+
+# A question closes the screen, and the box is there.
 ASK.set()
 until('which default is right?')
-gone('step 1 of 2')
+gone('“read already”')
 show('the question')
+until('plan  change   step 2 of 2 · docs')
 keys('Escape')
 own_home.kill_server(SOCK)
 print('ok: the plan opened while a turn ran and a question closed it')

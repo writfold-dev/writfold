@@ -47,6 +47,9 @@ impl Scene {
         fresh.call = Some(call);
         fresh.answer = self.answers.take(call);
         self.push(fresh);
+        if matches!(tool, "kb" | "run") {
+            self.ran.insert(call);
+        }
         self.status(agent, self.at_work(agent), true);
     }
 
@@ -112,6 +115,9 @@ impl Scene {
                 earlier: false,
             });
         }
+        if self.ran.remove(&call) {
+            self.ends = self.ends.wrapping_add(1);
+        }
         if let Some(block) = self.call(call) {
             block.tail = crate::drawn::drawn(trailer);
             block.failed = status != Status::Ok || did.iter().any(|did| did.failed());
@@ -130,6 +136,12 @@ impl Scene {
                 self.status(agent, self.at_work(agent), true);
             }
         }
+    }
+
+    /// How many turns and `kb` and `run` calls have ended: what a read
+    /// of the run is owed after.
+    pub fn settled(&self) -> u64 {
+        self.ends
     }
 
     /// A refusal as the engine shows it.

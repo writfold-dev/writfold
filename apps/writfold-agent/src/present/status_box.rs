@@ -165,6 +165,7 @@ impl Present {
             own: own.map(|own| own.word),
             news,
             goal: scene.goal().map(|goal| goal.shown().to_owned()),
+            step: self.stepped(),
         }
     }
 

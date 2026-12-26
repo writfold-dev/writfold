@@ -17,7 +17,7 @@ impl Present {
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
-        self.hear_plan();
+        self.hear_plan(scene.settled());
         self.tell(now_ms, screen, scene)?;
         if let Some(boxed) = self.goal_box.as_mut() {
             boxed.clock(now_ms);
@@ -68,7 +68,8 @@ impl Present {
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
-        let goal = status::goal_rows(scene.goal().is_some(), room, size.height);
+        let rowed = scene.goal().is_some() || self.stepped().is_some();
+        let goal = status::goal_rows(rowed, room, size.height);
         let above = if boxed > 0 {
             boxed.saturating_add(under).saturating_add(goal)
         } else {

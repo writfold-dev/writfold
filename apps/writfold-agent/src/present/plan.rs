@@ -11,11 +11,7 @@ use crate::{
     select::{Pane, Picking, Unit},
     tools::Kb,
 };
-use std::{
-    io::{self, Write},
-    path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender, TryRecvError},
-};
+use std::io::{self, Write};
 use writfold_harness::id::AgentId;
 use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
@@ -24,143 +20,59 @@ use writfold_harness_view::{
     line::{Line, Tone},
     plan::{self, About, Action, Frame, Key, Reading},
     scene::Scene,
+    status::Stepped,
     usage::Key as Page,
 };
-use writfold_kb::plan::view::{self, PlanView, facts};
 
-/// Where the plan is read from.
-#[derive(Clone, Debug)]
-pub(super) struct Source {
-    kb: PathBuf,
-    cwd: PathBuf,
-    session: String,
-}
-
-impl Source {
-    fn of(kb: &Kb) -> Self {
-        Source {
-            kb: kb.kb.clone(),
-            cwd: kb.cwd.clone(),
-            session: kb.session.clone(),
-        }
-    }
-
-    fn read(&self, judge: bool) -> Result<PlanView, String> {
-        let from = view::From {
-            kb: Some(&self.kb),
-            cwd: &self.cwd,
-            session: Some(&self.session),
-            run: None,
-            now: i64::try_from(crate::auth::now()).unwrap_or(i64::MAX),
-        };
-        view::read(&from, judge).map_err(|error| error.to_string())
-    }
-
-    /// Read off this thread; `first` sends the fold before the judgment.
-    fn ask(&self, first: bool) -> Receiver<Result<PlanView, String>> {
-        let (send, receive): (Sender<_>, _) = mpsc::channel();
-        let source = self.clone();
-        std::thread::spawn(move || {
-            // A screen closed before the read ends hears nothing.
-            if first {
-                drop(send.send(source.read(false)));
-            }
-            drop(send.send(source.read(true)));
-        });
-        receive
-    }
-}
+mod watch;
+use watch::Source;
+pub(super) use watch::Watch;
 
 /// The screen while it is open.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct Open {
-    source: Source,
-    heard: Option<Receiver<Result<PlanView, String>>>,
-    view: Option<PlanView>,
-    /// Why nothing could be read.
-    failed: Option<String>,
-    /// When the gates shown were judged.
-    judged: Option<String>,
     reading: Reading,
     /// What was painted last: what the keys act on.
     frame: Frame,
     pane: Pane,
-    painted: String,
-    zone: i64,
+    /// The rows painted last; empty paints every row.
+    painted: Vec<String>,
 }
 
 impl Open {
-    fn new(source: Source) -> Self {
-        Open {
-            heard: Some(source.ask(true)),
-            source,
-            view: None,
-            failed: None,
-            judged: None,
-            reading: Reading::default(),
-            frame: Frame::default(),
-            pane: Pane::default(),
-            painted: String::new(),
-            zone: crate::usage::day::zone(crate::auth::now()),
-        }
-    }
-
     /// Lay the next frame whole.
     pub(super) fn resized(&mut self) {
         self.painted.clear();
     }
+}
 
-    fn clock_now(&self) -> String {
-        let now = i64::try_from(crate::auth::now()).unwrap_or(0);
-        let day = now.saturating_add(self.zone).rem_euclid(86_400);
-        format!("{:02}:{:02}:{:02}", day / 3600, (day / 60) % 60, day % 60)
-    }
+/// Before the first read, or when there is nothing to draw.
+fn waiting(failed: Option<&str>, height: usize) -> Vec<Line> {
+    let said = failed.unwrap_or("reading the plan…");
+    let said = writfold_harness_view::inert::shown(said, " ", &[]).text;
+    let mut lines = vec![
+        Line::parts(&[(Tone::Plain, "  "), (Tone::Strong, "Plan")]),
+        Line::new(Tone::Plain, ""),
+        Line::new(Tone::Dim, format!("  {said}")),
+    ];
+    lines.resize(height.saturating_sub(1), Line::new(Tone::Plain, ""));
+    lines.push(Line::new(Tone::Dim, "  esc back"));
+    lines
+}
 
-    fn take(&mut self, read: Result<PlanView, String>) {
-        match read {
-            Ok(view) => {
-                // An index that is busy takes no standing off the screen.
-                if view.index == facts::Index::Unread
-                    && let Some(kept) = self.view.as_mut()
-                {
-                    kept.index = facts::Index::Unread;
-                    return;
-                }
-                if matches!(&view.shape, facts::Shape::Plan(plan) if plan.judged) {
-                    self.judged = Some(self.clock_now());
-                }
-                (self.view, self.failed) = (Some(view), None);
-            }
-            Err(why) => self.failed = Some(why),
+/// The bytes that turn `painted` into `rows`: every row when the count
+/// moved, else the rows that did.
+fn changed(painted: &[String], rows: &[String]) -> String {
+    let whole = painted.len() != rows.len();
+    let mut out = String::new();
+    for (at, row) in rows.iter().enumerate() {
+        if whole || painted.get(at) != Some(row) {
+            out.push_str(&format!("\x1b[{};1H{row}", at.saturating_add(1)));
         }
     }
-
-    /// Take what a read has sent: whether anything came.
-    fn hear(&mut self) -> bool {
-        let mut came = false;
-        while let Some(from) = &self.heard {
-            match from.try_recv() {
-                Ok(read) => self.take(read),
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => self.heard = None,
-            }
-            came = true;
-        }
-        came
-    }
-
-    /// Before the first read, or when there is nothing to draw.
-    fn waiting(&self, height: usize) -> Vec<Line> {
-        let said = self.failed.as_deref().unwrap_or("reading the plan…");
-        let said = writfold_harness_view::inert::shown(said, " ", &[]).text;
-        let mut lines = vec![
-            Line::parts(&[(Tone::Plain, "  "), (Tone::Strong, "Plan")]),
-            Line::new(Tone::Plain, ""),
-            Line::new(Tone::Dim, format!("  {said}")),
-        ];
-        lines.resize(height.saturating_sub(1), Line::new(Tone::Plain, ""));
-        lines.push(Line::new(Tone::Dim, "  esc back"));
-        lines
+    match out.is_empty() {
+        true => out,
+        false => format!("{BEGIN}{HIDE_CURSOR}{out}{END}"),
     }
 }
 
@@ -214,15 +126,25 @@ impl Present {
     /// What the session declares and where its plan is read from.
     pub fn knows(&mut self, declared: &Declared, kb: &Kb) {
         self.declared = declared.clone();
-        self.source = Some(Source::of(kb));
+        let source = Source::of(kb);
+        if self.watch.as_ref().is_none_or(|w| w.source != source) {
+            self.watch = Some(Watch::new(source));
+        }
     }
 
-    /// `/show-plan` opens the screen and starts its read.
+    /// The plan's row over the status line.
+    pub(super) fn stepped(&self) -> Option<Stepped> {
+        self.watch.as_ref().and_then(Watch::stepped)
+    }
+
+    /// `/show-plan` opens the screen and reads again.
     pub(super) fn show_plan<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
-        let Some(source) = self.source.clone() else {
+        let Some(watch) = self.watch.as_mut() else {
             return Ok(());
         };
-        self.plan = Some(Open::new(source));
+        watch.news = None;
+        watch.touch();
+        self.plan = Some(Open::default());
         self.shared.set_screen(true);
         self.clock.mark(Cause::Input);
         screen.overlay(true)
@@ -261,16 +183,14 @@ impl Present {
             return Ok(Step::Continue);
         }
         self.clock.mark(Cause::Input);
-        let Some(open) = self.plan.as_mut() else {
+        let (Some(open), Some(watch)) = (self.plan.as_mut(), self.watch.as_mut()) else {
             return Ok(Step::Continue);
         };
         if key == ScreenKey::Again {
-            if open.heard.is_none() {
-                open.heard = Some(open.source.ask(false));
-            }
+            watch.touch();
             return Ok(Step::Continue);
         }
-        let (Some(view), Some(key)) = (&open.view, pressed(key)) else {
+        let (Some(view), Some(key)) = (&watch.view, pressed(key)) else {
             return Ok(Step::Continue);
         };
         let page = size.height.saturating_sub(6).max(1);
@@ -278,7 +198,7 @@ impl Present {
         let shown = match action {
             Action::Stay => None,
             Action::Record(path) => {
-                Some(sheet("record", &open.source.kb.join(&path), path.clone()))
+                Some(sheet("record", &watch.source.kb.join(&path), path.clone()))
             }
             Action::Template(file) => {
                 Some(sheet("template", std::path::Path::new(&file), file.clone()))
@@ -292,8 +212,8 @@ impl Present {
     }
 
     /// A read that has sent something is a reason to paint.
-    pub(super) fn hear_plan(&mut self) {
-        if self.plan.as_mut().is_some_and(Open::hear) {
+    pub(super) fn hear_plan(&mut self, settled: u64) {
+        if self.watch.as_mut().is_some_and(|w| w.follow(settled)) {
             self.clock.mark(Cause::Stream);
         }
     }
@@ -320,41 +240,62 @@ impl Present {
         }
         self.mouse(true, screen)?;
         let room = self.room(size);
-        let Some(open) = self.plan.as_mut() else {
+        let (Some(open), Some(watch)) = (self.plan.as_mut(), self.watch.as_ref()) else {
             return Ok(None);
         };
-        let lines = match &open.view {
+        let lines = match &watch.view {
             Some(view) => {
                 let about = About {
                     goal: (scene.goal()).map(|g| (g.shown().to_owned(), String::new())),
-                    judged: open.judged.clone(),
+                    judged: watch.judged.clone(),
                     working: scene.working(AgentId::MAIN),
-                    news: None,
-                    zone: open.zone,
+                    news: watch.news.clone(),
+                    zone: watch.zone,
                 };
                 open.frame = plan::screen(view, &open.reading, &about, room, size.height);
                 open.frame.lines.clone()
             }
-            None => open.waiting(size.height),
+            None => waiting(watch.failed.as_deref(), size.height),
         };
         open.pane.painted(lines.clone(), (0, size.height), 0);
-        let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
-        for (at, line) in lines.iter().enumerate() {
-            if at > 0 {
-                out.push_str("\r\n");
-            }
-            inline::row(&mut out, line, screen.theme());
-            if let Some(cells) = open.pane.cells(at, room.measure) {
-                inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
-            }
+        let rows: Vec<String> = (lines.iter().enumerate())
+            .map(|(at, line)| {
+                let mut out = String::new();
+                inline::row(&mut out, line, screen.theme());
+                if let Some(cells) = open.pane.cells(at, room.measure) {
+                    inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+                }
+                out
+            })
+            .collect();
+        let out = changed(&open.painted, &rows);
+        if !out.is_empty() {
+            screen.raw(&out)?;
         }
-        out.push_str(END);
-        if out == open.painted {
-            return Ok(Some(0));
-        }
-        screen.raw(&out)?;
-        let bytes = out.len();
-        open.painted = out;
-        Ok(Some(bytes))
+        open.painted = rows;
+        Ok(Some(out.len()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::changed;
+
+    fn rows(rows: &[&str]) -> Vec<String> {
+        rows.iter().map(|row| (*row).to_owned()).collect()
+    }
+
+    /// A read that changes one row repaints that row only (#1655).
+    #[test]
+    fn an_unchanged_row_is_not_painted_again() {
+        let before = rows(&["Plan", "current", "keys"]);
+        assert_eq!(changed(&before, &before), "");
+        let after = changed(&before, &rows(&["Plan", "done", "keys"]));
+        assert!(after.contains("\x1b[2;1Hdone"), "{after:?}");
+        assert!(
+            !after.contains("Plan") && !after.contains("keys"),
+            "{after:?}"
+        );
+        assert!(changed(&[], &before).contains("\x1b[1;1HPlan"));
     }
 }

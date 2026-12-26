@@ -207,6 +207,10 @@ pub struct Scene {
     owed: Vec<(AgentId, String)>,
     /// The open goal, as the host's rows name it (#1600).
     goal: Option<crate::goal::Stated>,
+    /// The turns and the `kb` and `run` calls that have ended, and those
+    /// calls while they are open.
+    ends: u64,
+    ran: BTreeSet<CallId>,
     /// The main turn's refused stops, and whether that turn ended.
     early: (usize, bool),
     /// The skills the main agent holds, by ID (`/skills`).
@@ -403,6 +407,7 @@ impl Scene {
 
     /// A turn ended: what is owed settles or is named in the status.
     fn turn_ended(&mut self, agent: AgentId, how: Ended) {
+        self.ends = self.ends.wrapping_add(1);
         self.close_text(agent);
         if how == Ended::Settled {
             self.owed.retain(|(who, _)| *who != agent);

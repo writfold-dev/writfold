@@ -14,10 +14,12 @@
 //! widths and the order of the news are in `docs/design/statusline.md`.
 pub mod cells;
 mod copy;
+mod goal;
 mod hints;
 mod keys;
 mod mode;
 mod news;
+pub use goal::{Stepped, goal_rows};
 mod place;
 mod row;
 mod screen;
@@ -33,7 +35,7 @@ pub use share::Share;
 
 use crate::{
     decide::Deciding,
-    line::{Line, Tone},
+    line::Line,
     list,
     picker::{Key, Mode},
 };
@@ -69,6 +71,8 @@ pub struct Fields {
     pub news: News,
     /// The words of the open goal, which has a row of its own (#1600).
     pub goal: Option<String>,
+    /// Where the run's plan is: in the goal's row, or a row like it (#1654).
+    pub step: Option<Stepped>,
 }
 
 impl Default for Fields {
@@ -85,6 +89,7 @@ impl Default for Fields {
             context: None,
             news: News::default(),
             goal: None,
+            step: None,
         }
     }
 }
@@ -224,12 +229,7 @@ pub fn lines(
         vec![first, second, last(fields, held, asked, columns, room)]
     };
     // The goal's row stands over the three, which stay where they were.
-    if let Some(words) = (fields.goal.as_deref()).filter(|_| goal_rows(true, room, height) > 0) {
-        let mut row = Row::new(room);
-        row.to(cells::LEFT);
-        row.push(Tone::Dim, "goal  ");
-        let most = columns.right.saturating_sub(cells::LEFT + GOAL_BESIDE);
-        row.push(Tone::Plain, &row::cut(words, most, room.measure));
+    if let Some(row) = goal::row(fields, columns, room, height) {
         rows.insert(0, row);
     }
     rows.into_iter().map(|row| row.done(inside)).collect()
@@ -238,18 +238,6 @@ pub fn lines(
 /// The rows the line has in a terminal `height` rows tall.
 pub fn rows(height: usize) -> usize {
     if height < cells::SHORT { 1 } else { 3 }
-}
-
-/// The cells a goal's row leaves beside its words: the word `goal` before
-/// them, and what stands after the gutter of the right column.
-const GOAL_BESIDE: usize = 9;
-/// The narrowest terminal that has a row for the goal.
-const GOAL_WIDTH: usize = 60;
-
-/// The rows the goal adds: one while one is open, none where the terminal is
-/// narrow or short.
-pub fn goal_rows(open: bool, room: Room, height: usize) -> usize {
-    usize::from(open && room.width >= GOAL_WIDTH && height >= cells::SHORT)
 }
 
 /// A key a hint names.

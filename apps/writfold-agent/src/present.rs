@@ -166,10 +166,10 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
-    /// The `/show-plan` screen, while it is open (#1654), and where the
-    /// plan is read from.
+    /// The `/show-plan` screen, while it is open (#1654), and the plan it
+    /// and the row over the status line draw.
     plan: Option<plan::Open>,
-    source: Option<plan::Source>,
+    watch: Option<plan::Watch>,
     /// The `/mode` screen, from the command until it is left (#1435).
     modes: Option<modes::Open>,
     /// Requests carry an API key.
@@ -254,7 +254,7 @@ impl Present {
             how: crate::roots::Screen::default(),
             usage: None,
             plan: None,
-            source: None,
+            watch: None,
             modes: None,
             keyed: false,
             record: Default::default(),
