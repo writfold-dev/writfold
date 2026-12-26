@@ -60,7 +60,7 @@ fn digest_of(value: &Value) -> String {
     let canonical = crate::gate::receipt::canonical(value);
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(canonical.as_bytes()))
+        crate::hex::hex(&Sha256::digest(canonical.as_bytes()))
     )
 }
 

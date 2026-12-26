@@ -2,8 +2,8 @@
 //! command or question, how wide the answer is and the typed words. Submit
 //! sends the kept answers; a request with none stays in the queue.
 use super::{Box, Draft, Reply, draft::grant, paint::Page, tabs::allows, text};
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     scene::AskRow,
 };

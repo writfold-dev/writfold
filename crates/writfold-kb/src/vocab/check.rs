@@ -67,7 +67,7 @@ pub(super) fn judged(
         if matches!(judged.fit, Fit::Misfit | Fit::Untyped) {
             answer
                 .rows
-                .push(crate::verbs::record_row_with(session, &rec, Some(&judged)));
+                .push(super::row::record_row_with(session, &rec, Some(&judged)));
         }
     }
     counts.untyped += snap.unread();

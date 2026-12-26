@@ -3,7 +3,7 @@
 //! when the row is narrow. A width only grows while the main agent's turn
 //! runs, and a narrower form once taken stays.
 use super::{Row, model};
-use crate::layout::Room;
+use crate::cells::{Room, cells};
 use std::{cell::Cell, ops::Deref};
 
 /// Where the words of a row start, unless a name needs more.
@@ -97,10 +97,6 @@ pub(super) struct Columns {
     pub(super) word: bool,
 }
 
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
 impl Columns {
     /// The cell the words start in.
     pub(super) fn words(&self) -> usize {
@@ -122,16 +118,21 @@ impl Columns {
     /// The cells of the whole right side.
     pub(super) fn right(&self, room: Room) -> usize {
         let shown = self.widths.iter().filter(|width| **width > 0).count();
-        (self.widths.iter().sum::<usize>())
-            .saturating_add(shown.saturating_sub(1).saturating_mul(cells(PART, room)))
+        (self.widths.iter().sum::<usize>()).saturating_add(
+            shown
+                .saturating_sub(1)
+                .saturating_mul(cells(PART, room.measure)),
+        )
     }
 
     /// The cells left for a row's words.
     pub(super) fn room_for(&self, row: &Row, room: Room) -> usize {
         let flag = match (row.flag.is_empty(), row.words.is_empty()) {
             (true, _) => 0,
-            (false, true) => cells(&row.flag, room),
-            (false, false) => cells(&row.flag, room).saturating_add(cells(PART, room)),
+            (false, true) => cells(&row.flag, room.measure),
+            (false, false) => {
+                cells(&row.flag, room.measure).saturating_add(cells(PART, room.measure))
+            }
         };
         (room.width)
             .saturating_sub(self.words())
@@ -145,7 +146,7 @@ impl Columns {
     fn short(&self, rows: &[Row], room: Room) -> usize {
         (rows.iter())
             .map(|row| {
-                let wanted = LEGIBLE.min(cells(&row.words, room));
+                let wanted = LEGIBLE.min(cells(&row.words, room.measure));
                 wanted.saturating_sub(self.room_for(row, room))
             })
             .max()
@@ -155,7 +156,9 @@ impl Columns {
     /// Whether every row's name keeps its first letters.
     fn named(&self, rows: &[Row], room: Room) -> bool {
         rows.iter().all(|row| {
-            let taken = self.right(room).saturating_add(cells(&row.flag, room));
+            let taken = self
+                .right(room)
+                .saturating_add(cells(&row.flag, room.measure));
             room.width.saturating_sub(taken) >= NAMED.saturating_add(GAP)
         })
     }
@@ -171,7 +174,7 @@ impl Columns {
             .saturating_sub(taken);
         // And every row gives way to the widest flag, which is never cut.
         let flag = (rows.iter())
-            .map(|row| cells(&row.flag, room))
+            .map(|row| cells(&row.flag, room.measure))
             .max()
             .unwrap_or(0);
         let flagged = (room.width)
@@ -186,7 +189,7 @@ impl Columns {
         let mut widths = held.numbers;
         if form >= WORDLESS {
             let [_, _, used] = &mut widths;
-            *used = used.saturating_sub(cells(" tokens", room));
+            *used = used.saturating_sub(cells(" tokens", room.measure));
         }
         if form >= UNCOUNTED && room.width < COUNTED {
             let [requests, ..] = &mut widths;
@@ -195,7 +198,7 @@ impl Columns {
         let providers = form >= PROVIDERS;
         let widest = (rows.iter())
             .filter_map(|row| row.model.as_ref())
-            .map(|named| cells(&named.elsewhere(), room))
+            .map(|named| cells(&named.elsewhere(), room.measure))
             .max()
             .unwrap_or(0);
         let model = match () {
@@ -228,13 +231,15 @@ impl Columns {
             *width = (rows.iter())
                 .filter_map(|row| row.numbers.get(at)?.as_deref())
                 .chain(folded.filter(|_| at == 2))
-                .map(|text| cells(text, room))
+                .map(|text| cells(text, room.measure))
                 .fold(*width, usize::max);
         }
         for row in rows {
-            held.name = held.name.max(cells(&row.left.text, room).saturating_add(1));
+            held.name = held
+                .name
+                .max(cells(&row.left.text, room.measure).saturating_add(1));
             if let Some(named) = &row.model {
-                let whole = cells(&named.cut(usize::MAX, room), room);
+                let whole = cells(&named.cut(usize::MAX, room), room.measure);
                 held.model = held.model.max(whole.min(model::MOST));
             }
         }

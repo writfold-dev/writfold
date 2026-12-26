@@ -15,7 +15,7 @@ pub enum KbError {
     /// A file a person or an agent wrote does not parse or check: every
     /// fault, with the text it was found in. Shown as the first fault's
     /// compact line; the application renders the whole report.
-    #[error("refused: {}", crate::defs::why(.0))]
+    #[error("refused: {}", writfold_sources::defs::why(.0))]
     Definition(Box<writfold_core::diag::Report>),
     #[error("refused: {0}")]
     Cursor(#[from] crate::cursor::CursorError),
@@ -42,7 +42,7 @@ pub enum KbError {
     #[error(
         "index: being built by another process: {holder}, and {} of waiting did not see the \
          end. Run the command again; it uses the index once that one is done",
-        crate::index::busy::span(*.waited)
+        crate::time::span(*.waited)
     )]
     Building {
         holder: String,
@@ -55,7 +55,7 @@ pub enum KbError {
     #[error(
         "index: {}, and a hook builds none: `writfold kb brief` {}",
         if *again { "the one there is has to be built again" } else { "there is none yet for this version" },
-        takes.map_or_else(|| "builds it".to_owned(), crate::index::sibling::said)
+        takes.map_or_else(|| "builds it".to_owned(), takes_over)
     )]
     NoIndex {
         again: bool,
@@ -109,16 +109,6 @@ impl KeptBehind {
     }
 }
 
-impl From<rusqlite::Error> for KbError {
-    fn from(error: rusqlite::Error) -> Self {
-        if crate::index::busy::is_busy(&error) {
-            Self::Busy(crate::index::busy::READ_WAIT)
-        } else {
-            Self::Sqlite(error)
-        }
-    }
-}
-
 impl From<writfold_sources::CodecError> for KbError {
     fn from(e: writfold_sources::CodecError) -> Self {
         Self::Usage(e.message().to_owned())
@@ -136,3 +126,17 @@ impl KbError {
 }
 
 pub type Result<T> = std::result::Result<T, KbError>;
+
+/// The bytes a takeover handles in a second, roughly: what its time is
+/// told from.
+const BYTES_PER_SECOND: u64 = 100 * 1000 * 1000;
+
+/// What a takeover of an index of `bytes` does and how long it takes, as
+/// the words after `writfold kb brief` or "that command".
+pub fn takes_over(bytes: u64) -> String {
+    format!(
+        "takes over another work tree's index ({} MB) instead of building one, in about {} s",
+        bytes / 1_000_000,
+        bytes.div_ceil(BYTES_PER_SECOND).max(1)
+    )
+}

@@ -14,9 +14,11 @@
 //! never folded or cut; a long part wraps under its own text. The head over
 //! them folds as every call's does (#1310). It always ends in
 //! one `next:` row.
+use crate::cells::Room;
+use crate::cells::{Look, rows};
 use crate::{
     goal,
-    layout::{self, Look, Room, fold},
+    layout::fold,
     line::{Line, Tone},
     scene::{Block, Refusal},
 };
@@ -88,7 +90,7 @@ pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
         let rule = (parts.rule.as_ref()).map_or_else(String::new, |rule| format!(" ({rule})"));
         let text = format!("✗ still owed: {}{rule}", what.unwrap_or(&refusal.reason));
         let look = Look::new("", "  ", Tone::Faint, Tone::Bad);
-        layout::rows(&mut out, look, &text, room);
+        rows(&mut out, look, &text, room);
         return out;
     }
     let nested = refusal.head.is_some();
@@ -101,7 +103,7 @@ pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
         ("", "  ")
     };
     let rest = format!("{indent}  ");
-    layout::rows(
+    rows(
         &mut out,
         Look::new(lead, &rest, Tone::Faint, Tone::Bad),
         &first(refusal),
@@ -133,7 +135,7 @@ fn goal_end(out: &mut Vec<Line>, refusal: &Refusal, room: Room, form: fold::Form
     let parts = refusal.parts.as_ref();
     let ends = parts.map_or(0, |parts| parts.times);
     let head = format!("◆ Goal still open: the agent goes on · early end {ends} of {STOP_LIMIT}");
-    layout::rows(
+    rows(
         out,
         Look::new("", "  ", Tone::Host, Tone::Plain),
         &head,
@@ -156,7 +158,7 @@ fn named(out: &mut Vec<Line>, (label, indent): (&str, &str), tone: Tone, text: &
     let hang = " ".repeat(label.chars().count());
     let mut look = Look::new(label, &hang, tone, tone);
     look.chrome = indent.len();
-    layout::rows(out, look, text, room);
+    rows(out, look, text, room);
 }
 
 #[cfg(test)]

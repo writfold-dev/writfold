@@ -17,6 +17,7 @@
 use super::invocation;
 use super::refs::Table;
 use super::{Def, DefKind, inspect};
+use crate::emit::Answers as _;
 use crate::error::{KbError, Result};
 use crate::plan::Loaded;
 use crate::plan::recheck::{Decided, epoch_guard, guard};

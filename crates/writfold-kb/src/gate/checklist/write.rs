@@ -11,6 +11,7 @@
 //! the same plan ([`record_all`]): one snapshot, all rows or none.
 use super::cover::{self, Cited};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::gate::ground::{self, Context};

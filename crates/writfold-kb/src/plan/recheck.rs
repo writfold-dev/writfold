@@ -1,6 +1,6 @@
 //! The re-check under the KB write lock. Every plan write decides from a
 //! fold read before the lock is taken; another session in the same clone
-//! may write in between. So each plan write carries an [`Op::Plan`] guard
+//! may write in between. So each plan write carries an [`Op::Check`] guard
 //! that the write protocol checks under the lock with every other guard
 //! ([`crate::write::atomic`]), before any byte is published: the run's
 //! events are folded again and the decision must still stand, else the
@@ -26,7 +26,7 @@
 //! write that would have changed a revision's basis.
 use super::{Loaded, fold};
 use crate::error::{KbError, Result};
-use crate::write::Op;
+use crate::write::{Check, Op};
 use std::path::Path;
 
 /// What a plan write decided from its fold.
@@ -74,11 +74,8 @@ pub enum Guard {
 }
 
 fn op(run_dir: &str, run: &str, guard: Guard) -> Op {
-    Op::Plan {
-        run_dir: run_dir.to_owned(),
-        run: run.to_owned(),
-        guard,
-    }
+    let (run_dir, run) = (run_dir.to_owned(), run.to_owned());
+    Op::Check(Check::new(move |root| check(root, &run_dir, &run, &guard)))
 }
 
 /// The guard op for a decision about the run filed under `run_dir`.
@@ -199,7 +196,7 @@ fn epoch(graph: &fold::Graph, expected: Option<&str>) -> Result<()> {
 }
 
 /// Check the guard under the lock before publishing any operation.
-pub fn check(root: &Path, run_dir: &str, run: &str, guard: &Guard) -> Result<()> {
+fn check(root: &Path, run_dir: &str, run: &str, guard: &Guard) -> Result<()> {
     let graph = fold::read(root, run_dir, run);
     locked(root, run_dir, run, &graph, guard)
 }

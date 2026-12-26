@@ -1,7 +1,7 @@
 //! The two forms: the track of eight rows and the words of three.
 use super::{DEFAULT, Form, columns, last, without};
+use crate::cells::{Room, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     models::Known,
 };
@@ -75,7 +75,7 @@ pub fn lines(
             vec![title(&ends), marks.words(), bottom]
         }
     };
-    let fit = |line| layout::fit_line(line, room);
+    let fit = |line| fit_line(line, room);
     lines.into_iter().map(fit).collect()
 }
 

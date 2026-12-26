@@ -1,6 +1,7 @@
 //! The screen's laws, over made-up sessions of every shape. Each names the
 //! deliberate break that must fail it.
 use super::*;
+use crate::cells::{Measure, cells};
 mod calendar;
 mod limits;
 mod shares;
@@ -14,9 +15,9 @@ fn one(_: char) -> usize {
     1
 }
 
-fn room(width: usize, measure: layout::Measure) -> Room {
+fn room(width: usize, measure: Measure) -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width,
         measure,
     }
@@ -172,7 +173,7 @@ fn no_row_is_wider_than_the_width() {
         let (scene, _) = session(&mut dice);
         let about = about(&mut dice);
         for width in 40..=130 {
-            for measure in [wide as layout::Measure, mapped] {
+            for measure in [wide as Measure, mapped] {
                 let room = room(width, measure);
                 // Before `body` cuts anything: every row fits as laid.
                 let laid = [
@@ -181,11 +182,11 @@ fn no_row_is_wider_than_the_width() {
                     models::rows(&about.record, room),
                 ];
                 for line in laid.iter().flatten() {
-                    let used = cells(&line.text, room);
+                    let used = cells(&line.text, room.measure);
                     assert!(used <= width, "{width}: {used} {:?}", line.text);
                 }
                 for line in screen(&Reading::default(), &scene, &about, room, 16, None) {
-                    assert!(cells(&line.text, room) <= width, "{:?}", line.text);
+                    assert!(cells(&line.text, room.measure) <= width, "{:?}", line.text);
                 }
             }
         }

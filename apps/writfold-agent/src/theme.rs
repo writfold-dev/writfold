@@ -13,11 +13,10 @@
 //! strings. The choice is made from the environment at start and never
 //! changes, so one session paints the same bytes for the same frame.
 use unicode_width::UnicodeWidthChar;
-use writfold_harness_view::markdown::Draw;
+use writfold_harness_view::cells::{Draw, Measure};
 use writfold_harness_view::usage::Cells;
 use writfold_harness_view::{
     glyph, inert,
-    layout::Measure,
     line::{Fill, Tone},
     tab,
 };

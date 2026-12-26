@@ -6,11 +6,11 @@
 //! declaration, and `whole` and `unread` saying what was not read. It
 //! depends on the declarations alone (no instance counts), is never read
 //! back as a source, and makes no decision. Tested IO.
+use super::LINK_TYPES;
 use super::load::{Group, Parsed, Vocabulary};
 use super::names::Found;
 use super::normal_life::lifecycle;
 use super::{Allowed, FieldDecl, Kind, Relation, Words};
-use crate::write::record::LINK_TYPES;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use writfold_core::vocab::Up;
@@ -73,7 +73,7 @@ pub(super) fn def(entry: &Value) -> String {
         }
         _ => canonical(entry, &mut text),
     }
-    crate::index::hex(&Sha256::digest(text.as_bytes()))
+    crate::hex::hex(&Sha256::digest(text.as_bytes()))
         .chars()
         .take(16)
         .collect()

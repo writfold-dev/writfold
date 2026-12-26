@@ -3,9 +3,9 @@
 use crate::catalog::source::duplicate_key;
 use crate::emit::{Answer, More, Row};
 use crate::error::{KbError, Result};
+use crate::history::decision_source;
 use crate::index::query;
 use crate::session::Session;
-use crate::verbs::decision_source;
 use serde_json::{Value, json};
 use writfold_core::exit_history;
 use writfold_core::exits::{Comparison, Delta, compare};

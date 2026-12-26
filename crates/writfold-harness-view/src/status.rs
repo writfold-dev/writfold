@@ -22,6 +22,7 @@ mod place;
 mod row;
 mod screen;
 mod share;
+use crate::cells::Room;
 pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
 pub use hints::{help_only, hints, whole_request};
@@ -32,7 +33,6 @@ pub use share::Share;
 
 use crate::{
     decide::Deciding,
-    layout::Room,
     line::{Line, Tone},
     list,
     picker::{Key, Mode},

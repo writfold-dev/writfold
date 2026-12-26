@@ -142,3 +142,22 @@ fn a_crash_still_leaves_its_temporary_file_as_documented() -> TestResult {
     assert!(left.len() == 1 && left[0].starts_with('.') && left[0].ends_with(".tmp"));
     Ok(())
 }
+
+/// A handed-in check runs under the write lock and before any byte is
+/// written: its refusal leaves nothing of the ops before it either.
+#[test]
+fn a_check_runs_under_the_lock_and_before_any_write() -> TestResult {
+    let (_kb, root, state) = setup()?;
+    let held = state.clone();
+    let refusing = Op::Check(crate::write::Check::new(move |_| {
+        assert!(super::Lock::within(&held, std::time::Duration::ZERO).is_err());
+        Err(crate::error::KbError::Refused("no longer so".into()))
+    }));
+    let new = Op::Create {
+        path: "new".into(),
+        bytes: b"new".to_vec(),
+    };
+    assert!(apply(&root, &state, &[new, refusing], no_probe).is_err());
+    assert_eq!(names(&root)?, Vec::<String>::new());
+    Ok(())
+}

@@ -53,7 +53,7 @@ pub struct Receipt {
 pub fn digest(raw: &str) -> String {
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(raw.as_bytes()))
+        crate::hex::hex(&Sha256::digest(raw.as_bytes()))
     )
 }
 

@@ -5,8 +5,22 @@
 //! `relation:owned-by#end:to`. This is the string a `kind=vocab` citation
 //! carries in `id=` and the target `uses` and `context` take. Tested
 //! parsing: nothing is decided here.
-use super::names::is_qname;
 use std::fmt;
+use writfold_sources::defs::is_slug;
+
+pub const KINDS: &str = ".writfold/vocabulary/kinds";
+pub const RELATIONS: &str = ".writfold/vocabulary/relations";
+pub const LIFECYCLES: &str = ".writfold/vocabulary/lifecycles";
+
+/// A subdirectory name that opens a namespace: a slug.
+pub fn is_namespace(word: &str) -> bool {
+    is_slug(word)
+}
+
+/// A name a file writes: slugs joined with `/` (`infra/service`).
+pub fn is_qname(word: &str) -> bool {
+    word.split('/').all(is_namespace)
+}
 
 /// Which of the three declarations a reference names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -28,9 +42,9 @@ impl Sort {
     /// The directory under `.writfold/vocabulary/` of the sort.
     pub fn dir(self) -> &'static str {
         match self {
-            Sort::Kind => super::KINDS,
-            Sort::Relation => super::RELATIONS,
-            Sort::Lifecycle => super::LIFECYCLES,
+            Sort::Kind => KINDS,
+            Sort::Relation => RELATIONS,
+            Sort::Lifecycle => LIFECYCLES,
         }
     }
 }

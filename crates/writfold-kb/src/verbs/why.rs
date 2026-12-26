@@ -1,5 +1,6 @@
 //! `why <id|text>`: why did we decide X.
 use super::{BOUNDARY, decision, decision_source, record_row, unknown};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};

@@ -2,6 +2,7 @@
 //! fails when its rule is broken.
 use super::super::*;
 use super::{Reader, ask, plain, query, room};
+use crate::cells::cells;
 use draft::Row;
 
 /// A small fixed generator: the same sequences every run.
@@ -156,7 +157,7 @@ fn submit_sends_the_kept_entries_once_each_as_review_had_them() {
 #[test]
 fn the_command_is_whole_at_any_width() {
     let letters = ['a', ' ', '\\', 'n', '\n', '界', '-'];
-    let measure: crate::layout::Measure = |c| if c == '界' { 2 } else { 1 };
+    let measure: crate::cells::Measure = |c| if c == '界' { 2 } else { 1 };
     let mut dice = Dice(5);
     for _ in 0..2_000 {
         let len = dice.roll(300);
@@ -170,7 +171,7 @@ fn the_command_is_whole_at_any_width() {
                 joined.push('\n');
             }
             joined.push_str(&row.text);
-            assert!(row.text.chars().map(measure).sum::<usize>() <= width);
+            assert!(cells(&row.text, measure) <= width);
         }
         assert_eq!(joined, text, "width {width}");
     }

@@ -71,7 +71,7 @@ fn len(bytes: &[u8]) -> u64 {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// A declared entry's form: a relative path inside the directory, with an

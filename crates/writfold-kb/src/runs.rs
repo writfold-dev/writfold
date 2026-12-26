@@ -4,7 +4,7 @@
 //! sidecar `runs/<id>/writfold-run.json` (the working repository, branch,
 //! worktree and base commit, and the `closed` state), `checkpoint.md`, and
 //! the local current-run pointers under `<git dir>/writfold/`
-//! ([`crate::seat`]).
+//! ([`seat`]).
 pub mod key;
 pub mod policy;
 pub mod reopened;
@@ -13,13 +13,13 @@ use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::parse::json::line_of;
 use crate::session::Session;
-use crate::verbs::record_row;
+use crate::vocab::row::record_row;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;
 use writfold_core::runs::{Sidecar, State, state as core_state};
 
-pub const SIDECAR: &str = "writfold-run.json";
+pub use crate::layout::SIDECAR;
 /// Sidecar fields shown with a run, in order.
 pub const PLACE: [&str; 5] = ["key", "repo", "branch", "worktree", "base"];
 
@@ -85,16 +85,16 @@ pub fn entries(session: &Session<'_>, rec: &Rec) -> (String, Vec<crate::model::S
     (path, found)
 }
 
-/// The current run of the workspace's seat ([`crate::seat`]): its
+/// The current run of the workspace's seat ([`seat`]): its
 /// session's pointer, else its work tree's, else the shared one.
 pub fn current_in(ws: &Workspace) -> Option<String> {
-    crate::seat::current(ws, &ws.seat).map(|(found, _)| found.id)
+    crate::workspace::seat::current(ws, &ws.seat).map(|(found, _)| found.id)
 }
 
 /// Point the clone's shared pointer at `id` (local, untracked state).
-/// A seat making a run current goes through [`crate::seat::make_current`].
+/// A seat making a run current goes through [`crate::workspace::seat::make_current`].
 pub fn set_current(state: &Path, id: &str) -> Result<()> {
-    crate::seat::make_current(state, &crate::seat::Seat::default(), id)
+    crate::workspace::seat::make_current(state, &crate::workspace::seat::Seat::default(), id)
 }
 
 /// The current run of this session's seat.
@@ -105,9 +105,9 @@ pub fn current_of(session: &Session<'_>) -> Option<String> {
 /// The current run of this session's seat acting in `dir` (a guarded
 /// command is judged where it acts), with the pointer that chose it: the
 /// one gatherer both guards read a run through (#392).
-pub fn found_at(session: &Session<'_>, dir: &Path) -> Option<crate::seat::Found> {
+pub fn found_at(session: &Session<'_>, dir: &Path) -> Option<crate::workspace::seat::Found> {
     let seat = session.ws.seat.moved_to(session.ws, dir);
-    crate::seat::current(session.ws, &seat).map(|(found, _)| found)
+    crate::workspace::seat::current(session.ws, &seat).map(|(found, _)| found)
 }
 
 /// Whether a run other than `id` is open: a refusal then names the way

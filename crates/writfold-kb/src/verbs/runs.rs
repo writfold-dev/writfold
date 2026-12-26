@@ -227,7 +227,7 @@ pub fn attach(session: &Session<'_>, named: &str, cwd: &Path) -> Result<(Answer,
         ));
     };
     let seat = &session.ws.seat;
-    crate::seat::make_current(&repo.git_dir.join("writfold"), seat, &rec.id)?;
+    crate::workspace::seat::make_current(&repo.git_dir.join("writfold"), seat, &rec.id)?;
     let (mut answer, id) = resume(session, Some(&rec.id), cwd)?;
     answer.notes.push(format!(
         "{} is now the current run here ({}); local pointers only, nothing to commit",

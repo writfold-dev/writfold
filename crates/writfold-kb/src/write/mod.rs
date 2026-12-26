@@ -30,12 +30,15 @@ pub mod snapshot;
 pub mod span;
 pub mod status;
 
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
-use crate::verbs::record_row;
+use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, index::query};
+use std::path::Path;
+use std::sync::Arc;
 
 /// A named point in the write protocol, after which a fault test may stop
 /// the process.
@@ -96,23 +99,41 @@ pub enum Op {
         path: String,
         files: Vec<(String, Vec<u8>)>,
     },
-    /// Refuse when an open run already carries this key (#244): the
-    /// check `checkpoint --new-run --key` made, repeated under the lock.
-    KeyFree { key: String },
+    /// Refuse when the caller's [`Check`] does: run under the write lock,
+    /// in its place among the ops, before any byte is written.
+    Check(Check),
     /// Refuse when an entry of `dir` starts with `prefix`.
     AbsentPrefix {
         dir: String,
         prefix: String,
         what: String,
     },
-    /// Refuse unless the plan of the run filed under `run_dir`, folded
-    /// again under the lock, still supports what a plan write decided
-    /// ([`crate::plan::recheck`]).
-    Plan {
-        run_dir: String,
-        run: String,
-        guard: crate::plan::recheck::Guard,
-    },
+}
+
+/// What a caller looks at again under the write lock, given the KB root:
+/// the protocol runs it and knows nothing of what it reads. A check only
+/// reads: every op is checked before any is published, and a check that
+/// wrote would be a write outside the protocol. The type cannot hold a
+/// closure to that, so whoever makes one does.
+#[derive(Clone)]
+pub struct Check(Arc<Look>);
+
+type Look = dyn Fn(&Path) -> Result<()> + Send + Sync;
+
+impl Check {
+    pub fn new(check: impl Fn(&Path) -> Result<()> + Send + Sync + 'static) -> Self {
+        Self(Arc::new(check))
+    }
+
+    pub(super) fn run(&self, root: &Path) -> Result<()> {
+        (self.0)(root)
+    }
+}
+
+impl std::fmt::Debug for Check {
+    fn fmt(&self, to: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        to.write_str("Check")
+    }
 }
 
 /// What a write verb will do, and what it shows afterwards.
@@ -121,7 +142,7 @@ pub struct Plan {
     /// The record (or run) to show from the index after the write.
     pub show: Option<String>,
     pub notes: Vec<String>,
-    /// The run to make current for the seat ([`crate::seat`]).
+    /// The run to make current for the seat ([`seat`]).
     pub current: Option<String>,
     pub verb: &'static str,
     pub args: Vec<String>,
@@ -185,7 +206,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
     };
     atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
     if let Some(id) = &plan.current {
-        crate::seat::make_current(&state, &ws.seat, id)?;
+        crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }
     let mut notes = plan.notes.clone();
     if let Write::FromDraft(f) = write {
@@ -238,7 +259,7 @@ pub fn unique(now: i64, salt: &str) -> String {
             .map_or(0, |d| d.as_nanos())
             .to_le_bytes(),
     );
-    let hex = crate::index::hex(&hash.finalize());
+    let hex = crate::hex::hex(&hash.finalize());
     format!("{compact}-{}", hex.get(..6).unwrap_or(&hex))
 }
 

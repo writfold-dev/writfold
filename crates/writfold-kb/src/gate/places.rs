@@ -145,7 +145,7 @@ pub fn digest_file(path: &Path) -> Result<String, String> {
         };
         hasher.update(read);
     }
-    Ok(format!("sha256:{}", crate::index::hex(&hasher.finalize())))
+    Ok(format!("sha256:{}", crate::hex::hex(&hasher.finalize())))
 }
 
 /// Every file `argv` names through `{gate}/…`, with its digest, in order.

@@ -203,7 +203,7 @@ fn the_slider_is_drawn_by_the_terminals_height() {
     present.models.used.id = "gpt-6.3-astra".into();
     present.surface.load("/effort ");
     let room = Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width: 80,
         measure: cells,
     };

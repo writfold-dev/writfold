@@ -2,9 +2,11 @@
 //! before it is cut.
 use super::{
     cells::{self, Columns, Form, Level},
-    row::{Row, cells as wide, cut},
+    row::{Row, cut},
 };
-use crate::{layout::Room, line::Tone};
+use crate::cells::Room;
+use crate::cells::cells as wide;
+use crate::line::Tone;
 
 /// What is left of something, in percent.
 #[derive(Clone, Debug, Eq, PartialEq)]

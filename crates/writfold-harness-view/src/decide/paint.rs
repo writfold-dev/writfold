@@ -1,7 +1,7 @@
 //! The box as rows: its tabs, the open tab's body and the keys that act.
 use super::{Box, Tab, WINDOW, facts, foot, permission, query, review, tabs};
+use crate::cells::{Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Fill, Line, Tone},
     scene::AskRow,
 };
@@ -39,11 +39,11 @@ impl Page {
     }
 
     pub fn cells(&self, text: &str) -> usize {
-        text.chars().map(self.room.measure).sum()
+        cells(text, self.room.measure)
     }
 
     pub fn push(&mut self, line: Line) {
-        self.out.lines.push(layout::fit_line(line, self.room));
+        self.out.lines.push(fit_line(line, self.room));
     }
 
     /// One row behind the gutter.

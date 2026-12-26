@@ -13,10 +13,8 @@
 //!
 //! On a narrow terminal the right cell goes first, then the middle is cut
 //! with `…`. No row wraps.
-use crate::{
-    layout::{self, Room},
-    line::{Fill, Line, Tone},
-};
+use crate::cells::{Room, cells, fit_line};
+use crate::line::{Fill, Line, Tone};
 
 /// The most rows shown at once.
 pub const SHOWN: usize = 8;
@@ -111,7 +109,7 @@ impl List {
     /// focused one filled, and how many are not shown.
     pub fn lines(&self, rows: &[Row], around: Around<'_>, room: Room) -> Vec<Line> {
         let mut out: Vec<Line> = (around.header.iter())
-            .map(|text| layout::fit_line(Line::new(Tone::Dim, format!("  {text}")), room))
+            .map(|text| fit_line(Line::new(Tone::Dim, format!("  {text}")), room))
             .collect();
         let Some(at) = self.at(rows) else {
             return out;
@@ -124,7 +122,7 @@ impl List {
         let hidden = rows.len().saturating_sub(SHOWN);
         if hidden > 0 {
             let text = format!("  … {hidden} more · {}", around.more);
-            out.push(layout::fit_line(Line::new(Tone::Dim, text), room));
+            out.push(fit_line(Line::new(Tone::Dim, text), room));
         }
         out
     }
@@ -155,10 +153,6 @@ impl List {
     }
 }
 
-fn cells_of(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
 /// Whether rows are laid out for an ASCII terminal, which writes an arrow
 /// as a word.
 pub(crate) fn ascii(room: Room) -> bool {
@@ -172,9 +166,9 @@ fn path_end(text: &str, width: usize, room: Room) -> String {
     let dots = if ascii(room) { "..." } else { "…" };
     let path = text.contains('/') && !text.contains(char::is_whitespace);
     let mut kept = text;
-    while path && cells_of(kept, room).saturating_add(cells_of(dots, room)) > width {
+    while path && cells(kept, room.measure).saturating_add(cells(dots, room.measure)) > width {
         let mut rest = kept.chars();
-        if rest.next().is_none() || cells_of(text, room) <= width {
+        if rest.next().is_none() || cells(text, room.measure) <= width {
             break;
         }
         kept = rest.as_str();
@@ -197,7 +191,7 @@ struct Columns {
 impl Columns {
     fn of(rows: &[Row], room: Room) -> Self {
         let most = |cell: fn(&Row) -> &str| {
-            let widths = rows.iter().map(|row| cells_of(cell(row), room));
+            let widths = rows.iter().map(|row| cells(cell(row), room.measure));
             widths.max().unwrap_or(0)
         };
         let (label, middle) = (most(|row| &row.label), most(|row| &row.middle));
@@ -213,7 +207,10 @@ impl Columns {
 
     fn line(&self, row: &Row, focused: bool, room: Room) -> Line {
         let pad = |text: &str, to: usize| {
-            " ".repeat(to.saturating_sub(cells_of(text, room)).saturating_add(2))
+            " ".repeat(
+                to.saturating_sub(cells(text, room.measure))
+                    .saturating_add(2),
+            )
         };
         let off = row.off.is_some();
         let tone = |on: Tone| if off { Tone::Dim } else { on };
@@ -241,7 +238,7 @@ impl Columns {
         } else {
             line
         };
-        layout::fit_line(line, room)
+        fit_line(line, room)
     }
 }
 

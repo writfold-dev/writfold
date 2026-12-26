@@ -2,7 +2,8 @@ use super::*;
 use crate::edge::Input;
 use crate::surface::Surface;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use writfold_harness_view::{layout::Room, line::Line, live::Frame, markdown::Draw, status};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::{line::Line, live::Frame, status};
 
 fn wide(letter: char) -> usize {
     match letter {

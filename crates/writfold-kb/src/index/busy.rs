@@ -15,6 +15,16 @@ pub const READ_WAIT: Duration = Duration::from_secs(10);
 /// keeps new ones out meanwhile, and a hook must not hold up a call.
 pub const BRIEF_WAIT: Duration = Duration::from_millis(500);
 
+impl From<rusqlite::Error> for KbError {
+    fn from(error: rusqlite::Error) -> Self {
+        if is_busy(&error) {
+            Self::Busy(READ_WAIT)
+        } else {
+            Self::Sqlite(error)
+        }
+    }
+}
+
 /// Whether another connection's lock is what failed.
 pub fn is_busy(error: &rusqlite::Error) -> bool {
     matches!(
@@ -184,13 +194,7 @@ pub fn unread(error: &KbError) -> bool {
     )
 }
 
-/// A wait in words: `100 s`, or `500 ms` below a second.
-pub fn span(wait: Duration) -> String {
-    match wait.as_secs() {
-        0 => format!("{} ms", wait.as_millis()),
-        secs => format!("{secs} s"),
-    }
-}
+pub use crate::time::span;
 
 #[cfg(test)]
 mod tests {

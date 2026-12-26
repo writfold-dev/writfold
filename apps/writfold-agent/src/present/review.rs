@@ -8,9 +8,8 @@ use crate::{
     terminal::{ENTER_OVERLAY, LEAVE_OVERLAY, MOUSE_OFF, PASTE_OFF, PASTE_ON},
 };
 use std::io::{self, Write};
-use writfold_harness_view::{
-    clock::Cause, decide::Key, layout::Room, review_box::Review, scene::Scene,
-};
+use writfold_harness_view::cells::Room;
+use writfold_harness_view::{clock::Cause, decide::Key, review_box::Review, scene::Scene};
 
 impl Present {
     pub fn show_review(&mut self, review: Review) {

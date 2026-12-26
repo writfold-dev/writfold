@@ -19,6 +19,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cache;
+pub mod cells;
 pub mod clock;
 mod closing;
 pub mod colour;

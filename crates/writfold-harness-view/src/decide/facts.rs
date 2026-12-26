@@ -6,8 +6,8 @@ use super::{
     draft::{lasting, offers_folders, wider},
     text::command_rows,
 };
+use crate::cells::{Measure, Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     scene::AskRow,
 };
@@ -156,16 +156,20 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
 
 /// `text` as rows of at most `width` cells, broken between words; a word
 /// longer than a row is cut by character.
-pub(super) fn words(text: &str, width: usize, measure: layout::Measure) -> Vec<String> {
-    let cells = |word: &str| word.chars().map(measure).sum::<usize>();
+pub(super) fn words(text: &str, width: usize, measure: Measure) -> Vec<String> {
     let mut rows: Vec<String> = Vec::new();
     let mut row = String::new();
     for word in text.split(' ') {
         let word = super::escape(word);
-        if !row.is_empty() && cells(&row).saturating_add(1).saturating_add(cells(&word)) > width {
+        if !row.is_empty()
+            && cells(&row, measure)
+                .saturating_add(1)
+                .saturating_add(cells(&word, measure))
+                > width
+        {
             rows.push(std::mem::take(&mut row));
         }
-        if cells(&word) > width {
+        if cells(&word, measure) > width {
             let mut cut = command_rows(&word, width, measure);
             let last = cut.pop().unwrap_or_default();
             rows.append(&mut cut);
@@ -183,7 +187,7 @@ pub(super) fn words(text: &str, width: usize, measure: layout::Measure) -> Vec<S
 
 /// The facts as rows, wrapped to the room.
 pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
-    let gutter: usize = "│  ".chars().map(room.measure).sum();
+    let gutter: usize = cells("│  ", room.measure);
     // The names of the network's rows are longer, and keep a gap.
     let named = match ask.detail.network {
         true => NAME.saturating_add(2),
@@ -207,7 +211,7 @@ pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
             let name = if index == 0 { label } else { "" };
             line.push(Tone::Dim, &format!("{name:<named$}"));
             line.push(tone, &row);
-            out.push(layout::fit_line(line, room));
+            out.push(fit_line(line, room));
         }
     }
     out

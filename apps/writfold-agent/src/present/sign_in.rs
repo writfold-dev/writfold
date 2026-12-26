@@ -11,7 +11,8 @@ use crate::{
     surface::Outcome,
 };
 use std::io::{self, Write};
-use writfold_harness_view::{layout::Measure, login, scene::Scene, status};
+use writfold_harness_view::cells::Measure;
+use writfold_harness_view::{login, scene::Scene, status};
 
 /// The screen while it is open.
 pub(super) struct Open {

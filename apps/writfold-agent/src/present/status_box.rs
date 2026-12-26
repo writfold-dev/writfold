@@ -4,9 +4,9 @@ use super::Present;
 use crate::providers::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Room,
     line::Line,
     openview,
     picker::Mode,

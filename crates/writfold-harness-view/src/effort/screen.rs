@@ -1,8 +1,8 @@
 //! `/model` in one screen (#1375): the list of models, and under it the
 //! slider of the model in focus, of one height whatever that model takes.
 use super::{Form, form, lines, rows, start, used_word, without};
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     list::{self, Row},
     models::{self, Models},

@@ -69,7 +69,7 @@ fn walk(
         if files.len() >= MAX_FILES || *bytes > MAX_BYTES {
             return Err(format!("more than {MAX_FILES} files or {MAX_BYTES} bytes"));
         }
-        files.push((path, crate::index::hex(&Sha256::digest(&data))));
+        files.push((path, crate::hex::hex(&Sha256::digest(&data))));
     }
     Ok(())
 }

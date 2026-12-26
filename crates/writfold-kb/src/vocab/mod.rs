@@ -33,6 +33,7 @@ mod places_field;
 pub mod places_kind;
 pub mod places_rel;
 pub mod render;
+pub mod row;
 pub mod sema;
 pub mod sema_field;
 pub mod sema_invariant;
@@ -41,7 +42,7 @@ pub mod sema_life;
 pub mod since;
 mod since_receipts;
 pub mod snapshot;
-pub mod vref;
+pub use crate::parse::vref;
 pub mod walk;
 pub mod wf;
 pub mod wf_render;
@@ -50,12 +51,23 @@ use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};
 use writfold_core::diag::Span;
 
+pub const LINK_TYPES: [&str; 10] = [
+    "alerts-on",
+    "consumes",
+    "defines-contract-for",
+    "depends-on",
+    "deploys",
+    "documents",
+    "implements",
+    "monitors",
+    "owned-by",
+    "produces",
+];
+
 /// Where the vocabulary lives, under the KB root.
 pub const DIR: &str = ".writfold/vocabulary";
 /// The three directories under it, one per schema.
-pub const KINDS: &str = ".writfold/vocabulary/kinds";
-pub const RELATIONS: &str = ".writfold/vocabulary/relations";
-pub const LIFECYCLES: &str = ".writfold/vocabulary/lifecycles";
+pub use crate::parse::vref::{KINDS, LIFECYCLES, RELATIONS};
 
 /// The schema of an asset-kind definition (`kinds/<kind>.toml`).
 pub const KIND_SCHEMA: &str = "writfold-asset-kind/1";

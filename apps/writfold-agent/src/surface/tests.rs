@@ -1,5 +1,6 @@
 //! The prompt's rows and its cursor.
 use super::*;
+use writfold_harness_view::cells::cells;
 use writfold_harness_view::status::{self, Fields, Held};
 
 fn wide(letter: char) -> usize {
@@ -8,7 +9,7 @@ fn wide(letter: char) -> usize {
 
 fn room(width: usize) -> Room {
     Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width,
         measure: wide,
     }
@@ -142,7 +143,7 @@ fn the_prompt_names_who_a_submit_goes_to() {
         Some(true)
     );
     for line in &long.live {
-        assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
+        assert!(cells(&line.text, wide) <= 20, "{line:?}");
     }
 }
 
@@ -150,7 +151,7 @@ fn the_prompt_names_who_a_submit_goes_to() {
 fn the_footer_never_wraps() {
     let frame = typed("", 0).frame(Frame::default(), room(20), bar(20), Vec::new(), None);
     for line in &frame.live {
-        assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
+        assert!(cells(&line.text, wide) <= 20, "{line:?}");
     }
 }
 

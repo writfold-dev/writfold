@@ -9,9 +9,8 @@ use writfold_harness::{
     event::{Spent, Used, View},
     id::AgentId,
 };
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     scene::Scene,
     tape::{ascii_cells, cells},
     usage::{self, About, ByModel, Cells, Day, Key, Past, Reading, Record, SignIn, Tab},

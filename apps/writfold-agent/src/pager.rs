@@ -9,11 +9,9 @@ use crate::edge::Page;
 use crate::inline::{self, BEGIN, CLEAR_ROW, END};
 use crate::select::{Pane, Picking, Unit};
 use crate::theme::Theme;
+use writfold_harness_view::cells::{Measure, Room};
 use writfold_harness_view::line::Line;
-use writfold_harness_view::{
-    layout::{Measure, Room},
-    status::{self, Copying},
-};
+use writfold_harness_view::status::{self, Copying};
 
 /// Where the pager is in the transcript.
 #[derive(Debug, Default)]
@@ -169,7 +167,7 @@ mod tests {
     use writfold_harness_view::line::Tone;
 
     const ROOM: Room = Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width: 100,
         measure: |_| 1,
     };

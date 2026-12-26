@@ -12,7 +12,7 @@ use crate::index::query::{self, Rec};
 use crate::plan;
 use crate::runs;
 use crate::session::Session;
-use crate::workspace::{GitTool, Workspace};
+use crate::workspace::{GitTool, Workspace, seat};
 use std::path::{Path, PathBuf};
 use writfold_core::guard::Fact;
 
@@ -98,7 +98,7 @@ type Judged = (
 struct Facts {
     run: Result<Rec, String>,
     /// The run the pointers name and the pointer that chose it.
-    found: Option<crate::seat::Found>,
+    found: Option<seat::Found>,
     /// The run's effective state (`open`, `closed`, …).
     state: String,
     subject: Result<Option<Subject>, String>,
@@ -306,7 +306,7 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
 fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
     let found = match place {
         Place::At(cwd) => runs::found_at(session, cwd),
-        Place::Unknown(_) => crate::seat::current(session.ws, &session.ws.seat).map(|(f, _)| f),
+        Place::Unknown(_) => seat::current(session.ws, &session.ws.seat).map(|(f, _)| f),
     };
     let run = match found.as_ref().map(|f| f.id.clone()) {
         None => Err(format!("no current KB run; {START}")),

@@ -205,7 +205,7 @@ pub(super) fn bytes_at(run: &str, event: &Event, tip: Option<&str>) -> Vec<u8> {
     }
     let digest = format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(canonical(&value).as_bytes()))
+        crate::hex::hex(&Sha256::digest(canonical(&value).as_bytes()))
     );
     if let Value::Object(map) = &mut value {
         map.insert("digest".into(), Value::String(digest));
@@ -353,7 +353,7 @@ pub(super) fn parse_at(text_in: &str, run: &str, file: &str) -> Parsed<(Option<S
     let claimed = value.as_object_mut().and_then(|m| m.remove("digest"));
     let digest = format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(canonical(&value).as_bytes()))
+        crate::hex::hex(&Sha256::digest(canonical(&value).as_bytes()))
     );
     if claimed.as_ref().and_then(Value::as_str) != Some(digest.as_str()) {
         return Err(

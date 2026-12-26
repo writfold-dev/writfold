@@ -1,9 +1,9 @@
 //! The box that says what open means (#1298), shown when the operator asks
 //! for it and has not allowed it yet. It starts on No, and no letter or
 //! digit answers by itself.
+use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{Key, Painted},
-    layout::{self, Room},
     line::{Fill, Line, Tone},
     scene::mode::{open_head, open_means},
 };
@@ -114,11 +114,11 @@ impl OpenBox {
     pub fn paint(&self, room: Room) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
-        let push = |out: &mut Painted, line: Line| out.lines.push(layout::fit_line(line, room));
+        let push = |out: &mut Painted, line: Line| out.lines.push(fit_line(line, room));
         let mut head = Line::new(Tone::Warn, "● ");
         head.push(Tone::Strong, &format!("Open: {}", open_head(self.kept)));
         push(&mut out, head);
-        for row in layout::wrap(open_means(self.kept), width, room.measure) {
+        for row in wrap(open_means(self.kept), width, room.measure) {
             let mut line = Line::new(Tone::Faint, "│  ");
             line.push(Tone::Plain, &row);
             push(&mut out, line);
@@ -144,7 +144,7 @@ impl OpenBox {
             true => "typing does not answer: ↑ or ↓ first · esc says no",
             false => "↑↓ choose · enter answers · esc says no",
         };
-        for row in layout::wrap(hint, width, room.measure) {
+        for row in wrap(hint, width, room.measure) {
             push(&mut out, Line::new(Tone::Dim, format!("   {row}")));
         }
         out

@@ -21,12 +21,12 @@ where = ["proofs/claims.json"]
 [[term]]
 term = "proposal"
 meaning = "the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>`"
-where = ["crates/writfold-kb/src/layout.rs", "crates/writfold-kb/src/parse/document.rs"]
+where = ["crates/writfold-records/src/layout.rs", "crates/writfold-records/src/parse/document.rs"]
 
 [[term]]
 term = "proposal"
 meaning = "the `proposals/` tree: `proposals/<kind>/<date>-<slug>/proposal.md` (or the older flat file)"
-where = ["crates/writfold-kb/src/layout.rs"]
+where = ["crates/writfold-records/src/layout.rs"]
 
 [[term]]
 term = "proposal"
@@ -46,27 +46,27 @@ where = ["proofs/Calculus/Entity.lean"]
 [[term]]
 term = "state"
 meaning = "a run's key: `state` in `manifest.json` and the sidecar `writfold-run.json` (`open`, `closed`, any other word kept as written); indexed as the record's status"
-where = ["crates/writfold-kb/src/runs.rs", "crates/writfold-kb/src/parse/json.rs", "runs::State"]
+where = ["crates/writfold-kb/src/runs.rs", "crates/writfold-records/src/parse/json.rs", "runs::State"]
 
 [[term]]
 term = "status"
 meaning = "the state key of a decision, ticket, investigation, signature and relationship (a relationship's `status` defaults to `explicit`); a Markdown record's front matter or the JSON field"
-where = ["crates/writfold-kb/src/parse/document.rs", "crates/writfold-kb/src/parse/json.rs", "decision::State"]
+where = ["crates/writfold-records/src/parse/document.rs", "crates/writfold-records/src/parse/json.rs", "decision::State"]
 
 [[term]]
 term = "lifecycle"
 meaning = "an asset's key (`lifecycle` in its JSON), indexed as the record's status; authored by hand"
-where = ["crates/writfold-kb/src/parse/json.rs", "crates/writfold-kb/src/verbs/status.rs"]
+where = ["crates/writfold-records/src/parse/json.rs", "crates/writfold-kb/src/verbs/status.rs"]
 
 [[term]]
 term = "phase"
 meaning = "a project's key: `phase` in the front matter of `<project>/STATUS.md`, indexed as the record's status"
-where = ["crates/writfold-kb/src/parse/document.rs"]
+where = ["crates/writfold-records/src/parse/document.rs"]
 
 [[term]]
 term = "kind"
 meaning = "a record's kind word (`layout::Kind`: asset, relationship, dossier, decision, ticket, investigation, signature, runbook, run, checkpoint, correction, project, log, evidence, doc); also an asset's own `kind` field and a citation's `kind=`"
-where = ["crates/writfold-kb/src/layout.rs"]
+where = ["crates/writfold-records/src/layout.rs"]
 
 [[term]]
 term = "outcome"

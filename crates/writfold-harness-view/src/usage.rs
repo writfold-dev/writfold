@@ -8,8 +8,8 @@
 //! [`Reading`] is the screen's whole state: which tab, and the first row of
 //! its body. Its reducer returns nothing, so no key pressed on the screen
 //! can reach the engine.
+use crate::cells::{Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     scene::Scene,
     status::{self, Copying, Held, Hint, Pressed},
@@ -201,7 +201,7 @@ pub fn body(tab: Tab, scene: &Scene, about: &About, room: Room) -> Vec<Line> {
             // Trimmed text is never the longer one.
             let spaces = (line.text.len()).saturating_sub(line.text.trim_start_matches(' ').len());
             line.chrome = line.chrome.max(spaces.min(MARGIN));
-            layout::fit_line(line, room)
+            fit_line(line, room)
         })
         .collect()
 }
@@ -228,14 +228,6 @@ pub fn screen(
     out
 }
 
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
-fn spaces(count: usize) -> String {
-    " ".repeat(count)
-}
-
 fn rule(room: Room) -> Line {
     let wide = (room.measure)('─').max(1);
     let count = room.width.checked_div(wide).unwrap_or(0);
@@ -244,16 +236,16 @@ fn rule(room: Room) -> Line {
 
 /// `left`, with the first of `right` that fits set dim at the right edge.
 fn ended(mut left: Line, right: &[String], room: Room) -> Line {
-    let used = cells(&left.text, room);
+    let used = cells(&left.text, room.measure);
     let fits = |text: &&String| {
-        let need = cells(text, room).saturating_add(MARGIN.saturating_mul(2));
+        let need = cells(text, room.measure).saturating_add(MARGIN.saturating_mul(2));
         used.saturating_add(need) <= room.width
     };
     if let Some(text) = right.iter().find(fits) {
         let taken = used
-            .saturating_add(cells(text, room))
+            .saturating_add(cells(text, room.measure))
             .saturating_add(MARGIN);
-        left.push(Tone::Plain, &spaces(room.width.saturating_sub(taken)));
+        left.push(Tone::Plain, &" ".repeat(room.width.saturating_sub(taken)));
         left.push(Tone::Dim, text);
     }
     left
@@ -263,14 +255,14 @@ fn ended(mut left: Line, right: &[String], room: Room) -> Line {
 /// row closes the gaps between the tabs, then drops `Usage`.
 fn tab_row(on: Tab, about: &About, room: Room) -> Line {
     let laid = |named: bool, gap: usize| {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         if named {
             line.push(Tone::Strong, "Usage");
-            line.push(Tone::Plain, &spaces(gap.saturating_add(MARGIN)));
+            line.push(Tone::Plain, &" ".repeat(gap.saturating_add(MARGIN)));
         }
         for (at, tab) in Tab::ALL.into_iter().enumerate() {
             if at > 0 {
-                line.push(Tone::Plain, &spaces(gap));
+                line.push(Tone::Plain, &" ".repeat(gap));
             }
             if tab == on {
                 line.push(Tone::Accent, "❯ ");
@@ -284,7 +276,7 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
     };
     let line = [laid(true, 3), laid(true, 1)]
         .into_iter()
-        .find(|line| cells(&line.text, room) <= room.width)
+        .find(|line| cells(&line.text, room.measure) <= room.width)
         .unwrap_or_else(|| laid(false, 1));
     let model = about.model.as_deref().map(crate::decide::escape);
     let signed = about.sign_in.as_ref().map(|how| match how {
@@ -297,7 +289,7 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
         .flatten()
         .filter(|text| !text.is_empty())
         .collect();
-    layout::fit_line(ended(line, &right, room), room)
+    fit_line(ended(line, &right, room), room)
 }
 
 /// The keys that act here, of those `/help` names for the screen.

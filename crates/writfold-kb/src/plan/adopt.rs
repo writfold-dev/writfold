@@ -268,7 +268,7 @@ fn written(
         premise: j.recorded.record.clone(),
         ordinal: adoption::next_ordinal(&adoptions, &step.path, &j.recorded.record),
         done: done.clone(),
-        done_sha256: format!("sha256:{}", crate::index::hex(&Sha256::digest(&read))),
+        done_sha256: format!("sha256:{}", crate::hex::hex(&Sha256::digest(&read))),
         from: f.in_force.clone(),
         to_path: path.clone(),
         to: blob.clone(),

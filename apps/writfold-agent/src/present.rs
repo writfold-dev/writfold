@@ -10,13 +10,12 @@ use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::event::ModelChoice;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::markdown::Draw;
+use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::picker::{Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     declared::Declared,
-    layout::{Measure, Room},
     list::List,
     live::Composer,
     models::Models,

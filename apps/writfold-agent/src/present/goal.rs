@@ -3,9 +3,9 @@
 //! prompt's place while no request waits, and its keys are the box's.
 use super::{Present, Step};
 use writfold_harness_view::{
+    cells::Room,
     decide::Key,
     goal::{self, GoalBox, Stated, Typed},
-    layout::Room,
     scene::Scene,
 };
 

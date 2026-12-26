@@ -1,4 +1,7 @@
 //! Finding the KB root, its repository, and the Git executable.
+pub(crate) mod look;
+pub mod seat;
+
 use crate::error::{KbError, Result};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -56,16 +59,16 @@ impl Repo {
 pub struct Workspace {
     pub root: PathBuf,
     pub repo: Option<Repo>,
-    /// Who is asking ([`crate::seat`]): the work tree enclosing the
+    /// Who is asking ([`seat`]): the work tree enclosing the
     /// working directory, and the session once the caller names it (a
     /// hook from its event, the binary from `$WRITFOLD_SESSION`).
-    pub seat: crate::seat::Seat,
+    pub seat: seat::Seat,
     /// A hook is asking: it waits [`crate::index::busy::BRIEF_WAIT`] for
     /// a builder of the index and builds none itself (#1226).
     pub hook: bool,
     /// What this command has seen of the tree (#1228); shares nothing
     /// unless the command only reads.
-    pub look: crate::look::SharedLook,
+    pub look: look::SharedLook,
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -101,11 +104,11 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
     let mut ws = Workspace {
         root,
         repo,
-        seat: crate::seat::Seat::default(),
+        seat: seat::Seat::default(),
         hook: false,
-        look: crate::look::SharedLook::default(),
+        look: look::SharedLook::default(),
     };
-    ws.seat = crate::seat::Seat::at(&ws, None, cwd);
+    ws.seat = seat::Seat::at(&ws, None, cwd);
     Ok(ws)
 }
 

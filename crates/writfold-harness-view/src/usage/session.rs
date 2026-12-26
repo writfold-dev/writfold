@@ -4,10 +4,10 @@
 //! A number is never cut. A narrow table drops the cached column and the
 //! word `tokens` from its headings, then closes its gaps, then cuts the
 //! agents' names.
-use super::{About, MARGIN, PLAN, SignIn, WIDE, cells, ended, spaces};
+use super::{About, MARGIN, PLAN, SignIn, WIDE, ended};
+use crate::cells::{Room, cells, joined};
 use crate::rows::model::Named;
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     live,
     models::tokens,
@@ -51,7 +51,7 @@ pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
 }
 
 pub(super) fn heading(title: &str, right: &[String], room: Room) -> Line {
-    let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
     line.push(Tone::Strong, title);
     ended(line, right, room)
 }
@@ -59,8 +59,8 @@ pub(super) fn heading(title: &str, right: &[String], room: Room) -> Line {
 /// `text` wrapped by word under the margin.
 pub(super) fn said(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
     let width = room.width.saturating_sub(MARGIN.saturating_mul(2));
-    for (joins, row) in layout::joined(text, width, room.measure) {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+    for (joins, row) in joined(text, width, room.measure) {
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         line.push(tone, &row);
         out.push(line.laid(MARGIN, joins));
     }
@@ -118,7 +118,7 @@ fn context(out: &mut Vec<Line>, scene: &Scene, about: &About, (none, room): (boo
     let wide = room.width >= WIDE;
     let size = if wide { METER.0 } else { METER.1 };
     let full = lit(used, window, size);
-    let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
     line.push(Tone::Amber, &"▰".repeat(full));
     line.push(Tone::Faint, &"▱".repeat(size.saturating_sub(full)));
     if let Some(share) = percent(used, window) {
@@ -132,9 +132,9 @@ fn context(out: &mut Vec<Line>, scene: &Scene, about: &About, (none, room): (boo
         short(used)
     };
     let held = joined(held);
-    let after = cells(&line.text, room)
+    let after = cells(&line.text, room.measure)
         .saturating_add(3)
-        .saturating_add(cells(&held, room));
+        .saturating_add(cells(&held, room.measure));
     if after <= room.width {
         line.push(Tone::Plain, "   ");
         line.push(Tone::Dim, &held);
@@ -208,11 +208,11 @@ fn marked(out: &mut Vec<Line>, mut line: Line, short_of: bool, room: Room) {
         out.push(line);
         return;
     }
-    let need = cells(&line.text, room)
+    let need = cells(&line.text, room.measure)
         .saturating_add(MARGIN)
-        .saturating_add(cells(UNREPORTED, room));
+        .saturating_add(cells(UNREPORTED, room.measure));
     if need <= room.width {
-        line.push(Tone::Plain, &spaces(MARGIN));
+        line.push(Tone::Plain, &" ".repeat(MARGIN));
         line.push(Tone::Dim, UNREPORTED);
         out.push(line);
     } else {
@@ -270,7 +270,7 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
         let line = columns.row(name, entry.model.as_ref(), numbers, room);
         marked(out, line, entry.short_of, room);
     }
-    let mut rule = Line::new(Tone::Plain, spaces(MARGIN));
+    let mut rule = Line::new(Tone::Plain, " ".repeat(MARGIN));
     let over = columns.width().saturating_sub(MARGIN);
     rule.push(Tone::Faint, &"─".repeat(over));
     out.push(rule);
@@ -303,7 +303,7 @@ fn sign_in(out: &mut Vec<Line>, about: &About, room: Room) {
             let how = format!("{} · {PLAN}", about.provider);
             let whole = format!("{how} · see and limit its use at {page}");
             let width = room.width.saturating_sub(MARGIN.saturating_mul(2));
-            if cells(&whole, room) <= width {
+            if cells(&whole, room.measure) <= width {
                 said(out, Tone::Dim, &whole, room);
             } else {
                 said(out, Tone::Dim, &how, room);

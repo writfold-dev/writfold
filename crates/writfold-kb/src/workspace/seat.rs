@@ -105,7 +105,7 @@ impl Seat {
     fn tree_file(&self, state: &Path) -> Option<PathBuf> {
         let tree = self.tree.as_deref()?;
         let digest = Sha256::digest(tree.to_string_lossy().as_bytes());
-        let hex = crate::index::hex(&digest);
+        let hex = crate::hex::hex(&digest);
         Some(
             state
                 .join(DIR)
@@ -149,7 +149,7 @@ fn standing(root: &Path, id: &str) -> Pointer {
         let value: serde_json::Value = serde_json::from_str(&text).ok()?;
         value.get("state")?.as_str().map(str::to_owned)
     };
-    match state(crate::runs::SIDECAR).or_else(|| state("manifest.json")) {
+    match state(crate::layout::SIDECAR).or_else(|| state("manifest.json")) {
         Some(word) if word == "closed" => Pointer::Closed,
         _ => Pointer::Open,
     }

@@ -4,6 +4,7 @@ use super::{
     columns::{COUNTED, Held},
     *,
 };
+use crate::cells::cells;
 use writfold_harness::{
     children::Source,
     event::{ModelChoice, Spent, Used, View},
@@ -19,7 +20,7 @@ fn one(_: char) -> usize {
 
 fn room(width: usize, measure: fn(char) -> usize) -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width,
         measure,
     }
@@ -164,7 +165,7 @@ fn no_row_is_wider_than_the_terminal_and_mail_is_never_cut() {
             for width in 20..=160 {
                 let (lines, hits) = agent_rows_with(&scene, room(width, measure), None);
                 for (line, hit) in lines.iter().zip(&hits) {
-                    let wide: usize = line.text.chars().map(measure).sum();
+                    let wide: usize = cells(&line.text, measure);
                     assert!(wide <= width, "{seed} {width}: {:?}", line.text);
                     let row = hit.and_then(|id| scene.agents.iter().find(|r| r.agent == id));
                     if let Some(row) = row.filter(|row| row.mail > 0) {

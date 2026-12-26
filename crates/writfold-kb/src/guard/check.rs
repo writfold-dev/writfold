@@ -334,7 +334,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
             return report(&sited, &event, args.json);
         }
     };
-    if let Some(id) = crate::seat::session_id(event.session.as_deref()) {
+    if let Some(id) = crate::workspace::seat::session_id(event.session.as_deref()) {
         ws.seat.session = Some(id);
     }
     // A harness's own event comes from a harness's hook: no index is built

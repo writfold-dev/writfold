@@ -3,10 +3,11 @@
 use super::{
     Copying, Picked, Share,
     cells::{self, Columns, Form, Level},
-    row::cells as wide,
     share::tone,
 };
-use crate::{inert::Unseen, layout::Room, line::Tone};
+use crate::cells::Room;
+use crate::cells::cells as wide;
+use crate::{inert::Unseen, line::Tone};
 use writfold_harness::event::Mode;
 
 /// How requests are paid for.

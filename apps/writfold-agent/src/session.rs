@@ -17,7 +17,8 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::{layout::Room, live::Composer, markdown::Draw, scene::Scene};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::{live::Composer, scene::Scene};
 
 pub(crate) mod moded;
 mod opened;

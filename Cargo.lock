@@ -1423,7 +1423,17 @@ dependencies = [
  "thiserror 2.0.20",
  "writfold-core",
  "writfold-domain",
+ "writfold-records",
  "writfold-runtime",
+ "writfold-sources",
+]
+
+[[package]]
+name = "writfold-records"
+version = "0.6.0-dev.91.7"
+dependencies = [
+ "serde_json",
+ "sha2",
  "writfold-sources",
 ]
 

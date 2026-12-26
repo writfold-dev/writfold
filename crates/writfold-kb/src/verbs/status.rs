@@ -3,6 +3,7 @@
 //! come from fields (`prs`) and from the trailers of the commits behind the
 //! record's file ([`super::tracker`], #31).
 use super::{BOUNDARY, ambiguous, link, node_row, record_row, unknown};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};

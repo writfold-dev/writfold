@@ -1,6 +1,6 @@
 use super::*;
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     rows::agent_rows,
     usage::{self, About, Tab},
 };
@@ -8,7 +8,7 @@ use writfold_harness::event::{Used, View};
 
 fn room(width: usize) -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width,
         measure: |_| 1,
     }

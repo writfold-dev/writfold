@@ -45,7 +45,7 @@ impl Rule {
         key("repos", self.repos.clone());
         key("spawns", self.spawns.clone());
         let hash = Sha256::digest(text.as_bytes());
-        crate::index::hex(&hash).chars().take(16).collect()
+        crate::hex::hex(&hash).chars().take(16).collect()
     }
 
     /// The rule directory a repository's rule is read from

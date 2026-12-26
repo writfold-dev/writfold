@@ -201,7 +201,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
     /// A matched record's row, judged with its counts as every row is
     /// (#382), so the row says the fit it matched on.
     pub fn row(&self, rec: &Rec) -> Row {
-        crate::verbs::record_row(self.session, rec)
+        crate::vocab::row::record_row(self.session, rec)
     }
 
     /// `fit:`: the record's fit as `kb vocab check` judges it, counted

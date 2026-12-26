@@ -7,8 +7,8 @@ use super::{
     paint::Page,
     text::{self, CommandRow},
 };
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Fill, Line, Tone},
     scene::AskRow,
 };

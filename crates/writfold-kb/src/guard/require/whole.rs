@@ -14,7 +14,7 @@ use writfold_core::guard::require::Looked;
 const NEXT: &str = "next: writfold kb guard selftest, then tell the operator: a new session starts whole (writfold kb checkpoint carries the run)";
 
 pub(super) fn owed(ws: &Workspace, who: &Who) -> Owed {
-    let id = crate::seat::session_id(who.session.as_deref());
+    let id = crate::workspace::seat::session_id(who.session.as_deref());
     let session = match (&id, who.shell.is_some()) {
         (Some(_), _) => Session::Named,
         (None, true) => Session::Unnamed,

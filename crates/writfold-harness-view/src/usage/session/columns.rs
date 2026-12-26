@@ -1,11 +1,11 @@
 //! The columns of the Session tab's table: the agent's name, the model of
 //! main and of each child that differs from it (#1130), then the numbers.
 use super::{
-    super::{MARGIN, WIDE, cells, spaces},
+    super::{MARGIN, WIDE},
     Entry,
 };
+use crate::cells::{Room, cells, fit};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     rows::model::{self, Named},
 };
@@ -52,23 +52,23 @@ impl Columns {
             ["requests", "in", "", "out"]
         };
         let widest = |at: usize| {
-            let head = heads.get(at).map_or(0, |head| cells(head, room));
+            let head = heads.get(at).map_or(0, |head| cells(head, room.measure));
             if head == 0 {
                 return 0;
             }
             (entries.iter())
                 .filter_map(|entry| entry.numbers.get(at))
-                .map(|number| cells(number, room))
+                .map(|number| cells(number, room.measure))
                 .fold(head, usize::max)
         };
         let name = (entries.iter())
-            .map(|entry| cells(&entry.name.0, room))
-            .fold(cells("reported", room), usize::max)
+            .map(|entry| cells(&entry.name.0, room.measure))
+            .fold(cells("reported", room.measure), usize::max)
             .min(NAME);
         let model_width = |said: &dyn Fn(&Named) -> String| {
             (entries.iter())
                 .filter_map(|entry| entry.model.as_ref())
-                .map(|named| cells(&said(named), room))
+                .map(|named| cells(&said(named), room.measure))
                 .max()
                 .unwrap_or(0)
                 .min(model::MOST)
@@ -103,15 +103,15 @@ impl Columns {
 
     /// `name` cut with `…` to the name column, and filled to it.
     pub(super) fn named(&self, name: &str, room: Room) -> String {
-        let mut text = layout::fit(
+        let mut text = fit(
             name,
             Room {
                 width: self.name,
                 ..room
             },
         );
-        let blank = self.name.saturating_sub(cells(&text, room));
-        text.push_str(&spaces(blank));
+        let blank = self.name.saturating_sub(cells(&text, room.measure));
+        text.push_str(&" ".repeat(blank));
         text
     }
 
@@ -128,24 +128,24 @@ impl Columns {
         numbers: [(&str, Tone); 4],
         room: Room,
     ) -> Line {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         line.push(name.1, &self.named(name.0, room));
         if self.model > 0 {
             let text = model.map_or_else(String::new, |named| match self.providers {
                 true => named.elsewhere(),
                 false => named.cut(self.model, room),
             });
-            line.push(Tone::Plain, &spaces(AFTER));
+            line.push(Tone::Plain, &" ".repeat(AFTER));
             line.push(Tone::Dim, &text);
-            let blank = self.model.saturating_sub(cells(&text, room));
-            line.push(Tone::Plain, &spaces(blank));
+            let blank = self.model.saturating_sub(cells(&text, room.measure));
+            line.push(Tone::Plain, &" ".repeat(blank));
         }
         for (width, (text, tone)) in self.numbers.into_iter().zip(numbers) {
             if width == 0 {
                 continue;
             }
-            let blank = width.saturating_sub(cells(text, room));
-            line.push(Tone::Plain, &spaces(blank.saturating_add(self.gap)));
+            let blank = width.saturating_sub(cells(text, room.measure));
+            line.push(Tone::Plain, &" ".repeat(blank.saturating_add(self.gap)));
             line.push(tone, text);
         }
         line

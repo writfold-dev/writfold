@@ -1,7 +1,7 @@
 //! The golden frames of `docs/design/paths.md`: `letters`, `at60`, `at80`,
 //! `at120` and `ascii`. The matched letters are written `[so]`.
 use super::*;
-use crate::markdown::Draw;
+use crate::cells::Draw;
 
 fn one(_: char) -> usize {
     1

@@ -107,7 +107,7 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     }
     // A checkpoint makes this run current. Check the local encoding before
     // publishing the tracked entry or its artifacts.
-    crate::seat::pointer_line(&rec.id)?;
+    crate::workspace::seat::pointer_line(&rec.id)?;
     let (path, entries) = runs::entries(session, &rec);
     let old = session.to_add_to(&path)?;
     if let Some(last) = entries.last() {
@@ -197,12 +197,7 @@ fn keyed(
         }
         writfold_core::runs::Keyed::New => {
             let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
-            plan.ops.insert(
-                0,
-                Op::KeyFree {
-                    key: key.to_owned(),
-                },
-            );
+            plan.ops.insert(0, crate::runs::key::free(key));
             for (id, state) in &found {
                 plan.notes.push(format!(
                     "run {id} carries this key and is {state}; it does not count"
@@ -289,10 +284,7 @@ fn new_run(
             .map_or(0, |d| d.as_nanos())
             .to_le_bytes(),
     );
-    let id = format!(
-        "run-{compact}-{}",
-        &crate::index::hex(&salt.finalize())[..6]
-    );
+    let id = format!("run-{compact}-{}", &crate::hex::hex(&salt.finalize())[..6]);
     let manifest = object(&[
         ("schema_version", Json::Int(1)),
         ("run_id", Json::Text(id.clone())),

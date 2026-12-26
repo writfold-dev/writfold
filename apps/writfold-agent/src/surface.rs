@@ -8,9 +8,10 @@
 use crate::edge::{Input, Page};
 use crate::editor::Pastes;
 use std::time::Instant;
+use writfold_harness_view::cells::{Room, cells};
 use writfold_harness_view::{
     drawn,
-    layout::{Room, places},
+    layout::places,
     line::{Line, Tone},
     live::Frame,
     picker::Key as PickKey,
@@ -235,7 +236,7 @@ impl Surface {
             Some(name) => (format!("To {name} │ "), format!("To {name} │ ")),
             None => (String::new(), String::new()),
         };
-        let gutter: usize = (2_usize).saturating_add(rest.chars().map(measure).sum());
+        let gutter: usize = (2_usize).saturating_add(cells(&rest, measure));
         let inner = width.saturating_sub(gutter);
         let (draft, at) = match &self.mail {
             Some((text, cursor)) => (text.as_str(), *cursor),
@@ -281,7 +282,7 @@ impl Surface {
             if index == 0 && !lead.is_empty() {
                 line.push(Tone::Dim, &lead);
             } else {
-                line.push(Tone::Plain, &" ".repeat(rest.chars().map(measure).sum()));
+                line.push(Tone::Plain, &" ".repeat(cells(&rest, measure)));
             }
             line.chrome = line.text.len();
             line.push(Tone::Plain, &text);

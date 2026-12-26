@@ -5,15 +5,12 @@
 //! the cell's shape as well as its tone. A blank is a day before the record
 //! began or one to come; a dot is a recorded day with no use.
 use super::{
-    cells, date, ended,
+    date, ended,
     past::{Cells, Day, Past},
     session::short,
-    spaces,
 };
-use crate::{
-    layout::Room,
-    line::{Line, Tone},
-};
+use crate::cells::{Room, cells};
+use crate::line::{Line, Tone};
 
 /// The cells before the first week: the weekday's name and a gap.
 const LABEL: usize = 6;
@@ -113,12 +110,12 @@ fn months(span: &Span, width: usize) -> Line {
         let at = LABEL.saturating_add(week.saturating_mul(2));
         // A month whose name has no room is not named.
         if date::civil(monday).2 <= 7 && at.saturating_add(3) <= width {
-            text.push_str(&spaces(at.saturating_sub(text.len())));
+            text.push_str(&" ".repeat(at.saturating_sub(text.len())));
             text.push_str(date::month(monday));
         }
     }
     if text.is_empty() {
-        text = format!("{}{}", spaces(LABEL), date::month(span.today));
+        text = format!("{}{}", " ".repeat(LABEL), date::month(span.today));
     }
     Line::new(Tone::Dim, text)
 }
@@ -157,8 +154,9 @@ fn legend(out: &mut Vec<Line>, span: &Span, (busiest, how): (u64, Cells), room: 
     let mut line = Line::new(Tone::Plain, "");
     for (glyph, tone, said) in items {
         // The cells of a short line: no sum below saturates.
-        let need = (cells(glyph, room).saturating_add(cells(&said, room))).saturating_add(1);
-        let taken = cells(&line.text, room).saturating_add(need);
+        let need = (cells(glyph, room.measure).saturating_add(cells(&said, room.measure)))
+            .saturating_add(1);
+        let taken = cells(&line.text, room.measure).saturating_add(need);
         if !line.text.is_empty() && taken.saturating_add(2) > room.width {
             out.push(std::mem::replace(&mut line, Line::new(Tone::Plain, "")));
         }
@@ -174,8 +172,8 @@ fn legend(out: &mut Vec<Line>, span: &Span, (busiest, how): (u64, Cells), room: 
     } else {
         format!("the record began {}", date::long(span.began))
     };
-    let used = cells(&line.text, room);
-    if (used.saturating_add(cells(&began, room))).saturating_add(4) <= room.width {
+    let used = cells(&line.text, room.measure);
+    if (used.saturating_add(cells(&began, room.measure))).saturating_add(4) <= room.width {
         out.push(ended(line, &[began], room));
     } else {
         out.push(line);
@@ -224,7 +222,7 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
     // Four abreast, else two by two, else one under another: a number and
     // its label are never cut.
     let widest = (four.iter())
-        .flat_map(|(number, label)| [cells(number, room), cells(label, room)])
+        .flat_map(|(number, label)| [cells(number, room.measure), cells(label, room.measure)])
         .max()
         .unwrap_or(0);
     let abreast = [4, 2]
@@ -243,12 +241,12 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
             let start = at.saturating_mul(column);
             numbers.push(
                 Tone::Plain,
-                &spaces(start.saturating_sub(cells(&numbers.text, room))),
+                &" ".repeat(start.saturating_sub(cells(&numbers.text, room.measure))),
             );
             numbers.push(Tone::Strong, number);
             labels.push(
                 Tone::Plain,
-                &spaces(start.saturating_sub(cells(&labels.text, room))),
+                &" ".repeat(start.saturating_sub(cells(&labels.text, room.measure))),
             );
             labels.push(Tone::Dim, label);
         }

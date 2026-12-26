@@ -8,6 +8,7 @@
 use super::set_aside::{self, PREFIX, SetAside};
 use super::status::{self, Filings};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;

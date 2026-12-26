@@ -27,8 +27,8 @@ fn an_edit_is_coloured_off_the_loop_and_then_written() -> Result<(), Box<dyn std
         trailer: String::new(),
         did: Vec::new(),
     });
-    let room = writfold_harness_view::layout::Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+    let room = writfold_harness_view::cells::Room {
+        draw: writfold_harness_view::cells::Draw::Full,
         width: 80,
         measure: tape::cells,
     };

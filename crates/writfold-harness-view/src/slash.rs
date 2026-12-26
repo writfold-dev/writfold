@@ -4,6 +4,7 @@
 //! what the operator sees and nothing any agent sees.
 mod help;
 mod screen;
+use crate::cells::Room;
 use crate::{
     declared::{self, Declared},
     drafts::{self, Drafts},
@@ -12,7 +13,6 @@ use crate::{
     sessions::{self, Sessions},
 };
 use crate::{
-    layout::Room,
     line::Line,
     list::{self, Around, List, Pick, Row},
 };

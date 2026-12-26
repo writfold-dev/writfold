@@ -51,6 +51,7 @@ pub mod unknown_exit;
 mod verify;
 mod verify_tree;
 
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;

@@ -2,9 +2,9 @@
 use super::{Pager, Present, Showing, Size};
 use crate::{edge::Page as Key, inline::Inline, look::Sheet};
 use std::io::{self, Write};
+use writfold_harness_view::cells::{Room, fit_line, joined};
 use writfold_harness_view::{
     decide,
-    layout::{self, Room},
     line::{Line, Tone},
     result,
     scene::Scene,
@@ -16,7 +16,7 @@ use writfold_harness_view::{
 /// else wrapped.
 fn text_rows(page: &Sheet, room: Room) -> Vec<Line> {
     let title = Line::new(Tone::Strong, decide::escape(&page.title));
-    let mut out = vec![layout::fit_line(title, room)];
+    let mut out = vec![fit_line(title, room)];
     if page.rows.first().is_some_and(|row| !row.is_empty()) {
         out.push(Line::new(Tone::Plain, ""));
     }
@@ -25,7 +25,7 @@ fn text_rows(page: &Sheet, room: Room) -> Vec<Line> {
         if page.name == "diff" && result::diff_rows(&mut out, &row, room).is_some() {
             continue;
         }
-        let wrapped = layout::joined(&row, room.width, room.measure).into_iter();
+        let wrapped = joined(&row, room.width, room.measure).into_iter();
         out.extend(wrapped.map(|(joins, row)| Line::new(Tone::Plain, row).laid(0, joins)));
     }
     out
@@ -122,7 +122,7 @@ impl Present {
     ) -> Vec<Line> {
         if self.showing == Showing::Help {
             let rows = slash::help(crate::VERSION).into_iter();
-            return rows.map(|line| layout::fit_line(line, room)).collect();
+            return rows.map(|line| fit_line(line, room)).collect();
         }
         if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
             return text_rows(page, room);
@@ -153,7 +153,7 @@ mod tests {
             let rows = text_rows(
                 &page,
                 Room {
-                    draw: writfold_harness_view::markdown::Draw::Full,
+                    draw: writfold_harness_view::cells::Draw::Full,
                     width,
                     measure: |_| 1,
                 },

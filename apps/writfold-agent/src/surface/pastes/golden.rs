@@ -4,9 +4,8 @@
 //! pastes::golden` writes them anew.
 use crate::{edge::Input, editor::Draft, surface::Surface, theme};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     status::{self, Fields, Held, News, Pay, Place, Share, Size},
     tape::render_lines,
 };

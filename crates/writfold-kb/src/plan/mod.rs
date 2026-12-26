@@ -62,6 +62,7 @@ pub(crate) mod timeline;
 mod until;
 mod write;
 
+use crate::emit::Answers as _;
 use crate::emit::{Output, Row};
 use crate::error::{KbError, Result};
 use crate::gate::status::Owed;

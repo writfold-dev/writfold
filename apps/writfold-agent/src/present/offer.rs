@@ -1,7 +1,8 @@
 //! The first start's box on the loop's side (#1062): it takes the prompt's
 //! place while no request waits, and its keys are the box's.
 use super::{Present, Size, Step};
-use writfold_harness_view::{decide::Key, layout::Room, offer_box::Offer, scene::Scene};
+use writfold_harness_view::cells::Room;
+use writfold_harness_view::{decide::Key, offer_box::Offer, scene::Scene};
 
 /// How long after a key the box waits.
 const QUIET_MS: u64 = 500;

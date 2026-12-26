@@ -66,7 +66,7 @@ pub(crate) fn reverse(
     out: &mut String,
     line: &Line,
     cells: &std::ops::Range<usize>,
-    (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
+    (theme, measure): (&Theme, writfold_harness_view::cells::Measure),
 ) {
     let text = crate::select::slice(&line.text, cells, measure);
     let text = crate::theme::painted(&text).into_owned();
