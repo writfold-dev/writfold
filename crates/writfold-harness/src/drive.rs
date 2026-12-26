@@ -15,6 +15,19 @@ use std::collections::VecDeque;
 mod aside;
 mod journaled;
 mod replies;
+/// The journal's line of a turn that had no model request left (#1581).
+fn journal_end(view: &View, ports: &mut Ports<'_>) {
+    if let View::OutOfRequests(allowance) = view
+        && let Some(journal) = ports.journal.as_deref_mut()
+    {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a journal that cannot be written says so itself and refuses every later intent"
+        )]
+        let _ = journal.out_of_requests(*allowance);
+    }
+}
+
 #[cfg(test)]
 mod request;
 #[cfg(test)]
@@ -247,6 +260,7 @@ impl Driver {
                 if let View::Mode(mode) = &view {
                     ports.tools.mode(mode);
                 }
+                journal_end(&view, ports);
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),

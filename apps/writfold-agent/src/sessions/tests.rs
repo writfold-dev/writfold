@@ -156,6 +156,7 @@ fn sitting(operator: bool) -> Event {
         standings: Default::default(),
         own_trees: false,
         no_operator: !operator,
+        requests: None,
     }))
 }
 
@@ -256,5 +257,29 @@ fn a_call_a_resume_reconciled_is_not_counted_as_uncertain_and_one_it_did_not_is(
         ends,
         [("half", "1 uncertain call"), ("settled", "interrupted")]
     );
+    Ok(())
+}
+
+/// A session whose last turn ran out of requests is listed so, and one that
+/// went on after it is not (#1581).
+#[test]
+fn a_session_out_of_requests_is_listed_so() -> TestResult {
+    use writfold_harness::port::Journal as _;
+    let (_dir, folder) = folder("sessions-allowance")?;
+    let cut = Some(Ended::Interrupted);
+    let mut out = write(&folder, ("out", "/w", 200), &[prompt("go")])?;
+    out.out_of_requests(100)?;
+    out.applied(&end(cut))?;
+    let mut on = write(&folder, ("on", "/w", 100), &[prompt("go")])?;
+    on.out_of_requests(100)?;
+    on.applied(&prompt("go on"))?;
+    on.applied(&end(Some(Ended::Settled)))?;
+    drop((out, on));
+    let (found, _) = folder.list("own");
+    let mut ends: Vec<(&str, &str)> = (found.iter())
+        .map(|row| (row.id.as_str(), row.end.as_str()))
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, [("on", "settled"), ("out", "out of requests")]);
     Ok(())
 }

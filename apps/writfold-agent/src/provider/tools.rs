@@ -28,18 +28,23 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 
 /// The tool list sent with every request, in a fixed order.
 pub fn definitions() -> Vec<Value> {
+    declared_for(writfold_harness::engine::ROOT_FUEL)
+}
+
+/// The list as a session whose turns may spend `allowance` requests sends it.
+fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
     list.push(worktree::definition());
     list.push(ask::definition());
     list.push(report());
-    list.extend(fleet::definitions());
+    list.extend(fleet::definitions(allowance));
     list
 }
 
 /// The list without the tools this session does not offer.
-pub fn offered(withheld: &[String]) -> Vec<Value> {
-    let mut list = definitions();
+pub fn offered(withheld: &[String], allowance: u64) -> Vec<Value> {
+    let mut list = declared_for(allowance);
     list.retain(|one| !(withheld.iter()).any(|name| one["name"] == name.as_str()));
     list
 }

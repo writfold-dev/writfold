@@ -139,3 +139,26 @@ fn the_closing_line_says_how_the_turn_ended() {
         assert_eq!(toned, stressed, "{want}");
     }
 }
+
+/// A turn with no request left says so in its last row and the status, in a
+/// tone that stands out, until the next prompt (#1581).
+#[test]
+fn a_turn_out_of_requests_is_not_closed_as_work_done() {
+    use writfold_harness::turn::Ended;
+    let mut scene = scene();
+    let turn = Turn::began(&scene, 0, 0);
+    scene.apply(&View::OutOfRequests(100));
+    scene.apply(&View::TurnEnded {
+        agent: AgentId::MAIN,
+        how: Ended::Interrupted,
+    });
+    let words = turn.closed(&scene, 2_000);
+    let want = "ended: out of requests (100) · a prompt goes on · after 2s";
+    assert_eq!(words, want);
+    scene.apply(&View::Prompt {
+        agent: AgentId::MAIN,
+        text: "go on".into(),
+        places: Vec::new(),
+    });
+    assert!(!turn.closed(&scene, 2_000).contains("out of requests"));
+}

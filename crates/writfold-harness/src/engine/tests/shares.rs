@@ -75,7 +75,13 @@ fn two_coordinators_each_start_two_readers() {
 #[test]
 fn a_number_the_model_names_may_take_the_parents_part_of_the_share() {
     let mut engine = started();
-    let asked = spawn_wanted("big", r#"{"task":"go","requests":400}"#);
+    // More than that is not quietly given less (#1581).
+    let more = spawn_wanted("bigger", r#"{"task":"go","requests":99}"#);
+    let (all, kids) = step(&mut engine, AgentId::MAIN, vec![more]);
+    assert!(kids.is_empty(), "{all:?}");
+    assert!(told(&all).contains("99 model requests were asked and 98 can be granted"));
+    let mut engine = started();
+    let asked = spawn_wanted("big", r#"{"task":"go","requests":98}"#);
     let (_, kids) = step(&mut engine, AgentId::MAIN, vec![asked]);
     // All but the one request the parent keeps.
     assert_eq!(granted(&engine, &kids), [ROOT_FUEL - 2]);

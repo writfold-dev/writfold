@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+- **A turn that runs out of model requests says so** ([#1581](https://github.com/writfold-dev/writfold/issues/1581)). The model is told at 10 left, the turn closes with `ended: out of requests (100) · a prompt goes on`, and `sessions count` does not call it answered. `[turn] requests` in your harness file sets the number ([what a turn may spend](harness.md#spawning-by-profile)). A `spawn` that names more `requests` than can be granted starts no child; it was started with fewer. A journal of this version that holds the new line or setting is refused by an older binary.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

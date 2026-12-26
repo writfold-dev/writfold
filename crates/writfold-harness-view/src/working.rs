@@ -202,6 +202,10 @@ impl Turn {
         let how = main.and_then(|row| row.ended);
         let broke = main.is_some_and(|row| row.status == "failed");
         let (mut out, facts) = crate::closing::begins(how, broke, &time);
+        if let Some(allowance) = scene.out_of_requests {
+            out = crate::closing::out_of_requests(allowance);
+            out.push_str(&format!(" · after {time}"));
+        }
         if !facts {
             return out;
         }

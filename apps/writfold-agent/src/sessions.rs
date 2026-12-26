@@ -173,12 +173,22 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
         }
     };
     let (mut prompts, mut first, mut ended) = (0_usize, None, None);
-    for event in &read.events {
+    let mut out_of_requests = false;
+    for row in &read.rows {
+        let event = match row {
+            journal::Line::Applied(event) => event,
+            journal::Line::OutOfRequests(_) => {
+                out_of_requests = true;
+                continue;
+            }
+            _ => continue,
+        };
         match event {
             Event::Prompt { agent, text } if *agent == AgentId::MAIN => {
                 prompts = prompts.saturating_add(1);
                 first.get_or_insert(text);
                 ended = None;
+                out_of_requests = false;
             }
             Event::SessionEnd { how: Some(how) } => ended = Some(*how),
             _ => {}
@@ -186,6 +196,7 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
     }
     let first = first?;
     let end = match read.uncertain().len() {
+        0 if out_of_requests => "out of requests".to_owned(),
         0 if ended.is_none() => "interrupted".to_owned(),
         0 => writfold_harness::engine::ended_word(ended).to_owned(),
         1 => "1 uncertain call".to_owned(),

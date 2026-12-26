@@ -263,6 +263,11 @@ impl Journal for FileJournal {
         Ok(())
     }
 
+    fn out_of_requests(&mut self, allowance: u64) -> Result<(), String> {
+        let line = serde_json::json!({"out_of_requests": allowance});
+        self.write(&line, false)
+    }
+
     fn counts(
         &self,
         agent: writfold_harness::id::AgentId,
@@ -331,7 +336,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             Line::Applied(event) => read.events.push(event.clone()),
             Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
             Line::Abandoned { call } => read.abandoned.push(*call),
-            Line::Released(_) | Line::Report(_) | Line::Stood(_) => {}
+            Line::Released(_) | Line::Report(_) | Line::Stood(_) | Line::OutOfRequests(_) => {}
             Line::Intent {
                 call,
                 tool,

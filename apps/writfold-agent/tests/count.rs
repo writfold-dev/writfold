@@ -60,6 +60,7 @@ fn agent(kb: &Path, args: &[&str]) -> TestResult<String> {
         .env("HOME", kb.with_file_name("home"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("OPENAI_API_KEY", "not-a-key")
+        .env("OPENAI_BASE_URL", "http://127.0.0.1:9/v1")
         .current_dir(kb)
         .args(args)
         .output()?;
@@ -142,7 +143,7 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
     assert_eq!(wasted["read_again"], 2, "{told}");
     assert_eq!(counted["turns"], 1);
     assert_eq!(counted["turn_ends"]["answered"], 1);
-    assert_eq!(counted["turn_ends"]["out_of_requests"], Value::Null);
+    assert_eq!(counted["turn_ends"]["out_of_requests"], 0);
 
     // The tokens are those of `/usage`.
     let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
@@ -169,5 +170,56 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
         (&json!(10), &json!(11_900), &json!(500)),
     );
     assert_eq!(total["cached_per_mille"], 500);
+    Ok(())
+}
+
+/// A turn that spends its whole allowance ends out of requests (#1581): in
+/// its last words, in the count, and never as answered.
+#[test]
+fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
+    let dir = Dir::new("agent-count-allowance")?;
+    for folder in ["kb/inventory/assets", "home/.config/writfold", "tmp"] {
+        std::fs::create_dir_all(dir.join(folder))?;
+    }
+    std::fs::write(
+        dir.join("home/.config/writfold/harness.toml"),
+        "schema = \"writfold-harness/1\"\n[turn]\nrequests = 20\n",
+    )?;
+    let kb = std::fs::canonicalize(dir.join("kb"))?;
+    std::fs::write(kb.join("a.txt"), "alpha\n")?;
+    let git = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&kb)
+        .args(["init", "-q"])
+        .status()?;
+    assert!(git.success());
+    let turns: Vec<Value> = (0..25).map(|_| json!([read("a.txt")])).collect();
+    let file = dir.join("script.json");
+    let script = json!({"prompt": "go", "turns": turns});
+    std::fs::write(&file, script.to_string())?;
+    let file = file.display().to_string();
+    let flags = ["--kb", ".", "--session", "s-count", "--script", &file];
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .env("TMPDIR", dir.join("tmp"))
+        .current_dir(&kb)
+        .args(flags)
+        .output()?;
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        said.contains("status: ended: out of requests (20) · a prompt goes on"),
+        "{said}"
+    );
+    assert!(said.contains("6 model requests left") || said.contains("4 model requests left"));
+    let line = "{\"out_of_requests\":20}";
+    let written = String::from_utf8(journal(&kb)?)?;
+    assert_eq!(written.matches(line).count(), 1);
+    let count = ["sessions", "count", "--kb", ".", "--json"];
+    let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
+    assert_eq!(counted["turn_ends"]["out_of_requests"], 1, "{counted}");
+    assert_eq!(counted["turn_ends"]["answered"], 0, "{counted}");
+    // Resumed, the journaled number and line replay.
+    let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
+    agent(&kb, &flags)?;
     Ok(())
 }

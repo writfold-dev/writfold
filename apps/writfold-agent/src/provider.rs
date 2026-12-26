@@ -76,6 +76,8 @@ pub struct OpenAi {
     brief: Option<String>,
     /// Tools the session does not offer (#892).
     withheld: Vec<String>,
+    /// What a turn may spend, as `spawn` says it (#1581).
+    allowance: u64,
     cancels: Arc<Cancels>,
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
@@ -185,6 +187,7 @@ impl OpenAi {
             history: history::History::default(),
             brief: None,
             withheld: Vec::new(),
+            allowance: writfold_harness::engine::ROOT_FUEL,
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
@@ -217,7 +220,7 @@ impl OpenAi {
             .chain(self.history.wire(agent))
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
-        let tools = tools::offered(&self.withheld);
+        let tools = tools::offered(&self.withheld, self.allowance);
         let tools = if self.plan { plan::tools(tools) } else { tools };
         let (model, effort) = self.named(agent);
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
@@ -338,6 +341,10 @@ impl Model for OpenAi {
             id: self.model.clone(),
             effort: self.effort.clone(),
         })
+    }
+
+    fn allowance(&mut self, requests: u64) {
+        self.allowance = requests;
     }
 
     fn withhold(&mut self, tool: &str) {

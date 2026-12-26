@@ -85,6 +85,7 @@ pub struct Tally {
     /// Whether any line names what a mode held without asking.
     pub held_recorded: bool,
     pub answered: usize,
+    pub out_of_requests: usize,
     pub interrupted: usize,
     pub failed: usize,
     pub unrecorded: usize,
@@ -317,6 +318,7 @@ impl Tally {
             Answered,
             Interrupted,
             Failed,
+            OutOfRequests,
         }
         let mut turn: Option<End> = None;
         let mut size = None;
@@ -327,10 +329,20 @@ impl Tally {
                 Some(End::Answered) => &mut tally.answered,
                 Some(End::Interrupted) => &mut tally.interrupted,
                 Some(End::Failed) => &mut tally.failed,
+                Some(End::OutOfRequests) => &mut tally.out_of_requests,
             };
             *cell = cell.saturating_add(1);
         };
-        for event in &read.events {
+        for row in &read.rows {
+            let event = match row {
+                Line::Applied(event) => event,
+                // It stands after the event that ended the turn.
+                Line::OutOfRequests(_) => {
+                    turn = turn.map(|_| End::OutOfRequests);
+                    continue;
+                }
+                _ => continue,
+            };
             match event {
                 Event::Prompt { agent, .. } if *agent == AgentId::MAIN => {
                     close(self, turn.replace(End::Unrecorded));

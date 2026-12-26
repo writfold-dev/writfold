@@ -16,6 +16,8 @@ use stop_input::stop_input;
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
+#[cfg(test)]
+use writfold_harness::turn::Ended;
 use writfold_harness::{
     engine::STOP_LIMIT,
     id::AgentId,
@@ -23,7 +25,6 @@ use writfold_harness::{
     question::Question,
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
-    turn::Ended,
 };
 use writfold_kb::{guard, guard::ledger, guard::site as guard_site, workspace::Workspace};
 
@@ -341,15 +342,13 @@ impl CorePolicy {
 
     /// The session ends: the draft records why. `how` is the main turn's
     /// end, when the host knows it.
+    #[cfg(test)]
     pub fn end(&mut self, how: Option<Ended>) -> Verdict {
-        let reason = match how {
-            Some(Ended::Settled) => "settled",
-            Some(Ended::Unsettled) => "unsettled",
-            Some(Ended::Declined) => "declined",
-            Some(Ended::Held) => "held",
-            Some(Ended::Interrupted) => "interrupted",
-            None => "other",
-        };
+        self.end_as(writfold_harness::engine::ended_word(how))
+    }
+
+    /// The same, in the engine's own word for it.
+    fn end_as(&mut self, reason: &str) -> Verdict {
         let input = event_input(
             "SessionEnd",
             &self.session,
@@ -360,18 +359,6 @@ impl CorePolicy {
             Ok(()) => Verdict::pass(),
             Err(refused) => refused,
         }
-    }
-}
-
-/// The main turn's end, as the engine's `session-end` consult words it.
-fn ended_of(said: Option<&str>) -> Option<Ended> {
-    match said {
-        Some("settled") => Some(Ended::Settled),
-        Some("unsettled") => Some(Ended::Unsettled),
-        Some("declined") => Some(Ended::Declined),
-        Some("held") => Some(Ended::Held),
-        Some("interrupted") => Some(Ended::Interrupted),
-        _ => None,
     }
 }
 
@@ -442,7 +429,7 @@ impl Policy for CorePolicy {
                 (Site::Stop, _) => self.stop(asked.agent.0, asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
-                (Site::SessionEnd, _) => self.end(ended_of(asked.said)),
+                (Site::SessionEnd, _) => self.end_as(asked.said.unwrap_or("other")),
                 (Site::PromptSubmit, _) => self.prompt_site(asked.said),
                 (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),

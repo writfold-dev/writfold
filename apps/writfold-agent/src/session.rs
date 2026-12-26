@@ -147,6 +147,16 @@ fn tool_roots(at: &Where) -> crate::roots::Roots {
     crate::roots::for_session(&files, &tree, &home)
 }
 
+/// What a turn may spend as this session's files say it (#1581).
+pub(crate) fn turn(at: &Where) -> (Option<u64>, &'static str) {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::turn(home.as_deref(), &files)
+}
+
 /// The session's standings (#550). A harness file that does not parse or
 /// that widens refuses the start and names its line.
 pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::Standings> {
@@ -189,6 +199,7 @@ pub(crate) fn configure(
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
+        requests: turn(at).0,
         standings,
         own_trees: set.trees.can(),
         no_operator,
@@ -209,6 +220,7 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    model.allowance(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL));
     policy.reports_off = reports_off(at);
     if policy.reports_off {
         model.withhold("report");
