@@ -655,6 +655,14 @@ Each is an issue. None needs Core. W1 and W2 touch the view only.
 | W6 | [#1689](https://github.com/writfold-dev/writfold/issues/1689) | `crates/writfold-words` with `proofs/words`: the laws of this RFC over the shipped functions, the mutants, Kani over bytes, the arithmetic of ranges | every law of the table holds of extracted code; no law of Core's run is added to; no behaviour changes | a proof run of its own |
 | W7 | [#1690](https://github.com/writfold-dev/writfold/issues/1690) | the lists laid by `table::columns`, `window::follow`, `cut::keep`; frames at 60 to 160 columns in the checker | the frames of every list at five widths; no two rows in view look the same | after C4 of the layout kernel |
 
+Ahead of W3 and W4,
+[#1703](https://github.com/writfold-dev/writfold/issues/1703)
+(v0.6.0-dev.91.7.4) takes two of their rules into today's `@` code: the
+focus once shown is held, and Enter does not send while a walk runs and
+no row is there. A run of the released binary showed why: a row that
+arrives late takes the focus, and Enter during the first walk of a tree
+sends the prompt as it stands.
+
 The laws go with a proof run (W6). Everything before it is ordinary code
 with tests, written in the kernel's subset so that W6 moves it and does
 not rewrite it. W6 is a proof project of its own, as `proofs/cells` is to
