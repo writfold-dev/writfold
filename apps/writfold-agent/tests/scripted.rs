@@ -381,6 +381,8 @@ fn a_command_runs_contained_and_cannot_write_without_a_grant() -> TestResult {
 
 #[path = "scripted/gutter.rs"]
 mod gutter;
+#[path = "scripted/held_end.rs"]
+mod held_end;
 #[path = "scripted/instructions.rs"]
 mod instructions;
 #[path = "scripted/irregular.rs"]

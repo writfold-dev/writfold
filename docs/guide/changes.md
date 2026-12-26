@@ -22,6 +22,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **new: the terminal's title says whose move it is, and the bell is for an operator who is away** ([#1589](https://github.com/writfold-dev/writfold/issues/1589)). The title is `<folder> · working`, `asking` or `idle`, and the title you had comes back on leaving. After a minute without a key, one bell rings when a box or a question starts to wait, when a turn ends without the model's answer, and when a turn of five minutes or more ends; `[screen] bell = "asking"` keeps the first only, `false` none. Before, the bell rang for a box after 5 seconds and set the title to `writfold: ... asks`, which stayed. While a turn runs with the context at its limit, the status line now says `cut at the turn's end`.
 
+**In the harness**
+
+- **A recipe for an end that holds the turn** ([#1590](https://github.com/writfold-dev/writfold/issues/1590), [A stated end holds the turn](recipes/held-end.md)): a command gate and a blocking stop rule keep a turn from ending before a check passes, for as long as a turn lasts. Writfold's harness continues a refused turn twice; a rule's `limit` is read by Claude Code's hook only.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
