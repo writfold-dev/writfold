@@ -16,7 +16,9 @@ use crate::workspace::{CANCELLED, budgets, find_repo};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use writfold_runtime::git::start::Programs;
-use writfold_runtime::git::{GitExecutable, KbDirty, KbRepository, kb_commit, kb_config};
+use writfold_runtime::git::{
+    GitExecutable, IndexEntry, KbDirty, KbRepository, kb_commit, kb_config,
+};
 
 /// What a path is in a tree of Git.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -68,8 +70,8 @@ pub(super) struct Look<'a> {
     pub(super) subject: &'a Subject,
     /// Whether the repository's object ids are SHA-256 and not SHA-1.
     sha256: bool,
-    /// Whether Git trusts the executable bit here, once it was asked.
-    trusted: Option<bool>,
+    /// What Git said of trusting the file system here, once asked.
+    trusted: Vec<(&'static str, bool)>,
 }
 
 impl<'a> Look<'a> {
@@ -80,7 +82,7 @@ impl<'a> Look<'a> {
             git,
             subject,
             sha256: commit.len() == 64,
-            trusted: None,
+            trusted: Vec::new(),
         }
     }
 
@@ -112,8 +114,45 @@ impl<'a> Look<'a> {
         Ok(Seen::Bytes(match entry.mode.map(Kind::of) {
             // Tracked: Git said what it would commit this file as.
             Some(as_git @ (Kind::File | Kind::Executable | Kind::Link)) => as_git,
-            _ if bit && self.trusts_the_bit()? => Kind::Executable,
+            _ if bit && self.trusts("core.fileMode")? => Kind::Executable,
             _ => Kind::File,
+        }))
+    }
+
+    /// What the file of `entry`, a path Git was told not to look at, is
+    /// now. Git says nothing of such a path, so its kind is made by Git's
+    /// rule here: the index's mode stands where Git does not trust the
+    /// executable bit or cannot make links.
+    pub(super) fn hidden(&mut self, entry: &IndexEntry) -> Result<Seen> {
+        let file = self.subject.top.join(&entry.path);
+        let Ok(meta) = std::fs::symlink_metadata(&file) else {
+            return Ok(Seen::Gone);
+        };
+        let (kind, held) = (meta.file_type(), Kind::of(entry.mode));
+        if kind.is_symlink() {
+            return Ok(Seen::Object(Kind::Link, self.link(&file)?));
+        }
+        if kind.is_dir() {
+            return Ok(match self.checked_out(&file)? {
+                Some(commit) => Seen::Object(Kind::Submodule, commit),
+                // A submodule that is not checked out is as committed.
+                None if held == Kind::Submodule => Seen::Object(held, entry.id.clone()),
+                None => Seen::Gone,
+            });
+        }
+        if !kind.is_file() {
+            return Ok(Seen::Other);
+        }
+        let by_bit = match meta.permissions().mode() & 0o100 {
+            0 => Kind::File,
+            _ => Kind::Executable,
+        };
+        Ok(Seen::Bytes(match held {
+            Kind::Link if !self.trusts("core.symlinks")? => Kind::Link,
+            Kind::File | Kind::Executable if by_bit == held => held,
+            Kind::File | Kind::Executable if !self.trusts("core.fileMode")? => held,
+            _ if by_bit == Kind::Executable && !self.trusts("core.fileMode")? => Kind::File,
+            _ => by_bit,
         }))
     }
 
@@ -141,18 +180,19 @@ impl<'a> Look<'a> {
         Ok(commit.map(|id| id.as_str().to_owned()))
     }
 
-    /// Whether Git trusts the executable bit in this repository
-    /// (`core.fileMode`, true when unset). Asked once, and only when an
-    /// untracked file shows the bit.
-    fn trusts_the_bit(&mut self) -> Result<bool> {
-        if let Some(known) = self.trusted {
-            return Ok(known);
+    /// Whether Git trusts what the file system says of `key`'s matter in
+    /// this repository (`core.fileMode`: the executable bit;
+    /// `core.symlinks`: links), true when unset. Each is asked once, and
+    /// only when a file's kind depends on it.
+    fn trusts(&mut self, key: &'static str) -> Result<bool> {
+        if let Some((_, known)) = self.trusted.iter().find(|(asked, _)| *asked == key) {
+            return Ok(*known);
         }
         let reads = self.subject.reads();
-        let said = kb_config(self.git, reads, "core.fileMode", budgets()?, &CANCELLED)?;
+        let said = kb_config(self.git, reads, key, budgets()?, &CANCELLED)?;
         let no = ["false", "no", "off", "0"];
         let trusted = !said.is_some_and(|value| no.contains(&value.to_ascii_lowercase().as_str()));
-        self.trusted = Some(trusted);
+        self.trusted.push((key, trusted));
         Ok(trusted)
     }
 }

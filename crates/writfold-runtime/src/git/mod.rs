@@ -27,6 +27,7 @@ mod command;
 mod error;
 mod gate;
 pub mod host;
+mod index;
 mod kb;
 mod kb_history;
 mod kb_reach;
@@ -49,6 +50,7 @@ pub use gate::{
     gate_merge_base, gate_worktree_add, gate_worktree_prune, gate_worktree_remove, kb_blob_id,
     store_ls_tree,
 };
+pub use index::{IndexEntry, gate_index};
 pub use kb::{
     KbCommit, KbDirty, KbRepository, KbStatus, kb_batch_check, kb_commit, kb_config, kb_diff_tree,
     kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status, statuses_run,

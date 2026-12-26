@@ -47,6 +47,10 @@ pub struct KbDirty {
     /// system's modes or links; 0 when the file is gone. `None` for a
     /// path Git does not track.
     pub mode: Option<u32>,
+    /// What HEAD holds at the path, its mode and object (`mH`, `hH`);
+    /// `None` when HEAD has no such path, and for a path that is not
+    /// merged, where the status does not say ([`KbStatus::unmerged`]).
+    pub head: Option<(u32, String)>,
 }
 
 /// HEAD and the dirty paths, from one spawn.
@@ -61,6 +65,9 @@ pub struct KbStatus {
     /// without an upstream, or when the one configured is gone.
     pub ab: Option<(u64, u64)>,
     pub dirty: Vec<KbDirty>,
+    /// A path of a merge is not settled: its entry says the stages and
+    /// not what HEAD holds.
+    pub unmerged: bool,
 }
 
 /// One commit from `log`: id, committer date (`YYYY-MM-DD`) and subject.
@@ -133,6 +140,7 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
         upstream: None,
         ab: None,
         dirty: Vec::new(),
+        unmerged: false,
     };
     let mut records = output.split(|&b| b == 0).filter(|r| !r.is_empty());
     while let Some(record) = records.next() {
@@ -152,6 +160,7 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
                 path: path.to_owned(),
                 origin: None,
                 mode: None,
+                head: None,
             });
         } else {
             // The work tree's mode is the last of the modes: `mH mI mW`,
@@ -166,13 +175,19 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
                 .splitn(fields + 1, ' ')
                 .nth(fields)
                 .ok_or(GitError::Malformed("status entry"))?;
-            let mode = line.split(' ').nth(mode).unwrap_or_default();
+            let field = |at: usize| line.split(' ').nth(at).unwrap_or_default();
+            let octal = |at: usize| {
+                u32::from_str_radix(field(at), 8).map_err(|_| GitError::Malformed("status mode"))
+            };
+            // `mH` and `hH`; a path that is not merged has stages there.
+            let merged = fields != 10;
+            status.unmerged |= !merged;
+            let head = (octal(3)?, field(6).to_owned());
             status.dirty.push(KbDirty {
                 path: path.to_owned(),
                 origin: origin.transpose()?,
-                mode: Some(
-                    u32::from_str_radix(mode, 8).map_err(|_| GitError::Malformed("status mode"))?,
-                ),
+                mode: Some(octal(mode)?),
+                head: (merged && head.0 != 0).then_some(head),
             });
         }
     }
