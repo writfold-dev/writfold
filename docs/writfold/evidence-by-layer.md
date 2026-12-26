@@ -12,7 +12,7 @@ of bounded checks were counted again with #1390, which also made 25 runs
 that a script generated into configuration files, and again when the
 lexer's harness, the three of the pastes' ranges, one more mutant of
 `KbHookRead`, two small configurations of `HarnessSite` and one of
-`RunGraph` came in. The commands
+`RunGraph` came in, and with nine mutant configurations and a probe of `HarnessGate` (#1537, #1539, #1542). The commands
 are at the end; count again before quoting a number.
 
 ## What exists
@@ -20,7 +20,7 @@ are at the end; count again before quoting a number.
 | Evidence | Count | About | Runs |
 |---|---|---|---|
 | Lean claims over extracted Rust | 673, all proved, with 1,253 mutants | `writfold-core` only; 206 of them the harness's decisions (`native`) | in a release whose core, `proofs/` or mutants changed, about five hours; reused otherwise |
-| TLA+ models | 26, with 239 configurations (149 mutants, 48 probes); 238 are runs, and one has never ended and is declared so | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
+| TLA+ models | 26, with 249 configurations (158 mutants, 49 probes); 248 are runs, and one has never ended and is declared so | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
 | Kani | 7 harness sites, 11 runs: `intake` one push; `damage` six pairs of frames of one row; one step of the lexer on a text of up to 6 bytes; three laws of the ranges under a prompt's pastes, every integer | `writfold-harness`, `writfold-harness-view`, `writfold-syntax`, `writfold-agent` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
 | loom | 1 test, 4 scenarios | the queue between the input thread and the loop | `scripts/bounded run --tool loom`, recorded with the models |
 | Module order inside a crate | 13 crates checked; 97 listed edges against the order, which may only fall | every crate | every quality gate ([#1389](https://github.com/writfold-dev/writfold/issues/1389), done) |
@@ -44,6 +44,30 @@ already suspected ([#1498](https://github.com/writfold-dev/writfold/issues/1498)
 a pilot); giving every statement on the hook's connection to a step of
 the model is not built
 ([#1505](https://github.com/writfold-dev/writfold/issues/1505)).
+
+**A run that passes says something only of what it reached.** Since
+[#1530](https://github.com/writfold-dev/writfold/issues/1530) each
+configuration that must pass is recorded with the actions it never took,
+the parts of its model it never evaluated, and the implications in its
+invariants whose premise it never saw hold; each needs a reason in
+`bounded.toml`, and `scripts/bounded reach Model` prints them. Three
+things this does not find, in plain words:
+
+- **An invariant whose premise never happens.** "If a result is late, it
+  is kept" holds in every state when no result is ever late. Where a
+  premise held in some states and not in others, the record shows that by
+  itself. The tool prints nothing that tells a premise that always held
+  from one that never did, so those are listed for a person to say
+  which, with the run that shows the premise or the words `no probe yet`.
+  Only a run in which the premise is seen to hold settles it, as
+  `HarnessSite.late.cfg` and its probe do for the late result.
+- **A combination that no run had.** Every part of `RunGraph.tla` is
+  evaluated by some run that passes: `RunGraph.same.cfg` drifts and
+  crashes, `RunGraph.cfg` merges two clones. No run that ended did both,
+  and no count of parts shows that. `RunGraph.narrow.cfg` exists because
+  somebody read the two configurations side by side.
+- **With which values.** A part that was evaluated once is counted as
+  reached, whatever the state was.
 
 **Drawing has no proof.** The layout kernel is an accepted RFC
 ([#1397](https://github.com/writfold-dev/writfold/issues/1397)) whose

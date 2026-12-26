@@ -132,7 +132,7 @@ fn session_tools() -> Vec<Value> {
         function(
             "read",
             "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it. A `path` of `agent:N` reads what the child of that number was asked, said and did.",
-            &json!({"path": text("path relative to the work tree, or the full path of a file in a work folder"),
+            &json!({"path": text("path relative to the work tree, or the full path of a file in a work folder or in a folder the session shows: read those here, not with `cat` in `run`"),
                     "range": text("optional lines, such as L10-L40"),
                     "plain": {"type": "boolean", "description": "the bytes as they are, with no line numbers"}}),
             &["path"],
@@ -142,7 +142,7 @@ fn session_tools() -> Vec<Value> {
             "Search the work tree for text, or list paths with `paths`. Literal by default; `regex` makes `pattern` a regular expression. Results are in sorted path order and say what was searched and what was skipped (too large, not text, unreadable, ignored); a result that skipped or cut anything is partial and ends with the step for the rest. A search is not a read: read a file before editing it.",
             &json!({"pattern": text("the text to find"),
                     "paths": text("list paths instead of searching text: `*` is every file in the tree, `src/` is one folder, `*.py` is a name at any depth, `src/*` is one level"),
-                    "path": text("the directory or file to search, relative to the work tree, or a full path in a work folder"),
+                    "path": text("the directory or file to search, relative to the work tree, or a full path in a work folder or in a folder the session shows (Git is not asked there, so nothing counts as ignored)"),
                     "glob": text("only files that match, such as `*.rs` at any depth or `src/**/*.rs`"),
                     "limit": {"type": "integer"}, "offset": {"type": "integer"},
                     "regex": {"type": "boolean"}}),

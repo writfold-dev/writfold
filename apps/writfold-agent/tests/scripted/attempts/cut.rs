@@ -61,6 +61,7 @@ fn a_cut_gate_call_whose_ledger_is_gone_holds_the_session_after_a_resume() -> Te
         return Ok(());
     }
     // The ledger is gone: the journal records a gate call it does not hold.
+    // (Not in the gate model, which keeps its ledger.)
     let (_dir, kb, run) = cut("cut-gone", |at| Ok(std::fs::remove_file(at)?))?;
     let (said, code) = resumed(&kb, &run, CHANGE_SCRIPT)?;
     assert!(
@@ -75,6 +76,9 @@ fn a_cut_gate_call_with_an_open_attempt_holds_the_session_and_names_the_one_step
     if !writfold_runtime::contain::available() {
         return Ok(());
     }
+    // The trace `spec/HarnessGate.mutant-CutIsRunning.cfg` finds: the call
+    // has no outcome and a resume came after its intent, so it is cut, not
+    // running, and its open attempt holds the session.
     let (_dir, kb, run) = cut("cut-open", open_and_no_receipt)?;
     let (said, code) = resumed(&kb, &run, CHANGE_SCRIPT)?;
     assert!(
@@ -95,8 +99,9 @@ fn an_abandon_that_reached_only_the_ledger_is_settled_at_the_next_resume() -> Te
         return Ok(());
     }
     let (_dir, kb, run) = cut("cut-abandoned", open_and_no_receipt)?;
-    // The operator's answer, as the program writes it to Core's ledger,
-    // and a kill before the journal's own line.
+    // The trace `spec/HarnessGate.mutant-LedgerNotAsked.cfg` finds: the
+    // operator's answer, as the program writes it to Core's ledger, and a
+    // kill before the journal's own line.
     let ws = writfold_kb::workspace::discover(Some(&kb), &kb).map_err(|e| e.to_string())?;
     let ledger = writfold_kb::gate::attempts::read(&ws, &run);
     let attempt = ledger.attempts.first().ok_or("no attempt")?;

@@ -26,6 +26,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: `npm` installed under your home, and a node that loads libraries from its own folder, run in commands** ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). The box names the parts of npm's own package, not the `lib` around it, which holds npm's `.npmrc` and stays hidden; where a node loads shared libraries from that `lib`, each library file is named. A command gets the program your shell gets: the sandbox has the folder links the shown programs go through, such as a tool manager's `current`, its `PATH` is in your order, and a result says so when a name got another file. The box writes each folder once. A yes to a library's link holds for the file it led to, and the box names a library it may not show, with the reason.
 
+- **The model is told that `read` and `search` take a folder the session shows** ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). Their descriptions say so now, so reading there needs no command ([harness](harness.md)).
+
 **In core**
 
 - **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
