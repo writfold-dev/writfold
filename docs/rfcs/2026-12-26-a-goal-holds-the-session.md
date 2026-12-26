@@ -232,10 +232,12 @@ with one more row: `the goal is open too: …`.
     3  No, because           type what is missing
   ```
 
-- **It opens on No. Enter alone never ends a goal**: a yes needs a key
-  that names it or a move to its row. The keys are those of every
-  question: a digit answers with its row, so `1` is a yes. Other questions open on their
-  first answer, which is here the one that ends the goal.
+- **It opens on No. Enter alone never ends a goal, and no single key
+  does.** `1` only moves to the yes, as at the question for a folder
+  (#956); Enter on that row gives it. `2` answers no at once and `3`
+  begins the typed line, as in every box. Other questions open on their
+  first answer, and a digit answers them at once; here that answer is
+  the one that ends the goal.
 - **Yes** ends the goal as `said`, by the operator. **No** and a typed
   line are the answer the model gets, and the turn goes on. The typed
   row begins with No, so nothing typed there is a yes: whatever the
@@ -555,10 +557,12 @@ words.
   message, an instruction file and mail open nothing; a model's own
   `ask` whose first option is picked ends nothing.
 - **The claim's box.** Its options are the host's fixed words, and the
-  yes is read from the operator's pick, not from a text. It opens on No:
-  a test sends Enter alone to a new claim's box and the goal is open
-  after it; a second test sends a typed line that reads `yes` and the
-  goal is open after it.
+  yes is read from the operator's pick, not from a text. It opens on No,
+  and `1` only moves: a test sends Enter alone to a new claim's box and
+  the goal is open after it; one sends `1` alone and the goal is open,
+  with the focus on the yes; one sends `1` and then Enter and the goal
+  has ended; one sends a typed line that reads `yes` and the goal is
+  open after it.
 - **The command's witness.** The same line, the session's folder, exit 0,
   the last call: a test for each (another line that passes; a call
   after it; a failure; an uncertain end).
@@ -698,7 +702,8 @@ options are in lower case).
   engine's event instead.
 - `Question::grant` and where the view reads it
   (`crates/writfold-harness-view/src/decide/keys.rs`, `draft.rs`,
-  `tabs.rs`): the folder question opens on No by it. The claim needs the
+  `tabs.rs`, `foot.rs`): the folder question opens on No by it, and its
+  `1` only moves. The claim needs the
   same: the question's kind as a field with its encoding, set only by
   `decode` for `"goal": true`. The sketch has no such field and knows a
   claim by its options; with the field, the policy reads it.
@@ -759,7 +764,8 @@ Under the standing approval, with the defaults of the draft:
    same.)
 7. **A claim with the operator away waits**, in every mode.
 8. **Shown** as in `docs/design/goal.md`: a row of its own for the goal
-   (variant A); the claim in the box of every question, opening on No
+   (variant A); the claim in the box of every question, opening on No,
+   where `1` only moves and Enter gives the yes
    (variant A); `/goal drop`; `300 model requests in all, however many
    turns it takes`; an early end as a quiet row, not a red refusal; the
    reasons of `held` in the page's words.
@@ -782,7 +788,9 @@ Under the standing approval, with the defaults of the draft:
   under "Decided" stand.
 - 2026-12-26: the words and places of the mocks (`docs/design/goal.md`,
   #1609) taken over: `/goal drop`, the goal's row, the claim's box
-  opening on No, the quiet row of an early end. No law changed. Opening
+  opening on No with a `1` that only moves (the stricter of two forms:
+  no single key ends a goal), the quiet row of an early end. No law
+  changed. Opening
   on No needs the question's kind as one field of `Question` in the
   engine's crate, so "nothing of the engine" became "no kernel and no
   law".
