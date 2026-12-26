@@ -39,22 +39,34 @@ fn the_constant_lines_are_said_once_until_the_mode_or_the_context_changes() -> T
 }
 
 #[test]
-fn gits_own_files_are_counted_and_a_moved_ref_is_named() {
-    let paths = [
-        ".git/FETCH_HEAD",
+fn gits_own_files_are_counted_and_what_steers_git_is_named() {
+    let named = [
         ".git/HEAD",
+        ".git/config",
+        ".git/config.worktree",
+        ".git/hooks/pre-commit",
+        ".git/info/attributes",
+        ".git/info/exclude",
+        ".git/refs/remotes/origin/main",
+        ".git/refs/tags/v1",
+        ".git/modules/lib/config",
+        ".git/modules/deps/lib/hooks/post-checkout",
+        ".git/worktrees/side/HEAD",
+        ".git/worktrees/side/config.worktree",
+        "src/a.rs",
+    ];
+    let counted = [
+        ".git/FETCH_HEAD",
+        ".git/index",
         ".git/logs/HEAD",
         ".git/logs/refs/remotes/origin/main",
         ".git/objects/ab/cdef",
-        ".git/refs/remotes/origin/main",
-        ".git/refs/tags/v1",
-        "src/a.rs",
-    ]
-    .map(PathBuf::from);
-    assert_eq!(
-        super::super::said::first(&paths),
-        ".git/HEAD, .git/refs/remotes/origin/main, .git/refs/tags/v1, src/a.rs, and 4 of Git's own files"
-    );
+        ".git/modules/lib/objects/ab/cdef",
+        ".git/worktrees/side/index",
+    ];
+    let paths: Vec<PathBuf> = counted.iter().chain(&named).map(PathBuf::from).collect();
+    let want = format!("{}, and 7 of Git's own files", named.join(", "));
+    assert_eq!(super::super::said::first(&paths), want);
     assert_eq!(
         super::super::said::first(&paths[..1]),
         "1 of Git's own files"

@@ -157,7 +157,8 @@ fn outside(once: &dyn Fn(&str) -> bool, text: &mut String) {
 }
 
 /// The first twenty of `paths`, as a result lists them: Git's own files
-/// are counted, and only a ref or a `HEAD` among them is named (#1583).
+/// are counted, and what steers Git, a ref or a `HEAD` among them is named
+/// (#1583).
 pub(super) fn first(paths: &[PathBuf]) -> String {
     let (own, named): (Vec<&PathBuf>, Vec<&PathBuf>) =
         paths.iter().partition(|path| gits_own(path));
@@ -177,21 +178,41 @@ fn every<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -> String {
     listed.join(", ")
 }
 
-/// A path under `.git/` that is no branch, tag or `HEAD`.
+/// A path under `.git/` that neither steers Git nor is a ref or a `HEAD`,
+/// in the repository, a module of it or a work tree of it.
 fn gits_own(path: &Path) -> bool {
-    let mut parts = path.components().map(|part| part.as_os_str());
-    if !parts.any(|part| part == ".git") {
+    let mut parts = path.components().map(|part| part.as_os_str().to_str());
+    if !parts.any(|part| part == Some(".git")) {
         return false;
     }
-    let rest: Vec<_> = parts.collect();
-    let head = rest.last().is_some_and(|last| *last == "HEAD");
-    // A ref's own file, not its log.
-    let under = |at: usize, name: &str| rest.get(at).is_some_and(|part| *part == name);
-    let a_ref = under(0, "refs")
-        && ["heads", "tags", "remotes"]
-            .iter()
-            .any(|kind| under(1, kind));
-    !(head && !under(0, "logs") || a_ref && rest.len() > 2)
+    let rest: Vec<&str> = parts.map(|part| part.unwrap_or_default()).collect();
+    !steers(within(&rest))
+}
+
+/// `rest` within the Git directory it is in: a module's name may hold
+/// folders, and ends where a Git directory's own entry begins.
+fn within<'a>(rest: &'a [&'a str]) -> &'a [&'a str] {
+    const ENTRIES: [&str; 8] = [
+        "config", "hooks", "info", "HEAD", "refs", "logs", "objects", "index",
+    ];
+    match rest {
+        ["worktrees", _, inner @ ..] => inner,
+        ["modules", _, inner @ ..] => {
+            let at = inner.iter().position(|part| ENTRIES.contains(part));
+            within(at.and_then(|at| inner.get(at..)).unwrap_or(inner))
+        }
+        _ => rest,
+    }
+}
+
+fn steers(rest: &[&str]) -> bool {
+    matches!(
+        rest,
+        ["config" | "config.worktree" | "HEAD"]
+            | ["hooks", ..]
+            | ["info", "attributes" | "exclude"]
+            | ["refs", "heads" | "tags" | "remotes", _, ..]
+    )
 }
 
 /// The line for what changed that the command could not have changed: told,
