@@ -35,18 +35,38 @@ pub fn passed(ws: &Workspace, id: &str) -> String {
     )
 }
 
-/// Whether the run `id` is about the place of `seat`. A seat with no work
-/// tree of its own (the KB's, or a folder that is no repository) has no
-/// repository to be another project's.
+/// Whether the run `id` is about the place of `seat`: a run with no project,
+/// a place with no repository of its own, or an asset of the run's project
+/// naming that repository.
 pub fn about(ws: &Workspace, seat: &Seat, id: &str) -> bool {
-    let Some(tree) = &seat.tree else {
-        return true;
-    };
     let Some(project) = project(ws, id) else {
         return true;
     };
+    owners(ws, seat).is_none_or(|owners| owners.contains(&project))
+}
+
+/// Why a checkpoint that names no run writes nothing: the shared pointer
+/// alone gives it a run, and the repository is known to be another
+/// project's. A repository no asset names is not known to be anyone's.
+pub fn another_project(ws: &Workspace) -> Option<String> {
+    let seat = &ws.seat;
+    let (found, _) = crate::seat::current(ws, seat)?;
+    let project = project(ws, &found.id).filter(|_| found.level == "shared")?;
+    let owners = owners(ws, seat)?;
+    let other = owners.first().filter(|_| !owners.contains(&project))?;
+    let id = found.id;
+    Some(format!(
+        "run {id} is of {project}, and this repository is an asset of {other}: nothing was written; start a run here with --new-run --project {other} --task T, or write into that one with --run {id}"
+    ))
+}
+
+/// The projects whose assets name the repository `seat` works in, none for
+/// a repository no asset names. No answer for a seat with no work tree of
+/// its own (the KB's, or a folder that is no repository).
+fn owners(ws: &Workspace, seat: &Seat) -> Option<Vec<String>> {
+    let tree = seat.tree.as_ref()?;
     let Ok(Some(repo)) = find_repo(tree) else {
-        return false;
+        return Some(Vec::new());
     };
     // A linked work tree of the KB's repository is the KB.
     let common = |git_dir: &Path| {
@@ -56,11 +76,11 @@ pub fn about(ws: &Workspace, seat: &Seat, id: &str) -> bool {
     if let Some(kb) = &ws.repo
         && common(&kb.git_dir) == common(&repo.git_dir)
     {
-        return true;
+        return None;
     }
-    crate::declared::origin(&ws.root, &repo.git_dir)
-        .and_then(|url| crate::declared::last_two(&url))
-        .is_some_and(|origin| names(&ws.root, &project, &origin))
+    let origin = crate::declared::origin(&ws.root, &repo.git_dir)
+        .and_then(|url| crate::declared::last_two(&url));
+    Some(origin.map_or_else(Vec::new, |origin| projects(&ws.root, &origin)))
 }
 
 fn json(file: &Path) -> Option<Value> {
@@ -77,21 +97,25 @@ fn project(ws: &Workspace, id: &str) -> Option<String> {
     (!project.is_empty()).then(|| project.to_owned())
 }
 
-/// Whether an asset of `project` has the repository `origin` as locator.
+/// The projects of the assets whose locator is the repository `origin`.
 /// Read from the files: a pointer is read where there is no index.
-fn names(root: &Path, project: &str, origin: &str) -> bool {
+fn projects(root: &Path, origin: &str) -> Vec<String> {
     let Ok(assets) = std::fs::read_dir(root.join("inventory").join("assets")) else {
-        return false;
+        return Vec::new();
     };
-    assets
+    let mut found: Vec<String> = assets
         .flatten()
         .map(|entry| entry.path())
         .filter(|file| file.extension().is_some_and(|ext| ext == "json"))
         .filter_map(|file| json(&file))
-        .any(|asset| {
+        .filter(|asset| {
             let at = asset.get("locator").and_then(Value::as_str);
-            let of = asset.get("projects").and_then(Value::as_array);
             at.and_then(crate::declared::last_two).as_deref() == Some(origin)
-                && of.is_some_and(|all| all.iter().any(|one| one.as_str() == Some(project)))
         })
+        .filter_map(|asset| asset.get("projects").and_then(Value::as_array).cloned())
+        .flatten()
+        .filter_map(|one| one.as_str().map(str::to_owned))
+        .collect();
+    found.sort();
+    found
 }

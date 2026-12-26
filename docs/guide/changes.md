@@ -13,7 +13,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 **In core**
 
 - **fix: a session's start does not take the run of another project** ([#1582](https://github.com/writfold-dev/writfold/issues/1582)). Session start, `kb brief`, `kb resume` and the harness take the shared current-run pointer (and the harness "the only open run") into a repository only when the run names no project or an asset of its project names the repository. Otherwise there is no current run for them, and they say which run was not taken. `kb resume RUN --here` takes it.
-  - **What you can notice:** in a repository that no asset names, or that has no remote, a new session starts its own run instead of joining the last one. Record the repository as an asset of the project to share it. Guards, gate verbs and `checkpoint` read the pointers as before.
+  - **What you can notice:** in a repository that no asset names, or that has no remote, a new session starts its own run instead of joining the last one. Record the repository as an asset of the project to share it. `kb checkpoint` without `--run` now refuses, writing nothing, where an asset names the repository and its project is another than the run's. Guards and gate verbs read the pointers as before.
 
 ## v0.6.0-dev.91.6
 
