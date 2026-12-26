@@ -2,14 +2,16 @@
 """Mutants of the draft laws: each changes one definition in a copy of
 Author.lean and must be refused by Lean, at the laws it names.
 
-    python3 mutants.py            # LEAN=lean by default
+    python3 mutants.py            # run where `lake env lean` works: the proof image
 
 Prints one line a mutant and exits 1 when one survives or misses a law it
 names. A mutant counts as killed at a law only when Lean reports an error
 inside that theorem; `instance` means a ground case of the Instances
 section failed too, so the definition itself changed and not only a proof
 script. Nothing is written beside the draft: the copies go to a temporary
-folder (TMPDIR). The form is that of 2026-12-26-crawl-border/mutants.py.
+folder (TMPDIR). The draft imports the proof project, so Lean runs in
+`proofs/` (LEAN="lake env lean" by default) after `lake build
+Writfold.Current Writfold.Policy Writfold.Plan`.
 """
 from __future__ import annotations
 
@@ -21,7 +23,8 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LEAN = os.environ.get("LEAN", "lean").split()
+PROOFS = HERE.parents[2] / "proofs"
+LEAN = os.environ.get("LEAN", "lake env lean").split()
 DRAFT = "Author.lean"
 
 # (name, before, after, the laws that must fail). `before` occurs once.
@@ -35,34 +38,63 @@ MUTANTS = [
     # A session's marker proves nothing, so a model inside it is unwitnessed.
     ("marker-is-unwitnessed", "  | .marker => .model", "  | .marker => .unwitnessed",
      ["marker_is_a_model", "none_is_unwitnessed", "instance"]),
-    # An answer is not enough to be the operator.
-    ("answer-is-unwitnessed", "  | .answer => .operator", "  | .answer => .unwitnessed",
-     ["no_witness_never_operator", "instance"]),
+    # The operator's own line is a model's.
+    ("typed-is-model", "  | .typed => .operator", "  | .typed => .model",
+     ["no_witness_never_operator", "marker_is_a_model", "instance"]),
+    # A cover row that says an item does not apply is classed as meeting it.
+    ("not-applicable-meets", " | .accept => some .meets\n  | .waive | .coverNotApplicable | .skip",
+     " | .accept | .coverNotApplicable => some .meets\n  | .waive | .skip",
+     ["sets_aside_iff", "meets_iff", "instance"]),
+    # The ledger's void has no class, so it counts whoever wrote it.
+    ("void-unclassed",
+     " | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .coverUnsupported",
+     " | .withdraw =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .void | .coverUnsupported",
+     ["sets_aside_iff", "instance"]),
+    # A reopen is classed as setting aside.
+    ("reopen-sets-aside", "  | .reopen | .lifecycleBack => some .reopens",
+     "  | .reopen | .lifecycleBack => some .setsAside",
+     ["sets_aside_iff", "reopens_iff", "instance"]),
     # By default a model's word sets an obligation aside: today's behaviour.
-    ("default-takes-a-model", "  | .setsAside => ⟨false, true, true⟩", "  | .setsAside => ⟨true, true, true⟩",
-     ["default_model_sets_nothing_aside", "model_waiver_is_owed", "instance"]),
-    # By default an unwitnessed word sets nothing aside: no way to waive under hooks.
-    ("default-refuses-unwitnessed", "  | .setsAside => ⟨false, true, true⟩", "  | .setsAside => ⟨false, true, false⟩",
-     ["default_keeps_today_for_a_person", "person_waiver_stands", "instance"]),
+    ("default-takes-a-model", "  | .setsAside => ⟨false, true, false⟩", "  | .setsAside => ⟨true, true, false⟩",
+     ["default_only_operator_sets_aside", "default_unwitnessed_as_model",
+      "default_sets_aside_needs_operator", "instance"]),
+    # By default an unwitnessed word sets aside: the first draft's default.
+    ("default-takes-unwitnessed", "  | .setsAside => ⟨false, true, false⟩", "  | .setsAside => ⟨false, true, true⟩",
+     ["default_only_operator_sets_aside", "default_unwitnessed_as_model",
+      "default_sets_aside_needs_operator", "instance"]),
+    # By default nobody sets aside, the operator neither.
+    ("default-refuses-operator", "  | .setsAside => ⟨false, true, false⟩", "  | .setsAside => ⟨false, false, false⟩",
+     ["default_only_operator_sets_aside", "default_takes_the_operator",
+      "default_sets_aside_needs_operator", "instance"]),
+    # By default an unwitnessed statement counts where a model's does not.
+    ("default-meets-refuses-model", "  | .meets => ⟨true, true, true⟩", "  | .meets => ⟨false, true, true⟩",
+     ["default_unwitnessed_as_model", "default_model_statement_counts", "instance"]),
     # `takes` ignores the policy for a model.
     ("takes-ignores-policy", "  | .model => t.model", "  | .model => true",
-     ["takes_reads_policy", "default_model_sets_nothing_aside", "instance"]),
-    # A waiver that is not taken counts all the same.
-    ("untaken-waiver-stands", "  | .waived => if takes a t then .waived else before", "  | .waived => .waived",
-     ["untaken_falls_back", "model_waiver_is_owed", "instance"]),
-    # A statement that is not taken becomes a waiver: the author adds a pass.
-    ("untaken-statement-waives", "  | .attested => if takes a t then .attested else before",
-     "  | .attested => if takes a t then .attested else .waived",
-     ["untaken_falls_back", "author_adds_no_pass", "instance"]),
-    # The author changes what a check said.
-    ("check-moved", "  | .checked st => .checked st", "  | .checked _ => before",
-     ["check_unmoved", "taken_stands", "instance"]),
+     ["takes_reads_policy", "default_only_operator_sets_aside", "instance"]),
+    # A word that can only lower is filtered out.
+    ("lowering-filtered", "  | none => true", "  | none => false",
+     ["lowering_always_counts", "instance"]),
+    # Every record counts whoever filed it: today's behaviour.
+    ("author-unread", "  | some c => takes (author w) (pol c)", "  | some _ => true",
+     ["default_sets_aside_needs_operator", "countsS_waived", "untaken_skip_closes_nothing", "instance"]),
+    # The filter keeps everything.
+    ("filter-keeps-all", "(l : List α) : List α := l.filter keep", "(l : List α) : List α := l",
+     ["untaken_changes_nothing", "none_taken_is_empty", "kept_adds_nothing", "instance"]),
+    # A waiver is judged by the policy for a word that meets.
+    ("waiver-as-statement", "def actOf (f : Filed) : Act := if f.said.attested then .attest else .waive",
+     "def actOf (f : Filed) : Act := if f.said.attested then .attest else .attest",
+     ["countsS_waived"]),
+    # An attestation is never filtered.
+    ("attestation-unfiltered", "Bool := counts pol (actOf f) f.witness",
+     "Bool := f.said.attested || counts pol (actOf f) f.witness",
+     ["countsS_attested"]),
     # A skip closes its step whoever filed it: today's behaviour.
-    ("skip-by-anyone", "  skipped (recorded && takes a t) locked", "  skipped recorded locked",
+    ("skip-by-anyone", "  !(kept (counts pol .skip) skips).isEmpty", "  !skips.isEmpty",
      ["untaken_skip_closes_nothing", "instance"]),
-    # A taken author's skip closes a locked step.
-    ("author-unlocks", "  skipped (recorded && takes a t) locked", "  recorded && takes a t",
-     ["author_closes_no_step", "instance"]),
+    # A skip is judged by the policy for a word that meets.
+    ("skip-as-statement", "  !(kept (counts pol .skip) skips).isEmpty", "  !(kept (counts pol .attest) skips).isEmpty",
+     ["untaken_skip_closes_nothing", "instance"]),
 ]
 
 
@@ -80,7 +112,7 @@ def owners(text: str) -> list[tuple[int, str]]:
 
 def failed(text: str, path: Path) -> set[str]:
     path.write_text(text, encoding="utf-8")
-    run = subprocess.run([*LEAN, path.name], capture_output=True, text=True, cwd=path.parent)
+    run = subprocess.run([*LEAN, str(path)], capture_output=True, text=True, cwd=PROOFS)
     if run.returncode == 0:
         return set()
     decls = owners(text)
