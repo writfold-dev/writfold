@@ -148,7 +148,7 @@ fn flag(verb: &str, name: &'static str) -> Arg {
         "field" => arg.value_name("KEY:TYPE=VALUE").help(
             "record asset only: a declared integer, boolean or string (repeat for distinct keys)",
         ),
-        "kb" => arg.help("the KB root (else $WRITFOLD_KB, else found from here)"),
+        "kb" => arg.help("the KB root (else $WRITFOLD_KB, the project setting, above here, ~/kb)"),
         "budget-tokens" => arg.help("cut the answer to about this many tokens"),
         "cursor" => arg.help("continue a cut answer from its cursor"),
         "json" => arg.help("one JSON object instead of rows"),

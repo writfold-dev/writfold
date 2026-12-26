@@ -1,5 +1,7 @@
 //! Finding the KB root, its repository, and the Git executable.
 pub(crate) mod look;
+mod which;
+pub use which::{Asked, SETTING, Via, which};
 pub mod seat;
 
 use crate::error::{KbError, Result};
@@ -75,30 +77,21 @@ pub(crate) fn is_root(path: &Path) -> bool {
     path.join("inventory").join("assets").is_dir()
 }
 
-/// `--kb DIR`, then `$WRITFOLD_KB`, then the nearest ancestor of `cwd`
-/// holding `inventory/assets/`.
+/// The KB of the one order ([`which`]), opened; `explicit` is `--kb`.
 pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
-    let named = explicit
-        .map(Path::to_path_buf)
-        .or_else(|| std::env::var_os("WRITFOLD_KB").map(PathBuf::from));
-    let root = match named {
-        Some(path) if is_root(&path) => path,
-        Some(path) => {
-            return Err(KbError::NoKb(format!(
-                "{} holds no inventory/assets/ directory",
-                path.display()
-            )));
-        }
-        None => cwd
-            .ancestors()
-            .find(|dir| is_root(dir))
-            .map(Path::to_path_buf)
-            .ok_or_else(|| {
-                KbError::NoKb(
-                    "no KB found: pass --kb DIR, set WRITFOLD_KB, run inside a KB, or create one here: writfold kb init".into(),
-                )
-            })?,
-    };
+    let variable = std::env::var_os("WRITFOLD_KB").map(PathBuf::from);
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let found = which(Asked {
+        flag: explicit,
+        variable: variable.as_deref(),
+        cwd,
+        home: home.as_deref(),
+    })?;
+    let (root, _) = found.ok_or_else(|| {
+        KbError::NoKb(
+            "no KB found: pass --kb DIR, set WRITFOLD_KB, name one in .writfold/kb.toml, run inside a KB, or create one here: writfold kb init".into(),
+        )
+    })?;
     let root = std::fs::canonicalize(root)?;
     let repo = find_repo(&root)?;
     let mut ws = Workspace {

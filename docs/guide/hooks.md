@@ -1019,7 +1019,7 @@ Guards and gate verbs read the shared pointer as before ([#1612](https://github.
 
 ## Where the KB comes from
 
-The hook uses the plugin's optional `kb_root` setting, then `$WRITFOLD_KB`, then the nearest KB above the event's `cwd`. Set `kb_root` when sessions start in code repositories and the KB is elsewhere.
+The hook uses `--kb DIR`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`, where `--kb` is the plugin's optional `kb_root` setting and the working directory is the event's `cwd`. Set `kb_root` when sessions start in code repositories and the KB is elsewhere.
 
 ## Under Claude Code: what Core can and cannot do
 

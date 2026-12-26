@@ -69,9 +69,16 @@ fn is_program(file: &Path) -> bool {
         .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
 }
 
+/// The session's KB as a command is told it: the path does not depend on
+/// where the command goes.
+fn absolute(kb: &Path) -> String {
+    let real = std::fs::canonicalize(kb).unwrap_or_else(|_| kb.to_owned());
+    real.display().to_string()
+}
+
 /// The command with no sandbox (an approved open run), in the work tree, in
 /// a process group of its own so every descendant can be stopped.
-pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
+pub fn open(tree: &Path, kb: &Path, program: Program<'_>, session: &str) -> Command {
     use std::os::unix::process::CommandExt;
     let mut cmd = match program {
         Program::Argv(words) => {
@@ -86,6 +93,7 @@ pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
         }
     };
     cmd.env("WRITFOLD_SESSION", session)
+        .env("WRITFOLD_KB", absolute(kb))
         .current_dir(tree)
         .process_group(0)
         .stdin(Stdio::null())
@@ -104,7 +112,10 @@ pub fn command(
     session: &str,
 ) -> Command {
     let argv = program.argv(roots);
-    let env = [("WRITFOLD_SESSION".to_owned(), session.to_owned())];
+    let env = [
+        ("WRITFOLD_SESSION".to_owned(), session.to_owned()),
+        ("WRITFOLD_KB".to_owned(), absolute(kb)),
+    ];
     writfold_runtime::git::host::sandboxed(&Spec {
         tree,
         kb,

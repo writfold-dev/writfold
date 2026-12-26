@@ -189,7 +189,7 @@ fn launch(
     session: &str,
 ) -> std::process::Command {
     if open {
-        sandbox::open(tree, program, session)
+        sandbox::open(tree, kb, program, session)
     } else {
         sandbox::command(tree, kb, program, (write, network), (more, roots), session)
     }
