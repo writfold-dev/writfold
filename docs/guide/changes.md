@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+- **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
+  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes.
+
 ## v0.6.0-dev.91.7.1
 
 Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).

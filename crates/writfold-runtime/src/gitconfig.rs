@@ -354,6 +354,3 @@ pub fn read(text: &str) -> Config {
     }
     Config { items }
 }
-
-#[cfg(test)]
-mod tests;

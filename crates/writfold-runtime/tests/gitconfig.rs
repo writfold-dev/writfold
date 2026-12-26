@@ -1,6 +1,7 @@
 //! [`read`] beside `git config --list` on the same file.
-use super::*;
-use crate::testdir::{self, Dir};
+use std::path::Path;
+use writfold_runtime::gitconfig::{Config, Item, Section, read};
+use writfold_runtime::testdir::{self, Dir};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
