@@ -1,6 +1,7 @@
 //! What a session says of itself outside its rows (#1589): one word, for the
 //! terminal's title, and one bell. Pure: the edge gives the clock and writes
 //! the bytes.
+use crate::decide::escape;
 use writfold_harness::turn::Ended;
 
 /// With no key for this long, nobody is looking.
@@ -34,6 +35,15 @@ pub fn word(busy: bool, asking: bool) -> Word {
         (false, true) => Word::Working,
         (false, false) => Word::Idle,
     }
+}
+
+/// The title's text, `<folder> · <word>`, of the folder's path. A folder's
+/// name is anybody's: nothing in it reaches the terminal as a control.
+pub fn title(folder: Option<&str>, word: Word) -> String {
+    let name = folder.and_then(|path| path.rsplit('/').find(|part| !part.is_empty()));
+    let shown = escape(name.unwrap_or("writfold"));
+    let shown: String = shown.chars().filter(|c| !c.is_control()).collect();
+    format!("{shown} \u{b7} {}", word.as_str())
 }
 
 /// `[screen] bell`.

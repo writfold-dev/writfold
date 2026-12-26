@@ -127,3 +127,12 @@ fn exactly_one_word_holds() {
         assert_eq!(titled, said.first().copied(), "{now:?}");
     }
 }
+
+#[test]
+fn a_folder_name_puts_no_control_into_the_title() {
+    let said = title(Some("~/src/harbor"), Word::Idle);
+    assert_eq!(said, "harbor \u{b7} idle");
+    assert_eq!(title(None, Word::Asking), "writfold \u{b7} asking");
+    let odd = title(Some("~/a\x07b\x1b]0;c\nd\u{9c}e"), Word::Working);
+    assert!(!odd.chars().any(char::is_control), "{odd:?}");
+}

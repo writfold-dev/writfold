@@ -4,7 +4,10 @@ use super::Present;
 use crate::inline::Inline;
 use std::io::{self, Write};
 use writfold_harness::id::AgentId;
-use writfold_harness_view::{presence::Now, scene::Scene};
+use writfold_harness_view::{
+    presence::{Now, title},
+    scene::Scene,
+};
 
 impl Present {
     /// Write the title when the word changed, and the bell when it is due.
@@ -25,11 +28,8 @@ impl Present {
         };
         let told = self.presence.tell(now, self.how.bell);
         if let Some(word) = told.title {
-            // The folder's own name, escaped as the status line shows it.
-            let folder = self.fields.place.folder.as_deref();
-            let folder = folder.and_then(|path| path.rsplit('/').find(|part| !part.is_empty()));
-            let folder = folder.unwrap_or("writfold");
-            screen.raw(&format!("\x1b]2;{folder} \u{b7} {}\x07", word.as_str()))?;
+            let text = title(self.fields.place.folder.as_deref(), word);
+            screen.raw(&format!("\x1b]2;{text}\x07"))?;
         }
         if told.ring {
             screen.raw("\x07")?;
