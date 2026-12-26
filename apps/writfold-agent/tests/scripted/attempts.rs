@@ -145,10 +145,9 @@ fn a_call_one_resume_reconciled_is_settled_for_the_next_resume() -> TestResult {
 
 #[test]
 fn a_reconciled_call_stays_reconciled_when_the_ledger_is_torn_afterwards() -> TestResult {
-    // The trace the gate model finds when a resume forgets what an earlier
-    // one settled (#1539; the model's change is #1538): the first resume
-    // reconciles, a second kill tears the ledger's last line, and the
-    // second resume must still name the receipt.
+    // The trace `spec/HarnessGate.mutant-ForgetSettledHarm.cfg` finds
+    // (#1539): the first resume reconciles, a second kill tears the
+    // ledger's last line, and the second resume must still name the receipt.
     if !writfold_runtime::contain::available() {
         return Ok(());
     }
