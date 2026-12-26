@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-26-a-run-without-a-plan"
 title: "A run without a plan: one requirement word, `plan.set`, and the stated relation of rules, plans, profiles and goals"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -260,3 +260,5 @@ template it names that does not exist.
   mutants.
 - 2026-12-26: Drafted. Ruling so far: `plan.set` is Core's and rides
   v0.6.0-dev.91.8 with its law.
+- 2026-12-26: Accepted by the owner. The kernel's draft is checked by Lean and
+  read a second time before it is built.
