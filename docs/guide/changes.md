@@ -57,6 +57,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a standard error that takes nothing no longer changes how `writfold-agent` ends** ([#1548](https://github.com/writfold-dev/writfold/issues/1548)). On a full device, a pipe nobody reads or a closed terminal, a refused start, a failed sign-in or a count's error ended with a panic and exit 101; the line is now dropped and the exit code is the usual one.
 
+- **After a resume that finds a gate call did file its receipt, the model is told** ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). Before, only you were told, and the model could run the gate again to find out. A journal that holds this is refused by an older binary.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

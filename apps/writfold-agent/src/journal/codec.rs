@@ -187,6 +187,18 @@ pub fn applied(event: &Event) -> Value {
     json!({"applied": body})
 }
 
+fn uncertain(count: &Count) -> Value {
+    match count {
+        Count::Carried => json!(false),
+        Count::Dismissed => json!(true),
+        Count::Filed {
+            call,
+            what,
+            receipt,
+        } => json!({"call": call.0, "what": what, "receipt": receipt}),
+    }
+}
+
 /// The events a host raises about a way out (#456), and what the session is
 /// set up with.
 fn hosted(event: &Event) -> Value {
@@ -195,9 +207,7 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
+        Event::Uncertain(count) => json!({"uncertain": uncertain(count)}),
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
