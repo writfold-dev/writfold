@@ -114,6 +114,8 @@ impl Engine {
                 tree: Tree::Shared,
                 spent: false,
                 warned: false,
+                asked: None,
+                unwritten: 0,
                 released: Vec::new(),
                 resume_note: None,
                 reads: Default::default(),
@@ -261,6 +263,7 @@ impl Engine {
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
+            state.asked = options.requests;
         }
         self.place(child, (admitted, tree), &mut shown);
         out.extend(shown);
