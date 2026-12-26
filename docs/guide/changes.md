@@ -8,6 +8,30 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.9.1
+
+**In the harness**
+
+- **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
+
+- **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
+
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
+
+- **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
+
+- **After a resume that finds a gate call did file its receipt, the model is told** ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). Before, only you were told, and the model could run the gate again to find out. A journal that holds this is refused by an older binary.
+
+- **`/settle` answers whatever holds a session, and `/status clear` is gone** ([#1555](https://github.com/writfold-dev/writfold/issues/1555)). An open gate attempt has its box without waiting for a refused call, in every mode; an uncertain call has one that says which call and what clearing means. One box at a time, the oldest first. A cleared call gets a journal line of its own and stays cleared over a resume; a binary from before this line refuses a journal that holds it.
+
+- **fix: `npm` installed under your home, and a node that loads libraries from its own folder, run in commands** ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). The box names the parts of npm's own package, not the `lib` around it, which holds npm's `.npmrc` and stays hidden; where a node loads shared libraries from that `lib`, each library file is named. A command gets the program your shell gets: the sandbox has the folder links the shown programs go through, such as a tool manager's `current`, its `PATH` is in your order, and a result says so when a name got another file. The box writes each folder once.
+
+**In core**
+
+- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
+
+- **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
 ## v0.6.0-dev.91.7
 
 **Older binaries cannot open a session file that 91.7 wrote** once it holds what is new here: what the model was told, a goal, or the new `[turn] requests`. Resume such a session with 91.7 or later.
