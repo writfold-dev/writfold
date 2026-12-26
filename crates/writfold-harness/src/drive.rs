@@ -289,6 +289,7 @@ impl Driver {
                 summary,
             } => {
                 let cut = ports.model.cut(agent, keep, owed, summary.as_deref());
+                ports.tools.forgot();
                 self.push(Event::Cut { agent, cut });
             }
             Command::Weigh { agent } => {
@@ -302,6 +303,7 @@ impl Driver {
                 passed,
             } => {
                 let done = ports.model.rewind(agent, passed);
+                ports.tools.forgot();
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => self.grow(agent, number, ports, shown),

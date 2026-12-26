@@ -8,11 +8,33 @@
 //! switch. A switch answers no waiting request and stops no running call; a
 //! call that has not started is judged again in the mode it starts in.
 use super::Engine;
-use crate::event::{Command, Event, ModeShown, View};
+use crate::event::{Command, Event, ModeShown, Released, View};
+use crate::id::AgentId;
 use crate::standings::Reach;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::mode::{self, Asker, Turned};
+
+/// What a switch to `mode` changes for the model.
+fn news(mode: Mode, open_kept: bool) -> &'static str {
+    match mode {
+        Mode::Confirm => {
+            "the operator switched to confirm: every edit and every writing command is asked of the operator from now on"
+        }
+        Mode::Auto => {
+            "the operator switched to auto: commands run in the sandbox, and what reaches beyond the work tree is asked of the operator"
+        }
+        Mode::Flow => {
+            "the operator switched to flow: commands run in the sandbox, the network is asked once a session, and a commit of the work tree is not asked"
+        }
+        Mode::Open if open_kept => {
+            "the operator switched to open: nothing is asked, and commands stay in the sandbox, as a harness file says"
+        }
+        Mode::Open => {
+            "the operator switched to open: commands now run as the operator, with no sandbox"
+        }
+    }
+}
 
 pub(super) fn named(mode: Mode) -> &'static str {
     match mode {
@@ -80,11 +102,15 @@ impl Engine {
     /// The host's configuration of this sitting.
     pub(super) fn configured(&mut self, setup: crate::event::Setup, out: &mut Vec<Command>) {
         let was = self.mode();
+        let setup_resumed = setup.standings.modes.resumed;
         self.configure(setup);
+        if setup_resumed {
+            self.switched_from(was);
+        }
         out.push(Command::Show(View::Mode(self.mode_shown())));
         if let Some(why) = self.not_open(was) {
             out.push(Command::Show(View::Notice {
-                agent: crate::id::AgentId::MAIN,
+                agent: AgentId::MAIN,
                 text: why.to_owned(),
             }));
         }
@@ -103,17 +129,51 @@ impl Engine {
     fn set_mode(&mut self, wanted: Mode, out: &mut Vec<Command>) {
         let ceiling = self.standings.modes.ceiling;
         let unlocked = self.open_unlocked();
+        let was = self.mode();
         match mode::switch(wanted, Asker::Command, unlocked, None, ceiling) {
             Turned::To(to) => self.mode = Some(to),
             // The host shows the box and sends the yes first; a switch to
             // open without one changes nothing.
             Turned::Box | Turned::Declined | Turned::NotTheOperator => {}
             Turned::AboveCeiling => out.push(Command::Show(View::Notice {
-                agent: crate::id::AgentId::MAIN,
+                agent: AgentId::MAIN,
                 text: format!("this project allows at most {}", named(ceiling)),
             })),
         }
+        self.switched_from(was);
         out.push(Command::Show(View::Mode(self.mode_shown())));
+    }
+
+    /// The model knew `was`; it is told of the mode with its next request.
+    fn switched_from(&mut self, was: Mode) {
+        if was != self.mode() {
+            self.mode_known.get_or_insert(was);
+        }
+    }
+
+    /// Tell the main agent's model of a mode it does not know (#1583), once
+    /// however often the operator went round.
+    pub(super) fn tell_mode(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        if agent != AgentId::MAIN {
+            return;
+        }
+        let known = self.mode_known.take();
+        if known.is_none_or(|known| known == self.mode()) {
+            return;
+        }
+        let text = news(self.mode(), self.open_kept()).to_owned();
+        let source = "mode".to_owned();
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.released.push(Released::Note {
+                source: source.clone(),
+                text: text.clone(),
+            });
+            out.push(Command::Show(View::Injected {
+                agent,
+                source,
+                text,
+            }));
+        }
     }
 
     /// The operator said yes in the box that says what open means.
