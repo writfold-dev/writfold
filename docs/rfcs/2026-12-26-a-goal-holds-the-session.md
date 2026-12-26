@@ -233,7 +233,8 @@ with one more row: `the goal is open too: …`.
   ```
 
 - **It opens on No. Enter alone never ends a goal**: a yes needs a key
-  that names it or a move to its row. Other questions open on their
+  that names it or a move to its row. The keys are those of every
+  question: a digit answers with its row, so `1` is a yes. Other questions open on their
   first answer, which is here the one that ends the goal.
 - **Yes** ends the goal as `said`, by the operator. **No** and a typed
   line are the answer the model gets, and the turn goes on. The typed
@@ -662,13 +663,18 @@ frame "What the first step shows"):
   third row keeps all its keys: no `working`, `asking` or `held` there
   before step 4.
 - The row of an early end counts `of 2`. The rows that close a goal
-  carry no count of requests.
+  carry no count of requests. `/goal` shows the box's three rows and
+  `early end 1 of 2 in this turn`, with `/goal done` and `/goal drop`
+  and no `/goal more`.
 - A turn that ends with the goal open closes with `Ended with the goal
   open … · a prompt goes on` and one bell. A turn that ends at its own
   allowance closes with the row of #1581, and a prompt goes on there
   too, since each turn has its own allowance.
 
-Nothing moves when the later steps fill those places.
+Nothing moves when the later steps fill those places. Some frames of
+the page that carry this step's number are drawn as the whole design
+has them (a number in the goal's row, `of 8`, a word in the third row, a
+count in the closing row): for this step, the list above holds.
 
 ### What the builder of step 0 must read
 
