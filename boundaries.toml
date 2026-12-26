@@ -166,7 +166,7 @@ order = ["ids", "text", "units", "crate"]
 against = []
 
 [crate.writfold-runtime]
-order = ["contain", "fs", "own_home", "process", "git", "testdir", "crate"]
+order = ["gitconfig", "contain", "fs", "own_home", "process", "git", "testdir", "crate"]
 against = []
 
 [crate.writfold-records]

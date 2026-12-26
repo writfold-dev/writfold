@@ -3,6 +3,7 @@
 //! sandbox binds what this answers, so it is believed only when the folder is
 //! a Git directory that names this work tree back. A project that arrives
 //! with a `.git` file pointing at a private folder gets nothing.
+use crate::gitconfig::{self, Config};
 use std::path::{Path, PathBuf};
 
 /// `text` as a path, relative to `base`, resolved.
@@ -23,12 +24,13 @@ pub fn is_git_state(dir: &Path) -> bool {
 
 /// The `worktree` a submodule's configuration names.
 fn worktree_of(git: &Path) -> Option<PathBuf> {
-    let text = std::fs::read_to_string(git.join("config")).ok()?;
-    let value = text.lines().find_map(|line| {
-        let (key, value) = line.split_once('=')?;
-        (key.trim() == "worktree").then(|| value.trim().trim_matches('"'))
-    })?;
-    at(git, value)
+    let text = std::fs::read_to_string(gitconfig::file(git)).ok()?;
+    let config = gitconfig::read(&text);
+    let (_, _, value) = config
+        .variables()
+        .filter(|(at, key, _)| at.name == "core" && at.sub.is_none() && *key == "worktree")
+        .last()?;
+    at(git, value?)
 }
 
 /// The Git directories outside `tree` that Git needs to read it: none for a
@@ -69,41 +71,61 @@ fn found(tree: &Path) -> Option<Vec<PathBuf>> {
     (placed && back == tree.join(".git") && is_store(&common)).then(|| vec![common, git])
 }
 
-/// The remotes in the Git configuration a contained command can read whose
-/// address holds a secret, by name: the operator is told, never shown it.
+/// The remotes in the Git configuration a contained command can read, the
+/// files it includes too, whose address holds a secret, by name: the
+/// operator is told, never shown it.
 pub fn remotes_with_a_secret(tree: &Path) -> Vec<String> {
     let place = outside(tree).into_iter().next();
-    let config = place.unwrap_or_else(|| tree.join(".git")).join("config");
-    std::fs::read_to_string(config).map_or_else(|_| Vec::new(), |text| secrets_in(&text))
+    let config = gitconfig::file(&place.unwrap_or_else(|| tree.join(".git")));
+    let home = std::env::var("HOME").ok();
+    let mut found = Vec::new();
+    secrets_under(&config, home.as_deref(), 0, &mut found);
+    found
 }
 
-/// The remote sections of `config` with an address that holds a secret.
-fn secrets_in(config: &str) -> Vec<String> {
-    let (mut section, mut found) = (None, Vec::new());
-    for line in config.lines().map(str::trim) {
-        if line.starts_with('[') {
-            section = line
-                .strip_prefix("[remote \"")
-                .and_then(|rest| rest.split_once("\"]"))
-                .map(|(name, _)| name.to_owned());
-            continue;
+/// How deep one configuration file may include another, and the most of one
+/// that is read.
+const INCLUDES: usize = 5;
+const LIMIT: u64 = 1 << 20;
+
+fn secrets_under(file: &Path, home: Option<&str>, depth: usize, found: &mut Vec<String>) {
+    // A file the repository names may be a pipe or a device: left unread.
+    if !file
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() < LIMIT)
+    {
+        return;
+    }
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return;
+    };
+    let config = gitconfig::read(&text);
+    secrets_in(&config, found);
+    if depth < INCLUDES {
+        for value in config.includes() {
+            let next = gitconfig::included(file, value, home);
+            secrets_under(&next, home, depth + 1, found);
         }
-        let secret = line.split_once('=').is_some_and(|(key, value)| {
-            ["url", "pushurl"].contains(&key.trim()) && holds_secret(value.trim())
-        });
-        if let Some(name) = section.as_ref()
+    }
+}
+
+/// Add the remotes of `config` with an address that holds a secret.
+fn secrets_in(config: &Config, found: &mut Vec<String>) {
+    for (at, key, value) in config.variables() {
+        let secret = matches!(key, "url" | "pushurl") && value.is_some_and(holds_secret);
+        if let Some(name) = &at.sub
+            && at.name == "remote"
             && secret
             && !found.contains(name)
         {
             found.push(name.clone());
         }
     }
-    found
 }
 
 /// `scheme://user:secret@host`, or a token in the user's place over HTTP.
 fn holds_secret(url: &str) -> bool {
-    let Some((scheme, rest)) = url.trim_matches('"').split_once("://") else {
+    let Some((scheme, rest)) = url.split_once("://") else {
         return false;
     };
     let host = rest.split('/').next().unwrap_or("");
@@ -183,7 +205,9 @@ mod tests {
             [remote \"ssh\"]\n\turl = ssh://git@host/r\n[remote \"scp\"]\n\turl = git@host:me/r.git\n\
             [remote \"user\"]\n\turl = https://me@host/r\n[remote \"path\"]\n\turl = https://host/a:b@c\n\
             [branch \"main\"]\n\turl = https://me:x@host/r\n";
-        assert_eq!(secrets_in(config), ["origin", "token"]);
+        let mut found = Vec::new();
+        secrets_in(&gitconfig::read(config), &mut found);
+        assert_eq!(found, ["origin", "token"]);
     }
 
     #[test]

@@ -129,7 +129,7 @@ pub fn last_two(url: &str) -> Option<String> {
 
 /// The URLs of every remote of the clone whose Git directory is `git_dir`.
 pub fn remote_urls(git_dir: &Path) -> Vec<String> {
-    let config = crate::stale::repos::common_dir(git_dir).join("config");
+    let config = writfold_runtime::gitconfig::file(&crate::stale::repos::common_dir(git_dir));
     let text = crate::files::text(config).unwrap_or_default();
     crate::stale::target::remotes(&text)
         .into_iter()
