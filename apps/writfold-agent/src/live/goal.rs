@@ -2,13 +2,20 @@
 //! arrive here, and what happened is written to the journal and shown.
 //! Approved with no turn running it starts one, whose prompt is the
 //! operator's; approved in a turn it holds that turn and adds none.
+use super::{Msg, hear::hear};
 use crate::{
+    cancels::Cancels,
     goal::{Happened, How, Shared},
     journal::FileJournal,
 };
+use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
-use writfold_harness::{drive::Driver, event::Event, event::View, id::AgentId};
-use writfold_harness_view::goal::{PROMPT, Stated};
+use writfold_harness::{
+    drive::Driver,
+    event::{Command, Event, View},
+    id::AgentId,
+};
+use writfold_harness_view::goal::{OPEN, PROMPT, Stated};
 
 /// What the operator said of the goal.
 pub enum Op {
@@ -16,13 +23,115 @@ pub enum Op {
     End(How),
 }
 
+/// The goal as the worker holds it between the loop and the engine.
+pub(super) struct Held {
+    pub goal: Shared,
+    /// The main agent's turn runs.
+    pub running: bool,
+    /// Rows that wait for the call or the turn's end they follow.
+    waiting: Vec<View>,
+}
+
+impl Held {
+    pub fn new(goal: Shared) -> Self {
+        Held {
+            goal,
+            running: false,
+            waiting: Vec::new(),
+        }
+    }
+
+    /// What the session opens with: its first views, and the goal's row when
+    /// a resumed one still holds it. Nothing is started.
+    pub fn opening(&self, first: Vec<Command>) -> Vec<View> {
+        let resumed = self.goal.open().map(|stated| View::Injected {
+            agent: AgentId::MAIN,
+            source: OPEN.to_owned(),
+            text: stated.encode(),
+        });
+        let shown = first.into_iter().filter_map(|command| match command {
+            Command::Show(view) => Some(view),
+            _ => None,
+        });
+        shown.chain(resumed).collect()
+    }
+
+    /// Hear `msg` between two steps of the loop.
+    pub fn hear(
+        &self,
+        msg: Msg,
+        seen: &Sender<Vec<View>>,
+        (driver, cancel, later): (&mut Driver, &Cancels, &mut VecDeque<Msg>),
+    ) {
+        if let Some(msg) = self.heard(msg, seen) {
+            hear(msg, driver, cancel, later);
+        }
+    }
+
+    /// Take `msg` here when it speaks of the goal while a turn runs, else
+    /// give it back.
+    pub fn heard(&self, msg: Msg, seen: &Sender<Vec<View>>) -> Option<Msg> {
+        match msg {
+            Msg::Goal(op) if self.running => {
+                if let Some(happened) = take(op, &self.goal, seen, true) {
+                    self.goal.keep_unwritten(happened);
+                }
+                None
+            }
+            msg => Some(msg),
+        }
+    }
+
+    /// Between turns: take it, write it, and start the turn an approval
+    /// starts.
+    pub fn between(
+        &self,
+        op: Op,
+        (cancel, file): (&Cancels, &mut FileJournal),
+        (driver, seen): (&mut Driver, &Sender<Vec<View>>),
+    ) {
+        cancel.settle(AgentId::MAIN);
+        let Some(happened) = take(op, &self.goal, seen, false) else {
+            return;
+        };
+        write(file, &happened);
+        if let Happened::Set { stated, .. } = happened {
+            driver.push(Event::Prompt {
+                agent: AgentId::MAIN,
+                text: format!("{PROMPT}{}", stated.shown()),
+            });
+        }
+    }
+
+    /// Write what was shown at once, and show and write what the policy did:
+    /// its rows stand after the call that did it, or before the turn's end.
+    pub fn follow(&mut self, views: &mut Vec<View>, file: &mut FileJournal) {
+        for happened in self.goal.unwritten() {
+            write(file, &happened);
+        }
+        for happened in self.goal.happened() {
+            write(file, &happened);
+            self.waiting.push(happened.view());
+        }
+        self.running |= (views.iter())
+            .any(|view| matches!(view, View::Prompt { agent, .. } if *agent == AgentId::MAIN));
+        let ended = (views.iter()).position(
+            |view| matches!(view, View::TurnEnded { agent, .. } if *agent == AgentId::MAIN),
+        );
+        let called = (views.iter()).any(|view| matches!(view, View::CallFinished { .. }));
+        if let Some(at) = ended {
+            self.running = false;
+            let rest = views.split_off(at);
+            views.append(&mut self.waiting);
+            views.extend(rest);
+        } else if called {
+            views.append(&mut self.waiting);
+        }
+    }
+}
+
 /// Take it: the row is shown now. `running`: a turn is.
-pub(super) fn take(
-    op: Op,
-    goal: &Shared,
-    seen: &Sender<Vec<View>>,
-    running: bool,
-) -> Option<Happened> {
+fn take(op: Op, goal: &Shared, seen: &Sender<Vec<View>>, running: bool) -> Option<Happened> {
     let happened = match op {
         Op::Set(stated) => goal.set(stated, !running),
         Op::End(how) => goal.end(how),
@@ -31,57 +140,10 @@ pub(super) fn take(
     Some(happened)
 }
 
-/// Between turns: take it, write it, and start the turn an approval starts.
-pub(super) fn between(
-    op: Op,
-    (goal, file): (&Shared, &mut FileJournal),
-    (driver, seen): (&mut Driver, &Sender<Vec<View>>),
-) {
-    let Some(happened) = take(op, goal, seen, false) else {
-        return;
-    };
-    write(file, &happened);
-    if let Happened::Set { stated, .. } = happened {
-        driver.push(Event::Prompt {
-            agent: AgentId::MAIN,
-            text: format!("{PROMPT}{}", stated.shown()),
-        });
-    }
-}
-
 #[expect(
     clippy::let_underscore_must_use,
     reason = "the journal keeps its own failure and refuses what follows it"
 )]
 fn write(file: &mut FileJournal, happened: &Happened) {
     let _ = file.goal(happened);
-}
-
-/// Write what was shown at once, and show and write what the policy did:
-/// its rows stand after the call that did it, or before the turn's end.
-pub(super) fn follow(
-    views: &mut Vec<View>,
-    waiting: &mut Vec<View>,
-    goal: &Shared,
-    file: &mut FileJournal,
-) {
-    for happened in goal.unwritten() {
-        write(file, &happened);
-    }
-    let ended = (views.iter())
-        .position(|view| matches!(view, View::TurnEnded { agent, .. } if *agent == AgentId::MAIN));
-    let called = (views.iter()).any(|view| matches!(view, View::CallFinished { .. }));
-    let mut fresh = Vec::new();
-    for happened in goal.happened() {
-        write(file, &happened);
-        fresh.push(happened.view());
-    }
-    waiting.append(&mut fresh);
-    if let Some(at) = ended {
-        let rest = views.split_off(at);
-        views.append(waiting);
-        views.extend(rest);
-    } else if called {
-        views.append(waiting);
-    }
 }

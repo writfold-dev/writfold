@@ -18,6 +18,9 @@ impl Present {
         self.follow_size(screen, size);
         self.hear_record();
         self.tell(now_ms, screen, scene)?;
+        if let Some(boxed) = self.goal_box.as_mut() {
+            boxed.clock(now_ms);
+        }
         if !self.clock.due(now_ms) {
             return Ok(None);
         }

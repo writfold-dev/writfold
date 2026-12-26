@@ -1,7 +1,7 @@
 //! `/mode` and the box of open (#1297, #1298): the two ways, beside
 //! Shift+Tab and the start flags, by which the operator switches. Only they
 //! make these events.
-use super::{Command, Live, Present, Scene, Step, answer_event, send};
+use super::{Command, Live, Present, Scene, Step, answer_event, goals, send};
 use writfold_harness::event::{Event, Mode, mode_within};
 use writfold_harness_view::{decide::Reply, open_box::Opened};
 
@@ -10,6 +10,8 @@ pub(super) fn step(step: Step, present: &mut Present, to: (&mut Scene, &Live)) {
     match step {
         Step::Slash(Command::Mode(wanted)) => command(wanted, present, to),
         Step::Opened(choice) => opened(choice, present, to),
+        Step::Slash(Command::Goal(rest)) => goals::typed(&rest, present, to),
+        Step::Goal(approved) => goals::answered(approved, present, to.1),
         _ => {}
     }
 }

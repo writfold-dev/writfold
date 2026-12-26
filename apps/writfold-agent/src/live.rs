@@ -52,7 +52,7 @@ pub enum Msg {
 
 mod goal;
 pub use goal::Op as GoalOp;
-use hear::{Ear, hear};
+use hear::Ear;
 use report::Facts;
 
 /// How the worker makes its model, inside its own thread, and the flag
@@ -183,7 +183,7 @@ fn work(
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
-    let (mut model, cancel) = match make(sink(&seen)) {
+    let (mut model, cancel) = match make(made::sink(&seen)) {
         Ok(made) => made,
         Err(why) => {
             let _ = ready.send(Err(format!("cannot start the model: {why}")));
@@ -198,18 +198,8 @@ fn work(
             return Ok(None);
         }
     };
-    let shown = first.into_iter().filter_map(|command| match command {
-        Command::Show(view) => Some(view),
-        _ => None,
-    });
-    let held = policy.goal.clone();
-    // A resumed session shows the goal it still holds; nothing is started.
-    let resumed = held.open().map(|stated| View::Injected {
-        agent: AgentId::MAIN,
-        source: writfold_harness_view::goal::OPEN.to_owned(),
-        text: stated.encode(),
-    });
-    let _ = seen.send(shown.chain(resumed).collect());
+    let mut held = goal::Held::new(policy.goal.clone());
+    let _ = seen.send(held.opening(first));
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
@@ -220,18 +210,9 @@ fn work(
     let (mut ended, mut closing) = (None, false);
     // What the operator sent that waits for the turn to end, in order.
     let mut later = VecDeque::new();
-    // Rows of the goal that wait for the call or the turn's end they follow.
-    let (mut running, mut waiting) = (false, Vec::new());
     loop {
         while let Ok(msg) = from.try_recv() {
-            match msg {
-                Msg::Goal(op) if running => {
-                    if let Some(happened) = goal::take(op, &held, &seen, true) {
-                        held.keep_unwritten(happened);
-                    }
-                }
-                msg => hear(msg, &mut driver, &cancel, &mut later),
-            }
+            held.hear(msg, &seen, (&mut driver, &cancel, &mut later));
         }
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
@@ -246,16 +227,13 @@ fn work(
             seen: &seen,
             cancel: &cancel,
             later: &mut later,
-            goal: (&held, running),
+            goal: &held,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
-            goal::follow(&mut views, &mut waiting, &held, &mut file);
+            held.follow(&mut views, &mut file);
             tree.follow(&views);
-            running |= (views.iter())
-                .any(|view| matches!(view, View::Prompt { agent, .. } if *agent == AgentId::MAIN));
             if let Some(how) = main_ended(&views) {
-                running = false;
                 ended = Some(how);
                 stand(&policy, &mut file);
                 views.extend(told.changed());
@@ -275,10 +253,7 @@ fn work(
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
-            Next::Goal(op) => {
-                cancel.settle(AgentId::MAIN);
-                goal::between(op, (&held, &mut file), (&mut driver, &seen));
-            }
+            Next::Goal(op) => held.between(op, (&cancel, &mut file), (&mut driver, &seen)),
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -292,16 +267,6 @@ fn work(
 /// How long the session has run, for the engine's clock.
 fn millis(began: Instant) -> u64 {
     u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX)
-}
-
-/// The words of a reply, painted as they arrive: views from the wire, never
-/// events, never journaled.
-fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
-    let words = seen.clone();
-    Arc::new(move |agent, text| {
-        let text = text.to_owned();
-        drop(words.send(vec![View::Delta { agent, text }]));
-    })
 }
 
 /// What a quiet worker does next.

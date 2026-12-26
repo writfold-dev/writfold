@@ -24,6 +24,12 @@ pub(super) fn definition() -> Value {
     )
 }
 
+/// The same tool while the session holds a goal.
+pub(super) fn claimable(definition: &mut Value) {
+    definition["parameters"]["properties"]["goal"] = json!({"type": "boolean",
+        "description": "true when you say the operator's goal is reached: `question` is why, and the operator answers yes or no. Leave `options` empty; the host gives them."});
+}
+
 /// A text that carries no separator of the call's arguments.
 fn clean(value: &Value, what: &str) -> Result<String, String> {
     let text = value

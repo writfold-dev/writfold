@@ -6,14 +6,12 @@ use crate::{
     live::{GoalOp, Msg},
     present::goal::Asked,
 };
+use writfold_harness::id::AgentId;
 use writfold_harness_view::clock::Cause;
 
 /// What followed `/goal`.
-pub(super) fn typed(
-    rest: &str,
-    (present, scene): (&mut Present, &mut Scene),
-    (live, busy): (&Live, bool),
-) {
+pub(super) fn typed(rest: &str, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
+    let busy = scene.working(AgentId::MAIN);
     let how = match present.goal_typed(rest, scene, busy) {
         Some(Asked::Done) => Some(How::Said),
         Some(Asked::Drop) => Some(How::Dropped),

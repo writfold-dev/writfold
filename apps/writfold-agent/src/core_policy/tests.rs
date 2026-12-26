@@ -25,6 +25,7 @@ mod skills;
 mod starts;
 mod stop_scope;
 mod stops;
+mod turns_goal;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 

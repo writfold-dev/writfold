@@ -373,14 +373,10 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
     let builds = (ended.split_inclusive(|byte| *byte == b'\n'))
         .filter_map(stamp::on_line)
         .collect();
-    let unnumbered = (ended.split_inclusive(|byte| *byte == b'\n'))
-        .enumerate()
-        .filter_map(|(at, raw)| setup::unnumbered(raw).then_some(at))
-        .collect();
     let mut read = Read {
         torn,
         builds,
-        unnumbered,
+        unnumbered: setup::unnumbered(ended),
         ..Read::default()
     };
     for line in rows.into_iter().flatten() {

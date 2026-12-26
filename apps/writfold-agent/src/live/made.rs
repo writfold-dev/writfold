@@ -1,7 +1,8 @@
 //! How a session's thread makes its model.
 use super::Make;
 use crate::providers::reported::Reported;
-use writfold_harness::event::ModelChoice;
+use std::sync::{Arc, mpsc::Sender};
+use writfold_harness::event::{ModelChoice, View};
 
 /// How a session's thread makes its model.
 pub(super) fn maker(
@@ -19,5 +20,15 @@ pub(super) fn maker(
             Box::new(model) as Box<dyn writfold_harness::port::Model>,
             cancel,
         ))
+    })
+}
+
+/// The words of a reply, painted as they arrive: views from the wire, never
+/// events, never journaled.
+pub(super) fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
+    let words = seen.clone();
+    Arc::new(move |agent, text| {
+        let text = text.to_owned();
+        drop(words.send(vec![View::Delta { agent, text }]));
     })
 }

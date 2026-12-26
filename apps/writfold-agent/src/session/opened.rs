@@ -61,6 +61,7 @@ pub(crate) fn journaled(
             .goal
             .restore(read.as_ref().and_then(journal::Read::goal));
         file.hears(policy.goal.clone());
+        model.claims(policy.goal.flag());
     }
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());

@@ -42,6 +42,11 @@ impl GoalBox {
         self.now = now_ms;
     }
 
+    /// The loop's clock between frames: nothing redraws an idle box.
+    pub fn clock(&mut self, now_ms: u64) {
+        self.now = now_ms;
+    }
+
     /// Take one key: whether the operator approved, once they said.
     pub fn key(&mut self, key: &Key) -> Option<bool> {
         let armed = (self.shown).is_some_and(|at| self.now >= at.saturating_add(ARM_MS));

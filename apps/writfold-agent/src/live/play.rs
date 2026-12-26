@@ -279,8 +279,7 @@ impl Table<'_> {
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
             first.poll(present, &scene, live);
-            present.follow_turn(&mut scene, (was_ms, now_ms));
-            was_ms = now_ms;
+            present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
             colours.show(&mut present.clock, &mut scene);
             let (width, height) = self.term.size();
             let size = Size { width, height };
@@ -310,14 +309,12 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
-                Step::Slash(Command::Goal(rest)) => {
-                    goals::typed(&rest, (present, &mut scene), (live, busy));
-                }
-                Step::Goal(approved) => goals::answered(approved, present, live),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
-                step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
+                step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
+                | Step::Opened(_)
+                | Step::Goal(_)) => {
                     modes::step(step, present, (&mut scene, live));
                 }
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {

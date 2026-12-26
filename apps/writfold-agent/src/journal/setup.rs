@@ -103,11 +103,18 @@ fn words_of(v: &Value) -> Result<Vec<String>, String> {
         .collect()
 }
 
-/// Whether this line configures a sitting and names no number of requests.
-pub(super) fn unnumbered(raw: &[u8]) -> bool {
-    let line = serde_json::from_slice::<Value>(raw).unwrap_or(Value::Null);
-    let configure = &line["applied"]["configure"];
-    configure.is_object() && configure["requests"].is_null()
+/// The rows of the whole lines `ended` that configure a sitting and name no
+/// number of requests.
+pub(super) fn unnumbered(ended: &[u8]) -> std::collections::BTreeSet<usize> {
+    let none = |raw: &[u8]| {
+        let line = serde_json::from_slice::<Value>(raw).unwrap_or(Value::Null);
+        let configure = &line["applied"]["configure"];
+        configure.is_object() && configure["requests"].is_null()
+    };
+    (ended.split_inclusive(|byte| *byte == b'\n'))
+        .enumerate()
+        .filter_map(|(at, raw)| none(raw).then_some(at))
+        .collect()
 }
 
 pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String> {

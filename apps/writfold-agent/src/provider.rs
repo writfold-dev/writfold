@@ -74,10 +74,7 @@ pub struct OpenAi {
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
-    /// Tools the session does not offer (#892).
-    withheld: Vec<String>,
-    /// What a turn may spend, as `spawn` says it (#1581).
-    allowance: u64,
+    listing: tools::Listing,
     cancels: Arc<Cancels>,
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
@@ -186,8 +183,7 @@ impl OpenAi {
             children: std::collections::BTreeMap::new(),
             history: history::History::default(),
             brief: None,
-            withheld: Vec::new(),
-            allowance: writfold_harness::engine::ROOT_FUEL,
+            listing: tools::Listing::default(),
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
@@ -220,8 +216,7 @@ impl OpenAi {
             .chain(self.history.wire(agent))
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
-        let tools = tools::offered(&self.withheld, self.allowance);
-        let tools = if self.plan { plan::tools(tools) } else { tools };
+        let tools = self.listing.offered(agent, self.plan);
         let (model, effort) = self.named(agent);
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
                "tools": tools, "parallel_tool_calls": true,
@@ -344,11 +339,15 @@ impl Model for OpenAi {
     }
 
     fn allowance(&mut self, requests: u64) {
-        self.allowance = requests;
+        self.listing.allowance = requests;
     }
 
     fn withhold(&mut self, tool: &str) {
-        self.withheld.push(tool.to_owned());
+        self.listing.withheld.push(tool.to_owned());
+    }
+
+    fn claims(&mut self, open: Arc<std::sync::atomic::AtomicBool>) {
+        self.listing.goal = open;
     }
 
     fn brief(&mut self, row: &str) {

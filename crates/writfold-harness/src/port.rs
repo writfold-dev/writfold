@@ -80,6 +80,11 @@ pub trait Model: Send {
     /// refuses it all the same.
     fn withhold(&mut self, _tool: &str) {}
 
+    /// While `open` is set the session holds a goal (#1600): the model is
+    /// told of the argument that claims it. A request with none is as it
+    /// was.
+    fn claims(&mut self, _open: std::sync::Arc<std::sync::atomic::AtomicBool>) {}
+
     /// The model requests a turn may spend, which the model is told of
     /// with the tool that shares them (#1581).
     fn allowance(&mut self, _requests: u64) {}

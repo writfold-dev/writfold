@@ -95,12 +95,12 @@ const COMMANDS: [(&str, &str); 20] = [
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
+    ("/approvals", "the approvals given, with their digests"),
+    ("/mode", "how much you are asked: confirm, auto, flow, open"),
     (
         "/goal",
         "hold the session to a goal: /goal WORDS, done, drop",
     ),
-    ("/approvals", "the approvals given, with their digests"),
-    ("/mode", "how much you are asked: confirm, auto, flow, open"),
     ("/model", "the model and its effort"),
     (
         "/effort",

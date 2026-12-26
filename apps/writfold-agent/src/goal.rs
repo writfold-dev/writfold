@@ -6,7 +6,10 @@
 //!
 //! The prompt line, the journal and the policy share it. What happened waits
 //! here until the worker writes it to the journal and shows it.
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{
+    Arc, Mutex, MutexGuard, PoisonError,
+    atomic::{AtomicBool, Ordering},
+};
 use writfold_harness::{
     event::{Event, View},
     id::AgentId,
@@ -110,11 +113,16 @@ pub struct Owed {
 
 /// The goal of one session.
 #[derive(Clone, Debug, Default)]
-pub struct Shared(Arc<Mutex<State>>);
+pub struct Shared(Arc<Mutex<State>>, Arc<AtomicBool>);
 
 impl Shared {
     fn state(&self) -> MutexGuard<'_, State> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether one is open, as the model's side reads it for each request.
+    pub fn flag(&self) -> Arc<AtomicBool> {
+        self.1.clone()
     }
 
     pub fn open(&self) -> Option<Stated> {
@@ -124,6 +132,7 @@ impl Shared {
     /// The goal a resumed session's journal holds. Nothing is written or
     /// started.
     pub fn restore(&self, stated: Option<Stated>) {
+        self.1.store(stated.is_some(), Ordering::SeqCst);
         self.state().open = stated;
     }
 
@@ -134,6 +143,7 @@ impl Shared {
             return None;
         }
         state.open = Some(stated.clone());
+        self.1.store(true, Ordering::SeqCst);
         (state.witness, state.yes) = (Witness::default(), None);
         Some(Happened::Set { stated, starts })
     }
@@ -141,6 +151,7 @@ impl Shared {
     /// The operator, or a passing command, ended it.
     pub fn end(&self, how: How) -> Option<Happened> {
         self.state().open.take()?;
+        self.1.store(false, Ordering::SeqCst);
         Some(Happened::Ended(how))
     }
 

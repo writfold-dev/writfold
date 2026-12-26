@@ -144,6 +144,8 @@ pub fn standing(stated: &Stated, early: usize) -> String {
         row("", &format!("$ {command}"));
     }
     row("bound", &Stated::bound());
+    // The stop past the last one is counted too, and is no early end.
+    let early = early.min(usize::from(STOP_LIMIT));
     row(
         "now",
         &format!("early end {early} of {STOP_LIMIT} in this turn"),
