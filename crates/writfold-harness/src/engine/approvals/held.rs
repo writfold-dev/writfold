@@ -7,7 +7,6 @@ use super::web_cover::shown_words;
 use crate::{
     engine::Engine,
     event::{Command, Granted},
-    wants::numbers,
 };
 use writfold_core::native::authority::{self, Act, At, Effect, Run, Said};
 
@@ -92,18 +91,22 @@ impl Session {
 
 impl Engine {
     /// Keep one answer: `asked` are the effects it says yes to, each with
-    /// how many words of its name the answer is as wide as.
+    /// how many words of its name the answer is as wide as, or none for the
+    /// whole act.
     pub(super) fn hold(
         &mut self,
         form: Form,
-        asked: &[(Effect, usize)],
+        asked: &[(Effect, Option<usize>)],
         digest: String,
         out: &mut Vec<Command>,
     ) {
         self.next_approval = self.next_approval.saturating_add(1);
         let id = self.next_approval;
         let said = (asked.iter())
-            .filter_map(|(effect, wide)| authority::answer(id, effect, Some(*wide)))
+            .filter_map(|(effect, wide)| match wide {
+                Some(words) => authority::answer(id, effect, Some(*words)),
+                None => authority::answer_whole(id, effect),
+            })
             .collect();
         self.answers.push(Session {
             id,
@@ -160,7 +163,7 @@ impl Engine {
     }
 
     /// One word as a name.
-    pub(super) fn one_name(word: &str) -> Vec<u64> {
-        numbers(&[word.to_owned()])
+    pub(super) fn one_name(&self, word: &str) -> Vec<u64> {
+        self.names.numbers(&[word.to_owned()])
     }
 }

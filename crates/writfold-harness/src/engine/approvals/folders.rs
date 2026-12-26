@@ -7,7 +7,7 @@ use super::{
     held::{Form, asked},
     web_cover::session_words,
 };
-use crate::wants::numbers;
+use crate::wants::Names;
 use crate::{
     event::{Command, Shown},
     standings::Reach,
@@ -20,36 +20,36 @@ use writfold_core::native::{
 };
 
 /// A path as the proved kernel reads it: its components, interned.
-pub(super) fn components(path: &str) -> Vec<u64> {
+pub(super) fn components(names: &Names, path: &str) -> Vec<u64> {
     let parts: Vec<String> = (path.split('/'))
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
         .collect();
-    numbers(&parts)
+    names.numbers(&parts)
 }
 
 /// Reading `path` as an answer for it would be asked, with how many words.
-fn read(path: &str) -> (Effect, usize) {
-    let name = components(path);
+fn read(names: &Names, path: &str) -> (Effect, Option<usize>) {
+    let name = components(names, path);
     let wide = name.len();
-    (asked(Act::Read, At::Beyond, name), wide)
+    (asked(Act::Read, At::Beyond, name), Some(wide))
 }
 
 /// The effect of showing `shown`: a write is another act, and a folder that
 /// may hold a sign-in is guarded, so no answer for the session is about it.
-fn wanted(shown: &Shown) -> Effect {
+fn wanted(names: &Names, shown: &Shown) -> Effect {
     let act = if shown.write { Act::Write } else { Act::Read };
     let at = if shown.signin {
         At::Guarded
     } else {
         At::Beyond
     };
-    asked(act, at, components(&shown.path))
+    asked(act, at, components(names, &shown.path))
 }
 
-pub(super) fn folder(shown: &Shown) -> Folder {
+pub(super) fn folder(names: &Names, shown: &Shown) -> Folder {
     Folder {
-        path: components(&shown.path),
+        path: components(names, &shown.path),
         write: shown.write,
         secret: shown.signin,
     }
@@ -76,12 +76,12 @@ impl Engine {
         }
         let work: Vec<Said> = (self.work.iter())
             .filter_map(|work| {
-                let (effect, wide) = read(&work.path);
-                authority::answer(0, &effect, Some(wide)).filter(|_| wide > 0)
+                let (effect, wide) = read(&self.names, &work.path);
+                authority::answer(0, &effect, wide)
             })
             .collect();
         let all = left.all(|shown| {
-            let effect = wanted(shown);
+            let effect = wanted(&self.names, shown);
             self.answered(|form| matches!(form, Form::Folders(_)), &effect)
                 || (work.iter()).any(|said| authority::covers(said.scope(), &effect))
         });
@@ -130,8 +130,9 @@ impl Engine {
         if !asks {
             return Vec::new();
         }
-        let grantable =
-            |shown: &&Shown| !self.in_work(&[*shown]) && approval::grantable(&folder(shown));
+        let grantable = |shown: &&Shown| {
+            !self.in_work(&[*shown]) && approval::grantable(&folder(&self.names, shown))
+        };
         let kept = call.shows.iter().filter(grantable);
         kept.map(|shown| shown.path.clone()).collect()
     }
@@ -152,10 +153,8 @@ impl Engine {
         if paths.is_empty() {
             return;
         }
-        // The root has no words, and no words would be every folder.
-        let asked: Vec<_> = (paths.iter().map(|path| read(path)))
-            .filter(|(_, wide)| *wide > 0)
-            .collect();
+        // The root has no words, and the kernel gives no answer for it.
+        let asked: Vec<_> = paths.iter().map(|path| read(&self.names, path)).collect();
         let digest = self.digest.of(call);
         self.hold(Form::Folders(paths), &asked, digest, out);
     }

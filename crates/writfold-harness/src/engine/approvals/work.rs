@@ -46,11 +46,11 @@ impl Engine {
     /// Whether every one of `asked` is a work folder or lies in one.
     pub(in crate::engine) fn in_work(&self, asked: &[&Shown]) -> bool {
         let granted: Vec<Vec<u64>> = (self.work.iter())
-            .map(|folder| components(&folder.path))
+            .map(|folder| components(&self.names, &folder.path))
             .collect();
         let asked: Vec<approval::Folder> = asked
             .iter()
-            .map(|shown| super::folders::folder(shown))
+            .map(|shown| super::folders::folder(&self.names, shown))
             .collect();
         approval::covers_work(&granted, &asked)
     }

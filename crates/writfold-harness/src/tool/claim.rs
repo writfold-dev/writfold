@@ -5,7 +5,7 @@
 //! refuses it. Nothing is asked in the middle of an act.
 use super::{Allowed, Call, Tool};
 use crate::id::AgentId;
-use crate::wants::{Act, At, Places, Want};
+use crate::wants::{Act, At, Names, Places, Want};
 use std::marker::PhantomData;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
@@ -20,12 +20,16 @@ pub struct Judge {
     pub(crate) present: bool,
     /// What the call's tool declared when it was judged.
     pub(crate) declared: Vec<Want>,
+    /// The session's table of words, as `said` is written in it.
+    pub(crate) names: Names,
+    /// The session approval whose yes to this very run `said` carries.
+    pub(crate) again: Option<u64>,
 }
 
 impl Judge {
     /// Whether the kernel passes `want` with no question.
     fn passes(&self, call: u64, want: &Want) -> bool {
-        let must = [want.effect(call)];
+        let must = [want.effect(&self.names, call)];
         let permitted = authority::permit(&self.said, &must, &[], self.present, true);
         permitted.word == Decision::Pass
     }
@@ -40,6 +44,8 @@ impl Judge {
             said,
             present,
             declared: Vec::new(),
+            names: Names::default(),
+            again: None,
         }
     }
 
@@ -47,14 +53,19 @@ impl Judge {
     /// the engine says it.
     pub fn listing(origin: &str) -> Self {
         use writfold_core::native::authority::{Far, Name, Scope, Word};
+        let names = Names::default();
         let scope = Scope {
             act: Some(Act::Fetch),
             lo: Far::Beyond,
             hi: Far::Beyond,
-            name: Name::Under(crate::wants::numbers(&[origin.to_owned()])),
+            name: Name::Under(names.numbers(&[origin.to_owned()])),
             call: None,
         };
-        Judge::of(vec![authority::own_file(Word::Hold, scope)], true)
+        let said = vec![authority::own_file(Word::Hold, scope)];
+        Judge {
+            names,
+            ..Judge::of(said, true)
+        }
     }
 }
 

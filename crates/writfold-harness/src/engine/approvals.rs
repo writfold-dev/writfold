@@ -12,7 +12,6 @@ pub(super) mod work;
 mod worktree;
 use super::{Engine, questions::argv};
 use crate::standings::Reach as Rung;
-use crate::wants::numbers;
 use crate::{
     event::{Command, Lasts, View},
     id::AgentId,
@@ -124,9 +123,9 @@ impl Engine {
         }
         // With no sandbox, only the very command a yes was given to.
         if reach == Reach::Outside {
-            return self.run_covered(call);
+            return self.run_again(call).is_some();
         }
-        let command = asked(Act::Reach, At::Beyond, numbers(&words));
+        let command = asked(Act::Reach, At::Beyond, self.names.numbers(&words));
         let publishes = self.reaches_of(call).contains(&Rung::Publish);
         self.answers.iter().any(|held| match &held.form {
             Form::Words(named) => {

@@ -43,7 +43,7 @@ impl Engine {
         }
         let every = asked(Act::Reach, At::Beyond, Vec::new());
         let digest = self.digest.of(call);
-        self.hold(Form::Network, &[(every, 0)], digest, out);
+        self.hold(Form::Network, &[(every, None)], digest, out);
         out.push(Command::Show(crate::event::View::Mode(self.mode_shown())));
     }
 }

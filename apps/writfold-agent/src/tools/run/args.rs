@@ -123,6 +123,17 @@ pub fn parse(args: &str) -> Result<Asked, String> {
 mod tests {
     use super::*;
 
+    /// An agent's folder cannot change within a session: a session yes to a
+    /// run takes the agent for the folder (#1351). A call that could name one
+    /// would need the folder itself compared.
+    #[test]
+    fn a_command_names_no_folder_to_start_in() {
+        for key in ["cwd", "dir", "folder", "workdir"] {
+            let args = format!("{{\"{key}\": \"/tmp\"}}");
+            assert!(parse(&args).is_err(), "{args}");
+        }
+    }
+
     #[test]
     fn missing_arguments_are_the_default_and_malformed_ones_are_refused() {
         let default = parse("").map(|asked| (asked.write, asked.network));

@@ -219,7 +219,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
 fn command_covers(draft: &Draft, ask: &AskRow) -> String {
     // The command is shown whole above: it is not said again.
     if ask.detail.exact {
-        return "this exact one, with these folders and this network".to_owned();
+        return "this exact line, not its files; no box again".to_owned();
     }
     let words = draft.prefix(ask);
     // Beside folders, the words cover only the rest of what is asked.

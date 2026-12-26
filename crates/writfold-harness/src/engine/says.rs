@@ -6,7 +6,6 @@ use super::approvals::held::Form;
 use super::{Engine, approvals::lasts};
 use crate::event::{Command, Lasts, ModesShown, Now, Row, Says, View};
 use crate::standings::Reach;
-use crate::wants::numbers;
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::{self, Mode, Standing};
 use writfold_core::native::authority::{self, Act, At, By, Effect};
@@ -67,7 +66,7 @@ impl Engine {
         let mut name = Vec::new();
         if row == Row::Web {
             self.web_said(&mut said);
-            name = numbers(&["\u{0}unlisted".to_owned()]);
+            name = self.names.numbers(&["\u{0}unlisted".to_owned()]);
         }
         let effect = Effect {
             act,
@@ -78,7 +77,7 @@ impl Engine {
         let own = authority::decide(&said, &effect, !self.no_operator, true);
         // The yes to the network is in force in flow, and `/mode` says so.
         if row == Row::Network && mode == Mode::Flow && self.network_given() {
-            said.extend(authority::answer(0, &effect, Some(0)));
+            said.extend(authority::answer_whole(0, &effect));
         }
         let decided = authority::decide(&said, &effect, !self.no_operator, true);
         let now = match decided.word {

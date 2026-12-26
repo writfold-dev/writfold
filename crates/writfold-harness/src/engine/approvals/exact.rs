@@ -8,22 +8,22 @@ use super::{
 };
 use crate::engine::ask::MIN_WORDS;
 use crate::event::Command;
-use crate::{engine::Engine, tool::Call, wants::numbers};
+use crate::{engine::Engine, tool::Call, wants::Names};
 use writfold_core::native::approval::Reach;
-use writfold_core::native::authority::{self, Act, At, Bind, Effect, Far, Run};
+use writfold_core::native::authority::{self, Act, At, Bind, Effect, Far, Run, Said};
 
 /// The call's run as its box shows it; `None` when its command is not one
 /// plain argv, which has no session yes.
-fn shown_run(call: &Call) -> Option<Run> {
+fn shown_run(names: &Names, call: &Call) -> Option<Run> {
     let words = argv(call)?;
     Some(Run {
-        words: numbers(&words),
+        words: names.numbers(&words),
         // Each agent works in a folder of its own.
-        folder: numbers(&[format!("agent {}", call.agent.0)]),
+        folder: names.numbers(&[format!("agent {}", call.agent.0)]),
         network: call.net,
         binds: (call.shows.iter())
             .map(|shown| Bind {
-                path: components(&shown.path),
+                path: components(names, &shown.path),
                 write: shown.write,
             })
             .collect(),
@@ -38,24 +38,24 @@ pub(in crate::engine) fn guarded_send(effect: &Effect) -> bool {
 }
 
 impl Engine {
-    /// Whether a session yes was given to this very run.
-    pub(in crate::engine) fn run_covered(&self, call: &Call) -> bool {
-        let Some(now) = shown_run(call) else {
-            return false;
-        };
+    /// The statement an earlier yes to this very run makes of `call`'s run
+    /// past the sandbox: what `authority::again` returns, and what the
+    /// kernel then decides over. It names the approval that said yes.
+    pub(in crate::engine) fn run_again(&self, call: &Call) -> Option<Said> {
+        let now = shown_run(&self.names, call)?;
         let free = Effect {
             act: Act::Run,
             at: At::Guarded,
             name: Vec::new(),
             call: call.id.0,
         };
-        self.answers.iter().any(|held| match &held.form {
-            Form::Run { run, .. } => authority::again(held.id, run, &now, &free).is_some(),
+        self.answers.iter().find_map(|held| match &held.form {
+            Form::Run { run, .. } => authority::again(held.id, run, &now, &free),
             Form::Words(_)
             | Form::Origin(_)
             | Form::Folders(_)
             | Form::Branch { .. }
-            | Form::Network => false,
+            | Form::Network => None,
         })
     }
 
@@ -76,13 +76,18 @@ impl Engine {
         if let [web, origin] = all.as_slice()
             && web == WEB_WORD
         {
-            let page = asked(Act::Fetch, At::Beyond, Self::one_name(origin));
-            self.hold(Form::Origin(origin.clone()), &[(page, 1)], digest, out);
+            let page = asked(Act::Fetch, At::Beyond, self.one_name(origin));
+            self.hold(
+                Form::Origin(origin.clone()),
+                &[(page, Some(1))],
+                digest,
+                out,
+            );
             return;
         }
         match reach {
             Reach::Outside => {
-                let Some(run) = shown_run(call) else {
+                let Some(run) = shown_run(&self.names, call) else {
                     return;
                 };
                 self.hold(Form::Run { words: all, run }, &[], digest, out);
@@ -90,9 +95,9 @@ impl Engine {
             Reach::Network if all.len() < MIN_WORDS => {}
             Reach::Network => {
                 let take = words.clamp(MIN_WORDS, all.len());
-                let command = asked(Act::Reach, At::Beyond, numbers(&all));
+                let command = asked(Act::Reach, At::Beyond, self.names.numbers(&all));
                 let prefix = all.into_iter().take(take).collect();
-                self.hold(Form::Words(prefix), &[(command, take)], digest, out);
+                self.hold(Form::Words(prefix), &[(command, Some(take))], digest, out);
             }
         }
     }

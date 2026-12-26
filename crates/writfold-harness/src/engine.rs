@@ -259,6 +259,9 @@ pub(crate) struct Held {
     /// to: each effect is its own statement.
     pub asked: Vec<writfold_core::native::authority::Effect>,
     pub answers: Vec<writfold_core::native::authority::Effect>,
+    /// What `authority::again` returned for this call: the answer an earlier
+    /// yes to this very run past the sandbox makes of it.
+    pub again: Option<writfold_core::native::authority::Said>,
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }
@@ -313,6 +316,8 @@ pub struct Engine {
     next_request: u64,
     /// The answers for the session, in one list (#1351).
     pub(crate) answers: Vec<approvals::held::Session>,
+    /// The numbers the kernel reads this session's words as.
+    pub(crate) names: crate::wants::Names,
     /// What each mode held without asking (#1297).
     unasked: Vec<approvals::unasked::Tally>,
     /// The work folders (#1293).

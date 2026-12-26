@@ -3,7 +3,7 @@
 //! approval of commits on one branch.
 use super::super::Engine;
 use super::held::{Form, asked};
-use crate::wants::numbers;
+use crate::wants::Names;
 use crate::{
     event::Command,
     site::Verdict,
@@ -20,18 +20,26 @@ use writfold_core::native::{
 
 /// A name as the proved kernel reads it: a number that is the same for the
 /// same name and for no other.
-fn named(name: &str) -> u64 {
-    numbers(&[name.to_owned()]).first().copied().unwrap_or(0)
+fn named(names: &Names, name: &str) -> u64 {
+    names
+        .numbers(&[name.to_owned()])
+        .first()
+        .copied()
+        .unwrap_or(0)
 }
 
 /// A commit on a branch of one repository, its name one word.
-fn commit_on(folder: Option<&str>, branch: &str) -> Asked {
-    asked(authority::Act::Commit, At::Tree, vec![on(folder, branch)])
+fn commit_on(names: &Names, folder: Option<&str>, branch: &str) -> Asked {
+    asked(
+        authority::Act::Commit,
+        At::Tree,
+        vec![on(names, folder, branch)],
+    )
 }
 
 /// A branch of one repository, as one number.
-fn on(folder: Option<&str>, branch: &str) -> u64 {
-    named(&format!("{}\0{branch}", folder.unwrap_or_default()))
+fn on(names: &Names, folder: Option<&str>, branch: &str) -> u64 {
+    named(names, &format!("{}\0{branch}", folder.unwrap_or_default()))
 }
 
 /// The site's verdict with another decision and its words.
@@ -121,7 +129,7 @@ impl Engine {
                 exists,
             }),
             branch: None,
-            digest: named(&self.digest.of(call)),
+            digest: named(&self.names, &self.digest.of(call)),
         };
         // Only the faults of the call itself are refused here: who may
         // commit is `permit`'s, as for every call.
@@ -151,7 +159,7 @@ impl Engine {
         let id = call.id.0;
         let commits = |want: &&Want| want.act == Act::Commit;
         let mut own = wants.must.iter().filter(commits).peekable();
-        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(id)))
+        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(&self.names, id)))
     }
 
     /// Whether a session approval covers the branch this call commits on. A
@@ -168,7 +176,7 @@ impl Engine {
         self.approvals_count()
             && self.answered(
                 |form| matches!(form, Form::Branch { .. }),
-                &commit_on(folder, branch),
+                &commit_on(&self.names, folder, branch),
             )
     }
 
@@ -183,8 +191,13 @@ impl Engine {
         else {
             return;
         };
-        let commit = commit_on(folder.as_deref(), &name);
+        let commit = commit_on(&self.names, folder.as_deref(), &name);
         let digest = self.digest.of(call);
-        self.hold(Form::Branch { folder, name }, &[(commit, 1)], digest, out);
+        self.hold(
+            Form::Branch { folder, name },
+            &[(commit, Some(1))],
+            digest,
+            out,
+        );
     }
 }

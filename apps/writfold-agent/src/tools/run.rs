@@ -164,9 +164,17 @@ fn containment() -> Fact {
     }
 }
 
-/// What a `no` took from a command judged in open is said first.
-fn say_first(dropped: Option<&Dropped>, text: &mut String) {
-    if let Some(Dropped { why, .. }) = dropped {
+/// Said first: what a `no` took from a command judged in open, or which
+/// earlier yes ran it past the sandbox with no box, which the journal keeps
+/// with the result.
+fn say_first(allowed: &Allowed, text: &mut String) {
+    if let Some(approval) = allowed.answered_by() {
+        let line = format!(
+            "ran with no box: approval {approval} of this session said yes to this exact command line\n"
+        );
+        text.insert_str(0, &line);
+    }
+    if let Some(Dropped { why, .. }) = allowed.dropped.first() {
         text.insert_str(0, &format!("{}\n", why.line()));
     }
 }
@@ -297,7 +305,7 @@ impl Tool for Run {
             (&tree, &written, (&more.keep, watched_cut)),
             &mut text,
         );
-        say_first(allowed.dropped.first(), &mut text);
+        say_first(allowed, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,

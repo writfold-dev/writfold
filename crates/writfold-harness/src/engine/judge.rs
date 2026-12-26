@@ -10,7 +10,7 @@ use crate::site::Verdict;
 use crate::standings::{Reach, reach_of, reaches_in};
 use crate::tool::{Call, Kind};
 use crate::turn::Phase;
-use crate::wants::numbers;
+use crate::wants::Names;
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
@@ -18,26 +18,26 @@ use writfold_core::native::approval::{self, Mode};
 use writfold_core::native::authority::{self, By, Effect, Far, Name, Permitted, Said, Scope, Word};
 
 /// Fetching from the one `origin`.
-fn origin_named(origin: &String) -> Scope {
+fn origin_named(names: &Names, origin: &String) -> Scope {
     Scope {
         act: Some(Act::Fetch),
         lo: Far::Beyond,
         hi: Far::Beyond,
-        name: Name::Under(numbers(std::slice::from_ref(origin))),
+        name: Name::Under(names.numbers(std::slice::from_ref(origin))),
         call: None,
     }
 }
 
 /// A `no` to every origin not in `listed`.
-fn unlisted(listed: &[String]) -> Scope {
-    let names = listed
+fn unlisted(names: &Names, listed: &[String]) -> Scope {
+    let listed = listed
         .iter()
-        .map(|origin| numbers(std::slice::from_ref(origin)));
+        .map(|origin| names.numbers(std::slice::from_ref(origin)));
     Scope {
         act: Some(Act::Fetch),
         lo: Far::Beyond,
         hi: Far::Reserved,
-        name: Name::But(names.collect()),
+        name: Name::But(listed.collect()),
         call: None,
     }
 }
@@ -66,6 +66,7 @@ impl Held {
             ruled: false,
             asked: Vec::new(),
             answers: Vec::new(),
+            again: None,
             wants: want.wants,
             deadline: None,
         }
@@ -163,11 +164,17 @@ impl Engine {
         };
         let lacks = self.lacks(agent);
         let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
+        // The run past the sandbox is what `again` says of it, and no
+        // statement minted beside that one.
+        let again = self.run_again(call).filter(|_| outside);
+        let free = |effect: &Effect| effect.act == Act::Run && effect.at == At::Guarded;
         let answers = (self.asks_of(call).into_iter())
             .filter(|effect| named(effect) && !guarded_send(effect) && given(effect))
+            .filter(|effect| !(again.is_some() && free(effect)))
             .collect();
         if let Some(record) = self.record_at(agent, pos) {
             record.answers = answers;
+            record.again = again;
         }
         let Ok(wants) = self.wants(call) else {
             return false;
@@ -320,6 +327,7 @@ impl Engine {
         said.extend(
             (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
         );
+        said.extend(held.and_then(|held| held.again.clone()));
         said
     }
 
@@ -332,9 +340,13 @@ impl Engine {
                 || one.scope().act != Some(Act::Fetch)
         });
         let listed = self.standings.web_operator.iter();
-        said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
+        said.extend(
+            listed.map(|origin| authority::own_file(Word::Hold, origin_named(&self.names, origin))),
+        );
         let theirs = self.standings.web_project.as_deref();
-        said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
+        said.extend(
+            theirs.and_then(|listed| authority::project(Word::No, unlisted(&self.names, listed))),
+        );
     }
 
     /// Whether a rule of this project asks about `call`.
@@ -363,7 +375,7 @@ impl Engine {
         let used = (wants.would.iter()).filter(|want| want.act == Act::Reach);
         (wants.must.iter().chain(used))
             .filter(|want| lacks.iter().all(|(act, _)| *act != want.act))
-            .map(|want| (reach_of(want), want.effect(call.id.0)))
+            .map(|want| (reach_of(want), want.effect(&self.names, call.id.0)))
             .filter(|(reach, made)| match reach {
                 Some(Reach::Folders) => folders && made.act == authority::Act::Read,
                 Some(Reach::Commit) => branch && self.unsaid(call, made),
@@ -380,7 +392,7 @@ impl Engine {
     /// everything said stands now.
     pub(super) fn permitted(&self, call: &Call, wants: &Wants) -> (Vec<Want>, Permitted) {
         let musts = self.musts(call, wants);
-        let made = |want: &Want| want.effect(call.id.0);
+        let made = |want: &Want| want.effect(&self.names, call.id.0);
         let must: Vec<Effect> = musts.iter().map(made).collect();
         let would: Vec<Effect> = wants.would.iter().map(made).collect();
         let said = self.said_of(call);
@@ -396,7 +408,7 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         (permitted.asks.iter())
             .filter_map(|at| musts.get(*at))
-            .map(|want| want.effect(call.id.0))
+            .map(|want| want.effect(&self.names, call.id.0))
             .collect()
     }
 }

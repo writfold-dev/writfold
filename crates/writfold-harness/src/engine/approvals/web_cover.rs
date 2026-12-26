@@ -77,7 +77,7 @@ impl Engine {
         if self.every_time(call) {
             return false;
         }
-        let page = asked(Act::Fetch, At::Beyond, Self::one_name(&origin));
+        let page = asked(Act::Fetch, At::Beyond, self.one_name(&origin));
         self.answered(|form| matches!(form, Form::Origin(_)), &page)
     }
 }
