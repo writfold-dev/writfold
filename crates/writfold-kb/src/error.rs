@@ -15,7 +15,7 @@ pub enum KbError {
     /// A file a person or an agent wrote does not parse or check: every
     /// fault, with the text it was found in. Shown as the first fault's
     /// compact line; the application renders the whole report.
-    #[error("refused: {}", crate::defs::why(.0))]
+    #[error("refused: {}", writfold_sources::defs::why(.0))]
     Definition(Box<writfold_core::diag::Report>),
     #[error("refused: {0}")]
     Cursor(#[from] crate::cursor::CursorError),
