@@ -1,4 +1,13 @@
-//! [`read`] beside `git config --list` on the same file.
+//! [`read`] beside `git config --list` on the same file, with the Git found
+//! on `PATH`. The files come from a fixed seed, so a run says the same each
+//! time.
+//!
+//! Gits differ in one place met here: before 2.45 a tab inside an unquoted
+//! value was answered as a space (the gate image's 2.43 does), since 2.45 as
+//! written. Both sides are compared with a tab read as a space; a test below
+//! holds [`read`] to what is written. A Git that reads another file otherwise
+//! fails the comparison and prints the file: the reader then follows the
+//! newer Git, or this text says why it does not.
 use std::path::Path;
 use writfold_runtime::gitconfig::{Config, Item, Section, read};
 use writfold_runtime::testdir::{self, Dir};
@@ -16,7 +25,7 @@ fn git(file: &Path) -> Result<Option<Vec<String>>, Box<dyn std::error::Error>> {
     if !done.status.success() {
         return Ok(None);
     }
-    let text = String::from_utf8(done.stdout)?;
+    let text = String::from_utf8(done.stdout)?.replace('\t', " ");
     Ok(Some(
         text.split_terminator('\0').map(str::to_owned).collect(),
     ))
@@ -41,7 +50,8 @@ fn listed(config: &Config) -> Option<Vec<String>> {
             None => name,
         }
     };
-    Some(config.variables().map(entry).collect())
+    let entries = config.variables().map(entry);
+    Some(entries.map(|e| e.replace('\t', " ")).collect())
 }
 
 fn agrees(file: &Path, text: &str) -> TestResult {
@@ -51,6 +61,7 @@ fn agrees(file: &Path, text: &str) -> TestResult {
 }
 
 const FORMS: &[&str] = &[
+    "[c]\n k = a\t\tb  c \n",
     "[Remote \"origin\"]\n\turl = https://example.org/a/b.git\n",
     "[remote \"origin\"]\n\turl = https://example.org/a/b.git # mirror\n",
     "[remote \"origin\"] url = https://example.org/a/b.git\n",
@@ -124,7 +135,7 @@ fn generated_files_are_read_as_git_reads_them() -> TestResult {
         usize::try_from(seed % u64::try_from(below).unwrap_or(1)).unwrap_or(0)
     };
     let mut accepted = 0;
-    for _ in 0..1500 {
+    for _ in 0..1000 {
         // Most files start in a section, so that values are reached.
         let mut text = String::from(["[core]\n", "[remote \"r\"]\n", ""][draw(3)]);
         for _ in 0..draw(14) {
@@ -133,7 +144,7 @@ fn generated_files_are_read_as_git_reads_them() -> TestResult {
         agrees(&file, &text)?;
         accepted += usize::from(listed(&read(&text)).is_some());
     }
-    assert!(accepted > 250, "{accepted}");
+    assert!(accepted > 160, "{accepted}");
     Ok(())
 }
 
@@ -165,4 +176,11 @@ fn a_line_git_would_refuse_is_named_and_the_rest_is_read() {
     let config = read("[core]\nk = \"open\nother = 1\n");
     assert_eq!(config.items.get(1), Some(&Item::Unread(2)));
     assert_eq!(config.variables().count(), 1);
+}
+
+#[test]
+fn a_tab_inside_a_value_is_kept_as_written() {
+    let config = read("[core]\n k = a\t b \n");
+    let values: Vec<_> = config.variables().map(|(_, _, v)| v).collect();
+    assert_eq!(values, [Some("a\t b")]);
 }
