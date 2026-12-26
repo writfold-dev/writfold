@@ -126,8 +126,8 @@ stays as it is.
 - **Site:** `pre-tool-use` and `stop`, on both hosts. Unknown takes the
   rule's action, as every unknown does.
 
-Tracked as [#1722](https://github.com/writfold-dev/writfold/issues/1722), a
-rider of v0.6.0-dev.91.8.
+Tracked as [#1722](https://github.com/writfold-dev/writfold/issues/1722),
+placed at the curation.
 
 ## Behaviour
 
@@ -241,7 +241,7 @@ template it names that does not exist.
 
 ## Rollout
 
-1. The kernel and its laws: #1722, a rider of v0.6.0-dev.91.8.
+1. The kernel and its laws: #1722, placed at the curation.
 2. The word in rules, flows, lint, `guard status`, `kb policy`, the
    refusal, the start packet, the example and the guide's table. No proof
    run.
@@ -258,7 +258,9 @@ template it names that does not exist.
 
 - 2026-12-26: The laws are checked by Lean beside this file, with nine
   mutants.
-- 2026-12-26: Drafted. Ruling so far: `plan.set` is Core's and rides
-  v0.6.0-dev.91.8 with its law.
+- 2026-12-26: Drafted. Ruling so far: `plan.set` is Core's, with its law;
+  placed at the curation.
+- 2026-12-26: No release is promised for the kernel: all studies come back
+  first, and one curation places it.
 - 2026-12-26: Accepted by the owner. The kernel's draft is checked by Lean and
   read a second time before it is built.
