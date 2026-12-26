@@ -259,12 +259,12 @@ refused whatever the view, none included.
 
 | | |
 |---|---|
-| Renews the view | A `read` of any part. The agent's own `edit` or create. The agent's own command, for each file its result names as changed by it, or, when the command was not contained, as changed "by it or by another program" |
+| Renews the view | A `read` of any part. The agent's own `edit` or create. The agent's own command, for each file its result names as changed by it, or, when the command was not contained, as changed "by it or by another program", **and only where the agent had no view of that file, or had one that was of the file when the command began**. A view that was lost stays lost and one that was stale stays stale, whatever the agent's commands do to the file: only a `read` mends them. Otherwise the first formatter run after a resume would turn every lost view into a held one, and a command that touches a file another writer changed would hide that change from the edit that follows |
 | Does not | A write by any other agent of the session, a child's and the parent's included: it moves the file's generation, so every other view of it is stale (the views are per agent, #526). A change the result sets aside as another program's (`meanwhile …`). A change the result does not name because its list was cut. A tree that was adopted. Another program writing between two calls |
 | A context cut | Changes no view. A view is about the file, not about the context: after a cut the harness still knows whether the file is the one the agent last had. (`Seen::forget` goes; the ledger's cut line still ends what a `saw:` rule counts) |
 | A resume | The record is in memory and is gone, and nothing that is written down restores it: the journal's line of a call holds the path as the model wrote it and a command's result as words, not the file each was resolved to nor the list of files a command changed. So nothing is read back from text. Every agent that was there before the resume has a **lost** view of every file, the ones it never touched included: the first edit of a file after a resume is refused and names the read |
 | A rewind | The conversation goes back to an earlier point, so the agent's context holds an older picture of a file, or none, and nothing of what it read and wrote since. Every view of the rewound agent is **lost**, as after a resume. Keeping the views would let it edit from the older picture; dropping them to none would too (mutants `RewindKeeps`, `RewindForgets`) |
-| A command's result, more exactly | The digest is taken when the result is written: the file is hashed, then its size and time are read again and compared with the entry of the inventory taken after the command. If they differ, another program wrote in between and the view is **lost**, not renewed |
+| A command's result, more exactly | "Of the file when the command began": the view's generation is the file's (that covers every writer of the session), and the size and time kept with the view are those of the file in the inventory taken before the command (that covers another program between two calls). The record of a view therefore holds the file's size and time beside its digest. The new digest is taken when the result is written: the file is hashed, then its size and time are read again and compared with the entry of the inventory taken after the command. If they differ, another program wrote in between and the view is **lost**, not renewed |
 | A background task ([#989](https://github.com/writfold-dev/writfold/issues/989)) | Is another program for views: it runs while calls run, so what it writes renews no view and its end renews none. One call at a time (below) holds until then and is not claimed for it |
 | `adopt` | Takes no view and gives none: it applies a commit to a tree under its own kernel (`native::fleet::adopt`), whose precondition is the tree's state and not what an agent saw. Every view of a file it replaced is stale by the generation it moves |
 
@@ -290,7 +290,10 @@ amendment holds that by construction:
 
 A kernel that replaces a file whole, if one is ever wanted, is owed a view
 made by a `read` of the whole file at the same digest and generation. A
-view that a command, an edit or a partial read made is none for it.
+view that a command, an edit or a partial read made is none for it. The
+record keeps one bit of how a view was made (below: whether a read or a
+write of the agent's own gave it), which is not the one such a kernel
+would need.
 
 ### What an edit that reads for the first time asks
 
@@ -305,7 +308,7 @@ it is asked as what it is: **a read and a write**.
 |---|---|
 | When | The agent's view of the file was not given by its own `read` or its own write: it has none, or it holds one only by the word of a command. (The record keeps that one bit with a view. A command's renewal leaves it as it was.) A lost view asks nothing more: the edit is refused before the file is searched |
 | At the authority | `effects::edit` declares Read on the path, placed as `read` places it, beside Write, both in `must`. One box, where a box is shown, names both |
-| At the rules | The pre-tool site is asked twice for the one call: with the edit's event as today (kind write, tool `edit`), and with the event that a `read` of the same path by the same actor in the same call would be (kind read, tool `read`). Each is judged by the rules as they are, and the stricter answer stands. A refusal of the second says so: `as a read of PATH: an edit of a file you have no view of reads it` |
+| At the rules | The pre-tool site is asked twice for the one call: with the edit's event as today (kind write, tool `edit`), and with the event that a `read` of the same path by the same actor would be (kind read, tool `read`), under the call's own id, so that a line the second consult writes belongs to the same call as the first and ends with it. The call counts once against the limit on attempts, which is asked before either. Each is judged by the rules as they are, and the stricter answer stands. A refusal of the second says so: `as a read of PATH: an edit of a file you have no view of reads it` |
 | Core's rule matching | Not changed. A rule sees an ordinary read event, so `tools`, `kinds = ["read"]`, `paths`, `repos`, `agents` and a `saw:` requirement work as written. One event that carried both kinds was the other way; it would change what `in_kind_scope` is told (one kind) and every rule's reading of it, for nothing the second event does not give |
 | The ledger | Nothing is recorded as a read. The edit writes its `file.write` line as today: it is still no evidence of a read |
 | Between the consult and the run | A view never goes back to none (a resume and a rewind give lost) and one call runs at a time, so an edit that was asked as a write alone cannot run as a first look |
@@ -317,7 +320,7 @@ what a session may not read, it does not learn about by editing.
 
 | Question | Answer |
 |---|---|
-| The session's own formatter | Its result names the files it changed, and that renews the view of the agent that ran it. No refusal and no read |
+| The session's own formatter | Its result names the files it changed, and that renews the view of the agent that ran it, where that view was of the file when the formatter began (the case of the issue: the agent's own edit, then its formatter). No refusal and no read |
 | Another writer | Refused, whatever `before` is (`stale_never_applies`): `refused: PATH changed since you last read or wrote it, and not by a call of yours; nothing was changed; next: read PATH`. The read renews the view and the same edit then applies. A lost view is told as lost and not as a change, since nothing says the file changed (`lost_says_lost`): `refused: this session was closed and opened again, and what you had of PATH is not known; nothing was changed; next: read PATH`, or `the conversation was taken back, and what you have of PATH may be older than the file`, or `the session's record of PATH cannot be read` |
 | `SecondRead`, `SharedSeen` | Both stay, restated. `SecondRead`: the place found in the bytes read first is replaced in the bytes found at the second check; it violates `NamedOnly`. `SharedSeen`: one record of views for the session, so a sibling's read renews mine; it violates `ViewTrue` |
 | A child in its parent's tree | Each agent has its own views. The other's write is another writer's: refused once, then read. Two agents that edit one file in turns each pay that refusal and that read at every turn; that is the price of two writers on one file, and it is the one they pay today |
@@ -332,7 +335,8 @@ what a session may not read, it does not learn about by editing.
 2. **Nothing else.** Every other byte is as it was.
 3. **The view.** If the agent had read the file, written it or been told
    by its own command that it changed, the file was the one it last had,
-   and nothing made the harness unsure of that since.
+   nothing made the harness unsure of that since, and no command of the
+   agent ran on it after another writer had changed it.
 4. **Shown.** The result shows the lines removed and added and the digest
    before and after, and the digest before is the one the bytes were
    computed from and checked against before the rename.
@@ -387,7 +391,7 @@ names what it replaces, and the publication is as it was.
 | Invariant | Says |
 |---|---|
 | `NamedOnly` | An edit replaces the one occurrence of what its call named, in the bytes it was computed from, and nothing else. Replaces `SpliceOnSeen` |
-| `ViewTrue` | An agent whose context had the file edits only the version it had: across a sibling's write, an outside writer, a cut, a resume and a rewind. Replaces `OwnRead` |
+| `ViewTrue` | An agent that knew the file edits only a version it knew (the one it last read or wrote, or the one its own command left, begun on a file it knew): across a sibling's write, an outside writer, a cut, a resume, a rewind, and its own commands after any of these. Replaces `OwnRead` |
 | `ReplacedWhatItRead`, `NoLostEdit` | Stand, and count more: a version an edit's rename replaced without being computed from it is lost whoever made it, a sibling agent as well as an outside writer |
 | `NeverTorn`, `CreateNeverTorn`, `CreateNeverOverwrites` | Stand |
 
@@ -404,12 +408,21 @@ model renews the writer's view and no other.
 In the model a crash takes the record and what the resume gives each agent
 cannot depend on it: every view is `Lost`. A rewind takes the agent's
 context back to an older picture of the file or to none, and its view is
-`Lost`.
+`Lost` (the model rewinds an agent whose context held the file; for any
+other, lost costs a read and nothing more).
+
+The model keeps what is true of an agent apart from the harness's record,
+and in two parts, so that it can tell "the agent has read this" from "a
+command left this": the version the agent last read or wrote, and the
+version its own command left when that command began on a file the agent
+knew. A command that began on a file changed behind the agent's back
+leaves nothing the agent knows, whatever the record then says.
 
 Mutants, each violating the invariant it names: `InPlace`, `NoRecheck`,
 `SecondRead`, `FirstOfMany`, `StaleAsNone`, `SharedSeen`,
 `ForgetOnResume`, `CutForgets`, `RewindKeeps`, `RewindForgets`,
-`Interleave`, `InPlaceCreate`, `Rename`. Probes:
+`CommandMendsLost`, `CommandMendsStale`, `Interleave`, `InPlaceCreate`,
+`Rename`. Probes:
 `WindowLoss` (as before), `NoRead` (an edit applies for an agent that never
 read the file: the amendment), `BesideEdit` (below).
 
@@ -418,7 +431,11 @@ tables say), with a planted miswire for each way to be unsure: a record
 that cannot be read, a resume and a rewind each give lost, and the miswire
 gives none; that `edit` and `adopt` are the tools of kind write; the
 digest of a file a command's result names, taken when the result is
-written and dropped to lost when the file moved meanwhile; the two
+written and dropped to lost when the file moved meanwhile; that a command
+renews no view that was lost or stale, with the size and time of the
+inventory before it (a scripted session: a resume, a formatter run, an
+edit, refused; and a file another program changed between two calls, a
+command that touches it, an edit, refused); the two
 consults and the Read claim of an edit that reads for the first time, with
 a planted miswire that asks once (a rule that refuses reads of the path
 must then refuse the edit); the refusal's words; the scripted sessions of
@@ -437,9 +454,9 @@ left does not compile.
 Run on the drafts, 26 December 2026, in the project's proof and tools
 images, with `sh docs/rfcs/2026-12-18-harness-effect-kernels/check.sh`:
 Lean 4.35, core only, `Splice.lean`: 17 theorems, 18 ground cases, 14 of
-14 mutants killed. TLC 2.19, four workers, 360 s: one writer, no error
-over 67,907 distinct states; two agents, 1,090,257; an outside writer,
-18,614,491; thirteen mutants each violate the invariant they name; three
+14 mutants killed. TLC 2.19, four workers, 600 s: one writer, no error
+over 111,503 distinct states; two agents, 2,738,393; an outside writer,
+27,018,691; fifteen mutants each violate the invariant they name; three
 probes reach their states. Nothing of the product was built or run.
 
 ### The prices
@@ -515,4 +532,6 @@ record of views; the refusal; the tests.
   that reads a file for the first time is asked as a read and a write, at
   the authority and at the rules, with no change in Core's rule matching;
   a command's digest is dropped to lost when the file moved while it was
-  taken.
+  taken; and a command renews only a view that was none or was of the
+  file when the command began, so that a lost view stays lost and a stale
+  one stale until a read.
