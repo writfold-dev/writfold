@@ -7,7 +7,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::sync::{Arc, Mutex, PoisonError};
 use writfold_harness_view::{
     declared::Declared,
-    list,
+    list::{self, Pick},
     words::{self, Acts, Known, Listing},
 };
 
@@ -87,16 +87,21 @@ impl Reader {
         let known = self.shared.skills.known();
         let mut out = Vec::new();
         if key.code == KeyCode::Esc {
-            // Its letters are text from here on.
-            self.draft.shut(list.span);
+            // The list alone closes: what acts stays, and the next letter
+            // opens it again.
+            self.show_skills(None, &mut out);
             return Some(out);
         }
-        let picked = list.focused(&known);
         match key.code {
             KeyCode::Tab | KeyCode::Enter if key.modifiers == KeyModifiers::NONE => {
-                let id = picked?;
+                let id = match list.pick(&known)? {
+                    Pick::Row(id) => id,
+                    // Nothing goes: the text stays, and a line says why.
+                    Pick::Off(why) => return Some(vec![said(Said::Off(why))]),
+                };
                 // Named to its end already: the key sends it.
-                if key.code == KeyCode::Enter && self.acts().names(list.span) {
+                let acts = self.acts().names(list.span);
+                if key.code == KeyCode::Enter && words::sends(&list.letters, &id, acts) {
                     return None;
                 }
                 self.draft.take_skill(list.span, &id);

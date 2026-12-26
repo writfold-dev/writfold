@@ -84,6 +84,15 @@ impl List {
             .or((!rows.is_empty()).then_some(0))
     }
 
+    /// The row in focus, or why it cannot be picked.
+    pub fn pick(&self, rows: &[Row]) -> Option<Pick> {
+        let row = rows.get(self.at(rows)?)?;
+        Some(match &row.off {
+            Some(why) => Pick::Off(why.clone()),
+            None => Pick::Row(row.id.clone()),
+        })
+    }
+
     /// One key. Only Enter gives something back.
     pub fn key(&mut self, key: Key, rows: &[Row]) -> Option<Pick> {
         let at = self.at(rows)?;
@@ -93,13 +102,7 @@ impl List {
             Key::Down => at.saturating_add(1).min(last),
             Key::PageUp => at.saturating_sub(SHOWN),
             Key::PageDown => at.saturating_add(SHOWN).min(last),
-            Key::Enter => {
-                let row = rows.get(at)?;
-                return Some(match &row.off {
-                    Some(why) => Pick::Off(why.clone()),
-                    None => Pick::Row(row.id.clone()),
-                });
-            }
+            Key::Enter => return self.pick(rows),
         };
         self.focus = rows.get(to).map(|row| row.id.clone());
         None

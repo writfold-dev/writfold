@@ -114,3 +114,17 @@ fn a_large_tree_keeps_the_best_rows_and_counts_the_rest() {
     assert_eq!(rows.first().map(String::as_str), Some("d/0000.rs"));
     assert_eq!(rows.last().map(String::as_str), Some("d/0199.rs"));
 }
+
+#[test]
+fn without_letters_the_sources_own_order_stands() {
+    let rows = ["longest name", "ab", "middle"];
+    let items = || {
+        rows.iter()
+            .enumerate()
+            .map(|(order, name)| (*name, order, *name))
+    };
+    let all = Class::Exact..=Class::PathOrder;
+    assert_eq!(rank(items(), "", all.clone()).0, rows);
+    // The shorter first counts once there is a letter.
+    assert_eq!(rank(items(), "e", all).0, ["middle", "longest name"]);
+}

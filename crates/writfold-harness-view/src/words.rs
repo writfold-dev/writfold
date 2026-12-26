@@ -50,8 +50,6 @@ pub struct Draft<'a> {
     pub inert: &'a [Range],
     /// The folded pastes, in order: each is a word of its own.
     pub folds: &'a [Range],
-    /// The words Esc closed the list on: they are text.
-    pub shut: &'a [Range],
     /// It is a prompt whatever it begins with.
     pub prompt: bool,
 }
@@ -134,8 +132,7 @@ impl<'a> Draft<'a> {
     /// The skill `span` names: all of its letters, or all but the marks that
     /// end a sentence.
     fn act(&self, span: Span, known: &Known) -> Option<Act> {
-        let text = touches(self.inert, span.range()) || touches(self.shut, span.range());
-        if text || !self.ends(span.end) {
+        if touches(self.inert, span.range()) || !self.ends(span.end) {
             return None;
         }
         let letters = self.letters(span);
@@ -205,11 +202,11 @@ pub fn acts(draft: Draft<'_>, known: &Known) -> Acts {
 }
 
 /// The word at `cursor` the list of skills is for, and whether it is the
-/// draft's first. A key typed one of its bytes at least, Esc did not close
-/// it, and it is not a command's or in one's line.
+/// draft's first. A key typed one of its bytes at least, and it is
+/// not a command's or in one's line.
 pub fn listed(draft: Draft<'_>, cursor: usize, known: &Known) -> Option<(Span, bool)> {
     let span = (draft.slashes()).find(|span| span.at < cursor && cursor <= span.end)?;
-    if touches(draft.shut, span.range()) || covered(draft.inert, span.range()) {
+    if covered(draft.inert, span.range()) {
         return None;
     }
     let (start, line) = draft.line();
@@ -223,6 +220,13 @@ pub fn listed(draft: Draft<'_>, cursor: usize, known: &Known) -> Option<(Span, b
         false => acts(draft, known).leads,
     };
     free.then_some((span, first))
+}
+
+/// Whether Enter on a list sends the draft instead of picking: the word
+/// under it `acts`, and names the row in focus already. One rule for the
+/// lists of `/` and `@`.
+pub fn sends(letters: &str, focused: &str, acts: bool) -> bool {
+    acts && letters == focused
 }
 
 /// Whether `word` is a command's.

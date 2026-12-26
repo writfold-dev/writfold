@@ -3,7 +3,8 @@
 //! are the name, which is the last of a path; it begins with them; it holds
 //! them as one run; the path does; the name holds them in order; the path
 //! does.
-//! Inside a class the shorter stands first, then the source's own order.
+//! Inside a class the shorter stands first, then the source's own order;
+//! with no letters its own order is all.
 use std::ops::RangeInclusive;
 
 /// The most rows kept for one word; the count row says when there are more.
@@ -151,8 +152,9 @@ pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
 
 /// The best of `items` for `letters`, in order, and how many match in all.
 /// Each is its words, its place in the source's own order and what stands
-/// for it; the order they come in changes nothing. `classes` are those the source takes: a better match counts as the
-/// best of them, and a worse one is none.
+/// for it; the order they come in changes nothing. `classes` are those the
+/// source takes: a better match counts as the best of them, and a worse one
+/// is none.
 pub fn rank<'a, O: Copy + Ord, T>(
     items: impl Iterator<Item = (&'a str, O, T)>,
     letters: &str,
@@ -162,7 +164,8 @@ pub fn rank<'a, O: Copy + Ord, T>(
     let mut found: Vec<((Class, usize, O), T)> = items
         .filter_map(|(hay, order, item)| {
             let class = class(hay, letters)?.max(best);
-            (class <= worst).then_some(((class, hay.len(), order), item))
+            let length = if letters.is_empty() { 0 } else { hay.len() };
+            (class <= worst).then_some(((class, length, order), item))
         })
         .collect();
     let all = found.len();

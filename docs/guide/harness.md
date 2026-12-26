@@ -1307,8 +1307,11 @@ Type `/` where a word can begin, anywhere in the prompt and on any line, and
 the declared skills are listed under it. What you type after it keeps those
 whose ID holds the letters: that ID first, then those that begin so, then the
 others, the shorter first. Up and Down move, Tab or Enter puts `/ID` in the
-prompt and leaves the rest of the text, and Esc closes the list and makes the
-word text. Enter after an ID typed out in full sends the prompt.
+prompt and leaves the rest of the text. Enter sends the prompt when the word
+already is the ID in focus. A letter typed or removed puts the focus back on
+the first row. Esc closes the list until the next letter and changes nothing
+about what acts. On a skill that cannot be loaded, Tab and Enter do nothing
+but say why, and the prompt stays.
 
 A prompt that holds `/ID` of a declared skill loads it before the request it
 goes with, as Enter in `/skills` does: the same record and digest, and the

@@ -55,6 +55,8 @@ pub enum Said {
     Marks(Vec<(usize, usize)>),
     /// Where the draft's command and its named skills are (#1669).
     Acts(Vec<(usize, usize)>),
+    /// Enter or Tab on a skill that cannot be loaded, and why.
+    Off(String),
     /// The list of skills under the word at the cursor.
     Skills(Option<words::Listing>),
 }
@@ -218,7 +220,9 @@ impl Reader {
         };
         let mut out = match path {
             // Typed to its end already: the key sends it.
-            Some(path) if enter && path == word.letters && self.draft.by_keys(&word) => {
+            Some(path)
+                if enter && words::sends(&word.letters, &path, self.draft.by_keys(&word)) =>
+            {
                 self.draft.typed(&word, Picked::taken(&path));
                 self.send()
             }

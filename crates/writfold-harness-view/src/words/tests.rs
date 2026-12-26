@@ -1,5 +1,9 @@
 use super::*;
-use crate::{cells::Room, declared::Def, list::Key};
+use crate::{
+    cells::Room,
+    declared::Def,
+    list::{Key, Pick},
+};
 
 fn known(ids: &[&str]) -> Known {
     let def = |id: &&str| Def {
@@ -181,7 +185,7 @@ fn the_list_opens_for_a_word_that_could_name_a_skill() {
 fn the_list_is_skills_first_and_says_where_a_command_goes() -> Result<(), &'static str> {
     let known = known(&["review", "deep-review", "notes"]);
     let mut list = listed("see /re", 7).ok_or("no list")?;
-    assert_eq!(list.focused(&known).as_deref(), Some("review"));
+    assert_eq!(list.pick(&known), Some(Pick::Row("review".into())));
     assert_eq!(
         drawn(&list, 80),
         [
@@ -194,12 +198,14 @@ fn the_list_is_skills_first_and_says_where_a_command_goes() -> Result<(), &'stat
     );
     list.key(Key::Down, &known);
     list.key(Key::Down, &known);
-    assert_eq!(list.focused(&known).as_deref(), Some("deep-review"));
-    // The focus stays while the word grows.
+    assert_eq!(list.pick(&known), Some(Pick::Row("deep-review".into())));
+    // The same word keeps the focus, and another letter begins at the top.
+    let same = open(draft("see /re"), 7, Some(list.clone()), &known);
+    assert_eq!(same.as_ref(), Some(&list));
     let grown = open(draft("see /rev"), 8, Some(list), &known);
     assert_eq!(
-        grown.and_then(|list| list.focused(&known)).as_deref(),
-        Some("deep-review")
+        grown.and_then(|list| list.pick(&known)),
+        Some(Pick::Row("review".into()))
     );
     let only = listed("see /mod", 8).ok_or("no list")?;
     assert!(!only.lists(&known.declared));
@@ -211,7 +217,7 @@ fn the_list_is_skills_first_and_says_where_a_command_goes() -> Result<(), &'stat
         ]
     );
     let off = listed("see /bro", 8).ok_or("no list")?;
-    assert_eq!(off.focused(&known), None);
+    assert!(matches!(off.pick(&known), Some(Pick::Off(_))));
     Ok(())
 }
 
@@ -283,7 +289,6 @@ fn marked_if_and_only_if_it_acts() {
             text: &text,
             inert: &pasted,
             folds: &folds,
-            shut: &[],
             prompt,
         };
         let found = super::acts(draft, &known);

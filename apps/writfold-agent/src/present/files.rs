@@ -120,6 +120,7 @@ impl Present {
             }
             Said::Removed(number) => self.fields.news.removed = Some(number),
             Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
+            Said::Off(why) => self.note = Some(why),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }

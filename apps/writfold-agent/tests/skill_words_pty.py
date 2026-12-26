@@ -226,7 +226,7 @@ sent('a held skill is named again')
 if loads('review') != 1:
     fail('a skill the conversation holds was loaded again')
 
-# Text: a paste, a word the list was closed on.
+# Text: a paste. Esc closes the list and changes nothing that acts.
 paste('pasted /deep-review here')
 wait('the paste stands', shows('pasted /deep-review here'))
 if toned('/deep-review') or not lacks(LIST)(screen()):
@@ -235,10 +235,12 @@ keys(' /tid')
 wait('the list opens after a paste', shows('❯ tidy-map'))
 press('Escape')
 wait('Esc closes it', lacks(LIST))
-keys('y-map')
-time.sleep(0.6)
-if toned('/tidy-map'):
-    fail('a word the list was closed on is marked')
+keys('y')
+wait('a letter opens it again', shows('❯ tidy-map'))
+press('Escape')
+wait('Esc closes it again', lacks(LIST))
+clear()
+paste('pasted /deep-review here')
 sent('text goes as text')
 if loads('deep-review') or loads('tidy-map'):
     fail('text loaded a skill')

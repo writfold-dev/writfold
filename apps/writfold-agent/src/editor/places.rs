@@ -25,9 +25,6 @@ impl Draft {
         self.pasted = (self.pasted.iter())
             .filter_map(|&at| moved(at, edit))
             .collect();
-        self.shut = (self.shut.iter())
-            .filter_map(|&at| moved(at, edit))
-            .collect();
         // An edit that reaches into a path, or runs on from its end, makes
         // the word text.
         self.marks.retain_mut(|(from, to, _)| {
@@ -95,18 +92,12 @@ impl Draft {
             text: &self.text,
             inert: &self.pasted,
             folds,
-            shut: &self.shut,
             prompt: self.leads_as_prompt(),
         }
     }
 
     pub fn folds(&self) -> Vec<(usize, usize)> {
         self.blocks.ranges().collect()
-    }
-
-    /// Esc closed the list of skills on `span`: it is text.
-    pub fn shut(&mut self, span: Span) {
-        self.shut.push(span.range());
     }
 
     /// Put the skill `id` where `span` stands, and a space after it.

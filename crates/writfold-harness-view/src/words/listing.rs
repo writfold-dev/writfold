@@ -8,7 +8,7 @@ use crate::{
     cells::{Room, fit_line},
     declared::{self, Declared},
     line::{Line, Tone},
-    list::{self, Around, List, Row},
+    list::{self, Around, List, Pick, Row},
     slash,
 };
 use std::collections::BTreeSet;
@@ -28,14 +28,14 @@ pub struct Listing {
 
 impl Listing {
     /// The list for `word`; none when nothing has its letters. `was` is the
-    /// list as it stood: the focus stays while the word grows.
+    /// list as it stood: a row moved to is forgotten with other letters.
     pub fn open(
         (span, first): (Span, bool),
         letters: &str,
         was: Option<Self>,
         known: &Known,
     ) -> Option<Self> {
-        let list = was.filter(|was| was.span.at == span.at);
+        let list = was.filter(|was| was.span.at == span.at && was.letters == letters);
         let list = Listing {
             span,
             letters: letters.to_owned(),
@@ -75,11 +75,10 @@ impl Listing {
         !self.rows(declared, &BTreeSet::new()).is_empty()
     }
 
-    /// The skill in focus, when it can be loaded.
-    pub fn focused(&self, known: &Known) -> Option<String> {
+    /// The skill in focus, or why it cannot be loaded.
+    pub fn pick(&self, known: &Known) -> Option<Pick> {
         let rows = self.rows(&known.declared, &BTreeSet::new());
-        let row = rows.get(self.list.at(&rows)?)?;
-        row.off.is_none().then(|| row.id.clone())
+        self.list.pick(&rows)
     }
 
     /// Move the focus.

@@ -5,8 +5,9 @@ use writfold_harness_view::declared::Def;
 
 fn reader() -> Reader {
     let reader = Reader::default();
-    let skills = ["notes", "review"].map(|id| Def {
+    let skills = ["broken", "notes", "review", "review-security"].map(|id| Def {
         id: id.to_owned(),
+        off: (id == "broken").then(|| "it does not read".to_owned()),
         ..Def::default()
     });
     reader.shared.skills.tell(Declared {
@@ -60,7 +61,10 @@ fn sent(reader: &mut Reader) -> (Vec<String>, String, Vec<String>) {
 
 fn listing(reader: &Reader) -> Option<String> {
     let known = reader.shared.skills.known();
-    reader.naming.list.as_ref()?.focused(&known)
+    match reader.naming.list.as_ref()?.pick(&known)? {
+        Pick::Row(id) => Some(id),
+        Pick::Off(_) => None,
+    }
 }
 
 #[test]
@@ -110,7 +114,7 @@ fn a_name_typed_whole_is_sent_by_enter_and_a_command_keeps_its_place() {
 }
 
 #[test]
-fn what_no_key_typed_or_esc_closed_is_text() {
+fn what_no_key_typed_is_text_and_esc_closes_the_list_alone() {
     let mut r = reader();
     paste(&mut r, "see /review");
     assert_eq!((marked(&r), listing(&r)), (vec![], None));
@@ -128,9 +132,53 @@ fn what_no_key_typed_or_esc_closed_is_text() {
         key(&mut r, KeyCode::Esc).last(),
         Some(&said(Said::Skills(None)))
     );
-    typed(&mut r, "iew and /notes");
-    assert_eq!(marked(&r), ["/notes"]);
-    assert_eq!(sent(&mut r).0, ["notes"]);
+    assert_eq!(listing(&r), None);
+    key(&mut r, KeyCode::Left);
+    assert_eq!(listing(&r), None, "a move opens nothing");
+    key(&mut r, KeyCode::Right);
+    typed(&mut r, "i");
+    assert_eq!(listing(&r).as_deref(), Some("review"), "a letter does");
+    key(&mut r, KeyCode::Esc);
+    typed(&mut r, "ew");
+    assert_eq!(marked(&r), ["/review"]);
+    key(&mut r, KeyCode::Esc);
+    assert_eq!(marked(&r), ["/review"], "Esc changes nothing that acts");
+    assert_eq!(sent(&mut r).0, ["review"]);
+}
+
+/// Enter takes the row in focus, as in the list of files, and sends only
+/// when the word names that row.
+#[test]
+fn enter_takes_the_row_moved_to_over_a_name_typed_whole() {
+    let mut r = reader();
+    typed(&mut r, "do /review");
+    assert_eq!(marked(&r), ["/review"]);
+    key(&mut r, KeyCode::Down);
+    assert_eq!(listing(&r).as_deref(), Some("review-security"));
+    key(&mut r, KeyCode::Enter);
+    assert_eq!(r.draft.text(), "do /review-security ");
+    assert_eq!(sent(&mut r).0, ["review-security"]);
+    // A row moved to is forgotten with the next letter.
+    typed(&mut r, "do /re");
+    key(&mut r, KeyCode::Down);
+    assert_eq!(listing(&r).as_deref(), Some("review-security"));
+    typed(&mut r, "v");
+    assert_eq!(listing(&r).as_deref(), Some("review"));
+}
+
+#[test]
+fn enter_on_a_skill_that_cannot_be_loaded_sends_nothing_and_says_why() {
+    let mut r = reader();
+    for name in ["do /brok", "do /broken"] {
+        typed(&mut r, name);
+        assert_eq!(
+            key(&mut r, KeyCode::Enter),
+            [said(Said::Off("it does not read".to_owned()))]
+        );
+        assert_eq!(r.draft.text(), name);
+        key(&mut r, KeyCode::Esc);
+        assert_eq!(sent(&mut r), (vec![], name.to_owned(), vec![]));
+    }
 }
 
 #[test]
