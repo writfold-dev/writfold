@@ -220,6 +220,20 @@ pub fn indexed(w: &World) -> TestResult {
     Ok(())
 }
 
+/// Take the KB's current run in the code repository, as `resume --here`
+/// there does: no asset names that repository, so a session in it does not
+/// take the shared pointer's run by itself (#1582).
+pub fn sits_in_code(w: &World) -> TestResult {
+    let state = w.kb.join(".git/writfold");
+    let Ok(current) = std::fs::read_to_string(state.join("current-run")) else {
+        return Ok(());
+    };
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
+    let seat = writfold_kb::seat::Seat::at(&ws, None, &w.code);
+    writfold_kb::seat::make_current(&state, &seat, current.trim())?;
+    Ok(())
+}
+
 impl World {
     /// The index file the KB's pointer names now (#1226): each rebuild has
     /// a file of its own, so a test that rebuilds asks again.

@@ -1,8 +1,8 @@
 //! The box's keys. Only what returns a reply leaves the box.
-use super::letters::{meant, typed};
+use super::letters::{chooses, meant, typed};
 use super::{
     Box, FIRST_WORDS, Key, Reply, Tab,
-    draft::{Draft, Row, careful, grant, rows, wider},
+    draft::{Draft, Row, careful, claim, grant, rows, wider},
 };
 use crate::scene::AskRow;
 use writfold_harness::question::{Choice, Question};
@@ -55,7 +55,9 @@ impl Box {
         }
         let typing = self.typing(asks);
         let key = if typing { typed(key) } else { meant(key) };
+        self.stray &= !chooses(&key);
         match key {
+            Key::Enter if self.stray => {}
             Key::Next => self.turn(1),
             Key::Prev => self.turn(-1),
             Key::Left if !typing => self.turn(-1),
@@ -63,6 +65,7 @@ impl Box {
             // Every letter that is a key has been named by now.
             Key::Char(letter) if !typing && letter != ' ' => {
                 self.dropped = self.dropped.saturating_add(1);
+                self.stray = true;
             }
             key if self.live() => {
                 if self.open == Tab::Review {
@@ -295,7 +298,11 @@ impl Box {
         let typing = draft.typing(ask);
         match key {
             // `y` only moves to Yes: a widening takes Enter on it.
-            Key::Yes if grant(ask) => draft.focus = 0,
+            Key::Yes if grant(ask) || claim(ask) => draft.focus = 0,
+            Key::No if claim(ask) => {
+                let reply = draft.chose(Choice::Picks(vec![2]));
+                return self.decide(reply);
+            }
             Key::No if grant(ask) => {
                 let reply = draft.chose(Choice::Dismissed);
                 return self.decide(reply);
@@ -324,7 +331,11 @@ impl Box {
                 draft.focus = at;
                 match row {
                     Row::Option(index) if question.many && !held => draft.toggle(index),
-                    Row::Option(at) if !question.many && !held && !(question.grant && at == 0) => {
+                    Row::Option(at)
+                        if !question.many
+                            && !held
+                            && !((question.grant || question.claim) && at == 0) =>
+                    {
                         return self.send(ask, question);
                     }
                     Row::Option(_) | Row::Yes | Row::No | Row::Say | Row::Wider | Row::Folders => {}

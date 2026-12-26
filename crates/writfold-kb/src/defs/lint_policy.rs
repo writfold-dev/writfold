@@ -322,7 +322,7 @@ fn two_texts(f: &File) -> Option<Report> {
     .ok()?;
     let declared = crate::agents::inspect::instruction_bytes(&def).ok()?;
     let host = crate::guard::skill_decl::host_file(&top, &f.stem);
-    let held = std::fs::read(&host).ok()?;
+    let held = crate::files::bytes(&host).ok()?;
     if held == declared {
         return None;
     }

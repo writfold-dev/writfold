@@ -53,7 +53,7 @@ pub fn sources(all: &[File]) -> Vec<Source> {
             }
             Instructions::File(rel) => {
                 let real = crate::gate::places::resolve(&d.top, rel).ok();
-                let text = real.and_then(|p| std::fs::read_to_string(p).ok());
+                let text = real.and_then(|p| crate::files::text(p).ok());
                 text.map(|t| (t, shown_of(f, rel), None, parent_of(rel)))
             }
         };
@@ -90,7 +90,7 @@ pub fn node_kind(form: md_refs::Form) -> Option<NodeKind> {
 fn gate_instructions(f: &File) -> Option<Source> {
     let d = crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()?;
     let rel = d.instructions_path()?;
-    let text = std::fs::read_to_string(f.dir.join(&d.instructions.as_ref()?.path)).ok()?;
+    let text = crate::files::text(f.dir.join(&d.instructions.as_ref()?.path)).ok()?;
     let root = crate::agents::inspect::top_of(&f.dir);
     let shown = shown_of(f, &rel);
     Some(source(

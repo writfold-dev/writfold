@@ -15,6 +15,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod goal;
 mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
@@ -204,10 +205,16 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
+    /// The open goal, as the host's rows name it (#1600).
+    goal: Option<crate::goal::Stated>,
+    /// The main turn's refused stops, and whether that turn ended.
+    early: (usize, bool),
     /// The skills the main agent holds, by ID (`/skills`).
     pub loaded: BTreeSet<String>,
     /// The agents whose last request failed, until their turn ends.
     broke: BTreeSet<AgentId>,
+    /// The allowance the main turn that ended last had used up (#1581).
+    pub(crate) out_of_requests: Option<u64>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls running when a stop or a resume ended them: intent, no outcome.
@@ -293,6 +300,9 @@ impl Scene {
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        if self.goal_row(agent, source, text) {
+            return;
+        }
         let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
@@ -401,9 +411,14 @@ impl Scene {
         // A request the provider refused ends a turn as a stop does, and
         // nobody stopped it.
         let broke = self.broke.remove(&agent) && how == Ended::Interrupted;
+        let out = (self.out_of_requests).filter(|_| agent == AgentId::MAIN);
+        let goal = how == Ended::Unsettled && self.goal.is_some();
+        self.early.1 |= agent == AgentId::MAIN;
         let status = match (how, owed) {
             _ if broke => "failed".to_owned(),
+            _ if out.is_some() => crate::closing::out_of_requests(out.unwrap_or_default()),
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
+            (Ended::Unsettled, None) if goal => "ended with the goal open".to_owned(),
             _ => ended(how).to_owned(),
         };
         self.status(agent, status, false);
@@ -448,6 +463,8 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
+            View::OutOfRequests(allowance) => self.out_of_requests = Some(*allowance),
+            View::Ran(agent, line) => self.ran(*agent, line),
             View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::Abandoned(call) => self.settle(*call, calls::ABANDONED.to_owned()),

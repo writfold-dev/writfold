@@ -35,7 +35,7 @@ pub fn file(ws: &Workspace, rule: &Rule) -> PathBuf {
 /// `sha256:<hex>` of the rule file's bytes (`sha256:unreadable` when it
 /// cannot be read).
 pub fn digest(path: &Path) -> String {
-    match std::fs::read(path) {
+    match crate::files::bytes(path) {
         Ok(bytes) => format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes))),
         Err(_) => "sha256:unreadable".into(),
     }
@@ -105,7 +105,7 @@ pub fn read(log: &Path) -> (Vec<Value>, usize) {
     let mut entries = Vec::new();
     let mut unparsed = 0;
     for path in [log.with_file_name(ROTATED), log.to_path_buf()] {
-        let text = std::fs::read_to_string(path).unwrap_or_default();
+        let text = crate::files::text(path).unwrap_or_default();
         for line in text.lines().filter(|l| !l.trim().is_empty()) {
             match serde_json::from_str::<Value>(line) {
                 Ok(v) if v["schema"] == SCHEMA => entries.push(v),

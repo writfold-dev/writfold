@@ -69,6 +69,12 @@ pub fn grant(ask: &AskRow) -> bool {
     ask.question.as_ref().is_some_and(|question| question.grant)
 }
 
+/// Whether this is the model's claim that the goal is reached: its yes,
+/// the first option, takes two keys, as a grant's does.
+pub fn claim(ask: &AskRow) -> bool {
+    ask.question.as_ref().is_some_and(|question| question.claim)
+}
+
 /// Whether one unconfirmed key must not approve this call: it runs outside
 /// the sandbox, or it publishes.
 pub fn careful(ask: &AskRow) -> bool {
@@ -110,8 +116,8 @@ pub struct Draft {
 impl Draft {
     pub fn new(ask: &AskRow) -> Self {
         // A question starts on its first row; a permission on No, and so
-        // does a grant (#956), whose second option is its no.
-        let no = match grant(ask) {
+        // does a grant (#956) and a claim, whose second option is their no.
+        let no = match grant(ask) || claim(ask) {
             true => Some(1),
             false => rows(ask).iter().position(|row| *row == Row::No),
         };

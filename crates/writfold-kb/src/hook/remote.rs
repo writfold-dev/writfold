@@ -86,7 +86,7 @@ fn ago(seconds: i64) -> String {
 /// The branch HEAD names (`refs/heads/…`), read from the file; `None`
 /// when detached or unreadable.
 fn head_branch(git_dir: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    let text = crate::files::text(git_dir.join("HEAD")).ok()?;
     let target = text.strip_prefix("ref: ")?.trim();
     target.starts_with("refs/heads/").then(|| target.to_owned())
 }
@@ -95,7 +95,7 @@ fn head_branch(git_dir: &Path) -> Option<String> {
 /// directory or the common one, in seconds since the epoch.
 fn fetched(git_dir: &Path) -> Option<i64> {
     let mut dirs: Vec<PathBuf> = vec![git_dir.to_path_buf()];
-    if let Ok(common) = std::fs::read_to_string(git_dir.join("commondir")) {
+    if let Ok(common) = crate::files::text(git_dir.join("commondir")) {
         dirs.push(git_dir.join(common.trim()));
     }
     dirs.iter()

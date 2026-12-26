@@ -64,7 +64,7 @@ fn repository(dir: &Path) -> Result<(PathBuf, PathBuf)> {
             })?
             .git_dir
     };
-    let common = match fs::read_to_string(git_dir.join("commondir")) {
+    let common = match crate::files::text(git_dir.join("commondir")) {
         Ok(path) => git_dir.join(path.trim_end()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => git_dir.clone(),
         Err(e) => return Err(e.into()),

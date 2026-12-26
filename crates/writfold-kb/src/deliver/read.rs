@@ -73,7 +73,7 @@ fn given(
         parts
             .iter()
             .map(|(name, file)| {
-                let read = match std::fs::read(cwd.join(file)) {
+                let read = match crate::files::whole(cwd.join(file)) {
                     Ok(bytes) => Read::Bytes(bytes),
                     Err(e) => Read::Unread(format!("{}: {e}", file.display())),
                 };
@@ -114,7 +114,7 @@ pub(super) fn read_from(cwd: &std::path::Path, from: &std::path::Path) -> Result
         std::io::Read::read_to_end(&mut std::io::stdin(), &mut bytes)?;
         return Ok(bytes);
     }
-    std::fs::read(cwd.join(from))
+    crate::files::whole(cwd.join(from))
         .map_err(|e| KbError::Usage(format!("--from {}: {e}", from.display())))
 }
 

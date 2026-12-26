@@ -127,6 +127,7 @@ fn three() -> Vec<Step> {
             many: true,
             typed: true,
             grant: false,
+            claim: false,
         }),
         detail: Box::default(),
     }));
@@ -228,6 +229,7 @@ fn asking_question(many: bool) -> Vec<Step> {
         many,
         typed: true,
         grant: false,
+        claim: false,
     };
     let mut tape = vec![prompt("pick it")];
     tape.extend(tester());

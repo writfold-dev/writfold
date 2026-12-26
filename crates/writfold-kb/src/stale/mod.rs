@@ -56,6 +56,14 @@ pub struct Cite {
 }
 
 impl Cite {
+    /// The token's fields as written: what a `writfold-checker/1` request
+    /// and a `stale --json` row carry. Empty for a token that was not read.
+    pub(crate) fn sent_fields(&self) -> serde_json::Value {
+        serde_json::from_str(&self.fields).unwrap_or_else(|_| serde_json::json!({}))
+    }
+}
+
+impl Cite {
     /// A token read from text that is not indexed (a draft, a Weft
     /// citation), filed under `path` at position `ord`.
     pub fn from_citation(path: &str, ord: usize, c: crate::model::Citation) -> Self {

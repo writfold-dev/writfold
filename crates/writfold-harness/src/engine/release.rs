@@ -25,6 +25,15 @@ impl Engine {
 
     /// Give the model the call's result, or the refusal that stood for it.
     pub(super) fn release(&mut self, agent: AgentId, call: CallId, out: &mut Vec<Command>) {
+        let held = (self.agents.get(&agent))
+            .and_then(|state| state.calls.iter().find(|held| held.call.id == call));
+        let stop = match held {
+            Some(held) if held.refusal.is_some() => {
+                let kind = held.call.kind;
+                self.stop_writing(agent, kind)
+            }
+            _ => None,
+        };
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -45,10 +54,11 @@ impl Engine {
             let refused = Released::Refusal {
                 call: id,
                 reason,
-                fix,
+                fix: stop.or(fix),
             };
             state.gives(refused);
         } else if let Some(outcome) = held.outcome.take() {
+            state.wrote(kind);
             state.tally.result(kind, outcome.status);
             out.push(Command::Release(Release {
                 agent,

@@ -5,7 +5,7 @@ status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-26
 issue: "https://github.com/writfold-dev/writfold/issues/951"
 milestone: "v0.6.0-dev.92"
 supersedes: []
@@ -765,3 +765,4 @@ moves is a rebase done twice.
   also not with a yes each time; the bell is on by default; three
   counted wakes, twelve at most; in `open` a woken turn merges and
   pushes unasked, bounded by the count.
+- 2026-12-26: the bell, as built by #1589: besides `asking`, one bell when a turn ends without the model's answer and when a turn of five minutes or more ends, each only after a minute without a key. `[screen] bell = "asking"` keeps this RFC's rule, `false` none.

@@ -9,6 +9,7 @@ const QUIET_MS: u64 = 500;
 impl Present {
     pub fn show_offer(&mut self, offer: Offer) {
         self.offer = Some(offer);
+        self.typed_before();
     }
 
     /// Whether the box may take the prompt's place now: no request, draft,
@@ -18,6 +19,7 @@ impl Present {
         scene.front().is_none()
             && self.surface.draft_empty()
             && self.review.is_none()
+            && self.goal_box.is_none()
             && self.login.is_none()
             && self.rewind.is_none()
             && self.pager.is_none()

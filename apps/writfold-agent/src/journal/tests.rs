@@ -1,16 +1,17 @@
 //! The journal file: every event kind reads back as written, a torn last
 //! line is left out, a damaged line makes the history unknown, and a
 //! failed write refuses every later intent.
+mod built;
 mod children;
 mod held_by;
 mod stated;
 use super::*;
+use built::partial_outcome;
 use children::chose;
 use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
-use writfold_harness::event::Mode;
-use writfold_harness::question::Choice;
 use writfold_harness::standings::{Reach, Server, Standings};
+use writfold_harness::{event::Mode, question::Choice};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -57,24 +58,6 @@ fn batch(agent: AgentId) -> Event {
 }
 
 /// A partial read's outcome, with every field set.
-fn partial_outcome() -> Outcome {
-    Outcome {
-        did: Vec::new(),
-        status: Status::Ok,
-        text: "fn main() {}\n".into(),
-        receipt: Receipt {
-            record: Some("ledger:read src/main.rs".into()),
-            source: Some("src/main.rs@4f2a91c#L1-L1".into()),
-            coverage: Coverage::Partial { left: 3 },
-            lines: Some(Lines {
-                first: 1,
-                returned: 1,
-                total: 4,
-            }),
-        },
-    }
-}
-
 /// The operator's answers, each with the digest of the call it named.
 fn loaded() -> Event {
     Event::Loaded {
@@ -120,6 +103,7 @@ fn configured() -> Event {
         },
         own_trees: true,
         no_operator: true,
+        requests: Some(300),
     }))
 }
 
@@ -135,6 +119,7 @@ fn way_out() -> Vec<Event> {
                 many: false,
                 typed: false,
                 grant: false,
+                claim: false,
             },
         },
         Event::Settled {

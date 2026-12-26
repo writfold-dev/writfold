@@ -100,11 +100,13 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let contained = standings(at).map_or(true, |said| said.may_contain(mode));
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let work = engine.work_folders().into_iter().chain(at.work.clone());
-    let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
+    let work: Vec<PathBuf> = work.map(PathBuf::from).collect();
+    let written = std::iter::once(at.cwd.clone()).chain(work.iter().cloned());
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
     let named = [&at.cwd, &at.kb]
-        .iter()
+        .into_iter()
+        .chain(&work)
         .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
         .collect::<std::collections::BTreeSet<_>>();
     remotes.chain(linked).chain(programs_line(named)).collect()
@@ -145,6 +147,16 @@ fn tool_roots(at: &Where) -> crate::roots::Roots {
     ];
     let tree = std::fs::canonicalize(&at.cwd).unwrap_or_else(|_| at.cwd.clone());
     crate::roots::for_session(&files, &tree, &home)
+}
+
+/// What a turn may spend as this session's files say it (#1581).
+pub(crate) fn turn(at: &Where) -> (Option<u64>, &'static str) {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::turn(home.as_deref(), &files)
 }
 
 /// The session's standings (#550). A harness file that does not parse or
@@ -189,15 +201,13 @@ pub(crate) fn configure(
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
+        requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
         standings,
         own_trees: set.trees.can(),
         no_operator,
     })));
     Ok(())
 }
-
-/// What the model of a resumed session is told (#849).
-const RESUMED: &str = "[This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.]";
 
 /// Give the session its instruction files (#846): the row to the model, the
 /// project's to the policy (the ledger's lines), and to the engine what was
@@ -209,19 +219,22 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    model.allowance(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL));
     policy.reports_off = reports_off(at);
     if policy.reports_off {
         model.withhold("report");
     }
-    // Said once, before the conversation: a resumed one holds results that
-    // may no longer be true. An edit needs a fresh read regardless.
-    let resumed = (engine.applied() > 0).then_some(RESUMED);
+    // A resumed conversation holds results that may no longer be true; the
+    // engine says so after it (#849, #990). An edit needs a fresh read
+    // regardless.
+    if engine.applied() > 0 {
+        driver.push(Event::Resumed);
+    }
     let declared = crate::declared::row(&policy.declared());
     let models = crate::child_models::tell(at, driver, model);
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
         .chain(models.as_deref())
-        .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");
     if !row.is_empty() {

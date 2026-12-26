@@ -201,7 +201,8 @@ if 'return 1' not in results[-1]:
 wait_for('echo second')
 tmux('send-keys', 'BSpace')
 time.sleep(1.5)
-if len(REQUESTS) != 4 or not any('enter sends No' in line for line in screen()):
+# The `y` went to the prompt, so Enter waits for a choice (#1608).
+if len(REQUESTS) != 4 or not any('enter waits' in line for line in screen()):
     fail('a key pressed after one answer answered the next box')
 if not any('n no   o other' in line for line in screen()):
     fail('the hints are not the keys of this box')

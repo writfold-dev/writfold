@@ -27,7 +27,7 @@ use writfold_core::store::{AtPin, Commit, Snapshot, SnapshotFacts, Withheld, sna
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_commit};
 use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
-use writfold_sources::snapshot::{SUFFIX, Snapshot as Record, layout, named};
+use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record, layout, named};
 
 /// Snapshots larger than this are refused: Git keeps every version.
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -67,7 +67,7 @@ fn read(file: &str) -> Result<(PathBuf, Vec<u8>)> {
             meta.len()
         )));
     }
-    Ok((std::fs::canonicalize(path)?, std::fs::read(path)?))
+    Ok((std::fs::canonicalize(path)?, crate::files::whole(path)?))
 }
 
 /// Write `bytes` at `path` unless a file is there: a synced temporary file
@@ -82,7 +82,7 @@ fn create(path: &Path, bytes: &[u8]) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     let temp = dir.join(format!(".writfold-snapshot-{}.tmp", std::process::id()));
     std::fs::write(&temp, bytes)?;
-    std::fs::File::open(&temp)?.sync_all()?;
+    crate::files::synced(&temp)?;
     let linked = std::fs::hard_link(&temp, path);
     std::fs::remove_file(&temp)?;
     linked?;
@@ -134,11 +134,27 @@ fn head(
 }
 
 /// The record beside `file` (`<file>.snapshot.json`), when it names the
-/// file's own bytes.
-pub(super) fn beside(file: &str) -> Option<Record> {
-    let bytes = std::fs::read(file).ok()?;
-    let record = Record::parse(&std::fs::read(format!("{file}{SUFFIX}")).ok()?)?;
-    (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
+/// file's own bytes, and why one that does is not taken at `now`.
+pub(super) fn beside(file: &str, now: i64) -> (Option<Record>, Option<NotTaken>) {
+    let prov = format!("{file}{SUFFIX}");
+    let read = || {
+        let bytes = crate::files::whole(file).ok()?;
+        let record = Record::parse(&crate::files::whole(&prov).ok()?)?;
+        (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
+    };
+    let Some(record) = read() else {
+        return (None, None);
+    };
+    let linked = |p: &str| !std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file());
+    let name = Path::new(file).file_name().map(|n| n.to_string_lossy());
+    let taken = match linked(file) || linked(&prov) {
+        true => Err(NotTaken::Linked),
+        false => record.taken_beside(&name.unwrap_or_default(), now),
+    };
+    match taken {
+        Ok(()) => (Some(record), None),
+        Err(why) => (None, Some(why)),
+    }
 }
 
 /// One snapshot as found on this machine.
@@ -192,7 +208,7 @@ fn find<'a>(
         copied,
         bytes,
         sha,
-        record: beside(file),
+        record: beside(file, session.now).0,
     })
 }
 
@@ -200,7 +216,7 @@ fn find<'a>(
 fn intact(f: &Found<'_>) -> Result<bool> {
     let Some(tree) = &f.tree else { return Ok(true) };
     if f.copied
-        && let Ok(there) = std::fs::read(tree.join(&f.rel))
+        && let Ok(there) = crate::files::whole(tree.join(&f.rel))
         && super::atomic::digest(&there) != f.sha
     {
         return Err(refused(format!(
@@ -209,7 +225,7 @@ fn intact(f: &Found<'_>) -> Result<bool> {
         )));
     }
     Ok(
-        match std::fs::read(tree.join(format!("{}{SUFFIX}", f.rel))) {
+        match crate::files::whole(tree.join(format!("{}{SUFFIX}", f.rel))) {
             Ok(prov) => named(&prov).as_deref() == Some(f.sha.as_str()),
             Err(_) => true,
         },

@@ -30,6 +30,8 @@ pub enum Line {
     Report(super::reporting::Sending),
     /// Where the session stood (#849).
     Stood(super::Stood),
+    /// What the model was given that no other line holds (#1587).
+    Given(super::given::Given),
     /// A call the journal left uncertain was reconciled to the receipt its
     /// gate filed (#456). No event changes: the call stays closed uncertain.
     Reconciled {
@@ -41,6 +43,11 @@ pub enum Line {
     Abandoned {
         call: CallId,
     },
+    /// The main turn ended with no model request left of its allowance
+    /// (#1581). No event changes: it says what the end before it was.
+    OutOfRequests(u64),
+    /// The session's goal was set or ended (#1600).
+    Goal(crate::goal::Happened),
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -291,8 +298,18 @@ pub fn line(raw: &str) -> Result<Line, String> {
     if let Some(report) = value.get("report") {
         return super::reporting::decode(report).map(Line::Report);
     }
+    if let Some(allowance) = value.get("out_of_requests") {
+        let allowance = allowance.as_u64().ok_or("out_of_requests has no number")?;
+        return Ok(Line::OutOfRequests(allowance));
+    }
+    if let Some(goal) = value.get("goal") {
+        return super::goal::decode(goal).map(Line::Goal);
+    }
     if let Some(stood) = value.get("stood") {
         return super::Stood::decode(stood).map(Line::Stood);
+    }
+    if let Some(given) = value.get("given") {
+        return super::given::decode(given).map(Line::Given);
     }
     event(&value["applied"]).map(Line::Applied)
 }

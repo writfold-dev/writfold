@@ -136,7 +136,9 @@ impl CorePolicy {
             }
         }
         Verdict {
-            injected: self.required.clone(),
+            injected: (self.required.iter().cloned())
+                .chain(self.goal_row())
+                .collect(),
             ..Verdict::pass()
         }
     }

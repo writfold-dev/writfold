@@ -31,11 +31,13 @@ mod efforts;
 mod faults;
 mod filters;
 mod full;
+mod goal;
 #[cfg(test)]
 mod host_git;
 mod inline;
 mod instructions;
 mod journal;
+mod last_word;
 mod launch;
 mod live;
 mod load;

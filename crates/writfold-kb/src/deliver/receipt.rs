@@ -237,7 +237,7 @@ pub fn filed(root: &std::path::Path, dir: &str, run: &str, candidate: &str) -> V
         .into_iter()
         .map(|name| {
             let path = format!("{dir}/{DIR}/{name}");
-            let parsed = std::fs::read_to_string(root.join(&path))
+            let parsed = crate::files::text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|t| parse(&t, run, candidate, &name));
             Filed { path, name, parsed }

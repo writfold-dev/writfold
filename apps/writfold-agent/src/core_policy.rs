@@ -16,6 +16,8 @@ use stop_input::stop_input;
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
+#[cfg(test)]
+use writfold_harness::turn::Ended;
 use writfold_harness::{
     engine::STOP_LIMIT,
     id::AgentId,
@@ -23,7 +25,6 @@ use writfold_harness::{
     question::Question,
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
-    turn::Ended,
 };
 use writfold_kb::{guard, guard::ledger, guard::site as guard_site, workspace::Workspace};
 
@@ -85,6 +86,8 @@ pub struct CorePolicy {
     /// a read counts once its ledger line is written (#455).
     pub seen: crate::seen::Seen,
     pub(crate) attempts: attempts_site::Kept,
+    /// The session's goal (#1600).
+    pub goal: crate::goal::Shared,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -157,6 +160,7 @@ impl CorePolicy {
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
             attempts: Default::default(),
+            goal: Default::default(),
         })
     }
 
@@ -170,6 +174,9 @@ impl CorePolicy {
 
     /// A call at a site before it runs: Core's guard site, closed.
     fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
+        if let Some(refused) = self.claim_refused(agent, call) {
+            return refused;
+        }
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);
@@ -237,6 +244,13 @@ impl CorePolicy {
                 self.recorded = self.recorded.saturating_add(1);
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
+                let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
+                if agent == 0 {
+                    let home = self.cwd_of(agent) == self.cwd;
+                    self.goal.returned(record, call, outcome, home);
+                } else {
+                    self.goal.child_returned(record);
+                }
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
@@ -287,6 +301,7 @@ impl CorePolicy {
                     let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
                     let mut verdict = Verdict::deny(&shown, &fix);
                     refusal::stopped(&rows, &self.cwd, &mut verdict);
+                    self.goal_too(agent, &mut verdict);
                     return verdict;
                 }
                 let mut verdict = Verdict::pass();
@@ -297,7 +312,7 @@ impl CorePolicy {
                         required: false,
                     });
                 }
-                verdict
+                self.goal_owed(agent, verdict)
             }
             Err(why) => Verdict::deny(
                 &format!("the stop rules could not be read: {why}; an undecided site never passes"),
@@ -341,15 +356,13 @@ impl CorePolicy {
 
     /// The session ends: the draft records why. `how` is the main turn's
     /// end, when the host knows it.
+    #[cfg(test)]
     pub fn end(&mut self, how: Option<Ended>) -> Verdict {
-        let reason = match how {
-            Some(Ended::Settled) => "settled",
-            Some(Ended::Unsettled) => "unsettled",
-            Some(Ended::Declined) => "declined",
-            Some(Ended::Held) => "held",
-            Some(Ended::Interrupted) => "interrupted",
-            None => "other",
-        };
+        self.end_as(writfold_harness::engine::ended_word(how))
+    }
+
+    /// The same, in the engine's own word for it.
+    fn end_as(&mut self, reason: &str) -> Verdict {
         let input = event_input(
             "SessionEnd",
             &self.session,
@@ -360,18 +373,6 @@ impl CorePolicy {
             Ok(()) => Verdict::pass(),
             Err(refused) => refused,
         }
-    }
-}
-
-/// The main turn's end, as the engine's `session-end` consult words it.
-fn ended_of(said: Option<&str>) -> Option<Ended> {
-    match said {
-        Some("settled") => Some(Ended::Settled),
-        Some("unsettled") => Some(Ended::Unsettled),
-        Some("declined") => Some(Ended::Declined),
-        Some("held") => Some(Ended::Held),
-        Some("interrupted") => Some(Ended::Interrupted),
-        _ => None,
     }
 }
 
@@ -442,8 +443,11 @@ impl Policy for CorePolicy {
                 (Site::Stop, _) => self.stop(asked.agent.0, asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
-                (Site::SessionEnd, _) => self.end(ended_of(asked.said)),
-                (Site::PromptSubmit, _) => self.prompt_site(asked.said),
+                (Site::SessionEnd, _) => self.end_as(asked.said.unwrap_or("other")),
+                (Site::PromptSubmit, _) => {
+                    let verdict = self.prompt_site(asked.said);
+                    self.goal_noted(asked.agent.0, verdict)
+                }
                 (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
@@ -462,6 +466,7 @@ impl Policy for CorePolicy {
 mod attempts_site;
 mod bind_site;
 mod deliver_site;
+mod goal_site;
 mod instructions_site;
 mod marks;
 mod prompt_site;

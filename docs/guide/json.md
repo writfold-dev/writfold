@@ -203,6 +203,8 @@ at version 1.
 
 A citation verdict read from a check receipt (built in v0.5.0-dev.9) carries the flag `recorded` on its `cite` row and a `more` entry with `label` `check`, `path` the receipt and `line` 1; `trailer.counts.recorded` counts such verdicts when it is not zero, and `stale --record` adds `counts["recorded-now"]` and `counts.receipts`. A checklist `item` continuation grounded that way carries the flag `recorded`. `checker list` rows may carry a `more` entry with `label` `receipts`.
 
+A `cite` row of `stale` has the key `token` (from v0.6.0-dev.91.7, [#1617](https://github.com/writfold-dev/writfold/issues/1617)), with `--offline` and `--cached` too: `{"kind": …, "fields": {…}}`, the token's kind and its fields as written, the object a `writfold-checker/1` request carries as `fields`. So a tool fetches an aged citation again without reading `id`, which is a short form. A token that could not be read has `kind` `null` and empty `fields`. No other row has the key.
+
 The command that would move a row forward is a `more` entry with `label` `next`, its `text` the command line (`writfold kb gate run lint`). A script that wants it reads that entry rather than parsing the text form.
 
 ## The trailer

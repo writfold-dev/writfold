@@ -24,7 +24,7 @@ fn read(session: &Session<'_>, path: &str) -> Result<Receipt, String> {
         }
         _ => return Err(format!("{path} is not .../<run>/gates/<name>.json")),
     };
-    let text = std::fs::read_to_string(session.ws.root.join(path))
+    let text = crate::files::text(session.ws.root.join(path))
         .map_err(|e| format!("{path} cannot be read ({e})"))?;
     receipt::parse(&text, run, name).map_err(|why| format!("{path} is invalid: {why}"))
 }

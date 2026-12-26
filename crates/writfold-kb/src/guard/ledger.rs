@@ -326,7 +326,7 @@ pub fn read(path: &Path) -> Read {
         lines: Vec::new(),
         scope: Vec::new(),
     };
-    let file = match std::fs::File::open(path) {
+    let file = match crate::files::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return empty(State::Whole),
         Err(e) => return empty(State::Unreadable(e.to_string())),

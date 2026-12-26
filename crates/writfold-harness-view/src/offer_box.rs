@@ -91,6 +91,12 @@ impl Offer {
         }
     }
 
+    /// The prompt got text while the box stood, or held some when it
+    /// opened: Enter does not take the default (#1608).
+    pub fn stray(&mut self) {
+        (self.reading.typing, self.reading.focus) = (true, Some(1));
+    }
+
     /// Take one key. No letter or digit answers by itself.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
@@ -285,4 +291,20 @@ fn gutter(parts: &[(Tone, &str)]) -> Line {
 
 fn push(out: &mut Painted, room: Room, line: Line) {
     out.lines.push(layout::fit_line(line, room));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+        let mut offer = Offer::default();
+        offer.stray();
+        assert_eq!(offer.key(&Key::Enter), None);
+        assert_eq!(offer.key(&Key::Down), None);
+        assert_eq!(offer.key(&Key::Enter), Some(Choice::No));
+        offer.stray();
+        assert_eq!(offer.key(&Key::Esc), Some(Choice::Later));
+    }
 }

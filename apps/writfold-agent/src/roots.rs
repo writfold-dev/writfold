@@ -82,6 +82,9 @@ pub struct Declared {
     /// `[model] children` (#975): the models a child may run on. A
     /// project's list can only remove.
     pub children: Option<Vec<writfold_harness::children::Listed>>,
+    /// `[turn] requests`: the model requests a turn may spend, and the line
+    /// (#1581). A project file can only lower it.
+    pub turn: Option<(u64, usize)>,
     /// `[model] strict`, and its line. Only the operator's own file.
     pub strict: Option<(bool, usize)>,
     /// `[compact] at`: when a cut is due, and the line (#854). Only the
@@ -125,7 +128,7 @@ impl Declared {
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 12] = [
+        const TABLES: [&str; 13] = [
             "mode",
             "run",
             "effects",
@@ -138,6 +141,7 @@ impl Declared {
             "screen",
             "usage",
             "reports",
+            "turn",
         ];
         // `[[mode.under]]`, its outer brackets already taken off.
         if name == "[mode.under]" {
@@ -150,6 +154,14 @@ impl Declared {
         self.reports_header(name, line);
         let known = TABLES.into_iter().find(|table| *table == name);
         known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
+    }
+
+    /// `[turn] requests` (#1581): below twenty a turn could not report.
+    fn requests(&mut self, value: &str, line: usize) -> Result<(), String> {
+        let count = value.parse::<u64>().ok().filter(|count| *count >= 20);
+        let count = count.ok_or("`requests` is a whole number of at least 20")?;
+        self.turn = Some((count, line));
+        Ok(())
     }
 
     /// A true-or-false key: `[usage] record` (#883) and `ask` (#1114), and
@@ -280,6 +292,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     .effects
                     .push((name.to_owned(), word.to_owned(), n + 1));
             }
+            ("turn", "requests") => (declared.requests(value, n + 1)).map_err(|why| at(&why))?,
             ("ask", "wait_s") => {
                 let seconds = value
                     .parse::<u64>()

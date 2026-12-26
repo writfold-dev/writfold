@@ -37,7 +37,7 @@ fn read(text: &str) -> std::result::Result<bool, String> {
 /// Refuses when the KB takes no drafts, or its file cannot be read.
 pub(super) fn drafting_allowed(root: &Path) -> Result<()> {
     let refused = |why: &str| KbError::Refused(format!("{SETTINGS}: {why}; nothing was drafted"));
-    let text = match std::fs::read_to_string(root.join(SETTINGS)) {
+    let text = match crate::files::text(root.join(SETTINGS)) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(refused(&e.to_string())),
