@@ -276,3 +276,58 @@ fn a_repositorys_profile_is_spawned_and_an_undeclared_one_starts_nothing() -> Te
     assert_eq!(std::fs::read_dir(invocations)?.count(), 1);
     Ok(())
 }
+
+const LOOKER: &str = "schema = \"writfold-agent-profile/2\"\nid = \"looker\"\ntools = [\"kb\"]\nfuel = 12\ninstructions = \"Look only.\"\n";
+const LOOKS: &str = r#"{"prompt": "Look.",
+ "turns": [
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "looker", "args": "Look."}}],
+  [{"text": "Looked."}, "done"]
+ ],
+ "children": {"1": [
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "status T-1 --set done"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "resume RUN --here"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "delta --mark looked"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "stale --record"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "status T-1"}}],
+  [{"text": "Done looking."}, "done"]
+ ]}}"#;
+
+/// #1556: the `kb` read grant covers no verb that writes.
+#[test]
+fn a_child_with_the_kb_read_grant_alone_writes_nothing_into_the_kb() -> TestResult {
+    let (_dir, kb, run) = profiled("looker", "fuel = 4\n")?;
+    put(
+        &kb.join(".writfold/tools/kb.toml"),
+        "schema = \"writfold-tool/1\"\nid = \"kb\"\n",
+    )?;
+    put(&kb.join(".writfold/agents/looker.toml"), LOOKER)?;
+    let ticket = [
+        "record", "ticket", "T-1", "--title", "probe", "--status", "todo",
+    ];
+    let out = writfold_app::kb::main(&ticket.map(str::to_owned), kb.clone());
+    assert_eq!(out.code, 0, "{}{}", out.stdout, out.stderr);
+    put(&script_of(&kb), &LOOKS.replace("RUN", &run))?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "looker"])?;
+    let (text, code) = agent(&kb, &run, "s-looks")?;
+    assert_eq!(code, 0, "{text}");
+    let journal = std::fs::read_to_string(kb.join(".git/writfold/journal/session-s-looks.jsonl"))?;
+    let how: Vec<String> = (journal.lines())
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|row| row["released"]["agent"] == 1)
+        .filter_map(|row| row["released"]["how"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        how,
+        ["refused", "refused", "refused", "refused", "ok"],
+        "{journal}"
+    );
+    let changed = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&kb)
+        .args(["status", "--porcelain", "--", "ktlo"])
+        .output()?;
+    assert!(changed.stdout.is_empty(), "{journal}");
+    assert!(!kb.join(".git/writfold/marks/looked.json").exists());
+    Ok(())
+}

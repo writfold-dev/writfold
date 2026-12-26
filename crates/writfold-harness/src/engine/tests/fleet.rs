@@ -196,29 +196,30 @@ fn a_command_runs_with_no_write_while_a_child_holds_the_shared_tree() {
 }
 
 #[test]
-fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
+fn a_kb_call_is_judged_by_what_its_tool_said_it_needs() {
+    use crate::wants::{Act, Wants};
     use writfold_core::native::grants::Effect;
-    for (line, effect) in [
-        ("\"checkpoint\" --run r1", "plan"),
-        ("g'a'te run x", "gate"),
+    let call = crate::tool::Call {
+        id: crate::id::CallId(1),
+        agent: AgentId::MAIN,
+        tool: "kb".into(),
+        kind: Kind::Kb,
+        // The line is the tool's to read, never the engine's.
+        subject: "find x".into(),
+        args: String::new(),
+        net: false,
+        shows: Vec::new(),
+        commit: None,
+    };
+    for (said, effect) in [
+        (Some(Act::Kb), Effect::Kb),
+        (Some(Act::Gate), Effect::Gate),
+        (Some(Act::Plan), Effect::Plan),
+        // Nothing said is not a read.
+        (None, Effect::Plan),
     ] {
-        let call = crate::tool::Call {
-            id: crate::id::CallId(1),
-            agent: AgentId::MAIN,
-            tool: "kb".into(),
-            kind: Kind::Kb,
-            subject: line.into(),
-            args: String::new(),
-            net: false,
-            shows: Vec::new(),
-            commit: None,
-        };
-        let judged = crate::engine::effect::of(&call);
-        let want = if effect == "plan" {
-            Effect::Plan
-        } else {
-            Effect::Gate
-        };
-        assert_eq!(judged, want, "{line}");
+        let wants = said.map(Wants::one);
+        let judged = crate::engine::effect::of(&call, wants.as_ref());
+        assert_eq!(judged, effect, "{said:?}");
     }
 }

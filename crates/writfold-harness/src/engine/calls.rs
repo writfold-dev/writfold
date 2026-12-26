@@ -324,7 +324,7 @@ impl Engine {
         // the site said (`call_within_grants`).
         let narrowed = match (phase, self.agents.get(&agent)) {
             (Phase::Judging(..), Some(state)) => state.calls.get(pos).map(|held| {
-                let effect = super::effect::of(&held.call);
+                let effect = self.effect(&held.call);
                 (
                     grants::within(verdict.decision, self.held_for(agent, effect), effect),
                     effect,

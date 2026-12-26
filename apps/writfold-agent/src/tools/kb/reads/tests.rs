@@ -1,5 +1,6 @@
 use super::*;
 use std::path::PathBuf;
+use writfold_harness::wants::Act;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -170,4 +171,55 @@ fn a_line_that_is_not_understood_counts_as_a_change() {
     }
     // Help is read, not run.
     assert!(!kb_changes("gate run --help"));
+}
+
+/// The forms of the list above that the `kb` read grant covers: the gate's
+/// and the plan's forms keep their own grants.
+#[test]
+fn the_read_grant_covers_no_form_that_writes_or_runs_a_gate() -> TestResult {
+    let lines: std::collections::BTreeMap<&str, &str> = (LINES.lines())
+        .filter_map(|row| row.split_once(" | "))
+        .collect();
+    let rows = writfold_app::kb::effects::rows().ok_or("a row of the table")?;
+    let mut covered = Vec::new();
+    for effect in rows.iter().filter(|e| !e.form.starts_with("hook ")) {
+        let line = lines.get(effect.form).ok_or("no line here")?;
+        // The four that `main` reads are no verbs of the tool: nothing runs.
+        let words = crate::tools::kb::words(line)?;
+        let parsed = writfold_app::kb::args::parse(&words, PathBuf::from("/"));
+        if !matches!(parsed, writfold_app::kb::args::Parsed::Request(_)) {
+            let verb = words.first().map_or("", String::as_str);
+            assert!(!crate::tools::kb::KB_VERBS.contains(&verb), "{line}");
+            continue;
+        }
+        if act(line) == Act::Kb {
+            covered.push(effect.form);
+            assert!(effect.tracked == "never", "{line} writes");
+            // `delta --since-mark` reads the mark its row names.
+            let local = effect.local == "yes" && effect.form != "delta --since-mark";
+            assert!(!local, "{line} writes local state");
+        }
+    }
+    let own = |form: &&str| !form.starts_with("gate ") && !form.starts_with("plan ");
+    let expected: Vec<&str> = HELD_MAY_RUN.split(", ").filter(own).collect();
+    assert_eq!(covered, expected);
+    for (line, grant) in [
+        ("gate status", Act::Gate),
+        ("gate frobnicate", Act::Gate),
+        ("plan status", Act::Plan),
+        ("checkpoint --note n", Act::Plan),
+        ("status a --set closed", Act::Plan),
+        (
+            "handoff receive --protected r --old a --candidate b",
+            Act::Plan,
+        ),
+        ("'find' x", Act::Kb),
+        // Nothing runs: the tool answers with the usage.
+        ("frobnicate", Act::Kb),
+        ("status", Act::Kb),
+        ("gate run --help", Act::Gate),
+    ] {
+        assert_eq!(act(line), grant, "{line}");
+    }
+    Ok(())
 }

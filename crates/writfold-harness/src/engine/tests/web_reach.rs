@@ -98,7 +98,7 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
     let wants = crate::engine::tests::declared::of(&call);
     assert_eq!(crate::standings::reaches_in(&wants.must), [Reach::Web]);
     assert_eq!(
-        crate::engine::effect::of(&call),
+        crate::engine::effect::of(&call, Some(&wants)),
         writfold_core::native::grants::Effect::Network
     );
 }
