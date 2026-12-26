@@ -2,7 +2,7 @@
 rfc: "2026-12-26-a-goal-holds-the-session"
 title: "A goal holds the session: the operator's stated end, one allowance for all its turns, and a session that works, waits, asks or says why it stands"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - fable
 created: 2026-12-26
