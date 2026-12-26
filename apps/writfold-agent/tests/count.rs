@@ -60,7 +60,6 @@ fn agent(kb: &Path, args: &[&str]) -> TestResult<String> {
         .env("HOME", kb.with_file_name("home"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("OPENAI_API_KEY", "not-a-key")
-        .env("OPENAI_BASE_URL", "http://127.0.0.1:9/v1")
         .current_dir(kb)
         .args(args)
         .output()?;

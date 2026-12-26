@@ -52,6 +52,8 @@ ROOT = folder('writfold-own-')
 for name in FOLDERS:
     os.environ[name] = os.path.join(ROOT, name)
     os.makedirs(os.environ[name])
+# No script reaches a provider by oversight: one with a server names it.
+os.environ['OPENAI_BASE_URL'] = 'http://127.0.0.1:9/v1'
 
 
 # A debug build writes here each row the painter had to change because a
