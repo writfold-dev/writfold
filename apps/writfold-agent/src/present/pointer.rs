@@ -144,7 +144,7 @@ impl Present {
         if self.usage.is_some() || self.modes.is_some() {
             return Ok(Step::Continue);
         }
-        if let Some(step) = self.click_choice(row, screen, scene) {
+        if let Some(step) = self.click_choice((row, read), screen, scene) {
             return Ok(step);
         }
         let hit = if self.pager.is_some() {

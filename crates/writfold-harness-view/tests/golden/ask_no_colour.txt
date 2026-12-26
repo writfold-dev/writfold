@@ -4,9 +4,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
+ |  ● main          thinking                                                          2s
  :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
+ |    ○ tester      waiting for the operator                                   1/20 · 2s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
 == box (14 rows)
  |╭─   ✓ tester · change   [ ! tester · change ]   ? tester · question     Review      1 of 3 answered
@@ -48,9 +48,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
+ |  ● main          thinking                  2s
  :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
+ |    ○ tester      waiting for the …  1/20 · 2s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
 == box (16 rows)
  |╭─   ✓ tester   [ ! tester · change ]   ? tester   +1
@@ -96,9 +96,9 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
+ |  * main          thinking                                                          2s
  :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
+ |    o tester      waiting for the operator                                   1/20 - 2s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
 == box (14 rows)
  |+-   v tester - change   [ ! tester - change ]   ? tester - question     Review      1 of 3 answered

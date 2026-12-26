@@ -53,9 +53,7 @@ impl Present {
 
     /// Who has the keys, for the status line's keys.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
-        if self.shared.boxed()
-            && let Some(boxed) = &self.ask.boxed
-        {
+        if let Some(boxed) = self.ask.boxed.as_ref().filter(|_| self.holds(scene)) {
             return Held::Decide(boxed.deciding(&scene.asks));
         }
         let slider = (self.login.is_none())

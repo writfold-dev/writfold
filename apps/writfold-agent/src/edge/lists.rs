@@ -13,7 +13,7 @@ const ANSWER: Duration = Duration::from_secs(2);
 
 impl Shared {
     /// The reader sends a key the loop may answer by writing the prompt.
-    fn ask_menu(&self) {
+    pub(super) fn ask_menu(&self) {
         self.menu.store(true, Ordering::SeqCst);
     }
 

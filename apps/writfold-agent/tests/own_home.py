@@ -115,3 +115,23 @@ def kill_server(sock):
         os.unlink(sock)
     except FileNotFoundError:
         pass
+
+
+# The last row of a box that does not have the keyboard: until it is gone
+# every key goes to the prompt.
+WAITS = 'ctrl+g to answer'
+
+
+def box_takes_keys(shown, seconds=15):
+    """Wait until the box on the screen has taken the keyboard by itself: the
+    prompt is empty, and no key came for a second. `shown` gives the screen."""
+    time.sleep(0.2)
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        rows = shown()
+        if WAITS not in (rows if isinstance(rows, str) else '\n'.join(rows)):
+            return
+        time.sleep(0.1)
+    print('FAIL: the box never took the keyboard')
+    print(shown())
+    sys.exit(1)

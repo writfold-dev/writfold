@@ -176,7 +176,7 @@ def start(session, width=110):
 
 def box(what):
     until(lambda: what in shown(), f'the box: {what}')
-    time.sleep(1.5)
+    own_home.box_takes_keys(shown)
 
 
 def goal_row():
@@ -224,8 +224,7 @@ def at_the_box(word, row, under):
         box('Is the goal reached?')
         asked = len(ASKED)
         keys('C-g')
-        until(lambda: 'keys go to the prompt' in shown(), 'ctrl+g gives the prompt the keys')
-        # The box stands where the prompt's line is: what is typed is not seen.
+        until(lambda: own_home.WAITS in shown(), 'ctrl+g gives the prompt the keys')
         tmux('send-keys', '-t', 'u', '-l', f'/goal {word}')
         keys('Enter')
         until(lambda: f'{row}: keep the door shut' in screen() and under in screen(),

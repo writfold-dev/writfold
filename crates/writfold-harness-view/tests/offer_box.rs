@@ -45,7 +45,7 @@ fn text(offer: &mut Offer, width: usize, height: usize) -> String {
         width,
         measure: |_| 1,
     };
-    let lines = offer.paint(room, height).lines;
+    let lines = offer.paint(room, height, true).lines;
     assert!(
         lines.iter().all(|line| line.text.chars().count() <= width),
         "a row is wider than {width}"

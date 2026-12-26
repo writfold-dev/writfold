@@ -152,10 +152,9 @@ fn nothing_typed_for_the_screen_answers_the_box_it_gives_way_to() -> io::Result<
         assert_eq!(reader.read(event.clone()), Vec::new(), "{event:?}");
     }
     // Dropped keys count as typing: the box waits them out.
-    session.paint()?;
+    session.after(900)?;
     assert!(!session.present.shared.boxed());
-    session.paint()?;
-    session.paint()?;
+    session.after(200)?;
     assert!(session.present.shared.boxed());
     // The end of a paste that began before the box.
     assert_eq!(reader.read(Event::Paste("RET".into())), Vec::new());
