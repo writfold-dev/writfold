@@ -126,7 +126,7 @@ pub fn plan(
     (run, now): (Option<&str>, i64),
 ) -> Result<Planned, String> {
     let mut ws = workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
-    ws.seat.session = crate::seat::session_id(Some(session));
+    ws.seat.session = crate::workspace::seat::session_id(Some(session));
     let guard = config::guard(&ws.root)
         .map_err(|e| e.to_string())?
         .ok_or("the KB has no .writfold/deliveries/guard.toml: no route to post through")?;

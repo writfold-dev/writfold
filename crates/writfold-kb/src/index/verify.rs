@@ -9,8 +9,9 @@ pub mod probes;
 
 use super::place::Place;
 use super::schema::{CANONICAL, TRI_AT, TRI_EQUAL, TRI_SINCE};
-use super::{Snapshot, build_file, hex, inputs, listed, lock};
+use super::{Snapshot, build_file, inputs, listed, lock};
 use crate::error::{KbError, Result};
+use crate::hex::hex;
 use crate::workspace::{Repo, Workspace};
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension};

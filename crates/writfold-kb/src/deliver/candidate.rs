@@ -24,7 +24,7 @@ pub const MANIFEST: &str = "delivery.json";
 const MAX_BYTES: usize = 1 << 20;
 
 pub fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Whether `bytes` are a payload: non-empty UTF-8 text of at most

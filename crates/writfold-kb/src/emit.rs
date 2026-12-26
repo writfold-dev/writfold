@@ -7,7 +7,8 @@ mod delivery;
 
 use crate::cursor::{Binding, Cursor};
 use crate::error::Result;
-use crate::index::{IndexState, Pin, hex};
+use crate::hex::hex;
+use crate::index::{IndexState, Pin};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
@@ -34,7 +35,7 @@ pub(crate) fn run_arg(id: &str) -> String {
 /// `resume` takes a positional ID. Put options before `--` when needed,
 /// and never offer attachment for an ID the pointer cannot encode.
 pub(crate) fn attach_command(id: &str) -> Option<String> {
-    crate::seat::pointer_line(id).ok()?;
+    crate::workspace::seat::pointer_line(id).ok()?;
     let word = shell_word(id);
     Some(if id.starts_with('-') {
         format!("writfold kb resume --here -- {word}")

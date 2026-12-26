@@ -164,7 +164,7 @@ pub fn find(kb: &Path, repo: Option<(&Path, &str)>) -> Result<Required> {
         [] => Ok(Required::default()),
         [(path, source)] => {
             let bytes = crate::files::bytes(path)?;
-            let hex = crate::index::hex(&sha2::Sha256::digest(&bytes));
+            let hex = crate::hex::hex(&sha2::Sha256::digest(&bytes));
             Ok(Required {
                 source: Some(source.clone()),
                 digest: Some(format!("sha256:{hex}")),

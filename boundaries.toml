@@ -16,7 +16,6 @@ against = [
   { from = "at", to = "request", sites = 2 },
   { from = "catalog", to = "gate", sites = 6 },
   { from = "catalog", to = "request", sites = 1 },
-  { from = "cursor", to = "index", sites = 1 },
   { from = "declared", to = "gate", sites = 2 },
   { from = "defs", to = "agents", sites = 26 },
   { from = "defs", to = "deliver", sites = 13 },
@@ -42,13 +41,8 @@ against = [
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
   { from = "proposal", to = "runs", sites = 1 },
-  { from = "recover", to = "crate", sites = 2 },
-  { from = "recover", to = "emit", sites = 1 },
-  { from = "recover", to = "guard", sites = 1 },
-  { from = "recover", to = "request", sites = 2 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
-  { from = "seat", to = "runs", sites = 1 },
   { from = "session", to = "emit", sites = 5 },
   { from = "session", to = "stale", sites = 4 },
   { from = "session", to = "vocab", sites = 6 },
@@ -71,10 +65,9 @@ against = [
   { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
-records = ["layout", "model", "parse", "cursor", "time", "shell", "files"]
+records = ["layout", "model", "parse", "cursor", "time", "shell", "files", "hex"]
 index = [
-  "index", "workspace", "look", "seat", "error", "session", "published", "recover", "tmpdir",
-  "draft",
+  "index", "workspace", "error", "session", "published", "tmpdir", "draft",
 ]
 kb = [
   "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
@@ -82,7 +75,7 @@ kb = [
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["request", "check", "init", "report", "crate"]
+surface = ["request", "check", "init", "report", "recover", "crate"]
 
 [crate.writfold-agent]
 order = [

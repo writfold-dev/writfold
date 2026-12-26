@@ -70,7 +70,7 @@ pub fn dir(run_dir: &str) -> String {
 fn digest_of(value: &Value) -> String {
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(canonical(value).as_bytes()))
+        crate::hex::hex(&Sha256::digest(canonical(value).as_bytes()))
     )
 }
 

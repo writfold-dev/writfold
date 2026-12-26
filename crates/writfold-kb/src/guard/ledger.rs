@@ -45,7 +45,7 @@ pub(crate) const HOOK: &str = "hook:claude-code";
 /// A session's ledger, when the KB is under Git and the session ID is
 /// one (it names a file).
 pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
-    let id = crate::seat::session_id(Some(session))?;
+    let id = crate::workspace::seat::session_id(Some(session))?;
     ws.repo.as_ref().map(|r| {
         r.git_dir
             .join("writfold")

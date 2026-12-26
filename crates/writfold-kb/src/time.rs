@@ -66,6 +66,14 @@ pub fn age(text: &str) -> Option<i64> {
     (n >= 0).then(|| n.checked_mul(unit)).flatten()
 }
 
+/// A wait in words: `100 s`, or `500 ms` below a second.
+pub fn span(wait: std::time::Duration) -> String {
+    match wait.as_secs() {
+        0 => format!("{} ms", wait.as_millis()),
+        secs => format!("{secs} s"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::expired;
