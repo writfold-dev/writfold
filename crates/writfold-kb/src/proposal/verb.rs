@@ -235,7 +235,7 @@ fn not_fresh(session: &Session<'_>, proposal: &Proposal) -> Result<Vec<String>> 
                 Verdict::Unverifiable(why) => format!("unverifiable ({why})"),
                 other => other.name().to_owned(),
             };
-            format!("{why} {}", crate::verbs::stale::target(&cite.raw))
+            format!("{why} {}", crate::stale::cites::target(&cite.raw))
         })
         .collect())
 }

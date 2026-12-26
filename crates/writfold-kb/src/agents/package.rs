@@ -46,7 +46,7 @@ pub(super) fn digest(files: &[(&'static str, Vec<u8>)]) -> String {
         h.update((bytes.len() as u64).to_be_bytes());
         h.update(bytes);
     }
-    format!("sha256:{}", crate::index::hex(&h.finalize()))
+    format!("sha256:{}", crate::hex::hex(&h.finalize()))
 }
 
 fn retry(found: &[Found], run: &str, retry_of: Option<&str>) -> Result<Option<String>> {

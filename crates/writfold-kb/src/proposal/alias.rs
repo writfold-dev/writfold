@@ -215,7 +215,7 @@ pub(super) fn propose(
     let mut answer = Answer::default();
     answer.words.push(("offer", word(looked.offer).to_owned()));
     if looked.offer != Offer::Offer {
-        let mut row = crate::verbs::record_row(session, &rec);
+        let mut row = crate::vocab::row::record_row(session, &rec);
         row.more.push(more("phrase", phrase.clone()));
         row.more.push(more("first", listed(&looked.first)));
         row.more.push(more(

@@ -3,8 +3,8 @@
 //! file Claude Code names in `CLAUDE_ENV_FILE` (it runs that file before
 //! each Bash command). Verbs then read the same session the hooks do, so
 //! `checkpoint --new-run` writes the session's current-run pointer
-//! ([`crate::seat`]) and `propose` counts against the session.
-use crate::seat::{SESSION_ENV, session_id};
+//! ([`seat`]) and `propose` counts against the session.
+use crate::workspace::seat::{SESSION_ENV, session_id};
 use serde_json::Value;
 use std::io::Write;
 use std::path::Path;

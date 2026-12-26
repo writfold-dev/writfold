@@ -192,7 +192,7 @@ pub(super) fn inventory(value: &Value) -> Result<Inventory, String> {
 }
 
 pub fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Read each declared file from the `{artifacts}` directory. A symlink,

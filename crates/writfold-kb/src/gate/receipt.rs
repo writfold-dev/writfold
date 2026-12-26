@@ -32,7 +32,7 @@ pub fn evaluator() -> String {
 }
 
 pub(crate) fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Objects with sorted keys, no spaces: the form the digest is taken over.

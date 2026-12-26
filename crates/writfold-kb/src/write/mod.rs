@@ -33,7 +33,7 @@ pub mod status;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
-use crate::verbs::record_row;
+use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, index::query};
 
@@ -121,7 +121,7 @@ pub struct Plan {
     /// The record (or run) to show from the index after the write.
     pub show: Option<String>,
     pub notes: Vec<String>,
-    /// The run to make current for the seat ([`crate::seat`]).
+    /// The run to make current for the seat ([`seat`]).
     pub current: Option<String>,
     pub verb: &'static str,
     pub args: Vec<String>,
@@ -185,7 +185,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
     };
     atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
     if let Some(id) = &plan.current {
-        crate::seat::make_current(&state, &ws.seat, id)?;
+        crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }
     let mut notes = plan.notes.clone();
     if let Write::FromDraft(f) = write {
@@ -238,7 +238,7 @@ pub fn unique(now: i64, salt: &str) -> String {
             .map_or(0, |d| d.as_nanos())
             .to_le_bytes(),
     );
-    let hex = crate::index::hex(&hash.finalize());
+    let hex = crate::hex::hex(&hash.finalize());
     format!("{compact}-{}", hex.get(..6).unwrap_or(&hex))
 }
 

@@ -121,7 +121,7 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
             field("contract", contract.digest().as_bytes());
         }
     }
-    Ok(format!("sha256:{}", crate::index::hex(&h.finalize())))
+    Ok(format!("sha256:{}", crate::hex::hex(&h.finalize())))
 }
 
 /// Why the closure was refused, from the kernel's first fault.

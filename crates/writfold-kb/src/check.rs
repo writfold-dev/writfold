@@ -12,8 +12,8 @@
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;
-use crate::look::SharedLook;
 use crate::session::Session;
+use crate::workspace::look::SharedLook;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, Verb, runs};
 
