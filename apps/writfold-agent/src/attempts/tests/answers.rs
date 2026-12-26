@@ -110,7 +110,7 @@ fn what_open_went_on_over_is_said_for_a_person() {
     let held = held_open(&w, false);
     assert_eq!(
         held.in_open(),
-        "call 1 (gate unit) was cut off and nobody knows how it ended; open went on"
+        "call 1 (gate unit) was cut off and nobody knows how it ended; open went on; /settle answers it"
     );
     let lines = Held::Cut {
         run: "r1".into(),
@@ -120,7 +120,7 @@ fn what_open_went_on_over_is_said_for_a_person() {
     for (held, words) in [(lines, "cannot be read"), (gap, "is gone")] {
         let said = held.in_open();
         assert!(
-            said.contains(words) && said.ends_with("; open went on"),
+            said.contains(words) && said.ends_with("; open went on; /settle answers it"),
             "{said}"
         );
         // A person's words: nothing of the machine's.

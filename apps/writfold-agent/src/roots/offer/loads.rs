@@ -1,6 +1,6 @@
 //! What a program loads from that its own folder does not hold (#1062), and
 //! the box's words for all of it.
-use super::{question, shown};
+use super::{credentials, libs, question, shown};
 use std::path::{Path, PathBuf};
 
 /// Whether `name` is one a toolchain loads from: `lib`, `libexec`, or the
@@ -50,6 +50,28 @@ fn npm_of(file: &Path) -> Option<&Path> {
         .find(|folder| folder.ends_with("lib/node_modules/npm"))
 }
 
+/// The `PREFIX` of a `bin` under `home`, which is no `PREFIX` itself.
+fn prefix_of(bin: &Path, home: &Path) -> Option<PathBuf> {
+    let prefix = bin.parent().filter(|_| bin.ends_with("bin"))?;
+    (prefix != home && prefix.starts_with(home)).then(|| prefix.to_owned())
+}
+
+/// The libraries `file` loads that may not be named, and why: what the box
+/// says beside the `lib` it then leaves out.
+pub(super) fn refused(file: &Path, home: &Path) -> Vec<(PathBuf, &'static str)> {
+    let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
+    let Ok(real) = std::fs::canonicalize(file) else {
+        return Vec::new();
+    };
+    let Some(prefix) = real.parent().and_then(|bin| prefix_of(bin, &home)) else {
+        return Vec::new();
+    };
+    match credentials(&prefix.join("lib")) {
+        Ok(found) if found.is_empty() => Vec::new(),
+        _ => libs::of(&real, &prefix).refused,
+    }
+}
+
 /// The folders to name beside those on the links of `file`: what its own
 /// `PREFIX` holds for it, and the `lib` beside a `bin` of `chain` that the
 /// program itself lies in; for npm, the parts of its package instead. Each
@@ -59,10 +81,7 @@ pub(super) fn beside(file: &Path, chain: &[PathBuf], home: &Path) -> Vec<PathBuf
     let Ok(real) = std::fs::canonicalize(file) else {
         return Vec::new();
     };
-    let prefix_of = |bin: &Path| {
-        let prefix = bin.parent().filter(|_| bin.ends_with("bin"))?;
-        (prefix != home && prefix.starts_with(&home)).then(|| prefix.to_owned())
-    };
+    let prefix_of = |bin: &Path| prefix_of(bin, &home);
     let mut all: Vec<PathBuf> = real
         .parent()
         .and_then(prefix_of)
@@ -83,9 +102,28 @@ pub(super) fn beside(file: &Path, chain: &[PathBuf], home: &Path) -> Vec<PathBuf
     all.retain(|folder| std::fs::symlink_metadata(folder).is_ok_and(named));
     // A folder of the links is named already.
     all.retain(|folder| !chain.contains(folder));
+    let program = real.parent().and_then(prefix_of);
+    if let Some(prefix) = program {
+        by_name(&mut all, &real, &prefix);
+    }
     all.sort();
     all.dedup();
     all
+}
+
+/// Where `PREFIX/lib` holds a credential file, the libraries `program`
+/// loads from it stand in its place, each by name (#1112). With none found,
+/// or one that may not be named, the folder stays, to be said to be left out.
+fn by_name(all: &mut Vec<PathBuf>, program: &Path, prefix: &Path) {
+    let lib = prefix.join("lib");
+    if !all.contains(&lib) || credentials(&lib).is_ok_and(|found| found.is_empty()) {
+        return;
+    }
+    let libraries = libs::of(program, prefix);
+    if !libraries.found.is_empty() && libraries.refused.is_empty() {
+        all.retain(|folder| *folder != lib);
+    }
+    all.extend(libraries.found);
 }
 
 /// The folders of one box: those on the program's links, those it loads
@@ -157,6 +195,22 @@ fn worded(name: &str, folders: Named<'_>, shown: &dyn Fn(&Path) -> String) -> St
             each(rest).join(" and ")
         ),
     };
+    let (libraries, loads): (Vec<PathBuf>, Vec<PathBuf>) =
+        (loads.iter().cloned()).partition(|path| libs::named_library(path) && path.is_file());
+    // Too many to name in a question: the folder they lie in, and how many.
+    if let Some(lib) = libraries.first().and_then(|file| file.parent()) {
+        let count = libraries.len();
+        let folders: Vec<PathBuf> = chain.iter().chain(&loads).cloned().collect();
+        let beside = match folders.as_slice() {
+            [] => String::new(),
+            all => format!(" and the folders {}", listed(&each(all))),
+        };
+        return format!(
+            "{name} loads {count} library files from {}{beside}. Show those files, no other there, {ask} them?",
+            shown(lib)
+        );
+    }
+    let loads = loads.as_slice();
     if loads.is_empty() {
         return match chain.len() {
             0 => String::new(),

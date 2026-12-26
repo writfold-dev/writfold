@@ -6,7 +6,8 @@
 //! command runs in its own process group with stdin at end of file (or fed
 //! the given bytes, then closed); when the leader exits, or
 //! the deadline passes (TERM, a grace period, then KILL), the whole group
-//! is killed and reaped, so nothing the command started outlives it.
+//! is killed and reaped, so nothing the command started outlives it. A
+//! [`super::super::Watcher`] kills the group when this process is gone first.
 use super::{OwnedChild, retryable};
 use crate::process::{ProcessError, ProcessSupervisor};
 use rustix::process::Signal;
@@ -20,7 +21,7 @@ use std::time::{Duration, Instant};
 const DRAIN: Duration = Duration::from_secs(2);
 
 /// Between TERM and KILL when the caller asked for the stop: someone waits.
-const STOPPING: Duration = Duration::from_secs(1);
+pub(crate) const STOPPING: Duration = Duration::from_secs(1);
 
 /// The last bytes of one stream and how many it wrote in all.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -104,6 +105,7 @@ fn supervised(
         .checked_add(limits.timeout)
         .ok_or(ProcessError::UnsupportedProfile("deadline overflow"))?;
     let mut child = OwnedChild::spawn(command, supervisor)?;
+    child.watcher = Some(super::super::Watcher::over(child.group)?);
     let mut sent = 0;
     let mut out = (Tail::default(), Tail::default());
     let mut early = None;

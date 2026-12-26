@@ -2,7 +2,7 @@
 use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
     decide::Key,
-    offer_box::{Choice, Offer},
+    offer_box::{Choice, Group, Offer, Part},
 };
 
 fn offer() -> Offer {
@@ -13,13 +13,20 @@ fn offer() -> Offer {
             "cargo, gh, rg, rustc, rustfmt".into(),
             "~/.local/bin".into(),
         )],
-        folders: vec![
-            "~/.local/bin".into(),
+        yes: "Yes, show these 5 folders".into(),
+        folders: [
+            "~/.local/bin".to_owned(),
             format!("{store}/bin"),
             format!("{store}/lib"),
             "~/.cargo/registry/index".into(),
             "~/.cargo/registry/cache".into(),
-        ],
+        ]
+        .into_iter()
+        .map(|folder| Group {
+            folder,
+            parts: Vec::new(),
+        })
+        .collect(),
         already: 2,
         also: Some(
             "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden."
@@ -66,6 +73,55 @@ fn the_box_at_80_and_60_columns_and_in_ascii() -> Result<(), std::io::Error> {
     golden("60", &text(&mut offer(), 60, 60))?;
     let ascii = writfold_harness_view::glyph::plain_text(&text(&mut offer(), 80, 60));
     golden("80-ascii", &ascii)
+}
+
+/// A node whose `lib` holds npm's `.npmrc` (#1112), with made-up names.
+fn node() -> Offer {
+    let store =
+        "~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890";
+    let whole = |folder: &str| Group {
+        folder: folder.to_owned(),
+        parts: Vec::new(),
+    };
+    let part = |says: &str, names: &str| Part {
+        says: says.to_owned(),
+        names: names.split_whitespace().map(str::to_owned).collect(),
+    };
+    let libraries = "libcares.so.2 libcrypto.so.3 libgcc_s.so.1 libicudata.so.79 \
+        libicui18n.so.79 libicuuc.so.79 libnghttp2.so.14 libnode.so.137 libsqlite3.so.0 \
+        libssl.so.3 libstdc++.so.6 libuv.so.1 libz.so.1 libzstd.so.1";
+    Offer {
+        programs: vec![("node, npm".into(), "~/.local/bin".into())],
+        folders: vec![
+            whole("~/.local/bin"),
+            whole("~/.local/share/tools/generations/54/bin"),
+            Group {
+                folder: store.into(),
+                parts: vec![
+                    part("bin", ""),
+                    part("lib: only these 14 files", libraries),
+                    part(
+                        "lib/node_modules/npm: only",
+                        "bin index.js lib node_modules package.json",
+                    ),
+                ],
+            },
+        ],
+        yes: "Yes, show these 6 folders and 16 files".into(),
+        libraries: true,
+        ..Offer::default()
+    }
+}
+
+#[test]
+fn a_node_with_its_libraries_names_each_folder_once() -> Result<(), std::io::Error> {
+    for width in [100, 80, 60] {
+        golden(&format!("node-{width}"), &text(&mut node(), width, 60))?;
+    }
+    let wide = text(&mut node(), 100, 60);
+    assert!(wide.lines().count() < 25, "{wide}");
+    assert_eq!(wide.matches("share/store/").count(), 1, "{wide}");
+    Ok(())
 }
 
 #[test]

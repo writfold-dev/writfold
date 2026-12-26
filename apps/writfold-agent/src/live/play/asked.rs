@@ -1,0 +1,50 @@
+//! What the loop asks of the session in more than one line: `/settle` and
+//! `/model`, and what it has heard back.
+use super::*;
+
+/// Apply the views that came in; whether the main agent is at work.
+pub(super) fn heard(
+    (scene, present): (&mut Scene, &mut Present),
+    live: &Live,
+    mut busy: bool,
+) -> bool {
+    while let Ok(views) = live.views.try_recv() {
+        for view in &views {
+            scene.apply(present.heard_of(view));
+        }
+        busy = scene.working(AgentId::MAIN);
+        present.clock.mark(Cause::Stream);
+    }
+    busy
+}
+
+/// `/settle`: asked of the session once nothing runs and no box is open.
+pub(super) fn settle(present: &mut Present, (scene, busy): (&Scene, bool), live: &Live) {
+    if busy || !scene.asks.is_empty() {
+        let why = "a turn is running or a box is open: /settle works once it has ended";
+        return present.say(why.to_owned());
+    }
+    let unsure = scene.unsure().iter();
+    let unsure = unsure.map(|one| (one.call, one.head.clone())).collect();
+    tell(live, Msg::Settle(unsure));
+}
+
+/// `/model ID`: taken for the next request, or why not.
+pub(super) fn model(
+    choice: ModelChoice,
+    force: bool,
+    (present, scene): (&mut Present, &mut Scene),
+    live: &Live,
+) {
+    match present.refusal(&choice).filter(|_| !force) {
+        Some(why) => scene.note(&escape(&why)),
+        None => {
+            let event = model_event(choice);
+            if let Event::Model(sent) = &event {
+                scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
+            }
+            send(live, event);
+        }
+    }
+    present.clock.mark(Cause::Input);
+}

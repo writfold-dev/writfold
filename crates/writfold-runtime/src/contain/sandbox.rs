@@ -10,6 +10,7 @@
 //! and any other listening socket is covered ([`super::sockets`]). This is containment, not proof: the
 //! kernel and bubblewrap are trusted, not checked. A filter on system calls
 //! ([`super::seccomp`], #649) denies the ones a build never needs.
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -116,13 +117,26 @@ impl Held {
     /// says. It is the folder that was judged, resolved then, or the command
     /// does not run: the path is not resolved again by bubblewrap.
     fn bind(&mut self, cmd: &mut Command, flag: &str, folder: &Path) {
+        self.bind_at(cmd, flag, folder, folder);
+    }
+
+    /// `from`, a real path, bound at `at`, as [`Held::bind`] binds.
+    fn bind_at(&mut self, cmd: &mut Command, flag: &str, from: &Path, at: &Path) {
         if !by_descriptor() {
-            cmd.arg(flag).arg(folder).arg(folder);
+            cmd.arg(flag).arg(from).arg(at);
             return;
         }
         let number = FIRST.saturating_add(self.0.len()).to_string();
-        cmd.arg(format!("{flag}-fd")).arg(number).arg(folder);
-        self.0.push(folder.to_owned());
+        cmd.arg(format!("{flag}-fd")).arg(number).arg(at);
+        self.0.push(from.to_owned());
+    }
+
+    /// A tool root, read-only at its own path. A library's link to the
+    /// library file beside it (#1112) is that file under the link's name;
+    /// any other path that goes through a link is refused.
+    fn root(&mut self, cmd: &mut Command, root: &Path) {
+        let file = super::library_link(root);
+        self.bind_at(cmd, "--ro-bind", file.as_deref().unwrap_or(root), root);
     }
 
     /// `place` kept read-only, if it exists. One that is itself a link is
@@ -195,6 +209,8 @@ pub struct Tools {
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
+    /// Folder links made again inside: where each stands, and where it leads.
+    pub links: Vec<(PathBuf, PathBuf)>,
 }
 
 /// One sandbox: the work tree and the KB, what is writable, and the
@@ -234,6 +250,34 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     }
     all.extend(spec.outputs.iter().cloned());
     all
+}
+
+/// The folder links that can be made, one for each path. One that cannot
+/// would fail the whole command, so it is left out: a link a bind goes
+/// through or holds is there already, and one outside an emptied place is
+/// the file system's own.
+fn links(spec: &Spec<'_>, hidden: &[PathBuf]) -> BTreeMap<PathBuf, PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let mut empty = hidden.to_vec();
+    empty.push(PathBuf::from("/tmp"));
+    empty.extend(home.map(|home| std::fs::canonicalize(&home).unwrap_or(home)));
+    let bound = bound(spec);
+    let free = |link: &PathBuf| {
+        empty
+            .iter()
+            .any(|place| link != place && link.starts_with(place))
+            && !(bound.iter()).any(|at| at.starts_with(link) || link.starts_with(at))
+    };
+    let mut made = BTreeMap::<PathBuf, PathBuf>::new();
+    // Sorted, a link below another follows it: that one is not made.
+    let mut asked: Vec<_> = spec.tools.links.iter().filter(|(at, _)| free(at)).collect();
+    asked.sort();
+    for (link, leads) in asked {
+        if !made.keys().any(|above| link.starts_with(above)) {
+            made.insert(link.clone(), leads.clone());
+        }
+    }
+    made
 }
 
 /// The work folders, bound as the tree is, and what in them and in the tree
@@ -348,7 +392,10 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     }
     let mut held = Held::default();
     for root in &tools.bind {
-        held.bind(&mut cmd, "--ro-bind", root);
+        held.root(&mut cmd, root);
+    }
+    for (link, leads) in links(spec, &hidden) {
+        cmd.arg("--symlink").arg(leads).arg(link);
     }
     // A credential file is bound over by the null device: it reads as empty.
     for file in &tools.masked {
@@ -366,7 +413,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
         }
     }
     kept(&mut cmd, &mut held, spec, own);
-    outputs::bind(&mut cmd, spec);
+    outputs::bind(&mut cmd, &mut held, spec);
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);

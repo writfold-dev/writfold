@@ -53,6 +53,14 @@ impl<T> Group<T> {
         self.unlisted.is_none() && self.files.iter().all(|f| f.value.is_ok())
     }
 
+    /// The files that did not read, and `dir` when it did not list.
+    pub fn unread_files(&self, dir: &str) -> Vec<String> {
+        let files = (self.files.iter()).filter(|f| f.value.is_err());
+        let mut out: Vec<String> = files.map(|f| f.shown.clone()).collect();
+        out.extend(self.unlisted.as_ref().map(|_| dir.to_owned()));
+        out
+    }
+
     /// A file is there, read or not.
     pub fn found(&self) -> bool {
         !self.files.is_empty()
@@ -97,6 +105,21 @@ pub struct Vocabulary {
 }
 
 impl Vocabulary {
+    /// The definition files that did not read, of the directories asked.
+    pub fn unread_files(&self, kinds: bool, relations: bool, lifecycles: bool) -> Vec<String> {
+        let mut out = Vec::new();
+        if kinds {
+            out.extend(self.kinds.unread_files(KINDS));
+        }
+        if relations {
+            out.extend(self.relations.unread_files(RELATIONS));
+        }
+        if lifecycles {
+            out.extend(self.lifecycles.unread_files(LIFECYCLES));
+        }
+        out
+    }
+
     /// Every problem, kinds first.
     pub fn problems(&self) -> Vec<&Problem> {
         let mut all = self.kinds.problems();

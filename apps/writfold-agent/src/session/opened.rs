@@ -5,14 +5,20 @@ use crate::{absent, core_policy::CorePolicy, journal};
 use std::io::{self, Write};
 use std::path::Path;
 use writfold_core::native::absent::Sat;
-use writfold_harness::{drive::Driver, engine::Engine, event::Command, port::Model};
+use writfold_harness::{
+    drive::Driver,
+    engine::Engine,
+    event::{Command, Count, Event, View},
+    port::Model,
+};
+use writfold_harness_view::scene::Scene;
 use writfold_kb::guard::ledger;
 
 /// The session's journal, opened and locked, and its engine resumed from
 /// it. What moved while the session was closed is said, and the journal
 /// says where it stands now.
 pub(crate) fn journaled(
-    policy: &CorePolicy,
+    policy: &mut CorePolicy,
     session: &str,
     driver: &mut Driver,
     (model, out, operator): (&mut dyn Model, &mut impl Write, bool),
@@ -66,7 +72,11 @@ pub(crate) fn journaled(
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
     let (engine, first) = match read {
-        Some(read) => resume((&at, read), (&policy.ws, session), driver, (model, out))?,
+        Some(read) => {
+            let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
+            policy.recall(&first);
+            (engine, first)
+        }
         None => {
             let (engine, first) = Engine::new();
             (engine.with_digest(crate::digest::of), first)
@@ -120,9 +130,8 @@ fn settle(
         )?;
         given_up.push(call);
     }
-    let filed = (settled.into_iter())
-        .map(|(call, receipt)| writfold_harness::event::View::Reconciled { call, receipt });
-    let failed = (given_up.into_iter()).map(writfold_harness::event::View::Abandoned);
+    let filed = (settled.into_iter()).map(|(call, receipt)| View::Reconciled { call, receipt });
+    let failed = (given_up.into_iter()).map(View::Abandoned);
     Ok(filed.chain(failed).map(Command::Show).collect())
 }
 
@@ -140,6 +149,14 @@ fn resume(
     // A call an earlier resume reconciled is not asked about again (#1539).
     let open = read.uncertain();
     let (settled, given_up) = (read.settled(), read.given_up());
+    // What the model has been told already, once for each call (#1541).
+    let told: Vec<_> = (read.events.iter())
+        .filter_map(|event| match event {
+            Event::Uncertain(Count::Filed { call, .. }) => Some(*call),
+            _ => None,
+        })
+        .collect();
+    let cleared = read.cleared.clone();
     // Configured as the live session was: the digest is the host's, and
     // everything else it said is in the journal as `Configure` events.
     let (fresh, first) = Engine::new();
@@ -175,7 +192,8 @@ fn resume(
             "network still on for this session, as approved · /forget N drops an approval (/status lists them)"
         )?;
     }
-    for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
+    let left_open = |(call, ..): &&(_, _, _)| open.contains(call) && !cleared.contains(call);
+    for (call, tool, subject) in read.intents.iter().filter(left_open) {
         let (word, left) = if engine.may_have_changed(*call) {
             ("uncertain", "may have taken effect")
         } else {
@@ -187,13 +205,53 @@ fn resume(
             call.0
         )?;
     }
-    commands.extend(settle((at, ws, session), &open, (settled, given_up), out)?);
+    let settled = settle((at, ws, session), &open, (settled, given_up), out)?;
+    let looked = cleared.into_iter().map(View::Cleared);
+    commands.extend(looked.map(Command::Show));
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }
+    tell_filed(driver, &read.intents, &settled, &told);
+    commands.extend(settled);
     // What is counted as uncertain now is from an earlier sitting (#972).
-    driver.push(writfold_harness::event::Event::Uncertain(
-        writfold_harness::event::Count::Carried,
-    ));
+    driver.push(Event::Uncertain(Count::Carried));
     Ok((engine, commands))
+}
+
+/// The scene of what a resume shows again.
+pub(super) fn shown(first: Vec<Command>) -> Scene {
+    let mut scene = Scene::default();
+    for command in first {
+        if let Command::Show(view) = command {
+            scene.apply(&view);
+        }
+    }
+    scene
+}
+
+/// Tell the model of each call found to have filed its receipt that it has
+/// not been told of (#1541). After the rows that close the calls as
+/// interrupted: what was found about one is new, and follows them.
+fn tell_filed(
+    driver: &mut Driver,
+    intents: &[(writfold_harness::id::CallId, String, String)],
+    settled: &[Command],
+    told: &[writfold_harness::id::CallId],
+) {
+    for command in settled {
+        if let Command::Show(View::Reconciled { call, receipt }) = command
+            && !told.contains(call)
+        {
+            let what = (intents.iter())
+                .find(|(made, ..)| made == call)
+                .map_or_else(String::new, |(_, tool, subject)| {
+                    format!("{tool} {subject}")
+                });
+            driver.push(Event::Uncertain(Count::Filed {
+                call: *call,
+                what,
+                receipt: receipt.clone(),
+            }));
+        }
+    }
 }

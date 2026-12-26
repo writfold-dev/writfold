@@ -79,6 +79,59 @@ pub fn question(held: &Held) -> Option<Question> {
     })
 }
 
+/// How the box for an uncertain call begins: the answer is read back from
+/// these words, so a box a resume raised again is answered as well.
+const UNSURE: &str = "uncertain call #";
+const CLEAR: &str = "clear it";
+
+/// The box for an uncertain call that no attempt holds (#1555): which call,
+/// and what clearing means.
+pub fn clear_question(call: CallId, head: &str) -> Question {
+    let head = short(head.lines().next().unwrap_or_default(), 160);
+    let text = format!(
+        "{UNSURE}{}: {head} was cut off and may have changed something",
+        call.0
+    );
+    let clear = "you have looked at what it may have changed: it no longer counts as \
+                 uncertain; nothing is run";
+    Question {
+        text,
+        options: vec![
+            (CLEAR.to_owned(), clear.to_owned()),
+            (LEAVE.to_owned(), "it stays counted as uncertain".to_owned()),
+        ],
+        many: false,
+        typed: false,
+        grant: false,
+        claim: false,
+    }
+}
+
+/// The call a box of [`clear_question`] asks about.
+pub fn asked_call(about: &str) -> Option<CallId> {
+    let (call, _) = about.strip_prefix(UNSURE)?.split_once(':')?;
+    call.parse().ok().map(CallId)
+}
+
+/// Carry out the answer to the box for an uncertain call: the journal is
+/// told first, and only then does the view say so.
+pub fn clear(ws: &Workspace, session: &str, call: CallId, label: &str) -> (String, Option<View>) {
+    if label != CLEAR {
+        return (format!("call {} stays uncertain", call.0), None);
+    }
+    let Some(repo) = ws.repo.as_ref() else {
+        return ("not cleared: the session has no journal".to_owned(), None);
+    };
+    let at = crate::journal::path(&repo.git_dir, session);
+    match crate::journal::append_cleared(&at, call) {
+        Ok(()) => (
+            format!("call {} cleared; nothing was run", call.0),
+            Some(View::Cleared(call)),
+        ),
+        Err(why) => (format!("not cleared: {why}"), None),
+    }
+}
+
 /// Carry out the chosen answer for what holds the session now; one line
 /// says what was done, and what it ended for good when it ended something.
 /// A choice that no longer fits (the ledger moved) does nothing and says so.

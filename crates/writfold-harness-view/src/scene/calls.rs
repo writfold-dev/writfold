@@ -24,6 +24,9 @@ pub const RECONCILED: &str =
 pub const ABANDONED: &str =
     "# abandoned: the turn was interrupted while this call ran; its attempt was recorded as failed";
 
+/// The trailer of an uncertain call the operator cleared.
+pub const CLEARED: &str = "# cleared: the operator looked at what it may have changed";
+
 /// A call that ended without an outcome and may have changed something.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Unsure {

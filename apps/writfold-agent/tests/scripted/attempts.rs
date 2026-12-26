@@ -134,6 +134,8 @@ fn a_call_one_resume_reconciled_is_settled_for_the_next_resume() -> TestResult {
         (0, 0, 1),
         "the first resume said:\n{first}\nthe second resume said:\n{second}\nand the journal holds:\n{journal}"
     );
+    // The model was told once, with the receipt (#1541).
+    assert_eq!(times(&journal, "{\"uncertain\":{\"call\""), 1, "{journal}");
     // What the first resume found is still read: the same receipt.
     assert_eq!(
         (times(&second, block), times(&second, "changes unknown")),

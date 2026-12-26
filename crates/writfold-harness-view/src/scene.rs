@@ -19,7 +19,7 @@ mod goal;
 mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
-pub use calls::{ABANDONED, RECONCILED};
+pub use calls::{ABANDONED, CLEARED, RECONCILED};
 use heads::{called, host_head};
 mod mail;
 pub mod mode;
@@ -379,6 +379,8 @@ impl Scene {
         match count {
             Count::Carried => self.uncertain.iter_mut().for_each(|one| one.earlier = true),
             Count::Dismissed => self.uncertain.clear(),
+            // The call leaves the list by its own view, [`View::Reconciled`].
+            Count::Filed { .. } => {}
         }
     }
 
@@ -466,13 +468,14 @@ impl Scene {
             } => self.request_failed(*agent, *request, reason),
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
-            View::Uncertain(count) => self.counted(*count),
+            View::Uncertain(count) => self.counted(count.clone()),
             View::Tree(tree) => self.tree = *tree,
             View::OutOfRequests(allowance) => self.out_of_requests = Some(*allowance),
             View::Ran(agent, line) => self.ran(*agent, line),
             View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::Abandoned(call) => self.settle(*call, calls::ABANDONED.to_owned()),
+            View::Cleared(call) => self.settle(*call, calls::CLEARED.to_owned()),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }

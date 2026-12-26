@@ -23,7 +23,8 @@ pub fn sat(rows: &[Line]) -> Sat {
         | Line::Reconciled { .. }
         | Line::Abandoned { .. }
         | Line::OutOfRequests(_)
-        | Line::Goal(_) => None,
+        | Line::Goal(_)
+        | Line::Cleared { .. } => None,
     });
     said.fold(Sat::Unsaid, absent::seat)
 }

@@ -93,7 +93,6 @@ against = [
   { from = "inline", to = "full", sites = 2 },
   { from = "live", to = "launch", sites = 2 },
   { from = "providers", to = "provider", sites = 1 },
-  { from = "roots", to = "tools", sites = 2 },
   { from = "session", to = "child_models", sites = 1 },
   { from = "site_event", to = "core_policy", sites = 2 },
   { from = "standings", to = "provider", sites = 1 },

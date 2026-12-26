@@ -93,7 +93,7 @@ A session whose guard rules do not parse, or whose run cannot be resumed, starts
 
 `skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
 
-A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut. A skill load is witnessed by its bytes ([#724](https://github.com/writfold-dev/writfold/issues/724), [RFC](../rfcs/2026-12-19-skill-load-witness.md)): the skill line carries the SHA-256 the load returned, so a skill whose declared file changed after its load is owed again (the host loads it again, replaces its row and refuses once), and after a cut each skill row is put back as the current bytes, its line written after the cut line. A whole read of the skill's instruction file meets it too.
+A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut. Only the main agent is cut, so only its own loads are kept: a child's load is never put into the main conversation. A rewind takes back the skills loaded after its point, and a resumed session follows its journal the same way, so it holds what the live one held. A skill load is witnessed by its bytes ([#724](https://github.com/writfold-dev/writfold/issues/724), [RFC](../rfcs/2026-12-19-skill-load-witness.md)): the skill line carries the SHA-256 the load returned, so a skill whose declared file changed after its load is owed again (the host loads it again, replaces its row and refuses once), and after a cut each skill row is put back as the current bytes, its line written after the cut line. A whole read of the skill's instruction file meets it too.
 
 ## The end of a turn
 
@@ -103,7 +103,7 @@ When the model ends its turn, the stop site asks the project's stop rules (`even
 status: ended with work owed; next: writfold kb find
 ```
 
-A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. A call that could not have changed anything is not uncertain ([#972](https://github.com/writfold-dev/writfold/issues/972), `native::stopped`, `Calculus.Stopped`): a `run` that asked for no write, not the network and not `outside`, and is no commit or push, a read, a search or a web fetch shows `interrupted · it could not write; output unknown` and is not counted. `/status` lists each uncertain call, says which are from an earlier sitting of a resumed session, and `/status clear` ends the count once you have looked. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, or `Run(...) was stopped. It could not write; only its output is unknown.`; written only for a call with an intent and no outcome), what the child had last said, and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
+A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. A call that could not have changed anything is not uncertain ([#972](https://github.com/writfold-dev/writfold/issues/972), `native::stopped`, `Calculus.Stopped`): a `run` that asked for no write, not the network and not `outside`, and is no commit or push, a read, a search or a web fetch shows `interrupted · it could not write; output unknown` and is not counted. `/status` lists each uncertain call, says which are from an earlier sitting of a resumed session, and `/settle` answers them once you have looked, one box at a time. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, or `Run(...) was stopped. It could not write; only its output is unknown.`; written only for a call with an intent and no outcome), what the child had last said, and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
 
 ## A goal
 
@@ -145,6 +145,14 @@ of the tree. By the proved `native::receipt::search_cover` the result is
 `partial` with `left` counting files skipped plus matches cut, and a cut
 result ends with the `next: search …` that continues it. A search is not a
 read: it never meets a `saw:` requirement and never licenses an `edit`.
+
+**In a folder the session shows.** `read` and `search` also take the full path
+of a file or folder in a folder you have shown read-only, so reading beside the
+tree needs no command: the result has line numbers, coverage and a ledger record
+like one in the tree, and your yes for the folder covers it. A search there asks
+no Git, so nothing counts as ignored; its limits are the tree's. A link that
+leads out of the folder is judged as the place it leads to, and asks for that.
+`edit` does not write there: it writes the tree and work folders.
 
 A search looks at no more than 200,000 entries and takes no more than 20
 seconds, nearest folders first. One that reaches a bound says so, gives what it
@@ -294,6 +302,7 @@ result says so. This is containment, not proof: the tables are tested (every cal
 interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc
 still working), and the kernel and bubblewrap are trusted.
 The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable. A gate that declares no `outputs` cannot run through the agent outside open; in open it runs outside the sandbox, and its receipt and its result say so.
+A session that is killed or crashes takes what it started with it: a gate, a checker and the commit tool's Git get TERM and then KILL, a `run` command is killed. Without the sandbox only the command's own group ends with the session; the sandbox closes that ([#1546](https://github.com/writfold-dev/writfold/issues/1546)).
 Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
 
 **A rewrite with the same bytes** ([#955](https://github.com/writfold-dev/writfold/issues/955)). A file a command wrote again without changing it, as a test run does with its snapshots, is not listed as changed: the result says `11 files rewritten with the same bytes`. Before a command that could write, the harness digests the files it has no digest of yet; afterwards it digests again those whose time or inode alone moved. A file over 1 MiB, or past the 64 MiB one command reads, has no digest and is listed as changed, so the list can name too much and never too little.
@@ -417,9 +426,21 @@ tool manager moved a program. With `--prompt` or a script nothing is asked or
 added. npm keeps itself in `lib/node_modules/npm`, beside an `.npmrc` of its
 own, and a folder with such a file is never shown: the box names the parts npm
 runs from there (`bin`, `lib`, `node_modules`, `index.js`, `package.json`), so
-neither that `.npmrc` nor the rest of `lib` becomes readable. A `node` that
-loads libraries from its own `lib` does not run in commands yet
-([#1112](https://github.com/writfold-dev/writfold/issues/1112)). A yes looks at each folder
+neither that `.npmrc` nor the rest of `lib` becomes readable. A `node` that loads libraries from its own
+`lib` is named library by library when that `lib` holds such a file: each name
+the program's headers ask for, followed through each library, and read without
+running it. A library that is a link out of its folder, or is no library, is
+not named: the box says that the `lib` is left out, and names that library and
+the reason. A yes is to the name and to the library file beside it that the
+name leads to. It is kept with that file: a name that later leads elsewhere is
+not shown, a command's result says so, and the next start asks again. An
+update with a new library name or a new folder is asked about at the next
+start. The question asked in the middle of a session is short: for libraries it
+gives their number and their folder, not their names. A command gets by a name what your shell gets:
+the sandbox's `PATH` keeps your order, and it has the folder links the shown
+programs go through, such as a tool manager's `current`. A link shows nothing
+that was not already shown. Where yours is not shown and another of that name
+is, the result says which one the command got. A yes looks at each folder
 again and names any it does not show. A folder that may not be shown is noted
 in `~/.config/writfold/left-tool-roots` and not walked again until the folder
 itself changes; delete its line to have it looked at anew. Where your `rustc`
@@ -751,7 +772,12 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   one tagged attempt filed a receipt that exists, with every ledger line
   readable, prints `reconciled: call N filed RECEIPT; it is not run
   again`, closes the attempt in the ledger and adds a `reconciled` line to
-  the journal. Any other uncertain call stays uncertain (`found` and
+  the journal. The model is told with its next request, in a row of its own
+  after the conversation: the call that was told as interrupted did take
+  effect, and which receipt it filed
+  ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). It is told
+  once, and what was sent before is sent again unchanged; a child's report
+  manifest keeps its count. Any other uncertain call stays uncertain (`found` and
   `close` in `native::attempt`, `spec/HarnessGate.tla`).
 - **What a resume reconciled stays reconciled** (#1539). Every reader of
   the journal takes the `reconciled` line as the end of that call's
@@ -760,7 +786,7 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   call's block reads `interrupted · its gate filed RECEIPT` with the
   receipt the first reconciliation named. A call no resume could reconcile
   is said as uncertain at every resume and stays counted in the list of
-  sessions; `/status clear` ends the count shown in a sitting, not that.
+  sessions until you clear it with `/settle`.
   The model is still told that the call is uncertain, and the manifest of
   a child's report (`uncertain=N`) counts what the model was told, so it
   counts a reconciled call too.
@@ -794,14 +820,23 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   attempt recorded as failed; it is not run again`). `forget the
   unreadable lines` and `accept the gap` let the session go on and learn
   nothing about a call: it stays uncertain.
+- **`/settle` answers whatever holds the session** (#1555), whether or not
+  a call was refused, in every mode. It raises one box at a time, the
+  oldest first: for an open attempt the box above; for an uncertain call
+  that no attempt holds, a box that names the call, with `clear it` (you
+  have looked at what it may have changed; it no longer counts, and nothing
+  is run) or `leave it open`. Clearing writes its own journal line, with who
+  answered (`{"cleared": {"call": N, "by": "operator"}}`), so no later
+  resume counts the call again; it closes no attempt. It waits for a turn
+  to end. `/status` lists what holds the session.
 - **With no operator** the refusal names the one step: open the session
   at a terminal and answer the request there, with the exact command
-  (`writfold --resume SESSION`). There is no verb for it: one that an
+  (`writfold --resume SESSION`, then `/settle`). There is no verb for it: one that an
   agent can type would let it answer for the person.
 - **In `open` it is said, not refused.** What one yes of yours would let
   pass is not held there: the first call that would have been refused
   runs, and one quiet line says what happened (`call 1 (gate quick) was
-  cut off and nobody knows how it ended; open went on`); the later ones
+  cut off and nobody knows how it ended; open went on; /settle answers it`); the later ones
   run without it. No box is drawn, the ledger and the journal
   are as they were, and the call stays uncertain. The other modes refuse
   as above.

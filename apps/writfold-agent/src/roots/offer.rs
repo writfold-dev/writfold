@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use writfold_core::native::tool_root::{Heard, binds, fit, hear, offers};
 use writfold_harness::{id::CallId, question::Question};
 use writfold_runtime::contain::holds_home;
+use writfold_runtime::contain::library_link;
 
 /// How many links a program is followed through.
 const LINKS: usize = 8;
@@ -217,6 +218,7 @@ fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
         .is_some_and(|s| !s.contains(char::is_control));
     // With the operator's file unread, what they added is unknown.
     let sign_in = roots.problem.is_some()
+        || (named_library(folder) && !stands(folder))
         || bars_a_root(folder, home, &roots.signin)
         || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
@@ -267,6 +269,9 @@ fn bind(roots: &mut Roots, folder: PathBuf) {
     if !none && folder.is_dir() {
         roots.path.push(folder.clone());
     }
+    if let Some(file) = library_link(&folder) {
+        roots.led.push((folder.clone(), file));
+    }
     // `fits` saw every entry and found no credential file.
     roots.bind.push(folder);
 }
@@ -312,8 +317,14 @@ fn kept(home: &Path, tree: &Path, yes: bool) -> Vec<PathBuf> {
     (text.lines())
         .filter_map(|line| line.split_once('\t'))
         .filter(|(of, _)| Path::new(of) == tree)
-        .map(|(_, folder)| PathBuf::from(folder))
-        .filter(|folder| std::fs::canonicalize(folder).is_ok_and(|real| real == *folder))
+        .filter_map(|(_, rest)| {
+            // A link's line also names the file it led to at the answer.
+            let (folder, led) = match rest.split_once('\t') {
+                Some((folder, file)) => (PathBuf::from(folder), Some(PathBuf::from(file))),
+                None => (PathBuf::from(rest), None),
+            };
+            (libs::stands(&folder) && library_link(&folder) == led).then_some(folder)
+        })
         .collect()
 }
 
@@ -321,7 +332,13 @@ fn kept(home: &Path, tree: &Path, yes: bool) -> Vec<PathBuf> {
 /// it is not written.
 fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Result<()> {
     let split = |path: &Path| path.to_string_lossy().chars().any(char::is_control);
-    if split(tree) || folders.iter().any(|folder| split(folder)) {
+    let led: Vec<_> = folders.iter().map(|folder| library_link(folder)).collect();
+    if split(tree)
+        || folders
+            .iter()
+            .chain(led.iter().flatten())
+            .any(|at| split(at))
+    {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             "a path has a control character",
@@ -332,8 +349,9 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Re
         .create(true)
         .append(true)
         .open(file(home, yes))?;
-    for folder in folders {
-        writeln!(out, "{}\t{}", tree.display(), folder.display())?;
+    for (folder, led) in folders.iter().zip(led) {
+        let led = led.map_or_else(String::new, |file| format!("\t{}", file.display()));
+        writeln!(out, "{}\t{}{led}", tree.display(), folder.display())?;
     }
     Ok(())
 }
@@ -342,10 +360,12 @@ mod browsers;
 mod cargo;
 mod first;
 mod left;
+mod libs;
 mod loads;
 pub use browsers::{is_browsers, point as point_browsers};
 pub use cargo::is_registry;
 pub use cargo::only_the_registry;
-pub use first::{First, Machine};
+pub use first::{First, Machine, wanted};
+pub use libs::{named_library, stands};
 #[cfg(test)]
 mod tests;

@@ -222,23 +222,41 @@ impl<'s, 'a> Evaluator<'s, 'a> {
 
     /// `has:`: the key is there as a `required` place reads it
     /// (`Calculus.Instance.has_iff_present`); a boolean is a value only
-    /// for a key a field of the record's kind chain declares.
+    /// for a key a field of the record's kind chain declares. While a
+    /// kind of the chain does not read, a key none of the others declares
+    /// may be its field, so what the answer turns on that is unknown
+    /// (#1659).
     fn has(&self, rec: &Rec, raw: Option<&Value>, key: &str) -> Fact {
         let Some(raw) = raw else {
             return Fact::Unknown;
         };
-        let typed = match (self.vocab, rec.field("kind")) {
-            (Some(v), Some(kind)) => match owner(&v.kinds, "", &kind) {
+        let (mut typed, mut whole) = (None, true);
+        if let (Some(v), Some(kind)) = (self.vocab, rec.field("kind")) {
+            match owner(&v.kinds, "", &kind) {
                 Owner::Read(hit) => {
                     let keys = typed_keys(v, hit.index);
-                    let found = keys.iter().find(|(k, _)| k == key);
-                    found.map_or(live::Typed::No, |(_, typed)| *typed)
+                    typed = keys.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
+                    let (chain, rooted) = v.chain(hit.index);
+                    whole = rooted
+                        && (chain.iter())
+                            .all(|i| v.kinds.files.get(*i).is_some_and(|f| f.value.is_ok()));
                 }
-                _ => live::Typed::No,
-            },
-            _ => live::Typed::No,
-        };
-        known(live::present(Some(raw), key, typed))
+                Owner::Unread => whole = false,
+                Owner::Absent => {}
+            }
+        }
+        let there = |typed| live::present(Some(raw), key, typed);
+        match typed {
+            Some(typed) => known(there(typed)),
+            None => {
+                let untyped = there(live::Typed::No);
+                let may = [live::Typed::Value, live::Typed::List];
+                match whole || may.into_iter().all(|t| there(t) == untyped) {
+                    true => known(untyped),
+                    false => Fact::Unknown,
+                }
+            }
+        }
     }
 
     /// `out:` and `in:`: the index's live edges, each `from` read as the

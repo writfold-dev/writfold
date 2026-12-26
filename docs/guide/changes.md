@@ -8,6 +8,38 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.2
+
+**In the harness**
+
+- **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
+
+- **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
+
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
+
+- **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
+
+- **After a resume that finds a gate call did file its receipt, the model is told** ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). Before, only you were told, and the model could run the gate again to find out. A journal that holds this is refused by an older binary.
+
+- **`/settle` answers whatever holds a session, and `/status clear` is gone** ([#1555](https://github.com/writfold-dev/writfold/issues/1555)). An open gate attempt has its box without waiting for a refused call, in every mode; an uncertain call has one that says which call and what clearing means. One box at a time, the oldest first. A cleared call gets a journal line of its own and stays cleared over a resume; a binary from before this line refuses a journal that holds it.
+
+- **fix: `npm` installed under your home, and a node that loads libraries from its own folder, run in commands** ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). The box names the parts of npm's own package, not the `lib` around it, which holds npm's `.npmrc` and stays hidden; where a node loads shared libraries from that `lib`, each library file is named. A command gets the program your shell gets: the sandbox has the folder links the shown programs go through, such as a tool manager's `current`, its `PATH` is in your order, and a result says so when a name got another file. The box writes each folder once. A yes to a library's link holds for the file it led to, and the box names a library it may not show, with the reason.
+
+- **The model is told that `read` and `search` take a folder the session shows** ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). Their descriptions say so now, so reading there needs no command ([harness](harness.md)).
+
+- **fix: the box of a claimed goal closes with its goal** ([#1664](https://github.com/writfold-dev/writfold/issues/1664)), and the turn goes on. **fix: what was shown of a goal holds after a kill** ([#1665](https://github.com/writfold-dev/writfold/issues/1665)): an approval or an end is on the disk before it is shown.
+
+**In core**
+
+- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
+
+- **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
+**In the KB**
+
+- **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
+
 ## v0.6.0-dev.91.7.1
 
 Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).

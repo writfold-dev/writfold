@@ -22,7 +22,7 @@ fn agent_toml(extra: &str) -> String {
     )
 }
 
-fn profiled(name: &str, extra: &str) -> TestResult<(Dir, PathBuf, String)> {
+pub(super) fn profiled(name: &str, extra: &str) -> TestResult<(Dir, PathBuf, String)> {
     profiled_in(name, extra, None)
 }
 

@@ -13,12 +13,14 @@
 //! Whether the file may be opened is the proved `native::session::opening`;
 //! a line a crash cut short is cut off before anything is appended, or the
 //! next line would run on from it and damage the journal.
+mod appended;
 mod children;
 mod codec;
 mod compaction;
 mod decode;
 pub mod given;
 mod goal;
+pub mod log;
 mod operator;
 mod planned;
 mod released;
@@ -35,10 +37,13 @@ pub mod transcript;
 mod wants;
 mod work;
 
+pub use appended::{append_abandoned, append_cleared, append_reconciled};
+
 pub(crate) use codec::mode_name;
 pub use decode::Line;
+use log::Locked;
 use std::fs::{File, OpenOptions, TryLockError};
-use std::io::{ErrorKind, Read as _, Write};
+use std::io::{ErrorKind, Read as _};
 use std::panic::Location;
 use std::path::{Path, PathBuf};
 pub use stood::Stood;
@@ -58,40 +63,10 @@ pub fn path(git_dir: &Path, session: &str) -> PathBuf {
         .join(format!("session-{session}.jsonl"))
 }
 
-/// Append one line the host wrote itself (#456): a call that resume
-/// reconciled to the receipt its gate filed. One whole write.
-pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), String> {
-    append(
-        at,
-        &serde_json::json!({"reconciled": {"call": call.0, "receipt": receipt}}),
-    )
-}
-
-/// The same for a call whose attempt the operator recorded as failed
-/// (#1542). A binary from before this line refuses a journal that holds it.
-pub fn append_abandoned(at: &Path, call: CallId) -> Result<(), String> {
-    append(at, &serde_json::json!({"abandoned": {"call": call.0}}))
-}
-
-fn append(at: &Path, line: &serde_json::Value) -> Result<(), String> {
-    let mut bytes = line.to_string().into_bytes();
-    bytes.push(b'\n');
-    let mut file = OpenOptions::new()
-        .append(true)
-        .open(at)
-        .map_err(|why| format!("{}: {why}", at.display()))?;
-    file.write_all(&bytes)
-        .and_then(|()| file.sync_data())
-        .map_err(|why| format!("{}: {why}", at.display()))
-}
-
 /// An open journal, appended to.
 #[derive(Debug)]
 pub struct FileJournal {
-    file: Locked,
-    broken: Option<String>,
-    /// Where the write that broke it was asked for, until it is taken.
-    failed: Option<&'static Location<'static>>,
+    log: log::Log,
     /// The released lines in this file, which the manifest counts.
     released: Vec<writfold_harness::engine::report::Release>,
     /// Where the session last said it stood.
@@ -120,22 +95,6 @@ impl std::fmt::Display for Refused {
             Refused::Damaged(line, _) => write!(out, "the journal is damaged at line {line}"),
             Refused::Unreadable(why) => out.write_str(why),
         }
-    }
-}
-
-/// A journal's open file, unlocked when it is let go. Closing it is not
-/// enough: a command being started shares every open file until its `exec`,
-/// and the lock with them.
-#[derive(Debug)]
-struct Locked(File);
-
-impl Drop for Locked {
-    fn drop(&mut self) {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "the lock then goes with the last copy of the file"
-        )]
-        let _ = self.0.unlock();
     }
 }
 
@@ -199,9 +158,7 @@ impl FileJournal {
     /// A journal that appends to `file`, with nothing in it yet.
     fn over(file: File) -> Self {
         FileJournal {
-            file: Locked(file),
-            broken: None,
-            failed: None,
+            log: log::Log::over(file),
             released: Vec::new(),
             stood: None,
             goal: crate::goal::Shared::default(),
@@ -224,11 +181,6 @@ impl FileJournal {
         self.goal = goal;
     }
 
-    /// Write that the goal was set or ended.
-    pub fn goal(&mut self, happened: &crate::goal::Happened) -> Result<(), String> {
-        self.write(&goal::encode(happened), true)
-    }
-
     /// Say that a report is about to be sent, on the disk before it is.
     pub fn report_sending(&mut self, id: &str, digest: &str) -> Result<(), String> {
         self.write(&reporting::encode(id, digest), true)
@@ -236,30 +188,18 @@ impl FileJournal {
 
     /// Where the journal first failed to be written, once.
     pub fn broke(&mut self) -> Option<&'static Location<'static>> {
-        self.failed.take()
+        self.log.broke()
+    }
+
+    /// What appends to this journal while something else holds it: the
+    /// goal is written while the loop's step has the journal.
+    pub fn log(&self) -> log::Log {
+        self.log.clone()
     }
 
     #[track_caller]
     fn write(&mut self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
-        if let Some(why) = &self.broken {
-            return Err(format!("an earlier write failed: {why}"));
-        }
-        let mut bytes = line.to_string().into_bytes();
-        bytes.push(b'\n');
-        let at = Location::caller();
-        let written = self.file.0.write_all(&bytes).and_then(|()| {
-            if sync {
-                self.file.0.sync_data()
-            } else {
-                Ok(())
-            }
-        });
-        written.map_err(|why| {
-            let why = why.to_string();
-            self.broken = Some(why.clone());
-            self.failed = Some(at);
-            why
-        })
+        self.log.write(line, sync)
     }
 }
 
@@ -334,6 +274,9 @@ pub struct Read {
     pub reconciled: Vec<(CallId, String)>,
     /// Each call whose attempt the operator recorded as failed (#1542).
     pub abandoned: Vec<CallId>,
+    /// Each uncertain call the operator cleared (#1555). The gate runs'
+    /// accounting does not read it: clearing closes no attempt.
+    pub cleared: Vec<CallId>,
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
@@ -384,6 +327,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             Line::Applied(event) => read.events.push(event.clone()),
             Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
             Line::Abandoned { call } => read.abandoned.push(*call),
+            Line::Cleared { call } => read.cleared.push(*call),
             Line::Released(_)
             | Line::Report(_)
             | Line::Stood(_)

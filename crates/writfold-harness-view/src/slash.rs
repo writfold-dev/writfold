@@ -30,8 +30,9 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
-    /// `/status clear`: the uncertain calls were looked at (#972).
-    Dismiss,
+    /// `/settle`: the box for what holds the session, or for the oldest
+    /// uncertain call (#1555).
+    Settle,
     /// What the session used, as the provider reported it.
     Usage,
     /// The run's plan on a screen of its own (#1654).
@@ -109,6 +110,7 @@ const COMMANDS: [(&str, &str); 21] = [
         "/effort",
         "how hard the model thinks: a slider, or /effort WORD",
     ),
+    ("/settle", "answer what holds the session, the oldest first"),
     (
         "/work",
         "work folders: /work DIR adds one, /work drop N ends one",
@@ -189,7 +191,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
-        ["/status", "clear"] => Ok(Command::Dismiss),
+        ["/settle"] => Ok(Command::Settle),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/show-plan"] => Ok(Command::ShowPlan),
         ["/approvals"] => Ok(Command::Approvals),
