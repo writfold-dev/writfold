@@ -8,13 +8,13 @@
   This session                                  requests and tokens, as the provider reported them
   agent       answered    tokens in    of them cached    tokens out
   main              18       212.4k      180.1k (85%)          9.8k
-  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
-  tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k        9.0k (50%)           700
-  build        3 of 20         9.1k        2.0k (22%)           410
-  ─────────────────────────────────────────────────────────────────
-  reported          34       270.5k      215.3k (80%)         13.1k
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–13 of 16
+  reviewer           7        31.0k       24.2k (78%)          2.2k
+    7 of 20 sent
+  tester             2                                               not reported
+    2 of 20 sent
+  docs               4        18.0k        9.0k (50%)           700
+    4 of 20 sent
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–13 of 20
 ######## 100x16
   Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -24,31 +24,31 @@
   This session                                  requests and tokens, as the provider reported them
   agent       answered    tokens in    of them cached    tokens out
   main              18       212.4k      180.1k (85%)          9.8k
-  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
-  tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k        9.0k (50%)           700
-  build        3 of 20         9.1k        2.0k (22%)           410
-  ─────────────────────────────────────────────────────────────────
-  reported          34       270.5k      215.3k (80%)         13.1k
-
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 2–14 of 16
+  reviewer           7        31.0k       24.2k (78%)          2.2k
+    7 of 20 sent
+  tester             2                                               not reported
+    2 of 20 sent
+  docs               4        18.0k        9.0k (50%)           700
+    4 of 20 sent
+  build              3         9.1k        2.0k (22%)           410
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 2–14 of 20
 ######## 100x16
   Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-  This session                                  requests and tokens, as the provider reported them
-  agent       answered    tokens in    of them cached    tokens out
-  main              18       212.4k      180.1k (85%)          9.8k
-  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
-  tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k        9.0k (50%)           700
-  build        3 of 20         9.1k        2.0k (22%)           410
+  reviewer           7        31.0k       24.2k (78%)          2.2k
+    7 of 20 sent
+  tester             2                                               not reported
+    2 of 20 sent
+  docs               4        18.0k        9.0k (50%)           700
+    4 of 20 sent
+  build              3         9.1k        2.0k (22%)           410
+    3 of 20 sent
   ─────────────────────────────────────────────────────────────────
   reported          34       270.5k      215.3k (80%)         13.1k
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 4–16 of 16
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 8–20 of 20
 ######## 44x16
   Usage     Overview ❯ Session   Models
 ────────────────────────────────────────────
@@ -59,10 +59,10 @@
   This session
   agent       answered        in      out
   main              18    212.4k     9.8k
-  reviewer     7 of 20     31.0k     2.2k
-  tester       2 of 20
+  reviewer           7     31.0k     2.2k
+    7 of 20 sent
+  tester             2
     not reported
-  docs         4 of 20     18.0k      700
-  build        3 of 20      9.1k      410
-  ───────────────────────────────────────
-  esc back              rows 2–14 of 19
+    2 of 20 sent
+  docs               4     18.0k      700
+  esc back              rows 2–14 of 23

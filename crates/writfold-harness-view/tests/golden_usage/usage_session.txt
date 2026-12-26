@@ -8,13 +8,13 @@
   This session                                  requests and tokens, as the provider reported them
   agent       answered    tokens in    of them cached    tokens out
   main              18       212.4k      180.1k (85%)          9.8k
-  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
+  reviewer           7        31.0k       24.2k (78%)          2.2k
+    7 of 20 sent
   ─────────────────────────────────────────────────────────────────
   reported          25       243.4k      204.3k (84%)         12.0k
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-
 
 
 
@@ -33,14 +33,14 @@
   This session                 as the provider reported it
   agent       answered        in      out
   main              18    212.4k     9.8k
-  reviewer     7 of 20     31.0k     2.2k
+  reviewer           7     31.0k     2.2k
+    7 of 20 sent
   ───────────────────────────────────────
   reported          25    243.4k    12.0k
 
   Sign-in
   OpenAI · Using ChatGPT plan
   https://chatgpt.com/settings/usage
-
 
 
 
@@ -58,13 +58,13 @@
   This session                                  requests and tokens, as the provider reported them
   agent       answered    tokens in    of them cached    tokens out
   main              18       212.4k      180.1k (85%)          9.8k
-  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
+  reviewer           7        31.0k       24.2k (78%)          2.2k
+    7 of 20 sent
   -----------------------------------------------------------------
   reported          25       243.4k      204.3k (84%)         12.0k
 
   Sign-in
   OpenAI - Using ChatGPT plan - see and limit its use at https://chatgpt.com/settings/usage
-
 
 
 
@@ -84,14 +84,14 @@
   This session
   agent      answered       in     out
   main             18   212.4k    9.8k
-  reviewer    7 of 20    31.0k    2.2k
+  reviewer          7    31.0k    2.2k
+    7 of 20 sent
   ────────────────────────────────────
   reported         25   243.4k   12.0k
 
   Sign-in
   OpenAI · Using ChatGPT plan
   https://chatgpt.com/settings/usage
-
 
 
 

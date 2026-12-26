@@ -164,7 +164,9 @@ def said(*args):
 
 
 page = said('--kb', KB, '--session', 's-sums', '--prompt', '/usage')
-row = next((r.split() for r in page.splitlines() if r.strip().startswith('reported')), [])
+lines = page.splitlines()
+at = next((n for n, r in enumerate(lines) if r.strip().startswith('reported')), len(lines))
+row = ' '.join(lines[at:at + 2]).split()
 # Seven answered and one failed, 840 tokens in and 210 out.
 if not all(cell in row for cell in ('7', '1', 'failed', '840', '210')):
     print(page)

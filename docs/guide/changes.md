@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.7.4
 
-- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed.
+- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed. A child's budget reads `5 of 20 sent`, on a row under its counts.
 
 ## v0.6.0-dev.91.7.1
 

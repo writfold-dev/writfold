@@ -207,6 +207,8 @@ fn table(rows: &[Line]) -> Vec<&Line> {
         .skip_while(|line| !line.text.starts_with("  agent"))
         .take_while(|line| !line.text.is_empty())
         .filter(|line| line.text.trim() != "not reported")
+        // The row under an agent: what its budget was spent by.
+        .filter(|line| !line.text.ends_with(" sent") && !line.text.ends_with(" failed"))
         .collect()
 }
 
