@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Mutants of the draft calculus: each changes one definition in a copy of
+Term.lean and must be refused by Lean, at the laws it names.
+
+    python3 mutants.py            # LEAN=lean by default
+
+Prints one line a mutant and exits 1 when one survives or misses a law it
+names. A mutant counts as killed at a law only when Lean reports an error
+inside that theorem; `instance` means a ground case of the Instances
+section failed too, so the definition itself changed and not only a proof
+script. Nothing is written beside the draft: the copies go to a temporary
+folder.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LEAN = os.environ.get("LEAN", "lean").split()
+
+# (name, before, after, the laws that must fail). `before` occurs once.
+MUTANTS = [
+    # The driver.
+    ("runs-unjudged", "g o = true → m.may w o = true → m.can o w a →", "g o = true → True → m.can o w a →",
+     ["sound"]),
+    ("scope-ignored", "g o = true → m.may w o = true → m.can o w a →", "True → m.may w o = true → m.can o w a →",
+     ["sound"]),
+    ("refused-acts", "      Runs m g (k (m.no o)) w ds r w' →",
+     "      Runs m g (k (m.no o)) (m.apply o (m.no o) w) ds r w' →",
+     ["frame_runs", "resume_runs"]),
+    # The plan shown beforehand, and fuel.
+    ("bound-forgets-the-rest", "  | .call o k => p o ∧ ∀ a, Within p (k a)", "  | .call o _ => p o ∧ True",
+     ["within_sound"]),
+    ("cost-not-counted", "∀ a, Costs cost (k a) (n - cost o)", "∀ a, Costs cost (k a) n",
+     ["costs_sound"]),
+    # Replay.
+    ("resume-applies-refused", "(if j.2 then m.apply o j.1 w else w)", "(m.apply o j.1 w)",
+     ["resume_runs"]),
+    # A world of cells.
+    ("no-frame", "  frame : ∀ o a w c, ¬ writes o c → apply o a w c = w c", "  frame : True",
+     ["frame_runs", "commute"]),
+    ("one-sided", "  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c)", "  True",
+     ["commute"]),
+    # change.
+    ("no-preimage", "(∀ x ∈ xs, held x.cell ∧ w x.cell = x.pre)", "(∀ x ∈ xs, held x.cell ∧ True)",
+     ["change_cas"]),
+    ("not-held", "(∀ x ∈ xs, held x.cell ∧ w x.cell = x.pre)", "(∀ x ∈ xs, True ∧ w x.cell = x.pre)",
+     ["change_sound"]),
+    ("named-twice", " ∧ Distinct (xs.map (·.cell))\n\n/-- A change:", " ∧ True\n\n/-- A change:",
+     ["change_exact"]),
+    ("writes-the-old", "  fun c => if c = x.cell then x.post else w c", "  fun c => if c = x.cell then x.pre else w c",
+     ["foldl_put_mem"]),
+    # A process.
+    ("no-box", "  ∀ w w', run w w' → ∀ c, ¬ box c → w' c = w c\n", "  True\n",
+     ["exec_sound", "exec_is_some_change"]),
+]
+
+# Mutants whose definition has no ground case of its own.
+NO_INSTANCE = {"no-frame", "one-sided"}
+
+
+def owners(text: str) -> list[tuple[int, str]]:
+    """Each declaration's first line and name, in order."""
+    out = []
+    for number, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"theorem (\w+)", line)
+        if m:
+            out.append((number, m.group(1)))
+        elif re.match(r"(example|def|inductive|structure|section|end|omit)\b", line):
+            out.append((number, "instance" if line.startswith("example") else "-"))
+    return out
+
+
+def failed(text: str, path: Path) -> set[str]:
+    path.write_text(text, encoding="utf-8")
+    run = subprocess.run([*LEAN, str(path)], capture_output=True, text=True)
+    if run.returncode == 0:
+        return set()
+    decls = owners(text)
+    names = set()
+    for m in re.finditer(r":(\d+):\d+: error", run.stdout + run.stderr):
+        line = int(m.group(1))
+        name = "-"
+        for start, decl in decls:
+            if start <= line:
+                name = decl
+        names.add(name)
+    return names or {"-"}
+
+
+def main() -> int:
+    source = (HERE / "Term.lean").read_text(encoding="utf-8")
+    bad = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "Term.lean"
+        if failed(source, copy):
+            print("MUTANTS the draft itself does not check")
+            return 1
+        for name, before, after, laws in MUTANTS:
+            if source.count(before) != 1:
+                print(f"{name}: its text occurs {source.count(before)} times")
+                bad += 1
+                continue
+            got = failed(source.replace(before, after), copy)
+            missed = [law for law in laws if law not in got]
+            ground = "instance" in got or name in NO_INSTANCE
+            state = "killed" if got and not missed and ground else "SURVIVED"
+            bad += state != "killed"
+            shown = ", ".join(sorted(got - {"-", "instance"})) or "nothing"
+            print(f"{state:8} {name}: {shown}{'; instance' if 'instance' in got else ''}"
+                  + (f"; missed {missed}" if missed else ""))
+    print(f"MUTANTS {'ok' if not bad else 'FAILED'}: {len(MUTANTS) - bad} of {len(MUTANTS)} killed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,47 @@
+#!/bin/sh
+# Check the drafts beside the RFC (docs/rfcs/2026-12-26-harness-calculus.md).
+#
+#   sh check.sh lean    # Term.lean, then every mutant of mutants.py
+#   sh check.sh tlc     # ChangeCrash.tla and JudgeStamp.tla: the designs, each mutant, each probe
+#
+# Needs `lean` (4.35, core only) for the first and `java` with tla2tools.jar
+# for the second: both are in the project's proof and tools images. Set LEAN,
+# JAVA or TLA_JAR to name them elsewhere. TLC's files go to a temporary
+# folder; nothing is written beside the drafts. Run in no gate: these are
+# drafts, and what TLC reports was checked up to the bounds of each
+# configuration and no further.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+case "${1:-}" in
+lean)
+  ${LEAN:-lean} "$here/Term.lean"
+  echo "LEAN ok: Term.lean"
+  python3 "$here/mutants.py"
+  ;;
+tlc)
+  jar=${TLA_JAR:-/opt/tla/tla2tools.jar}
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cp "$here"/*.tla "$here"/*.cfg "$work"
+  cd "$work"
+  bad=0
+  for cfg in *.cfg; do
+    model=${cfg%%.*}.tla
+    out=$("${JAVA:-java}" -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers "${WORKERS:-2}" \
+      -metadir "$work/states-$cfg" -config "$cfg" "$model" 2>&1 || true)
+    hit=$(printf '%s\n' "$out" | sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated.*/\1/p' | head -1)
+    want=$(sed -n '1s/.*\(Must violate\|Expected: a violation of\) \([A-Za-z]*\).*/\2/p' "$cfg")
+    if [ "$hit" = "$want" ] && { [ -n "$want" ] || printf '%s\n' "$out" | grep -q 'No error has been found'; }; then
+      echo "ok   $cfg: ${hit:-no error, $(printf '%s\n' "$out" | sed -n 's/.* \([0-9]* distinct states\) found.*/\1/p' | tail -1)}"
+    else
+      echo "FAIL $cfg: wanted ${want:-no error}, got ${hit:-$(printf '%s\n' "$out" | grep -m1 -E 'Error|No error' || echo nothing)}"
+      bad=1
+    fi
+  done
+  [ "$bad" = 0 ] && echo "TLC ok" || { echo "TLC FAILED"; exit 1; }
+  ;;
+*)
+  echo "usage: sh check.sh lean|tlc" >&2
+  exit 1
+  ;;
+esac
