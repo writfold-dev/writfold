@@ -114,6 +114,7 @@ impl Engine {
                 tree: Tree::Shared,
                 spent: false,
                 released: Vec::new(),
+                resume_note: None,
                 reads: Default::default(),
                 reading: None,
                 paid: false,

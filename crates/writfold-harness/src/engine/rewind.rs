@@ -60,6 +60,8 @@ impl Engine {
         }
         state.prompts.truncate(keep);
         state.released.clear();
+        // What is left may be from before the resume.
+        state.resume_note = state.resume_note.map(|_| true);
         out.push(Command::Show(View::Rewound { agent, keep }));
     }
 }

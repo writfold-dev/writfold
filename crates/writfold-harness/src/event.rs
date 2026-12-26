@@ -255,9 +255,13 @@ pub enum Event {
     /// The session resumes from its journal: every request that was open
     /// is closed and never shown again, and no session approval by words is
     /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
-    /// Folder approvals (#981) are kept.
+    /// Folder approvals (#981) are kept. Each agent there then is told with
+    /// its next request, in a row whose source is [`RESUMED_SOURCE`].
     Resumed,
 }
+
+/// The source of the row that says a session was resumed.
+pub const RESUMED_SOURCE: &str = "harness";
 
 pub use writfold_core::native::approval::{Answer, Mode};
 pub use writfold_core::native::mode::{next as next_mode, within as mode_within};

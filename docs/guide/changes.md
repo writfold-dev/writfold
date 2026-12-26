@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+**In the harness**
+
+- **A resumed session is told after its conversation that it was resumed** ([#1595](https://github.com/writfold-dev/writfold/issues/1595)), in a row of its own, not in the row the conversation starts with. A provider that reuses the start of a request can then reuse the whole earlier conversation after the first resume too.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
