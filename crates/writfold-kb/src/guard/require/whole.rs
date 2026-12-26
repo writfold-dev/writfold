@@ -15,7 +15,7 @@ const NEXT: &str = "next: writfold kb guard selftest, then tell the operator: a 
 
 pub(super) fn owed(ws: &Workspace, who: &Who) -> Owed {
     let id = crate::seat::session_id(who.session.as_deref());
-    let session = match (&id, who.shell) {
+    let session = match (&id, who.shell.is_some()) {
         (Some(_), _) => Session::Named,
         (None, true) => Session::Unnamed,
         (None, false) => Session::NoAgent,
@@ -36,7 +36,8 @@ pub(super) fn owed(ws: &Workspace, who: &Who) -> Owed {
             "no agent session here (no session, no host marker); not asked".to_owned()
         }
         (Session::Unnamed, _) => format!(
-            "no session: the session-start site did not run here (an agent host's shell, no session named); {NEXT}"
+            "no session: the session-start site did not run here ({}, no session named); {NEXT}",
+            who.shell.as_deref().unwrap_or_default()
         ),
         (_, (true, _)) => {
             format!("this session left no mark: the session-start site did not run; {NEXT}")
@@ -59,7 +60,7 @@ fn read(ws: &Workspace, id: &str) -> (Looked, Option<String>) {
     let Some(path) = seen::path(ws, id) else {
         return (Looked::Failed, None);
     };
-    let file = match std::fs::File::open(&path) {
+    let file = match crate::files::open(&path) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (Looked::No, None),
         Err(_) => return (Looked::Failed, None),

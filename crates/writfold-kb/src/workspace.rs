@@ -121,7 +121,7 @@ pub fn find_repo(root: &Path) -> Result<Option<Repo>> {
         let git_dir = if dot.is_dir() {
             dot
         } else if dot.is_file() {
-            let text = std::fs::read_to_string(&dot)?;
+            let text = crate::files::text(&dot)?;
             let target = text
                 .lines()
                 .find_map(|line| line.strip_prefix("gitdir: "))
@@ -271,7 +271,7 @@ pub fn user_config(wanted: &str) -> Option<String> {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     let path = base.join("writfold/config.toml");
-    let text = std::fs::read_to_string(&path).ok()?;
+    let text = crate::files::text(&path).ok()?;
     static WARNED: std::sync::Once = std::sync::Once::new();
     WARNED.call_once(|| {
         for warning in config_warnings(&path.display().to_string(), &text) {

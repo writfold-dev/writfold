@@ -45,6 +45,9 @@ pub(super) struct Ear<'a> {
     pub cancel: &'a Cancels,
     /// What waits for the turn to end, in order.
     pub later: &'a mut VecDeque<Msg>,
+    /// The session's goal: in a turn, what the operator says of it holds at
+    /// once (#1600).
+    pub goal: &'a super::goal::Held,
 }
 
 impl Ear<'_> {
@@ -59,7 +62,8 @@ impl Ear<'_> {
     ) -> Option<Vec<View>> {
         let mut stops = Vec::new();
         let later = &mut *self.later;
-        let mut heard = |wait| match self.from.recv_timeout(wait).ok()? {
+        let (goal, seen) = (self.goal, self.seen);
+        let mut heard = |wait| match goal.heard(self.from.recv_timeout(wait).ok()?, seen)? {
             Msg::Event(event) if later.is_empty() && during(&event) => Some(event),
             stop @ Msg::Event(Event::Interrupt { .. }) => {
                 stops.push(stop);

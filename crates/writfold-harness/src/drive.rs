@@ -15,6 +15,19 @@ use std::collections::VecDeque;
 mod aside;
 mod journaled;
 mod replies;
+/// The journal's line of a turn that had no model request left (#1581).
+fn journal_end(view: &View, ports: &mut Ports<'_>) {
+    if let View::OutOfRequests(allowance) = view
+        && let Some(journal) = ports.journal.as_deref_mut()
+    {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a journal that cannot be written says so itself and refuses every later intent"
+        )]
+        let _ = journal.out_of_requests(*allowance);
+    }
+}
+
 #[cfg(test)]
 mod request;
 #[cfg(test)]
@@ -247,6 +260,7 @@ impl Driver {
                 if let View::Mode(mode) = &view {
                     ports.tools.mode(mode);
                 }
+                journal_end(&view, ports);
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),
@@ -275,6 +289,7 @@ impl Driver {
                 summary,
             } => {
                 let cut = ports.model.cut(agent, keep, owed, summary.as_deref());
+                ports.tools.forgot();
                 self.push(Event::Cut { agent, cut });
             }
             Command::Weigh { agent } => {
@@ -288,6 +303,7 @@ impl Driver {
                 passed,
             } => {
                 let done = ports.model.rewind(agent, passed);
+                ports.tools.forgot();
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => self.grow(agent, number, ports, shown),
@@ -297,7 +313,7 @@ impl Driver {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });
             }
-            Command::Request { agent, released } => self.requests.push((agent, released)),
+            Command::Request { agent, released } => self.request(agent, released, ports, shown),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
             Command::Settle { about, label } => {

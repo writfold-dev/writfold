@@ -40,7 +40,7 @@ pub(super) fn refused(session: &Session<'_>, loaded: &Loaded, at: usize) -> Resu
     let list = serde_json::to_string(&words)
         .unwrap_or_default()
         .replace(',', ", ");
-    let line = std::fs::read_to_string(session.ws.root.join(&source))
+    let line = crate::files::text(session.ws.root.join(&source))
         .ok()
         .and_then(|t| {
             t.lines()

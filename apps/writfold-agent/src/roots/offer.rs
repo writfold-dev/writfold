@@ -296,6 +296,7 @@ fn question(words: &str) -> Question {
         many: false,
         typed: false,
         grant: true,
+        claim: false,
     }
 }
 

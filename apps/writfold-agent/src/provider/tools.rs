@@ -4,6 +4,11 @@
 //! that are not exactly the documented object, are refused before the
 //! engine hears of the call.
 use serde_json::{Value, json};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::Kind;
 
 /// A call as the engine takes it.
@@ -28,20 +33,56 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 
 /// The tool list sent with every request, in a fixed order.
 pub fn definitions() -> Vec<Value> {
+    declared_for(writfold_harness::engine::ROOT_FUEL)
+}
+
+/// The list as a session whose turns may spend `allowance` requests sends it.
+fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
     list.push(worktree::definition());
     list.push(ask::definition());
     list.push(report());
-    list.extend(fleet::definitions());
+    list.extend(fleet::definitions(allowance));
     list
 }
 
-/// The list without the tools this session does not offer.
-pub fn offered(withheld: &[String]) -> Vec<Value> {
-    let mut list = definitions();
-    list.retain(|one| !(withheld.iter()).any(|name| one["name"] == name.as_str()));
-    list
+/// What a session's list of tools holds.
+pub(super) struct Listing {
+    /// Tools the session does not offer (#892).
+    pub withheld: Vec<String>,
+    /// What a turn may spend, as `spawn` says it (#1581).
+    pub allowance: u64,
+    /// Set while the session holds a goal (#1600).
+    pub goal: Arc<AtomicBool>,
+}
+
+impl Default for Listing {
+    fn default() -> Self {
+        Listing {
+            withheld: Vec::new(),
+            allowance: writfold_harness::engine::ROOT_FUEL,
+            goal: Arc::default(),
+        }
+    }
+}
+
+impl Listing {
+    /// The list `agent`'s request carries: the main agent's `ask` can claim
+    /// the goal while one is open.
+    /// `grouped`: as the route of a ChatGPT plan takes them.
+    pub fn offered(&self, agent: AgentId, grouped: bool) -> Vec<Value> {
+        let mut list = declared_for(self.allowance);
+        list.retain(|one| !(self.withheld.iter()).any(|name| one["name"] == name.as_str()));
+        let claims = agent == AgentId::MAIN && self.goal.load(Ordering::SeqCst);
+        if let Some(ask) = list.iter_mut().find(|one| claims && one["name"] == "ask") {
+            ask::claimable(ask);
+        }
+        if grouped {
+            return super::plan::tools(list);
+        }
+        list
+    }
 }
 
 /// The `report` tool: a draft about a fault of Writfold itself.
@@ -323,8 +364,10 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     };
     // The arguments a tool takes are the properties it was declared with,
     // so the declaration and the reader cannot name different ones.
+    // `ask` takes `goal` besides while one is open; its host refuses it else.
     let allowed = declared(tool);
-    if let Some(extra) = given.keys().find(|key| !allowed.contains(key)) {
+    let claim = |key: &str| tool == "ask" && key == "goal";
+    if let Some(extra) = (given.keys()).find(|key| !allowed.contains(key) && !claim(key)) {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
     let (subject, args) = match tool {

@@ -21,6 +21,7 @@ struct Chip {
 pub(super) fn kind(ask: &AskRow) -> &'static str {
     match &ask.question {
         Some(question) if question.grant => return "folder",
+        Some(question) if question.claim => return "goal",
         Some(_) => return "question",
         None => {}
     }

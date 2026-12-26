@@ -11,6 +11,11 @@ use std::time::Duration;
 
 pub const PASTE_ON: &str = "\x1b[?2004h";
 pub const PASTE_OFF: &str = "\x1b[?2004l";
+/// Keep the terminal's title on its stack, to give it back (#1589).
+const TITLE_KEPT: &str = "\x1b[22;2t";
+/// Empty the title, then take the kept one back: a terminal with no stack is
+/// left with an empty title and not with a session's word.
+pub const TITLE_BACK: &str = "\x1b]2;\x07\x1b[23;2t";
 /// Report presses (SGR coordinates): on only while agent rows show.
 pub const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1006h";
 /// The same with motion while a button is down, for selecting.
@@ -43,6 +48,7 @@ fn restore() {
     let _ = stdout.write_all(MOUSE_OFF.as_bytes());
     let _ = stdout.write_all(PASTE_OFF.as_bytes());
     let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
+    let _ = stdout.write_all(TITLE_BACK.as_bytes());
     let _ = stdout.flush();
     let _ = terminal::disable_raw_mode();
     HELD.store(false, Ordering::SeqCst);
@@ -67,7 +73,7 @@ pub fn give_back() {
     }
     let overlay = OVERLAY.swap(false, Ordering::SeqCst);
     let leave = if overlay { LEAVE_OVERLAY } else { "" };
-    let text = format!("{leave}{MOUSE_OFF}{PASTE_OFF}{SHOW_CURSOR}");
+    let text = format!("{leave}{MOUSE_OFF}{PASTE_OFF}{SHOW_CURSOR}{TITLE_BACK}");
     let (wrote, written) = mpsc::channel();
     let spawned = thread::Builder::new().spawn(move || {
         let _ = rustix::io::write(rustix::stdio::stdout(), text.as_bytes());
@@ -98,6 +104,7 @@ impl Terminal {
         terminal::enable_raw_mode()?;
         HELD.store(true, Ordering::SeqCst);
         let mut stdout = io::stdout();
+        stdout.write_all(TITLE_KEPT.as_bytes())?;
         stdout.write_all(PASTE_ON.as_bytes())?;
         stdout.write_all(HIDE_CURSOR.as_bytes())?;
         stdout.flush()?;

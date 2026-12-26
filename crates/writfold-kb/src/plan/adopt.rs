@@ -256,7 +256,7 @@ fn written(
             "not adopted: nothing to adopt; nothing written".into(),
         ));
     };
-    let read = std::fs::read(ws.root.join(done)).map_err(|e| {
+    let read = crate::files::bytes(ws.root.join(done)).map_err(|e| {
         KbError::Refused(format!(
             "not adopted: {done} cannot be read ({e}); nothing written"
         ))

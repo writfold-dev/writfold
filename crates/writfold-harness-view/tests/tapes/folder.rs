@@ -23,6 +23,7 @@ pub(super) fn tape() -> Vec<Step> {
         many: false,
         typed: false,
         grant: true,
+        claim: false,
     };
     let mut tape = vec![prompt("open the pull request")];
     tape.push(v(View::Asked {

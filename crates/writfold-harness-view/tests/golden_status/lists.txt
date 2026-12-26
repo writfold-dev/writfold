@@ -18,7 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  … 11 more · type to filter
+ |  … 12 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -40,21 +40,21 @@ F|❯ one  1.05M window · low to high · now high  in use
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
- :aaaaaaaaaa
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by a program) Why does the loader fall bac…
+F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        Restore the 5 ms defa…
+ :aaaaaaaaaa                                                                                         f
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  version not recorded  (by a program) Why do…
  :aaaaaaaaaa                                                                                         f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
- |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
@@ -140,7 +140,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, …
  :aaaaaaa                                                    f
- |  … 11 more · type to filter
+ |  … 12 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -162,21 +162,21 @@ F|❯ one  1.05M window · low to high · now high  in use
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter …
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
-F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
+F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6…
  :aaaaaaaaaa                                                 f
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by…
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  ver…
  :aaaaaaaaaa                                                 f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
- |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add…
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       ver…
  :aaaaaaaaaa                                                 f
- |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add…
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       ver…
  :aaaaaaaaaa                                                 f
- |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add…
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       ver…
  :aaaaaaaaaa                                                 f
- |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add…
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       ver…
  :aaaaaaaaaa                                                 f
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
@@ -262,7 +262,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  ~ 11 more - type to filter
+ |  ~ 12 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
@@ -284,21 +284,21 @@ F|> one  1.05M window - low to high - now high  in use
 == sessions (10 rows)
  |  sessions of this work tree - 12 older not listed - enter resumes - esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
- :aaaaaaaaaa
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by a program) Why does the loader fall bac~
+F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        Restore the 5 ms defa~
+ :aaaaaaaaaa                                                                                         f
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  version not recorded  (by a program) Why do~
  :aaaaaaaaaa                                                                                         f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
- |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
- |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add a test
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
  :aaaaaaaaaa
  |  ~ 2 more - type to filter
  :ddddddddddddddddddddddddddd

@@ -72,7 +72,7 @@ pub fn parse_policy(text: &str) -> Result<RunPolicy, String> {
 /// The KB's run policy: `Ok(None)` without the file.
 pub fn read(root: &Path) -> Result<Option<RunPolicy>, String> {
     let path = root.join(FILE);
-    match std::fs::read_to_string(&path) {
+    match crate::files::text(&path) {
         Ok(text) => parse_policy(&text)
             .map(Some)
             .map_err(|e| format!("{FILE}: {e}")),

@@ -62,3 +62,12 @@ pub(super) fn meant(key: Key) -> Key {
         | Key::Back => key,
     }
 }
+
+/// Whether `key` says which answer is meant, so Enter may follow (#1608).
+pub(super) fn chooses(key: &Key) -> bool {
+    use Key::{Click, Digit, Down, Esc, Left, Next, No, Other, Prev, Right, Up, Yes};
+    matches!(
+        key,
+        Up | Down | Left | Right | Next | Prev | Yes | No | Other | Esc | Digit(_) | Click(_)
+    )
+}

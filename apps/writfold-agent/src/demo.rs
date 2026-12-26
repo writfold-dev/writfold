@@ -43,6 +43,7 @@ fn place() -> Fields {
             label: "context".to_owned(),
             left: 66,
             instead: None,
+            alone: false,
         }),
         plan: left(),
         news: News {
@@ -67,6 +68,7 @@ fn left() -> Option<Share> {
         label: standing.label,
         left: standing.left,
         instead: None,
+        alone: false,
     })
 }
 
@@ -350,6 +352,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             | Step::Report(_)
             | Step::Offer(_)
             | Step::Opened(_)
+            | Step::Goal(_)
             | Step::Auth(_) => {}
             Step::Login => present.say("the demo has no provider to sign in to".to_owned()),
             Step::Allow { .. } => present.say("the demo writes no files".to_owned()),

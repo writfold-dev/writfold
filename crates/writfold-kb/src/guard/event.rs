@@ -94,8 +94,8 @@ pub struct SiteEvent {
     /// Whether the reporting harness tells how much of a file a read
     /// returned.
     pub read_lines: bool,
-    /// Whether the caller runs in an agent host's shell (#745).
-    pub agent_shell: bool,
+    /// Why the caller's shell counts as an agent host's (#745), or none.
+    pub agent_shell: Option<String>,
     /// What a read returned of its file, as the harness counted it.
     pub lines: Option<writfold_core::extent::Lines>,
     /// The host's ID for the call, where it gives one (#765).
@@ -117,7 +117,7 @@ impl SiteEvent {
             via: via.to_owned(),
             reports: None,
             read_lines: true,
-            agent_shell: false,
+            agent_shell: None,
             lines: None,
             call: None,
         }
@@ -153,8 +153,8 @@ impl SiteEvent {
             out.insert(super::require::REPORTS.into(), names.into());
             out.insert(READ_LINES.into(), self.read_lines.into());
         }
-        if self.agent_shell {
-            out.insert(AGENT_SHELL.into(), true.into());
+        if let Some(why) = &self.agent_shell {
+            out.insert(AGENT_SHELL.into(), why.as_str().into());
         }
         out.insert(KIND.into(), self.kind.name().into());
         out.insert(VIA.into(), Value::from(self.via.as_str()));

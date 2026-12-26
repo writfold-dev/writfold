@@ -34,7 +34,7 @@ pub fn inventory(root: &Path, name: &str) -> Result<Vec<(String, String)>, Strin
         return Err(format!("{tree} has no {CONFIG}"));
     }
     let text =
-        std::fs::read_to_string(base.join(CONFIG)).map_err(|e| format!("{tree}/{CONFIG}: {e}"))?;
+        crate::files::whole_text(base.join(CONFIG)).map_err(|e| format!("{tree}/{CONFIG}: {e}"))?;
     styles(&base, &text).map_err(|why| format!("{tree}/{CONFIG}: {why}"))?;
     Ok(files)
 }
@@ -64,7 +64,7 @@ fn walk(
         if !kind.is_file() {
             return Err(format!("{path} is not a regular file"));
         }
-        let data = std::fs::read(entry.path()).map_err(|e| format!("{path}: {e}"))?;
+        let data = crate::files::whole(entry.path()).map_err(|e| format!("{path}: {e}"))?;
         *bytes += data.len() as u64;
         if files.len() >= MAX_FILES || *bytes > MAX_BYTES {
             return Err(format!("more than {MAX_FILES} files or {MAX_BYTES} bytes"));

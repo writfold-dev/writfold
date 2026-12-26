@@ -125,6 +125,8 @@ pub(crate) struct Counting {
     pub(crate) broke: Option<String>,
     pub(crate) requests: (u64, u64),
     pub(crate) tokens: u64,
+    /// Where it ran and what it was granted (#1585).
+    pub(crate) place: String,
 }
 
 /// Whether a call stopped while it ran may have changed something
@@ -174,6 +176,7 @@ pub(crate) struct Facts<'a> {
     pub tally: Tally,
     pub requests: (u64, u64),
     pub tokens: u64,
+    pub place: &'a str,
 }
 
 /// A rendered report and the lines cut from it, retained.
@@ -267,6 +270,10 @@ pub(crate) fn render(facts: &Facts<'_>, limit: usize) -> Report {
     if !text.ends_with('\n') {
         text.push('\n');
     }
+    if !facts.place.is_empty() {
+        text.push_str(facts.place);
+        text.push('\n');
+    }
     let tally = facts.tally;
     text.push_str(&format!(
         "# agent={} calls={} reads={} edits={} runs={} refused={} uncertain={} requests={}/{} tokens={}",
@@ -310,6 +317,7 @@ mod tests {
             },
             requests: (7, 20),
             tokens: 12_400,
+            place: "",
         }
     }
 

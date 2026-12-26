@@ -34,7 +34,7 @@ pub fn list(
     plan: bool,
 ) -> Result<Answer> {
     let mut answer = Answer::default();
-    let current = runs::current_of(session);
+    let current = crate::declared::applies::current_in(session.ws);
     let (mut planned, mut unknown) = (0, 0);
     for (rec, at) in runs::all(session)? {
         let state = runs::state(session, &rec);
@@ -170,19 +170,21 @@ fn pick(
             _ => Err(super::unknown(session, "no-record", name, &["run"])?),
         });
     }
-    if let Some(id) = runs::current_of(session)
+    if let Some(id) = crate::declared::applies::current_in(session.ws)
         && let Some(rec) = query::record(&session.conn, &id)?
     {
         return Ok(Ok((rec, "local current-run pointer")));
     }
     let project = brief::infer(session, cwd)?.project();
+    // A run passed over is not taken back as the newest open one (#1582).
+    let passed = crate::declared::applies::not_taken(session.ws, &session.ws.seat);
     let all = runs::all(session)?;
     let by_project = all
         .iter()
         .find(|(r, _)| project.is_some() && r.project == project);
     let open = all
         .iter()
-        .find(|(r, _)| runs::state(session, r) != "closed");
+        .find(|(r, _)| passed.is_none() && runs::state(session, r) != "closed");
     match by_project
         .map(|(r, _)| (r, "newest activity in this project"))
         .or_else(|| open.map(|(r, _)| (r, "newest non-closed run")))
@@ -194,6 +196,7 @@ fn pick(
                 ..Answer::default()
             };
             answer.notes.push(BOUNDARY.into());
+            answer.notes.extend(passed);
             answer.notes.push(start_note());
             Ok(Err(answer))
         }
@@ -257,6 +260,10 @@ pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<
     answer.rows.extend(deliveries);
     answer.notes.extend(notes);
     (answer.rows).extend(crate::agents::shown::rows(&session.ws.root, &rec));
+    if named.is_none() {
+        let passed = crate::declared::applies::not_taken(session.ws, &session.ws.seat);
+        answer.notes.extend(passed);
+    }
     answer
         .rows
         .extend(crate::write::artifact::rows(session, &rec)?);

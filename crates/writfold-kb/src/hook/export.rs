@@ -25,7 +25,7 @@ pub fn export_session(env_file: &Path, input: &str) -> Result<bool, String> {
         return Ok(false);
     };
     let wanted = line(&session);
-    let existing = std::fs::read_to_string(env_file).unwrap_or_default();
+    let existing = crate::files::text(env_file).unwrap_or_default();
     let prefix = format!("export {SESSION_ENV}=");
     let last = existing.lines().rev().find(|l| l.starts_with(&prefix));
     if last == Some(wanted.trim_end()) {

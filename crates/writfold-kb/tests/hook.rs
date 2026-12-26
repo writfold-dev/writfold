@@ -91,6 +91,7 @@ fn session_start_delivers_the_thirteenth_line_or_names_the_omission() -> TestRes
     for (count, expected) in [(12, "packet=complete"), (80, "packet=partial")] {
         let note = format!("## latest\n{}{stop}\n", "item\n".repeat(count));
         std::fs::write(w.kb.join(&path), note)?;
+        support::sits_in_code(&w)?;
         let text = context(&hook(&w, "session-start", &start(&w.code)))?;
         let (_, run) = text.split_once("Current run (").ok_or(text.clone())?;
         assert!(run.contains(expected), "{run}");

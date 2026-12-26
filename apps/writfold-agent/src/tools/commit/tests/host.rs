@@ -397,3 +397,20 @@ fn work_on_a_submodule_lets_the_commit_tool_commit_there() -> TestResult {
     );
     Ok(())
 }
+
+/// A child cannot add a work folder, so its refusal names no command of the
+/// operator's screen (#1585).
+#[test]
+fn a_childs_commit_refusal_says_to_report_what_is_needed() {
+    let mut barred = Some(
+        "lib is a repository of its own, committed apart; next: the operator types /work /r/lib, then call commit with these full paths and no others: /r/lib/f"
+            .to_owned(),
+    );
+    super::super::plan::for_a_child(&mut barred);
+    assert_eq!(
+        barred.as_deref(),
+        Some(
+            "lib is a repository of its own, committed apart; next: say in your report that /r/lib has to be a work folder: only the operator can add one"
+        )
+    );
+}

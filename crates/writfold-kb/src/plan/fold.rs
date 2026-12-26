@@ -240,7 +240,7 @@ pub(super) fn json_files(
     }
     let mut files = Vec::new();
     for name in names {
-        match std::fs::read_to_string(dir.join(&name)) {
+        match crate::files::text(dir.join(&name)) {
             Ok(text) => files.push((name, text)),
             Err(e) => invalid.push((format!("{rel}/{name}"), format!("cannot be read ({e})"))),
         }

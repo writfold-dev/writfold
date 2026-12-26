@@ -192,7 +192,8 @@ time.sleep(1.0)
 if len(REQUESTS) != 3 or not has('2 requests') or has('answered'):
     fail('a key typed across the request answered it')
 print('ok   keys typed while a box opens answer nothing')
-wait_for('enter keeps No')
+# The first of them went to the prompt: Enter waits for a choice (#1608).
+wait_for('enter waits')
 time.sleep(1.2)
 first = command()
 send('Right')

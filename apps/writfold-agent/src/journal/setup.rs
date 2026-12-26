@@ -14,7 +14,7 @@ fn standing_word(standing: writfold_core::native::approval::Standing) -> &'stati
 /// The host's configuration, as a session journals it.
 pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
     let s = &setup.standings;
-    json!({
+    let mut line = json!({
         "operator": words(&s.operator),
         "project": words(&s.project),
         "report": standing_word(s.report),
@@ -25,7 +25,12 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "confirm": false, "ask_wait_s": s.ask_wait_s,
         "modes": modes(&s.modes),
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
-    })
+    });
+    // Only where a file sets it: a journal without it reads as before.
+    if let Some(requests) = setup.requests {
+        line["requests"] = Value::from(requests);
+    }
+    line
 }
 
 /// One file's words, by their names; a reach it does not name is absent.
@@ -98,6 +103,20 @@ fn words_of(v: &Value) -> Result<Vec<String>, String> {
         .collect()
 }
 
+/// The rows of the whole lines `ended` that configure a sitting and name no
+/// number of requests.
+pub(super) fn unnumbered(ended: &[u8]) -> std::collections::BTreeSet<usize> {
+    let none = |raw: &[u8]| {
+        let line = serde_json::from_slice::<Value>(raw).unwrap_or(Value::Null);
+        let configure = &line["applied"]["configure"];
+        configure.is_object() && configure["requests"].is_null()
+    };
+    (ended.split_inclusive(|byte| *byte == b'\n'))
+        .enumerate()
+        .filter_map(|(at, raw)| none(raw).then_some(at))
+        .collect()
+}
+
 pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String> {
     use writfold_harness::standings::{Server, Standings};
     let servers = v["servers"]
@@ -135,6 +154,8 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             modes: modes_of(&v["modes"]),
             ask_wait_s: v["ask_wait_s"].as_u64(),
         },
+        // A journal that names no number is from when it was 100 (#1581).
+        requests: v["requests"].as_u64().or(Some(100)),
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,
         no_operator: v["no_operator"]
             .as_bool()

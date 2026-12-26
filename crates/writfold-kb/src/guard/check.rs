@@ -7,6 +7,7 @@
 use super::binding::Binding;
 use super::event::{Kind, SiteEvent};
 use super::site::{self, Sited};
+use crate::defs::Problem;
 use crate::hook::{HookEnv, broken};
 use crate::workspace::{Workspace, discover};
 use serde_json::{Map, Value, json};
@@ -347,13 +348,13 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     // environment's; with neither, whether an agent host's shell is here.
     event.session = event.session.or_else(|| args.env_session.clone());
     let (markers, unread) = super::binding::markers(&ws.root);
-    event.agent_shell = !unread.is_empty() || markers.iter().any(|m| args.environ.contains(m));
+    event.agent_shell = agent_shell(&args.environ, &markers, &unread);
     let now = env.now.unwrap_or_else(crate::time::now);
     let input: Map<String, Value> = event.canonical();
     let sited = site::decide(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
     let mut out = report(&sited, &event, args.json);
     out.stderr.push_str(&marker_note(&unread));
-    if event.session.is_none() && !event.agent_shell && asks_whole(&ws, &cwd) {
+    if event.session.is_none() && event.agent_shell.is_none() && asks_whole(&ws, &cwd) {
         out.stderr.push_str(&format!(
             "{NAME}: sites.whole: no agent session here (no WRITFOLD_SESSION, no host marker); not asked\n"
         ));
@@ -361,13 +362,27 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     out
 }
 
+/// Why the shell counts as an agent's, or none: a host's marker stands in
+/// the environment, or a binding that could name it does not read.
+fn agent_shell(environ: &[String], markers: &[String], unread: &[Problem]) -> Option<String> {
+    if markers.iter().any(|m| environ.contains(m)) {
+        return Some("an agent host's shell".to_owned());
+    }
+    unread.first().map(doubted)
+}
+
+fn doubted(problem: &Problem) -> String {
+    let file = &problem.path;
+    format!("this shell is taken for an agent's, because {file} cannot be read")
+}
+
 /// What is said of bindings that do not read.
-fn marker_note(unread: &[crate::defs::Problem]) -> String {
-    let said = "Its shell marker is not known: this shell counts as an agent's.";
-    let lines: Vec<String> = (unread.iter())
-        .map(|problem| broken::entry(problem, said))
-        .collect();
-    broken::block(&lines)
+fn marker_note(unread: &[Problem]) -> String {
+    let said = |problem: &Problem| {
+        let (doubt, why) = (doubted(problem), problem.why());
+        format!("{NAME}: {doubt} ({why})\n")
+    };
+    unread.iter().take(broken::MOST).map(said).collect()
 }
 
 /// Whether a rule that applies at `cwd` requires `sites.whole`.

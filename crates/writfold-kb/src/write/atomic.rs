@@ -75,7 +75,7 @@ fn temporary_name() -> String {
 }
 
 pub fn sync_dir(dir: &Path) -> Result<()> {
-    File::open(dir)?.sync_all()?;
+    crate::files::synced(dir)?;
     Ok(())
 }
 
@@ -152,7 +152,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
             }
         }
         Op::Replace { path, expected, .. } => {
-            let now = std::fs::read(root.join(path)).map_err(|e| {
+            let now = crate::files::whole(root.join(path)).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     conflict(format!("{path} is gone"))
                 } else {
@@ -228,7 +228,7 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
             let target = root.join(path);
             let dir = parent(&target)?;
             let temp = temporary(dir, bytes, probe)?;
-            let now = std::fs::read(&target).unwrap_or_default();
+            let now = crate::files::whole(&target).unwrap_or_default();
             if digest(&now) != *expected {
                 discard(&temp);
                 return Err(conflict(format!("{path} changed since it was read")));

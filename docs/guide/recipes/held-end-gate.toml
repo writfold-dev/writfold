@@ -1,0 +1,10 @@
+# .writfold/gates/done.toml: the end, as a command. It exits 0 once reached.
+schema = "writfold-gate/1"
+id = "done"
+version = 1
+class = "mechanical"
+argv = ["sh", "ci/done.sh"]
+timeout_seconds = 600
+scope = ["src/**", "ci/**", "release/**"]
+outputs = []
+description = "exits 0 when the stated end is reached"

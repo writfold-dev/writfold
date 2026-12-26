@@ -138,7 +138,7 @@ pub fn read(root: &Path) -> Result<Kinds> {
     let mut kinds = BTreeMap::new();
     for name in names {
         let path = format!("{DIR}/{name}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let kind = super::kind_check::check(&text, &name, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;

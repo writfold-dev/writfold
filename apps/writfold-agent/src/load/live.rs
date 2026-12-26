@@ -183,6 +183,7 @@ fn raise(scene: &mut Scene) {
         many: false,
         typed: true,
         grant: false,
+        claim: false,
     };
     scene.apply(&View::Asked {
         request: RequestId(4),
@@ -273,6 +274,7 @@ fn drive(
                 | Step::Report(_)
                 | Step::Offer(_)
                 | Step::Opened(_)
+                | Step::Goal(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {
@@ -315,6 +317,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Mode(_)
         | Command::Kb(_)
         | Command::Work(_)
+        | Command::Goal(_)
         | Command::Skills
         | Command::Load(_)
         | Command::Agents

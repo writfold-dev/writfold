@@ -20,7 +20,7 @@ use writfold_runtime::git::GitExecutable;
 use writfold_sources::citations::{
     CodeFields, Lines, Spanned, code_token, seen, seen_of, source_token,
 };
-use writfold_sources::snapshot::{SUFFIX, Snapshot as Record};
+use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record};
 
 pub use super::span::{Span, blobs, spans};
 
@@ -191,9 +191,13 @@ pub fn make(
         "cites {name}@{}:{path}:{a}-{b}",
         &pin.rev.as_str()[..12]
     )];
-    if let Some(row) = pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
-        rows.push(row);
-        notes.push(PAIR_NOTE.to_owned());
+    match pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
+        Some(Ok(row)) => {
+            rows.push(row);
+            notes.push(PAIR_NOTE.to_owned());
+        }
+        Some(Err(why)) => notes.push(format!("the record beside it is not taken: {}", why.why())),
+        None => {}
     }
     let answer = Answer {
         rows,
@@ -221,17 +225,21 @@ fn pair_row(
     rev: &str,
     path: &str,
     now: i64,
-) -> Result<Option<Row>> {
+) -> Result<Option<std::result::Result<Row, NotTaken>>> {
     let Some(record) = record_at(git, git_dir, rev, path)? else {
         return Ok(None);
     };
+    let name = Path::new(path).file_name().map(|n| n.to_string_lossy());
+    if let Err(why) = record.taken_beside(&name.unwrap_or_default(), now) {
+        return Ok(Some(Err(why)));
+    }
     let at = seen_of(&record.taken).unwrap_or_else(|| seen(now));
-    Ok(Some(Row {
+    Ok(Some(Ok(Row {
         kind: "cite",
         id: format!("{}:{}", record.source, record.locator),
         text: source_token(&record.source, &record.locator, &at, None)?,
         ..Row::default()
-    }))
+    })))
 }
 
 /// The snapshot record committed beside `path` at `rev`, when it names the
@@ -266,7 +274,7 @@ fn dirty(
         .pop()
         .flatten()
         .map(|(_, b)| b);
-    let current = std::fs::read(dir.join(path)).ok();
+    let current = crate::files::whole(dir.join(path)).ok();
     Ok(match (committed, current) {
         (Some(a), Some(b)) if a == b => None,
         (_, Some(b)) => Some(digest(&b)[..12].to_owned()),

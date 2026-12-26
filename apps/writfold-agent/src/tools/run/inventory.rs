@@ -253,6 +253,8 @@ pub struct Known {
     pub kept: super::repos::Session,
     /// A result of this session has said why changes were unknown, in full.
     pub told: std::sync::atomic::AtomicBool,
+    /// The lines that are the same from result to result (#1583).
+    pub once: super::said::Once,
 }
 
 impl Known {

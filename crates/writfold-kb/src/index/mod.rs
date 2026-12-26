@@ -151,7 +151,7 @@ fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
             continue;
         };
         if classify(path).is_some() {
-            let digest = match bytes_of(&ws.root.join(path)) {
+            let digest = match crate::files::whole(ws.root.join(path)) {
                 Ok(bytes) => hex(&Sha256::digest(&bytes)),
                 Err(_) => "absent".into(),
             };
@@ -282,15 +282,6 @@ fn build_into(
     Ok(())
 }
 
-/// The bytes of a record's file, all of them; what is no regular file is
-/// refused, not waited for.
-fn bytes_of(file: &Path) -> std::io::Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    let mut opened = writfold_runtime::fs::open_regular_file(file)?;
-    std::io::Read::read_to_end(&mut opened, &mut bytes)?;
-    Ok(bytes)
-}
-
 /// One input read from the work tree; `None` when the file is gone.
 pub fn input(root: &Path, path: String) -> Option<Input> {
     let kind = classify(&path)?;
@@ -299,7 +290,7 @@ pub fn input(root: &Path, path: String) -> Option<Input> {
         return Some(Input { path, kind, bytes });
     }
     let file = root.join(&path);
-    let bytes = match bytes_of(&file) {
+    let bytes = match crate::files::whole(&file) {
         Ok(bytes) => Ok(bytes),
         // A link that is there but leads nowhere is a file nobody can
         // read, not a file that is gone (#220): it is counted unreadable.
