@@ -63,15 +63,21 @@ impl CorePolicy {
     /// The main agent's prompt while a goal is open carries its note.
     pub(super) fn goal_noted(&mut self, agent: u32, mut verdict: Verdict) -> Verdict {
         if agent == 0
-            && let Some(text) = self.goal.note()
+            && let Some(row) = self.goal_row()
         {
             self.goal.prompted();
-            verdict.injected.push(Injection {
-                source: NOTE.to_owned(),
-                text,
-                required: true,
-            });
+            verdict.injected.push(row);
         }
         verdict
+    }
+
+    /// The note of the goal that is open now. A context cut puts it back,
+    /// and nothing of a goal that has ended.
+    pub(super) fn goal_row(&self) -> Option<Injection> {
+        self.goal.note().map(|text| Injection {
+            source: NOTE.to_owned(),
+            text,
+            required: true,
+        })
     }
 }

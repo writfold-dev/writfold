@@ -201,3 +201,24 @@ fn a_claim_with_no_goal_or_by_a_child_never_reaches_the_operator() -> TestResult
     assert!(by_child.reason.starts_with("only the main agent"));
     Ok(())
 }
+
+#[test]
+fn a_context_cut_puts_the_note_of_an_open_goal_back() -> TestResult {
+    let (_dir, at) = kb("goal-cut")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let noted = |policy: &mut CorePolicy| {
+        let cut = policy.consult(Asked {
+            site: Site::PostCompact,
+            agent: AgentId::MAIN,
+            call: None,
+            outcome: None,
+            said: None,
+        });
+        cut.injected.iter().any(|row| row.source == "goal")
+    };
+    policy.goal.set(goal("these are merged", None), false);
+    assert!(noted(&mut policy));
+    policy.goal.end(How::Dropped);
+    assert!(!noted(&mut policy));
+    Ok(())
+}
