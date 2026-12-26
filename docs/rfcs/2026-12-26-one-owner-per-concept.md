@@ -190,13 +190,14 @@ says which parts of the job it does itself:
 ```toml
 [[concept]]
 name = "words-that-act"
-what = "a word of the prompt that begins with a trigger: where it may begin and end, whether it acts when sent, which rows match its letters, their order and bound, which letters are shown as matched, what a pick replaces, which row Enter takes"
+what = "a word of the prompt that begins with a trigger: where it may begin and end, whether it acts when sent, which rows match its letters, their order and bound, which letters are shown as matched, what a pick replaces, which row Enter takes and when it sends"
 owner = "crates/writfold-harness-view/src/words"   # crates/writfold-words after #1689
+parts = ["where it may begin and end", "whether it acts when sent", "which rows match", "their order", "which letters are shown as matched", "what a pick replaces", "which row Enter takes"]
 marks = [
   { item = "enum with variants NameRun and PathRun" },   # a copy of the classes
   { path = "select_nth_unstable" },                      # a second list cut to a bound after an order
 ]
-evidence = "Words.lean of the RFC (79 laws, 37 planted mistakes); words/rank/tests.rs; proofs/words from #1689"
+evidence = "Words.lean of the RFC, with its planted mistakes; words/rank/tests.rs; proofs/words from #1689"
 callers = [
   { module = "paths",    own = ["where it may begin and end", "what a pick replaces", "which row Enter takes"] },  # until #1686, #1687
   { module = "slash",    own = ["which rows match", "their order"] },   # until #1685
@@ -212,13 +213,19 @@ This is the row of the trigger machinery
 ([#1684](https://github.com/writfold-dev/writfold/issues/1684), RFC in pull
 request #1691), in the words its author and this RFC settled together. The
 focus and the keys stay with `keys-that-move` (`list.rs`), the drawing with
-the layout kernel's row.
+the layout kernel's row. The rule for a held focus is proved in that RFC's
+`Words.lean` as the rule `List::at` follows; that is evidence for
+`keys-that-move`, not a second owner. The row is added to `owners.toml`
+with [#1685](https://github.com/writfold-dev/writfold/issues/1685), whose
+text holds the wording in force; the counts of its laws are kept there and
+in its RFC, not here.
 
 The step takes the references between modules from the graph that
 `xtask boundaries` already builds, and holds four things:
 
 - a module that names the owner and is not in `callers` fails;
-- a part in `own` must be one of the parts the row's `what` names;
+- a part in `own` must be one of the row's `parts`, word for word; `what`
+  is prose for a reader and `parts` are the names the step compares;
 - `own` is recorded when the row is added and only shrinks, as `against`
   does: a caller may not gain a part, and a new caller may not own a part
   that another caller owns;
@@ -259,8 +266,8 @@ what `callers` is for, and the step of the machinery that removes the last
 of them ([#1686](https://github.com/writfold-dev/writfold/issues/1686))
 adds a test of its own that no second tokenizer, matcher or list state is
 left. What makes the answer cheap to give truthfully is that the parts are
-named in the row's `what`, in words, and that the entry is in the diff a
-reviewer reads.
+named in the row, in words, and that the entry is in the diff a reviewer
+reads.
 
 For the concepts that no row names yet the table helps as a list of laws
 does: `docs/writfold/owners.md`, generated from it as `laws.md` is from the
@@ -520,3 +527,9 @@ None. Decided on 26 December 2026:
   `callers` replaced by `words-that-act`, worded with the trigger
   machinery's RFC. The Python gate receipt listed as a tolerated second
   that is `apart`. Accepted under the owner's standing approval.
+- 2026-12-26: the row `words-that-act` follows the accepted RFC of the
+  trigger machinery (pull request #1691): its last part reads "which row
+  Enter takes and when it sends", and the counts of its laws are no longer
+  repeated here, where they went stale within the day. A row with
+  `callers` names its `parts` in a field of their own, so that `own` is
+  compared with exact names and `what` stays prose.
