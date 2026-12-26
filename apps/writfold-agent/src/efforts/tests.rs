@@ -94,14 +94,14 @@ fn a_word_the_model_does_not_take_is_not_sent_and_is_said() -> TestResult {
 
 #[test]
 fn a_file_that_cannot_be_written_is_said() -> TestResult {
-    use std::os::unix::fs::PermissionsExt as _;
     let dir = home("efforts-locked")?;
+    // A plain file where the folder should be: no write goes past it, root's
+    // neither, whom a folder's mode does not stop (the unit gate runs as root).
     let folder = dir.join(".config/writfold");
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o500))?;
+    std::fs::remove_dir(&folder)?;
+    std::fs::write(&folder, "")?;
     let mut kept = Kept::open(Some(dir.path()));
-    let said = kept.set("gpt-6.3-astra", Some("high"));
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700))?;
-    let said = said.unwrap_or_default();
+    let said = kept.set("gpt-6.3-astra", Some("high")).unwrap_or_default();
     assert!(said.starts_with("not remembered: "), "{said}");
     assert_eq!(kept.start("gpt-6.3-astra"), None);
     Ok(())
