@@ -267,8 +267,14 @@ pub fn plan(session: &Session<'_>, o: &Observe) -> Result<Plan> {
             rec.id, rec.id
         )));
     }
-    let record = o.snapshot.as_deref().and_then(super::snapshot::beside);
-    let (named, derived) = filled(o, record.as_ref())?;
+    let (record, not_taken) = o.snapshot.as_deref().map_or((None, None), |file| {
+        super::snapshot::beside(file, session.now)
+    });
+    let left = not_taken.map(|why| format!("the record beside it is not taken: {}", why.why()));
+    let (named, derived) = filled(o, record.as_ref()).map_err(|e| match &left {
+        Some(left) => usage(format!("{e}; {left}")),
+        None => e,
+    })?;
     let origin = Origin {
         record: record.as_ref(),
         derived,
@@ -286,6 +292,7 @@ pub fn plan(session: &Session<'_>, o: &Observe) -> Result<Plan> {
     let path = format!("{}/{}/{name}.json", runs::dir(&rec), observe::DIR);
     let status = observation.status;
     let mut notes = vec![format!("recorded {path} ({})", status.name())];
+    notes.extend(left);
     if observation.snapshot.is_some() {
         notes.push("its snapshot is cited at the store's commit (pinned); a lost snapshot stops the look grounding".into());
     }
