@@ -12,7 +12,7 @@ use writfold_core::native::budget::{self, Budget, Verdict};
 /// allowance below fifty.
 fn low(allowance: u64) -> u64 {
     match allowance < 50 {
-        true => allowance / 5,
+        true => allowance.saturating_div(5),
         false => 10,
     }
 }

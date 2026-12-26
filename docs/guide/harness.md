@@ -470,6 +470,9 @@ never a gate result: gates run with `kb gate run`, which Core records.
 
 ### Waiting for an outside job
 
+To keep a turn from ending before an end you can check with a command, see
+[A stated end holds the turn](recipes/held-end.md).
+
 When the agent's turn ends, its work stops: no command runs on, and nothing
 wakes it before your next prompt. Its instructions say so, and tell it not to
 promise that it will watch something. To have it wait for a job that runs
