@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-26-crawl-border"
 title: "The crawl border: Writfold checks what any crawler hands in, and its own crawler stays small"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -11,15 +11,15 @@ issue: "https://github.com/writfold-dev/writfold/issues/1615"
 milestone: null
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner decision: shrink the crawler to a reference writer (this RFC is proposed, not accepted)"
+blocked_on: []
 ---
 
 # RFC: The crawl border
 
-**Proposed.** Nothing here is accepted or built. It amends the
-[crawler RFC](2026-12-19-crawl-in-the-monorepo.md), which stays as it is
-until the owner decides. The draft laws beside this file were checked
+Accepted on 26 December 2026 under the owner's standing approval, with
+the owner questions at their defaults; nothing is built yet. It amends the
+[crawler RFC](2026-12-19-crawl-in-the-monorepo.md). The draft laws beside
+this file were checked, and the recipe's gate was run
 (`2026-12-26-crawl-border/check.sh`).
 
 ## Summary
@@ -142,13 +142,13 @@ lines of `net.rs`):
 | 3 | Seeds from the KB's state (what aged, open runs, a search) and from the command line | ours for the data, theirs for the provider | Only Core knows what aged. Turning rows into a tool's seed list is a few lines of the tool. | `kb stale --json` rows carry the token's kind and fields (step 2). |
 | 4 | Following links, with depth, scope and priority | theirs | A frontier and its policy are a crawler's product. In Writfold a link is followed by an agent, one judged `web` call at a time. | The report says what a run left; a run that left something is never a pass. What lies beyond the owed list stays the tool's word. |
 | 5 | Extractors that turn a body into quoted facts and references | theirs | In a KB a quoted fact is a span citation of the kept copy (`cite make`). An extractor is a reader of the store, not part of the hand-in. | Nothing. |
-| 6 | Checks, and a failing exit for a finding | the mechanism is Core's and exists; the checks are theirs | A verdict belongs to a gate, with a receipt and a scope. A crawler that also checks runs as one gate: exit 1 is `failed`. | The report carries findings; one that must fail fails the gate (`finding_never_lost`). |
+| 6 | Checks, and a failing exit for a finding | the mechanism is Core's and exists; the checks are theirs | A verdict belongs to a gate, with a receipt and a scope. A crawler that also checks writes its findings into the report, and the gate reads them there. | The report carries findings; one that must fail fails the gate (`finding_never_lost`). |
 | 7 | Budgets for a run, and resume | theirs; the law is ours | How much to fetch is policy. That a budget stop is not a pass is a guarantee. | `stop` and `left`. A stopped run is `unknown`; the way on is a new run over the same list, which reuses what is fresh. |
 | 8 | Outputs a gate keeps: what was looked at, what was not, problems, the next seeds, the run and its config | ours | This is the border itself. | `writfold-crawl-report/2`, and the small file the check writes for the receipt. |
 | 9 | Lifetimes per kind; asking the source again; a pull request judged by its head | ours: a confirmation is recorded. Theirs: lifetimes in their config. Exists: a checker answers "is this still the head" | Fault 1 above is ours. The KB declares lifetimes per kind already, and `writfold-checker/1` is the place for a question only the source can answer. | `confirmed`, and a record of each confirmation. |
 | 10 | Which outcomes make a run fail, pass or stay unknown, per config | theirs, bounded by ours | A tool may map its exits as it likes. It cannot map an unexamined item to a pass, because the check derives the verdict from the list and the store. | `derive_whole_iff`, `claim_cannot_raise`. |
 | 11 | A body too large or too sensitive, kept as a digest only | ours for the word; the ceiling is theirs | Read, and not stored, is a fact a reader needs. Where the ceiling lies is policy, and whether such an item may pass is the gate's. | The outcome `withheld`, which passes only with `--allow-withheld`. |
-| 12 | A config found by name; a commit step | theirs; nobody's inside a crawler | Writfold never commits a store. A wrapper of three lines does both. | Nothing. |
+| 12 | A config found by name; a commit step | theirs; nobody's inside a crawler | Writfold never commits a store. Crawl, commit and push are the team's steps before the gate; a script of three lines does them. | Nothing. |
 
 ## Behaviour
 
@@ -269,7 +269,7 @@ is no report that continues another.
 ### The check
 
 ```text
-writfold kb snapshots check --store NAME [--rev REV] --report PATH --owed FILE
+writfold kb snapshots check --store NAME [--rev REV] --report PATH | --report-newest FOLDER --owed FILE
                             [--in FOLDER] [--allow-withheld] [--out FILE]
 ```
 
@@ -330,32 +330,49 @@ trailer's fields. It is a few hundred bytes whatever the size of the run,
 so `retain`'s limit of 1 MiB never decides a gate. The report stays in
 the store.
 
-**The gate.** The command is a wrapper beside the definition, as for any
-[external checker](../guide/gates.md#an-external-checker-as-a-gate-built-in-v060-dev19):
-crawl, commit the store (the wrapper's own `git`; Writfold commits no
-store), check, and exit with the check's status.
+**The gate is the check alone.** Its command reads the pinned revision,
+writes `check.json` and nothing in the store, and opens no network.
+Crawl, commit and push are the team's own steps **before** the gate; the
+report is in the store, so nothing is lost between them.
 
 ```toml
-argv = ["sh", "{gate}/crawl-check.sh", "{gate}", "{artifacts}"]
+argv = ["writfold", "kb", "snapshots", "check", "--store", "crawl-store", "--report-newest", "crawl/reports",
+        "--owed", "{gate}/crawl.owed", "--in", "crawl", "--out", "{artifacts}/check.json"]
 scope = [".writfold/stores/crawl-store.toml", "repo:crawl-store/crawl/**"]
-inputs = ["crawl.conf", "crawl.owed"]
+inputs = ["crawl.owed"]
 retain = ["check.json"]
 unknown_exit = [2]
 ages_as = "crawl"
 ```
 
-The scope covers the store's files, so a receipt stops being current when
-a checked file changes there. `ages_as` lets a pass about outside state
-age.
+`--report-newest FOLDER` takes the report whose name sorts last in that
+folder at the revision, in place of `--report PATH`, since a gate's
+`argv` is fixed.
+
+Why the crawl is not in the gate: `gate run` reads the scope before and
+after the command, and a run whose subject moved is `unknown`. A command
+that commits to the store moves the scope while it runs, so a gate that
+crawls can never be `satisfied` by a run that fetched anything, a
+confirmation record included. With the check alone, the receipt binds
+exactly the bytes the check read, in one run. This was run
+(`sh check.sh gate`, a stand-in for the verb on the released `writfold`):
+the check alone is `satisfied` in one run; a crawl and a commit inside
+the gate is `unknown`; the receipt is `stale` once the store's files
+move, and the check alone is `satisfied` again.
+
+A `repo:` scope is read at the store's `origin/HEAD`, else `HEAD`, and
+so is the check's default revision: push before the gate where the store
+has a remote. `ages_as` lets a pass about outside state age.
 
 ### What stays the tool's own word
 
 The check reads the list, the committed store, the KB's lifetimes and
-the clock. These it takes as said, and each can only lower the verdict:
+the clock. These it takes as said:
 
 - **The frontier beyond the list.** Rows for keys nobody owed, `left` and
-  `stop` say what the tool found and how far it got. A tool that follows
-  links and reports fewer of them than it saw is not caught.
+  `stop` say what the tool found and how far it got. What it reports can
+  only lower the verdict. What it leaves out raises it: a tool that
+  follows links and reports fewer of them than it saw is not caught.
 - **Findings.** That a check ran, what it found and whether it is
   `blocking`. A tool that drops a finding is not caught; one it reports
   as blocking fails the gate.
@@ -503,7 +520,8 @@ claims not made.
   and the KB's reader leave out a record whose `taken` is after the clock.
 - **The stand-in** `fixtures/crawl/bin/crawl` becomes the second writer of
   the rehearsal: another layout, the report on one line, a `tool` key. The
-  recipe test then runs the border from a writer that is not ours.
+  recipe test then runs the border from a writer that is not ours: the
+  stand-in crawls, the script commits, and then the gate runs the check.
 - **`writfold-crawl` itself** changes in three places: it writes `/2`
   into the store, it writes confirmations, and `run --seeds FILE` reads
   the owed list (every line's source must be the config's `source`).
@@ -551,6 +569,9 @@ deleting one verb and two outcomes.
 - **The check reads the store's work tree.** The first draft. A receipt
   then stayed current when a checked file was changed, removed or never
   committed, and citations read committed bytes anyway.
+- **The crawl inside the gate.** The second draft: a wrapper that
+  crawls, commits and checks. The commit moves the gate's scope while the
+  command runs, so the run is `unknown` (shown by `sh check.sh gate`).
 - **A report that continues another (`--after`).** The first draft. It
   has to carry what the first run owed, found and broke, which is a
   second check. A new run over the same list reuses what is fresh and
@@ -631,9 +652,12 @@ Run for this draft, 26 December 2026:
   fault of unrecorded confirmations, as printed above.
 - By hand, with `writfold` 0.6.0-dev.91.4: the foreign store, the wrong
   digest, and the `stale` row.
+- `sh check.sh gate` with `writfold` 0.6.0-dev.91.4: the recipe's gate
+  with a stand-in for the check verb, as printed under "The check".
 
 Not run: no Rust was built or changed; no gate of the repository; no live
-site.
+site; the recipe's gate contained (`outputs = []`), which a command that
+only reads should be able to declare.
 
 ## Rollout
 
@@ -647,7 +671,7 @@ Each step is one PR and safe alone. Tracker:
 | 3 | Laws | the kernels above, `Calculus/Crawl.lean`, link theorems, `laws.toml`, the mutants. Nothing calls them | [#1619](https://github.com/writfold-dev/writfold/issues/1619) | v0.6.0-dev.91.8, the proof run |
 | 4 | Confirmations | `confirmed`, the second record with its validators, in `writfold-fetch::run`; `cite make` reads the newest record; the probe turns from a fault into a test | [#1618](https://github.com/writfold-dev/writfold/issues/1618) | v0.6.0-dev.91.9 |
 | 5 | The report and the list | `writfold-crawl-report/2`, the owed list and `check.json` in `writfold-sources`; `writfold-crawl` writes the report into the store and reads `--seeds`; a golden file | [#1620](https://github.com/writfold-dev/writfold/issues/1620) | v0.6.0-dev.91.9 |
-| 6 | The check | `kb snapshots check` on committed bytes, the wrapper recipe, the stand-in as a second writer | [#1621](https://github.com/writfold-dev/writfold/issues/1621) | v0.6.0-dev.91.9 |
+| 6 | The check | `kb snapshots check` on committed bytes, the recipe (crawl, commit, push, then the gate, which is the check alone), the stand-in as a second writer | [#1621](https://github.com/writfold-dev/writfold/issues/1621) | v0.6.0-dev.91.9 |
 | 7 | The crawler's scope, written down | the crawler RFC amended, the guide, `status.md`, the installer's one line | [#1622](https://github.com/writfold-dev/writfold/issues/1622) | v0.6.0-dev.91.9 |
 
 Steps 1 and 2 need no decision from this RFC and can go first.
@@ -658,7 +682,10 @@ itself today).
 
 ## Unresolved questions
 
-| # | Question (owner) | Default |
+None. The owner questions were taken at their defaults when the RFC was
+accepted; the owner amends afterwards.
+
+| # | Question (owner) | Decided, by default |
 | --- | --- | --- |
 | 1 | Keep `writfold-crawl` as the reference writer, or remove it? | Keep. See "Remove the crawler" above. Look again at the first stable release: if the rehearsal with a foreign writer covers the format and no KB runs the binary as a gate, remove the binary and keep the crate. |
 | 2 | Does the report carry findings? | Yes, and Writfold reads only `blocking`. |
@@ -667,7 +694,9 @@ itself today).
 | 5 | The verb's name | `kb snapshots check`. Not `kb crawl …`: the KB does not crawl. |
 | 6 | A claim that disagrees with a whole report: `unknown` or `failed`? | `unknown`, as [#122](https://github.com/writfold-dev/writfold/issues/122) proposes for a report that disagrees with its exit. |
 
-Decided in review, no longer open: `gone` fails, with what to do.
+Decided in review: `gone` fails, with what to do. Question 3 is about
+`writfold-crawl` alone; the gate's `--report-newest` came with the ruling
+that the gate is the check alone.
 
 ## Decision log
 
@@ -698,3 +727,13 @@ Decided in review, no longer open: `gone` fails, with what to do.
   `bytes`, `cite` and `excluded` are out of the format. The draft laws
   were rewritten and run again: 33 theorems, 28 ground cases, 24 of 24
   mutants killed.
+- 2026-12-26: The crawl is taken out of the gate, by the coordinator's
+  ruling on a second review: a command that commits to the store moves
+  the gate's scope while it runs, and such a run is `unknown`. The gate's
+  command is the check alone; crawl, commit and push come before it.
+  Run with a stand-in for the verb on the released binary: `satisfied` in
+  one run.
+- 2026-12-26: Accepted under the owner's standing approval (RFCs are
+  accepted by default since 21 November 2026), with every owner question
+  at its default. The owner reviews and amends or rejects afterwards.
+  Nothing is built.

@@ -3,11 +3,13 @@
 #
 #   sh check.sh lean          # Border.lean, then every mutant of mutants.py
 #   sh check.sh probe BIN     # what a released writfold-crawl does when a page is unchanged
+#   sh check.sh gate          # the recipe's gate, run for real with a stand-in for the check verb
 #
 # `lean` needs Lean 4.35 (core only): it is in the project's proof image. Set
 # LEAN to name it elsewhere. `probe` needs a `writfold-crawl` binary and
 # python3; it opens no network (the pages come from a world file) and writes
-# only under a temporary folder. Run in no gate: these are drafts.
+# only under a temporary folder. `gate` needs a released `writfold` on PATH
+# (see gate.sh). Run in no gate: these are drafts.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-}" in
@@ -58,8 +60,11 @@ EOF
     exit 1
   fi
   ;;
+gate)
+  sh "$here/gate.sh"
+  ;;
 *)
-  echo "usage: sh check.sh lean | probe BIN" >&2
+  echo "usage: sh check.sh lean | probe BIN | gate" >&2
   exit 2
   ;;
 esac
