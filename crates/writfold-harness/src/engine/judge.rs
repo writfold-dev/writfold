@@ -65,6 +65,7 @@ impl Held {
             ruled: false,
             asked: Vec::new(),
             answers: Vec::new(),
+            session: Vec::new(),
             wants: want.wants,
             deadline: None,
         }
@@ -161,16 +162,39 @@ impl Engine {
         };
         let lacks = self.lacks(agent);
         let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
-        let answers = (self.asks_of(call).into_iter())
+        let session = (self.asks_of(call).into_iter())
             .filter(|effect| named(effect) && given(effect))
             .collect();
         if let Some(record) = self.record_at(agent, pos) {
-            record.answers = answers;
+            record.session = session;
         }
         let Ok(wants) = self.wants(call) else {
             return false;
         };
         self.permitted(call, &wants).1.word == Decision::Pass
+    }
+
+    /// Whether `call` passed by a session approval, which may have ended
+    /// since: what it was given is dropped and read again from the approvals
+    /// in force. One that ended takes its yes with it.
+    pub(super) fn read_again(&mut self, call: &Call) -> bool {
+        let at = self
+            .agents
+            .get(&call.agent)
+            .and_then(|state| state.calls.iter().position(|held| held.call.id == call.id));
+        let Some(pos) = at else {
+            return false;
+        };
+        let Some(record) = self.record_at(call.agent, pos) else {
+            return false;
+        };
+        if std::mem::take(&mut record.session).is_empty() {
+            return false;
+        }
+        if self.covered(call) {
+            self.answered_by_words(call.agent, pos, call);
+        }
+        true
     }
 
     /// Every right the box of the call at `pos` asks about that its agent
@@ -314,9 +338,11 @@ impl Engine {
         let held = self.record(call);
         let id = call.id.0;
         let answers = held.map(|held| held.answers.as_slice()).unwrap_or_default();
+        let session = held.map(|held| held.session.as_slice()).unwrap_or_default();
         let covered = self.covered_now(call);
         said.extend(
-            (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
+            (answers.iter().chain(session).chain(&covered))
+                .filter_map(|asked| authority::answer(id, asked, None)),
         );
         said
     }

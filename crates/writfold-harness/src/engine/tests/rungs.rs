@@ -69,6 +69,52 @@ fn with(network: Standing, folders: Standing, publish: Standing) -> Engine {
     ]))
 }
 
+/// Every order of judging a call, ending a session approval and starting the
+/// call: it starts only by an approval that is still in force.
+#[test]
+fn a_call_that_waits_starts_only_by_an_approval_still_in_force() {
+    for args in [r#"{"network":true}"#, r#"{"outside":true}"#] {
+        for revoke in [false, true] {
+            // Before judging, between judging and start, not at all.
+            for when in [0, 1, 2] {
+                let line = "gh api user";
+                let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+                judged(&mut engine, run(line, args));
+                engine.step(answer(&engine, 1, Answer::Session));
+                let mut out = engine.step(Event::ToolReturned {
+                    call: CallId(1),
+                    outcome: super::batch::ok("done"),
+                });
+                super::ask::pass_all(&mut engine, &mut out);
+                let approval = engine.approvals()[0].0;
+                let event = || match revoke {
+                    true => Event::Revoke { approval },
+                    false => Event::Resumed,
+                };
+                if when == 0 {
+                    engine.step(event());
+                }
+                let (_, out) = judged(&mut engine, run(line, args));
+                let call = out.iter().find_map(|command| match command {
+                    Command::Dispatch { permit } => Some(permit.call().clone()),
+                    _ => None,
+                });
+                if when == 1 {
+                    engine.step(event());
+                }
+                let started = call.map(|call| engine.at_start(&call).is_ok());
+                let in_force = !engine.approvals().is_empty();
+                let at = format!("{args} revoke {revoke} {when}: {started:?} {out:?}");
+                match started {
+                    None => assert!(when == 0 && asked(&out), "{at}"),
+                    Some(true) => assert!(in_force, "{at}"),
+                    Some(false) => assert!(when == 1, "{at}"),
+                }
+            }
+        }
+    }
+}
+
 /// Every set of rungs under every standing of each: it runs unasked only
 /// when each is held, is refused when any is off, and otherwise one yes runs
 /// it.

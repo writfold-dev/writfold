@@ -259,6 +259,9 @@ pub(crate) struct Held {
     /// to: each effect is its own statement.
     pub asked: Vec<writfold_core::native::authority::Effect>,
     pub answers: Vec<writfold_core::native::authority::Effect>,
+    /// What a session approval answers of this call. Read from the
+    /// approvals in force at judging, and again as the call starts.
+    pub session: Vec<writfold_core::native::authority::Effect>,
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }
