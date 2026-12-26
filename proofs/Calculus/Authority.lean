@@ -163,8 +163,16 @@ def answer (request : Nat) (e : Effect) (wide : Option Nat) : Option Said :=
       ⟨some e.act, e.far, e.far, beginning e.name, some e.call⟩⟩
   | some n =>
     if Far.beyond.rank < e.far.rank then none
+    else if e.name.take n = [] then none
     else some ⟨.hold, .answer request,
-      ⟨some e.act, e.far, e.far, beginning (e.name.take n), none⟩⟩
+      ⟨some e.act, e.far, e.far, .under (e.name.take n), none⟩⟩
+
+/-- The answer for the session to the whole act: every target at the effect's
+rung, and no statement above beyond. It is asked for by name, so a name that
+came out empty is never one. -/
+def answerWhole (request : Nat) (e : Effect) : Option Said :=
+  if Far.beyond.rank < e.far.rank then none
+  else some ⟨.hold, .answer request, ⟨some e.act, e.far, e.far, .any, none⟩⟩
 
 /-! ## A free run
 
@@ -765,6 +773,7 @@ inductive Made : Said → Prop where
   | reserved : Made reserved
   | mode (m s) : s ∈ mode m → Made s
   | answer (r e w s) : answer r e w = some s → Made s
+  | whole (r e s) : answerWhole r e = some s → Made s
   | attenuate (lacks askable md s) : s ∈ attenuate lacks askable md → Made s
 
 /-- A made hold is by the operator's own file, a mode or an answer. -/
@@ -790,7 +799,11 @@ theorem made_hold (s : Said) (h : Made s) (hw : s.word = .hold) :
     | none => simp [Authority.answer] at h; subst h; rfl
     | some n =>
       simp [Authority.answer] at h
-      obtain ⟨_, rfl⟩ := h; rfl
+      obtain ⟨_, _, rfl⟩ := h; rfl
+  | whole r e s h =>
+    refine Or.inr (Or.inr ⟨r, ?_⟩)
+    simp [Authority.answerWhole] at h
+    obtain ⟨_, rfl⟩ := h; rfl
   | attenuate lacks askable md s h =>
     exact absurd hw (attenuate_never_holds lacks askable md s h)
 
@@ -998,6 +1011,8 @@ theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
       split at h'
       · cases h'
       · rename_i low
+        split at h'
+        · cases h'
         cases h'
         simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc
         obtain ⟨⟨⟨_, hhi⟩, _⟩, _⟩ := hc
@@ -1013,6 +1028,16 @@ theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
         rw [hf] at hlo hhi
         cases he : e'.far <;> simp [he, Far.rank] at hlo hhi ⊢
       exact ⟨r, rfl, _, hs, rfl, by simp [hact], far', far', by simp [hcall], hc⟩
+  | whole r e' s h' =>
+    simp only [Authority.answerWhole] at h'
+    split at h'
+    · cases h'
+    · rename_i low
+      cases h'
+      simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc
+      obtain ⟨⟨⟨_, hhi⟩, _⟩, _⟩ := hc
+      rw [hf] at hhi
+      cases he : e'.far <;> simp [he, Far.rank] at hhi low
   | attenuate lacks askable md s h' =>
     exact absurd hw (attenuate_never_holds lacks askable md s h')
 
@@ -1071,19 +1096,23 @@ theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
       simp only [answer] at h
       split at h
       · cases h
-      · cases h
+      · split at h
+        · cases h
+        rename_i worded
+        cases h
+        have names : named (.under (e.name.take n)) e = true := by
+          have := beginning_names e n
+          rwa [beginning, if_neg worded] at this
         constructor
-        · simp [covers, beginning_names]
+        · simp [covers, names]
         · intro x hx
           simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hx
           obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, _⟩, hname⟩ := hx
           refine ⟨hact.symm, by omega, fun h => (by cases h), fun k hk => ?_⟩
           cases hk
-          by_cases he : e.name.take n = []
-          · exact Or.inl he
-          · right
-            simp only [beginning, if_neg he, named, under, Bool.and_eq_true] at hname
-            exact hname.2
+          right
+          simp only [named, under, Bool.and_eq_true] at hname
+          exact hname.2
   · intro hw high
     cases w with
     | none => exact absurd rfl hw
@@ -2016,6 +2045,26 @@ neither a folder that may hold a sign-in, nor a run past the sandbox. -/
 theorem session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said)
     (h : answer r e (some n) = some s) (hx : x.far = .guarded) : covers s.scope x = false := by
   simp only [answer] at h
+  split at h
+  · cases h
+  · rename_i low
+    split at h
+    · cases h
+    cases h
+    cases he : e.far <;> simp [he, Far.rank] at low <;>
+      simp [covers, hx, he, Far.rank]
+
+/-- A beginning with no word gives no answer: a session yes is never wider
+than words that were shown. -/
+theorem empty_covers_nothing (r : Nat) (e : Effect) (n : Nat) (h : e.name.take n = []) :
+    answer r e (some n) = none := by
+  simp [answer, h]
+
+/-- The whole act is its own answer: it covers no guarded effect, it is for
+the session and about that act at that rung, and none is made above beyond. -/
+theorem whole_never_guarded (r : Nat) (e x : Effect) (s : Said)
+    (h : answerWhole r e = some s) (hx : x.far = .guarded) : covers s.scope x = false := by
+  simp only [answerWhole] at h
   split at h
   · cases h
   · rename_i low

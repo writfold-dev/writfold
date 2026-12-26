@@ -1502,7 +1502,13 @@ laws = ["Calculus.Authority.again_is_exact", "Calculus.Authority.again_made"]
 function = "native.authority.answer.answer"
 implements = "Calculus.Authority.answer"
 theorem = "Writfold.Core.Conform.authority_answer_implements"
-laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact", "Calculus.Authority.session_never_guarded"]
+laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact", "Calculus.Authority.session_never_guarded", "Calculus.Authority.empty_covers_nothing"]
+
+[[link]]
+function = "native.authority.answer.answer_whole"
+implements = "Calculus.Authority.answerWhole"
+theorem = "Writfold.Core.Conform.authority_answer_whole_implements"
+laws = ["Calculus.Authority.whole_never_guarded"]
 
 [[link]]
 function = "native.authority.child.attenuate"
@@ -1543,6 +1549,14 @@ why = "whether two lists of shown folders are one, used inside same_run; authori
 [[out]]
 function = "native.authority.answer.first"
 why = "the first words of a name, used inside answer; authority_first_loop_spec proves it takes them"
+
+[[out]]
+function = "native.authority.answer.yes"
+why = "the statement an answer is, used inside answer and answer_whole; authority_yes_spec proves what it says"
+
+[[out]]
+function = "native.authority.answer.never_kept"
+why = "whether nothing is kept for the session, used inside answer and answer_whole; authority_never_kept_spec proves it is the rung above beyond"
 
 [[out]]
 function = "native.authority.answer.beginning"

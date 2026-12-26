@@ -272,6 +272,37 @@ theorem authority_beginning_implements (words : alloc.vec.Vec U64) :
   unfold native.authority.answer.beginning alloc.vec.Vec.is_empty
   cases h : words.val <;> simp [h, WP.spec_ok, nameOf, Calculus.Authority.beginning]
 
+theorem authority_yes_spec (request : U64) (e : native.authority.Effect)
+    (nm : native.authority.Name) (call : Option U64) :
+    native.authority.answer.yes request e nm call ⦃ s =>
+      saidOf s = ⟨.hold, .answer request.val,
+        ⟨some (actOfKernel e.act), (effectOfKernel e).far, (effectOfKernel e).far,
+          nameOf nm, call.map (·.val)⟩⟩ ⦄ := by
+  unfold native.authority.answer.yes
+  step with authority_far_implements as ⟨f, hf⟩
+  have far : (effectOfKernel e).far = farOf f := by rw [hf]; rfl
+  simp only [WP.spec_ok, far]
+  simp [saidOf, saidWordOf, byOf, authorityScopeOf]
+
+theorem authority_never_kept_spec (e : native.authority.Effect) :
+    native.authority.answer.never_kept e ⦃ b =>
+      b = decide (Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank) ⦄ := by
+  unfold native.authority.answer.never_kept
+  step with authority_far_implements as ⟨f, hf⟩
+  have far : (effectOfKernel e).far = farOf f := by rw [hf]; rfl
+  step with authority_rank_implements as ⟨i, hi⟩
+  step with authority_rank_implements as ⟨i1, hi1⟩
+  have beyond : i1.val = 3 := by simpa [farOf, Calculus.Authority.Far.rank] using hi1
+  have at' : Calculus.Authority.Far.beyond.rank = 3 := rfl
+  simp only [WP.spec_ok, far, at']
+  apply decide_eq_decide.mpr
+  constructor
+  · intro h
+    have : i1.val < i.val := by scalar_tac
+    omega
+  · intro h
+    scalar_tac
+
 /-- The yes to a question, for every effect and every width. -/
 theorem authority_answer_implements (request : U64) (e : native.authority.Effect)
     (wide : Option Usize) :
@@ -279,38 +310,65 @@ theorem authority_answer_implements (request : U64) (e : native.authority.Effect
       r.map saidOf = Calculus.Authority.answer request.val (effectOfKernel e)
         (wide.map (·.val)) ⦄ := by
   unfold native.authority.answer.answer
-  step with authority_far_implements as ⟨f, hf⟩
-  have far : (effectOfKernel e).far = farOf f := by rw [hf]; rfl
   cases wide with
   | none =>
     simp only
     step with authority_first_implements as ⟨v, hv⟩
     step with authority_beginning_implements as ⟨n, hn⟩
+    step with authority_yes_spec as ⟨s, hs⟩
     have whole : v.val = e.name.val := by
       rw [hv]; simp [alloc.vec.Vec.deref]
     rw [whole] at hn
-    simp only [WP.spec_ok, Option.map_some, Option.map_none, Calculus.Authority.answer, far]
-    simp [saidOf, saidWordOf, byOf, authorityScopeOf, effectOfKernel, hn]
+    simp only [WP.spec_ok, Option.map_some, Option.map_none, Calculus.Authority.answer, hs, hn]
+    simp [effectOfKernel]
   | some c =>
     simp only
-    step with authority_rank_implements as ⟨i, hi⟩
-    step with authority_rank_implements as ⟨i1, hi1⟩
-    have beyond : i1.val = 3 := by simpa [farOf, Calculus.Authority.Far.rank] using hi1
-    have at' : Calculus.Authority.Far.beyond.rank = 3 := rfl
+    step with authority_never_kept_spec as ⟨b, hb⟩
     split
-    · have high : Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
-        rw [far, ← hi, at']; scalar_tac
+    · rename_i kept
+      have high : Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
+        rw [hb] at kept; simpa using kept
       simp [WP.spec_ok, Calculus.Authority.answer, high]
-    · have low : ¬ Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
-        rw [far, ← hi, at']; scalar_tac
+    · rename_i kept
+      have low : ¬ Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
+        rw [hb] at kept; simpa using kept
       step with authority_first_implements as ⟨v, hv⟩
-      step with authority_beginning_implements as ⟨n, hn⟩
       have some' : v.val.map (·.val) = (effectOfKernel e).name.take c.val := by
         rw [hv]; simp [alloc.vec.Vec.deref, effectOfKernel, List.map_take]
-      rw [some'] at hn
-      simp only [WP.spec_ok, Option.map_some, Calculus.Authority.answer, if_neg low, far]
-      simp [saidOf, saidWordOf, byOf, authorityScopeOf, effectOfKernel, hn]
-      all_goals (rw [← far]; omega)
+      unfold alloc.vec.Vec.is_empty
+      by_cases hw : v.val = []
+      · have none' : (effectOfKernel e).name.take c.val = [] := by rw [← some', hw]; rfl
+        simp [hw, WP.spec_ok, Calculus.Authority.answer, none']
+      · have worded : (effectOfKernel e).name.take c.val ≠ [] := by
+          rw [← some']; simpa using hw
+        have len : ¬v.length = 0 := fun h => hw (List.length_eq_zero_iff.1 h)
+        simp [decide_eq_false len, -alloc.vec.Vec.length]
+        rw [if_neg hw]
+        step with authority_yes_spec as ⟨s, hs⟩
+        have said : nameOf (.Under v) = .under ((effectOfKernel e).name.take c.val) := by
+          rw [← some']; rfl
+        simp only [WP.spec_ok, Option.map_some, Option.map_none, Calculus.Authority.answer,
+          if_neg low, if_neg worded, hs, said]
+        simp [effectOfKernel]
+
+/-- The answer to the whole act, for every effect. -/
+theorem authority_answer_whole_implements (request : U64) (e : native.authority.Effect) :
+    native.authority.answer.answer_whole request e ⦃ r =>
+      r.map saidOf = Calculus.Authority.answerWhole request.val (effectOfKernel e) ⦄ := by
+  unfold native.authority.answer.answer_whole
+  step with authority_never_kept_spec as ⟨b, hb⟩
+  split
+  · rename_i kept
+    have high : Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
+      rw [hb] at kept; simpa using kept
+    simp [WP.spec_ok, Calculus.Authority.answerWhole, high]
+  · rename_i kept
+    have low : ¬ Calculus.Authority.Far.beyond.rank < (effectOfKernel e).far.rank := by
+      rw [hb] at kept; simpa using kept
+    step with authority_yes_spec as ⟨s, hs⟩
+    simp only [WP.spec_ok, Option.map_some, Option.map_none, Calculus.Authority.answerWhole,
+      if_neg low, hs]
+    simp [effectOfKernel, nameOf]
 
 theorem authority_under_loop_spec (words nm : Slice U64)
     (h : words.val.length ≤ nm.val.length) :

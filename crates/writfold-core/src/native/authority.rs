@@ -57,7 +57,7 @@ mod answer;
 mod child;
 mod free;
 pub use again::{Bind, Run, again, same_run};
-pub use answer::answer;
+pub use answer::{answer, answer_whole};
 pub use child::attenuate;
 pub use free::{bars, free_run, might};
 

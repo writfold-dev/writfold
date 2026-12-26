@@ -344,3 +344,19 @@ fn a_session_yes_to_a_free_run_is_for_that_very_run() {
         "no other guarded act"
     );
 }
+
+/// An empty beginning is no answer; the whole act is asked for by name, and
+/// neither is given for what is guarded.
+#[test]
+fn an_empty_beginning_gives_no_answer() {
+    let named = effect(Act::Reach, At::Beyond, &[1, 2], 3);
+    let bare = effect(Act::Reach, At::Beyond, &[], 3);
+    assert_eq!(answer(1, &named, Some(0)), None);
+    assert_eq!(answer(1, &bare, Some(2)), None);
+    let every = answer_whole(1, &bare).map(|said| said.scope().name.clone());
+    assert_eq!(every, Some(Name::Any));
+    assert_eq!(
+        answer_whole(1, &effect(Act::Run, At::Guarded, &[], 3)),
+        None
+    );
+}
