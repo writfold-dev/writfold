@@ -1,0 +1,349 @@
+----------------------------- MODULE HarnessEdit -----------------------------
+(***************************************************************************)
+(* The harness's `edit`, restated: a draft                                 *)
+(* (docs/rfcs/2026-12-18-harness-effect-kernels.md, amendment of           *)
+(* 26 December 2026). When the kernel lands this replaces                  *)
+(* spec/HarnessEdit.tla.                                                   *)
+(*                                                                         *)
+(* An edit needed a recorded read of the file first. It needs none now.    *)
+(* The call names the bytes it replaces; the tool reads the file, finds    *)
+(* them at the one place where they stand, computes the new bytes from the *)
+(* bytes it read, checks the digest again, writes a temporary file, syncs  *)
+(* it and renames it over the file. Which bytes the splice produces is the *)
+(* Lean kernel's (`splice::batch::apply_all`); here the file is two places *)
+(* that each hold a value, a `before` is a value, and it occurs once when  *)
+(* exactly one place holds it.                                             *)
+(*                                                                         *)
+(* What is left of the read rule is the view. An agent holds a view of the *)
+(* file once it read it, wrote it, or its own command was reported to have *)
+(* changed it: the version the file had then. An agent with a view edits   *)
+(* only that version. With no view it edits what is there. `seen` is the   *)
+(* harness's record of the view; `got` is what the agent's own context     *)
+(* last had of the file, which a crash and a context cut do not take away. *)
+(* A crash loses the record, so every view held becomes `Lost`, which is   *)
+(* never current: the agent reads again. A context cut changes no view.    *)
+(*                                                                         *)
+(* `Outside` lets another writer change the file at any moment without a   *)
+(* lock. A command of an agent may change the file too; its result names   *)
+(* the file, and that renews the view of the agent that ran it and of no   *)
+(* other. A command that was not contained cannot be told from another     *)
+(* program writing while it ran, and its result says so; `hidden` holds    *)
+(* the versions that were in truth another program's.                      *)
+(*                                                                         *)
+(* Mutants (each must fail):                                               *)
+(*   InPlace         the file is rewritten in place: a crash leaves it torn*)
+(*   NoRecheck       the digest is not checked again before the rename     *)
+(*   SecondRead      the place found in the bytes read first is replaced   *)
+(*                   in the bytes found at the second check                *)
+(*   FirstOfMany     a `before` that occurs twice is replaced at the first *)
+(*   StaleAsNone     a view of another version is taken for no view: the   *)
+(*                   one occurrence is enough                              *)
+(*   SharedSeen      one record of views serves every agent                *)
+(*   ForgetOnResume  a crash leaves no view where it should leave `Lost`   *)
+(*   CutForgets      a context cut drops the view                          *)
+(*   InPlaceCreate, Rename   as before, for a new file                     *)
+(*                                                                         *)
+(* Probes (each reaches the state its name denies):                        *)
+(*   WindowLoss   with an outside writer, an edit landing between the      *)
+(*                second check and the rename is overwritten. The check    *)
+(*                narrows that window and cannot close it; the             *)
+(*                single-writer work tree closes it.                       *)
+(*   NoRead       an edit applies for an agent that never read the file    *)
+(*   BesideEdit   an edit applies, with no refusal, to a version another   *)
+(*                program wrote while the agent's own uncontained command  *)
+(*                ran: the price of a command that is not contained        *)
+(***************************************************************************)
+EXTENDS Naturals, FiniteSets
+
+CONSTANTS MaxEdits, MaxOutside, MaxCmds, MaxCrashes, Outside, NAgents,
+  InPlace, NoRecheck, SecondRead, FirstOfMany, StaleAsNone, SharedSeen,
+  ForgetOnResume, CutForgets, InPlaceCreate, Rename
+
+VARIABLES
+  file,      \* the version on disk; 0 is a torn file
+  text,      \* its content: a value at each place
+  nextVer,   \* the next version number
+  outsideV,  \* versions an outside writer made
+  hidden,    \* versions another program made while an agent's command ran
+  phase,     \* per agent, its edit: "Idle", "Matched", "Checked", "Temp", "Writing"
+  seen,      \* per agent: the harness's record of its view (0 none, Lost)
+  got,       \* per agent: the version its own context last had (0 none)
+  base,      \* per agent: the version the new bytes are computed from
+  baseText,  \* per agent: that version's content
+  named,     \* per agent: the value its call names
+  newval,    \* per agent: the value its call puts there
+  at,        \* per agent: the place where the tool found the value
+  had,       \* per agent: `got` when the call was made
+  lost,      \* ghost: outside versions an agent rename overwrote
+  window,    \* ghost: outside versions made while an edit was between its second check and its rename
+  wrong,     \* ghost: an edit replaced something other than the one occurrence of what it named
+  untrue,    \* ghost: an edit applied to a version other than the one its agent's context had
+  unread,    \* ghost: an edit applied for an agent whose context never had the file
+  beside,    \* ghost: an edit applied to a version another program wrote while a command ran
+  edits, outs, cmds, crashes,
+  cut,       \* a context cut has happened
+  slot,      \* a path for a new file: "Absent", "Whole" or "Torn"
+  cphase,    \* the create: "Idle", "Temp" (written and synced beside the name) or "Writing"
+  clobbered, \* ghost: a file another writer made was replaced by a create
+  creates
+
+editVars == <<file, text, nextVer, outsideV, hidden, phase, seen, got, base, baseText, named,
+             newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds,
+             crashes, cut>>
+vars == <<editVars, slot, cphase, clobbered, creates>>
+
+Vers == 1..(1 + MaxEdits + MaxOutside + MaxCmds)
+Ag == 1..NAgents
+Places == 1..2
+Vals == 0..2
+Texts == [Places -> Vals]
+Lost == 99
+Start == [p \in Places |-> p - 1]
+
+TypeOK ==
+  /\ file \in Vers \cup {0}
+  /\ text \in Texts
+  /\ phase \in [Ag -> {"Idle", "Matched", "Checked", "Temp", "Writing"}]
+  /\ seen \in [Ag -> Vers \cup {0, Lost}]
+  /\ slot \in {"Absent", "Whole", "Torn"}
+  /\ cphase \in {"Idle", "Temp", "Writing"}
+
+Init ==
+  /\ file = 1 /\ text = Start /\ nextVer = 2
+  /\ outsideV = {1} /\ hidden = {}
+  /\ phase = [a \in Ag |-> "Idle"] /\ seen = [a \in Ag |-> 0]
+  /\ got = [a \in Ag |-> 0] /\ base = [a \in Ag |-> 0]
+  /\ baseText = [a \in Ag |-> Start]
+  /\ named = [a \in Ag |-> 0] /\ newval = [a \in Ag |-> 0]
+  /\ at = [a \in Ag |-> 1] /\ had = [a \in Ag |-> 0]
+  /\ lost = {} /\ window = {} /\ wrong = FALSE
+  /\ untrue = FALSE /\ unread = FALSE /\ beside = FALSE
+  /\ edits = 0 /\ outs = 0 /\ cmds = 0 /\ crashes = 0 /\ cut = FALSE
+  /\ slot = "Absent" /\ cphase = "Idle" /\ clobbered = FALSE /\ creates = 0
+
+(* The view of agent `a` becomes version `v`. With a record per agent (the *)
+(* design, #526) it is its own; SharedSeen is the mutant where one record  *)
+(* serves every agent of the session.                                      *)
+Renewed(a, v) == IF SharedSeen THEN [b \in Ag |-> v] ELSE [seen EXCEPT ![a] = v]
+
+(* An edit ended: what its call held is of no further use. *)
+Forget(a) ==
+  /\ base' = [base EXCEPT ![a] = 0] /\ baseText' = [baseText EXCEPT ![a] = Start]
+  /\ named' = [named EXCEPT ![a] = 0] /\ newval' = [newval EXCEPT ![a] = 0]
+  /\ at' = [at EXCEPT ![a] = 1] /\ had' = [had EXCEPT ![a] = 0]
+
+(* An agent reads the file: that is its view. *)
+Read(a) ==
+  /\ phase[a] = "Idle" /\ file # 0
+  /\ got' = [got EXCEPT ![a] = file]
+  /\ seen' = Renewed(a, file)
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, base, baseText, named, newval,
+                 at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds,
+                 crashes, cut, slot, cphase, clobbered, creates>>
+
+(* A command of the agent changes the file, or another program does while  *)
+(* the command runs and the command was not contained. Its result names    *)
+(* the file: the agent's view is the file as the command left it.          *)
+Command(a) ==
+  /\ phase[a] = "Idle" /\ file # 0 /\ cmds < MaxCmds
+  /\ \E t \in Texts \ {text} : text' = t
+  /\ file' = nextVer /\ nextVer' = nextVer + 1
+  /\ \/ hidden' = hidden
+     \/ Outside /\ hidden' = hidden \cup {nextVer}
+  /\ got' = [got EXCEPT ![a] = nextVer]
+  /\ seen' = Renewed(a, nextVer)
+  /\ cmds' = cmds + 1
+  /\ UNCHANGED <<outsideV, phase, base, baseText, named, newval, at, had, lost, window, wrong,
+                 untrue, unread, beside, edits, outs, crashes, cut, slot, cphase, clobbered,
+                 creates>>
+
+(* The call: it names a value and what to put there. The tool reads the    *)
+(* file. An agent with a view of another version is refused (StaleAsNone:  *)
+(* it is not). The value must stand at exactly one place (FirstOfMany: at  *)
+(* one or more, and the first is taken).                                   *)
+Match(a) ==
+  /\ phase[a] = "Idle" /\ file # 0 /\ edits < MaxEdits
+  /\ seen[a] = 0 \/ seen[a] = file \/ StaleAsNone
+  /\ \E x \in Vals : \E y \in Vals \ {x} :
+       LET hits == {p \in Places : text[p] = x} IN
+         /\ Cardinality(hits) = 1 \/ (FirstOfMany /\ hits # {})
+         /\ named' = [named EXCEPT ![a] = x]
+         /\ newval' = [newval EXCEPT ![a] = y]
+         /\ at' = [at EXCEPT ![a] = CHOOSE p \in hits : \A q \in hits : p <= q]
+  /\ base' = [base EXCEPT ![a] = file]
+  /\ baseText' = [baseText EXCEPT ![a] = text]
+  /\ had' = [had EXCEPT ![a] = got[a]]
+  /\ phase' = [phase EXCEPT ![a] = "Matched"]
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, lost, window, wrong, untrue,
+                 unread, beside, edits, outs, cmds, crashes, cut, slot, cphase, clobbered,
+                 creates>>
+
+(* The digest is checked again: the file must be the one the new bytes     *)
+(* were computed from. SecondRead: the bytes found now are used, with the  *)
+(* place found before.                                                     *)
+Check(a) ==
+  /\ phase[a] = "Matched" /\ file # 0
+  /\ IF SecondRead
+       THEN /\ base' = [base EXCEPT ![a] = file]
+            /\ baseText' = [baseText EXCEPT ![a] = text]
+            /\ phase' = [phase EXCEPT ![a] = "Checked"]
+            /\ UNCHANGED <<named, newval, at, had>>
+       ELSE IF NoRecheck \/ file = base[a]
+         THEN /\ phase' = [phase EXCEPT ![a] = "Checked"]
+              /\ UNCHANGED <<base, baseText, named, newval, at, had>>
+         ELSE /\ phase' = [phase EXCEPT ![a] = "Idle"]
+              /\ Forget(a)
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, lost, window, wrong, untrue,
+                 unread, beside, edits, outs, cmds, crashes, cut, slot, cphase, clobbered,
+                 creates>>
+
+(* The temporary file is written and synced. *)
+Temp(a) ==
+  /\ phase[a] = "Checked"
+  /\ phase' = [phase EXCEPT ![a] = IF InPlace THEN "Writing" ELSE "Temp"]
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, base, baseText, named,
+                 newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs,
+                 cmds, crashes, cut, slot, cphase, clobbered, creates>>
+
+(* The rename (or, for InPlace, the end of the in-place write). The file   *)
+(* as the edit left it is the agent's view.                                *)
+Publish(a) ==
+  /\ phase[a] \in {"Temp", "Writing"}
+  /\ file' = nextVer /\ nextVer' = nextVer + 1
+  /\ text' = [baseText[a] EXCEPT ![at[a]] = newval[a]]
+  /\ untrue' = (untrue \/ (had[a] # 0 /\ base[a] # had[a]))
+  /\ unread' = (unread \/ had[a] = 0)
+  /\ beside' = (beside \/ base[a] \in hidden)
+  /\ wrong' = (wrong \/ baseText[a][at[a]] # named[a]
+                     \/ Cardinality({p \in Places : baseText[a][p] = named[a]}) # 1)
+  /\ lost' = IF file \in outsideV /\ file # base[a] THEN lost \cup {file} ELSE lost
+  /\ edits' = edits + 1
+  /\ phase' = [phase EXCEPT ![a] = "Idle"]
+  /\ got' = [got EXCEPT ![a] = nextVer]
+  /\ seen' = Renewed(a, nextVer)
+  /\ Forget(a)
+  /\ UNCHANGED <<outsideV, hidden, window, outs, cmds, crashes, cut, slot, cphase, clobbered,
+                 creates>>
+
+(* Another writer edits the file, without the lock. No view is renewed. *)
+OutsideEdit ==
+  /\ Outside /\ outs < MaxOutside /\ file # 0
+  /\ \E t \in Texts \ {text} : text' = t
+  /\ file' = nextVer /\ nextVer' = nextVer + 1
+  /\ outsideV' = outsideV \cup {nextVer}
+  /\ window' = IF \E a \in Ag : phase[a] \in {"Checked", "Temp", "Writing"}
+                 THEN window \cup {nextVer} ELSE window
+  /\ outs' = outs + 1
+  /\ UNCHANGED <<hidden, phase, seen, got, base, baseText, named, newval, at, had, lost, wrong,
+                 untrue, unread, beside, edits, cmds, crashes, cut, slot, cphase, clobbered,
+                 creates>>
+
+(* A context cut: the agent's context no longer holds the bytes it read.   *)
+(* Its view is as it was (CutForgets: it is dropped).                      *)
+Cut(a) ==
+  /\ ~cut /\ phase[a] = "Idle" /\ seen[a] # 0
+  /\ cut' = TRUE
+  /\ seen' = IF CutForgets THEN [seen EXCEPT ![a] = 0] ELSE seen
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, got, base, baseText, named,
+                 newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs,
+                 cmds, crashes, slot, cphase, clobbered, creates>>
+
+(* A crash: every edit in progress is gone. A rename either happened or    *)
+(* not; an in-place write may leave the file torn. A leftover temporary    *)
+(* file is not the file. The record of views is gone with the process, so  *)
+(* every view held is Lost after the resume (ForgetOnResume: it is none).  *)
+(* What the agent's context had of the file, it still has.                 *)
+Crash ==
+  /\ crashes < MaxCrashes
+  /\ \E a \in Ag : phase[a] # "Idle" \/ seen[a] \notin {0, Lost}
+  /\ crashes' = crashes + 1
+  /\ file' = IF \E a \in Ag : phase[a] = "Writing" THEN 0 ELSE file
+  /\ phase' = [a \in Ag |-> "Idle"]
+  /\ seen' = [a \in Ag |-> IF seen[a] = 0 \/ ForgetOnResume THEN 0 ELSE Lost]
+  /\ base' = [a \in Ag |-> 0] /\ baseText' = [a \in Ag |-> Start]
+  /\ named' = [a \in Ag |-> 0] /\ newval' = [a \in Ag |-> 0]
+  /\ at' = [a \in Ag |-> 1] /\ had' = [a \in Ag |-> 0]
+  /\ UNCHANGED <<text, nextVer, outsideV, hidden, got, lost, window, wrong, untrue, unread,
+                 beside, edits, outs, cmds, cut, slot, cphase, clobbered, creates>>
+
+(* A create starts: the new bytes go to a temporary file beside the name  *)
+(* and are synced (InPlaceCreate: they are written under the name itself).*)
+CreateStart ==
+  /\ cphase = "Idle" /\ creates < MaxEdits
+  /\ cphase' = IF InPlaceCreate THEN "Writing" ELSE "Temp"
+  /\ slot' = IF InPlaceCreate /\ slot = "Absent" THEN "Torn" ELSE slot
+  /\ UNCHANGED <<editVars, clobbered, creates>>
+
+(* The temporary file is linked in under the name. The link fails when    *)
+(* the name is taken, and the create is refused (nothing is replaced). A  *)
+(* rename (the Rename mutant) replaces what is there.                      *)
+CreateLink ==
+  /\ cphase \in {"Temp", "Writing"}
+  /\ IF InPlaceCreate
+       THEN slot' = "Whole" /\ clobbered' = clobbered
+       ELSE IF slot = "Absent"
+              THEN slot' = "Whole" /\ clobbered' = clobbered
+              ELSE IF Rename
+                     THEN slot' = "Whole" /\ clobbered' = TRUE
+                     ELSE slot' = slot /\ clobbered' = clobbered
+  /\ cphase' = "Idle" /\ creates' = creates + 1
+  /\ UNCHANGED editVars
+
+(* Another writer makes the file at that name, without the lock. *)
+OutsideCreate ==
+  /\ Outside /\ slot = "Absent" /\ outs < MaxOutside
+  /\ slot' = "Whole" /\ outs' = outs + 1
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, seen, got, base,
+                 baseText, named, newval, at, had, lost, window, wrong, untrue, unread, beside, edits, cmds, crashes, cut,
+                 cphase, clobbered, creates>>
+
+(* A crash in a create: a temporary file is not the file; an in-place     *)
+(* write may leave the file torn.                                          *)
+CreateCrash ==
+  /\ crashes < MaxCrashes /\ cphase # "Idle"
+  /\ crashes' = crashes + 1
+  /\ cphase' = "Idle"
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, seen, got, base,
+                 baseText, named, newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds, cut,
+                 slot, clobbered, creates>>
+
+Next == (\E a \in Ag : Read(a) \/ Command(a) \/ Match(a) \/ Check(a) \/ Temp(a) \/ Publish(a) \/ Cut(a))
+        \/ OutsideEdit \/ Crash
+        \/ CreateStart \/ CreateLink \/ OutsideCreate \/ CreateCrash
+
+Spec == Init /\ [][Next]_vars
+
+-----------------------------------------------------------------------------
+(* Properties. *)
+
+(* The file is always one whole version, never half written. *)
+NeverTorn == file # 0
+
+(* Every edit was computed from the version it replaced, unless an outside *)
+(* writer slipped into the window after the second check.                  *)
+ReplacedWhatItRead == lost \subseteq window
+
+(* With one writer, no edit is ever lost. *)
+NoLostEdit == lost = {}
+
+(* An edit replaces the one occurrence of what its call named, in the      *)
+(* bytes it was computed from, and nothing else: no edit lands on bytes    *)
+(* other than the ones its result shows.                                   *)
+NamedOnly == ~wrong
+
+(* An agent whose context had the file edits only the version it had: a    *)
+(* change by another writer, by a sibling or its command, or while the     *)
+(* session was closed, is refused until the agent has read the file again. *)
+ViewTrue == ~untrue
+
+(* Probe targets. *)
+AlwaysRead == ~unread
+NoBesideEdit == ~beside
+
+(* A create never leaves a torn file: the name holds nothing or a whole file. *)
+CreateNeverTorn == slot # "Torn"
+
+(* A create never replaces a file another writer made. *)
+CreateNeverOverwrites == ~clobbered
+
+=============================================================================

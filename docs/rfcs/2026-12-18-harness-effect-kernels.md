@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Opus]
 created: 2026-12-18
-updated: 2026-12-22
+updated: 2026-12-26
 issue: "https://github.com/writfold-dev/writfold/issues/455"
 milestone: "Harness: backlog"
 supersedes: []
@@ -209,6 +209,163 @@ it is held by a test over generated trees
 proof. A command that could write and changed nothing elsewhere is not
 `changed nothing on disk`.
 
+## Amendment: an edit needs no read first (26 December 2026)
+
+Tracking issue: [#1584](https://github.com/writfold-dev/writfold/issues/1584).
+Laws first: drafts are beside this file
+([Splice.lean](2026-12-18-harness-effect-kernels/Splice.lean),
+[HarnessEdit.tla](2026-12-18-harness-effect-kernels/HarnessEdit.tla)) and
+were checked; nothing is built.
+
+**The need.** `edit` refuses a file the agent has not read, and a `before`
+outside the lines it read. In one long session 18 of 23 reads were a few
+lines of the file about to be edited (median 560 bytes), read for the
+licence and nothing else; after two refusals the model wrote files through
+the shell, where nothing shows a digest. The rule taxed the one tool that
+keeps receipts.
+
+**The decision.** Of the issue's two ways, the first: a `before` that
+occurs exactly once is its own licence. The second (the refusal shows the
+lines and credits them) is rejected. It costs the request that the licence
+read costs, it keeps the refusals that sent the model to the shell, and it
+makes a call that failed change what a later call may do.
+
+### What the rule protected, and where each half goes
+
+| The rule kept out | What keeps it out now |
+|---|---|
+| An edit of bytes the model never had | The match. The bytes an edit removes are in the call, byte for byte, and they stand at the one place where they occur in the file's present bytes; no other byte moves. That is proved today and is unchanged (`each_unique_exact`, `complement_unchanged_all`, now also in one statement, `removed_is_named`). A licence read of those lines showed the model nothing its own `before` does not hold |
+| An edit on a view that is no longer true | The view, which stays. A match cannot show this: `before` may still occur once in a file that another writer changed around it |
+
+### The view
+
+An agent's **view** of a file is the file as it was at the end of that
+agent's last call that read it, wrote it, or was a command whose result
+names it as changed: its digest and its write generation. An agent with a
+view edits only the file of that view. An agent with none edits what is
+there.
+
+| | |
+|---|---|
+| Renews the view | A `read` of any part. The agent's own `edit` or create. The agent's own command, for each file its result names as changed by it, or, when the command was not contained, as changed "by it or by another program" |
+| Does not | A write by any other agent of the session, a child's and the parent's included: it moves the file's generation, so every other view of it is stale (the views are per agent, #526). A change the result sets aside as another program's (`meanwhile …`). A change the result does not name because its list was cut. A tree that was adopted. Another program writing between two calls |
+| A context cut | Changes no view. A view is about the file, not about the context: after a cut the harness still knows whether the file is the one the agent last had. (`Seen::forget` goes; the ledger's cut line still ends what a `saw:` rule counts) |
+| A resume | The record is in memory and is gone. Every file the journal shows the agent read, edited or was told changed has a **lost** view, which is never current: the first edit of it is refused and names the read. A file the agent never touched has none, as before the crash |
+
+### The questions of the issue
+
+| Question | Answer |
+|---|---|
+| The session's own formatter | Its result names the files it changed, and that renews the view of the agent that ran it. No refusal and no read |
+| Another writer | Refused, whatever `before` is (`stale_never_applies`): `refused: PATH changed since you last read or wrote it, and not by a call of yours; nothing was changed; next: read PATH`. The read renews the view and the same edit then applies. After a resume the first words are `this session was closed since you last read or wrote PATH` |
+| `SecondRead`, `SharedSeen` | Both stay, restated. `SecondRead`: the place found in the bytes read first is replaced in the bytes found at the second check; it violates `NamedOnly`. `SharedSeen`: one record of views for the session, so a sibling's read renews mine; it violates `ViewTrue` |
+| A child in its parent's tree | Each agent has its own views. The other's write is another writer's: refused once, then read |
+| `saw:file.read:PATH` | Never met by an edit. Nothing in this amendment credits anything: an edit writes its `file.write` line as today, and a `file.read` line is written by `read` alone |
+| A `run` that prints a file | Credits nothing, as before. For an edit it no longer has to: the edit applies. For a rule the answer is the old one: the harness does not know what a command's output is (a part, another file, a filter's choice), and `unknown_never_saw`. It gives no view either |
+| A new file | Unchanged: `create` never writes over a file, and owes no read |
+
+### What an edit proves about what the model saw
+
+1. **Named.** Every byte it removed was written by the model in the call
+   and stood at the one place where it occurred in the file.
+2. **Nothing else.** Every other byte is as it was.
+3. **The view.** If the agent had read the file, written it or been told
+   by its own command that it changed, the file was the one it last had.
+4. **Shown.** The result shows the lines removed and added and the digest
+   before and after, and the digest before is the one the bytes were
+   computed from and checked against before the rename.
+
+It no longer proves that a `read` of this agent returned the place. That
+is why an edit is no evidence of a read, for any rule.
+
+### Proof obligations
+
+**Kernel**, `crates/writfold-core/src/native/splice.rs` and
+`splice/batch.rs`, proved in `proofs/Calculus/Splice.lean`:
+
+```text
+current(view: Option<digest>, view_generation, now, generation) -> Option<Balk>     was `fresh`
+apply_all(text, edits, view, view_generation, now, generation) -> Applied(bytes) | Refused(Balk, index)
+Balk: Stale | Empty | Size | Absent | Ambiguous | Nothing
+```
+
+A lost view is the empty digest, which the kernel already never takes for
+current.
+
+| Statement | Change |
+|---|---|
+| `fresh` → `current` | Restated: no view is no refusal. It was `Unread` |
+| `view_is_current` | New, and it names what only the definition said: an edit that applied for an agent with a view was of that view's digest and generation |
+| `stale_never_applies`, `lost_never_applies` | New: a view of other bytes, of an earlier generation, or lost, is refused before any replacement is looked at |
+| `no_view_as_current` | New, and the amendment in one line: an agent with no view is answered exactly as one whose view is current |
+| `removed_is_named` | New: what one replacement proves, read or not |
+| `empty_batch_refused` | New name for what the definition said |
+| `all_or_nothing`, `each_unique_exact`, `complement_unchanged_all`, `order_is_written` | Stand, without the flags |
+| `within_read`, `outside_refused`, `all_known`, the flags of which bytes a read returned, `Balk::Unread`, `Balk::Outside` | Removed |
+| `create_needs_absent`, `create_exact` | Stand |
+
+Mutants of the draft, twelve, each killed at a named law and a ground
+case: a stale view taken for none; the generation not compared; the digest
+not compared; a lost view taken for current; the law as it was (no view,
+no edit); the first of two occurrences; an empty `before`; `before` kept
+in the result; a replacement that did not match skipped; each replacement
+applied to the first bytes; an empty batch applied; no size bound.
+
+**Model**, `spec/HarnessEdit.tla`, restated: the file has content, a call
+names what it replaces, and the publication is as it was.
+
+| Invariant | Says |
+|---|---|
+| `NamedOnly` | An edit replaces the one occurrence of what its call named, in the bytes it was computed from, and nothing else. Replaces `SpliceOnSeen` |
+| `ViewTrue` | An agent whose context had the file edits only the version it had: across a sibling's write, an outside writer, a cut and a resume. Replaces `OwnRead` |
+| `NeverTorn`, `ReplacedWhatItRead`, `NoLostEdit`, `CreateNeverTorn`, `CreateNeverOverwrites` | Stand |
+
+Mutants, each violating the invariant it names: `InPlace`, `NoRecheck`,
+`SecondRead`, `FirstOfMany`, `StaleAsNone`, `SharedSeen`,
+`ForgetOnResume`, `CutForgets`, `InPlaceCreate`, `Rename`. Probes:
+`WindowLoss` (as before), `NoRead` (an edit applies for an agent that never
+read the file: the amendment), `BesideEdit` (below).
+
+**Tested and unproved:** the record of views (renewed, kept, lost as the
+table says); the digest of a file a command's result names, taken when the
+result is written; the refusal's words; the scripted sessions of the
+issue's acceptance, both orders of another writer.
+
+### Evidence
+
+Run on the drafts, 26 December 2026, in the project's proof and tools
+images, with `sh docs/rfcs/2026-12-18-harness-effect-kernels/check.sh`:
+Lean 4.35, core only, `Splice.lean`: 15 theorems, 16 ground cases, 12 of
+12 mutants killed. TLC 2.19, four workers, 211 s: one writer, no error
+over 27,083 distinct states; two agents, 6,920,823; an outside writer,
+7,872,361; ten mutants each violate the invariant they name; three probes
+reach their states. Nothing of the product was built or run.
+
+### The prices
+
+- **A command that was not contained.** Its result cannot tell its own
+  writes from another program's and says so. The view is renewed all the
+  same, or the loop of edit, format, edit would pay a read every time in
+  exactly the sessions the issue reports. Another program's write during
+  such a command is therefore edited without a refusal (probe
+  `BesideEdit`). A contained command has the same limit inside the tree it
+  may write, as the amendment on attribution says.
+- **No view, no comparison.** An agent that saw a file only through a
+  command has no view, and a change by another writer before its first
+  edit is not refused. The licence read it used to pay showed it the lines
+  that `before` already holds, and nothing of the rest.
+- **After a resume**, one read for each file touched before and edited
+  again, changed or not. A digest in the journal's line of a read would
+  let a resume restore the view itself; that is not in this amendment.
+- **The window** between the second check and the rename is as it was.
+
+### Steps
+
+One change, [#1584](https://github.com/writfold-dev/writfold/issues/1584),
+in the proof run of v0.6.0-dev.91.8: the kernel and `proofs/Calculus/Splice.lean`
+with the mutants; `spec/HarnessEdit.tla` with its configurations; the
+record of views; the refusal; the tests.
+
 ## Alternatives
 
 - *Prove only the decision and let the host build the edited bytes.* Rejected:
@@ -234,3 +391,8 @@ proof. A command that could write and changed nothing elsewhere is not
   standing approval. A change a contained command could not have made is set
   aside, not called its violation (#954; laws first). An inventory leaves
   folders Git ignores out and says so (#955).
+- 2026-12-26: amended: an edit needs no read first (#1584). A `before`
+  that occurs once is its own licence; what stays of the read rule is the
+  view, per agent, and a file another writer changed since it is refused.
+  Accepted under the maintainers' standing approval; the draft laws and
+  model were checked as the amendment says.
