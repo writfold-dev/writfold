@@ -124,6 +124,7 @@ fn read(w: &World, judge: bool) -> TestResult<PlanView> {
         session: None,
         run: Some(RUN),
         now: NOW,
+        counted: None,
     };
     Ok(view::read(&from, judge)?)
 }
@@ -302,6 +303,7 @@ fn a_run_with_no_plan_names_the_templates_and_no_run_is_said() -> TestResult {
         session: None,
         run: Some("run-20000101T000000Z-000000"),
         now: NOW,
+        counted: None,
     };
     assert_eq!(view::read(&from, true)?.shape, Shape::NoRun);
     Ok(())
@@ -342,6 +344,26 @@ fn a_read_writes_no_index_and_says_how_far_behind_it_is() -> TestResult {
     assert_eq!(view.index, Index::Behind(1));
     assert_eq!(plan_of(&view)?.steps.len(), 5);
     assert_eq!(index_files(&w)?, before);
+    // One opening of the screen counts once for an index.
+    let counted = view::Counted::default();
+    let opening = |counted: &view::Counted| {
+        let from = From {
+            kb: Some(&w.kb),
+            cwd: &w.code,
+            session: None,
+            run: Some(RUN),
+            now: NOW,
+            counted: Some(counted),
+        };
+        view::read(&from, false).map(|view| view.index)
+    };
+    assert_eq!(opening(&counted)?, Index::Behind(1));
+    put(&w.kb.join("notes/newer.md"), "# Another\n")?;
+    assert_eq!(opening(&counted)?, Index::Behind(1));
+    assert_eq!(opening(&view::Counted::default())?, Index::Behind(2));
+    // An index refreshed since is compared again.
+    agreed(&w)?;
+    assert_eq!(opening(&counted)?, Index::Current);
     Ok(())
 }
 

@@ -143,6 +143,7 @@ impl Present {
             return Ok(());
         };
         watch.news = None;
+        watch.source.opened();
         watch.touch();
         self.plan = Some(Open::default());
         self.shared.set_screen(true);

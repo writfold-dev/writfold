@@ -131,12 +131,17 @@ impl<'a> Session<'a> {
 
     /// The KB over the stored index as it is, for a screen (#1654): no
     /// refresh and no write. `None` when there is no index to read.
-    pub(crate) fn stored(ws: &'a Workspace, tool: &'a GitTool, now: i64) -> Result<Option<Self>> {
+    pub(crate) fn stored(
+        ws: &'a Workspace,
+        tool: &'a GitTool,
+        now: i64,
+        counted: Option<&index::Counted>,
+    ) -> Result<Option<Self>> {
         let Some(repo) = &ws.repo else {
             return Ok(None);
         };
         let git = tool.admit()?;
-        let Some(opened) = index::stored(ws, repo, &git)? else {
+        let Some(opened) = index::stored(ws, repo, &git, counted)? else {
             return Ok(None);
         };
         Self::over(ws, Some(git), opened, now).held()

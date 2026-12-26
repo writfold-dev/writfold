@@ -53,6 +53,7 @@ pub fn agreed(w: &World, run: &str, cwd: &Path) -> TestResult<PlanView> {
         session: None,
         run: Some(run),
         now: NOW,
+        counted: None,
     };
     let view = view::read(&from, true)?;
     let plan = match &view.shape {

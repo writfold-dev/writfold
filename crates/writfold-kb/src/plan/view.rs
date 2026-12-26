@@ -11,6 +11,7 @@ use crate::workspace::{GitTool, Workspace};
 use std::path::Path;
 use writfold_domain::plan_view::{Counts, Index, Plan, Shape};
 
+pub use crate::index::Counted;
 /// The facts this reads, for a caller that draws them.
 pub use writfold_domain::plan_view::{self as facts, PlanView};
 
@@ -28,6 +29,9 @@ pub struct From<'a> {
     pub run: Option<&'a str>,
     /// Seconds since the epoch, for `ttl` checks.
     pub now: i64,
+    /// The files the index is behind, as this opening of the screen
+    /// counted them.
+    pub counted: Option<&'a Counted>,
 }
 
 /// The plan as it stands. Without `judge` the gates are named and not
@@ -41,10 +45,11 @@ pub fn read(from: &From<'_>, judge: bool) -> Result<PlanView> {
         ));
     }
     let tool = GitTool::locate()?;
-    let read = Session::stored(&ws, &tool, from.now).and_then(|session| match session {
-        Some(session) => indexed(from, &session, judge),
-        None => Ok(unread(from, &ws, Index::Absent)),
-    });
+    let read =
+        Session::stored(&ws, &tool, from.now, from.counted).and_then(|session| match session {
+            Some(session) => indexed(from, &session, judge),
+            None => Ok(unread(from, &ws, Index::Absent)),
+        });
     match read {
         Err(KbError::NoIndex { .. }) => Ok(unread(from, &ws, Index::Absent)),
         Err(error) if crate::index::busy::unread(&error) => Ok(unread(from, &ws, Index::Unread)),

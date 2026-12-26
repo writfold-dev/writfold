@@ -31,7 +31,7 @@ mod sound;
 mod space;
 mod stat;
 mod stored;
-pub use stored::stored;
+pub use stored::{Counted, stored};
 pub mod sweep;
 pub mod takeover;
 pub mod verify;

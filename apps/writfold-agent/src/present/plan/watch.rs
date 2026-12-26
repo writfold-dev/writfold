@@ -6,7 +6,10 @@ use crate::tools::Kb;
 use std::{
     ffi::OsString,
     path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, Sender, TryRecvError},
+    },
     time::{Duration, Instant},
 };
 use writfold_harness_view::status::Stepped;
@@ -17,11 +20,19 @@ use writfold_kb::plan::view::{self, PlanView, facts};
 const LISTED: Duration = Duration::from_secs(1);
 
 /// Where the plan is read from.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
 pub(super) struct Source {
     pub(super) kb: PathBuf,
     cwd: PathBuf,
     session: String,
+    counted: Arc<view::Counted>,
+}
+
+/// Two that read from the same place, whatever each has counted.
+impl PartialEq for Source {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.kb, &self.cwd, &self.session) == (&other.kb, &other.cwd, &other.session)
+    }
 }
 
 impl Source {
@@ -30,7 +41,13 @@ impl Source {
             kb: kb.kb.clone(),
             cwd: kb.cwd.clone(),
             session: kb.session.clone(),
+            counted: Arc::default(),
         }
+    }
+
+    /// A screen opened: the files the index is behind are counted again.
+    pub(super) fn opened(&mut self) {
+        self.counted = Arc::default();
     }
 
     fn read(&self, judge: bool) -> Result<PlanView, String> {
@@ -40,6 +57,7 @@ impl Source {
             session: Some(&self.session),
             run: None,
             now: i64::try_from(crate::auth::now()).unwrap_or(i64::MAX),
+            counted: Some(&self.counted),
         };
         view::read(&from, judge).map_err(|error| error.to_string())
     }
