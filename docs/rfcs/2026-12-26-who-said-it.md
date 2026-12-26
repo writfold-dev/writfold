@@ -97,38 +97,52 @@ offered step is not a policy.
   /// The standing that counts: a statement or a waiver whose author is not
   /// taken falls back to the standing that stood before it.
   pub fn counted(said: Standing, before: Standing, author: Author, takes: &Takes) -> Standing
+  /// Whether a recorded skip closes its step.
+  pub fn skip_counts(recorded: bool, locked: bool, author: Author, takes: &Takes) -> bool
   ```
 
   Callers compose it in front of the kernels that exist:
   `policy::met(counted(..), accept)` and
   `plan::skipped(recorded && takes(..), locked)`.
 
-- **Theorems** (`proofs/Calculus/Author.lean`, each with a doc comment, law
-  **W**, "who"):
-  - `no_witness_never_operator`: `author w = Operator` only if `w = Answer`.
-  - `marker_is_a_model`: a session's marker never yields `Operator` or
-    `Unwitnessed`.
+- **Theorems** (law **W**, "who"). They are checked: the draft
+  [`Author.lean`](2026-12-26-who-said-it/Author.lean) beside this file
+  holds the definitions above with `policy::met` and `plan::skipped`
+  restated as they are, and proves each of these with Lean 4.35, core only
+  (`sh check.sh lean`; no `sorry`, and no axiom beyond `propext`). When the
+  kernel lands it joins `proofs/Calculus/Author.lean` with the link
+  theorems `author_implements`, `takes_implements`, `counted_implements`.
+  - `no_witness_never_operator`: `author w = Operator ↔ w = Answer`.
+  - `marker_is_a_model`: `author w = Model ↔ w = Marker ∨ w = Harness`.
+  - `none_is_unwitnessed`: `author w = Unwitnessed ↔ w = None`.
+  - `takes_reads_policy`: `takes` gives the policy's own word for each
+    author.
+  - `default_model_sets_nothing_aside`,
+    `default_model_statement_counts`, and
+    `default_keeps_today_for_a_person`: for `Operator` and `Unwitnessed`
+    the defaults take both classes, so a statement typed in a shell counts
+    as it does today.
+  - `untaken_falls_back`: a statement or a waiver whose author is not
+    taken gives `before`. `taken_stands`: one that is taken stands as said.
+  - `check_unmoved`: a checked standing is returned as it is, whoever ran
+    the check.
   - `author_adds_no_pass`: `met (counted s b a t) acc → met s acc ∨ met b acc`.
     Knowing the author never makes something pass that passed neither with
-    the statement nor without it.
-  - `untaken_falls_back`: when `takes a t = false`, `counted s b a t = b`.
-  - `check_unmoved`: a checked standing is returned as it is, whoever ran
-    the check. An author never changes what a command's exit said.
-  - `default_model_sets_nothing_aside`:
-    `takes Model (default_takes SetsAside) = false`.
-  - `default_keeps_today_for_a_person`: for `Operator` and `Unwitnessed`
-    the defaults take both classes, so a statement typed in a shell counts as
-    it does today.
-  - Link theorems `author_implements`, `takes_implements`,
-    `counted_implements` in `Writfold.Core.Conform`.
-- **Mutants:** `author` maps `None` to `Operator`
-  (`no_witness_never_operator`); maps `Marker` to `Unwitnessed`
-  (`marker_is_a_model`); `counted` returns `said` when not taken
-  (`untaken_falls_back`); `counted` rewrites a checked standing
-  (`check_unmoved`); `default_takes SetsAside` takes a model
-  (`default_model_sets_nothing_aside`); `takes` ignores its policy
-  (`takes_implements`).
-- **Model:** `spec/HarnessAsk.tla` gains the variable `author` of a filed
+    the word nor without it.
+  - `model_waiver_is_owed` and `person_waiver_stands`: the run of the
+    Motivation as a law, under the defaults.
+  - `untaken_skip_closes_nothing` and `author_closes_no_step`, for
+    `skipCounts recorded locked a t = skipped (recorded && takes a t) locked`.
+- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): twelve
+  planted mistakes, each refused by Lean at the laws it names and at a
+  ground case. Among them: no witness is the operator; a harness's own call
+  is the operator; a marker proves nothing; the default takes a model's
+  waiver (today's behaviour); the default refuses the unwitnessed; `takes`
+  ignores its policy; a waiver that is not taken stands; a statement that is
+  not taken becomes a waiver; the author changes what a check said; a skip
+  closes its step whoever filed it (today's behaviour); a taken author
+  unlocks a locked step.
+- **Model** (a sketch, not yet run): `spec/HarnessAsk.tla` gains the variable `author` of a filed
   statement and the invariant `OperatorNeedsAnswer`: a statement filed as the
   operator's belongs to a call whose box was answered yes, by that answer.
   Mutant `AuthorWithoutAnswer` (a held call files as operator). The present
@@ -310,6 +324,8 @@ Lean proofs. `kb policy` golden rows.
 
 ## Decision log
 
+- 2026-12-26: The laws are checked by Lean beside this file, with twelve
+  mutants; the model's invariant is still a sketch.
 - 2026-12-26: Drafted. Rulings so far: the first slices are built now
   (#1713, #1714); the default is that a model's waiver and skip set nothing
   aside and its statement on an attested gate counts unless the gate says
