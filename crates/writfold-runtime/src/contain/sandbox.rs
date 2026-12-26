@@ -366,7 +366,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
         }
     }
     kept(&mut cmd, &mut held, spec, own);
-    outputs::bind(&mut cmd, spec);
+    outputs::bind(&mut cmd, &mut held, spec);
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);

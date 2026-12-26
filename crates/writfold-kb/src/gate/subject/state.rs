@@ -192,6 +192,11 @@ pub(super) fn read(
             head: (!shown.contains(entry.path.as_str())).then(|| at_head(&entry.path)),
         })
         .collect();
+    // What the last commit or the index registers, however it stands.
+    let linked = |e: &&IndexEntry| e.mode == 0o160_000;
+    let registered: BTreeSet<String> = (submodules(&kinds).into_iter())
+        .chain(index.iter().filter(linked).map(|e| e.path.clone()))
+        .collect();
     let mut found = Found {
         dirty: Vec::new(),
         kinds,
@@ -216,8 +221,15 @@ pub(super) fn read(
         kinds: found.kinds,
         hidden: found.hidden,
         left_out: found.left_out,
+        registered: registered.into_iter().collect(),
         others: super::super::repos::Trees::new(),
     })
+}
+
+/// The paths of `kinds` that are submodules.
+pub(super) fn submodules(kinds: &BTreeMap<String, Kind>) -> Vec<String> {
+    let of = |(path, kind): (&String, &Kind)| (*kind == Kind::Submodule).then(|| path.clone());
+    kinds.iter().filter_map(of).collect()
 }
 
 /// What stands for a pipe, a socket or a device: nothing Git can store.

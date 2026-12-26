@@ -68,6 +68,22 @@ impl ContainedRoot {
         })
     }
 
+    /// Make the folders of `path` below this root that are not there, with
+    /// the mode the process's mask leaves. No link is followed: a part that
+    /// is one, or no folder, is an error.
+    pub fn make_folders(&self, path: &RelativePath) -> Result<(), FsError> {
+        let mut directory = rustix::io::dup(&self.directory).map_err(FsError::from)?;
+        for component in path.as_path().components() {
+            let name = component.as_os_str();
+            match mkdirat(&directory, name, Mode::RWXU | Mode::RWXG | Mode::RWXO) {
+                Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+                Err(error) => return Err(FsError::from(error)),
+            }
+            directory = open_directory_at(&directory, name)?;
+        }
+        Ok(())
+    }
+
     pub fn pin(&self, path: &RelativePath) -> Result<PinnedFile, FsError> {
         let mut directory = rustix::io::dup(&self.directory).map_err(FsError::from)?;
         let mut components = path.as_path().components().peekable();
