@@ -242,7 +242,8 @@ pub fn gate_worktree_add(
     Ok(())
 }
 
-/// Remove a worktree [`gate_worktree_add`] created, with its metadata.
+/// Remove a worktree [`gate_worktree_add`] created, with its metadata; one
+/// whose directory is gone too, and no other entry.
 pub fn gate_worktree_remove(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
@@ -260,31 +261,6 @@ pub fn gate_worktree_remove(
     };
     let args = ["worktree", "remove", "--force", "--force", target];
     write(executable, repository, &args, &[], budgets, cancelled)?;
-    Ok(())
-}
-
-/// Forget the metadata of worktrees whose directories are gone
-/// (`worktree prune`): what a failed [`gate_worktree_add`], or a removal
-/// that failed, can leave registered.
-pub fn gate_worktree_prune(
-    executable: &GitExecutable<'_>,
-    git_dir: &Path,
-    budgets: GitBudgets,
-    cancelled: &AtomicBool,
-) -> Result<(), GitError> {
-    let repository = KbRepository {
-        git_dir,
-        work_tree: None,
-        programs: Programs::Checked,
-    };
-    write(
-        executable,
-        repository,
-        &["worktree", "prune"],
-        &[],
-        budgets,
-        cancelled,
-    )?;
     Ok(())
 }
 

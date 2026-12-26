@@ -1,15 +1,13 @@
 //! The temporary detached worktree `gate verify` re-runs a receipt in.
 //! From the moment its name is chosen, a guard owns it: when the worktree
 //! cannot be added, when the re-run fails, when removal fails and when the
-//! thread unwinds, the directory is removed and Git's record of it pruned.
+//! thread unwinds, the directory and Git's entry for it are removed, and no other entry.
 use crate::error::Result;
 use crate::tmpdir::Tmp;
 use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_domain::GitObjectId;
-use writfold_runtime::git::{
-    GitExecutable, gate_worktree_add, gate_worktree_prune, gate_worktree_remove,
-};
+use writfold_runtime::git::{GitExecutable, gate_worktree_add, gate_worktree_remove};
 
 struct Tree<'a, 'g> {
     git: &'a GitExecutable<'g>,
@@ -34,7 +32,8 @@ impl Drop for Tree<'_, '_> {
                 clippy::let_underscore_must_use,
                 reason = "fallback cleanup after Git failed; the caller's result stands"
             )]
-            let _ = gate_worktree_prune(self.git, self.git_dir, budgets, &CANCELLED);
+            let _ =
+                gate_worktree_remove(self.git, self.git_dir, self.dir.path(), budgets, &CANCELLED);
         }
     }
 }
