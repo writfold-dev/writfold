@@ -66,6 +66,7 @@ def plan (l : List Item) (keep owed budget : Nat) : Plan :=
   else if budget < owed then .tiny
   else .cut (cutAt l keep)
 
+/-- The latest whole place is not after the place asked for. -/
 theorem latest_le (l : List Item) (n : Nat) : latest l n ≤ n := by
   induction n with
   | zero => simp [latest]
@@ -73,6 +74,7 @@ theorem latest_le (l : List Item) (n : Nat) : latest l n ≤ n := by
     unfold latest
     split <;> omega
 
+/-- The latest whole place is whole. -/
 theorem latest_whole (l : List Item) (n : Nat) : Whole l (latest l n) := by
   induction n with
   | zero => simp [latest, Whole, depth]
@@ -83,6 +85,7 @@ theorem latest_whole (l : List Item) (n : Nat) : Whole l (latest l n) := by
       simpa [whole, Whole] using h
     · exact ih
 
+/-- No whole place up to the one asked for is later. -/
 theorem latest_max (l : List Item) (n m : Nat) (h : Whole l m) (hm : m ≤ n) :
     m ≤ latest l n := by
   induction n with
@@ -97,6 +100,7 @@ theorem latest_max (l : List Item) (n m : Nat) (h : Whole l m) (hm : m ≤ n) :
         exact absurd (by simpa [whole, Whole] using h) hw
       · exact ih (by omega)
 
+/-- The place wanted is inside the list and leaves at least what was asked to be kept, or all of it. -/
 theorem want_keeps (l : List Item) (keep : Nat) :
     want l keep ≤ l.length ∧ min keep l.length ≤ l.length - want l keep := by
   unfold want
@@ -137,6 +141,7 @@ theorem cut_latest (l : List Item) (keep n : Nat) (h : Whole l n) (hn : n ≤ wa
     n ≤ cutAt l keep :=
   latest_max l (want l keep) n h hn
 
+/-- Two lists of whole groups, one after the other, are one. -/
 theorem grouped_append (a b : List Item) (d : Nat) :
     grouped d (a ++ b) = (grouped d a && grouped (depth d a) b) := by
   induction a generalizing d with

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=422 declared_out=313 remainder=0 of 735`
+`LAW_COVERAGE judged=421 declared_out=316 remainder=0 of 737`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1523,71 +1523,197 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 From `proofs/Calculus/Compact.lean`.
 
+### `Calculus.Compact.latest_le`
+
+The latest whole place is not after the place asked for.
+
+```lean
+latest_le (l : List Item) (n : Nat) : latest l n ≤ n
+```
+
+- Caught by: `compact-law-latest-gives-up`
+
+### `Calculus.Compact.latest_whole`
+
+The latest whole place is whole.
+
+```lean
+latest_whole (l : List Item) (n : Nat) : Whole l (latest l n)
+```
+
+- Caught by: `compact-law-latest-any-place`, `compact-law-latest-gives-up`
+
+### `Calculus.Compact.latest_max`
+
+No whole place up to the one asked for is later.
+
+```lean
+latest_max (l : List Item) (n m : Nat) (h : Whole l m) (hm : m ≤ n) : m ≤ latest l n
+```
+
+- Caught by: `compact-law-latest-any-place`, `compact-law-latest-gives-up`
+
+### `Calculus.Compact.want_keeps`
+
+The place wanted is inside the list and leaves at least what was asked to be kept, or all of it.
+
+```lean
+want_keeps (l : List Item) (keep : Nat) : want l keep ≤ l.length ∧ min keep l.length ≤ l.length - want l keep
+```
+
+- Caught by: `compact-law-want-keeps-fewer`
+
 ### `Calculus.Compact.cut_bounded`
 
-A cut point never lies past the end of the history.
+A cut point never lies past the end of the conversation.
 
 ```lean
 cut_bounded (l : List Item) (keep : Nat) : cutAt l keep ≤ l.length
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+- Caught by: `compact-law-cut-as-it-was`
 
 ### `Calculus.Compact.cut_keeps`
 
-A cut keeps at least the newest `keep` items (or all of them, when there are fewer).
+A cut keeps at least the newest `keep` items (or all, when there are fewer).
 
 ```lean
 cut_keeps (l : List Item) (keep : Nat) : min keep l.length ≤ l.length - cutAt l keep
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+- Caught by: `compact-law-cut-as-it-was`
 
-### `Calculus.Compact.cut_pairs`
+### `Calculus.Compact.cut_keeps_unsent`
 
-A cut never parts a result from its call: the first kept item is never a result.
+Nothing that was not yet sent is dropped: when the host asks to keep at least the items appended since the last request left (`unsent` of them), the cut is before all of them. Proved from the definition, as `cut_keeps` is.
 
 ```lean
-cut_pairs (l : List Item) (keep : Nat) (h : Paired l) : l[cutAt l keep]? ≠ some .output
+cut_keeps_unsent (l : List Item) (keep unsent : Nat) (h : unsent ≤ keep) (hl : unsent ≤ l.length) : cutAt l keep + unsent ≤ l.length
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.cut_whole`
+
+The cut is at a whole place: no call before it lacks its result.
+
+```lean
+cut_whole (l : List Item) (keep : Nat) : Whole l (cutAt l keep)
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.cut_latest`
+
+And it is the latest such place that still keeps the newest `keep`.
+
+```lean
+cut_latest (l : List Item) (keep n : Nat) (h : Whole l n) (hn : n ≤ want l keep) : n ≤ cutAt l keep
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.grouped_append`
+
+Two lists of whole groups, one after the other, are one.
+
+```lean
+grouped_append (a b : List Item) (d : Nat) : grouped d (a ++ b) = (grouped d a && grouped (depth d a) b)
+```
+
+- Caught by: `compact-law-depth-forgets-results`
+
+### `Calculus.Compact.whole_parts_none`
+
+A cut at a whole place parts no result from its call: what is kept is a conversation of its own, in which no result comes without its call.
+
+```lean
+whole_parts_none (l : List Item) (n : Nat) (h : Grouped l) (hw : Whole l n) : Grouped (l.drop n)
+```
+
+- Derived: depth over the two sides of a whole place, by grouped_append: compact-law-depth-forgets-results breaks grouped_append
+
+### `Calculus.Compact.cut_parts_none`
+
+So the cut parts none.
+
+```lean
+cut_parts_none (l : List Item) (keep : Nat) (h : Grouped l) : Grouped (l.drop (cutAt l keep))
+```
+
+- Implemented by: `native.compact.cut_at`
+- Derived: whole_parts_none at cut_whole: compact-law-cut-as-it-was breaks cut_whole
+
+### `Calculus.Compact.cut_pairs`
+
+The statement as it stood, under the weaker premise: the first kept item is never a result.
+
+```lean
+cut_pairs (l : List Item) (keep : Nat) (h : Grouped l) : l[cutAt l keep]? ≠ some .output
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-grouped-takes-orphans`
+
+### `Calculus.Compact.plan_parted`
+
+Items that are not grouped are refused, whatever else holds.
+
+```lean
+plan_parted (l : List Item) (keep owed budget : Nat) (h : grouped 0 l = false) : plan l keep owed budget = .parted
+```
+
+- Implemented by: `native.compact.plan`
+- Caught by: `compact-law-plan-takes-parted`
 
 ### `Calculus.Compact.plan_open`
 
-A cut is refused while a call is open.
+A cut is refused while a call is open, and the items say that it is.
 
 ```lean
-plan_open (l : List Item) (keep owed budget : Nat) : plan l keep owed budget true = .open_
+plan_open (l : List Item) (keep owed budget : Nat) (hg : Grouped l) (h : depth 0 l ≠ 0) : plan l keep owed budget = .open_
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-mid-turn`
+- Caught by: `compact-law-plan-cuts-open`
 
 ### `Calculus.Compact.plan_tiny`
 
-A cut is refused when the rows owed exceed the room left, so no obligation is dropped for room.
+A cut is refused when the rows owed exceed the room left.
 
 ```lean
-plan_tiny (l : List Item) (keep owed budget : Nat) (h : budget < owed) : plan l keep owed budget false = .tiny
+plan_tiny (l : List Item) (keep owed budget : Nat) (hg : Grouped l) (ho : depth 0 l = 0) (h : budget < owed) : plan l keep owed budget = .tiny
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-when-tiny`
+- Caught by: `compact-law-plan-ignores-owed`, `compact-law-plan-owed-late`
 
 ### `Calculus.Compact.plan_cut_fits`
 
-A cut is planned only between calls, only when what is owed fits, and only at `cutAt`.
+A cut is planned only for grouped items, only with no call open, only when what is owed fits, and only at `cutAt`.
 
 ```lean
-plan_cut_fits (l : List Item) (keep owed budget n : Nat) (open_ : Bool) (h : plan l keep owed budget open_ = .cut n) : open_ = false ∧ owed ≤ budget ∧ n = cutAt l keep
+plan_cut_fits (l : List Item) (keep owed budget n : Nat) (h : plan l keep owed budget = .cut n) : Grouped l ∧ depth 0 l = 0 ∧ owed ≤ budget ∧ n = cutAt l keep
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-mid-turn`, `compact-law-cuts-when-tiny`
+- Caught by: `compact-law-plan-takes-parted`, `compact-law-plan-cuts-open`, `compact-law-plan-ignores-owed`, `compact-law-plan-owed-late`
+
+### `Calculus.Compact.plan_parts_none`
+
+With no premise: whatever the host hands over, a planned cut parts no result from its call. What is kept is a conversation of its own.
+
+```lean
+plan_parts_none (l : List Item) (keep owed budget n : Nat) (h : plan l keep owed budget = .cut n) : Grouped (l.drop n)
+```
+
+- Implemented by: `native.compact.plan`
+- Derived: cut_parts_none at plan_cut_fits: compact-law-plan-takes-parted breaks plan_cut_fits
 
 ### `Calculus.Compact.due_iff`
 
@@ -1610,6 +1736,116 @@ never_due_unlimited (context : Nat) : due context 0 = false
 
 - Implemented by: `native.compact.due`
 - Caught by: `compact-law-due-unlimited`
+
+### `Calculus.Compact.cut_needs_due`
+
+A cut is tried only at or over one of the two marks.
+
+```lean
+cut_needs_due (reported added limit hard since gap left : Nat) (s : Bool) (h : before reported added limit hard since gap left = .cut s) : due (reported + added) limit = true ∨ over (reported + added) hard = true
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-no-due`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`
+
+### `Calculus.Compact.appended_counts`
+
+What was appended since the provider's last report counts: a context that the report alone puts under the first mark is cut when the results since take it there.
+
+```lean
+appended_counts (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (hg : gap ≤ since) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-gap-late`, `compact-law-before-reported-only`
+
+### `Calculus.Compact.cut_spaced`
+
+Under the second mark two tries are at least `gap` requests apart: a turn of large results is not cut before every request.
+
+```lean
+cut_spaced (reported added limit hard since gap left : Nat) (h : since < gap) (ho : over (reported + added) hard = false) : before reported added limit hard since gap left = .go
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-hard-reported-only`
+
+### `Calculus.Compact.hard_always_tries`
+
+At or over the second mark no request leaves untried while the turn has one left: the gap does not hold a try back there.
+
+```lean
+hard_always_tries (reported added limit hard since gap left : Nat) (ho : over (reported + added) hard = true) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-hard-reported-only`, `compact-law-before-no-hard`
+
+### `Calculus.Compact.summaries_spaced`
+
+Two summaries are at least `gap` requests apart, at either mark.
+
+```lean
+summaries_spaced (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : gap ≤ since
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-no-due`, `compact-law-hard-summary-unspaced`
+
+### `Calculus.Compact.over_limit_only_spaced`
+
+A context at the first mark goes uncut only for one of two reasons: a cut was tried fewer than `gap` requests ago, or the turn has no request left. And then it is under the second mark.
+
+```lean
+over_limit_only_spaced (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (h : before reported added limit hard since gap left = .go) : (since < gap ∧ over (reported + added) hard = false) ∨ left = 0
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`, `compact-law-before-spent-cuts`
+
+### `Calculus.Compact.spent_never_cuts`
+
+A turn with no request left is not cut: nothing would follow the cut.
+
+```lean
+spent_never_cuts (reported added limit hard since gap : Nat) : before reported added limit hard since gap 0 = .go
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-spent-cuts`
+
+### `Calculus.Compact.summary_leaves_one`
+
+The summary never takes the turn's last request: after it, the request that the cut was made for can still be sent.
+
+```lean
+summary_leaves_one (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : 2 ≤ left
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-hard-summary-unspaced`, `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
+
+### `Calculus.Compact.last_request_cuts_bare`
+
+With one request left a cut that is tried is made without a summary.
+
+```lean
+last_request_cuts_bare (reported added limit hard since gap : Nat) (s : Bool) (h : before reported added limit hard since gap 1 = .cut s) : s = false
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
+
+### `Calculus.Compact.never_cut_unlimited`
+
+With neither mark set nothing is ever cut.
+
+```lean
+never_cut_unlimited (reported added since gap left : Nat) : before reported added 0 0 since gap left = .go
+```
+
+- Implemented by: `native.compact.before`
+- Caught by: `compact-law-before-no-due`, `compact-law-hard-zero-is-a-mark`, `compact-law-due-unlimited`
 
 ## Whether a session opens from its journal: never one another process holds or a damaged one, and a cut last line is said
 
@@ -5391,28 +5627,6 @@ settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d 
 - Implemented by: `native.approval.settle`
 - Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
-### `Calculus.Approval.compound_never_covered`
-
-A command that is not one plain argv is covered by no approval.
-
-```lean
-compound_never_covered (g c : Reach) (words : List Nat) : covers g words c none = false
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`
-
-### `Calculus.Approval.empty_covers_nothing`
-
-With no session approval's words, nothing is covered.
-
-```lean
-empty_covers_nothing (g c : Reach) (a : Option (List Nat)) : covers g [] c a = false
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`, `approval-law-cover-empty`
-
 ### `Calculus.Approval.isPrefix_iff`
 
 `isPrefix` says the first list is the front of the second.
@@ -5422,28 +5636,6 @@ isPrefix_iff (a b : List Nat) : isPrefix a b = true ↔ ∃ rest, b = a ++ rest
 ```
 
 - Caught by: `approval-law-cover-fewer-words`
-
-### `Calculus.Approval.cover_is_prefix`
-
-An approval covers an argv only if its words are a non-empty prefix of it, word for word.
-
-```lean
-cover_is_prefix (g c : Reach) (words argv : List Nat) (h : covers g words c (some argv) = true) : words ≠ [] ∧ ∃ rest, argv = words ++ rest
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-reach`, `approval-law-cover-empty`
-
-### `Calculus.Approval.cover_same_reach`
-
-An approval covers only a call of the reach it was given for: network does not cover outside.
-
-```lean
-cover_same_reach (g c : Reach) (words : List Nat) (argv : Option (List Nat)) (h : covers g words c argv = true) : g = c
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`, `approval-law-cover-reach`, `approval-law-cover-empty`
 
 ### `Calculus.Approval.isPrefix_take`
 
@@ -5455,71 +5647,16 @@ isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true
 
 - Caught by: `approval-law-cover-fewer-words`
 
-### `Calculus.Approval.cover_includes_its_call`
+### `Calculus.Approval.grantable_reads_no_secret`
 
-The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call.
-
-```lean
-cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g (argv.take n) g (some argv) = true
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-fewer-words`
-
-### `Calculus.Approval.folders_cover_subset`
-
-Covered folders each lie under a granted one, by whole components.
+A folder may have an answer for the session exactly when it is only read and holds no sign-in.
 
 ```lean
-folders_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversFolders granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+grantable_reads_no_secret (f : Folder) : grantable f = true ↔ f.write = false ∧ f.secret = false
 ```
 
-- Implemented by: `native.approval.covers_folders`
-- Caught by: `approval-law-folder-sibling`
-
-### `Calculus.Approval.folders_cover_read_only`
-
-A call that asks to write any folder is never covered.
-
-```lean
-folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted asked = false
-```
-
-- Implemented by: `native.approval.covers_folders`
-- Caught by: `approval-law-folder-write`
-
-### `Calculus.Approval.secret_never_covered`
-
-A folder that holds a sign-in is never granted and never covered.
-
-```lean
-secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) : grantable f = false ∧ coversFolders granted asked = false
-```
-
-- Implemented by: `native.approval.covers_folders`, `native.approval.grantable`
-- Caught by: `approval-law-folder-secret`
-
-### `Calculus.Approval.hosts_cover_subset`
-
-Every covered host is a granted host, by equality.
-
-```lean
-hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) : ∀ x ∈ asked, x ∈ granted
-```
-
-- Implemented by: `native.approval.covers_hosts`
-- Caught by: `approval-law-host-loose`
-
-### `Calculus.Approval.declared_prefix_plain_only`
-
-A declared prefix passes only one plain argv that begins with it.
-
-```lean
-declared_prefix_plain_only (words : List Nat) (argv : Option (List Nat)) (h : declared words argv = true) : ∃ a, argv = some a ∧ words ≠ [] ∧ ∃ rest, a = words ++ rest
-```
-
-- Implemented by: `native.approval.declared`
-- Caught by: `approval-law-declared-compound`
+- Implemented by: `native.approval.grantable`
+- Caught by: `approval-law-folder-write`, `approval-law-folder-secret`
 
 ### `Calculus.Approval.session_clears_its_rungs`
 
@@ -5855,7 +5992,7 @@ work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversW
 ```
 
 - Implemented by: `native.approval.work.covers_work`
-- Caught by: `approval-law-work-cover`
+- Caught by: `approval-law-folder-sibling`, `approval-law-work-cover`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -6838,7 +6975,7 @@ answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) : (∀ s, answer r e w =
 ```
 
 - Implemented by: `native.authority.answer.answer`
-- Caught by: `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
+- Caught by: `authority-law-under-no-words`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
 
 ### `Calculus.Authority.no_operator_never_asks`
 
@@ -7220,6 +7357,83 @@ word_ignores_order (l l' : List Said) (e : Effect) (p m : Bool) (h : ∀ s, s �
 
 - Derived: top and bars read which statements are there, over bars_within and top_attained: authority-law-answer-over-no breaks the bound top stands on
 
+### `Calculus.Authority.sameRun_iff`
+
+Two runs are the same run exactly when they are equal in every part.
+
+```lean
+sameRun_iff (a b : Run) : sameRun a b = true ↔ a = b
+```
+
+- Implemented by: `native.authority.again.same_run`
+- Caught by: `authority-law-again-leading-words`, `authority-law-again-another-folder`
+
+### `Calculus.Authority.again_is_exact`
+
+A session yes to a run says something of a later effect exactly when that effect is a run past the sandbox and the run is the one shown, and what it says is the answer for that call.
+
+```lean
+again_is_exact (r : Nat) (shown now : Run) (e : Effect) (s : Said) (h : again r shown now e = some s) : shown = now ∧ e.act = .run ∧ e.far = .guarded ∧ answer r e none = some s ∧ s.scope.call = some e.call
+```
+
+- Implemented by: `native.authority.again.again`
+- Caught by: `authority-law-again-any-act`, `authority-law-answer-any-call`
+
+### `Calculus.Authority.again_made`
+
+What it says is made, so `guarded_needs_answer_or_open` speaks of it.
+
+```lean
+again_made (r : Nat) (shown now : Run) (e : Effect) (s : Said) (h : again r shown now e = some s) : Made s
+```
+
+- Implemented by: `native.authority.again.again`
+- Derived: Made.answer over what again_is_exact gives: authority-law-again-any-act breaks again_is_exact
+
+### `Calculus.Authority.cover_is_prefix`
+
+What a statement under words covers begins with them; none with none.
+
+```lean
+cover_is_prefix (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w) (h : covers sc e = true) : w ≠ [] ∧ ∃ rest, e.name = w ++ rest
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Caught by: `authority-law-under-no-words`
+
+### `Calculus.Authority.compound_never_covered`
+
+A command no words can be read of is under no words.
+
+```lean
+compound_never_covered (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w) (he : e.name = []) : covers sc e = false
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Caught by: `authority-law-under-no-words`
+
+### `Calculus.Authority.one_word_names_one`
+
+Under one word, a name of one word is that word: an answer for an origin is about no other.
+
+```lean
+one_word_names_one (sc : Scope) (e : Effect) (h o : Nat) (hn : sc.name = .under [h]) (he : e.name = [o]) (hc : covers sc e = true) : o = h
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Derived: cover_is_prefix over one word: authority-law-under-no-words and the cover mutants break cover_is_prefix
+
+### `Calculus.Authority.session_never_guarded`
+
+No session answer by words, folders or origins covers anything guarded: neither a folder that may hold a sign-in, nor a run past the sandbox.
+
+```lean
+session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said) (h : answer r e (some n) = some s) (hx : x.far = .guarded) : covers s.scope x = false
+```
+
+- Implemented by: `native.authority.answer.answer`
+- Caught by: `authority-law-answer-session-guarded`
+
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 
 From `proofs/Calculus/Web.lean`.
@@ -7267,28 +7481,6 @@ no_operator_no_web (p : Option Bool) : allowed false p = false
 
 - Implemented by: `native.web.allowed`
 - Caught by: `web-law-widens`, `web-law-no-operator`
-
-### `Calculus.Web.covers_iff`
-
-An approval covers a call exactly when it is for the same origin.
-
-```lean
-covers_iff (held call : Nat) : covers held call = true ↔ held = call
-```
-
-- Implemented by: `native.web.covers`
-- Caught by: `web-law-cover-any`
-
-### `Calculus.Web.covers_other_origin`
-
-An approval for one origin covers no other.
-
-```lean
-covers_other_origin (held call : Nat) (h : held ≠ call) : covers held call = false
-```
-
-- Implemented by: `native.web.covers`
-- Caught by: `web-law-cover-any`
 
 ### `Calculus.Web.web_never_saw`
 
@@ -11964,11 +12156,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.child_rungs` | `Calculus.Approval.childRungs` | `Writfold.Core.Conform.approval_child_rungs_implements` |
-| `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
-| `native.approval.covers_folders` | `Calculus.Approval.coversFolders` | `Writfold.Core.Conform.approval_covers_folders_implements` |
-| `native.approval.covers_hosts` | `Calculus.Approval.coversHosts` | `Writfold.Core.Conform.approval_covers_hosts_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
-| `native.approval.declared` | `Calculus.Approval.declared` | `Writfold.Core.Conform.approval_declared_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
 | `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
@@ -11994,8 +12182,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.attempt.found` | `Calculus.Attempt.found` | `Writfold.Core.Conform.attempt_found_implements` |
 | `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
 | `native.authority.act_of` | `Calculus.Authority.actOf` | `Writfold.Core.Conform.authority_act_of_implements` |
+| `native.authority.again.again` | `Calculus.Authority.again` | `Writfold.Core.Conform.authority_again_implements` |
+| `native.authority.again.same_run` | `Calculus.Authority.sameRun` | `Writfold.Core.Conform.authority_same_run_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
 | `native.authority.child.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
+| `native.authority.decide.covers` | `Calculus.Authority.covers` | `Writfold.Core.Conform.authority_covers_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
 | `native.authority.decide.permit` | `Calculus.Authority.permit` | `Writfold.Core.Conform.authority_permit_implements` |
 | `native.authority.decide.word_of` | `Calculus.Authority.wordOf` | `Writfold.Core.Conform.authority_word_of_implements` |
@@ -12018,6 +12209,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.commit.covers` | `Calculus.Commit.covers` | `Writfold.Core.Conform.commit_covers_implements` |
 | `native.commit.governing` | `Calculus.Commit.governing` | `Writfold.Core.Conform.commit_governing_implements` |
 | `native.commit.paths_flaw` | `Calculus.Commit.pathsFlaw` | `Writfold.Core.Conform.commit_paths_implements` |
+| `native.compact.before` | `Calculus.Compact.before` | `Writfold.Core.Conform.compact_before_spec` |
 | `native.compact.cut_at` | `Calculus.Compact.cutAt` | `Writfold.Core.Conform.compact_cut_at_spec` |
 | `native.compact.due` | `Calculus.Compact.due` | `Writfold.Core.Conform.compact_due_spec` |
 | `native.compact.plan` | `Calculus.Compact.plan` | `Writfold.Core.Conform.compact_plan_spec` |
@@ -12104,7 +12296,6 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
-| `native.web.covers` | `Calculus.Web.covers` | `Writfold.Core.Conform.web_covers_implements` |
 | `native.web.saw` | `Calculus.Web.saw` | `Writfold.Core.Conform.web_saw_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
@@ -12389,11 +12580,9 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
-| `native.approval.covered` | one folder of covers_folders; proved by approval_covered_implements |
-| `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
-| `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.approval.prefix` | whether words begin a path, within's comparison; approval_prefix_implements proves it |
 | `native.approval.unsaid` | a sandboxed mode's word where no file says one; proved inside standing_implements (approval_unsaid_implements) |
-| `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
+| `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_work (approval_within_loop_spec) |
 | `native.approval.work.in_work` | one folder of covers_work; proved by approval_in_work_implements |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
@@ -12402,6 +12591,9 @@ and the theorem that says what the absent key does.
 | `native.authority.Said.impl.scope` | reads a statement's scope; authority_scope_implements proves it |
 | `native.authority.Said.impl.word` | reads a statement's private word; authority_word_implements proves it |
 | `native.authority.across` | a scope over every target, used inside the constructors; authority_across_implements proves it |
+| `native.authority.again.same_bind` | whether two shown folders are one, used inside same_binds; authority_same_bind_spec proves it |
+| `native.authority.again.same_binds` | whether two lists of shown folders are one, used inside same_run; authority_same_binds_spec proves it |
+| `native.authority.again.same_words` | whether two lists of numbers are one, used inside same_run; authority_same_words_spec proves it |
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
@@ -12409,7 +12601,6 @@ and the theorem that says what the absent key does.
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
 | `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |
-| `native.authority.decide.covers` | whether a scope is about an effect, used inside decide; authority_covers_implements proves it is Calculus.Authority.covers |
 | `native.authority.decide.none_of` | a name under none of a list, used inside covers; authority_none_of_implements proves it |
 | `native.authority.decide.settled` | a question where none may be put, used inside decide; authority_settled_implements proves it |
 | `native.authority.decide.step` | one statement of the fold, used inside decide; authority_step_implements proves it is Calculus.Authority.step |
@@ -12433,7 +12624,10 @@ and the theorem that says what the absent key does.
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
 | `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
-| `native.compact.is_output` | whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at |
+| `native.compact.after` | the calls lacking a result after one more item; proved by compact_after_spec and used inside open_calls and cut_at |
+| `native.compact.open_calls` | the grouped walk; proved by compact_open_calls_spec and used inside plan |
+| `native.compact.orphan` | whether an item is a result with no call before it; proved by compact_orphan_spec and used inside open_calls |
+| `native.compact.reached` | a mark reached without overflow; proved by compact_reached_spec and used inside before |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
 | `native.instructions.has` | whether a file was already taken, a search; proved by instructions_has_spec and used inside plan |

@@ -1962,6 +1962,7 @@ def again (request : Nat) (shown now : Run) (e : Effect) : Option Said :=
     answer request e none
   else none
 
+/-- Two runs are the same run exactly when they are equal in every part. -/
 theorem sameRun_iff (a b : Run) : sameRun a b = true ↔ a = b := by
   cases a; cases b
   simp [sameRun, and_assoc]
