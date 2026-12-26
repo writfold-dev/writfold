@@ -63,7 +63,7 @@ All nine mutants fail their named invariants. For example, `SecondRead` judges A
 
 The run-graph model found two gaps; both were fixed in v0.4.0-dev.1 ([design §28](../writfold/kb-v1-design.md#28-plan-write-re-check-and-merge-disorder-flags-v040-dev1)):
 
-- **Within one clone,** a plan write used to decide from a fold read outside the write lock. Each plan write now re-checks its decision under the lock (the `Op::Plan` guard), and refuses, writing nothing, when another session changed the plan meanwhile. `RunGraph.same` checks that re-checked protocol.
+- **Within one clone,** a plan write used to decide from a fold read outside the write lock. Each plan write now re-checks its decision under the lock (the plan check (`Op::Check`)), and refuses, writing nothing, when another session changed the plan meanwhile. `RunGraph.same` checks that re-checked protocol.
 - **Across clones,** a merge can still put open steps before a done one, or set two plans on one run; nothing is lost and both clones agree. `plan status` now flags it: `!out-of-order`, `!two-plans` and `!repeated`.
 
 Both are tested (`crates/writfold-kb/tests/plan_recheck.rs`, `plan_merge.rs`); the model was not re-run against the Rust.

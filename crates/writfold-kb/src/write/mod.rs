@@ -110,7 +110,10 @@ pub enum Op {
 }
 
 /// What a caller looks at again under the write lock, given the KB root:
-/// the protocol runs it and knows nothing of what it reads.
+/// the protocol runs it and knows nothing of what it reads. A check only
+/// reads: every op is checked before any is published, and a check that
+/// wrote would be a write outside the protocol. The type cannot hold a
+/// closure to that, so whoever makes one does.
 #[derive(Clone)]
 pub struct Check(Arc<Look>);
 

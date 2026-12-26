@@ -5,11 +5,13 @@
 //! the key; `runs --key K` lists the key's runs and flags `!duplicate-key`.
 mod support;
 
+use std::path::PathBuf;
+use std::sync::Mutex;
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
-use writfold_kb::write::Write;
 use writfold_kb::write::run::{Checkpoint, NewRun};
 use writfold_kb::write::status::SetStatus;
+use writfold_kb::write::{Step, Write};
 
 const KEY: &str = "proposal/2026-11-28-ledger-retry";
 
@@ -22,8 +24,8 @@ fn runs(w: &World) -> TestResult<Vec<String>> {
     Ok(found)
 }
 
-fn keyed(w: &World, note: &str) -> TestResult<(String, u8)> {
-    let request = w.request(Verb::Write(Write::Checkpoint(Checkpoint {
+fn opening(note: &str) -> Write {
+    Write::Checkpoint(Checkpoint {
         artifacts: Vec::new(),
         run: None,
         new_run: Some(NewRun {
@@ -33,7 +35,11 @@ fn keyed(w: &World, note: &str) -> TestResult<(String, u8)> {
             key: Some(KEY.into()),
         }),
         note: note.into(),
-    })));
+    })
+}
+
+fn keyed(w: &World, note: &str) -> TestResult<(String, u8)> {
+    let request = w.request(Verb::Write(opening(note)));
     // A typed refusal comes back as an error; the binary prints it with exit 3.
     Ok(match writfold_kb::run(&request) {
         Ok(output) => (output.text, output.exit),
@@ -42,19 +48,24 @@ fn keyed(w: &World, note: &str) -> TestResult<(String, u8)> {
     })
 }
 
-fn set(w: &World, run: &str, state: &str) -> TestResult<(String, u8)> {
-    let output = writfold_kb::run(&w.request(Verb::Write(Write::SetStatus(SetStatus {
+/// A reopen says why: `--note`.
+fn setting(run: &str, state: &str) -> Write {
+    Write::SetStatus(SetStatus {
         target: run.into(),
         state: state.into(),
         by: None,
         superseded_by: None,
-        note: None,
+        note: (state == "open").then(|| "again".into()),
         commit: None,
         evidence: None,
         run: None,
         repo: None,
         incomplete: false,
-    }))))?;
+    })
+}
+
+fn set(w: &World, run: &str, state: &str) -> TestResult<(String, u8)> {
+    let output = writfold_kb::run(&w.request(Verb::Write(setting(run, state))))?;
     Ok((output.text, output.exit))
 }
 
@@ -185,5 +196,78 @@ fn two_writers_at_once_give_one_run() -> TestResult {
         results.iter().all(|r| matches!(r, Ok((_, 0 | 3)))),
         "each call continues or is refused: {results:?}"
     );
+    Ok(())
+}
+
+/// The run the probe brings back once the lock is taken: what it moves, and
+/// to where. The probe is a plain function, so this is global, and
+/// [`SERIAL`] keeps one probed write at a time.
+static ARRIVES: Mutex<Option<(PathBuf, PathBuf)>> = Mutex::new(None);
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn arrive(step: Step) {
+    if step != Step::Locked {
+        return;
+    }
+    let due = ARRIVES.lock().ok().and_then(|mut held| held.take());
+    if let Some((from, to)) = due {
+        assert!(std::fs::rename(from, to).is_ok());
+    }
+}
+
+/// `verb` while `run` is out of sight until the write lock is taken, as when
+/// another writer publishes it between the plan and the lock: the refusal.
+fn arriving(w: &World, run: &str, verb: Write) -> TestResult<String> {
+    let _serial = SERIAL.lock().map_err(|e| e.to_string())?;
+    let (at, away) = (w.kb.join("runs").join(run), w.kb.join("../away"));
+    std::fs::rename(&at, &away)?;
+    *ARRIVES.lock().map_err(|e| e.to_string())? = Some((away, at));
+    let mut request = w.request(Verb::Write(verb));
+    request.probe = arrive;
+    match writfold_kb::run(&request) {
+        Err(writfold_kb::error::KbError::Refused(why)) => Ok(why),
+        Err(other) => Err(other.into()),
+        Ok(output) => Err(format!("not refused: {}", output.text).into()),
+    }
+}
+
+/// The check `--new-run --key` made while planning is made again under the
+/// write lock: a run that arrived in between is not doubled.
+#[test]
+fn a_run_that_arrives_before_the_lock_is_not_doubled() -> TestResult {
+    let w = world(&[])?;
+    keyed(&w, "start")?;
+    let there = runs(&w)?
+        .into_iter()
+        .find(|r| key_of(&w, r).ok().flatten().is_some())
+        .ok_or("keyed run")?;
+    let count = runs(&w)?.len();
+    let why = arriving(&w, &there, opening("second"))?;
+    assert!(why.contains("is already open for key"), "{why}");
+    assert_eq!(runs(&w)?.len(), count);
+    Ok(())
+}
+
+/// So is the one a reopen made.
+#[test]
+fn a_reopen_is_refused_when_a_run_with_the_key_arrives_before_the_lock() -> TestResult {
+    let w = world(&[])?;
+    let keyed_runs = |w: &World| -> TestResult<Vec<String>> {
+        Ok(runs(w)?
+            .into_iter()
+            .filter(|r| key_of(w, r).ok().flatten().is_some())
+            .collect())
+    };
+    keyed(&w, "start")?;
+    let first = keyed_runs(&w)?.pop().ok_or("keyed run")?;
+    set(&w, &first, "closed")?;
+    keyed(&w, "after close")?;
+    let second = (keyed_runs(&w)?.into_iter())
+        .find(|r| *r != first)
+        .ok_or("second run")?;
+    let why = arriving(&w, &second, setting(&first, "open"))?;
+    assert!(why.contains("is already open for key"), "{why}");
+    let again = set(&w, &first, "closed")?;
+    assert!(again.0.contains("closed"), "{}", again.0);
     Ok(())
 }
