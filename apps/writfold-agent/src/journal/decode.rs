@@ -43,6 +43,9 @@ pub enum Line {
     Abandoned {
         call: CallId,
     },
+    /// The main turn ended with no model request left of its allowance
+    /// (#1581). No event changes: it says what the end before it was.
+    OutOfRequests(u64),
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -292,6 +295,10 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(report) = value.get("report") {
         return super::reporting::decode(report).map(Line::Report);
+    }
+    if let Some(allowance) = value.get("out_of_requests") {
+        let allowance = allowance.as_u64().ok_or("out_of_requests has no number")?;
+        return Ok(Line::OutOfRequests(allowance));
     }
     if let Some(stood) = value.get("stood") {
         return super::Stood::decode(stood).map(Line::Stood);

@@ -279,11 +279,10 @@ fn sizes(out: &mut Vec<String>, tally: &Tally) {
 fn ends(out: &mut Vec<String>, tally: &Tally) {
     section(out, "How turns ended");
     out.push(format!(
-        "answered {} · interrupted {} · failed {} · end not recorded {}",
-        tally.answered, tally.interrupted, tally.failed, tally.unrecorded
+        "answered {} · out of requests {} · interrupted {} · failed {} · end not recorded {}",
+        tally.answered, tally.out_of_requests, tally.interrupted, tally.failed, tally.unrecorded
     ));
     out.push(format!("ends a stop rule held back: {}", tally.held_back));
-    out.push("out of model requests: not recorded".to_owned());
     out.push(format!("cuts: {}", tally.cuts.len()));
     for (dropped, kept, size) in &tally.cuts {
         out.push(format!(

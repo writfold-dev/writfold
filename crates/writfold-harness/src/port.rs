@@ -80,6 +80,10 @@ pub trait Model: Send {
     /// refuses it all the same.
     fn withhold(&mut self, _tool: &str) {}
 
+    /// The model requests a turn may spend, which the model is told of
+    /// with the tool that shares them (#1581).
+    fn allowance(&mut self, _requests: u64) {}
+
     /// The model and effort the session is on; `None` for a model that has
     /// no names to choose.
     fn choice(&self) -> Option<crate::event::ModelChoice> {
@@ -303,6 +307,11 @@ pub trait Journal {
     /// The next request of `agent`'s model carries `released` (#1587): the
     /// words it is given are kept, where no other line holds them.
     fn given(&mut self, agent: AgentId, released: &[crate::event::Released]) -> Result<(), String>;
+    /// The main turn ended with none of its `allowance` of model requests
+    /// left: one line for it (#1581).
+    fn out_of_requests(&mut self, _allowance: u64) -> Result<(), String> {
+        Ok(())
+    }
     /// What the released lines written so far say about `agent`.
     fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }

@@ -10,9 +10,8 @@ use built::partial_outcome;
 use children::chose;
 use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
-use writfold_harness::event::Mode;
-use writfold_harness::question::Choice;
 use writfold_harness::standings::{Reach, Server, Standings};
+use writfold_harness::{event::Mode, question::Choice};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -104,6 +103,7 @@ fn configured() -> Event {
         },
         own_trees: true,
         no_operator: true,
+        requests: None,
     }))
 }
 

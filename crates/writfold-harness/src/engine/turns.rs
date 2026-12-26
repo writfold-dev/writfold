@@ -58,12 +58,8 @@ impl Engine {
             state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
             state.prompt_brings = message.brings;
-            if state.parent.is_none() {
-                // Each operator prompt starts the main agent's allowance
-                // again; a child's was granted at its spawn.
-                state.budget = budget::root(self.limits.root_fuel, budget::DEFAULT_DEPTH);
-            }
         }
+        self.renew(agent);
         let wait = self.fresh();
         self.advance(agent, Input::Prompt(wait), out);
     }
@@ -226,13 +222,13 @@ impl Engine {
         if !steered.is_empty() {
             out.push(Command::Show(View::Waiting { texts: Vec::new() }));
         }
+        if !steered.is_empty() {
+            // The operator's word starts the allowance again, as a prompt does.
+            self.renew(agent);
+        }
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        if !steered.is_empty() {
-            // The operator's word starts the allowance again, as a prompt does.
-            state.budget = budget::root(self.limits.root_fuel, budget::DEFAULT_DEPTH);
-        }
         // A request that waited behind a picked file was spent already.
         let (left, may) = match std::mem::take(&mut state.paid) {
             true => (state.budget, true),
@@ -241,13 +237,17 @@ impl Engine {
         state.budget = left;
         if !may {
             state.spent = true;
-            out.push(Command::Show(View::Notice {
-                agent,
-                text: "out of model requests: the turn ends".to_owned(),
-            }));
+            // The main agent's end says it itself (`note_ran_out`).
+            if agent != AgentId::MAIN {
+                out.push(Command::Show(View::Notice {
+                    agent,
+                    text: "out of model requests: the turn ends".to_owned(),
+                }));
+            }
             self.interrupt(agent, out);
             return;
         }
+        self.warn_low(agent, left, out);
         let mut mail = self.mail.take(agent);
         mail.extend(steered);
         let Some(state) = self.agents.get_mut(&agent) else {
@@ -263,6 +263,7 @@ impl Engine {
     }
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
+        self.note_ran_out(agent, how, out);
         out.push(Command::Show(View::TurnEnded { agent, how }));
         self.drop_brought(agent);
         self.keep_owed(agent, how);

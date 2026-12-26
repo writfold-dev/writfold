@@ -89,6 +89,8 @@ pub struct Stands {
     pub model: Option<ModelChoice>,
     /// Where the effort is from, when it is not the model's own (#1382).
     pub effort_from: Option<String>,
+    /// What a turn may spend and who says so (#1581).
+    pub turn: String,
     /// The model's own effort, where the provider said it (#1573).
     pub own: Option<crate::models::Own>,
     pub known: Known,
@@ -201,6 +203,9 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
             .chain(window)
             .collect();
         facts.push(fact("model", parts.join(" · ")));
+    }
+    if !stands.turn.is_empty() {
+        facts.push(fact("turn", stands.turn.as_str()));
     }
     if !stands.children.is_empty() {
         facts.push(fact("children may use", stands.children.join(" · ")));
