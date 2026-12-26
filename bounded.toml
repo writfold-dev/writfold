@@ -46,7 +46,7 @@ other = ["Invocation.probe-MergeAfterDone.trace.txt"]
 # Models that documents name and nobody has written. A document says
 # "planned" where it cites one.
 planned = [
-  "AgentInvocation.tla", "HarnessCutInTurn.tla", "HarnessGoal.tla", "HarnessInbox.tla",
+  "AgentInvocation.tla", "HarnessCutInTurn.tla", "HarnessInbox.tla",
   "HarnessPicture.tla", "HarnessTask.tla", "NativeEffect.tla",
 ]
 
@@ -223,6 +223,95 @@ pass = ["HarnessGate.cfg"]
 "only the mutants NewestReceipt and AnyReceipt reconcile by a receipt alone; both are FALSE in HarnessGate.cfg" = [
   "Resume: named' = (CHOOSE r \\in Newest : TRUE).id",
   "Resume: named' = (CHOOSE r \\in receipts : TRUE).id",
+]
+
+[[model]]
+# A goal that holds a session (#460, #1601). The model is the whole design;
+# the code is its step 0 (#1600, v0.6.0-dev.91.7): the goal in words and the
+# command as its check, the claim, the stop site, the resume. Not built yet,
+# so no function stands for it: the allowance (OpMore, `left`, `tf`; step 2,
+# #1602), counted claims (`claims`, `boxes`; step 2), a gate as the check
+# (step 3, #1603), the marked task, the wake and the word (StartTask,
+# TaskEnds, Wake, `last`; step 4, #1604). Until step 4 the program refuses a
+# stop while a task runs, where the model lets it settle and wait. As built,
+# `Held::heard` and `take` are the mutant ShowFirst (#1665), and an end of
+# the goal does not close a claim's box as OpEnd does (#1664).
+name = "HarnessGoal"
+pass = ["HarnessGoal.cfg", "HarnessGoal.live.cfg"]
+slow = ["HarnessGoal.cfg"]
+code = [
+  "apps/writfold-agent/src/goal.rs::Shared::set",
+  "apps/writfold-agent/src/goal.rs::Shared::end",
+  "apps/writfold-agent/src/goal.rs::Shared::restore",
+  "apps/writfold-agent/src/goal.rs::Shared::applied",
+  "apps/writfold-agent/src/goal.rs::Shared::prompted",
+  "apps/writfold-agent/src/goal.rs::Shared::returned",
+  "apps/writfold-agent/src/goal.rs::Shared::at_stop",
+  "apps/writfold-agent/src/goal.rs::Witness::came",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::claim_refused",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_owed",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_noted",
+  "apps/writfold-agent/src/live/goal.rs::Held::heard",
+  "apps/writfold-agent/src/live/goal.rs::Held::between",
+  "apps/writfold-agent/src/live/goal.rs::Held::follow",
+  "apps/writfold-agent/src/live/goal.rs::take",
+]
+tests = [
+  "apps/writfold-agent/src/goal/tests.rs",
+  "apps/writfold-agent/src/core_policy/tests/goal.rs",
+  "apps/writfold-agent/src/core_policy/tests/turns_goal.rs",
+  "apps/writfold-agent/tests/goal_pty.py",
+]
+[model.violates]
+"HarnessGoal.mutant-ClaimMeets.cfg" = "ReachedNeedsReceipt"
+"HarnessGoal.mutant-ClaimSays.cfg" = "SaidByOperator"
+"HarnessGoal.mutant-ClaimUncounted.cfg" = "ClaimsBounded"
+"HarnessGoal.mutant-CommandKeeps.call.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-CommandKeeps.crash.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-CommandKeeps.prompt.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-FreeRequests.cfg" = "Live"
+"HarnessGoal.mutant-GoalByModel.cfg" = "GoalByOperator"
+"HarnessGoal.mutant-OneKeyStops.cfg" = "BoxClosesFirst"
+"HarnessGoal.mutant-OwnFuel.cfg" = "OneAllowance"
+"HarnessGoal.mutant-ResetOnPrompt.cfg" = "WithinAllowance"
+"HarnessGoal.mutant-ResetOnWake.cfg" = "WithinAllowance"
+"HarnessGoal.mutant-ResumeStarts.cfg" = "ResumeStartsNothing"
+"HarnessGoal.mutant-SetStartsNothing.cfg" = "HeldSaysWhy"
+"HarnessGoal.mutant-SettleOwing.cfg" = "NoSettleWhileOwed"
+"HarnessGoal.mutant-ShowFirst.approval.cfg" = "ShownApprovalHolds"
+"HarnessGoal.mutant-ShowFirst.cfg" = "ShownEndHolds"
+"HarnessGoal.mutant-SilentEnd.cfg" = "SaidIsTrue"
+"HarnessGoal.mutant-StaleMeets.cfg" = "ReachedNeedsReceipt"
+"HarnessGoal.mutant-WakeAfterEnd.cfg" = "QuietAfterEnd"
+"HarnessGoal.mutant-WakeAfterStop.cfg" = "QuietAfterStop"
+"HarnessGoal.mutant-WakeAtZero.cfg" = "NoneAtZero"
+"HarnessGoal.mutant-WakeAtZero.quiet.cfg" = "HeldIsQuiet"
+"HarnessGoal.mutant-WakeWhileAsking.cfg" = "QuietWhileAsking"
+"HarnessGoal.mutant-WordsMet.cfg" = "WordsNeverReached"
+"HarnessGoal.mutant-WorkKeeps.cfg" = "GatePassStands"
+"HarnessGoal.probe-Asks.cfg" = "NeverAsks"
+"HarnessGoal.probe-Reached.cfg" = "NeverReached"
+"HarnessGoal.probe-ReachedByCommand.cfg" = "NeverReachedByCommand"
+"HarnessGoal.probe-SaidYes.cfg" = "NeverSaidYes"
+"HarnessGoal.probe-Spent.cfg" = "NeverSpent"
+"HarnessGoal.probe-Waits.cfg" = "NeverWaits"
+[model.idle]
+"HarnessGoal.cfg" = { actions = ["ModelSets", "Write"], because = "GoalByModel is FALSE: only that mutant lets the model set a goal. ShowFirst is FALSE: the journal has every approval and every end in the step that shows it, so nothing is left for a later write" }
+"HarnessGoal.live.cfg" = { actions = ["ModelSets", "Write"], because = "GoalByModel is FALSE: only that mutant lets the model set a goal. ShowFirst is FALSE: the journal has every approval and every end in the step that shows it, so nothing is left for a later write" }
+[model.unreached]
+"only the mutant ClaimSays lets the model's claim end the goal; FALSE in both passing configurations" = [
+  "Claim: disk' = [goal |-> g, kind |-> k]",
+  "Claim: goal' = \"said\"",
+  "Claim: saidBy' = \"model\"",
+]
+"only the mutant ShowFirst shows an approval or an end before it is written; FALSE in both passing configurations" = [
+  "OpEnd: UNCHANGED disk",
+  "OpSet: UNCHANGED disk",
+]
+"only the mutant ResumeStarts starts a turn at a resume; FALSE in both passing configurations" = [
+  "Resume: bad' = bad \\cup {\"resume\"}",
+  "Resume: tf' = left",
+  "Resume: turn' = \"model\"",
 ]
 
 [[model]]
