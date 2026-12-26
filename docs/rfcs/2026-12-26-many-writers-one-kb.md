@@ -105,7 +105,7 @@ never saw, which no single machine can write (`checkpoint` refuses a closed
 run); and two receipts of one gate from two machines carry the same `seq`,
 so the name decides between them, and the name starts with a wall clock.
 
-### The critique's four causes, held against this code
+### Four causes that field experience names, held against this code
 
 1. *Run records beside domain knowledge cause the contention.* Not as
    stated. A writer's own run never collided. What holds: no verb commits
@@ -119,8 +119,8 @@ so the name decides between them, and the name starts with a wall clock.
    (`write/status.rs`), and authored records are edited in place by
    `write/lifecycle.rs`, `write/decide.rs` (a decision's fields and its
    log), `proposal/alias_accept.rs` (aliases) and `deliver/evaluate.rs` (a
-   delivery's rendering). One claim in it
-   does not hold: `updated:` does not "guarantee" a conflict. A status verb
+   delivery's rendering). One part of it
+   does not hold: an `updated:` line does not always conflict. A status verb
    against a hand edit elsewhere in the file merges; two status verbs with
    the same word on the same day merge; they conflict with different words
    or on different days.
@@ -133,8 +133,8 @@ so the name decides between them, and the name starts with a wall clock.
    with equal arguments merge silently, because the bytes are equal. Two
    names for one thing is real, and no layout of files prevents it.
 
-One claim of the follow-up would have broken an invariant. It calls
-`plan/done-*.json` conflict-free. A `done` is named by its step on purpose
+One suggestion from the same experience would have broken an invariant:
+to treat `plan/done-*.json` as free of conflicts. A `done` is named by its step on purpose
 (`plan/event.rs`, `done-<step>.json`): `spec/RunGraph.tla` holds
 `OneDonePerNode` by that name, and its mutant `TimeNamedDone` shows what a
 unique name does while the fold counts files. Two machines that close one
