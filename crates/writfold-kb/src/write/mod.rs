@@ -36,6 +36,8 @@ use crate::session::Session;
 use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, index::query};
+use std::path::Path;
+use std::sync::Arc;
 
 /// A named point in the write protocol, after which a fault test may stop
 /// the process.
@@ -96,23 +98,41 @@ pub enum Op {
         path: String,
         files: Vec<(String, Vec<u8>)>,
     },
-    /// Refuse when an open run already carries this key (#244): the
-    /// check `checkpoint --new-run --key` made, repeated under the lock.
-    KeyFree { key: String },
+    /// Refuse when the caller's [`Check`] does: run under the write lock,
+    /// in its place among the ops, before any byte is written.
+    Check(Check),
     /// Refuse when an entry of `dir` starts with `prefix`.
     AbsentPrefix {
         dir: String,
         prefix: String,
         what: String,
     },
-    /// Refuse unless the plan of the run filed under `run_dir`, folded
-    /// again under the lock, still supports what a plan write decided
-    /// ([`crate::plan::recheck`]).
-    Plan {
-        run_dir: String,
-        run: String,
-        guard: crate::plan::recheck::Guard,
-    },
+}
+
+/// What a caller looks at again under the write lock, given the KB root:
+/// the protocol runs it and knows nothing of what it reads. A check only
+/// reads: every op is checked before any is published, and a check that
+/// wrote would be a write outside the protocol. The type cannot hold a
+/// closure to that, so whoever makes one does.
+#[derive(Clone)]
+pub struct Check(Arc<Look>);
+
+type Look = dyn Fn(&Path) -> Result<()> + Send + Sync;
+
+impl Check {
+    pub fn new(check: impl Fn(&Path) -> Result<()> + Send + Sync + 'static) -> Self {
+        Self(Arc::new(check))
+    }
+
+    pub(super) fn run(&self, root: &Path) -> Result<()> {
+        (self.0)(root)
+    }
+}
+
+impl std::fmt::Debug for Check {
+    fn fmt(&self, to: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        to.write_str("Check")
+    }
 }
 
 /// What a write verb will do, and what it shows afterwards.

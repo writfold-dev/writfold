@@ -197,12 +197,7 @@ fn keyed(
         }
         writfold_core::runs::Keyed::New => {
             let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
-            plan.ops.insert(
-                0,
-                Op::KeyFree {
-                    key: key.to_owned(),
-                },
-            );
+            plan.ops.insert(0, crate::runs::key::free(key));
             for (id, state) in &found {
                 plan.notes.push(format!(
                     "run {id} carries this key and is {state}; it does not count"
