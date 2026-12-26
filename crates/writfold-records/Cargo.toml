@@ -18,6 +18,7 @@ layer = "records"
 [dependencies]
 writfold-sources = { path = "../writfold-sources" }
 serde_json.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true
