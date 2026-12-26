@@ -7,7 +7,7 @@
 //! native reads. Work-tree commands (`status`, `ls-files`, `log`) run with the
 //! work tree as their directory, so pathspecs and paths are relative to the
 //! top of the work tree. Nothing here writes, fetches or grants authority.
-pub(super) use super::kb_spawn::{read, write};
+pub(super) use super::kb_spawn::{read, write, write_set};
 use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process;

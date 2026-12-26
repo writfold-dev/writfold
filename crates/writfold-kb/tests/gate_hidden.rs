@@ -3,8 +3,8 @@
 //! runs on the file as it is, so the subject takes the file's own bytes
 //! for such a path in scope: a receipt taken before the edit goes stale,
 //! and a run on such a tree is `unknown` and names the path and the
-//! command that shows it again. A file sparse checkout left out is as
-//! committed. The tree HEAD has is read from the index and the status of
+//! command that shows it again. A file sparse checkout left out is in
+//! `gate_left_out.rs`. The tree HEAD has is read from the index and the status of
 //! one look, so the digest is of the work tree wherever HEAD and the index
 //! stand.
 mod support;
@@ -225,14 +225,9 @@ fn a_hidden_change_on_top_of_a_staged_one_is_unknown_too() -> TestResult {
 }
 
 #[test]
-fn a_file_sparse_checkout_left_out_is_as_committed_and_a_hidden_one_deleted_is_not() -> TestResult {
+fn a_file_deleted_behind_assume_unchanged_is_deleted() -> TestResult {
     let w = files("**")?;
     satisfied(&w, NOW)?;
-    git(&w.code, &["update-index", "--skip-worktree", "a.txt"])?;
-    std::fs::remove_file(w.code.join("a.txt"))?;
-    assert_eq!(state(&w)?, "satisfied", "left out, as sparse checkout does");
-    let said = run(&w, NOW + 60)?;
-    assert!(!said.contains("hidden"), "{said}");
     git(&w.code, &["update-index", "--assume-unchanged", "b.txt"])?;
     std::fs::remove_file(w.code.join("b.txt"))?;
     assert_eq!(state(&w)?, "stale", "deleted behind the mark");
@@ -437,25 +432,5 @@ fn a_file_marked_to_be_added_and_hidden_is_in_the_digest_as_an_untracked_one_is(
             "{mark} {text:?}: the file is gone"
         );
     }
-    Ok(())
-}
-
-/// A commit records a path sparse checkout left out as the index holds
-/// it, so that is what it is before the commit too.
-#[test]
-fn a_file_left_out_with_a_staged_change_is_as_the_index_holds_it() -> TestResult {
-    let w = files("**")?;
-    std::fs::write(w.code.join("a.txt"), "the second text\n")?;
-    commit_all(&w.code, "a second text")?;
-    git(&w.code, &["update-index", "--skip-worktree", "a.txt"])?;
-    std::fs::remove_file(w.code.join("a.txt"))?;
-    satisfied(&w, NOW)?;
-    // HEAD moves back under the index: the path is listed as staged.
-    git(&w.code, &["reset", "-q", "--soft", "HEAD~1"])?;
-    let told = git(&w.code, &["status", "--porcelain"])?;
-    assert_eq!(told, "M  a.txt", "listed for what is staged");
-    assert_eq!(state(&w)?, "satisfied", "the same tree before the commit");
-    git(&w.code, &["commit", "-q", "-m", "again"])?;
-    assert_eq!(state(&w)?, "satisfied", "and after it");
     Ok(())
 }

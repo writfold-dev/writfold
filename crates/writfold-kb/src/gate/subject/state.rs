@@ -8,7 +8,8 @@
 //! paths (`ls-files -v`). One in scope is looked at here as a dirty path
 //! is, and counts with its file's own kind and bytes when they are not
 //! what the status shows them to be. A path sparse checkout left out
-//! (left alone, and no file) is as the index holds it.
+//! (left alone, and no file) is as the index holds it, and is told apart:
+//! a command that runs here does not see it.
 //!
 //! The index is read for the marks only. It cannot stand for HEAD's tree:
 //! a path marked to be added (`add -N`) is in the index and not in HEAD,
@@ -48,6 +49,7 @@ struct Found<'a> {
     dirty: Vec<(String, Option<String>)>,
     kinds: BTreeMap<String, Kind>,
     hidden: Vec<(String, &'static str)>,
+    left_out: Vec<String>,
     /// The regular files still to hash, each with its kind; a marked one
     /// with what the status shows of it.
     files: Vec<(String, Kind, Option<Marked<'a>>)>,
@@ -71,6 +73,7 @@ impl<'a> Found<'a> {
             // Left out, as sparse checkout leaves a file out: the path is
             // as the index holds it, which is what a commit would record.
             (Seen::Gone, Some(held)) if held.skipped => {
+                self.left_out.push(path.clone());
                 self.is(path, Kind::of(held.mode), Some(held.id.clone()));
             }
             (Seen::Gone, _) => self.is(path, Kind::File, None),
@@ -91,8 +94,14 @@ impl<'a> Found<'a> {
     fn unseen(&mut self, marked: Marked<'a>, seen: Seen) {
         let entry = marked.entry;
         let (kind, id) = match seen {
-            // Left out, as sparse checkout leaves a file out.
-            Seen::Gone if entry.skipped => return,
+            // Left out, as sparse checkout leaves a file out: as HEAD has
+            // it, and no file for a command to see. One the status lists
+            // is counted there, and one only marked to be added is in no
+            // commit.
+            Seen::Gone if entry.skipped => {
+                let committed = matches!(marked.head, Some(Some(_)));
+                return self.left_out.extend(committed.then(|| entry.path.clone()));
+            }
             Seen::Object(kind, id) if marked.shows(kind, &id) => return,
             Seen::Bytes(kind) => {
                 return self.files.push((entry.path.clone(), kind, Some(marked)));
@@ -187,6 +196,7 @@ pub(super) fn read(
         dirty: Vec::new(),
         kinds,
         hidden: Vec::new(),
+        left_out: Vec::new(),
         files: Vec::new(),
     };
     let mut look = Look::new(git, subject, commit.as_str());
@@ -205,6 +215,7 @@ pub(super) fn read(
         dirty: found.dirty,
         kinds: found.kinds,
         hidden: found.hidden,
+        left_out: found.left_out,
         others: super::super::repos::Trees::new(),
     })
 }

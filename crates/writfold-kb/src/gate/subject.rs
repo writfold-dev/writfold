@@ -151,6 +151,10 @@ pub struct Snapshot {
     /// the index holds, each with the flags that take the marks off. Their
     /// own bytes are in `dirty`; `git status` shows none of them.
     hidden: Vec<(String, &'static str)>,
+    /// The paths left out of the work tree (left alone, and no file), as
+    /// sparse checkout leaves them: in the digest as the index holds them,
+    /// and not there for a command to see.
+    left_out: Vec<String>,
     /// The stores `repo:` scope entries name ([`super::repos`]).
     others: super::repos::Trees,
 }
@@ -215,6 +219,7 @@ pub fn at_commit(
         dirty: Vec::new(),
         kinds,
         hidden: Vec::new(),
+        left_out: Vec::new(),
         others: super::repos::Trees::new(),
     })
 }
@@ -316,18 +321,20 @@ impl Snapshot {
         paths
     }
 
-    /// Whether a path in `patterns` is hidden from `git status` and
-    /// differs from what the index holds: a run on such a tree is
-    /// `unknown`.
+    /// Whether a command run on this tree would not see `patterns` as the
+    /// digest holds them: a path there is hidden from `git status` and
+    /// differs from what the index holds, or is not checked out. A run on
+    /// such a tree is `unknown`.
     pub fn hides(&self, patterns: &[&str]) -> bool {
-        self.hidden.iter().any(|(path, _)| in_scope(patterns, path))
+        let hidden = self.hidden.iter().map(|(path, _)| path);
+        (hidden.chain(&self.left_out)).any(|path| in_scope(patterns, path))
     }
 
     /// What a run on this tree has to say of the digest of `patterns`: the
     /// hidden paths that differ, each with the command that shows it
-    /// again, and the files changed inside a submodule checked out in
-    /// `subject`, which the digest leaves out. Read from what the snapshot
-    /// holds; no Git start.
+    /// again, the files that are not checked out, and the files changed
+    /// inside a submodule checked out in `subject`, which the digest
+    /// leaves out. Read from what the snapshot holds; no Git start.
     pub fn uncovered(&self, subject: &Subject, patterns: &[&str]) -> Vec<String> {
         let hidden: Vec<_> = (self.hidden.iter())
             .filter(|(path, _)| in_scope(patterns, path))
@@ -345,6 +352,7 @@ impl Snapshot {
                 hidden.len() - 3
             )
         }));
+        notes.extend(self.not_seen(patterns));
         let checked_out = |path: &&str| {
             let inner = subject.top.join(path).join(".git");
             inner.symlink_metadata().is_ok()
@@ -364,6 +372,25 @@ impl Snapshot {
             )
         }));
         notes
+    }
+
+    /// The note of a run whose scope reaches files that are not checked
+    /// out: how many, up to three by name, and the ways on.
+    fn not_seen(&self, patterns: &[&str]) -> Option<String> {
+        let out: Vec<&str> = (self.left_out.iter())
+            .filter(|path| in_scope(patterns, path))
+            .map(String::as_str)
+            .collect();
+        let shown = out.iter().take(3).copied().collect::<Vec<_>>().join(", ");
+        let more = if out.len() > 3 { ", ..." } else { "" };
+        let files = match out.len() {
+            0 => return None,
+            1 => "1 file that is".to_owned(),
+            many => format!("{many} files that are"),
+        };
+        Some(format!(
+            "the command did not see {files} not checked out here ({shown}{more}): the outcome is unknown; check them out (git sparse-checkout add DIR, or git update-index --no-skip-worktree PATH and git checkout -- PATH), or narrow the gate's scope"
+        ))
     }
 
     /// One path of a digest as Git would commit it: its mode, which says
