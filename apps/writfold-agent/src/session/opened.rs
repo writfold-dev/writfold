@@ -211,24 +211,7 @@ fn resume(
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }
-    // After the rows that close the calls as interrupted: what was found
-    // about one is new, and follows them.
-    for command in &settled {
-        if let Command::Show(View::Reconciled { call, receipt }) = command
-            && !told.contains(call)
-        {
-            let what = (read.intents.iter())
-                .find(|(made, ..)| made == call)
-                .map_or_else(String::new, |(_, tool, subject)| {
-                    format!("{tool} {subject}")
-                });
-            driver.push(Event::Uncertain(Count::Filed {
-                call: *call,
-                what,
-                receipt: receipt.clone(),
-            }));
-        }
-    }
+    tell_filed(driver, &read.intents, &settled, &told);
     commands.extend(settled);
     // What is counted as uncertain now is from an earlier sitting (#972).
     driver.push(Event::Uncertain(Count::Carried));
@@ -244,4 +227,31 @@ pub(super) fn shown(first: Vec<Command>) -> Scene {
         }
     }
     scene
+}
+
+/// Tell the model of each call found to have filed its receipt that it has
+/// not been told of (#1541). After the rows that close the calls as
+/// interrupted: what was found about one is new, and follows them.
+fn tell_filed(
+    driver: &mut Driver,
+    intents: &[(writfold_harness::id::CallId, String, String)],
+    settled: &[Command],
+    told: &[writfold_harness::id::CallId],
+) {
+    for command in settled {
+        if let Command::Show(View::Reconciled { call, receipt }) = command
+            && !told.contains(call)
+        {
+            let what = (intents.iter())
+                .find(|(made, ..)| made == call)
+                .map_or_else(String::new, |(_, tool, subject)| {
+                    format!("{tool} {subject}")
+                });
+            driver.push(Event::Uncertain(Count::Filed {
+                call: *call,
+                what,
+                receipt: receipt.clone(),
+            }));
+        }
+    }
 }

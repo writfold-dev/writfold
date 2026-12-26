@@ -17,7 +17,7 @@ pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use modes::{Lasts, ModesShown, Now, Row, Says};
+pub use modes::{Lasts, ModeShown, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Spent, Used};
@@ -263,22 +263,6 @@ pub enum Event {
 
 pub use writfold_core::native::approval::{Answer, Mode};
 pub use writfold_core::native::mode::{next as next_mode, within as mode_within};
-
-/// What a presentation is told of the mode.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ModeShown {
-    pub mode: Mode,
-    /// Open is one of Shift+Tab's stops.
-    pub cycle: bool,
-    /// The loosest mode this sitting may be in.
-    pub ceiling: Mode,
-    /// In open, commands stay in the sandbox all the same: a file turns off
-    /// something a free command could do.
-    pub open_kept: bool,
-    /// Commands have the network while the mode asks to leave the sandbox:
-    /// the operator said yes to it for the session, or their file holds it.
-    pub network: bool,
-}
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
