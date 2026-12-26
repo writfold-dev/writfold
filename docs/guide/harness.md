@@ -1064,6 +1064,8 @@ A file is judged where its folder lies, so a file directly in your home folder
 is asked about every time, and so is anything under `/proc`, `/sys` and `/dev`.
 A read takes the first 4 MiB of a file there and says when it cut.
 
+Of a file of the work tree or of a work folder, `read` takes in the first 16 MiB, in whole lines ([#1628](https://github.com/writfold-dev/writfold/issues/1628)). The answer of a longer file says that there is more; it covers only part, and `edit` does not take it as sight of the file. Take later lines with `run` (`sed -n`, `tail`), or `search` the file, and change it with `run`: `edit` says so.
+
 Some things no file tool does, in any mode:
 
 - `edit` and `create` never write `~/.config/writfold`, or the one under
