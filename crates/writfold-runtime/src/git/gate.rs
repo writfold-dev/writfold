@@ -4,7 +4,7 @@
 //! the user's own repository in the closed environment; adding and removing
 //! the verification worktree writes worktree metadata into it and nothing
 //! else.
-use super::kb::{object_id, read, write};
+use super::kb::{object_id, read, write, write_set};
 use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable, KbRepository};
 use std::path::Path;
@@ -244,7 +244,19 @@ pub fn gate_worktree_add(
         target,
         commit.as_str(),
     ];
-    write(executable, repository, &args, &[], budgets, cancelled)?;
+    // `worktree add` gives the new tree the sparse checkout of the tree it
+    // was started from. This one is for a command that must see every
+    // file of the commit, so its checkout is told to leave nothing out.
+    // The setting is the call's own; the person's stand as they are.
+    let full = [("core.sparseCheckout", "false")];
+    write_set(
+        executable,
+        repository,
+        (&full, &args),
+        &[],
+        budgets,
+        cancelled,
+    )?;
     Ok(())
 }
 

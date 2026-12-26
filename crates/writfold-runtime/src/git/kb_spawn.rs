@@ -54,7 +54,7 @@ fn once(
     args: &[&str],
     input: &[u8],
     (budgets, deadline): (GitBudgets, Instant),
-    (writes, cancelled): (bool, &AtomicBool),
+    (writes, cancelled): (Option<&[(&str, &str)]>, &AtomicBool),
 ) -> Result<Vec<u8>, GitError> {
     let (subcommand, rest) = args
         .split_first()
@@ -64,17 +64,20 @@ fn once(
         work_tree: repository.work_tree,
     };
     let does = match writes {
-        true => Does::Writes(repository.programs),
-        false => Does::reading(subcommand, rest, repository.programs),
+        Some(_) => Does::Writes(repository.programs),
+        None => Does::reading(subcommand, rest, repository.programs),
     };
     // A read whose time is over starts nothing, its listing included.
     let deadline = match writes {
-        true => deadline,
-        false => reads::by(deadline),
+        Some(_) => deadline,
+        None => reads::by(deadline),
     };
     process::check_stop(deadline, cancelled).map_err(|error| named(args, error))?;
     let from = Git::Admitted(executable);
     let mut git = start::start_by(from, Env::Closed, (at, deadline), does, subcommand)?;
+    for (key, value) in writes.unwrap_or_default() {
+        git.setting(key, value);
+    }
     git.args(rest);
     let output = process::run(
         git.native()?,
@@ -108,7 +111,7 @@ pub(super) fn read(
             args,
             input,
             within,
-            (false, cancelled),
+            (None, cancelled),
         )
     })
 }
@@ -123,6 +126,26 @@ pub(super) fn write(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, GitError> {
+    write_set(
+        executable,
+        repository,
+        (&[], args),
+        input,
+        budgets,
+        cancelled,
+    )
+}
+
+/// [`write`] with settings of the call's own (`-c KEY=VALUE`), each one
+/// of those a caller may add.
+pub(super) fn write_set(
+    executable: &GitExecutable<'_>,
+    repository: KbRepository<'_>,
+    (settings, args): (&[(&str, &str)], &[&str]),
+    input: &[u8],
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<u8>, GitError> {
     let within = (budgets, until(budgets)?);
     once(
         executable,
@@ -130,7 +153,7 @@ pub(super) fn write(
         args,
         input,
         within,
-        (true, cancelled),
+        (Some(settings), cancelled),
     )
 }
 

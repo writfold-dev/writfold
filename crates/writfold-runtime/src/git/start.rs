@@ -317,7 +317,10 @@ impl GitCommand {
         let key_is = key.to_ascii_lowercase();
         // Submodules may be left alone more than every start leaves them.
         let stricter = key_is == "diff.ignoresubmodules" && value == "all";
-        if stricter || SETTINGS.contains(&key_is.as_str()) {
+        // A work tree of Writfold's own may be checked out whole, whatever
+        // sparse checkout the tree it was made from has.
+        let whole = key_is == "core.sparsecheckout" && value == "false";
+        if stricter || whole || SETTINGS.contains(&key_is.as_str()) {
             self.settings.push(format!("{key}={value}").into());
         } else {
             self.refused = Some(format!("a caller may not set {key}"));
