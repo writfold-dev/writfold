@@ -25,6 +25,7 @@ use crate::defs::{Check, Field};
 use crate::error::{KbError, Result};
 use crate::request::Request;
 use crate::stale::checker::Checkers;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{
     Arc,
@@ -278,6 +279,12 @@ fn lies(path: &Path) -> Option<PathBuf> {
     Some(real)
 }
 
+/// Whether `at` is a file with another name somewhere.
+fn more_names(at: &Path) -> bool {
+    at.symlink_metadata()
+        .is_ok_and(|found| found.is_file() && found.nlink() > 1)
+}
+
 /// Whether `real` is strictly inside `root` and no part of the way there is
 /// reserved.
 fn open_to_gates(root: &Path, real: &Path) -> bool {
@@ -310,6 +317,11 @@ pub fn outputs(top: &Path, cover: &Cover) -> std::result::Result<Vec<PathBuf>, S
         if real.symlink_metadata().is_err() {
             (ContainedRoot::open(&root).and_then(|root| root.make_folders(&rest)))
                 .map_err(|e| format!("output {name:?}: {e}"))?;
+        }
+        if more_names(&real) {
+            return Err(format!(
+                "output {name:?} is a file with more than one name (a hard link), and a write to it changes them all: make it a file of its own (cp {name} {name}.new && mv {name}.new {name})"
+            ));
         }
         out.push(real);
     }

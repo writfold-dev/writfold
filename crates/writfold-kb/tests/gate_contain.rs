@@ -3,6 +3,8 @@
 //! command line a gate is contained when it declares `outputs` and the
 //! machine can, and otherwise runs as before with `contained = false` on
 //! its receipt; through the agent's door it is contained or refused.
+#[path = "gate_contain/held.rs"]
+mod held;
 mod support;
 
 use std::path::{Path, PathBuf};
@@ -317,96 +319,5 @@ fn a_receipt_that_recorded_the_network_is_found_to_need_it_to_be_verified() -> T
         &w.base,
         "runs/nope/gates/none.json"
     ));
-    Ok(())
-}
-
-/// An output that holds a submodule of the tree leaves the submodule's
-/// `.git` read-only; a repository a build made there for itself is its own
-/// to write (#1518).
-#[test]
-fn a_submodule_inside_an_output_keeps_its_git_directory() -> TestResult {
-    if !writfold_runtime::contain::available() {
-        return Ok(());
-    }
-    let w = world(&[])?;
-    let git = |at: &Path, args: &[&str]| -> TestResult {
-        let who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
-        let done = std::process::Command::new("git")
-            .arg("-C")
-            .arg(at)
-            .args(who)
-            .args(args)
-            .output()?;
-        let said = String::from_utf8_lossy(&done.stderr);
-        assert!(done.status.success(), "{args:?}: {said}");
-        Ok(())
-    };
-    for name in ["out/sub", "out/clone"] {
-        let at = w.code.join(name);
-        std::fs::create_dir_all(&at)?;
-        git(&at, &["init", "-q"])?;
-        git(&at, &["commit", "-q", "--allow-empty", "-m", "one"])?;
-    }
-    git(&w.code, &["add", "out/sub"])?;
-    git(&w.code, &["commit", "-q", "-m", "a submodule"])?;
-    let script = "echo a > out/sub/built && echo b > out/clone/.git/made && \
-        ! (echo c > out/sub/.git/made) 2>/dev/null && ! mv out/sub out/moved 2>/dev/null";
-    define(&w.kb, "held", script, "outputs = [\"out\"]\n")?;
-    let (text, exit) = run_as(&w, "held", Contain::default())?;
-    assert_eq!(exit, 0, "{text}");
-    assert!(!w.code.join("out/sub/.git/made").exists());
-    assert!(w.code.join("out/clone/.git/made").is_file());
-    Ok(())
-}
-
-/// A file that is there can be an output, as a lock file is.
-#[test]
-fn an_existing_file_can_be_an_output() -> TestResult {
-    if !writfold_runtime::contain::available() {
-        return Ok(());
-    }
-    let w = world(&[])?;
-    std::fs::write(w.code.join("made.lock"), "old\n")?;
-    let script = "echo new > made.lock && ! (echo x > nowrite) 2>/dev/null";
-    define(&w.kb, "locked", script, "outputs = [\"made.lock\"]\n")?;
-    let (text, exit) = run_as(&w, "locked", Contain::default())?;
-    assert_eq!(exit, 0, "{text}");
-    assert_eq!(std::fs::read_to_string(w.code.join("made.lock"))?, "new\n");
-    Ok(())
-}
-
-/// A submodule that is not checked out keeps its folder: nothing is made in
-/// it, and the rest of the output is written. Without its folder the gate
-/// does not run.
-#[test]
-fn a_submodule_that_is_not_checked_out_keeps_its_folder() -> TestResult {
-    if !writfold_runtime::contain::available() {
-        return Ok(());
-    }
-    let w = world(&[])?;
-    let commit = "160000,1111111111111111111111111111111111111111,out/sub";
-    for args in [
-        &["update-index", "--add", "--cacheinfo", commit][..],
-        &["commit", "-q", "-m", "a submodule"],
-    ] {
-        let done = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&w.code)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
-            .args(args)
-            .output()?;
-        assert!(done.status.success(), "{args:?}");
-    }
-    std::fs::create_dir_all(w.code.join("out/sub"))?;
-    let script =
-        "echo a > out/x && ! mkdir out/sub/.git 2>/dev/null && ! mv out/sub out/moved 2>/dev/null";
-    define(&w.kb, "empty", script, "outputs = [\"out\"]\n")?;
-    let (text, exit) = run_as(&w, "empty", Contain::default())?;
-    assert_eq!(exit, 0, "{text}");
-    assert_eq!(std::fs::read_dir(w.code.join("out/sub"))?.count(), 0);
-    std::fs::remove_dir(w.code.join("out/sub"))?;
-    let (text, exit) = run_as(&w, "empty", Contain::default())?;
-    assert_ne!(exit, 0, "{text}");
-    assert!(!w.code.join("out/sub").exists());
     Ok(())
 }

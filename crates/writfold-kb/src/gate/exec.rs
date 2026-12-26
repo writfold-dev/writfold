@@ -219,6 +219,12 @@ fn of_submodules(
     for name in submodules {
         let at = top.join(name);
         let dot = at.join(".git");
+        let linked = || std::fs::canonicalize(&at).ok().as_ref() != Some(&at);
+        if held(&at) && at.symlink_metadata().is_ok() && linked() {
+            return Err(format!(
+                "an output holds the submodule {name}, whose place is a link or lies behind one: put its folder back, or declare an output beside it"
+            ));
+        }
         if !held(&dot) {
             continue;
         }
