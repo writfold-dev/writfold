@@ -2,13 +2,13 @@
 rfc: "2026-12-26-crawl-border"
 title: "The crawl border: Writfold checks what any crawler hands in, and its own crawler stays small"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - fable
 created: 2026-12-26
 updated: 2026-12-26
 issue: "https://github.com/writfold-dev/writfold/issues/1615"
-milestone: null
+milestone: "v0.6.0-dev.91.9"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -17,7 +17,8 @@ blocked_on: []
 # RFC: The crawl border
 
 Accepted on 26 December 2026 under the owner's standing approval, with
-the owner questions at their defaults; nothing is built yet. It amends the
+the owner questions at their defaults. Step 2 is built (#1617, pull
+request #1629); nothing else is. It amends the
 [crawler RFC](2026-12-19-crawl-in-the-monorepo.md). The draft laws beside
 this file were checked, and the recipe's gate was run
 (`2026-12-26-crawl-border/check.sh`).
@@ -754,3 +755,7 @@ that the gate is the check alone.
   name (`mistitled_fails`, one mutant). A tool's own clock is named under
   what stays the tool's word. The draft was run once more: 34 theorems,
   29 ground cases, 25 of 25 mutants killed.
+- 2026-12-26: The frontmatter made to agree with what is: the work is
+  planned through v0.6.0-dev.91.9, where the tracker closes (steps 1 and
+  2 in v0.6.0-dev.91.7, the laws in v0.6.0-dev.91.8), and step 2 is
+  built, so the implementation is in progress.

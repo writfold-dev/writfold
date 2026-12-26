@@ -441,7 +441,7 @@ nothing before it.
 |---|---|
 | **A side question** | It is a prompt. The model answers it; at the turn's end the stop site owes the goal, the turn continues, and the next request is about the goal again. It spends from the goal's allowance, and it gives the model its claims back |
 | **A woken task** | The wake's turn draws on the goal's allowance, is not started at zero, while a claim is unanswered or after the goal's end, and acts under the answers the operator gave (the task amendment, part 6). A wake and the operator's prompt in one moment: the prompt wins, and the task's end is told with it (`spec/HarnessTask.tla`, planned) |
-| **The operator's stop (Esc)** | The turn ends `Interrupted`; a claim's box is closed unanswered. Nothing is started by the host after it (`no_wake_after_stop`). The goal stays open and `held`, `stopped by you`; the next prompt takes it up, `/goal drop` drops it |
+| **The operator's stop (Esc)** | With no box open, Esc stops the turn: it ends `Interrupted`. A claim's box that is open is closed unanswered by the first Esc, and the turn goes on; the next Esc stops the turn. Nothing is started by the host after the stop (`no_wake_after_stop`). The goal stays open and `held`, `stopped by you`; the next prompt takes it up, `/goal drop` drops it |
 | **A cut of the context** | A goal makes turns long. [#1588](https://github.com/writfold-dev/writfold/issues/1588) cuts inside a turn; its summary is a request and is charged. The goal is not in the context: it is the session's state, and its note is a required row, put back after any cut |
 | **A resume** | Starts nothing (`held`, `opened again`). The goal, its allowance and its approval time are read from the journal. Tasks and an unanswered claim do not outlive the process |
 | **A change of mode** | The goal holds no mode and no answer. Every call of every turn is decided by the authority under the mode as it stands then. A turn the host starts can do what the same turn could do if the operator had started it, and nothing else; what must be asked waits as `asking` |
@@ -778,7 +778,9 @@ Under the standing approval, with the defaults of the draft:
 1. **The numbers.** 300 requests and 8 refused stops unless set, both in
    the operator's own file. Step 0 uses today's stop bound.
 2. **No clock.** A wait is bounded by the task's own limit.
-3. **Esc** stops the turn and keeps the goal.
+3. **Esc** stops the turn and keeps the goal. While a claim's box is
+   open the first Esc closes the box as no answer and the turn goes on;
+   the next one stops the turn. Esc never ends a goal.
 4. **A check that cannot be judged** (`unknown`, an uncertain run) is
    owed like one that failed, and the note says so.
 5. **Wakes under a goal are not counted** against `[tasks] wakes`: the
@@ -817,3 +819,10 @@ Under the standing approval, with the defaults of the draft:
   on No needs the question's kind as one field of `Question` in the
   engine's crate, so "nothing of the engine" became "no kernel and no
   law".
+- 2026-12-26: Esc while a claim's box is open, said in one way. The text
+  under the claim said the turn goes on, and the table of cases read as
+  if one Esc closed the box and stopped the turn. The first Esc closes
+  the box as no answer and the turn goes on; the next one, with no box
+  open, is the operator's stop. The build of step 0 (#1600) does this,
+  and neither draft models the key: the stop is a transition of its own
+  (`no_wake_after_stop`).
