@@ -437,7 +437,7 @@ fn record(
         d.insert("cwd".into(), cwd.to_string_lossy().into_owned().into());
         d
     });
-    if let Some(run) = runs::current_in(ws) {
+    if let Some(run) = runs::applies::current_in(ws) {
         d.insert("run".into(), run.into());
     }
     if let Some(trigger) = field("trigger") {

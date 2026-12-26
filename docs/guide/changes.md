@@ -8,6 +8,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+**In core**
+
+- **fix: a session's start does not take the run of another project** ([#1582](https://github.com/writfold-dev/writfold/issues/1582)). Session start, `kb brief`, `kb resume` and the harness take the shared current-run pointer (and the harness "the only open run") into a repository only when the run names no project or an asset of its project names the repository. Otherwise there is no current run for them, and they say which run was not taken. `kb resume RUN --here` takes it.
+  - **What you can notice:** in a repository that no asset names, or that has no remote, a new session starts its own run instead of joining the last one. Record the repository as an asset of the project to share it. Guards, gate verbs and `checkpoint` read the pointers as before.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

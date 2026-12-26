@@ -197,6 +197,7 @@ fn the_start_line_names_the_kb_and_the_run() {
     let run = Run {
         id: "run-1".into(),
         how: How::New,
+        passed: None,
     };
     assert_eq!(
         line(&kb, &run),
@@ -262,5 +263,114 @@ fn a_tree_that_is_or_holds_home_is_refused_and_one_under_it_is_not() -> TestResu
     for taken in [&project, &home.join("src"), &dir.join("people/user")] {
         assert_eq!(tree(taken, &home), Ok(()), "{}", taken.display());
     }
+    Ok(())
+}
+
+/// In a repository no asset of its project names, the only open run is not
+/// taken for being the only one: a new run starts and the line says why.
+#[test]
+fn a_run_of_another_project_is_neither_current_nor_the_only_one() -> TestResult {
+    let (top, root) = fresh_kb("otherproject")?;
+    let made = core(
+        &[
+            "checkpoint",
+            "--new-run",
+            "--project",
+            "alpha",
+            "--task",
+            "one",
+            "--note",
+            "n",
+        ],
+        &root,
+    );
+    let other = (made.stdout.split_whitespace())
+        .find(|word| word.starts_with("run-"))
+        .ok_or("no run")?
+        .to_owned();
+    let project = top.join("elsewhere");
+    git_init(&project)?;
+    // The shared pointer alone, as a run made in the KB leaves it: the
+    // shell that runs the tests may name a session of its own.
+    let state = root.join(".git/writfold");
+    std::fs::remove_dir_all(&state)?;
+    writfold_kb::runs::set_current(&state, &other)?;
+    let chosen = run(None, &root, &project)?;
+    assert_eq!(chosen.how, How::New);
+    assert_ne!(chosen.id, other);
+    let said = chosen.passed.ok_or("nothing said")?;
+    assert!(
+        said.contains(&format!("run {other} (alpha) was not taken")),
+        "{said}"
+    );
+    // With no pointer at all it is still not the only open run of this place.
+    std::fs::remove_dir_all(&state)?;
+    let other_tree = top.join("third");
+    git_init(&other_tree)?;
+    let close = core(&["status", &chosen.id, "--set", "closed"], &root);
+    assert_eq!(close.code, 0, "{}", close.stderr);
+    let chosen = run(None, &root, &other_tree)?;
+    assert_eq!(chosen.how, How::New);
+    assert!(chosen.passed.is_some());
+    Ok(())
+}
+
+/// A session that takes no run of another project opens its own, and a gate
+/// it runs files the receipt there, not in the run the shared pointer named.
+#[test]
+fn a_gate_of_that_session_files_in_its_own_run() -> TestResult {
+    let (top, root) = fresh_kb("ownrun")?;
+    std::fs::create_dir_all(root.join(".writfold/gates"))?;
+    std::fs::write(
+        root.join(".writfold/gates/unit.toml"),
+        "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"code\"]\n",
+    )?;
+    let made = core(
+        &[
+            "checkpoint",
+            "--new-run",
+            "--project",
+            "alpha",
+            "--task",
+            "one",
+            "--note",
+            "n",
+        ],
+        &root,
+    );
+    let other = (made.stdout.split_whitespace())
+        .find(|word| word.starts_with("run-"))
+        .ok_or("no run")?
+        .to_owned();
+    let project = top.join("elsewhere");
+    git_init(&project)?;
+    std::fs::write(project.join("code"), "x\n")?;
+    for args in [&["add", "code"][..], &["commit", "-qm", "one"]] {
+        let done = Command::new("git")
+            .current_dir(&project)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .status()?;
+        assert!(done.success(), "{args:?}");
+    }
+    let state = root.join(".git/writfold");
+    std::fs::remove_dir_all(&state)?;
+    writfold_kb::runs::set_current(&state, &other)?;
+    let chosen = run(None, &root, &project)?;
+    assert_ne!(chosen.id, other);
+    let args = ["gate", "run", "unit", "--kb"]
+        .map(str::to_owned)
+        .into_iter()
+        .chain([root.display().to_string()])
+        .collect::<Vec<_>>();
+    let gate = writfold_app::kb::main(&args, project.clone());
+    assert_eq!(gate.code, 0, "{}{}", gate.stdout, gate.stderr);
+    let receipts = |id: &str| {
+        std::fs::read_dir(root.join("runs").join(id).join("gates")).map_or(0, |all| all.count())
+    };
+    assert!(receipts(&chosen.id) > 0, "{}", gate.stdout);
+    assert_eq!(receipts(&other), 0);
     Ok(())
 }
