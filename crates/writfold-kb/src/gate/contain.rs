@@ -32,6 +32,7 @@ use std::sync::{
 };
 use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
 use writfold_runtime::contain::{self, Tools};
+use writfold_runtime::fs::{ContainedRoot, RelativePath};
 
 /// At most this many declared outputs.
 pub const MAX_OUTPUTS: usize = 16;
@@ -254,6 +255,16 @@ pub struct Guard<'a> {
     pub cover: &'a Cover,
     pub network: bool,
     pub stop: Option<&'a AtomicBool>,
+    /// The submodules the tree registers, from its top: the `.git` of one
+    /// that an output holds stays read-only.
+    pub submodules: Vec<String>,
+}
+
+impl Guard<'_> {
+    /// With the submodules of the tree the command runs in.
+    pub fn holding(self, submodules: Vec<String>) -> Self {
+        Self { submodules, ..self }
+    }
 }
 
 /// Where `path` lies, links followed, when it need not exist: from the
@@ -261,7 +272,10 @@ pub struct Guard<'a> {
 fn lies(path: &Path) -> Option<PathBuf> {
     let at = path.ancestors().find(|at| at.symlink_metadata().is_ok())?;
     let real = std::fs::canonicalize(at).ok()?;
-    Some(real.join(path.strip_prefix(at).ok()?))
+    // Component by component: joining an empty rest would leave a stroke.
+    let mut real = real;
+    real.extend(path.strip_prefix(at).ok()?.components());
+    Some(real)
 }
 
 /// Whether `real` is strictly inside `root` and no part of the way there is
@@ -285,16 +299,17 @@ pub fn outputs(top: &Path, cover: &Cover) -> std::result::Result<Vec<PathBuf>, S
         let at = root.join(name);
         let refused =
             || format!("output {name:?} resolves outside the work tree or into .git or .writfold");
-        // Judged before anything is made, and again as it then lies.
-        if !open_to_gates(&root, &lies(&at).ok_or_else(refused)?) {
-            return Err(refused());
-        }
-        if !at.exists() {
-            std::fs::create_dir_all(&at).map_err(|e| format!("output {name:?}: {e}"))?;
-        }
-        let real = std::fs::canonicalize(&at).map_err(|e| format!("output {name:?}: {e}"))?;
-        if !open_to_gates(&root, &real) {
-            return Err(refused());
+        // What is judged is where it lies, and what is made and bound is
+        // that place: no link is followed after this look.
+        let real = lies(&at)
+            .filter(|real| open_to_gates(&root, real))
+            .ok_or_else(refused)?;
+        let rest = real.strip_prefix(&root).map_err(|_| refused())?;
+        let rest = RelativePath::new(rest).map_err(|e| format!("output {name:?}: {e}"))?;
+        // One that is there, a file as much as a folder, is not made.
+        if real.symlink_metadata().is_err() {
+            (ContainedRoot::open(&root).and_then(|root| root.make_folders(&rest)))
+                .map_err(|e| format!("output {name:?}: {e}"))?;
         }
         out.push(real);
     }
@@ -372,6 +387,7 @@ pub fn guard<'a>(
             cover,
             network,
             stop: request.contain.stop.as_deref(),
+            submodules: Vec::new(),
         }),
         _ => None,
     })

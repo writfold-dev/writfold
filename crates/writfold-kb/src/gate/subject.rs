@@ -159,6 +159,14 @@ pub struct Snapshot {
     others: super::repos::Trees,
 }
 
+impl Snapshot {
+    /// The submodules of the subject, from its top.
+    pub(super) fn submodules(&self) -> Vec<String> {
+        let of = |(path, kind): (&String, &Kind)| (*kind == Kind::Submodule).then(|| path.clone());
+        self.kinds.iter().filter_map(of).collect()
+    }
+}
+
 /// One gate's view of a snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Scoped {

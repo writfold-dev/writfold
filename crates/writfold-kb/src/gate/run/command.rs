@@ -97,7 +97,7 @@ pub(super) fn record<T>(
             t.record.map(|(_, a)| a.id.as_str()),
             t.base.map(|b| b.commit.as_str()),
         ),
-        guard.as_ref(),
+        guard.map(|g| g.holding(before.submodules())).as_ref(),
     );
     save_tails(&local, &evaluation)?;
     let gathered = retain::gather(&artifacts, &definition.retain);

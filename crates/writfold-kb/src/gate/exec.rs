@@ -6,7 +6,7 @@
 use super::contain::Guard;
 use super::def::Definition;
 use super::places::{Places, expand};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -206,6 +206,38 @@ fn open(
     command
 }
 
+/// What stays read-only of the submodules the writable places hold: the
+/// `.git` of one that has it, else its folder, which is empty until Git
+/// fills it (#1518).
+fn of_submodules(
+    top: &Path,
+    writable: &[PathBuf],
+    submodules: &[String],
+) -> Result<Vec<PathBuf>, String> {
+    let held = |at: &Path| writable.iter().any(|out| at.starts_with(out));
+    let mut keep = Vec::new();
+    for name in submodules {
+        let at = top.join(name);
+        let dot = at.join(".git");
+        if !held(&dot) {
+            continue;
+        }
+        if dot.symlink_metadata().is_ok() {
+            keep.push(dot);
+        } else if !held(&at) {
+            // An output inside a submodule that is not checked out.
+            continue;
+        } else if at.symlink_metadata().is_ok() {
+            keep.push(at);
+        } else {
+            return Err(format!(
+                "an output holds the submodule {name}, which has no folder: run `git submodule update --init -- {name}`, or declare an output beside it"
+            ));
+        }
+    }
+    Ok(keep)
+}
+
 /// The command in the sandbox: the tree read-only, its declared outputs and
 /// `{artifacts}` writable, and a clean environment.
 fn sandboxed(
@@ -222,6 +254,11 @@ fn sandboxed(
         .transpose()
         .map_err(|e| e.to_string())?;
     writable.extend(artifacts);
+    let top = std::fs::canonicalize(top).map_err(|e| e.to_string())?;
+    let more = writfold_runtime::contain::Folders {
+        keep: of_submodules(&top, &writable, &guard.submodules)?,
+        ..Default::default()
+    };
     let argv: Vec<String> = std::iter::once(program.display().to_string())
         .chain(args.iter().cloned())
         .collect();
@@ -229,14 +266,13 @@ fn sandboxed(
         .iter()
         .map(|(n, v)| ((*n).to_owned(), v.clone()))
         .collect();
-    let top = std::fs::canonicalize(top).map_err(|e| e.to_string())?;
     Ok(writfold_runtime::git::host::sandboxed(
         &writfold_runtime::contain::Spec {
             tree: &top,
             kb: guard.kb,
             write: false,
             network: guard.network,
-            more: &Default::default(),
+            more: &more,
             outputs: &writable,
             tools: guard.tools,
             cwd: dir,
