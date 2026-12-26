@@ -129,7 +129,11 @@ impl Seen<'_> {
             return;
         }
         let owed = step.gates.iter().filter(|g| !g.met).count();
-        let said = format!("owes {owed} of {} gates", step.gates.len());
+        let of = step.gates.len();
+        let said = match owed {
+            0 => "owes nothing".to_owned(),
+            _ => format!("owes {owed} of {of} gates"),
+        };
         line.push(Tone::Plain, &said);
     }
 

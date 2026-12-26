@@ -41,21 +41,25 @@ pub fn read(from: &From<'_>, judge: bool) -> Result<PlanView> {
         ));
     }
     let tool = GitTool::locate()?;
-    match Session::stored(&ws, &tool, from.now) {
-        Ok(Some(session)) => indexed(from, &session, judge),
-        Ok(None) => Ok(unread(from, &ws)),
-        Err(error) if crate::index::busy::unread(&error) => Ok(unread(from, &ws)),
-        Err(error) => Err(error),
+    let read = Session::stored(&ws, &tool, from.now).and_then(|session| match session {
+        Some(session) => indexed(from, &session, judge),
+        None => Ok(unread(from, &ws, Index::Absent)),
+    });
+    match read {
+        Err(KbError::NoIndex { .. }) => Ok(unread(from, &ws, Index::Absent)),
+        Err(error) if crate::index::busy::unread(&error) => Ok(unread(from, &ws, Index::Unread)),
+        read => read,
     }
 }
 
-/// With no index to read: the fold of the run that was named.
-fn unread(from: &From<'_>, ws: &Workspace) -> PlanView {
-    let run = from.run.unwrap_or_default().to_owned();
+/// With no index to read: the fold of the run.
+fn unread(from: &From<'_>, ws: &Workspace, index: Index) -> PlanView {
+    let named = from.run.map(str::to_owned);
+    let run = named
+        .or_else(|| crate::runs::current_in(ws))
+        .unwrap_or_default();
     let shape = match run.is_empty() {
-        true => Shape::Unreadable {
-            why: "the index could not be read; read again".into(),
-        },
+        true => Shape::NoRun,
         false => {
             let graph = fold::read(&ws.root, &format!("runs/{run}"), &run);
             match unplanned(&graph, ws, None) {
@@ -64,11 +68,7 @@ fn unread(from: &From<'_>, ws: &Workspace) -> PlanView {
             }
         }
     };
-    PlanView {
-        run,
-        shape,
-        index: Index::Unread,
-    }
+    PlanView { run, shape, index }
 }
 
 /// The shapes that are no list of steps.

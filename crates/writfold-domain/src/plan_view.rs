@@ -34,8 +34,11 @@ pub enum Index {
     /// This many files of the KB differ from what the index has; zero when
     /// the two cannot be compared.
     Behind(usize),
-    /// Busy, being built or not there: what needs it is not judged.
+    /// Busy or being built: what needs it is not judged, and a second
+    /// read may have it.
     Unread,
+    /// There is none yet.
+    Absent,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

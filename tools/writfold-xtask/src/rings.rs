@@ -60,6 +60,8 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-harness" => (Composition, &["writfold-core"]),
         // The view draws what the engine did and, of a plan (#1654), the
         // typed facts the KB read: the types are the domain's, inward of it.
+        // This edge holds only while the domain does no IO and names
+        // nothing of the KB.
         "writfold-harness-view" => (
             Presentation,
             &["writfold-harness", "writfold-syntax", "writfold-domain"],

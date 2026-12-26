@@ -12,7 +12,8 @@ use std::{
 use writfold_harness_view::status::Stepped;
 use writfold_kb::plan::view::{self, PlanView, facts};
 
-/// How often the names in the run's `plan/` folder are listed.
+/// How often the names in the run's `plan/` folder are listed, and how
+/// soon a read that found the index busy is tried again.
 const LISTED: Duration = Duration::from_secs(1);
 
 /// Where the plan is read from.
@@ -100,6 +101,8 @@ pub(in super::super) struct Watch {
     again: bool,
     seen: u64,
     listed: (Instant, Vec<OsString>),
+    /// When the last read found the index busy.
+    busy: Option<Instant>,
 }
 
 impl Watch {
@@ -115,6 +118,7 @@ impl Watch {
             again: false,
             seen: 0,
             listed: (Instant::now(), Vec::new()),
+            busy: None,
         }
     }
 
@@ -129,6 +133,7 @@ impl Watch {
     fn take(&mut self, read: Result<PlanView, String>) {
         match read {
             Ok(view) => {
+                self.busy = (view.index == facts::Index::Unread).then(Instant::now);
                 // An index that is busy takes no standing off the screen.
                 if view.index == facts::Index::Unread
                     && let Some(kept) = self.view.as_mut()
@@ -177,6 +182,10 @@ impl Watch {
             if changed {
                 self.touch();
             }
+        }
+        if (self.busy).is_some_and(|since| since.elapsed() >= LISTED) && self.heard.is_none() {
+            self.busy = None;
+            self.touch();
         }
         let mut came = false;
         while let Some(from) = &self.heard {

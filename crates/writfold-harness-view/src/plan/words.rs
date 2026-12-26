@@ -116,6 +116,7 @@ fn behind(index: Index) -> String {
         Index::Behind(1) => "index 1 file behind".into(),
         Index::Behind(files) => format!("index {files} files behind"),
         Index::Unread => "index busy".into(),
+        Index::Absent => "no index yet".into(),
     }
 }
 
@@ -132,7 +133,7 @@ pub(super) fn footer(view: &PlanView, about: &About, folded: usize) -> Vec<Strin
     let time = about.judged.clone().unwrap_or_default();
     let judged = match (plan.judged, view.index) {
         (true, _) => format!("judged {time}"),
-        (false, Index::Unread) => "not judged".into(),
+        (false, Index::Unread | Index::Absent) => "not judged".into(),
         (false, _) => "judging".into(),
     };
     let old = behind(view.index);

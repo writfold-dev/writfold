@@ -3,7 +3,6 @@
 //! over the stored index without writing it.
 mod support;
 
-use serde_json::Value;
 use std::path::Path;
 use support::{NOW, TestResult, World, git, world};
 use writfold_domain::plan_view::{Closed, How, Index, Plan, PlanView, Shape, State};
@@ -136,75 +135,9 @@ fn plan_of(view: &PlanView) -> TestResult<&Plan> {
     }
 }
 
-fn word(state: State) -> &'static str {
-    match state {
-        State::Open => "open",
-        State::Satisfied => "satisfied",
-        State::Stale => "stale",
-        State::Failed => "failed",
-        State::Unknown => "unknown",
-        State::Attested => "attested",
-        State::Waived => "waived",
-        State::Undefined => "undefined",
-        State::Later => "later",
-        State::Judging => "judging",
-    }
-}
-
 /// The view says what `plan status --gates --json` says, step by step.
-/// The command refreshes the index; the view is read after it.
 fn agreed(w: &World) -> TestResult<PlanView> {
-    let mut request = w.request(Verb::Plan(PlanVerb::Status {
-        run: run(),
-        repo: Some(w.code.clone()),
-        gates: true,
-    }));
-    request.json = true;
-    request.budget = writfold_kb::MAX_BUDGET;
-    let (text, _) = w.run(&request)?;
-    let answer: Value = serde_json::from_str(&text)?;
-    let rows: Vec<&Value> = (answer["rows"].as_array().ok_or("rows")?.iter())
-        .filter(|r| r["kind"] == "step")
-        .collect();
-    let view = read(w, true)?;
-    let plan = plan_of(&view)?;
-    assert_eq!(rows.len(), plan.steps.len(), "{text}");
-    for (row, step) in rows.iter().zip(&plan.steps) {
-        assert_eq!(row["id"], step.path.as_str(), "{text}");
-        let status = match step.how {
-            How::Later => "later",
-            How::Current => "current",
-            How::Done { .. } => "done",
-            How::Skipped { .. } => "skipped",
-        };
-        assert_eq!(row["status"], status, "{text}");
-        let flags: Vec<&str> = (row["flags"].as_array().ok_or("flags")?.iter())
-            .filter_map(Value::as_str)
-            .filter(|f| !matches!(*f, "skipped" | "stale"))
-            .collect();
-        assert_eq!(flags, step.flags, "{text}");
-        let stale = row["flags"]
-            .as_array()
-            .ok_or("flags")?
-            .contains(&"stale".into());
-        assert_eq!(stale, step.stale, "{text}");
-        let said: Vec<(&str, &str)> = (row["more"].as_array().ok_or("more")?.iter())
-            .filter(|m| m["label"] == "gate")
-            .filter_map(|m| {
-                let id = m["text"].as_str()?.split(' ').next()?;
-                Some((id, m["status"].as_str()?))
-            })
-            .collect();
-        if status == "skipped" {
-            assert!(said.is_empty());
-        } else {
-            let ours: Vec<(&str, &str)> = (step.gates.iter())
-                .map(|g| (g.id.as_str(), word(g.state)))
-                .collect();
-            assert_eq!(said, ours, "{}: {text}", step.path);
-        }
-    }
-    Ok(view)
+    support::view::agreed(w, RUN, &w.code)
 }
 
 #[test]
@@ -354,7 +287,7 @@ fn a_run_with_no_plan_names_the_templates_and_no_run_is_said() -> TestResult {
     let w = defined()?;
     let view = read(&w, true)?;
     // The index was never built here: the fold alone is read.
-    assert_eq!(view.index, Index::Unread);
+    assert_eq!(view.index, Index::Absent);
     w.run(&w.request(Verb::IndexRebuild))?;
     let view = read(&w, true)?;
     let Shape::NoPlan { templates } = &view.shape else {
@@ -409,6 +342,30 @@ fn a_read_writes_no_index_and_says_how_far_behind_it_is() -> TestResult {
     assert_eq!(view.index, Index::Behind(1));
     assert_eq!(plan_of(&view)?.steps.len(), 5);
     assert_eq!(index_files(&w)?, before);
+    Ok(())
+}
+
+#[test]
+fn an_index_another_process_holds_is_busy_and_read_once_it_is_free() -> TestResult {
+    let w = defined()?;
+    set(&w)?;
+    agreed(&w)?;
+    let files = index_files(&w)?;
+    let name = (files.iter().map(|(name, _)| name))
+        .find(|name| name.ends_with(".sqlite"))
+        .ok_or("no index file")?;
+    let git_dir = git(&w.kb, &["rev-parse", "--absolute-git-dir"])?;
+    let held = rusqlite::Connection::open(Path::new(&git_dir).join("writfold").join(name))?;
+    held.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE")?;
+    let began = std::time::Instant::now();
+    let view = read(&w, true)?;
+    assert!(began.elapsed() < std::time::Duration::from_secs(3));
+    assert_eq!(view.index, Index::Unread);
+    // The steps are the fold's; nothing is judged.
+    let plan = plan_of(&view)?;
+    assert_eq!((plan.steps.len(), plan.judged), (5, false));
+    drop(held);
+    assert_eq!(read(&w, true)?.index, Index::Current);
     Ok(())
 }
 
