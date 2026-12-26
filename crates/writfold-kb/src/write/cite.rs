@@ -7,6 +7,7 @@
 //!
 //! The span reading and token rendering are `writfold_sources::citations`
 //! (`code_token`, `span_of`), shared with the crawler.
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;

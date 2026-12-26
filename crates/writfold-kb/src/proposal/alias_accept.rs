@@ -10,6 +10,7 @@
 use super::alias::{self, Looked};
 use super::{Pending, Stores};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec, Resolved};

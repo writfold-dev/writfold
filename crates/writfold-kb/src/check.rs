@@ -9,6 +9,7 @@
 //! is written but the scratch files of `index check`. The entries of the
 //! trigram index are compared by `index verify` only, and a `trigram-index`
 //! row says so (#1209).
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;

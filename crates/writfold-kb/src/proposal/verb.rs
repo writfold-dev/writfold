@@ -1,5 +1,6 @@
 //! `propose ticket|decision|link …` and `proposals list|show|accept|drop`.
 use super::{CAP, Pending, Proposal, Saved, Store, Stores, codec, inbox};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output};
 use crate::error::{KbError, Result};
 use crate::parse::cite::{locator, tokens};

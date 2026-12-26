@@ -2,6 +2,7 @@
 use super::require::{self, Owed};
 use super::rules::{self, Event, Rule};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::session::Session;

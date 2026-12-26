@@ -8,6 +8,7 @@
 mod command;
 mod window;
 use super::{def, exec, status, subject};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;

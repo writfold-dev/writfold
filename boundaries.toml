@@ -49,7 +49,6 @@ against = [
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
   { from = "seat", to = "runs", sites = 1 },
-  { from = "session", to = "emit", sites = 5 },
   { from = "session", to = "stale", sites = 4 },
   { from = "session", to = "vocab", sites = 6 },
   { from = "stale", to = "gate", sites = 5 },

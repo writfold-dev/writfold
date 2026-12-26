@@ -8,6 +8,7 @@ use super::event::{self, Done, Event, Met, Skip};
 use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, judge, required, show};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
