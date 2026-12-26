@@ -345,7 +345,22 @@ press('Enter', 'yes', 'Up', 'Up', 'Enter', gap=0.03)
 time.sleep(1.4)
 check('OPEN: commands run as you' not in history(), 'a prompt turned the sandbox off')
 over()
-print('ok   the box of open takes no key for the prompt')
+# Asked for, and it waits the full second all the same: then a yes counts.
+for wait, yes in ((0.4, False), (None, True)):
+    start(f's-open-{yes}')
+    tmux('send-keys', '-l', '/mode open')
+    time.sleep(0.4)
+    press('Enter')
+    until(lambda: 'Yes, for this session' in screen(), 'the box of open')
+    if wait:
+        time.sleep(wait)
+    else:
+        own_home.box_takes_keys(screen)
+    press('1', 'Enter')
+    time.sleep(1.4)
+    check(('OPEN: commands run as you' in history()) == yes, f'open is not {yes}')
+    over()
+print('ok   the box of open takes no key for the prompt, nor one in its first second')
 
 # The row that says how to answer, whole at every width.
 for width in (60, 80, 120, 160):
