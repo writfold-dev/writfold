@@ -70,3 +70,41 @@ fn a_pipe_and_a_device_are_refused_and_a_link_to_a_file_is_read() -> TestResult 
     assert!(folder.starts_with("Is a directory"), "{folder}");
     Ok(())
 }
+
+/// The bounded reader's own open, then a write, then its read: the file
+/// changes under a read with no race to win.
+#[test]
+fn a_file_that_changes_under_a_read_is_told_apart() -> TestResult {
+    let dir = Dir::new("regular-changes")?;
+    std::fs::write(dir.join("file"), "held\n")?;
+    let pinned = PinnedFile {
+        parent: rustix::fs::open(dir.path(), OFlags::PATH, Mode::empty())?,
+        name: "file".into(),
+    };
+    let open = pinned.open_read()?;
+    std::fs::write(dir.join("file"), "held, and more\n")?;
+    let why = match open.read(ByteCount::new(MOST)?) {
+        Ok(_) => return Err("a changed file was read".into()),
+        Err(why) => io::Error::other(why),
+    };
+    assert!(changed_while_read(&why), "{why}");
+    assert!(!changed_while_read(&io::Error::other("something else")));
+    Ok(())
+}
+
+#[test]
+fn a_file_gone_after_it_was_looked_at_has_changed_and_is_not_absent() -> TestResult {
+    let dir = Dir::new("regular-gone")?;
+    let why = match read_looked_at(&dir.join("gone")).map_err(gone_is_a_change) {
+        Ok(_) => return Err("nothing was read".into()),
+        Err(why) => why,
+    };
+    assert!(changed_while_read(&why), "{why}");
+    assert_ne!(why.kind(), io::ErrorKind::NotFound);
+    let absent = match read_file(&dir.join("gone")) {
+        Ok(_) => return Err("nothing was read".into()),
+        Err(why) => why,
+    };
+    assert_eq!(absent.kind(), io::ErrorKind::NotFound);
+    Ok(())
+}

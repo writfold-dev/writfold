@@ -14,7 +14,7 @@ Every gate runs once more after the update: a gate now records what kind of file
 
 **In core**
 
-- **fix: `plan set --from`, a session's start and the flow check end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A file of `.writfold/` that is no regular file is refused by name, and a record that leads to one counts as unreadable. `--from` takes a regular file of at most 16 MiB, so no longer a pipe such as `/dev/stdin` or `<(…)`: `plan set --from -` now reads standard input. Through the agent's `kb` tool, `--from -` is refused.
+- **fix: `plan set --from`, a session's start and the flow check end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A harness file, a definition, a delivery, a flow or a catalog of `.writfold/` that is no regular file is refused by name, and a record that leads to one counts as unreadable. `--from` takes a regular file of at most 16 MiB, so no longer a pipe such as `/dev/stdin` or `<(…)`: `plan set --from -` now reads standard input. Through the agent's `kb` tool, `--from -` is refused.
 
 - **Before this release, a link to a device or a pipe in the tree could make Git wait or read without end**, at a gate run that hashed it ([#1559](https://github.com/writfold-dev/writfold/issues/1559)).
 
@@ -32,6 +32,7 @@ Every gate runs once more after the update: a gate now records what kind of file
 **In the harness**
 
 - **fix: `read` and `commit` end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). `read`, `edit` and `search` take a regular file only, and `commit` shows a link as the path it holds.
+- **fix: a harness file that is there and does not read refuses the start, and names it** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A file you may not read, one that is not UTF-8 and a folder of that name were passed over as if nothing were there. One that stops reading while a session runs adds no model for children and turns off the record of use and the question about a plan.
 
 - **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.
 - **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.

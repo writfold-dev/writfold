@@ -121,6 +121,31 @@ fn two_project_files_are_met_together() -> Result<(), Box<dyn std::error::Error>
 }
 
 #[test]
+fn a_file_that_does_not_read_adds_no_model_for_children() -> Result<(), Box<dyn std::error::Error>>
+{
+    let tmp = Tmp::new("child-models-unread")?;
+    write(&tmp.0, ".config/writfold/harness.toml", MINE)?;
+    let folder = tmp.0.join("project.toml");
+    std::fs::create_dir(&folder)?;
+    let (told, notes) = told(Some(&tmp.0), std::slice::from_ref(&folder), session());
+    assert_eq!(told.project.as_deref().map(<[Listed]>::len), Some(0));
+    assert!(
+        notes.iter().any(|note| note.contains("project.toml")),
+        "{notes:?}"
+    );
+
+    let home = tmp.0.join("broken");
+    std::fs::create_dir_all(home.join(".config/writfold/harness.toml"))?;
+    let (told, notes) = super::told(Some(&home), &[], session());
+    assert!(told.strict && told.operator.is_empty(), "{told:?}");
+    assert!(
+        notes.iter().any(|note| note.contains("harness.toml")),
+        "{notes:?}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String> {
     let dir = Tmp::new("child-models-allow")?;
     let io = |e: std::io::Error| e.to_string();

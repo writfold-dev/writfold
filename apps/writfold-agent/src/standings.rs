@@ -216,26 +216,36 @@ fn mine(home: Option<&Path>) -> Declared {
 }
 
 /// Whether the operator's own file leaves the instruction files on (#846):
-/// they are, unless it says `[instructions] load = false`.
+/// they are, unless it says `[instructions] load = false`, or does not read.
 pub fn loads_instructions(home: Option<&Path>) -> bool {
-    mine(home).instructions.is_none_or(|(load, _)| load)
+    let file = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
+    match file {
+        Some(Err(_)) => false,
+        _ => mine(home).instructions.is_none_or(|(load, _)| load),
+    }
 }
 
 /// Whether responses are added to the record of use (#883): they are,
 /// unless the operator's own file or a project's says `[usage] record =
 /// false`.
 pub fn records(home: Option<&Path>, project: &[PathBuf]) -> bool {
-    let off = |declared: &Declared| declared.record.is_some_and(|(on, _)| !on);
-    let narrowed = (project.iter()).any(|file| matches!(read(file), Ok(Some(said)) if off(&said)));
-    !off(&mine(home)) && !narrowed
+    !any_off(home, project, |said| said.record.is_some_and(|(on, _)| !on))
 }
 
 /// Whether the Codex CLI is asked what is left on a plan (#1114): it is,
 /// unless the operator's own file or a project's says `[usage] ask = false`.
 pub fn asks(home: Option<&Path>, project: &[PathBuf]) -> bool {
-    let off = |declared: &Declared| declared.ask.is_some_and(|(on, _)| !on);
-    let narrowed = (project.iter()).any(|file| matches!(read(file), Ok(Some(said)) if off(&said)));
-    !off(&mine(home)) && !narrowed
+    !any_off(home, project, |said| said.ask.is_some_and(|(on, _)| !on))
+}
+
+/// Whether the operator's file or a project's says `off`, or does not read:
+/// that is never taken as unset.
+fn any_off(home: Option<&Path>, project: &[PathBuf], off: fn(&Declared) -> bool) -> bool {
+    let mine = home.map(|home| home.join(".config/writfold/harness.toml"));
+    (mine.iter().chain(project)).any(|file| match read(file) {
+        Ok(said) => said.as_ref().is_some_and(off),
+        Err(_) => true,
+    })
 }
 
 /// When the operator's own file says a cut of the context is due (#854).

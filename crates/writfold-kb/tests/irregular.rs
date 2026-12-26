@@ -8,6 +8,7 @@ use std::time::Duration;
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
 use writfold_kb::defs::lint_flow;
+use writfold_kb::deliver::DeliverVerb;
 use writfold_kb::plan::PlanVerb;
 
 const RUN: &str = "run-20261101T090000Z-a1b2c3";
@@ -19,7 +20,7 @@ fn at_once<T: Send + 'static>(
 ) -> Result<T, mpsc::RecvTimeoutError> {
     let (send, said) = mpsc::channel();
     std::thread::spawn(move || send.send(call()));
-    said.recv_timeout(Duration::from_secs(30))
+    said.recv_timeout(Duration::from_secs(20))
 }
 
 /// A world with `pipe` in the KB.
@@ -95,4 +96,54 @@ fn a_linked_instructions_file_is_read_through_the_link() -> TestResult {
     symlink("AGENTS.md", w.kb.join("CLAUDE.md"))?;
     assert_eq!(lint_flow::texts(&w.kb, &w.kb, None).len(), 2);
     Ok(())
+}
+
+/// Each definition of `deliveries/`, `flows/` and `catalogs/` as a pipe:
+/// the verbs that read them answer, or refuse.
+#[test]
+fn a_definition_that_is_a_pipe_holds_up_no_verb() -> TestResult {
+    let mut held = Vec::new();
+    for at in [
+        "deliveries/guard.toml",
+        "deliveries/deny-internal.toml",
+        "deliveries/handoff.toml",
+        "deliveries/prose-plain.toml",
+        "deliveries/vale-plain.toml",
+        "flows/review.toml",
+        "catalogs/services.toml",
+    ] {
+        let w = world(&[])?;
+        let file = w.kb.join(".writfold").join(at);
+        std::fs::create_dir_all(file.parent().ok_or("no folder")?)?;
+        let made = writfold_runtime::testdir::command("mkfifo")
+            .arg(&file)
+            .status()?;
+        assert!(made.success(), "mkfifo");
+        for (name, verb) in verbs() {
+            let mut request = w.request(verb);
+            request.cwd = w.kb.clone();
+            let call = move || writfold_kb::run(&request).map(drop).map_err(drop);
+            if at_once(call).is_err() {
+                held.push(format!("{name} on {at}"));
+            }
+        }
+    }
+    assert!(held.is_empty(), "{held:#?}");
+    Ok(())
+}
+
+fn verbs() -> [(&'static str, Verb); 4] {
+    let lint = Verb::Lint {
+        paths: Vec::new(),
+        repo: None,
+        deny_warnings: false,
+        records: false,
+    };
+    let modes = Verb::Deliver(DeliverVerb::Modes { mode: None });
+    [
+        ("lint", lint),
+        ("policy", Verb::Policy),
+        ("check", Verb::Check { scope: None }),
+        ("deliver modes", modes),
+    ]
 }
