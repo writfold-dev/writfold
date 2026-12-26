@@ -123,7 +123,7 @@ fn toolchain(rustup: &Path, tree: &Path) -> Option<PathBuf> {
 fn launcher(machine: &Machine) -> bool {
     let rustup = |file: PathBuf| file.with_file_name("rustup").is_file();
     ["rustc", "cargo"].iter().any(|name| {
-        let found = crate::tools::run::sandbox::find(name, &machine.path);
+        let found = crate::roots::programs::find(name, &machine.path);
         let real = found.as_ref().and_then(|f| std::fs::canonicalize(f).ok());
         found.is_some_and(rustup) || real.is_some_and(rustup)
     })
@@ -152,7 +152,7 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     let mut all = First::default();
     let venv = tree.join(".venv/bin/python");
     let named = wanted(tree).into_iter().filter_map(|name| {
-        let file = crate::tools::run::sandbox::find(name, &machine.path)?;
+        let file = crate::roots::programs::find(name, &machine.path)?;
         Some((name.to_owned(), file))
     });
     let inside = (venv.exists()).then(|| (".venv's python".to_owned(), venv));

@@ -130,11 +130,6 @@ impl Walk {
     }
 }
 
-/// The first program called `name` in `dirs`.
-fn first(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
-    crate::tools::run::sandbox::find(name, dirs)
-}
-
 /// Whether a command can run `file`: it is not under `home`, or what it
 /// names is under a bound folder or file.
 fn seen(file: &Path, bound: &[PathBuf], home: &Path) -> bool {
@@ -149,12 +144,13 @@ pub fn other(
     (operator, inside): (&[PathBuf], &[PathBuf]),
     (bound, home): (&[PathBuf], &Path),
 ) -> Option<(PathBuf, PathBuf)> {
-    let theirs = first(name, operator)?;
+    let theirs = super::programs::find(name, operator)?;
     if seen(&theirs, bound, home) {
         return None;
     }
     let seen_in = |dir: &PathBuf| {
-        first(name, std::slice::from_ref(dir)).filter(|file| seen(file, bound, home))
+        super::programs::find(name, std::slice::from_ref(dir))
+            .filter(|file| seen(file, bound, home))
     };
     let got = inside.iter().find_map(seen_in)?;
     (real(&got) != real(&theirs)).then_some((theirs, got))
@@ -193,7 +189,7 @@ impl Roots {
         };
         let operator = operator_path();
         let tools = self.tools();
-        let inside = crate::tools::run::sandbox::dirs(self);
+        let inside = super::programs::dirs(self);
         (names.iter())
             .filter_map(|name| {
                 let found = other(name, (&operator, &inside), (&tools.bind, &home))?;

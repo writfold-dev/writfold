@@ -25,6 +25,7 @@ mod links;
 pub mod modes;
 mod offer;
 pub mod own;
+pub mod programs;
 mod reports;
 mod screen;
 pub mod signin;
