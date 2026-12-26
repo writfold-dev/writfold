@@ -11,7 +11,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## v0.6.0-dev.91.7.4
 
 - **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
-  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes.
+  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes, where a contained command can read them, and says when it could not read them all. Reads of the repository's configuration are bounded.
+  - **What the sandbox binds:** a submodule's work tree is what `core.worktree` names, as Git reads it (the last one, the key in any case), and no other `worktree =` line. A configuration with a line Git refuses names none.
 
 ## v0.6.0-dev.91.7.1
 

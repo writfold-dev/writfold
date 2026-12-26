@@ -36,6 +36,12 @@ pub struct Config {
 }
 
 impl Config {
+    /// Whether Git would read every line. A caller that must not guess
+    /// refuses a file that is not whole, as Git does.
+    pub fn whole(&self) -> bool {
+        !self.items.iter().any(|i| matches!(i, Item::Unread(_)))
+    }
+
     /// Every variable in the order written.
     pub fn variables(&self) -> impl Iterator<Item = (&Section, &str, Option<&str>)> {
         self.items.iter().filter_map(|item| match item {
@@ -69,8 +75,9 @@ impl Config {
         found
     }
 
-    /// The paths of `include.path` and `includeIf.*.path`, whatever the
-    /// condition says, in order.
+    /// The paths of `include.path` and `includeIf.*.path`, in order. Every
+    /// `includeIf` is taken, whatever its condition says: each could apply to
+    /// some command, and a caller here is safer with one file too many.
     pub fn includes(&self) -> impl Iterator<Item = &str> {
         self.variables()
             .filter(|(at, key, _)| {

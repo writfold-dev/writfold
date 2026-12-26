@@ -89,8 +89,11 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
 pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
-    let remotes = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
-    let remotes = remotes.into_iter().map(|name| {
+    let found = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
+    let partly = found.partly.then(|| {
+        "the repository's Git configuration was not read whole, so a remote whose address holds a credential may not be named; next: look at the files it includes".to_owned()
+    });
+    let remotes = found.remotes.into_iter().map(|name| {
         format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
     });
     // A session starts in open only by its flag. Where no command can be
@@ -110,7 +113,11 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
         .chain(&work)
         .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
         .collect::<std::collections::BTreeSet<_>>();
-    remotes.chain(linked).chain(programs_line(named)).collect()
+    remotes
+        .chain(partly)
+        .chain(linked)
+        .chain(programs_line(named))
+        .collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
