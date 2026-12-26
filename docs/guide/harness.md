@@ -107,7 +107,7 @@ A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft 
 
 ## A goal
 
-`/goal` holds the session to something that is to be reached ([#1600](https://github.com/writfold-dev/writfold/issues/1600)). It adds one requirement to the main agent's stop and nothing else: what the agent may do, and what it is asked about, do not change. A child owes it nothing.
+`/goal` holds the session to something that is to be reached ([#1600](https://github.com/writfold-dev/writfold/issues/1600), [RFC](../rfcs/2026-12-26-a-goal-holds-the-session.md)). It adds one requirement to the main agent's stop and nothing else: what the agent may do, and what it is asked about, do not change. A child owes it nothing.
 
 | You type | What it does |
 |---|---|
