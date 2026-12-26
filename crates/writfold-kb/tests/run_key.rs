@@ -267,7 +267,9 @@ fn a_reopen_is_refused_when_a_run_with_the_key_arrives_before_the_lock() -> Test
         .ok_or("second run")?;
     let why = arriving(&w, &second, setting(&first, "open"))?;
     assert!(why.contains("is already open for key"), "{why}");
-    let again = set(&w, &first, "closed")?;
-    assert!(again.0.contains("closed"), "{}", again.0);
+    let sidecar = w.kb.join("runs").join(&first).join("writfold-run.json");
+    let after = std::fs::read_to_string(sidecar)?;
+    let state: Vec<&str> = after.lines().filter(|l| l.contains("\"state\"")).collect();
+    assert!(state.iter().any(|l| l.contains("closed")), "{after}");
     Ok(())
 }
