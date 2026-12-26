@@ -9,6 +9,7 @@
 //! the answer are tested IO.
 use super::alias::{self, Looked};
 use super::{Pending, Stores};
+use crate::Request;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec, Resolved};
@@ -16,7 +17,6 @@ use crate::parse::list;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, atomic};
-use crate::{Request, verbs};
 use serde_json::Value;
 use writfold_core::miss::{Accept, Offer, Owner};
 use writfold_sources::documents::parse_document;
@@ -158,7 +158,9 @@ pub(super) fn accept(
     }
     let session = Session::open(ws, Some(tool), false, now)?;
     if let Some(rec) = query::record(&session.conn, &checked.rec.id)? {
-        answer.rows.push(verbs::record_row(&session, &rec));
+        answer
+            .rows
+            .push(crate::vocab::row::record_row(&session, &rec));
     }
     answer.words.push(("accept", word(decided).to_owned()));
     let frame = Frame {
