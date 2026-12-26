@@ -179,6 +179,7 @@ impl Memory {
             | Command::Settle { .. }
             | Command::Ask { .. }
             | Command::Tree { .. }
+            | Command::HeldIn
             | Command::Work(..)
             | Command::Seal { .. }
             | Command::Dispatch { .. }

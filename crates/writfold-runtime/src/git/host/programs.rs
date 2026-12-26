@@ -1,7 +1,10 @@
 //! Whether a configuration Git trusts would still run a program a session
 //! can write, from the work tree.
+mod words;
+
 use std::ffi::OsStr;
 use std::path::Path;
+use words::{How, may_run};
 
 /// Whether a configuration key names a program Git would run while it
 /// reads the work tree or makes a commit.
@@ -21,8 +24,20 @@ pub fn names_a_program(key: &str) -> bool {
 /// Refuse when the configuration of the work tree at `top`, as `git config
 /// --list --show-origin -z` gives it in `fields`, would run a program that
 /// a session can write: it would run outside the sandbox. `search` is the
-/// `PATH` Git has.
-pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), String> {
+/// `PATH` Git has. `after_sandbox` says that open does not run them either,
+/// for a command of the session has written from the sandbox.
+pub fn configured(
+    top: &Path,
+    fields: &[String],
+    search: &OsStr,
+    after_sandbox: bool,
+) -> Result<(), String> {
+    let next = match after_sandbox {
+        false => "or run this in open mode (`/mode open`)",
+        true => {
+            "or do this with your own git: open runs it only while no command of the session ran in the sandbox and no child was held there, and one has"
+        }
+    };
     own_files(top, fields)?;
     for pair in fields.chunks(2) {
         let [_, entry] = pair else { continue };
@@ -32,23 +47,42 @@ pub fn configured(top: &Path, fields: &[String], search: &OsStr) -> Result<(), S
         if !names_a_program(key) || LFS.contains(&(key, value)) {
             continue;
         }
-        for word in may_run(value) {
+        for (word, how) in may_run(value).words {
+            let word = word.as_str();
+            if how == How::Unread {
+                return Err(format!(
+                    "`{key}` holds `{word}`, which cannot be read for the file it runs; next: put it in a script outside the work tree and name that, {next}"
+                ));
+            }
             let on_path = || {
                 std::env::split_paths(search)
                     .map(|dir| top.join(dir).join(word))
                     .find(|found| found.is_file())
             };
+            // A shell looks a bare command up on PATH, never beside it.
+            let beside = word.contains('/') || how == How::File;
             let found = Some(top.join(word))
-                .filter(|path| path.is_file())
+                .filter(|path| beside && path.is_file())
                 .or_else(|| (!word.contains('/')).then(on_path).flatten());
             if found.is_some_and(|path| writable(top, &path)) {
                 return Err(format!(
-                    "`{key}` runs `{word}`, a file inside the work tree"
+                    "`{key}` runs `{word}`, a file inside the work tree; next: keep the program outside the work tree and name it there, {next}"
                 ));
             }
         }
     }
     Ok(())
+}
+
+/// Whether a configured program is a Python run with `-m` or `-c`, and
+/// neither `-I` nor `-P`.
+pub(crate) fn wants_safe_path(fields: &[String]) -> bool {
+    let mut entries = fields.iter().skip(1).step_by(2);
+    entries.any(|entry| {
+        entry
+            .split_once('\n')
+            .is_some_and(|(key, value)| names_a_program(key) && may_run(value).unsafe_python)
+    })
 }
 
 /// Whether `path` is a file of the tree at `top` that a session can write.
@@ -70,36 +104,6 @@ pub(crate) fn own_files(top: &Path, fields: &[String]) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-/// What runs the words it is given.
-const RUNNERS: [&str; 13] = [
-    "sh", "bash", "dash", "zsh", "env", "exec", "python", "python3", "perl", "ruby", "node",
-    "nice", ".",
-];
-
-/// The words of a command line that can be a file that runs: each program
-/// word, each word that is written as a file's name, and every word handed
-/// to a shell or an interpreter.
-fn may_run(value: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    for segment in value.split([';', '|', '&', '(', ')', '\n']) {
-        let words = segment.split(|c: char| c.is_whitespace() || "\"'<>".contains(c));
-        let mut program = None;
-        for word in words.filter(|word| !word.is_empty()) {
-            let first = program.is_none() && !word.contains('=');
-            if first {
-                program = Some(word.rsplit('/').next().unwrap_or(word));
-            }
-            let all = program.is_some_and(|name| RUNNERS.contains(&name));
-            out.extend(
-                word.split('=')
-                    .filter(|part| !part.is_empty())
-                    .filter(|part| first || all || part.contains(['/', '.'])),
-            );
-        }
-    }
-    out
 }
 
 /// What Git LFS puts under `filter.lfs`: known, and said nothing of.
@@ -231,46 +235,4 @@ mod tests {
 }
 
 #[cfg(test)]
-mod word_tests {
-    use super::configured;
-    use crate::testdir::Dir;
-
-    #[test]
-    fn a_word_that_is_no_program_and_no_path_names_no_file() -> std::io::Result<()> {
-        let dir = Dir::new("words")?;
-        let top = std::fs::canonicalize(&dir)?;
-        for name in [
-            "clean",
-            "smudge",
-            "filter-process",
-            "git-lfs",
-            "run",
-            "f.sh",
-            "r",
-        ] {
-            std::fs::write(top.join(name), "")?;
-        }
-        let refused = |key: &str, value: &str| {
-            let fields = ["command line:".to_owned(), format!("{key}\n{value}")];
-            configured(&top, &fields, "".as_ref()).is_err()
-        };
-        for (key, value) in super::LFS {
-            assert!(!refused(key, value), "{value}");
-        }
-        assert!(!refused("filter.a.clean", "mytool clean -- %f"));
-        for value in [
-            "./run",
-            "run --fast",
-            "A=1 run",
-            "true; run",
-            "sh run",
-            "python3 -u r",
-            "tool f.sh",
-            "tool --with=./r",
-            "git-lfs clean -- %f ; run",
-        ] {
-            assert!(refused("filter.a.clean", value), "{value}");
-        }
-        Ok(())
-    }
-}
+mod word_tests;

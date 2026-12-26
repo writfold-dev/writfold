@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
-use writfold_runtime::git::start::{self, Does, GitCommand, Programs};
+use writfold_runtime::git::start::{self, Does, GitCommand};
 
 /// What a child's tree came to when its turn ended.
 #[derive(Clone, Debug, Default)]
@@ -54,8 +54,8 @@ pub struct Trees(Arc<Mutex<Inner>>);
 fn git_at(dir: &Path, args: &[&str], writes: bool) -> Result<GitCommand, String> {
     let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
     let does = match writes {
-        true => Does::Writes(Programs::Checked),
-        false => Does::reading(subcommand, rest, Programs::Checked),
+        true => Does::Writes(crate::filters::programs()),
+        false => Does::reading(subcommand, rest, crate::filters::programs()),
     };
     let mut git = start::operator(dir, does, subcommand)?;
     git.setting("commit.gpgsign", "false")

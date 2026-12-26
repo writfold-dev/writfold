@@ -301,5 +301,11 @@ fn is_repository(at: &Path) -> bool {
 /// Refuse when the Git configuration would run a program that a session can
 /// write: it would run outside the sandbox.
 pub(super) fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
-    host::configured(top, fields, &git.program.search)
+    use writfold_runtime::git::start::Programs;
+    let programs = crate::filters::programs();
+    if programs == Programs::Unchecked {
+        return Ok(());
+    }
+    let after_sandbox = programs == Programs::CheckedAfterSandbox;
+    host::configured(top, fields, &git.program.search, after_sandbox)
 }

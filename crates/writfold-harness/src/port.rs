@@ -231,6 +231,12 @@ pub trait Tools: Sync {
         false
     }
 
+    /// A child that was not given every right is about to begin.
+    fn held_in(&self) {}
+
+    /// The mode in force, told at the start and after each change.
+    fn mode(&self, _shown: &crate::event::ModeShown) {}
+
     /// The session's work folders (#1293): the tools take them as the work
     /// tree from now on.
     fn work(&self, _folders: &[String]) {}

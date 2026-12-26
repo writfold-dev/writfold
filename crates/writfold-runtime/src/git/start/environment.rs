@@ -17,7 +17,7 @@ pub enum Env<'a> {
 /// Git's own variables that stay: who commits, where the operator's
 /// configuration is, and what signing, credentials and proxies use. Every
 /// other `GIT_` name is cleared.
-pub const KEPT: [&str; 19] = [
+pub const KEPT: [&str; 20] = [
     "GIT_AUTHOR_DATE",
     "GIT_AUTHOR_EMAIL",
     "GIT_AUTHOR_NAME",
@@ -37,6 +37,7 @@ pub const KEPT: [&str; 19] = [
     "GIT_SSL_CERT",
     "GIT_SSL_KEY",
     "GIT_CEILING_DIRECTORIES",
+    "GIT_LFS_SKIP_SMUDGE",
 ];
 
 /// What a call may set of Git's.
