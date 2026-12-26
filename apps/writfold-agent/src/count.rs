@@ -3,7 +3,7 @@
 //! session that runs can be counted. It prints numbers, tool names and
 //! classes, never a prompt, path, command or answer, so that the output can
 //! be pasted into an issue.
-use crate::{journal, sessions::Folder, start, theme::Theme};
+use crate::{journal, last_word, sessions::Folder, start, theme::Theme};
 use clap::Parser;
 use std::{
     io::{self, IsTerminal as _, Write},
@@ -49,7 +49,7 @@ pub fn main_with(args: &[String]) -> Option<ExitCode> {
         return None;
     }
     let Some(("count", _)) = rest.split_first().map(|(verb, more)| (verb.as_str(), more)) else {
-        eprintln!("{USAGE}");
+        last_word::say(USAGE);
         return Some(ExitCode::from(2));
     };
     let options = match Options::try_parse_from(rest) {
@@ -64,7 +64,7 @@ pub fn main_with(args: &[String]) -> Option<ExitCode> {
     Some(match run(&options, &mut io::stdout().lock()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
-            eprintln!("writfold: {why}");
+            last_word::say(format_args!("writfold: {why}"));
             ExitCode::FAILURE
         }
     })

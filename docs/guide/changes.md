@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.7
 
+- **fix: a standard error that takes nothing no longer changes how `writfold-agent` ends** ([#1548](https://github.com/writfold-dev/writfold/issues/1548)). On a full device, a pipe nobody reads or a closed terminal, a refused start, a failed sign-in or a count's error ended with a panic and exit 101; the line is now dropped and the exit code is the usual one.
+
 - **fix: `writfold sessions count` counts commands, turns and unread journals right** ([#1586](https://github.com/writfold-dev/writfold/issues/1586)). A command that printed and then exited non-zero is counted; a message typed into a running turn is no second turn with no end recorded; a journal that cannot be read is named first with why, the totals say how many journals they cover, and the command exits 1, where it exited 0.
 
 - **A turn that runs out of model requests says so** ([#1581](https://github.com/writfold-dev/writfold/issues/1581)). The model is told at 10 left, the turn closes with `ended: out of requests (100) · a prompt goes on`, and `sessions count` does not call it answered. `[turn] requests` in your harness file sets the number ([what a turn may spend](harness.md#spawning-by-profile)). A `spawn` that names more `requests` than can be granted starts no child; it was started with fewer. A journal of this version that holds the new line or setting is refused by an older binary.

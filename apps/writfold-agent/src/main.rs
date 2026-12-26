@@ -36,6 +36,7 @@ mod host_git;
 mod inline;
 mod instructions;
 mod journal;
+mod last_word;
 mod launch;
 mod live;
 mod load;
