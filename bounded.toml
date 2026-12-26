@@ -287,8 +287,8 @@ name = "KbHookRead"
 pass = ["KbHookRead.cfg", "KbHookRead.view.cfg"]
 slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.view.cfg"]
 code = [
-  "crates/writfold-kb/src/session.rs::Session::for_decision",
-  "crates/writfold-kb/src/session.rs::Session::held",
+  "crates/writfold-kb/src/index/session.rs::Session::for_decision",
+  "crates/writfold-kb/src/index/session.rs::Session::held",
   "crates/writfold-kb/src/index/rounds.rs::go_on",
   "crates/writfold-kb/src/index/rounds.rs::Tally::takes",
   "crates/writfold-kb/src/index/rounds.rs::looked_at",
