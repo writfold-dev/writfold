@@ -98,7 +98,8 @@ pub fn matching<'a>(
     files: impl Iterator<Item = &'a String>,
     letters: &str,
 ) -> (Vec<String>, usize) {
-    let items = files.map(|path| (path.as_str(), path.as_str(), path));
+    // The files' own order, which a bare `@` shows: the shorter path first.
+    let items = files.map(|path| (path.as_str(), (path.len(), path.as_str()), path));
     let (rows, all) = rank(items, letters, Class::NameRun..=Class::PathOrder);
     (rows.into_iter().cloned().collect(), all)
 }
