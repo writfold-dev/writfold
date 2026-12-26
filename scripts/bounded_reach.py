@@ -257,11 +257,13 @@ def dark_parts(rows: list, text_of) -> set[str]:
     return dark - lit
 
 
-def printed(rows: list, text_of, model: str) -> tuple[dict[tuple[int, int], str], set[tuple[int, int]]]:
+def printed(rows: list, text_of, model: str) -> tuple[dict[tuple[int, int], str], set[tuple[int, int]], set[tuple[int, int]]]:
     """The implications of the model that TLC printed under an invariant: where the `=>` of each
-    stands with its text, and those of whose consequent a part was evaluated."""
+    stands with its text, those of whose consequent a part was evaluated, and those TLC printed
+    only a quantifier's row around, which is wider than the implication and no name for it."""
     texts: dict[tuple[int, int], str] = {}
     shown: set[tuple[int, int]] = set()
+    around: set[tuple[int, int]] = set()
     for at, row in enumerate(rows):
         if row is None or row[1] != model:
             continue
@@ -275,12 +277,31 @@ def printed(rows: list, text_of, model: str) -> tuple[dict[tuple[int, int], str]
             continue  # a list: its items are rows of their own
         before = whole[:where].split("\n")
         place = (span[0] + len(before) - 1, (span[1] if len(before) == 1 else 1) + len(before[-1]))
-        texts[place] = short(whole)
+        if re.match(r"\\[AE]\b", whole.lstrip()):
+            around.add(place)
+        else:
+            texts[place] = short(whole)
         start = (place[0], place[1] + 2)
         if any(one[3] and one[1] == module and (one[2][0], one[2][1]) >= start
                and (one[2][2], one[2][3]) <= (span[2], span[3]) for one in under):
             shown.add(place)
-    return texts, shown
+    return texts, shown, around
+
+
+def own_text(lines: list[str], line: int) -> str:
+    """The item of a list, or the definition's text, that starts on this line of the module: up to the
+    next line that is not indented deeper than it. It is the name of an implication of which TLC
+    printed no row of its own. Where the implication is not the whole item (a quantifier before it
+    on its line), this name is wider than the one TLC's own row gives it in another run, and both
+    names are then listed: one implication asks for a word twice, it is never dropped."""
+    first = re.sub(r"^(\s*)(?:[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s*==|/\\|\\/)?", lambda found: " " * len(found.group(0)), lines[line - 1])
+    bullet = len(lines[line - 1]) - len(lines[line - 1].lstrip())
+    taken = [first]
+    for more in lines[line:]:
+        if not more.strip() or len(more) - len(more.lstrip()) <= bullet:
+            break
+        taken.append(more)
+    return short("\n".join(taken))
 
 
 def read(output: str, modules: dict[str, str], model: str, config: str) -> dict | None:
@@ -309,16 +330,17 @@ def read(output: str, modules: dict[str, str], model: str, config: str) -> dict 
                        for part in dark_parts(rows, text_of))
     texts: dict[tuple[int, int], str] = {}
     shown: set[tuple[int, int]] = set()
+    around: set[tuple[int, int]] = set()
     for rows in invariants.values():
-        more, held = printed(rows, text_of, model)
+        more, held, wide = printed(rows, text_of, model)
         texts.update(more)
         shown |= held
+        around |= wide
     names: dict[bool, set[str]] = {True: set(), False: set()}
     for place, definition in premises(modules.get(model, ""), list(invariants)).items():
-        line = lines[model][place[0] - 1]
-        own = re.sub(r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s*==|/\\|\\/)?\s*", "", line)
+        own = own_text(lines[model], place[0])
         names[place in shown].add(f"{definition}: {texts[place]}" if place in texts
-                                  else f"{definition}: {short(own)} (TLC printed no part of it)")
+                                  else f"{definition}: {own}" + ("" if place in around else " (TLC printed no part of it)"))
     return {"actions": all_actions, "idle": idle, "unreached": unreached,
             "shown": sorted(names[True]), "unshown": sorted(names[False] - names[True])}
 

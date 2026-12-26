@@ -880,6 +880,23 @@ class Words(unittest.TestCase):
                    "  ||line 5, col 15 to line 5, col 19 of module KbWrite: 2\nEnd of statistics.\n")
         both = reach.read(printed, {M: listed}, M, CONFIG)
         self.assertEqual((both["shown"], both["unshown"]), (["Both: x > 1 => y = 0"], ["Both: x > 100 => y = 9"]))
+        # A quantifier's row is wider than the implication in it: the implication has its own name in every run,
+        # whether TLC printed the row of the implication itself or not.
+        wide = "---- MODULE M ----\nVARIABLES x, y\nBoth ==\n  \\E i \\in {1} :\n    /\\ x > i\n    /\\ x > 100 => y = 9\nSpec == [][Both]_x\n====\n"
+        outer = ("The coverage statistics at 2026-01-01 00:00:00\n<Both line 3, col 1 to line 3, col 4 of module KbWrite>\n"
+                 "  line 4, col 3 to line 6, col 23 of module KbWrite: 4\n")
+        tight = outer + "  |line 6, col 8 to line 6, col 23 of module KbWrite: 4\n"
+        part = "  ||line 6, col 19 to line 6, col 23 of module KbWrite: 2\n"
+        for rows, shown in ((outer, False), (tight, False), (outer + part.replace("||", "|"), True), (tight + part, True)):
+            got = reach.read(rows + "End of statistics.\n", {M: wide}, M, CONFIG)
+            self.assertEqual((got["shown"], got["unshown"]), ((["Both: x > 100 => y = 9"], []) if shown else ([], ["Both: x > 100 => y = 9"])), rows)
+        # Also where it goes on in the next line, and where another invariant reads it and prints less.
+        longer = wide.replace("x > 100 => y = 9", "x > 100 =>\n         y = 9").replace("Spec ==", "Third == Both\nSpec ==")
+        third = "<Third line 8, col 1 to line 8, col 5 of module KbWrite>\n  line 4, col 3 to line 7, col 14 of module KbWrite: 4\n"
+        for rows in (outer.replace("line 6, col 23", "line 7, col 14"),
+                     outer.replace("line 6, col 23", "line 7, col 14") + "  |line 6, col 8 to line 7, col 14 of module KbWrite: 4\n" + third):
+            self.assertEqual(reach.read(rows + "End of statistics.\n", {M: longer}, M, CONFIG)["unshown"], ["Both: x > 100 => y = 9"], rows)
+        self.assertEqual(reach.own_text(["Other == x > 100 =>", "  y = 9", "Next == Step"], 1), "x > 100 => y = 9")
         # A conjunction that TLC prints as one row was evaluated in each of its parts: the same part elsewhere is no new one.
         joined = "---- MODULE M ----\nVARIABLES x, y\nPick ==\n  IF x = 0\n    THEN x' = 1 /\\ y' = y\n    ELSE x' = 1 /\\ y' = 9\nSpec == [][Pick]_x\n====\n"
         rows = ("The coverage statistics at 2026-01-01 00:00:00\n<Pick line 3, col 1 to line 3, col 4 of module KbWrite>: 3:3\n"
