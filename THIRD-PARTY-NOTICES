@@ -405,6 +405,11 @@ serde_json 1.0.151
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
   texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
+sha1 0.11.0
+  license: MIT OR Apache-2.0
+  authors: RustCrypto Developers
+  texts: LICENSE-APACHE [21], LICENSE-MIT [70]
+
 sha2 0.11.0
   license: MIT OR Apache-2.0
   authors: RustCrypto Developers
