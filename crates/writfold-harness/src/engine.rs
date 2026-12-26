@@ -41,6 +41,7 @@ mod questions;
 mod refusals;
 mod release;
 pub mod report;
+mod resumed;
 mod rewind;
 mod says;
 mod steer;
@@ -173,6 +174,9 @@ pub(crate) struct Agent {
     pub spent: bool,
     /// What the next model request will carry.
     pub released: Vec<Released>,
+    /// Of a conversation the session resumed with, and whether its next
+    /// request is still to say so (#990).
+    pub(crate) resume_note: Option<bool>,
     /// The calls a released prompt still owes before its request (#1043).
     pub reads: attach::Reads,
     /// The path of the call the harness made that is in progress.
