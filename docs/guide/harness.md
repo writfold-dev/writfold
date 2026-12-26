@@ -146,6 +146,14 @@ of the tree. By the proved `native::receipt::search_cover` the result is
 result ends with the `next: search …` that continues it. A search is not a
 read: it never meets a `saw:` requirement and never licenses an `edit`.
 
+**In a folder the session shows.** `read` and `search` also take the full path
+of a file or folder in a folder you have shown read-only, so reading beside the
+tree needs no command: the result has line numbers, coverage and a ledger record
+like one in the tree, and your yes for the folder covers it. A search there asks
+no Git, so nothing counts as ignored; its limits are the tree's. A link that
+leads out of the folder is judged as the place it leads to, and asks for that.
+`edit` does not write there: it writes the tree and work folders.
+
 A search looks at no more than 200,000 entries and takes no more than 20
 seconds, nearest folders first. One that reaches a bound says so, gives what it
 found as `partial`, and names a narrower search. Esc stops it.
