@@ -43,7 +43,7 @@ impl Held {
         let next = format!(
             "send reads, searches and read-only kb verbs, or ask; the operator settles it with \
              the request in the box; with no operator, open the session at a terminal and answer \
-             it there: writfold --resume {session}"
+             it there: writfold --resume {session}, then /settle"
         );
         let reason = match self {
             Held::Open(open) => format!(
@@ -71,10 +71,23 @@ impl Held {
         (reason, next)
     }
 
+    /// The call whose attempt this is, when it names one.
+    pub fn call(&self) -> Option<u64> {
+        match self {
+            Held::Open(open) => open.call,
+            Held::Cut { .. } | Held::Gap { .. } => None,
+        }
+    }
+
     /// What `open` says, once, when it goes on over what holds: what
-    /// happened, for a person to read.
+    /// happened, and the word that answers it.
     pub fn in_open(&self) -> String {
-        let what = match self {
+        format!("{}; open went on; /settle answers it", self.happened())
+    }
+
+    /// What happened, for a person to read.
+    pub fn happened(&self) -> String {
+        match self {
             Held::Open(open) => match open.call {
                 Some(call) => format!(
                     "call {call} (gate {}) was cut off and nobody knows how it ended",
@@ -91,8 +104,7 @@ impl Held {
             Held::Gap { missing } => {
                 format!("{missing} gate call(s) were cut off and the record of their runs is gone")
             }
-        };
-        format!("{what}; open went on")
+        }
     }
 
     /// What holds, as one word: what was said once is not said again.

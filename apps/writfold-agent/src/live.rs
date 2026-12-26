@@ -44,6 +44,8 @@ pub enum Msg {
     Work(String),
     /// The goal's box approved, or `/goal done` and `drop` (#1600).
     Goal(goal::Op),
+    /// `/settle`, with the calls the view holds as uncertain (#1555).
+    Settle(Vec<(writfold_harness::id::CallId, String)>),
     /// Send or settle a report draft, and say what came of it (#890).
     Report(Asked),
     /// The session is over: close it through its own site.
@@ -291,6 +293,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
         Ok(Msg::Goal(op)) => Next::Goal(op),

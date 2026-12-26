@@ -593,6 +593,9 @@ pub enum View {
     OutOfRequests(u64),
     /// Where a child that ended ran, and what it was granted (#1585).
     Ran(AgentId, String),
+    /// The operator looked at what this uncertain call may have changed and
+    /// cleared it: it is not uncertain any more. A host-side view only.
+    Cleared(CallId),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

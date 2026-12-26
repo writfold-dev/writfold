@@ -48,6 +48,11 @@ pub enum Line {
     OutOfRequests(u64),
     /// The session's goal was set or ended (#1600).
     Goal(crate::goal::Happened),
+    /// The operator looked at what an uncertain call may have changed and
+    /// cleared it (#1555).
+    Cleared {
+        call: CallId,
+    },
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -289,6 +294,13 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(done) = value.get("abandoned") {
         return Ok(Line::Abandoned {
+            call: CallId(number(done, "call")?),
+        });
+    }
+    if let Some(done) = value.get("cleared") {
+        // A line that does not say who answered is not one the host wrote.
+        text(done, "by")?;
+        return Ok(Line::Cleared {
             call: CallId(number(done, "call")?),
         });
     }

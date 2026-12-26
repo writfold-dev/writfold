@@ -73,6 +73,13 @@ pub fn append_abandoned(at: &Path, call: CallId) -> Result<(), String> {
     append(at, &serde_json::json!({"abandoned": {"call": call.0}}))
 }
 
+/// The operator cleared an uncertain call, having looked (#1555): which
+/// call, and who answered.
+pub fn append_cleared(at: &Path, call: CallId) -> Result<(), String> {
+    let line = serde_json::json!({"cleared": {"call": call.0, "by": "operator"}});
+    append(at, &line)
+}
+
 fn append(at: &Path, line: &serde_json::Value) -> Result<(), String> {
     let mut bytes = line.to_string().into_bytes();
     bytes.push(b'\n');
@@ -334,6 +341,9 @@ pub struct Read {
     pub reconciled: Vec<(CallId, String)>,
     /// Each call whose attempt the operator recorded as failed (#1542).
     pub abandoned: Vec<CallId>,
+    /// Each uncertain call the operator cleared (#1555). The gate runs'
+    /// accounting does not read it: clearing closes no attempt.
+    pub cleared: Vec<CallId>,
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
@@ -384,6 +394,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             Line::Applied(event) => read.events.push(event.clone()),
             Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
             Line::Abandoned { call } => read.abandoned.push(*call),
+            Line::Cleared { call } => read.cleared.push(*call),
             Line::Released(_)
             | Line::Report(_)
             | Line::Stood(_)

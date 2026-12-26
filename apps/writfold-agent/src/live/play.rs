@@ -312,6 +312,7 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+                Step::Slash(Command::Settle) => settle(present, (&scene, busy), live),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
@@ -333,6 +334,17 @@ impl Table<'_> {
             }
         }
     }
+}
+
+/// `/settle`: asked of the session once nothing runs and no box is open.
+fn settle(present: &mut Present, (scene, busy): (&Scene, bool), live: &Live) {
+    if busy || !scene.asks.is_empty() {
+        let why = "a turn is running or a box is open: /settle works once it has ended";
+        return present.say(why.to_owned());
+    }
+    let unsure = scene.unsure().iter();
+    let unsure = unsure.map(|one| (one.call, one.head.clone())).collect();
+    tell(live, Msg::Settle(unsure));
 }
 
 /// `/model ID`: taken for the next request, or why not.

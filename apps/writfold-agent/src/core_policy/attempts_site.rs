@@ -5,7 +5,12 @@
 use super::CorePolicy;
 use std::collections::BTreeSet;
 use writfold_core::guard::Decision;
-use writfold_harness::{event::View, id::AgentId, site::Verdict, tool::Call, tool::Kind};
+use writfold_harness::{
+    event::{Event, View},
+    id::{AgentId, CallId},
+    site::Verdict,
+    tool::{Call, Kind},
+};
 
 /// What the session's attempts keep between calls (#1542).
 #[derive(Default)]
@@ -71,13 +76,45 @@ impl CorePolicy {
 
     /// Carry out the operator's choice against what holds the session now;
     /// what it ended for good is the host's to show (`attempts::way::answer`).
-    pub(crate) fn attempts_settle(&mut self, label: &str) -> String {
+    pub(crate) fn attempts_settle(&mut self, about: &str, label: &str) -> String {
+        if let Some(call) = crate::attempts::way::asked_call(about) {
+            let (said, view) = crate::attempts::way::clear(&self.ws, &self.session, call, label);
+            self.attempts.shown.extend(view);
+            return said;
+        }
         let Some(held) = self.attempts_held() else {
             return "nothing holds the session now".to_owned();
         };
         let (said, view) = crate::attempts::way::answer(&self.ws, &self.session, &held, label);
         self.attempts.shown.extend(view);
         said
+    }
+
+    /// `/settle` (#1555): the box for the oldest thing that holds the
+    /// session or is uncertain, or the line that says there is nothing. An
+    /// attempt's own call is answered by the attempt's box; what holds and
+    /// names no call goes first.
+    pub(crate) fn settle_asked(&self, unsure: &[(CallId, String)]) -> Event {
+        let all = self.attempts_all();
+        let held: BTreeSet<u64> = all.iter().filter_map(crate::attempts::Held::call).collect();
+        let oldest = (unsure.iter())
+            .filter(|(call, _)| !held.contains(&call.0))
+            .min_by_key(|(call, _)| call.0);
+        let first = all.first();
+        let question = match (first, oldest) {
+            (Some(first), Some((call, head))) if first.call().is_some_and(|of| call.0 < of) => {
+                Some(crate::attempts::way::clear_question(*call, head))
+            }
+            (Some(first), _) => crate::attempts::way::question(first),
+            (None, Some((call, head))) => Some(crate::attempts::way::clear_question(*call, head)),
+            (None, None) => None,
+        };
+        match question {
+            Some(question) => Event::WayOut { question },
+            None => Event::Settled {
+                text: "nothing holds the session, and no call is uncertain".to_owned(),
+            },
+        }
     }
 
     /// A call at a site before it runs. Attempts that do not reconcile

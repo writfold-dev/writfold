@@ -113,6 +113,8 @@ pub struct Stands {
     /// The models a child may name besides the session's, each with its
     /// efforts (#976).
     pub children: Vec<String>,
+    /// What holds the session, one line each (#1555).
+    pub held: Vec<String>,
 }
 
 /// The standing of each effect in this mode.
@@ -132,8 +134,9 @@ fn effects(standings: &Standings, mode: Mode) -> String {
     format!("{name} · {} · report {report}", words.join(" · "))
 }
 
-/// One row for each uncertain call (#972), and how the count ends.
-fn unsure(scene: &Scene) -> Vec<Fact> {
+/// One row for each uncertain call (#972) and each thing that holds the
+/// session, and the one word that answers them.
+fn unsure(scene: &Scene, held: &[String]) -> Vec<Fact> {
     let calls = scene.unsure().iter().map(|one| {
         let when = if one.earlier {
             " · from an earlier sitting"
@@ -142,11 +145,12 @@ fn unsure(scene: &Scene) -> Vec<Fact> {
         };
         fact("uncertain", format!("#{} {}{when}", one.call.0, one.head))
     });
-    let way = (scene.uncertain() > 0).then(|| {
-        let says = "look at what they may have changed, then /status clear ends the count";
+    let holds = held.iter().map(|what| fact("holds", what.as_str()));
+    let way = (scene.uncertain() > 0 || !held.is_empty()).then(|| {
+        let says = "look at what may have changed, then /settle answers them, one at a time";
         fact("", says)
     });
-    calls.chain(way).collect()
+    calls.chain(holds).chain(way).collect()
 }
 
 /// The requests raised, counted by what each asked for.
@@ -220,7 +224,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     facts.push(fact("session", session.join(" · ")));
     facts.extend(owes(scene));
-    facts.extend(unsure(scene));
+    facts.extend(unsure(scene, &stands.held));
     facts.extend(asked(scene));
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));
     facts.push(fact(
