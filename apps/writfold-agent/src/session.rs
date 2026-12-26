@@ -207,9 +207,6 @@ pub(crate) fn configure(
     Ok(())
 }
 
-/// What the model of a resumed session is told (#849).
-const RESUMED: &str = "[This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.]";
-
 /// Give the session its instruction files (#846): the row to the model, the
 /// project's to the policy (the ledger's lines), and to the engine what was
 /// given, unless there is nothing to say now and there was nothing before.
@@ -225,15 +222,17 @@ pub(crate) fn instruct(
     if policy.reports_off {
         model.withhold("report");
     }
-    // Said once, before the conversation: a resumed one holds results that
-    // may no longer be true. An edit needs a fresh read regardless.
-    let resumed = (engine.applied() > 0).then_some(RESUMED);
+    // A resumed conversation holds results that may no longer be true; the
+    // engine says so after it (#849, #990). An edit needs a fresh read
+    // regardless.
+    if engine.applied() > 0 {
+        driver.push(Event::Resumed);
+    }
     let declared = crate::declared::row(&policy.declared());
     let models = crate::child_models::tell(at, driver, model);
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
         .chain(models.as_deref())
-        .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");
     if !row.is_empty() {

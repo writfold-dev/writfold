@@ -115,6 +115,7 @@ impl Engine {
                 spent: false,
                 warned: false,
                 released: Vec::new(),
+                resume_note: None,
                 reads: Default::default(),
                 reading: None,
                 paid: false,

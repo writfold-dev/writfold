@@ -285,3 +285,5 @@ fn usage_of_a_persons_session_is_read_and_nothing_is_written() -> TestResult {
 mod children;
 #[path = "provider/printed.rs"]
 mod printed;
+#[path = "provider/cache.rs"]
+mod cache;

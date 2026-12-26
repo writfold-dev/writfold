@@ -26,6 +26,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A recipe for an end that holds the turn** ([#1590](https://github.com/writfold-dev/writfold/issues/1590), [A stated end holds the turn](recipes/held-end.md)): a command gate and a blocking stop rule keep a turn from ending before a check passes, for as long as a turn lasts. Writfold's harness continues a refused turn twice; a rule's `limit` is read by Claude Code's hook only.
 
+**In the harness**
+
+- **A resumed session is told after its conversation that it was resumed** ([#1595](https://github.com/writfold-dev/writfold/issues/1595)), in a row of its own, not in the row the conversation starts with. A provider that reuses the start of a request can then reuse the whole earlier conversation after the first resume too.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
