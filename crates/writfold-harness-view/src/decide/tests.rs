@@ -421,3 +421,18 @@ fn enter_after_text_meant_for_the_prompt_answers_nothing() {
         .collect();
     assert_eq!(choices, [None, None, Some(Choice::Picks(vec![2]))]);
 }
+
+#[test]
+fn esc_is_a_choice_and_lifts_what_typing_held() {
+    let asks = [query(1, false, false), query(2, false, false)];
+    let mut over_a_draft = Reader::new(&asks, true);
+    // Esc keeps the first as dismissed, Enter the second's first row, and
+    // Enter on Review sends both.
+    let sent: Vec<Option<Choice>> = [Key::Esc, Key::Enter, Key::Enter]
+        .into_iter()
+        .flat_map(|key| over_a_draft.press(key, &asks))
+        .map(|reply| reply.choice)
+        .collect();
+    let picked = Some(Choice::Picks(vec![1]));
+    assert_eq!(sent, [Some(Choice::Dismissed), picked]);
+}
