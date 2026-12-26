@@ -1,0 +1,128 @@
+//! What a session says of itself outside its rows (#1589): one word, for the
+//! terminal's title, and one bell. Pure: the edge gives the clock and writes
+//! the bytes.
+use writfold_harness::turn::Ended;
+
+/// With no key for this long, nobody is looking.
+pub const AWAY_MS: u64 = 60_000;
+/// A turn that ran this long rings at its end.
+pub const LONG_MS: u64 = 300_000;
+
+/// Whose move it is. Exactly one holds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Word {
+    Working,
+    /// A box or a question waits for the operator.
+    Asking,
+    Idle,
+}
+
+impl Word {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Word::Working => "working",
+            Word::Asking => "asking",
+            Word::Idle => "idle",
+        }
+    }
+}
+
+/// The word of a session: what waits for the operator comes before what runs.
+pub fn word(busy: bool, asking: bool) -> Word {
+    match (asking, busy) {
+        (true, _) => Word::Asking,
+        (false, true) => Word::Working,
+        (false, false) => Word::Idle,
+    }
+}
+
+/// `[screen] bell`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Bell {
+    /// When the session comes to ask, when a turn ends without the model's
+    /// answer, and when a long one ends.
+    #[default]
+    All,
+    /// Only when the session comes to ask.
+    Asking,
+    Off,
+}
+
+/// The session as it stands.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Now {
+    pub ms: u64,
+    /// The main agent's turn is at work.
+    pub working: bool,
+    /// The session is not up yet.
+    pub starting: bool,
+    pub asking: bool,
+    /// How the main agent's last turn ended.
+    pub ended: Option<Ended>,
+}
+
+/// What is to be written.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Told {
+    /// The title's word, when it is not the one written.
+    pub title: Option<Word>,
+    pub ring: bool,
+}
+
+/// What was said so far.
+#[derive(Debug, Default)]
+pub struct Presence {
+    keyed: bool,
+    /// When the last key was; the session's start counts as one.
+    key_ms: u64,
+    was: Option<Word>,
+    titled: Option<Word>,
+    /// When the turn at work began.
+    since: Option<u64>,
+}
+
+impl Presence {
+    /// The operator pressed a key, since the last [`Presence::tell`].
+    pub fn key(&mut self) {
+        self.keyed = true;
+    }
+
+    /// The title is no longer this session's: another program had the
+    /// terminal.
+    pub fn retitle(&mut self) {
+        self.titled = None;
+    }
+
+    /// Follow the session. One bell at most, and only for what has just
+    /// happened: nothing is rung twice, and nothing later.
+    pub fn tell(&mut self, now: Now, bell: Bell) -> Told {
+        if std::mem::take(&mut self.keyed) {
+            self.key_ms = now.ms;
+        }
+        let word = word(now.working || now.starting, now.asking);
+        let asks = word == Word::Asking && self.was != Some(Word::Asking);
+        self.was = Some(word);
+        let mut ended = false;
+        if now.working {
+            self.since.get_or_insert(now.ms);
+        } else if let Some(since) = self.since.take() {
+            let long = now.ms.saturating_sub(since) >= LONG_MS;
+            let unanswered = now.ended.is_some_and(|how| how != Ended::Settled);
+            ended = long || unanswered;
+        }
+        let due = match bell {
+            Bell::All => asks || ended,
+            Bell::Asking => asks,
+            Bell::Off => false,
+        };
+        let title = (self.titled != Some(word)).then_some(word);
+        self.titled = Some(word);
+        Told {
+            title,
+            ring: due && now.ms.saturating_sub(self.key_ms) >= AWAY_MS,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

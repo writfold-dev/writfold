@@ -41,6 +41,7 @@ mod paint;
 #[cfg(test)]
 mod paste_tests;
 mod pointer;
+mod presence;
 mod refused;
 mod request;
 mod review;
@@ -137,6 +138,8 @@ pub struct Present {
     review: Option<writfold_harness_view::review_box::Review>,
     /// The box of the first start (#1062).
     offer: Option<writfold_harness_view::offer_box::Offer>,
+    /// What the title says and when the bell rang (#1589).
+    presence: writfold_harness_view::presence::Presence,
     open_box: Option<writfold_harness_view::open_box::OpenBox>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
@@ -229,6 +232,7 @@ impl Present {
             drafts: Default::default(),
             review: None,
             offer: None,
+            presence: writfold_harness_view::presence::Presence::default(),
             open_box: None,
             declared: Declared::default(),
             filled: None,
@@ -274,6 +278,9 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
+        if !matches!(input, Input::Resize) {
+            self.presence.key();
+        }
         self.ask.typing |= matches!(
             input,
             Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)

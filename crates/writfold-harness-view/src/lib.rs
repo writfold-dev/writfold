@@ -43,6 +43,7 @@ pub mod open_box;
 pub mod openview;
 pub mod paths;
 pub mod picker;
+pub mod presence;
 pub mod refusal;
 pub mod report;
 pub mod result;

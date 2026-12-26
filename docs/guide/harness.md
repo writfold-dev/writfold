@@ -1411,9 +1411,18 @@ mouse = false    # leave the wheel and selecting to the terminal
 tips = false     # no tip under the working line
 motion = false   # its glyph stands still
 markdown = false # the model's answers are shown as it wrote them
+bell = "asking"  # ring only for a question; false never rings
 ```
 
-`WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session.
+`WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session, and `WRITFOLD_BELL=0` rings nothing.
+
+### The title and the bell
+
+The terminal's title is `<folder> · working` while a turn runs, `<folder> · asking` while a box or a question waits for you, and `<folder> · idle` otherwise. On leaving, the terminal takes back the title it had, where it keeps a stack of titles, as xterm and tmux do; elsewhere the title is left empty. [#1589](https://github.com/writfold-dev/writfold/issues/1589)
+
+The bell rings once, and only after a minute without a key: when the session comes to ask you something, when a turn ends without the model's answer (stopped, out of requests, a failure), and when a turn of five minutes or more ends. A run without the terminal interface writes no title and rings nothing.
+
+When the context is at its limit while a turn runs, the status line says `cut at the turn's end`.
 
 ### A light terminal
 

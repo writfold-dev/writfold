@@ -95,10 +95,19 @@ impl Present {
             0 => model.and_then(models::window)?,
             at => at,
         };
+        let due = compact::due(used, self.cut_at);
+        // A turn at work is cut when it has ended (#1589).
+        let waits = due && scene.working(AgentId::MAIN);
+        let words = if waits {
+            "cut at the turn's end"
+        } else {
+            "a cut is due"
+        };
         Some(Share {
             label: "context".to_owned(),
             left: status::left(used, of)?,
-            instead: compact::due(used, self.cut_at).then(|| "a cut is due".to_owned()),
+            instead: due.then(|| words.to_owned()),
+            alone: waits,
         })
     }
 
@@ -116,6 +125,7 @@ impl Present {
             label: standing.label,
             left: standing.left,
             instead: standing.reset.map(|reset| format!("until {reset}")),
+            alone: false,
         });
         let paths = match held {
             Held::Paths { count, .. } => count,

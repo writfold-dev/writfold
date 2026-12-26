@@ -231,7 +231,7 @@ The meter empties. A `!` stands before the number once it is low, in a cell that
 
 **Built.** The same words, direction and thresholds as the plan. Drawn at 119 columns.
 
-What is left before the context is cut, as a share of the cut and not of the window: by default the cut is at 70% of the window, so 18% of the window used is 74% left. The meter empties as the plan’s does, yellow from 20% left and red from 5%. Today `a context cut is due` stands on the last row and moves the keys.
+What is left before the context is cut, as a share of the cut and not of the window: by default the cut is at 70% of the window, so 18% of the window used is 74% left. The meter empties as the plan’s does, yellow from 20% left and red from 5%. Today `a context cut is due` stands on the last row and moves the keys. While a turn runs at the limit, the field reads `cut at the turn’s end`, at every width that has the column.
 
 ![The context, nearly full](statusline/context.svg)
 
