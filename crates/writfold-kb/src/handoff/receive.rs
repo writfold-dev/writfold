@@ -3,6 +3,7 @@
 mod checkout;
 use super::{origins, policy};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::gate;

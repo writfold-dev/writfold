@@ -3,6 +3,7 @@
 //! files.
 use crate::emit::{Answer, Frame, Row};
 use serde_json::{Value, json};
+use writfold_core::diag::Report;
 
 /// The JSON envelope of one page: `rows` are the rows on it.
 pub fn body(
@@ -19,9 +20,20 @@ pub fn body(
         body[*key] = document.clone();
     }
     if let Some(report) = &answer.report {
-        body["diagnostics"] = crate::defs::json(report);
+        body["diagnostics"] = self::json(report);
     }
     format!("{body}\n")
+}
+
+/// The `diagnostics` array of a JSON reply: one object per diagnostic;
+/// `line`, `col` and `len` are null together for a file-level one.
+pub fn json(report: &Report) -> serde_json::Value {
+    let all = report.diagnostics.iter().map(|d| {
+        serde_json::json!({"severity": d.severity.name(), "code": d.code, "file": d.file,
+            "line": d.at.map(|a| a.line), "col": d.at.map(|a| a.col), "len": d.at.map(|a| a.len),
+            "message": d.message, "label": d.label, "help": d.help, "notes": d.notes})
+    });
+    serde_json::Value::Array(all.collect())
 }
 
 fn row_json(row: &Row) -> Value {

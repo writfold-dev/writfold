@@ -30,10 +30,11 @@ pub mod snapshot;
 pub mod span;
 pub mod status;
 
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
-use crate::verbs::record_row;
+use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, index::query};
 

@@ -6,6 +6,7 @@ use super::revision::{self, Proposal, Revision};
 use super::{Loaded, PlanVerb, drift, event, inventory, pin, required, write};
 use crate::Request;
 use crate::catalog::source::duplicate_key;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;

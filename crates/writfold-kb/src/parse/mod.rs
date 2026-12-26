@@ -5,6 +5,7 @@ pub mod cite;
 mod document;
 pub(crate) mod json;
 pub mod mention;
+pub mod vref;
 
 use crate::layout::Kind;
 use crate::model::{Facts, Reference, Section};

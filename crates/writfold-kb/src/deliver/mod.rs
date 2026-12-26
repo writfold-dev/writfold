@@ -54,6 +54,7 @@ pub mod vale_tree;
 pub mod withdraw;
 pub mod word;
 
+use crate::emit::Answers as _;
 pub use answer::resume_rows;
 use answer::status_answer;
 use say::say;

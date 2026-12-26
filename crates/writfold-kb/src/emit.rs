@@ -4,6 +4,8 @@
 //! boundary, and the resume cursor ([`crate::cursor`], v2) is bound to the
 //! query digest, the KB pin digest and the digest of all rows.
 mod delivery;
+mod session;
+pub use session::Answers;
 
 use crate::cursor::{Binding, Cursor};
 use crate::error::Result;

@@ -9,6 +9,7 @@ use super::super::{Checked, Cite, Verdict};
 use super::receipt::{self, DIR, Entry, Moved, Receipt};
 use super::{Answered, Answers, proto};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;

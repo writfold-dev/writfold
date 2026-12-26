@@ -13,7 +13,7 @@ use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::parse::json::line_of;
 use crate::session::Session;
-use crate::verbs::record_row;
+use crate::vocab::row::record_row;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;

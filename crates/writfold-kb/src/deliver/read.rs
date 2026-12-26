@@ -5,6 +5,7 @@
 use super::guarded::{self, Call, Read};
 use super::{DeliverVerb, candidate, found, open_run, pick, render};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Output};
 use crate::error::{KbError, Result};
 use crate::runs;
