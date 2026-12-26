@@ -311,7 +311,7 @@ pub fn outputs(top: &Path, cover: &Cover) -> std::result::Result<Vec<PathBuf>, S
         let real = lies(&at)
             .filter(|real| open_to_gates(&root, real))
             .ok_or_else(refused)?;
-        let rest = real.strip_prefix(&root).map_err(|_| refused())?;
+        let rest = (real.strip_prefix(&root)).map_err(|e| format!("{} ({e})", refused()))?;
         let rest = RelativePath::new(rest).map_err(|e| format!("output {name:?}: {e}"))?;
         // One that is there, a file as much as a folder, is not made.
         if real.symlink_metadata().is_err() {
