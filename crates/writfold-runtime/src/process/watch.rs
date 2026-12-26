@@ -11,12 +11,14 @@ use std::io;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 
-/// `$1` is the group, `$2` the looks, 50 ms apart, before the KILL.
+/// `$1` is the group, `$2` the looks, 50 ms apart, before the KILL, which is
+/// sent only to a group the last look still found. With no `sleep` on `PATH`
+/// the KILL follows at once: the time to clean up is lost, nothing outlives.
 const WATCH: &str = r#"read -r _
 kill -s TERM -- "-$1" || exit 0
 n=0
 while [ "$n" -lt "$2" ] && kill -s 0 -- "-$1"; do sleep 0.05; n=$((n + 1)); done
-kill -s KILL -- "-$1""#;
+kill -s 0 -- "-$1" && kill -s KILL -- "-$1""#;
 
 /// Watches one group until dropped. Drop it before the group's leader is
 /// reaped, so the number it holds is still that group's.
