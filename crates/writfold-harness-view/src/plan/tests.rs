@@ -271,16 +271,27 @@ fn shapes() -> Vec<PlanView> {
     ]
 }
 
+/// A terminal without UTF-8 writes some glyphs as more than one cell.
+fn plain(letter: char) -> usize {
+    crate::glyph::mapped_cells(letter).unwrap_or_else(|| measure(letter))
+}
+
 #[test]
 fn no_row_is_wider_than_the_screen_at_any_size() {
-    for view in shapes() {
-        for width in 20..=200 {
-            for height in [6, 12, 40] {
-                let frame = screen(&view, &Reading::default(), &about(), room(width), height);
-                assert!(frame.lines.len() <= height);
-                for line in &frame.lines {
-                    let wide = cells(&line.text, measure);
-                    assert!(wide <= width, "{width}x{height}: {}", line.text);
+    for measure in [measure as crate::cells::Measure, plain] {
+        for view in shapes() {
+            for width in 20..=200 {
+                for height in [6, 12, 40] {
+                    let room = Room {
+                        measure,
+                        ..room(width)
+                    };
+                    let frame = screen(&view, &Reading::default(), &about(), room, height);
+                    assert!(frame.lines.len() <= height);
+                    for line in &frame.lines {
+                        let wide = cells(&line.text, measure);
+                        assert!(wide <= width, "{width}x{height}: {}", line.text);
+                    }
                 }
             }
         }
