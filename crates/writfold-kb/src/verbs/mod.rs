@@ -3,7 +3,7 @@ pub mod brief;
 mod brief_runs;
 pub mod context;
 mod decision;
-pub(crate) mod decision_source;
+pub(crate) use crate::history::decision_source;
 mod disputes;
 pub mod eval;
 pub mod find;

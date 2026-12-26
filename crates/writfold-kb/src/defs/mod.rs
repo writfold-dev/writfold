@@ -32,6 +32,7 @@ pub mod lint_site;
 pub mod lint_unreferenced;
 pub mod lint_vocab;
 pub mod md_refs;
+pub(crate) mod queries;
 pub mod records;
 mod records_vocab;
 pub mod text_lint;
