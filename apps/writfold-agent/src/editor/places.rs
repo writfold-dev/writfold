@@ -102,7 +102,13 @@ impl Draft {
 
     /// Put the skill `id` where `span` stands, and a space after it.
     pub fn take_skill(&mut self, span: Span, id: &str) {
-        self.put_word(span.range(), &format!("/{id}"));
+        let (at, to) = self.put_word(span.range(), &format!("/{id}"));
+        // A key took the row: none of its bytes is a paste's, whatever the
+        // word it replaced was made of.
+        self.pasted = (self.pasted.iter())
+            .flat_map(|&(from, end)| [(from, end.min(at)), (from.max(to), end)])
+            .filter(|(from, end)| from < end)
+            .collect();
     }
 
     /// A row of the command list put the skill `id` in the empty draft: it

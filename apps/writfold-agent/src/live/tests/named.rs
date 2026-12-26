@@ -1,6 +1,6 @@
 //! The skills a prompt names (#1669), through the live worker: they are
 //! loaded before the request they go with, and only when they are not held.
-use super::rows::{Sitting, TestResult, sit, world};
+use super::rows::{SLOW, Sitting, TestResult, sit, skill, world};
 use super::*;
 
 impl Sitting {
@@ -63,5 +63,29 @@ fn a_skill_that_is_not_there_is_said_and_the_prompt_goes() -> TestResult {
             .any(|row| row.starts_with("/ghost stays text; ")),
         "{said:?}"
     );
+    sitting.over()
+}
+
+/// Sent while a request is out: the skill is in the same request as the
+/// prompt that names it, never in a later one.
+#[test]
+fn a_skill_named_in_a_running_turn_goes_with_its_prompt() -> TestResult {
+    let world = world("running")?;
+    let sitting = sit(&world, vec![(0, vec![skill("child")])])?;
+    let slow = Msg::Event(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: SLOW.into(),
+    });
+    (sitting.live.to.send(slow)).map_err(|gone| format!("the session is gone: {gone}"))?;
+    let until = Instant::now() + Duration::from_secs(60);
+    while !sitting.given()?.iter().any(|row| row == "request") {
+        assert!(Instant::now() < until, "the request never went");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let (said, given) = sitting.naming(&["notes"], "and /notes")?;
+    let with: Vec<&[String]> = given.split(|row| row == "request").collect();
+    let prompt = (with.iter()).find(|rows| rows.iter().any(|row| row == "prompt:and /notes"));
+    let held = prompt.is_some_and(|rows| rows.iter().any(|row| row == "skill:notes"));
+    assert!(held, "{given:?} {said:?}");
     sitting.over()
 }
