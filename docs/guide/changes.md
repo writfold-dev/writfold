@@ -52,6 +52,8 @@ Every gate runs once more after the update: a gate now records what kind of file
 - **The status line always names the effort** ([#1573](https://github.com/writfold-dev/writfold/issues/1573)). With none set it shows the model's own: `(medium)` where the provider has said which level that is, else `default`. `/effort` marks that level and `/status` says where it is from ([the model](harness.md#the-model)). Before, nothing stood there.
 - **A child's own tree that holds work is kept when its session ends** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). The way out names it, and `writfold trees list`, `show ID`, `rm ID` and `prune` look after what is kept: a tree goes when it loses nothing, or when you say so.
   - **What you can notice:** the trees are kept under `<git-dir>/writfold/child-trees/`; those an earlier release listed are still found.
+- **fix: a context cut keeps the calls of one response together with their results.** A response may make several calls at once. A cut that would start inside them now starts before them, so it can keep more than the newest 20,000 tokens. A session that a provider refused after such a cut sends those calls with their results again when it is resumed.
+- **The row of a refused request says how to go back.** After a 400, 413 or 422, the first such row of a session names `esc` `esc`, which goes back to before an earlier message.
 
 ## v0.6.0-dev.91.5
 
