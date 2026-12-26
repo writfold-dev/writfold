@@ -1139,6 +1139,42 @@ before = "best = step(best, &said[index], effect);"
 after = "best = step(best, &said[0], effect);"
 
 [[mutant]]
+name = "authority-again-leading-words"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "if a.len() != b.len() {\n        return false;\n    }\n    let mut same = true;\n    let mut index = 0;\n    while index < a.len() {\n        if a[index] != b[index]"
+after = "if a.len() > b.len() {\n        return false;\n    }\n    let mut same = true;\n    let mut index = 0;\n    while index < a.len() {\n        if a[index] != b[index]"
+
+[[mutant]]
+name = "authority-again-bind-any-use"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "if path { write } else { false }"
+after = "if path { true } else { false }"
+
+[[mutant]]
+name = "authority-again-bind-ignored"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "        if !same_bind(&a[index], &b[index]) {\n            same = false;"
+after = "        if !same_bind(&a[index], &b[index]) {\n            same = true;"
+
+[[mutant]]
+name = "authority-again-another-folder"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "        && same_words(&shown.folder, &now.folder)\n"
+after = ""
+
+[[mutant]]
+name = "authority-again-another-reach"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "        && shown.network == now.network\n"
+after = ""
+
+[[mutant]]
+name = "authority-again-any-act"
+file = "crates/writfold-core/src/native/authority/again.rs"
+before = "    if free && same_run(shown, now) {"
+after = "    if same_run(shown, now) {"
+
+[[mutant]]
 name = "authority-answer-every-act"
 file = "crates/writfold-core/src/native/authority/answer.rs"
 before = "act: Some(effect.act),"
@@ -8556,6 +8592,53 @@ lean = "writfold_core.native.authority.mode"
 theorems = ["Writfold.Core.Conform.authority_mode_implements"]
 total = "Writfold.Core.Conform.authority_mode_implements"
 mutants = ["authority-open-stops-at-beyond", "authority-flow-stops-at-change", "authority-confirm-asks-beyond", "authority-confirm-asks-every-write", "authority-confirm-beyond-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/again.rs"
+function = "same_words"
+lean = "writfold_core.native.authority.again.same_words"
+theorems = ["Writfold.Core.Conform.authority_same_words_spec"]
+total = "Writfold.Core.Conform.authority_same_words_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-again-leading-words"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/again.rs"
+function = "same_bind"
+lean = "writfold_core.native.authority.again.same_bind"
+theorems = ["Writfold.Core.Conform.authority_same_bind_spec"]
+total = "Writfold.Core.Conform.authority_same_bind_spec"
+mutants = ["authority-again-bind-any-use"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/again.rs"
+function = "same_binds"
+lean = "writfold_core.native.authority.again.same_binds"
+theorems = ["Writfold.Core.Conform.authority_same_binds_spec"]
+total = "Writfold.Core.Conform.authority_same_binds_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["authority-again-bind-ignored"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/again.rs"
+function = "same_run"
+lean = "writfold_core.native.authority.again.same_run"
+theorems = ["Writfold.Core.Conform.authority_same_run_implements"]
+total = "Writfold.Core.Conform.authority_same_run_implements"
+mutants = ["authority-again-another-folder", "authority-again-another-reach"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/authority/again.rs"
+function = "again"
+lean = "writfold_core.native.authority.again.again"
+theorems = ["Writfold.Core.Conform.authority_again_implements"]
+total = "Writfold.Core.Conform.authority_again_implements"
+mutants = ["authority-again-any-act"]
 
 [[claim]]
 crate = "writfold-core"

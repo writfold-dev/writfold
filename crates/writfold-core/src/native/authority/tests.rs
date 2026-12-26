@@ -296,3 +296,51 @@ fn confirm_asks_before_a_write_beyond_the_tree() {
     let said = session(Mode::Confirm, core::slice::from_ref(&holds));
     assert_eq!(word(&said, &read).0, Decision::Pass);
 }
+
+/// The session yes to a run past the sandbox answers that run and no other.
+#[test]
+fn a_session_yes_to_a_free_run_is_for_that_very_run() {
+    let shown = Run {
+        words: vec![1, 2, 3],
+        folder: vec![7],
+        network: false,
+        binds: vec![Bind {
+            path: vec![8],
+            write: false,
+        }],
+    };
+    let free = Effect {
+        act: Act::Run,
+        at: At::Guarded,
+        name: Vec::new(),
+        call: 9,
+    };
+    let said = again(1, &shown, &shown.clone(), &free);
+    assert!(said.is_some_and(|one| one.scope().call == Some(9) && covers(one.scope(), &free)));
+    let mut others = Vec::new();
+    for change in 0..7 {
+        let mut now = shown.clone();
+        match change {
+            0 => now.words = vec![1, 2],
+            1 => now.words = vec![1, 2, 3, 4],
+            2 => now.folder = vec![6],
+            3 => now.network = true,
+            4 => now.binds[0].write = true,
+            5 => now.binds[0].path = vec![9],
+            _ => now.binds.clear(),
+        }
+        others.push(now);
+    }
+    for now in others {
+        assert_eq!(again(1, &shown, &now, &free), None, "{now:?}");
+    }
+    let push = Effect {
+        act: Act::Push,
+        ..free.clone()
+    };
+    assert_eq!(
+        again(1, &shown, &shown, &push),
+        None,
+        "no other guarded act"
+    );
+}

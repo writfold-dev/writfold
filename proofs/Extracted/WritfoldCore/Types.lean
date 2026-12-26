@@ -342,7 +342,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::authority::Act]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 59:0-81:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 66:0-88:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Act where
@@ -366,7 +366,7 @@ inductive native.authority.Act where
 | Ask : native.authority.Act
 
 /-- [writfold_core::native::authority::Name]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 204:0-210:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 211:0-217:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Name where

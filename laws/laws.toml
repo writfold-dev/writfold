@@ -1519,10 +1519,22 @@ theorem = "Writfold.Core.Conform.authority_mode_implements"
 laws = ["Calculus.Authority.mode_monotone", "Calculus.Authority.open_refuses_only_by_no", "Calculus.Authority.no_answer_outside_open", "Calculus.Authority.confirm_asks_before_a_change", "Calculus.Authority.write_beyond_is_reach_and_change"]
 
 [[link]]
+function = "native.authority.again.same_run"
+implements = "Calculus.Authority.sameRun"
+theorem = "Writfold.Core.Conform.authority_same_run_implements"
+laws = ["Calculus.Authority.sameRun_iff"]
+
+[[link]]
+function = "native.authority.again.again"
+implements = "Calculus.Authority.again"
+theorem = "Writfold.Core.Conform.authority_again_implements"
+laws = ["Calculus.Authority.again_is_exact", "Calculus.Authority.again_made"]
+
+[[link]]
 function = "native.authority.answer.answer"
 implements = "Calculus.Authority.answer"
 theorem = "Writfold.Core.Conform.authority_answer_implements"
-laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact"]
+laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact", "Calculus.Authority.session_never_guarded"]
 
 [[link]]
 function = "native.authority.child.attenuate"
@@ -1547,6 +1559,18 @@ function = "native.authority.free.bars"
 implements = "Calculus.Authority.bars"
 theorem = "Writfold.Core.Conform.authority_bars_implements"
 laws = ["Calculus.Authority.reserved_never_contains"]
+
+[[out]]
+function = "native.authority.again.same_words"
+why = "whether two lists of numbers are one, used inside same_run; authority_same_words_spec proves it"
+
+[[out]]
+function = "native.authority.again.same_bind"
+why = "whether two shown folders are one, used inside same_binds; authority_same_bind_spec proves it"
+
+[[out]]
+function = "native.authority.again.same_binds"
+why = "whether two lists of shown folders are one, used inside same_run; authority_same_binds_spec proves it"
 
 [[out]]
 function = "native.authority.answer.first"
@@ -1628,9 +1652,11 @@ why = "a name under none of a list, used inside covers; authority_none_of_implem
 function = "native.authority.decide.about"
 why = "the act's match, used inside covers; authority_about_implements proves it"
 
-[[out]]
+[[link]]
 function = "native.authority.decide.covers"
-why = "whether a scope is about an effect, used inside decide; authority_covers_implements proves it is Calculus.Authority.covers"
+implements = "Calculus.Authority.covers"
+theorem = "Writfold.Core.Conform.authority_covers_implements"
+laws = ["Calculus.Authority.cover_is_prefix", "Calculus.Authority.compound_never_covered"]
 
 [[out]]
 function = "native.authority.decide.strength"

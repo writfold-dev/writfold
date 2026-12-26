@@ -1934,4 +1934,84 @@ theorem word_ignores_order (l l' : List Said) (e : Effect) (p m : Bool)
   have : heard l e = heard l' e := by unfold heard stopped; rw [top', bars']
   rw [decide_word, decide_word, this]
 
+/-! ## A session yes (#1351)
+
+One list of answers, and one cover: `covers`. A yes by words covers what
+begins with them and nothing guarded. A run past the sandbox has one session
+scope, the very run that was shown: it is matched by equality here, and what
+is said of the later call is an ordinary answer for that call. -/
+
+structure Bind where
+  path : List Nat
+  write : Bool
+  deriving DecidableEq
+
+structure Run where
+  words : List Nat
+  folder : List Nat
+  network : Bool
+  binds : List Bind
+  deriving DecidableEq
+
+def sameRun (shown now : Run) : Bool :=
+  decide (shown.words = now.words) && decide (shown.folder = now.folder) &&
+    decide (shown.network = now.network) && decide (shown.binds = now.binds)
+
+def again (request : Nat) (shown now : Run) (e : Effect) : Option Said :=
+  if (decide (e.act = .run) && decide (e.far.rank = Far.guarded.rank)) && sameRun shown now then
+    answer request e none
+  else none
+
+theorem sameRun_iff (a b : Run) : sameRun a b = true ↔ a = b := by
+  cases a; cases b
+  simp [sameRun, and_assoc]
+
+/-- A session yes to a run says something of a later effect exactly when that
+effect is a run past the sandbox and the run is the one shown, and what it
+says is the answer for that call. -/
+theorem again_is_exact (r : Nat) (shown now : Run) (e : Effect) (s : Said)
+    (h : again r shown now e = some s) :
+    shown = now ∧ e.act = .run ∧ e.far = .guarded ∧ answer r e none = some s ∧
+      s.scope.call = some e.call := by
+  unfold again at h
+  split at h
+  · rename_i c
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at c
+    obtain ⟨⟨hact, hfar⟩, hsame⟩ := c
+    refine ⟨(sameRun_iff _ _).1 hsame, hact, ?_, h, ?_⟩
+    · cases he : e.far <;> simp [he, Far.rank] at hfar ⊢
+    · simp only [answer, Option.some.injEq] at h
+      subst h; rfl
+  · cases h
+
+/-- What it says is made, so `guarded_needs_answer_or_open` speaks of it. -/
+theorem again_made (r : Nat) (shown now : Run) (e : Effect) (s : Said)
+    (h : again r shown now e = some s) : Made s :=
+  .answer r e none s (again_is_exact r shown now e s h).2.2.2.1
+
+/-- What a statement under words covers begins with them; none with none. -/
+theorem cover_is_prefix (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w)
+    (h : covers sc e = true) : w ≠ [] ∧ ∃ rest, e.name = w ++ rest := by
+  simp only [covers, Bool.and_eq_true, hn, named, under, Bool.not_eq_true',
+    List.isEmpty_eq_false_iff] at h
+  exact ⟨h.2.1, (Approval.isPrefix_iff _ _).1 h.2.2⟩
+
+/-- A command no words can be read of is under no words. -/
+theorem compound_never_covered (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w)
+    (he : e.name = []) : covers sc e = false := by
+  cases w <;> simp [covers, hn, named, under, he, Approval.isPrefix]
+
+/-- No session answer by words, folders or origins covers anything guarded:
+neither a folder that may hold a sign-in, nor a run past the sandbox. -/
+theorem session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said)
+    (h : answer r e (some n) = some s) (hx : x.far = .guarded) : covers s.scope x = false := by
+  simp only [answer] at h
+  split at h
+  · cases h
+  · rename_i low
+    cases h
+    cases he : e.far <;> simp [he, Far.rank] at low <;>
+      simp [covers, hx, he, Far.rank]
+
 end Calculus.Authority
+

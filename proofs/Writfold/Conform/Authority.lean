@@ -1,5 +1,6 @@
 import Calculus.Authority
 import Extracted.WritfoldCore.Native.Authority
+import Extracted.WritfoldCore.Native.Authority.Again
 import Extracted.WritfoldCore.Native.Authority.Answer
 import Extracted.WritfoldCore.Native.Authority.Child
 import Extracted.WritfoldCore.Native.Authority.Decide
@@ -1367,5 +1368,252 @@ theorem authority_permit_implements (said : Slice native.authority.Said)
   unfold Calculus.Authority.permit
   rw [← h0, ← h1 (by omega)]
   rfl
+
+/-! ## A session yes to a run past the sandbox (#1351) -/
+
+def bindOf (b : native.authority.again.Bind) : Calculus.Authority.Bind :=
+  { path := b.path.val.map (·.val), write := b.write }
+
+def runOf (r : native.authority.again.Run) : Calculus.Authority.Run :=
+  { words := r.words.val.map (·.val), folder := r.folder.val.map (·.val)
+    network := r.network, binds := r.binds.val.map bindOf }
+
+/-- Two lists differ nowhere from `i` on exactly when what is left of them is
+the same. -/
+theorem authority_same_words_spec (a b : Slice U64) :
+    native.authority.again.same_words a b ⦃ r =>
+      r = decide (a.val.map (·.val) = b.val.map (·.val)) ⦄ := by
+  unfold native.authority.again.same_words
+  have ha : (Slice.len a).val = a.val.length := by simp [Slice.len]
+  have hb : (Slice.len b).val = b.val.length := by simp [Slice.len]
+  by_cases hl : Slice.len a = Slice.len b
+  swap
+  · have : a.val.length ≠ b.val.length := fun h => hl (by scalar_tac)
+    have ne : a.val.map (·.val) ≠ b.val.map (·.val) := fun h => this (by
+      simpa using congrArg List.length h)
+    simp [hl, ne, WP.spec_ok]
+  · have len : a.val.length = b.val.length := by
+      have h2 : (Slice.len a).val = (Slice.len b).val := by rw [hl]
+      omega
+    simp only [hl, bne_self_eq_false, Bool.false_eq_true, ite_false]
+    unfold native.authority.again.same_words_loop
+    apply loop.spec_decr_nat (fun p : Bool × Usize => a.val.length - p.2.val)
+      (fun p : Bool × Usize => p.2.val ≤ a.val.length ∧
+        p.1 = decide ((a.val.take p.2.val).map (·.val) = (b.val.take p.2.val).map (·.val)))
+    · rintro ⟨same, i⟩ ⟨hi, inv⟩
+      dsimp only at hi inv
+      unfold native.authority.again.same_words_loop.body
+      dsimp only
+      by_cases hlt : i < Slice.len a
+      · have hia : i.val < a.val.length := by scalar_tac
+        have hib : i.val < b.val.length := by omega
+        simp only [hlt, ite_true]
+        step as ⟨x, hx⟩
+        step as ⟨y, hy⟩
+        have next : decide ((a.val.take (i.val + 1)).map (·.val)
+              = (b.val.take (i.val + 1)).map (·.val))
+            = (same && decide (x.val = y.val)) := by
+          rw [List.take_succ_eq_append_getElem hia, List.take_succ_eq_append_getElem hib,
+            List.map_append, List.map_append, inv, ← hx, ← hy, ← Bool.decide_and]
+          apply decide_eq_decide.mpr
+          constructor
+          · intro h
+            obtain ⟨h1, h2⟩ := List.append_inj h (by simp; omega)
+            exact ⟨h1, by simpa using h2⟩
+          · rintro ⟨h1, h2⟩
+            simp [h1, h2]
+        by_cases hne : x = y
+        · simp only [hne, bne_self_eq_false, Bool.false_eq_true, ite_false, bind_tc_ok]
+          step as ⟨j, hj⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+          rw [hj, next, hne]; simp
+        · have hv : x.val ≠ y.val := fun h => hne (by scalar_tac)
+          have hb' : (x != y) = true := by simp [hne]
+          simp only [hb', ite_true, bind_tc_ok]
+          step as ⟨j, hj⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+          rw [hj, next]; simp [hv]
+      · have he : i.val = a.val.length := by scalar_tac
+        simp only [hlt, ite_false, WP.spec_ok]
+        rw [inv, he, List.take_length, len, List.take_length]
+    · simp
+
+theorem authority_same_bind_spec (a b : native.authority.again.Bind) :
+    native.authority.again.same_bind a b ⦃ r => r = decide (bindOf a = bindOf b) ⦄ := by
+  unfold native.authority.again.same_bind
+  step with authority_same_words_spec as ⟨path, hp⟩
+  have eq : (bindOf a = bindOf b) ↔
+      (a.path.val.map (·.val) = b.path.val.map (·.val) ∧ a.write = b.write) := by
+    simp [bindOf]
+  have hp' : path = decide (a.path.val.map (·.val) = b.path.val.map (·.val)) := by
+    simpa [alloc.vec.Vec.deref] using hp
+  by_cases h : a.path.val.map (·.val) = b.path.val.map (·.val)
+  · have : path = true := by simp [hp', h]
+    simp [this, WP.spec_ok, decide_eq_decide.mpr eq, h]
+  · have : path = false := by simp [hp', h]
+    simp [this, WP.spec_ok, decide_eq_decide.mpr eq, h]
+
+theorem authority_same_binds_spec (a b : Slice native.authority.again.Bind) :
+    native.authority.again.same_binds a b ⦃ r =>
+      r = decide (a.val.map bindOf = b.val.map bindOf) ⦄ := by
+  unfold native.authority.again.same_binds
+  have ha : (Slice.len a).val = a.val.length := by simp [Slice.len]
+  have hb : (Slice.len b).val = b.val.length := by simp [Slice.len]
+  by_cases hl : Slice.len a = Slice.len b
+  swap
+  · have : a.val.length ≠ b.val.length := fun h => hl (by scalar_tac)
+    have ne : a.val.map bindOf ≠ b.val.map bindOf := fun h => this (by
+      simpa using congrArg List.length h)
+    simp [hl, ne, WP.spec_ok]
+  · have len : a.val.length = b.val.length := by
+      have h2 : (Slice.len a).val = (Slice.len b).val := by rw [hl]
+      omega
+    simp only [hl, bne_self_eq_false, Bool.false_eq_true, ite_false]
+    unfold native.authority.again.same_binds_loop
+    apply loop.spec_decr_nat (fun p : Bool × Usize => a.val.length - p.2.val)
+      (fun p : Bool × Usize => p.2.val ≤ a.val.length ∧
+        p.1 = decide ((a.val.take p.2.val).map bindOf = (b.val.take p.2.val).map bindOf))
+    · rintro ⟨same, i⟩ ⟨hi, inv⟩
+      dsimp only at hi inv
+      unfold native.authority.again.same_binds_loop.body
+      dsimp only
+      by_cases hlt : i < Slice.len a
+      · have hia : i.val < a.val.length := by scalar_tac
+        have hib : i.val < b.val.length := by omega
+        simp only [hlt, ite_true]
+        step as ⟨x, hx⟩
+        step as ⟨y, hy⟩
+        step with authority_same_bind_spec as ⟨one, ho⟩
+        have next : decide ((a.val.take (i.val + 1)).map bindOf
+              = (b.val.take (i.val + 1)).map bindOf)
+            = (same && decide (bindOf x = bindOf y)) := by
+          rw [List.take_succ_eq_append_getElem hia, List.take_succ_eq_append_getElem hib,
+            List.map_append, List.map_append, inv, ← hx, ← hy, ← Bool.decide_and]
+          apply decide_eq_decide.mpr
+          constructor
+          · intro h
+            obtain ⟨h1, h2⟩ := List.append_inj h (by simp; omega)
+            exact ⟨h1, by simpa using h2⟩
+          · rintro ⟨h1, h2⟩
+            simp [h1, h2]
+        by_cases h : bindOf x = bindOf y
+        · have : one = true := by simp [ho, h]
+          simp only [this, ite_true, bind_tc_ok]
+          step as ⟨j, hj⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+          rw [hj, next]; simp [h]
+        · have : one = false := by simp [ho, h]
+          simp only [this, Bool.false_eq_true, ite_false, bind_tc_ok]
+          step as ⟨j, hj⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+          rw [hj, next]; simp [h]
+      · have he : i.val = a.val.length := by scalar_tac
+        simp only [hlt, ite_false, WP.spec_ok]
+        rw [inv, he, List.take_length, len, List.take_length]
+    · simp
+
+theorem authority_same_run_implements (shown now : native.authority.again.Run) :
+    native.authority.again.same_run shown now ⦃ r =>
+      r = Calculus.Authority.sameRun (runOf shown) (runOf now) ⦄ := by
+  unfold native.authority.again.same_run
+  step with authority_same_words_spec as ⟨b, hb⟩
+  have hb' : b = decide ((runOf shown).words = (runOf now).words) := by
+    rw [hb]; exact decide_eq_decide.mpr (by simp [runOf, alloc.vec.Vec.deref])
+  unfold Calculus.Authority.sameRun
+  rw [← hb']
+  cases b
+  · simp [WP.spec_ok]
+  · simp only [ite_true, Bool.true_and]
+    step with authority_same_words_spec as ⟨b1, h1⟩
+    have h1' : b1 = decide ((runOf shown).folder = (runOf now).folder) := by
+      rw [h1]; exact decide_eq_decide.mpr (by simp [runOf, alloc.vec.Vec.deref])
+    rw [← h1']
+    cases b1
+    · simp [WP.spec_ok]
+    · simp only [ite_true, Bool.true_and]
+      have hn : (runOf shown).network = shown.network := rfl
+      have hm : (runOf now).network = now.network := rfl
+      by_cases h : shown.network = now.network
+      · simp only [h, ite_true, hn, hm, decide_true, Bool.true_and]
+        refine WP.spec_mono (authority_same_binds_spec _ _) (fun r hr => ?_)
+        rw [hr]; exact decide_eq_decide.mpr (by simp [runOf, alloc.vec.Vec.deref])
+      · simp [h, hn, hm, WP.spec_ok]
+
+/-- A session yes says of the later call what the model says. -/
+theorem authority_again_implements (request : U64) (shown now : native.authority.again.Run)
+    (e : native.authority.Effect) :
+    native.authority.again.again request shown now e ⦃ r =>
+      r.map saidOf = Calculus.Authority.again request.val (runOf shown) (runOf now)
+        (effectOfKernel e) ⦄ := by
+  unfold native.authority.again.again Calculus.Authority.again
+  have hact : (effectOfKernel e).act = actOfKernel e.act := rfl
+  have hfar : (effectOfKernel e).far
+      = Calculus.Authority.far (actOfKernel e.act) (authorityPlaceOf e.«at») := rfl
+  have whole : ({ e with act := e.act } : native.authority.Effect) = e := by cases e; rfl
+  have arm : (match e.act with
+        | native.authority.Act.Read => ok (native.authority.Act.Read, false)
+        | native.authority.Act.Write => ok (native.authority.Act.Write, false)
+        | native.authority.Act.Run => ok (native.authority.Act.Run, true)
+        | native.authority.Act.Reach => ok (native.authority.Act.Reach, false)
+        | native.authority.Act.Fetch => ok (native.authority.Act.Fetch, false)
+        | native.authority.Act.Send => ok (native.authority.Act.Send, false)
+        | native.authority.Act.Commit => ok (native.authority.Act.Commit, false)
+        | native.authority.Act.Push => ok (native.authority.Act.Push, false)
+        | native.authority.Act.Publish => ok (native.authority.Act.Publish, false)
+        | native.authority.Act.Deliver => ok (native.authority.Act.Deliver, false)
+        | native.authority.Act.Report => ok (native.authority.Act.Report, false)
+        | native.authority.Act.Kb => ok (native.authority.Act.Kb, false)
+        | native.authority.Act.Gate => ok (native.authority.Act.Gate, false)
+        | native.authority.Act.Plan => ok (native.authority.Act.Plan, false)
+        | native.authority.Act.Skill => ok (native.authority.Act.Skill, false)
+        | native.authority.Act.Spawn => ok (native.authority.Act.Spawn, false)
+        | native.authority.Act.Mail => ok (native.authority.Act.Mail, false)
+        | native.authority.Act.Ask => ok (native.authority.Act.Ask, false) :
+          Result (native.authority.Act × Bool))
+      ⦃ p => p = (e.act, decide (actOfKernel e.act = .run)) ⦄ := by
+    cases e.act <;> simp [WP.spec_ok, actOfKernel]
+  refine WP.spec_bind arm (fun p hp => ?_)
+  subst hp
+  try dsimp only
+  by_cases hr : e.act = .Run
+  swap
+  · have : actOfKernel e.act ≠ .run := by
+      intro c; apply hr
+      cases h : e.act <;> simp [h, actOfKernel] at c ⊢
+    have no : decide ((effectOfKernel e).act = .run) = false := by simp [hact, this]
+    have no' : decide (actOfKernel e.act = .run) = false := by simp [this]
+    simp only [no', Bool.false_eq_true, ite_false, no, Bool.false_and]
+    refine WP.spec_bind (Pₘ := fun free => free = false) (by simp) (fun free hf => ?_)
+    subst hf
+    simp
+  · have hrun : (effectOfKernel e).act = .run := by rw [hact, hr]; rfl
+    have yes : decide (actOfKernel e.act = .run) = true := by simp [hr, actOfKernel]
+    simp only [yes, ite_true, hrun, decide_true, Bool.true_and]
+    have g : Calculus.Authority.Far.guarded.rank = 4 := rfl
+    refine WP.spec_bind (Pₘ := fun free =>
+        free = decide ((effectOfKernel e).far.rank = Calculus.Authority.Far.guarded.rank)) ?_
+      (fun free hf => ?_)
+    · simp only [ite_true]
+      step with authority_far_implements as ⟨f, hf⟩
+      step with authority_rank_implements as ⟨i, hi⟩
+      step with authority_rank_implements as ⟨i1, hi1⟩
+      have far : (effectOfKernel e).far = farOf f := by rw [hfar, hf, hr]
+      have g' : i1.val = Calculus.Authority.Far.guarded.rank := by simpa [farOf] using hi1
+      simp only [far, ← hi, ← g']
+      apply decide_eq_decide.mpr
+      constructor
+      · intro h; rw [h]
+      · intro h; scalar_tac
+    · rw [← hf]
+      cases free
+      · simp [WP.spec_ok]
+      · simp only [ite_true, Bool.true_and]
+        step with authority_same_run_implements as ⟨b1, h1⟩
+        rw [← h1]
+        cases b1
+        · simp [WP.spec_ok]
+        · simp only [ite_true]
+          refine WP.spec_mono (authority_answer_implements request e none) (fun r hr => ?_)
+          simpa using hr
 
 end Writfold.Core.Conform

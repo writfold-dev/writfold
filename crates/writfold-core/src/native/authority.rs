@@ -39,6 +39,11 @@
 //! - `free_only_without_no`, `child_free_needs_all`, `open_runs_free`,
 //!   `reserved_never_contains`: a run goes past the sandbox only when no
 //!   `no` could speak of anything it might do there.
+//! - `again_is_exact`, `again_made`: a session yes to a run past the sandbox
+//!   answers only the very run that was shown, as an answer for its call.
+//! - `cover_is_prefix`, `compound_never_covered`, `session_never_guarded`:
+//!   what a statement under words covers begins with them, and no session
+//!   answer by words covers anything guarded.
 //! - `would_never_asks`, `no_operator_never_asks`: what a call would also
 //!   use puts no question, and with no operator nothing does.
 use super::approval::Mode;
@@ -47,9 +52,11 @@ use alloc::vec::Vec;
 
 mod decide;
 pub use decide::{Decided, Named, Permitted, covers, decide, permit, strength};
+mod again;
 mod answer;
 mod child;
 mod free;
+pub use again::{Bind, Run, again, same_run};
 pub use answer::answer;
 pub use child::attenuate;
 pub use free::{bars, free_run, might};
