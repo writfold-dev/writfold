@@ -799,6 +799,363 @@ Under the standing approval, with the defaults of the draft:
    them and names what is missing; the row that closes a goal says how
    many requests it took; `/goal more` is offered as `/goal more 100`.
 
+## Amendment: a goal over the run's plan (26 December 2026)
+
+Proposed, for [#1646](https://github.com/writfold-dev/writfold/issues/1646).
+Design only: the laws and the model beside this file check alone and are
+called by nothing. It adds one kind of check, `/goal plan`, and one line
+to what the model is told. It reopens nothing above: a goal needs no plan,
+stays above the plan and is no step of it.
+
+### The need
+
+A run's plan is an ordered list of steps with the gates each owes
+([run graph](../guide/run-graph.md)). It says what comes next. The goal
+says when the session may stop. Today the two do not know of each other:
+
+- A goal in words on a run with a plan sends the model on with `the goal
+  is open` and no word of the step it stands at.
+- `/goal gates` (step 3) reads the gates the plan names, not its steps. It
+  can be reached with every step still open, since nobody need advance. It
+  takes a gate as met where the project's rule does, a statement and a
+  waiver included. A skipped step says nothing to it.
+
+The picture asked for is the simple one: the plan is the model's list of
+work, it says what is next, and the goal is reached when all of it is
+done.
+
+### The verdict
+
+`/goal plan` is worth having beside `/goal gates`, and it is small. It is
+one more check of the kind step 3 adds (Core's fact, read by the host at a
+stop), with one decision of its own: what "all of it is done" means. One
+of the two is not enough:
+
+| | `/goal gates` | `/goal plan` |
+|---|---|---|
+| Needs a plan | no | yes |
+| Reads | every gate the run owes, as it stands now | every step, how it was closed, and whether it still holds |
+| A step nobody advanced | says nothing | owed |
+| A step closed by `plan skip` | says nothing | never reached by the host |
+| A gate met by a statement or a waiver | as the project's rule takes it | never reached by the host |
+| What the model is told | the gate | the step, what it owes, the plan's own next command |
+
+`/goal gates` stays what a run with no plan has.
+
+### Stating it
+
+```
+/goal plan                                        every step of the run's plan
+```
+
+`plan` joins `more` and `gates` as a word that is the goal's own. The box:
+
+```
+╭─   goal
+│
+│  Hold this session to the run's plan?
+│
+│  goal       every step of the plan is done
+│  plan       change · 7 steps: 2 done, 5 open · now step 3 of 7, implement
+│  reached    when every step is done on a passing check and none is skipped
+│  checks     4 of the 5 open steps name one: quality, unit, review, reflected
+│  bound      300 model requests in all, however many turns it takes
+│
+│  What the agent may do does not change.
+│
+╰─ esc no goal      enter approve and start   r another number
+```
+
+- **No box, and one line that says why,** when: the session has no run;
+  the run has no plan (the line names the templates the KB holds and
+  `/show-plan`, [#1653](https://github.com/writfold-dev/writfold/issues/1653)); the plan does not read as one order; the run is closed;
+  every step is closed already; no open step names a check. The last is
+  the empty plan in another form: steps with no gate are closed by the
+  model's `plan advance` alone, and that is the model's word.
+- **Where the host cannot be the one who ends it, the box says so.** If a
+  step is already skipped, or done on a statement or a waiver, or the run
+  was repinned, the plan can never read `complete`. The third row is then
+  `reached    when you say so: 1 step is closed without a passing check;
+  the agent asks you when every step is closed`.
+- **The box is approved only for the plan it showed.** If the plan moved
+  while the box stood open (the running turn skipped a step, another
+  session spliced one), Enter approves nothing: the box is drawn again
+  with the plan as it is and `the plan moved while this was open`.
+- **What is approved is kept.** The goal's line in the journal holds the
+  run's ID, the paths of the plan's steps at the approval and how many of
+  them were open. The goal is about that run and those steps, wherever the
+  session's pointer goes afterwards.
+
+### When it is reached
+
+At the main agent's stop the host folds the plan of the goal's run and
+judges it as `plan status` does. The plan has one word
+(`writfold_core::policy::summary`); the goal adds what was approved:
+
+| The plan says | The goal |
+|---|---|
+| `complete`: every step done, each on passing checks only, nothing stale, the policy as pinned, and every approved step still in the plan | ends `reached`. The line names the plan: `change · 7 steps, each on a passing check` |
+| A step is open, approved or added since | the end is refused; the note names the step |
+| A done step no longer holds, or the policy moved | refused; the note names the step and the gate, with the plan's own `why:` |
+| A required template is not in the plan | refused; the note names `plan use NAME` |
+| Every step is closed, and one of them by a skip, a statement or a waiver; or the run was repinned | refused, once more: only the operator can say. The note names those steps and the claim (`ask` with `"goal": true`) |
+| A step that was approved is not in the plan | owed like a check that cannot be judged (Decided, 4); the note says that the plan is not the one approved |
+| The plan cannot be read, or is another run's | the same |
+
+So the model cannot reach the goal by making the plan smaller:
+
+- **`plan skip`** closes a step and never completes a plan. It leads to
+  the operator's box, with the reason and the name of the skip in it.
+- **`plan revise`** changes the order of the open steps and nothing else
+  (`route::permutation`); the goal does not read the order.
+- **An empty plan** opens no goal, and neither does one whose open steps
+  name no check.
+- **A step added after the approval** (`plan use`, by anyone) is owed like
+  the others. A plan only grows; the goal follows it.
+- **A statement or a waiver** closes a step as the project's rule allows
+  and is, for the goal, the model's word: it reaches nothing.
+
+A plan that closed with exceptions is not a failure. The goal then ends as
+a goal in words does, by the operator's yes, and the claim's box says what
+the exceptions are, in the host's words:
+
+```
+Is the goal reached?
+
+goal       every step of the plan is done
+plan       7 steps closed: 5 on a passing check
+           review    on a statement, by agent
+           docs      skipped by agent: "no user-facing change"
+why        "the change is merged and the checks pass."   the agent's words
+```
+
+**No claim while a step is open.** Under `/goal plan`, an `ask` with
+`"goal": true` while a step is open returns at once with `step 3 of 7 is
+open: change#1/implement owes unit [failed]; a claim is shown when every
+step is closed`. No box is shown and no claim is counted: the count exists
+to spare the operator, and nothing reached them. The operator's own `/goal
+done` ends any goal at any moment, as before.
+
+### What the model is told
+
+With a goal open on a run that has a plan, the goal's note carries one
+more line, the plan's place as `kb resume` prints it:
+
+```
+plan: step 3 of 7, change#1/implement, owes: quality [open], unit [failed]
+```
+
+and at a refused end the note is the step's:
+
+```
+the goal is open: every step of the plan is done
+step 3 of 7, change#1/implement, owes: quality [open], unit [failed]
+next: writfold kb gate run quality
+```
+
+- **For every goal, not only `/goal plan`.** A goal in words or with a
+  command gets the same line as data (`the run's plan, not this goal's
+  check`), so the model always knows the step. Only under `/goal plan` is
+  it what the goal owes.
+- **`step 3 of 7` is a place, not progress**: the current step's position
+  in the whole list, children, skipped steps and earlier rounds included,
+  and the 7 grows when a template is spliced.
+- **It costs no request and nothing in each request.** The model learns
+  its place four ways: the line with each prompt of the operator; the
+  plan's verbs, whose own answers name the next step; the note at a
+  refused end; and the note put back after a cut. Each is read from the
+  plan's files at that moment, never from what the session remembers.
+- **The goal's row** on the status line ends with the place (`· step 3 of
+  7`). It is the fold without a judgment, read again at the end of a
+  `kb` or `run` call and at a turn's end.
+- A spent loop, a locked step and a moved template say what `plan status`
+  says of them; the goal adds no word of its own.
+
+### A plan that another session moves
+
+Nothing is cached, so there is nothing to make stale. The other session's
+write is found at the next read:
+
+| The other session | What the goal does |
+|---|---|
+| advances a step | the step counts: a record is a record, whoever wrote it |
+| skips a step, or advances one on a statement | an exception: the operator decides at the end, and the box names who |
+| splices a template | its steps are owed; the note says they were added since the approval |
+| revises the order | the note names another step; nothing else changes |
+| sets a second plan in another clone, or leaves two orders after a merge | the plan cannot be read: owed, and the note says why |
+| closes the run | no step can be closed any more: owed; the operator drops the goal or says that it is reached |
+
+The model's own write that lost the race is refused by the plan's lock
+check as today (`the plan changed since this command read it`).
+
+### A session with no plan
+
+It is not offered one. A goal needs nothing in the project, and a nudge at
+every `/goal` would be paid by every session that wants none. `/goal plan`
+on a run with no plan says so and names the templates; `/show-plan` shows
+them.
+
+### How this stands with what was rejected
+
+"A goal as a plan with a looping step" stays rejected, for the same two
+reasons. A session needs no plan: `/goal plan` is one kind of check, and
+is refused where there is none. And the model steps the plan, so its step
+must count for nothing by itself: a step counts for the goal only where a
+receipt met every gate it names, and every other way of closing one goes
+to the operator. The plan gets no step for the goal and no step that
+loops.
+
+### Proof obligations
+
+**Kernel:** `crates/writfold-core/src/native/goal/plan.rs`, beside
+`goal.rs`. Total functions, every case written out. The draft is
+[`GoalPlan.lean`](2026-12-26-a-goal-holds-the-session/GoalPlan.lean), core
+Lean only.
+
+```
+offer(plan) -> Unread | NoPlan | RunClosed | NothingOpen | NoCheck | Plan{by_host}
+approve(shown, now) -> bool            the box is approved only for the plan it showed
+verdict(snapshot, plan) -> Unknown | Changed | Owed(step) | Missing | Moved | Stale | Exceptions | Complete
+reached(snapshot, plan) -> bool        the evidence `goal::step` is given
+may_claim(verdict) -> bool             whether a claim reaches the operator
+told(plan) -> Option<(k, n, step)>     the place the model is told
+```
+
+`plan` is what the fold and `policy::summary` already give: each step's
+path, how it was closed (`policy::Close`) and whether it names a gate;
+whether the plan read as one order; the run; and the facts `stale`,
+`moved`, `repinned`, `required`. The draft restates the order of
+`policy::summary`'s cases so that it checks alone; over the Rust,
+`verdict` takes the summary's word and the laws about `complete` rest on
+`summary`'s own.
+
+| Law | Says | Assumes |
+|---|---|---|
+| `complete_iff` | `complete` is: read, the approved run, every approved step in the plan, the required templates there, nothing moved, stale or repinned, and every step passed | |
+| `complete_all_passed`, `skip_never_complete`, `attest_never_complete`, `waive_never_complete`, `open_never_complete` | A plan with a step that is skipped, done on a statement or a waiver, or open, is never complete | `Close` is the fold's |
+| `complete_keeps_approved`, `smaller_never_complete` | Every approved step is in a complete plan, passed; a plan that lost one is never complete | a path names one step for ever |
+| `added_is_owed` | While any step is open, approved or not, the verdict names an owed step | |
+| `only_a_pass_completes` | If the plan is complete after a skip, a statement, a waiver or a splice, it was complete before | the verbs change the plan as `apply` says |
+| `reorder_same`, `reorder_still_owed` | Two plans with the same steps in another order are complete together, and a revision never hides an open step | |
+| `stale_never`, `moved_never`, `repinned_never`, `required_never`, `unread_never`, `other_run_never` | None of these is complete; a plan not read, or another run's, is `unknown` | |
+| `met_iff_complete`, `exceptions_only_by_word` | Only `complete` is a pass; a plan closed with exceptions gives the host nothing | |
+| `reached_iff`, `reached_needs_open_at_approval`, `reached_passed_a_check` | `reached` is `complete` and a step that stood open at the approval; a reached goal passed a check that stood open then | |
+| `offered_has_open_check`, `empty_never_offered`, `gateless_never_offered`, `closed_run_never_offered`, `offered_snapshot_has_open` | A goal is offered only where a step with a gate stands open | |
+| `by_host_only_if_possible` | The box names the host as the one who ends it only when no step is yet closed otherwise | |
+| `box_is_true` | The box is approved only for the plan it showed | the tip names the plan's files |
+| `claim_needs_closed`, `no_plan_claims_as_today` | A claim reaches the operator only when no step is open and the plan is the one approved; with another check, claims are judged as today | |
+| `told_is_current`, `told_none_iff` | The place told is the first open step's, every step before it is closed, and the count is the whole list; none exactly when every step is closed | |
+
+`Goal.lean` is used as it is. `reached` is what its `reaches` is given, so
+`reached_needs_receipt`, `claim_never_ends` and `word_ends_by_operator`
+cover the plan as they cover a gate: the host ends the goal only on
+`complete`, the claim only asks, and everything else is the operator's.
+
+**Model:** `spec/HarnessGoalPlan.tla` (planned). The draft is
+[`HarnessGoalPlan.tla`](2026-12-26-a-goal-holds-the-session/HarnessGoalPlan.tla):
+one run's plan of two steps and a third that may be spliced in; the plan's
+verbs taken by anyone at any moment (the main agent, a child, another
+session); the world files a receipt, moves the bytes and may lose a
+record; the session's pointer may move to another run whose plan is
+complete; the operator opens the box, approves or leaves it, answers a
+claim and ends the goal by word; the host reads the plan at a stop and at
+a claim.
+
+| Property | Says | Mutant that breaks it |
+|---|---|---|
+| `OpenHadCheck` | A goal over a plan was approved with a check open, for the plan the box showed | `StaleBox`, `EmptyOffered` |
+| `ReachedAllPassed` | When the host ended the goal, every step was done on a passing check | `ClosedIsEnough`, `StatementCounts`, `SnapshotOnly` |
+| `ReachedKeptApproved` | And every approved step was in the plan | `Smaller` |
+| `ReachedHolds` | And no done step was stale | `StaleCounts` |
+| `ReachedOwnRun` | And the plan read was the goal's own run's | `CurrentRun` |
+| `ReachedPassedACheck` | And a check that stood open at the approval was passed | |
+| `ClaimNeedsClosed`, `AskingHasGoal` | A claim was shown only with no step open | `ClaimAnytime` |
+
+Six probes show that the states of interest are reached: the host ends a
+goal; a claim is shown; the plan moves under the box; a step is added
+after the approval; an approved step is gone; the operator ends a goal
+whose plan closed with an exception.
+
+**By a wiring test only:**
+
+- The plan read at a stop is the goal's own run's, by its ID: a test moves
+  the session's pointer to a run with a complete plan, and the goal is
+  open after the stop.
+- The read is the present fold: a test has another process skip a step
+  between two stops, and the second stop does not reach.
+- The note's line equals `kb resume`'s plan line for every golden fixture
+  of the plan's tests.
+- `gate attest` and `gate waive` by the model after the approval: the step
+  advances, the plan reads `complete-with-exceptions`, the goal is open,
+  and the claim's box names the step.
+- A box left open while the turn skips a step: Enter approves nothing.
+
+**Not modelled:** the allowance, the stops' bound, the wake and the word
+(`HarnessGoal.tla`); the plan's files, lock and two clones
+(`RunGraph.tla`); loops, premises, pins.
+
+### Where a hole could open
+
+1. **A check is as strong as what it reads,** as above. `passed` is the
+   plan's word for a step whose gates each have a passing receipt, and a
+   step with no gate is `passed` by the advance alone. So the goal is as
+   strong as the checks the box lists, and the box counts them. What the
+   law gives is that at least one check that stood open at the approval
+   was passed, and that nothing was skipped, stated or waived.
+2. **A file of the plan deleted by hand.** A lost done record opens its
+   step again, and a lost approved step is `changed`: neither reaches. A
+   step added after the approval whose splice is then deleted leaves the
+   plan as it was approved. That is the standing of hole 1 of the RFC (a
+   model that may write the KB's files may write a receipt), no weaker
+   here.
+3. **Between the read and the end.** The host reads the plan and ends the
+   goal in one step of its own, but a child or a background task may
+   change a file a moment later, and the plan then reads `complete-stale`
+   with the goal already ended. A command as the check has the same edge.
+   The end line names the plan, so it can be looked at.
+
+### Evidence
+
+Run on 26 December 2026, on four cores, with
+[`check-plan.sh`](2026-12-26-a-goal-holds-the-session/check-plan.sh):
+
+- `check-plan.sh lean`: `GoalPlan.lean` checks with Lean 4.35.0, core
+  only, no `sorry`; 42 theorems and 41 ground instances, resting on
+  `propext` and `Quot.sound` at most. `plan_mutants.py`: 23 mutants of the
+  definitions, each refused at the laws it names and at a ground instance.
+- `check-plan.sh tlc`: the design, 802,904 distinct states, no error,
+  nine invariants. Nine mutants, each with the violation its first line
+  names. Six probes, each reached.
+- What a read costs: on a scratch KB (a plan of six steps with a splice, a
+  stale and a failed gate, 2,000 files in the gates' scope), `kb plan
+  status --gates` took 18 to 21 ms as a whole process with the released
+  v0.6.0-dev.91.4, and `kb runs --plan` 13 ms.
+
+Not run: any gate of the repository, and nothing through the engine.
+
+### Steps
+
+| Step | What | Depends on | Release |
+|---|---|---|---|
+| P0. The place in the note, [#1650](https://github.com/writfold-dev/writfold/issues/1650) | With a goal open on a run with a plan, the goal's note and the note of a refused end carry the plan's line, and the goal's row its place. No kernel: the line is `kb resume`'s | step 0 | proposed: v0.6.0-dev.92.1 |
+| P1. Laws, [#1651](https://github.com/writfold-dev/writfold/issues/1651) | `native/goal/plan.rs`, its part of `proofs/Calculus/Goal.lean`, `spec/HarnessGoalPlan.tla` (planned), the mutants; called by nothing | step 1 (#1601) | proposed: the proof run of v0.6.0-dev.92.2 |
+| P2. `/goal plan`, [#1652](https://github.com/writfold-dev/writfold/issues/1652) | The box and its refusals, the snapshot in the journal, the verdict at the stop, the claim's guard and the host's rows in its box, the closing rows | P1, step 3 (#1603) | proposed: v0.6.0-dev.93 |
+
+### Left open
+
+Each has a default, so nothing waits:
+
+1. **`/goal plan` at all.** Default: yes, as P0 to P2. P0 alone gives the
+   model its place and is worth having even if the rest is declined.
+2. **What counts as done.** Default: a passing check only; a statement, a
+   waiver and a skip go to the operator's yes. The other choice is the
+   project's own rule (`accept`), under which a plan with a `review` gate
+   ends with nobody asked.
+3. **The place for every goal,** not only `/goal plan`. Default: yes.
+4. **A session with no plan is not offered one.** Default: not offered.
+5. **A claim while a step is open** returns at once and is not counted.
+   Default: so.
+
 ## Decision log
 
 - 2026-12-26: drafted. The goal starts no turn; one allowance; reached
@@ -826,3 +1183,9 @@ Under the standing approval, with the defaults of the draft:
   open, is the operator's stop. The build of step 0 (#1600) does this,
   and neither draft models the key: the stop is a transition of its own
   (`no_wake_after_stop`).
+- 2026-12-26: proposed, an amendment for #1646: `/goal plan`, a goal over
+  the run's plan. Reached by the host only when the plan reads `complete`
+  and holds every step that was approved; a skip, a statement and a waiver
+  go to the operator's yes; no claim while a step is open; and with any
+  goal on a run with a plan the model is told the step. `Goal.lean` is
+  unchanged. Drafts: `GoalPlan.lean`, `HarnessGoalPlan.tla`.
