@@ -254,7 +254,8 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        let released = std::mem::take(&mut state.released);
+        let mut released = std::mem::take(&mut state.released);
+        super::resumed::say(state, &mut released);
         if mail.is_empty() {
             self.send_request(agent, released, out);
         } else {

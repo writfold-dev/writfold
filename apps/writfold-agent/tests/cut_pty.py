@@ -251,7 +251,9 @@ def in_open():
     # counted is the last drawing, from the first prompt on, and the
     # verdicts the journal holds.
     text = session.text()
-    last = text.rsplit('❯ go ●', 1)[-1]
+    # The row under the first prompt is the switch's note (#1583) or the
+    # model's first words.
+    last = re.split(r'❯ go (?=[●◆])', text)[-1]
     check('open: it was said once, not at every edit',
           last.count('open went on') == 1 and '+ three' in last, last[-2500:])
     judged = [row for row in open(journal).read().splitlines()

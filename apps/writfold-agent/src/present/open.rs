@@ -6,6 +6,7 @@ use writfold_harness_view::{decide::Key, layout::Room, open_box::OpenBox, scene:
 impl Present {
     pub fn show_open_box(&mut self, kept: bool) {
         self.open_box = Some(OpenBox::new(kept));
+        self.typed_before();
     }
 
     pub fn close_open_box(&mut self) {

@@ -1,5 +1,5 @@
 //! The box's keys. Only what returns a reply leaves the box.
-use super::letters::{meant, typed};
+use super::letters::{chooses, meant, typed};
 use super::{
     Box, FIRST_WORDS, Key, Reply, Tab,
     draft::{Draft, Row, careful, claim, grant, rows, wider},
@@ -55,7 +55,9 @@ impl Box {
         }
         let typing = self.typing(asks);
         let key = if typing { typed(key) } else { meant(key) };
+        self.stray &= !chooses(&key);
         match key {
+            Key::Enter if self.stray => {}
             Key::Next => self.turn(1),
             Key::Prev => self.turn(-1),
             Key::Left if !typing => self.turn(-1),
@@ -63,6 +65,7 @@ impl Box {
             // Every letter that is a key has been named by now.
             Key::Char(letter) if !typing && letter != ' ' => {
                 self.dropped = self.dropped.saturating_add(1);
+                self.stray = true;
             }
             key if self.live() => {
                 if self.open == Tab::Review {
