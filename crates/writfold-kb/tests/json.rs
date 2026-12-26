@@ -105,6 +105,8 @@ fn the_json_envelope_has_the_documented_keys() -> TestResult {
     ];
     let mut with_more = 0;
     for verb in verbs {
+        // A `cite` row of `stale`, and no other row, carries its token.
+        let stale = matches!(verb, Verb::Stale { .. });
         let mut request = w.request(verb);
         request.json = true;
         let output = writfold_kb::run(&request)?;
@@ -116,7 +118,11 @@ fn the_json_envelope_has_the_documented_keys() -> TestResult {
         let rows = body["rows"].as_array().ok_or("rows")?;
         assert!(!rows.is_empty());
         for row in rows {
-            assert_eq!(keys(row), set(&ROW), "{row}");
+            let mut expected = set(&ROW);
+            if stale && row["kind"] == "cite" {
+                expected.insert("token".into());
+            }
+            assert_eq!(keys(row), expected, "{row}");
             for more in row["more"].as_array().ok_or("more")? {
                 with_more += 1;
                 assert_eq!(keys(more), continuation_keys(more), "{more}");

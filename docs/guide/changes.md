@@ -47,6 +47,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: the harness's `read` takes in a bounded part of a file** ([#1628](https://github.com/writfold-dev/writfold/issues/1628)). It reads the first 16 MiB, says that there is more, and covers only part.
   - **What you can notice:** in a longer file a range past the part taken in is refused, and `edit` does not change such a file. Both refusals name `run` with `sed` or `tail`.
 
+- A `cite` row of `stale --json` has one more key, `token` ([#1617](https://github.com/writfold-dev/writfold/issues/1617)). A reader that ignores unknown keys notices nothing.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
