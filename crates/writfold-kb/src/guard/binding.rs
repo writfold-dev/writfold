@@ -205,7 +205,7 @@ impl Binding {
             return Err(format!("{id:?} is not a harness id"));
         }
         let path = format!("{DIR}/{id}.toml");
-        let text = std::fs::read_to_string(kb.join(&path))
+        let text = writfold_runtime::fs::read_file_to_string(&kb.join(&path))
             .map_err(|e| format!("cannot read the binding {path}: {e}"))?;
         check(&text, id, &path).map_err(|r| crate::defs::why(&r))
     }
@@ -281,7 +281,7 @@ pub fn silent(kb: &Path) -> Vec<String> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             let stem = name.strip_suffix(".toml")?.to_owned();
-            let text = std::fs::read_to_string(e.path()).ok()?;
+            let text = writfold_runtime::fs::read_file_to_string(&e.path()).ok()?;
             check(&text, &stem, &format!("{DIR}/{name}")).ok()
         })
         .filter(|b| !b.reports_extent())

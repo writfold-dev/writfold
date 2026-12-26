@@ -130,7 +130,8 @@ fn a_binding_names_its_shell_marker_and_lint_checks_it() -> TestResult {
     let path = w.kb.join(".writfold/harness/other.toml");
     std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
     std::fs::write(path, good)?;
-    let all = binding::markers(&w.kb);
+    let (all, unread) = binding::markers(&w.kb);
+    assert!(unread.is_empty(), "{unread:?}");
     assert_eq!(all, ["CLAUDECODE", "OTHER_HOST"]);
     Ok(())
 }

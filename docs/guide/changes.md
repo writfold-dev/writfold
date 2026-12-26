@@ -15,6 +15,7 @@ Every gate runs once more after the update: a gate now records what kind of file
 **In core**
 
 - **fix: `plan set --from`, a session's start and the flow check end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A harness file, a definition, a delivery, a flow or a catalog of `.writfold/` that is no regular file is refused by name, and a record that leads to one counts as unreadable. `--from` takes a regular file of at most 16 MiB, so no longer a pipe such as `/dev/stdin` or `<(…)`: `plan set --from -` now reads standard input. Through the agent's `kb` tool, `--from -` is refused.
+- **fix: `guard check` takes a shell for an agent's when a binding of `.writfold/harness/` does not read** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)), and names the file. Its marker was passed over, and a pipe held the check. In your own terminal a rule that requires `sites.whole` then refuses until the file is mended or removed.
 
 - **Before this release, a link to a device or a pipe in the tree could make Git wait or read without end**, at a gate run that hashed it ([#1559](https://github.com/writfold-dev/writfold/issues/1559)).
 
