@@ -211,9 +211,7 @@ On a light terminal with the light table of tones:
 
 **Built.** The warmer, the stronger. The word says it without colour. Drawn at 119 columns.
 
-It stands right after the model, without the word `effort`.
-
-When no effort is sent the model’s own is in use, and it is written quietly ([#1573](https://github.com/writfold-dev/writfold/issues/1573)): `(medium)`, in parentheses, where the provider has said the level, else `default`. The parentheses tell it from a level that was set, with or without colour. The word is the one a response reported for a request with no effort, else the `default_reasoning_level` of the plan’s list; nothing is guessed. It may take one cell of the space before the shares, and stands one cell from the name where only that fits (80 columns); where it still does not fit, it goes and the name stays whole.
+It stands right after the model, without the word `effort`. When no effort is sent the model’s own is in use, and it is written quietly ([#1573](https://github.com/writfold-dev/writfold/issues/1573)): `(medium)`, in parentheses, where the provider has said the level, else `default`. The parentheses tell it from a level that was set, with or without colour. The word is the one a response reported for a request with no effort, else the `default_reasoning_level` of the plan’s list; nothing is guessed. It may take one cell of the space before the shares, and stands one cell from the name where only that fits (80 columns); where it still does not fit, it goes and the name stays whole.
 
 ![The effort by strength](statusline/effort.svg)
 
