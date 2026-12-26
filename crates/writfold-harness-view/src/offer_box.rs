@@ -4,6 +4,7 @@
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
+    keyboard,
     line::{Fill, Line, Tone},
 };
 
@@ -135,12 +136,6 @@ impl Offer {
         }
     }
 
-    /// The prompt got text while the box stood, or held some when it
-    /// opened: Enter does not take the default (#1608).
-    pub fn stray(&mut self) {
-        (self.reading.typing, self.reading.focus) = (true, Some(1));
-    }
-
     /// Take one key. No letter or digit answers by itself.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
@@ -172,8 +167,7 @@ impl Offer {
             | Key::PageUp
             | Key::Wheel(_)
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         match key {
             Key::Enter => return self.chosen(self.at()),
@@ -198,8 +192,7 @@ impl Offer {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         None
     }
@@ -240,8 +233,9 @@ impl Offer {
         rows.all
     }
 
-    /// The box in `room` on a screen `height` rows high.
-    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+    /// The box in `room` on a screen `height` rows high. `holds`: it has the
+    /// keyboard.
+    pub fn paint(&mut self, room: Room, height: usize, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         let mut head = Line::new(Tone::Accent, "● ");
@@ -302,6 +296,10 @@ impl Offer {
             };
             out.hits.push((out.lines.len(), at));
             push(&mut out, room, line);
+        }
+        if !holds {
+            push(&mut out, room, keyboard::row(room));
+            return out;
         }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
         let hint = match self.reading.typing {
@@ -372,13 +370,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+    fn enter_after_letters_that_are_no_keys_answers_nothing() {
         let mut offer = Offer::default();
-        offer.stray();
+        offer.key(&Key::Char('w'));
         assert_eq!(offer.key(&Key::Enter), None);
         assert_eq!(offer.key(&Key::Down), None);
         assert_eq!(offer.key(&Key::Enter), Some(Choice::No));
-        offer.stray();
+        offer.key(&Key::Char('w'));
         assert_eq!(offer.key(&Key::Esc), Some(Choice::Later));
+    }
+
+    #[test]
+    fn a_box_that_waits_says_how_to_answer_in_its_last_row() {
+        let room = Room {
+            draw: crate::cells::Draw::Full,
+            width: 60,
+            measure: |_| 1,
+        };
+        let rows = |holds| Offer::default().paint(room, 40, holds).lines;
+        let last = |holds| rows(holds).last().map(|line| line.text.clone());
+        assert_eq!(last(false), Some(keyboard::row(room).text));
+        assert_ne!(last(true), last(false));
     }
 }

@@ -161,7 +161,7 @@ put(f'{ROOT}/secret/s', 'hidden\n')
 os.symlink(f'{ROOT}/secret/s', f'{OTHER}/out')
 start('look')
 wait_for('These folders')
-time.sleep(0.8)  # a box takes no key at first
+own_home.box_takes_keys(screen)
 tmux('send-keys', '4')
 tmux('send-keys', 'y')
 # The link leads out of the folder, so it is asked about.
@@ -180,7 +180,7 @@ for result, wanted in zip(results[1:], (
         if want not in result:
             fail(f'{want!r} is not in {result!r}')
 print('ok   a shown folder is read, with a range, and searched, with no further question')
-time.sleep(0.8)
+own_home.box_takes_keys(screen)
 tmux('send-keys', 'n')
 results = given(6)
 if 'hidden' in results[-1]:

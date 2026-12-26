@@ -184,7 +184,7 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
         out.push(press("n", "no"));
     }
     if boxed.back {
-        out.push(press("ctrl+g", "to the prompt"));
+        out.push(press("ctrl+g", "box or prompt"));
     }
     if boxed.other {
         out.push(press("o", "other"));

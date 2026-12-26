@@ -53,24 +53,34 @@ fn a_request_with_no_answer_stays_and_the_box_begins_again_on_it() {
     assert!(!reader.boxed.keeping, "one request: Enter sends again");
 }
 
-/// A second quick press answers no second tab.
+/// A question that opens by itself takes no key before it was drawn, and
+/// counts as one of its own: `keyboard` then gives it no key at once.
 #[test]
 fn a_tab_that_opens_by_itself_takes_no_key_at_once() {
     let asks = [plain(1), plain(2)];
     let mut reader = Reader::new(&asks, false);
+    let before = reader.boxed.opened();
     let _ = reader.boxed.key(Key::Yes, &asks);
     assert_eq!(open(&reader), tab(2));
     assert_eq!(reader.boxed.key(Key::Yes, &asks), [], "not drawn yet");
+    assert!(reader.boxed.drafts.iter().any(|d| d.kept.is_none()));
+    assert_eq!(reader.boxed.opened(), before + 1);
+}
+
+/// A tab an arrow opens for the first time is looked at before it answers.
+#[test]
+fn a_tab_an_arrow_opens_takes_an_answer_300_ms_after_its_frame() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    let _ = reader.boxed.key(Key::Right, &asks);
     reader.boxed.laid(&asks, room(80));
     reader.boxed.tick(reader.now, true);
     reader.boxed.tick(reader.now + ARM_MS - 1, false);
-    reader.boxed.key(Key::Yes, &asks);
+    let _ = reader.boxed.key(Key::Yes, &asks);
     assert_eq!(open(&reader), tab(2), "still guarded");
-    assert!(reader.boxed.drafts.iter().any(|d| d.kept.is_none()));
     reader.boxed.tick(reader.now + ARM_MS, false);
-    reader.boxed.key(Key::Yes, &asks);
-    assert_eq!(open(&reader), Tab::Review);
-    assert_eq!(reader.boxed.key(Key::Enter, &asks), [], "nor Review");
+    let _ = reader.boxed.key(Key::Yes, &asks);
+    assert_eq!(open(&reader), tab(1), "kept, and back to the other");
 }
 
 /// A tab the operator opens is read before it takes a key.

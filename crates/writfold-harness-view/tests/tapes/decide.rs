@@ -40,7 +40,7 @@ fn ask(key: Key) -> Step {
 }
 
 /// A tape with a child at work that asks: the box was drawn at 1000 ms and
-/// is armed 300 ms later.
+/// has the keyboard one second later.
 fn asking(subject: &str) -> Vec<Step> {
     let mut tape = vec![prompt("push it")];
     tape.extend(tester());
@@ -70,7 +70,7 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
             &wants_of(call),
         )),
     }));
-    tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
+    tape.extend([Step::Frame(1_000), Step::Frame(2_000)]);
     tape
 }
 
@@ -89,13 +89,13 @@ fn reaching(args: &str) -> writfold_harness::tool::Call {
 }
 
 fn armed(mut tape: Vec<Step>) -> Vec<Step> {
-    tape.push(Step::Frame(1_300));
+    tape.push(Step::Frame(2_000));
     tape
 }
 
 /// The frames that show what just opened, and let it take keys.
 fn read(at: u64) -> [Step; 2] {
-    [Step::Frame(at), Step::Frame(at + 300)]
+    [Step::Frame(at), Step::Frame(at + 1_000)]
 }
 
 /// Three that wait when the box opens: two permissions and a question.
@@ -211,7 +211,7 @@ fn several() -> Vec<(&'static str, Vec<Step>)> {
             concat(vec![{
                 let mut tape = vec![Step::Drafting];
                 tape.extend(then(asking("git push origin main"), &[]));
-                tape.extend([Step::Frame(1_300), ask(Key::Yes)]);
+                tape.extend([Step::Frame(2_000), Step::Toggle, ask(Key::Yes)]);
                 tape
             }]),
         ),
@@ -245,7 +245,7 @@ fn asking_question(many: bool) -> Vec<Step> {
         question: Some(question),
         detail: Box::default(),
     }));
-    tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
+    tape.extend([Step::Frame(1_000), Step::Frame(2_000)]);
     tape
 }
 
@@ -411,10 +411,10 @@ pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
                 let mut tape = asking(push);
                 tape.push(raised(2, 1, "npm publish --access public"));
                 tape.extend([
-                    Step::Frame(1_300),
+                    Step::Frame(2_000),
                     ask(Key::Digit(1)),
                     closed(1),
-                    Step::Frame(1_400),
+                    Step::Frame(2_100),
                 ]);
                 concat(vec![tape])
             }),

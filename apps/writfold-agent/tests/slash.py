@@ -73,6 +73,8 @@ tmux('new-session', '-d', '-x', '100', '-y', '40', AGENT, '--load-live', '60', '
 time.sleep(4.5)  # the decide mode raises its requests, and the approvals, at 3 s
 # The four requests the mode raises: each kept as No, then sent on Review.
 for _ in range(40):
+    if shown(own_home.WAITS):
+        own_home.box_takes_keys(screen)
     if not shown('\u2191\u2193 move'):
         break
     if shown('before you can submit'):

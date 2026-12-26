@@ -1237,11 +1237,15 @@ While a request waits, `Ctrl+O` opens it whole in the pager: the command in full
 
 ## The decision box
 
-When an agent needs you, the box takes the prompt's place. Each waiting request is a tab: who asks, what kind it is, and a sign (`!` a permission, `?` a question, `✓` and `✗` a kept answer). A permission shows the whole command, a line break of the command's own as a new row and a row that only wraps with `┆`, then what it reaches, why, and **Yes**, **No** and **Other** (no, with words for the agent). It opens on No, so Enter alone never approves. What is wider than this one call is a checkbox of its own, sent only with Yes. A question shows its options, with checkboxes where several can be picked.
+When an agent needs you, a box opens over the prompt, and takes its place once it has the keyboard. Each waiting request is a tab: who asks, what kind it is, and a sign (`!` a permission, `?` a question, `✓` and `✗` a kept answer). A permission shows the whole command, a line break of the command's own as a new row and a row that only wraps with `┆`, then what it reaches, why, and **Yes**, **No** and **Other** (no, with words for the agent). It opens on No, so Enter alone never approves. What is wider than this one call is a checkbox of its own, sent only with Yes. A question shows its options, with checkboxes where several can be picked.
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)). `ctrl+g` gives the keyboard back: what you type goes to your draft again, and the box takes keys after the same second with no key. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
+**Who has the keyboard.** A box takes the keyboard by itself only while the prompt is empty, no list is open, and one second has passed both since the box was first shown and since your last key. Until then every key goes to the prompt and its lists, which stay under the box, and Enter does there what it does without a box. Once the prompt has held anything (a draft from before, a paste, or what you typed under the box) that box waits for `ctrl+g`, however long you pause and also after you sent the prompt. Its last row says `ctrl+g to answer` as long as it waits. `ctrl+g` again gives the keyboard back and leaves the draft untouched. The next request is a box of its own: it waits its own second, or for `ctrl+g`. A box you asked for yourself, such as the one of `/goal` or `/mode open`, takes the keyboard 300 ms after it is shown if you pressed no key since the command. The same rule holds for every box: requests, questions, the goal's, the first start's, the one of open and a report's.
+
+While a box waits, a click on it does nothing, `Esc` and `Ctrl+C` are the prompt's, and `Ctrl+O` shows the whole request. On a short screen a waiting box shows its first rows and its last one; a command that was cut that way does not count as read.
+
+Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)); an Enter after one waits for an arrow or a key of the box. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
@@ -1254,6 +1258,7 @@ The box takes no key until it has been on screen for a moment and you have pause
 | [ ] | on "This command": fewer or more words |
 | Esc | No on a permission, dismiss on a question; on Review, go back |
 | Ctrl+O | the whole request in the pager |
+| Ctrl+G | the box takes the keyboard, or gives it back to the prompt |
 
 ## Naming files with @
 
