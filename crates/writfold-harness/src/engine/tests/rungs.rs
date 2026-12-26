@@ -255,7 +255,7 @@ fn a_network_approval_does_not_answer_a_rule_that_asks() {
         calls: vec![call],
     });
     let mut rule = Verdict::deny("a rule asks", "");
-    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.decision = writfold_core::guard::Decision::Ask.into();
     rule.fix = None;
     for (agent, site, consult, call) in waits(&out) {
         out.extend(engine.step(Event::Verdict {

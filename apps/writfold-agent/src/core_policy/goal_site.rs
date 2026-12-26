@@ -36,7 +36,7 @@ impl CorePolicy {
         let Some(owed) = (agent == 0).then(|| self.goal.at_stop()).flatten() else {
             return verdict;
         };
-        verdict.decision = Decision::Deny;
+        verdict.decision = Decision::Deny.into();
         verdict.reason = format!("the goal is open: {}", owed.words);
         verdict.fix = Some(owed.ways);
         // It names no obligation, so no earlier turn's end carries it (#916).

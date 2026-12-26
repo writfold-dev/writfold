@@ -296,6 +296,37 @@ impl Engine {
         }
     }
 
+    /// The verdict the engine goes by where it is not the site's own. A
+    /// call whose effect the agent does not hold is denied whatever the site
+    /// said (`call_within_grants`); what is owed stays refused in open.
+    fn judged_as(
+        &self,
+        agent: AgentId,
+        pos: usize,
+        phase: Phase,
+        verdict: &Verdict,
+    ) -> Option<Verdict> {
+        let held = match (phase, self.agents.get(&agent)) {
+            (Phase::Judging(..), Some(state)) => state.calls.get(pos),
+            _ => None,
+        };
+        if let Some(held) = held {
+            let effect = self.effect(&held.call);
+            let word = verdict.decision.word();
+            let within = grants::within(word, self.held_for(agent, effect), effect);
+            if within != word {
+                return Some(Verdict {
+                    decision: within.into(),
+                    reason: format!("{effect:?} is not granted to this agent"),
+                    fix: None,
+                    parts: None,
+                    ..verdict.clone()
+                });
+            }
+        }
+        self.owed_in_open(verdict)
+    }
+
     /// A site answered about a call. False when no call waits on it.
     pub(crate) fn verdict_call(
         &mut self,
@@ -320,32 +351,8 @@ impl Engine {
         if self.call_site(agent, pos) != Some(site) || call != id {
             return true;
         }
-        // A call whose effect the agent does not hold is denied whatever
-        // the site said (`call_within_grants`).
-        let narrowed = match (phase, self.agents.get(&agent)) {
-            (Phase::Judging(..), Some(state)) => state.calls.get(pos).map(|held| {
-                let effect = self.effect(&held.call);
-                (
-                    grants::within(verdict.decision, self.held_for(agent, effect), effect),
-                    effect,
-                )
-            }),
-            _ => None,
-        };
-        let denied;
-        let verdict = match narrowed {
-            Some((decision, effect)) if decision != verdict.decision => {
-                denied = Verdict {
-                    decision,
-                    reason: format!("{effect:?} is not granted to this agent"),
-                    fix: None,
-                    parts: None,
-                    ..verdict.clone()
-                };
-                &denied
-            }
-            _ => verdict,
-        };
+        let other = self.judged_as(agent, pos, phase, verdict);
+        let verdict = other.as_ref().unwrap_or(verdict);
         let ruled = self.note_rule(agent, pos, phase, verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
@@ -353,7 +360,7 @@ impl Engine {
         let passed = verdict.decision == Decision::Pass;
         self.say_let_through(agent, ruled.filter(|_| passed), out);
         let input = match phase {
-            Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision),
+            Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision.word()),
             Phase::Settling(done, _) if passed => {
                 if let Some(held) = self
                     .agents

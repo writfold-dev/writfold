@@ -168,7 +168,7 @@ fn a_session_answer_never_answers_a_rule_that_asks() {
     let ran = answer(&mut engine, &shown, Answer::Session);
     finish(&mut engine, &ran);
     let mut rule = Verdict::deny("a rule asks", "");
-    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.decision = writfold_core::guard::Decision::Ask.into();
     let next = judged(&mut engine, commit("two", plan("fix/x")), rule);
     assert!(asked(&next).is_some() && !dispatched(&next), "{next:?}");
 }

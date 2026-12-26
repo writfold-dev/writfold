@@ -60,7 +60,7 @@ impl Engine {
             return None;
         }
         let (musts, permitted) = self.permitted(call, wants);
-        if permitted.word == verdict.decision {
+        if permitted.word == verdict.decision.word() {
             return None;
         }
         // In open a rule's `ask` is held: the verdict it came with passes.
@@ -89,7 +89,7 @@ impl Engine {
             }
         };
         let mut shown = Verdict::deny(&reason, &fix);
-        shown.decision = permitted.word;
+        shown.decision = permitted.word.into();
         shown.injected = verdict.injected.clone();
         if fix.is_empty() {
             shown.fix = None;

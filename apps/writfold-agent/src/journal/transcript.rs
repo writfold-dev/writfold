@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn a_refusal_is_the_sites_own_words_and_a_long_result_says_what_it_left() {
         let mut deny = Verdict::pass();
-        deny.decision = Decision::Deny;
+        deny.decision = Decision::Deny.into();
         deny.reason = "no edits for a reviewer".into();
         let long = "x\n".repeat(SHOWN + 3);
         let journal = [
