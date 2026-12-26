@@ -97,6 +97,17 @@ class LawCoverage(unittest.TestCase):
         links = FILES["Writfold/Conform/Links.lean"].replace("k.decide x", "k.helper x")
         self.refused("is not stated over k.decide", **{"Writfold/Conform/Links.lean": links})
 
+    def test_a_kernel_that_does_not_run_names_its_issue(self) -> None:
+        link = '[[link]]\nfunction = "k.decide"\n'
+        marked = lambda keys: {"laws.toml": FILES["laws.toml"].replace(link, link + keys)}
+        errors, _ = law_coverage.check(self.project(**marked("runs = false\nissue = 1692\n")))
+        self.assertEqual(errors, [])
+        self.refused("k.decide: `runs = false` needs the number of its issue", **marked("runs = false\n"))
+        self.refused("k.decide: `runs = false` needs the number of its issue",
+                     **marked('runs = false\nissue = "soon"\n'))
+        self.refused("k.decide: `runs` is written only as `runs = false`", **marked("runs = true\n"))
+        self.refused("k.decide: an `issue` belongs to a link with `runs = false`", **marked("issue = 1692\n"))
+
     def test_a_link_theorem_is_a_required_claim(self) -> None:
         self.refused("is not a required claim", **{"Audit.lean": "def claims : List Name := [\n]\n"})
 
@@ -128,6 +139,25 @@ SOURCES = {
     "crates/k/src/gate.rs": 'const S: &str = "writfold-gate/1";\nconst T: &str = "writfold-fixture/2";\n',
     "crates/k/src/layout.rs": 'const KINDS: [(Kind, &str); 1] = [(Kind::Run, "run")];\n',
 }
+
+
+class NotRun(unittest.TestCase):
+    """The page keeps a kernel that no program calls apart (#1692)."""
+    LINKS = [
+        {"function": "k.runs", "laws": ["L.both", "L.running"]},
+        {"function": "k.waits", "runs": False, "issue": 7, "laws": ["L.both", "L.waiting"]},
+    ]
+
+    def test_a_law_names_its_running_kernels_apart(self) -> None:
+        import laws_page
+        self.assertEqual(laws_page.kernels_of(self.LINKS, "L.both"), (["k.runs"], [("k.waits", 7)]))
+        self.assertEqual(laws_page.kernels_of(self.LINKS, "L.waiting"), ([], [("k.waits", 7)]))
+        self.assertEqual(laws_page.kernels_of(self.LINKS, "L.running"), (["k.runs"], []))
+
+    def test_only_a_law_no_running_kernel_carries_is_counted(self) -> None:
+        import laws_page
+        self.assertEqual(laws_page.not_run(self.LINKS), [("k.waits", 7, ["L.waiting"], ["L.both"])])
+        self.assertEqual(laws_page.not_run(self.LINKS[:1]), [])
 
 
 class SortCoverage(unittest.TestCase):
