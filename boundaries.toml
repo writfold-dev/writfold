@@ -43,9 +43,6 @@ against = [
   { from = "proposal", to = "runs", sites = 1 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
-  { from = "session", to = "emit", sites = 5 },
-  { from = "session", to = "stale", sites = 4 },
-  { from = "session", to = "vocab", sites = 6 },
   { from = "stale", to = "gate", sites = 5 },
   { from = "stale", to = "request", sites = 2 },
   { from = "store", to = "gate", sites = 2 },
@@ -67,11 +64,11 @@ against = [
 [crate.writfold-kb.component]
 records = ["layout", "model", "parse", "cursor", "time", "shell", "files", "hex"]
 index = [
-  "index", "workspace", "error", "session", "published", "tmpdir", "draft",
+  "index", "workspace", "error", "published", "tmpdir", "draft",
 ]
 kb = [
   "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
-  "declared", "store", "delta", "observe", "at", "emit", "emit_json", "defs",
+  "declared", "store", "delta", "observe", "at", "emit", "emit_json", "defs", "session",
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
