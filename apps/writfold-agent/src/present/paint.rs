@@ -75,8 +75,7 @@ impl Present {
         let boxed = self.decide(scene, place, screen);
         let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
-            let band = self.surface.waits().then_some(place.band);
-            (boxed.saturating_add(place.under)).saturating_add(band.unwrap_or(0))
+            boxed.saturating_add(place.beneath(self.surface.waits()))
         } else {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))

@@ -94,6 +94,11 @@ pub(super) struct Place {
 }
 
 impl Place {
+    /// The rows under the box as it is drawn.
+    pub fn beneath(self, waits: bool) -> usize {
+        self.under.saturating_add(self.taken(!waits))
+    }
+
     /// The rows of the screen a box cannot have, besides the status box's:
     /// the prompt's while it waits.
     fn taken(self, holds: bool) -> usize {
