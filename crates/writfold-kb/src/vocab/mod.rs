@@ -33,6 +33,7 @@ mod places_field;
 pub mod places_kind;
 pub mod places_rel;
 pub mod render;
+pub mod row;
 pub mod sema;
 pub mod sema_field;
 pub mod sema_invariant;
