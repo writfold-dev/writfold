@@ -594,6 +594,8 @@ pub enum View {
     Abandoned(CallId),
     /// The main turn that ends next spent its whole `allowance` (#1581).
     OutOfRequests(u64),
+    /// Where a child that ended ran, and what it was granted (#1585).
+    Ran(AgentId, String),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

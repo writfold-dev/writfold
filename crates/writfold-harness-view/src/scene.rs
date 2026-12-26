@@ -464,6 +464,7 @@ impl Scene {
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
             View::OutOfRequests(allowance) => self.out_of_requests = Some(*allowance),
+            View::Ran(agent, line) => self.ran(*agent, line),
             View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::Abandoned(call) => self.settle(*call, calls::ABANDONED.to_owned()),

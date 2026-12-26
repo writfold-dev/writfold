@@ -181,6 +181,7 @@ impl Scene {
             | View::Reconciled { .. }
             | View::Abandoned(_)
             | View::OutOfRequests(_)
+            | View::Ran(..)
             | View::Model(_)
             | View::Uncertain(_)
             | View::Injected { .. }

@@ -67,6 +67,15 @@ impl Scene {
         self.push(block(AgentId::MAIN, BlockKind::Notice, row, false));
     }
 
+    fn mail_refused(&mut self, from: Sender, to: &str, reason: &str) {
+        let place = match from {
+            Sender::Agent(agent) => agent,
+            Sender::Operator => AgentId::MAIN,
+        };
+        let text = drawn(&format!("mail to {to} was not queued: {reason}"));
+        self.push(block(place, BlockKind::Notice, text, false));
+    }
+
     /// Apply one of the mail views.
     pub(super) fn mail(&mut self, view: &View) {
         match view {
@@ -103,14 +112,7 @@ impl Scene {
             }
             View::MailRefused {
                 from, to, reason, ..
-            } => {
-                let place = match from {
-                    Sender::Agent(agent) => *agent,
-                    Sender::Operator => AgentId::MAIN,
-                };
-                let text = drawn(&format!("mail to {to} was not queued: {reason}"));
-                self.push(block(place, BlockKind::Notice, text, false));
-            }
+            } => self.mail_refused(*from, to, reason),
             View::AgentAdded { .. }
             | View::AgentModel { .. }
             | View::AgentStatus { .. }
@@ -133,6 +135,7 @@ impl Scene {
             | View::Reconciled { .. }
             | View::Abandoned(_)
             | View::OutOfRequests(_)
+            | View::Ran(..)
             | View::Model(_)
             | View::Uncertain(_)
             | View::Injected { .. }

@@ -38,6 +38,7 @@ mod judge;
 mod limits;
 mod mail;
 mod moded;
+mod place;
 mod questions;
 mod refusals;
 mod release;
@@ -175,6 +176,9 @@ pub(crate) struct Agent {
     pub spent: bool,
     /// The model was told this turn that few requests are left.
     pub warned: bool,
+    /// The `requests` its spawn named, and its writes refused so far.
+    pub asked: Option<u64>,
+    pub unwritten: u8,
     /// What the next model request will carry.
     pub released: Vec<Released>,
     /// Of a conversation the session resumed with, and whether its next

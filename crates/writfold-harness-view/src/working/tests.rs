@@ -162,3 +162,27 @@ fn a_turn_out_of_requests_is_not_closed_as_work_done() {
     });
     assert!(!turn.closed(&scene, 2_000).contains("out of requests"));
 }
+
+/// A child's row says where it ran once it ended (#1585).
+#[test]
+fn an_ended_childs_row_says_where_it_ran() {
+    use writfold_harness::turn::Ended;
+    let mut scene = scene();
+    let child = AgentId(1);
+    scene.apply(&View::AgentAdded {
+        agent: child,
+        parent: Some(AgentId::MAIN),
+        name: "one".into(),
+    });
+    scene.apply(&View::TurnEnded {
+        agent: child,
+        how: Ended::Settled,
+    });
+    let line = "ran in the sandbox · requests 4 of 9";
+    scene.apply(&View::Ran(child, line.into()));
+    let row = scene.agents.iter().find(|row| row.agent == child);
+    assert_eq!(
+        row.map(|row| row.status.clone()),
+        Some(format!("done · {line}"))
+    );
+}
