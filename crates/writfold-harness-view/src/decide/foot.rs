@@ -169,7 +169,7 @@ impl Box {
                 Some(Row::Folders) => Some(draft.folders),
                 Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
             },
-            words: wider(ask),
+            words: wider(ask) && !ask.detail.exact,
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),
             no: true,

@@ -233,7 +233,7 @@ on that account and the receipt says `changes not attributed`.
 desktop, a program of another system. The `run` description says so, and
 says to name folders in `read` or `write`, or to use the `commit` or
 `worktree` tool, instead. The box of an `outside` call says how often it
-asks (`asked each time, unless you answer for this command` for one plain
+asks (`asked each time, unless you answer for this exact command` for one plain
 command, else `asked every time`), and has a row `instead` where something
 smaller would do: a work folder when the call names one folder to write, a
 read when it names one to read, a tool when the line begins with a Git verb
@@ -1118,8 +1118,11 @@ question is a refusal, and its `next:` line says `none without an operator`.
 
 A rule's deny is never a question, in any mode.
 
-A session approval is of one of two kinds. The network and `outside` are
-approved by a command prefix of at least two words, for one plain argv.
+A session approval is of one of two kinds. The network is approved by a
+command prefix of at least two words, for one plain argv. `outside` is
+approved for one command only, the one its box showed: the same words, from
+the same folder, with the same network and the same folders shown. A guarded
+push or publish has no session approval.
 **Folders to read** are approved by their paths, whatever the command is:
 
 - The box for a call that asks for folders has a checkbox "These folders:

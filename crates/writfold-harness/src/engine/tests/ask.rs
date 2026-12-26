@@ -250,12 +250,12 @@ fn an_agents_end_withdraws_its_request_and_a_late_answer_does_nothing() {
 }
 
 #[test]
-fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
+fn a_session_answer_with_no_sandbox_covers_that_command_and_no_other() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main"]);
     engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1);
-    assert_eq!(engine.approvals()[0].1, "git push");
+    assert_eq!(engine.approvals()[0].1, "git push origin main");
     // Finish the first call so the next step can begin.
     let back = engine.step(Event::ToolReturned {
         call: CallId(1),
@@ -266,7 +266,7 @@ fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
     }
     let mut again = engine.step(Event::ModelCalls {
         agent: MAIN,
-        calls: vec![outside(want("shell", Kind::Shell, "git push origin dev"))],
+        calls: vec![outside(want("shell", Kind::Shell, "git push origin main"))],
     });
     let judged = waits(&again);
     again.clear();
@@ -281,6 +281,16 @@ fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
     }
     assert!(shown(&again).is_empty(), "it asked again: {again:?}");
     assert_eq!(dispatched(&again).len(), 1);
+    // The same first words, and another command: asked.
+    let back = engine.step(Event::ToolReturned {
+        call: CallId(2),
+        outcome: super::batch::ok("pushed again"),
+    });
+    for (agent, site, consult, call) in waits(&back) {
+        engine.step(super::children::pass(agent, site, consult, call));
+    }
+    let out = asked_shell(&mut engine, &["git push origin dev"]);
+    assert_eq!(shown(&out).len(), 1, "{out:?}");
 }
 
 #[test]

@@ -185,7 +185,6 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     };
     page.choice_text(1, on, &no, (says, refused));
     other(draft, ask, focused == Some(Row::Say), page);
-    let folders = &ask.detail.offered;
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
     if !wider(ask) && !offers_folders(ask) && branch.is_none() {
         return;
@@ -206,13 +205,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         checkbox((at, draft.ticked, on), ("This site  ", &covers), page);
         at = at.saturating_add(1);
     } else if wider(ask) {
-        // Beside folders, the words cover only the rest of what is asked.
-        let reach = if folders.is_empty() && ask.detail.shown.is_empty() {
-            "with the same reach"
-        } else {
-            "for the network"
-        };
-        let covers = format!("starts with `{}`, {reach}", draft.prefix(ask));
+        let covers = command_covers(draft, ask);
         let on = focused == Some(Row::Wider);
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
         at = at.saturating_add(1);
@@ -220,6 +213,22 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     if offers_folders(ask) {
         folders_box(draft, ask, at, page);
     }
+}
+
+/// What a tick of "This command" would cover.
+fn command_covers(draft: &Draft, ask: &AskRow) -> String {
+    // The command is shown whole above: it is not said again.
+    if ask.detail.exact {
+        return "this exact one, with these folders and this network".to_owned();
+    }
+    let words = draft.prefix(ask);
+    // Beside folders, the words cover only the rest of what is asked.
+    let reach = if ask.detail.offered.is_empty() && ask.detail.shown.is_empty() {
+        "with the same reach"
+    } else {
+        "for the network"
+    };
+    format!("starts with `{words}`, {reach}")
 }
 
 /// The box that keeps folders: shown read-only, or to work in (#1293).

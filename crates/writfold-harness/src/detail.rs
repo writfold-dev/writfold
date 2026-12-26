@@ -51,6 +51,9 @@ pub struct Detail {
     pub commit: Option<CommitFacts>,
     /// A yes switches the network on for the session (#1297).
     pub network: bool,
+    /// A yes for the session would cover this very command and no other: it
+    /// runs with no sandbox (#1351).
+    pub exact: bool,
 }
 
 /// A commit as the box shows it, beside its message.
@@ -105,6 +108,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         shown: Vec::new(),
         commit: None,
         network: false,
+        exact: false,
     };
     planned::committing(&mut detail, call);
     planned::adding(&mut detail, call);

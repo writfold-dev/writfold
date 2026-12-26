@@ -842,7 +842,10 @@ sandbox goes: it covered commands nobody had seen. In its place a box for such
 a run may offer one session scope, this exact command: the same words, the
 same folder, the same reach and the same folders shown, nothing wider. Every
 other guarded effect (a push to a default or protected branch, a merge, a
-publish, a folder that may hold a sign-in) has no session scope.
+publish, a folder that may hold a sign-in) has no session scope. One is as it was: an
+address written as itself that reaches this machine or a private network
+([#1355](https://github.com/writfold-dev/writfold/issues/1355)) keeps its yes
+for the session.
 
 **How it is said.** No statement stands for the session. The engine keeps the
 run that was shown, and `authority::again` compares a later one with it in

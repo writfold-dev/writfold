@@ -59,7 +59,9 @@ fn the_outside_box_says_how_often_it_asks_and_what_would_do_instead() {
     };
     let plain = shown(Some(&["make", "all"][..]));
     assert!(
-        plain.contains(&"│  scope    asked each time, unless you answer for this command".into())
+        plain.contains(
+            &"│  scope    asked each time, unless you answer for this exact command".into()
+        )
     );
     assert!(
         plain.contains(&"│  instead  use the worktree tool".into()),

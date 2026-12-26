@@ -1,6 +1,8 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
 pub(super) mod commits;
+mod exact;
+pub(super) use exact::guarded_send;
 pub(super) mod folders;
 pub(super) mod network;
 pub(super) mod unasked;
@@ -96,7 +98,7 @@ impl Engine {
     /// only by words that name it ([`Self::shell_covered`]).
     pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
         // Nor an address that is asked about every time (#1355).
-        if self.every_time(call) {
+        if self.every_time(call) || self.asks_of(call).iter().any(guarded_send) {
             return None;
         }
         let mut held = None;
@@ -123,6 +125,10 @@ impl Engine {
         if !self.folders_clear(call) {
             return false;
         }
+        // With no sandbox, only the very command a yes was given to.
+        if reach == Reach::Outside {
+            return self.run_covered(call);
+        }
         let command = numbers(&words);
         let publishes = self.reaches_of(call).contains(&Rung::Publish);
         self.approvals
@@ -137,7 +143,7 @@ impl Engine {
             id: held.id,
             once: false,
             reach: match held.reach {
-                Reach::Outside => "no sandbox".to_owned(),
+                Reach::Outside => "no sandbox, this exact command".to_owned(),
                 Reach::Network => "the network".to_owned(),
             },
             words: web_cover::shown_words(&held.words),

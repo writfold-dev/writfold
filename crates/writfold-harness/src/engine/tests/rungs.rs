@@ -11,6 +11,7 @@ use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
+use writfold_core::native::authority::{Act, At};
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -122,14 +123,41 @@ fn a_session_approval_for_the_network_does_not_cover_a_folder_too() {
     assert!(!covered("gh api user", network, "gh api user", both));
 }
 
-/// Words that do not name the push do not cover one.
+/// With no sandbox a yes for the session covers the very command it was
+/// given to, from the same place and with the same folders (#1351).
 #[test]
-fn a_session_approval_covers_a_push_only_when_its_words_name_it() {
+fn a_session_approval_with_no_sandbox_covers_that_command_alone() {
     let outside = r#"{"outside":true}"#;
     let to = |first, second| covered(first, outside, second, outside);
-    assert!(to("git push origin", "git push origin main"));
-    assert!(to("git -C sub log", "git -C sub status"));
-    assert!(!to("git -C sub log", "git -C sub push"));
+    assert!(to("git push origin main", "git push origin main"));
+    assert!(!to("git push origin", "git push origin main"));
+    assert!(!to("git -C sub log", "git -C sub status"));
+    let both = r#"{"outside":true,"read":["/x"]}"#;
+    assert!(!covered("make check", outside, "make check", both));
+}
+
+/// A guarded push is asked every time, also by a command with no sandbox
+/// that a yes for the session was given to; its box offers none (#1351).
+#[test]
+fn a_guarded_push_has_no_session_yes() {
+    use crate::wants::{Want, Wants};
+    let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+    let push = || {
+        let mut call = run("git push origin main", r#"{"outside":true}"#);
+        call.wants = Some(Ok(Box::new(Wants::must(vec![
+            Want::new(Act::Run, At::Guarded, Vec::new()),
+            Want::new(Act::Push, At::Guarded, Vec::new()),
+        ]))));
+        call
+    };
+    let (_, first) = judged(&mut engine, push());
+    let offered = first.iter().find_map(|command| match command {
+        Command::Show(View::Asked { argv, .. }) => Some(argv.clone()),
+        _ => None,
+    });
+    assert_eq!(offered, Some(None), "{first:?}");
+    engine.step(answer(&engine, 1, Answer::Session));
+    assert!(engine.approvals().is_empty(), "{:?}", engine.approvals());
 }
 
 /// Whether approving the first command for the session (its first two

@@ -57,6 +57,8 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
         if reply.folders {
             wider.push(format!("and kept: {site} in your harness.toml"));
         }
+    } else if reply.answer == Answer::Session && ask.detail.exact {
+        wider.push("and wider: this exact command until the session ends".to_owned());
     } else if reply.answer == Answer::Session {
         wider.push(format!(
             "and wider: commands that start with `{}` until the session ends",

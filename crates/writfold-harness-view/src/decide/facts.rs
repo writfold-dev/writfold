@@ -139,7 +139,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     // Outside is asked each time unless the operator answers for the words.
     if detail.rung == "no sandbox" {
         let scope = if wider(ask) {
-            "asked each time, unless you answer for this command"
+            "asked each time, unless you answer for this exact command"
         } else {
             "asked every time"
         };

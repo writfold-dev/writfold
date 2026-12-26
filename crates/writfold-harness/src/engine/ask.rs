@@ -26,7 +26,7 @@ use crate::{
 use writfold_core::guard::Decision;
 use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
 
-const MIN_WORDS: usize = 2;
+pub(super) const MIN_WORDS: usize = 2;
 
 /// One request to the operator.
 #[derive(Debug)]
@@ -53,6 +53,8 @@ pub(crate) struct Approval {
     pub reach: Reach,
     pub words: Vec<String>,
     pub digest: String,
+    /// With no sandbox, the very run the yes was given to.
+    pub run: Option<writfold_core::native::authority::Run>,
 }
 
 impl Engine {
@@ -387,28 +389,6 @@ impl Engine {
         out.push(Command::Show(View::Approvals {
             held: self.granted(),
         }));
-    }
-
-    /// Record a session approval of the leading words of the call's
-    /// command. A command that is not one plain argv, or has fewer words
-    /// than a prefix needs, is allowed this once only.
-    fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let (Some(all), Some(reach)) = (session_words(call), self.held_reach(call)) else {
-            return;
-        };
-        if all.len() < MIN_WORDS {
-            return;
-        }
-        let take = words.clamp(MIN_WORDS, all.len());
-        let prefix: Vec<String> = all.into_iter().take(take).collect();
-        self.next_approval = self.next_approval.saturating_add(1);
-        self.approvals.push(Approval {
-            id: self.next_approval,
-            reach,
-            words: prefix,
-            digest: self.digest.of(call),
-        });
-        self.show_approvals(out);
     }
 
     /// Whether the call a request is about still waits for it: a permission

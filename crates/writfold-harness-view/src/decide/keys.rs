@@ -235,7 +235,7 @@ impl Box {
                 }
                 draft.focus = at;
             }
-            Key::Shorter | Key::Longer if wider(ask) => {
+            Key::Shorter | Key::Longer if wider(ask) && !ask.detail.exact => {
                 let all = ask.argv.as_ref().map_or(FIRST_WORDS, Vec::len);
                 let words = if key == Key::Shorter {
                     draft.words.saturating_sub(1)

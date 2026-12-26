@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.8
+
+**What behaves differently**
+
+- **A yes for the session to an `outside` command is for that command only** ([#1351](https://github.com/writfold-dev/writfold/issues/1351)). It no longer covers other commands that begin with the same words: the words, the folder, the network and the folders shown must all be the same. A push to a default or protected branch, or a publish that is guarded, is asked every time and offers no session yes. A yes for the network by leading words is as before.
+
 ## v0.6.0-dev.91.7
 
 **Older binaries cannot open a session file that 91.7 wrote** once it holds what is new here: what the model was told, a goal, or the new `[turn] requests`. Resume such a session with 91.7 or later.

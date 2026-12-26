@@ -238,7 +238,9 @@ impl Engine {
                 None if argv(call).is_none() => rows.push(
                     "this command is read by a shell, so its words cannot be remembered".to_owned(),
                 ),
-                Some(1) => rows.push("a command of one word is too wide to remember".to_owned()),
+                Some(1) if self.held_reach(call) == Some(approval::Reach::Network) => {
+                    rows.push("a command of one word is too wide to remember".to_owned());
+                }
                 _ => {}
             }
         }

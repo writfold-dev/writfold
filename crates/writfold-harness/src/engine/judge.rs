@@ -1,6 +1,7 @@
 //! What becomes of a call (#1350): the effects its tool declared go to
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
+use super::approvals::guarded_send;
 use super::{Engine, Held};
 use crate::detail::Detail;
 use crate::event::{Command, View, Wanted};
@@ -109,6 +110,7 @@ impl Engine {
             detail.once = self.why_once(call);
             detail.offered = self.offered(call);
             detail.network = lent.is_empty() && self.network_question(call);
+            detail.exact = self.held_reach(call) == Some(approval::Reach::Outside);
             if let Some(commit) = &mut detail.commit
                 && !self.branch_offered(call)
             {
@@ -162,7 +164,7 @@ impl Engine {
         let lacks = self.lacks(agent);
         let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
         let answers = (self.asks_of(call).into_iter())
-            .filter(|effect| named(effect) && given(effect))
+            .filter(|effect| named(effect) && !guarded_send(effect) && given(effect))
             .collect();
         if let Some(record) = self.record_at(agent, pos) {
             record.answers = answers;

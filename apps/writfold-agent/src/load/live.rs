@@ -160,6 +160,7 @@ fn raise(scene: &mut Scene) {
             question: None,
             detail: Box::new(Detail {
                 rung: "no sandbox".into(),
+                exact: true,
                 does: "run outside the sandbox".into(),
                 why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
                 adds: "everything you can do: your files, your network, your credentials".into(),
