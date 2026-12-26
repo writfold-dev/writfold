@@ -549,8 +549,8 @@ tests = [
 
 [[model]]
 name = "Loop"
-pass = ["Loop.adopt-same.cfg", "Loop.adopt.cfg", "Loop.cfg", "Loop.probe-NoRecheck.cfg", "Loop.same.cfg"]
-slow = ["Loop.adopt.cfg"]
+pass = ["Loop.adopt-rounds.cfg", "Loop.adopt-same.cfg", "Loop.adopt.cfg", "Loop.cfg", "Loop.probe-NoRecheck.cfg", "Loop.same.cfg"]
+slow = ["Loop.adopt-rounds.cfg", "Loop.adopt.cfg"]
 [model.violates]
 "Loop.mutant-AdoptLatest.cfg" = "AdoptedAsNamed"
 "Loop.mutant-AgainIgnoresMax.cfg" = "RoundsWithinMaxLocal"

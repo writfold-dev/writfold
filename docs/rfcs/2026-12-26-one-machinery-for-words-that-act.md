@@ -128,7 +128,7 @@ so that they move into a proved crate without being rewritten (step W6).
 | `Query { trigger, at, letters, change }` | the word a list is for, as it stands: a letter typed or removed makes it another word to the list |
 | `Rows { word, rows, all, complete }` | the answer for a word: the rows kept, how many match, whether the source has finished |
 | `Frame { word, focus }` | what the loop last drew: for which word, and the row in focus |
-| `list::List` | the focus, by the row's identity (as today, #847) |
+| `list::List` | the list's state, by the row's identity (#847): the row a key moved to and, new with W4, the row its last frame showed for the word |
 
 | Function | What it decides | Draft law |
 |---|---|---|
@@ -138,7 +138,7 @@ so that they move into a proved crate without being rewritten (step W6).
 | `rank(candidates, letters, source)` | the rows and the count | matches, bound, order, narrowing |
 | `marks(hay, letters, class)` | the bytes that matched | whole characters, in order, they spell the letters |
 | `pick(text, span, row)` | the draft after a pick | the span and nothing else |
-| `focus(word, moved, last, rows)` | the row a frame shows in focus | held once shown |
+| `focus(word, moved, last, rows)` | the row a frame shows in focus; the rule `List::at` follows | held once shown |
 | `enter(word, named, moved, painted, rows)` | take a row, send, wait, or nothing | what was shown; sends only on purpose |
 | `spans::moved(range, edit)` | a range after an edit | as today (`apps/writfold-agent/src/editor/spans.rs`, under Kani) |
 
@@ -251,6 +251,8 @@ once when the candidate arrives; a key folds only the letters typed.
 
 The list is the input thread's; the rows of a large source arrive from
 the names thread; the frame is the loop's. Two pure functions decide.
+The state stays `list::List`'s, and its keys with it: `focus` is the
+rule its `at` follows, stated here because Enter rests on it.
 
 **The focus a frame shows** is the row a key moved to, while it is among
 the rows; else the row the last frame for this word showed, while it is
@@ -356,6 +358,8 @@ ground cases; 47 mutants, each refused where named. The theorems rest on
   that comes later must keep them too.
 - The order of the rows that remain may change when a letter is typed
   (a candidate's class changes). Only the set is promised to narrow.
+- "The first row" is the first that can be picked, as `List::at` has
+  it; the laws do not speak of rows that cannot.
 - The focus is held while its row is among the rows kept. A row can fall
   out of the best 200 when 200 better ones arrive; the focus then starts
   at the first row.
@@ -582,6 +586,7 @@ their borders. A plugin cannot promise what the frame showed.
 | `edge/at.rs` and `edge/skills.rs` | one `edge/words.rs`: the keys of the list under a word, for both triggers | W3 |
 | a word Esc closed that neither lists nor acts (#1682 as first built) | Esc closes the list and changes nothing that acts | W1, in #1682 |
 | `edge/at.rs` `Held`, `Said::Take`, `take_answer`; the focus as the first row unless moved | `words::enter` and `words::focus` over `Rows` and the last frame | W4 |
+| `List::at`: the row moved to, else the first | `focus`: the row moved to, else the row last shown for the word, else the first | W4 |
 | a box that takes the next key | a box that takes no key until it is armed | W4 |
 | `effort.rs:120` | stays. A slider has stops, not rows that filter: what is typed moves the handle to a stop and removes none | not moved |
 | going back (`present/rewind.rs`) | stays. Nothing is typed into it | not moved |
