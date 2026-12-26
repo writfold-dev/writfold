@@ -119,6 +119,7 @@ fn entered(enter: Enter, keeps: bool) -> &'static str {
         ],
     ];
     match (enter, keeps) {
+        (Enter::Waits, _) => "waits for ↑↓",
         (Enter::No, false) => "sends No",
         (Enter::No, true) => "keeps No",
         (Enter::Yes, false) => "sends Yes",

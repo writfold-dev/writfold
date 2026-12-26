@@ -10,6 +10,8 @@ use crate::{
 /// What Enter does where the focus is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Enter {
+    /// Text was typed or pasted: an arrow or a box key comes first (#1608).
+    Waits,
     No,
     Yes,
     Words,
@@ -195,11 +197,9 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
         return crate::layout::fit_line(line, room);
     }
+    let mut keys = boxed.deciding(asks);
     if boxed.stray {
-        let mut line = Line::new(Tone::Faint, "╰─ ");
-        line.push(Tone::Warn, "↑ or ↓ first, then enter");
-        line.push(Tone::Dim, " · typing does not answer · esc no");
-        return crate::layout::fit_line(line, room);
+        keys.enter = keys.enter.map(|_| Enter::Waits);
     }
-    status::box_row(&status::hints(Held::Decide(boxed.deciding(asks))), room)
+    status::box_row(&status::hints(Held::Decide(keys)), room)
 }

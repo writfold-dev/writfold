@@ -50,9 +50,10 @@ impl Asking {
 }
 
 impl Present {
-    /// A box that opens over a draft takes no default from Enter.
+    /// A box that opens over a draft takes no default from Enter. A command
+    /// line is no draft: it opened the box, and leaves the prompt after it.
     pub(super) fn typed_before(&mut self) {
-        if !self.surface.draft_empty() {
+        if !self.surface.draft_empty() && !self.surface.typed().starts_with('/') {
             self.stray();
         }
     }
