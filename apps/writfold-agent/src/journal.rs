@@ -155,6 +155,14 @@ impl FileJournal {
         Ok((journal, (!made).then_some(read)))
     }
 
+    /// A journal on a full disk: no line of it can be written.
+    #[cfg(test)]
+    pub(crate) fn full() -> std::io::Result<Self> {
+        Ok(Self::over(
+            OpenOptions::new().append(true).open("/dev/full")?,
+        ))
+    }
+
     /// A journal that appends to `file`, with nothing in it yet.
     fn over(file: File) -> Self {
         FileJournal {

@@ -9,6 +9,7 @@ use super::Vocabulary;
 use super::places::{Owner, owner};
 use super::places_rel::Table;
 use serde_json::Value;
+use writfold_core::account::search;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Held, live};
 
@@ -104,6 +105,22 @@ pub fn present(raw: Option<&Value>, key: &str, typed: Typed) -> bool {
         _ => held(value),
     };
     writfold_core::vocab::present(held, typed != Typed::No)
+}
+
+/// [`present`] as a `required` place and `has:` judge it: `typed` is what a
+/// field that read declares the key to be, `whole` whether the record's
+/// kind chain read to its root. While it did not, a key none of the read
+/// fields types may be a hidden one's, so where the answer turns on that
+/// it cannot be told (#1659).
+pub fn presence(raw: Option<&Value>, key: &str, typed: Option<Typed>, whole: bool) -> Fact {
+    let there = |typed| present(raw, key, typed);
+    let read = there(typed.unwrap_or(Typed::No));
+    let may = [Typed::Value, Typed::List];
+    let told = typed.is_some() || whole || may.into_iter().all(|t| there(t) == read);
+    match told {
+        true => search(true, read),
+        false => Fact::Unknown,
+    }
 }
 
 #[cfg(test)]

@@ -93,15 +93,15 @@ pub fn live(
     let seen = (facts.ends.into_iter())
         .map(|(to, at)| (to, at.into_iter().map(|(path, _)| path).collect()))
         .collect();
-    (seen, facts.whole || !applies(here, kind))
+    (seen, facts.whole || applies(here, kind) == Fact::Unmet)
 }
 
 /// Whether an asset of kind `kind` is one the relation's `from` takes.
-fn applies((v, rel, ns): Rel<'_>, kind: Option<&str>) -> bool {
+fn applies((v, rel, ns): Rel<'_>, kind: Option<&str>) -> Fact {
     match (rel.left(), kind) {
-        (None, _) => true,
-        (Some(words), Some(k)) => listed_end(v, ns, &words.words, k) == Fact::Met,
-        (Some(_), None) => false,
+        (None, _) => Fact::Met,
+        (Some(words), Some(k)) => listed_end(v, ns, &words.words, k),
+        (Some(_), None) => Fact::Unmet,
     }
 }
 
@@ -125,10 +125,23 @@ pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
         let Ok(rel) = &file.value else { continue };
         let Some(each) = &rel.each_from else { continue };
         let here: Rel<'_> = (v, rel, &file.ns);
-        if !applies(here, kind.as_deref()) {
+        let ty = file.qname();
+        let takes = applies(here, kind.as_deref());
+        if takes == Fact::Unknown && !v.kinds.whole() {
+            out.push(Place {
+                name: "counted",
+                word: ty.clone(),
+                fit: writfold_core::vocab::Fit::Untyped,
+                why: format!(
+                    "whether {ty} counts {} cannot be told: a kind did not read",
+                    rec.id
+                ),
+                at: rel.at.clone(),
+            });
+        }
+        if takes != Fact::Met {
             continue;
         }
-        let ty = file.qname();
         let facts = snap.facts(&rec.id, &ty, Some(ask_of(each.value)), &closes(here));
         let seen: Vec<&str> = facts.ends.iter().map(|(to, _)| to.as_str()).collect();
         let takes = format!("{ty} takes {} per {per}; {}", phrase(each.value), rec.id);
@@ -187,7 +200,7 @@ pub fn refusal(
     };
     let from = from.as_str();
     let kind = end_kind(&session.conn, from).ok();
-    if !applies(here, kind.as_deref()) {
+    if applies(here, kind.as_deref()) != Fact::Met {
         return None;
     }
     if closes(here).live(status) != Fact::Met {
