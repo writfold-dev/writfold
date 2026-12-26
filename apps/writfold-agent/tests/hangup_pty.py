@@ -124,6 +124,31 @@ def cpu(pid):
     return (int(fields[11]) + int(fields[12])) / os.sysconf('SC_CLK_TCK')
 
 
+def told(path, most=2000):
+    try:
+        with open(path, 'rb') as held:
+            return held.read()[-most:].decode(errors='replace').strip()
+    except OSError as error:
+        return type(error).__name__
+
+
+def doing(pid):
+    """What a process that should have ended is doing."""
+    rows = [row for row in told(f'/proc/{pid}/status', 4000).splitlines() if row.startswith('Sig')]
+    for task in sorted(glob.glob(f'/proc/{pid}/task/*')):
+        state = told(f'{task}/stat').rsplit(')', 1)[-1].split()[:1]
+        rows.append(f'thread {os.path.basename(task)} {told(task + "/comm")} {state} {told(task + "/wchan")}')
+        stack = told(f'{task}/stack')
+        if stack != 'PermissionError':
+            rows.append(stack)
+    for held in glob.glob(f'/proc/{pid}/fd/*'):
+        try:
+            rows.append(f'fd {os.path.basename(held)} {os.readlink(held)}')
+        except OSError:
+            pass
+    return '\n'.join(rows)
+
+
 def sleepers():
     found = subprocess.run(['pgrep', '-f', f'sleep {SCENE["sleep"]}'], capture_output=True, text=True)
     return [int(pid) for pid in found.stdout.split()]
@@ -134,8 +159,11 @@ class Session:
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 40, 110, 0, 0))
-            if ignored:
-                signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            # What ignores a signal is inherited, and a session leaves
+            # an ignored one so: a shell's `&` ignores the interrupt.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            signal.signal(signal.SIGHUP, signal.SIG_IGN if ignored else signal.SIG_DFL)
             os.chdir(kb)
             how = ['--script', script] if script else ['--model', 'openai']
             os.execv(AGENT, [AGENT, '--kb', kb, '--session', 's-gone', *how])
@@ -228,6 +256,9 @@ def gone(name, kind, ignored=False, hangup=None):
         time.sleep(0.05)
     ended = session.ended()
     if not ended:
+        print(doing(session.pid))
+        for path in glob.glob(pattern):
+            print('the journal ends:', told(path))
         os.kill(session.pid, signal.SIGKILL)
     code = os.waitstatus_to_exitcode(os.waitpid(session.pid, 0)[1])
     check(f'{name}: the process ends', ended, f'{spent:.1f} s of CPU')
@@ -262,6 +293,50 @@ def gone(name, kind, ignored=False, hangup=None):
         os.close(session.fd)
 
 
+def unread(name, how):
+    """A terminal that stops reading holds up whoever writes to it, and
+    the end at the limit comes all the same (#1545)."""
+    kb = own_home.folder()
+    os.makedirs(os.path.join(kb, 'inventory', 'assets'))
+    subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
+    SCENE.clear()
+    SCENE.update(kind='idle', asked=False, sleep=f'311.{os.getpid()}0')
+    session = Session(kb, False)
+    check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
+    session.until(lambda: False, 1)
+    os.set_blocking(session.fd, False)
+
+    def full():
+        return told(f'/proc/{session.pid}/wchan') in ('wait_woken', 'n_tty_write')
+
+    # Typed and drawn, and nothing of it read.
+    end = time.time() + 60
+    held = 0
+    while time.time() < end and held < 50 and not session.ended():
+        try:
+            os.write(session.fd, b'a ')
+        except OSError:
+            pass
+        time.sleep(0.01)
+        held = held + 1 if full() else 0
+    check(f'{name}: the session waits for its terminal', held >= 50, doing(session.pid))
+    os.kill(session.pid, how)
+    end = time.time() + 15
+    while time.time() < end and not session.ended():
+        time.sleep(0.05)
+    ended = session.ended()
+    if not ended:
+        print(doing(session.pid))
+        os.kill(session.pid, signal.SIGKILL)
+    code = os.waitstatus_to_exitcode(os.waitpid(session.pid, 0)[1])
+    check(f'{name}: the process ends', ended)
+    check(f'{name}: the process dies of the signal', code == -how, code)
+    lines = termios.tcgetattr(session.fd)[3]
+    check(f'{name}: the terminal is out of raw mode', lines & termios.ICANON, oct(lines))
+    os.close(session.fd)
+
+
+unread('a terminal nobody reads, SIGTERM', signal.SIGTERM)
 gone('idle, closed', 'idle')
 gone('idle, closed, no SIGHUP', 'idle', ignored=True)
 gone('command, closed', 'command')

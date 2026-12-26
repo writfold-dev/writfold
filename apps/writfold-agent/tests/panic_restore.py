@@ -134,7 +134,9 @@ def leave():
 
 def back():
     """`give_back` restores from a thread that cannot have standard output."""
-    pid, fd, first = run('back')
+    # Not asked whether raw mode is on: the probe gives the terminal back
+    # as soon as it has said it is ready.
+    pid, fd, first = run('back', raw=False)
     after = read_until(fd, RESTORE[-1], 5)
     check('back: the terminal is given back past the lock of standard output',
           all(seq in after for seq in RESTORE), after)
