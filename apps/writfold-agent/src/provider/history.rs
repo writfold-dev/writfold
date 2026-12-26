@@ -163,7 +163,7 @@ impl History {
                 Released::Note { source, text } => {
                     // A call left unanswered by the sitting before is closed
                     // first: its output follows it directly.
-                    if source == writfold_harness::event::RESUMED_SOURCE {
+                    if source == writfold_harness::engine::RESUMED_SOURCE {
                         one.close(INTERRUPTED);
                     }
                     one.items.push(Item::User(format!("[{source}] {text}")));

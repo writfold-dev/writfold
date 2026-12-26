@@ -6,13 +6,13 @@ use super::batch::{waits, want};
 use super::gate_reach::{Live, said};
 use crate::engine::Engine;
 use crate::event::{Answer, Event, Setup, Wanted};
-use crate::event::{RESUMED_SOURCE, Released};
 use crate::id::{AgentId, CallId};
 use crate::replay;
 use crate::site::Verdict;
 use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
+use crate::{engine::RESUMED_SOURCE, event::Released};
 use writfold_core::native::approval::Standing;
 
 const MAIN: AgentId = AgentId::MAIN;

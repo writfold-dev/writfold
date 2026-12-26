@@ -4,6 +4,9 @@
 use super::Agent;
 use crate::event::Released;
 
+/// The source of the row that says a session was resumed.
+pub const RESUMED_SOURCE: &str = "harness";
+
 const RESUMED: &str = "This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.";
 
 /// Every agent there now is to be told.
@@ -26,7 +29,7 @@ pub(super) fn say(state: &mut Agent, released: &mut Vec<Released>) {
     released.insert(
         at,
         Released::Note {
-            source: crate::event::RESUMED_SOURCE.to_owned(),
+            source: RESUMED_SOURCE.to_owned(),
             text: RESUMED.to_owned(),
         },
     );

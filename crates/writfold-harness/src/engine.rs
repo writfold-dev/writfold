@@ -59,6 +59,7 @@ mod slots;
 pub mod spawn_args;
 mod spent;
 pub use agents::Permit;
+pub use resumed::RESUMED_SOURCE;
 pub use session::reason as ended_word;
 mod turns;
 mod unlisted;
@@ -367,10 +368,6 @@ impl Engine {
     /// How many events were applied: the session's logical clock.
     pub fn applied(&self) -> u64 {
         self.applied
-    }
-
-    pub fn now_ms(&self) -> u64 {
-        self.now_ms
     }
 
     /// The size of an agent's context as its provider last reported it, in
