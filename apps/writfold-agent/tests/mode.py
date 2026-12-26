@@ -219,6 +219,7 @@ for words in ('takes back the conversation only', '1. Yes, for this session',
               '2. Yes, and keep it in Shift+Tab', '❯ 3. No'):
     if words not in shown():
         fail(f'the box does not show: {words}')
+own_home.box_takes_keys(screen)
 tmux('send-keys', 'Enter')
 wait_for('open stays off')
 wait_status('auto')
@@ -226,6 +227,7 @@ print('ok   the box starts on No, and No changes nothing')
 
 typed('/mode open')
 wait_for('Open: no sandbox')
+own_home.box_takes_keys(screen)
 tmux('send-keys', 'Up')
 tmux('send-keys', 'Up')
 time.sleep(0.8)
@@ -297,6 +299,7 @@ typed('/mode auto')
 wait_status('auto')
 typed('/mode open')
 wait_for('Open: no sandbox')
+own_home.box_takes_keys(screen)
 tmux('send-keys', 'Up')
 time.sleep(0.8)
 tmux('send-keys', 'Enter')

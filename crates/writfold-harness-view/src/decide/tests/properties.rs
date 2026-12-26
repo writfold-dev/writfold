@@ -218,6 +218,7 @@ fn no_yes_comes_before_the_last_row_was_looked_at() {
         let mut boxed = Box::new(&asks, false);
         boxed.laid(&asks, room(80));
         let mut now = 0;
+        boxed.arm(true);
         boxed.tick(now, true);
         // When the frame that first held the last row was drawn.
         let mut read_at = None;

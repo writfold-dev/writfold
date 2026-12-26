@@ -5,6 +5,7 @@
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
+    keyboard,
     line::{Fill, Line, Tone},
 };
 
@@ -101,12 +102,6 @@ impl Review {
         }
     }
 
-    /// The prompt got text while the box stood, or held some when it
-    /// opened: Enter does not take the default (#1608).
-    pub fn stray(&mut self) {
-        (self.reading.typing, self.reading.focus) = (true, None);
-    }
-
     /// Take one key. `y` and `1` move to posting and never post by
     /// themselves: what is public takes Enter.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
@@ -130,8 +125,7 @@ impl Review {
             | Key::PageUp
             | Key::Wheel(_)
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         match key {
             Key::Enter if self.reading.typing => {}
@@ -159,14 +153,14 @@ impl Review {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         None
     }
 
-    /// The box in `room` on a screen `height` rows high.
-    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+    /// The box in `room` on a screen `height` rows high. `holds`: it has the
+    /// keyboard.
+    pub fn paint(&mut self, room: Room, height: usize, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         push(&mut out, room, head(&self.id));
@@ -214,6 +208,10 @@ impl Review {
             };
             out.hits.push((out.lines.len(), at));
             push(&mut out, room, line);
+        }
+        if !holds {
+            push(&mut out, room, keyboard::row(room));
+            return out;
         }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
         if self.reading.typing {

@@ -55,7 +55,7 @@ fn held(held: Held) -> Reader {
         reader.read(key(KeyCode::Down));
     }
     match held {
-        Held::Decide(_) => reader.shared.set_box(true, false),
+        Held::Decide(_) => reader.shared.give_box(true),
         Held::Rewind => reader.shared.set_rewinding(true),
         Held::Pager => reader.shared.paged(),
         Held::Usage => reader.shared.set_screen(true),

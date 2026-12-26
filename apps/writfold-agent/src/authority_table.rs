@@ -35,6 +35,7 @@ enum Said {
     NoOperator,
     RuleDeny,
     RuleAsk,
+    RuleOwed,
     ChangeOff,
     FoldersOff,
     PublishOff,
@@ -44,7 +45,7 @@ enum Said {
     NamesNetwork,
 }
 
-const SAID: [(Said, &str); 11] = [
+const SAID: [(Said, &str); 12] = [
     (Said::Nothing, "nothing said"),
     (Said::Held, "operator held"),
     (Said::Ask, "operator ask"),
@@ -56,6 +57,7 @@ const SAID: [(Said, &str); 11] = [
     (Said::NoOperator, "no operator"),
     (Said::RuleDeny, "rule denies"),
     (Said::RuleAsk, "rule asks"),
+    (Said::RuleOwed, "owed, refused"),
 ];
 
 /// What a command or a gate could get around: asked of those rows only.

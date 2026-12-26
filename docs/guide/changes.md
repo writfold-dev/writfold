@@ -18,6 +18,11 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
+- **fix: a decision box takes no key that was meant for the prompt** ([the decision box](harness.md#the-decision-box)). **Update if you answer boxes, in `ask`, `confirm` or any other mode, or use `/goal`.** Every box follows one rule now: a request, a question, the goal's, the first start's, the one of open and a report's. It has the keyboard by itself only over a prompt that stayed empty for a second since the box was shown and since your last key. Until then your keys go to the prompt and its lists, which stay on the screen under the box.
+  - **What you can notice:** with a draft in the prompt a box waits for `ctrl+g` before it takes an answer, however long you pause, and its last row says `ctrl+g to answer`. `ctrl+g` again gives the keyboard back and leaves the draft as it was; the box then waits for `ctrl+g`. When several boxes come, each one waits its own second. A click on a box that waits does nothing.
+
+- **fix: in open, what is owed is no longer let through** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). A rule that denies for something owed (a read, a gate, a checkpoint) refused a call twice, and open then let the same call pass the third time. It now stays refused until what is owed is met. A rule written with `ask` passes in open as before.
+
 - **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
@@ -41,6 +46,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
 
 - **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
+- **The laws' pages say which proved kernels are not called yet** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). `docs/writfold/laws.md` and the laws table of the assurance guide mark 29 linked kernels *proved, not yet run* and count the 47 laws that only they carry. No command answers differently.
 
 **In the KB**
 

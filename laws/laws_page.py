@@ -158,6 +158,27 @@ def doc_before(lines: list[str], index: int) -> str | None:
     return " ".join(text.replace("/--", "").replace("-/", "").split())
 
 
+def kernels_of(links: list[dict], law: str) -> tuple[list[str], list[tuple[str, int]]]:
+    """The kernels a law is cited for: those that run, and those that no
+    program calls yet, each with its issue (#1692)."""
+    cited = [l for l in links if law in l.get("laws", [])]
+    # In the order the page always had: by the name as it is printed.
+    printed = lambda function: f"`{function}`"
+    return (sorted((l["function"] for l in cited if l.get("runs", True)), key=printed),
+            sorted(((l["function"], l["issue"]) for l in cited if not l.get("runs", True)),
+                   key=lambda pair: printed(pair[0])))
+
+
+def not_run(links: list[dict]) -> list[tuple[str, int, list[str], list[str]]]:
+    """Each kernel that no program calls yet: its issue, the laws that only
+    such kernels carry, and its laws that a running kernel carries too."""
+    held = {law for l in links if l.get("runs", True) for law in l.get("laws", [])}
+    return [(l["function"], l["issue"],
+             [law for law in l.get("laws", []) if law not in held],
+             [law for law in l.get("laws", []) if law in held])
+            for l in sorted(links, key=lambda l: l["function"]) if not l.get("runs", True)]
+
+
 def page() -> tuple[str, list[str]]:
     sys.path.insert(0, str(HERE))
     import law_coverage  # noqa: E402 (the same directory)
@@ -169,6 +190,9 @@ def page() -> tuple[str, list[str]]:
         for name in m.fails:
             breakers.setdefault(name, []).append(m.name)
     errors, coverage = law_coverage.check(PROOFS)
+    unrun = not_run(links)
+    unrun_line = (f"NOT_RUN kernels={len(unrun)} "
+                  f"laws_only_of_them={len({law for _, _, only, _ in unrun for law in only})}")
     out = [
         "# The laws of the calculus",
         "",
@@ -182,6 +206,11 @@ def page() -> tuple[str, list[str]]:
         "every law of that operation then holds of the kernel. A law is *caught* by the",
         "core mutants that break it, or *derived* from the laws it follows from.",
         "",
+        "A linked kernel is not always a kernel that runs. One that no program calls yet",
+        "is shown as *proved, not yet run*: the proof is about a function that is not",
+        "executed, and a law that only such kernels carry says nothing yet of the code",
+        "that runs in their place. [They are listed below](#proved-not-yet-run).",
+        "",
         "**Rule** (AGENTS.md): new or changed decision logic states the law it obeys in",
         "`proofs/Calculus` with a doc comment, links its kernel in `laws/laws.toml`, and",
         "regenerates this page in the same commit.",
@@ -194,6 +223,11 @@ def page() -> tuple[str, list[str]]:
         "calculus is not about, with a reason; *remainder*: functions in neither, which",
         "both gates refuse (#213).",
         "",
+        f"`{unrun_line}`",
+        "",
+        "*kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws",
+        "that no kernel that runs carries.",
+        "",
     ]
     problems = list(errors)
     problems += [f"Calculus/{p.name}: no section in laws_page.SECTIONS"
@@ -205,23 +239,37 @@ def page() -> tuple[str, list[str]]:
         problems += [f"{name}: a calculus theorem without a doc comment" for name in undocumented]
         out += [f"## {title}", "", f"From `proofs/Calculus/{file}`.", ""]
         for name, doc, statement in found:
-            implemented = sorted(f"`{l['function']}`" for l in links if name in l.get("laws", []))
+            running, waiting = kernels_of(links, name)
+            implemented = [f"`{f}`" for f in running]
+            cells = implemented + [f"`{f}` (not yet run)" for f, _ in waiting]
             caught = breakers.get(name)
             derived = core_mutants.DERIVED.get(name)
             out += [f"### `{name}`", "", doc, "", "```lean", statement, "```", ""]
             anchor = name.lower().replace(".", "")
             first = doc.split(". ")[0].rstrip(".")
             rows.append(f"| [`{name}`](../writfold/laws.md#{anchor}) | {first} | "
-                        f"{', '.join(implemented) or '—'} | "
+                        f"{', '.join(cells) or '—'} | "
                         f"{', '.join(f'`{m}`' for m in caught) if caught else (derived and 'derived') or '—'} |")
             if implemented:
                 out.append(f"- Implemented by: {', '.join(implemented)}")
+            if waiting:
+                issues = ", ".join(f"#{n}" for n in sorted({n for _, n in waiting}))
+                out.append(f"- Proved, not yet run ({issues}): {', '.join(f'`{f}`' for f, _ in waiting)}")
             if caught:
                 out.append(f"- Caught by: {', '.join(f'`{m}`' for m in caught)}")
             elif derived:
                 out.append(f"- Derived: {derived}")
             out.append("")
-    out += ["## Links", "", "| Function | Implements | Theorem |", "|---|---|---|"]
+    out += ["## Proved, not yet run", "",
+            "Linked kernels that no library and no binary of the workspace calls outside test",
+            "code. Each is decided in its issue: a program calls it, its laws are stated of the",
+            "kernel that runs, or it goes.", "",
+            "| Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |",
+            "|---|---|---|---|"]
+    cell = lambda laws: ", ".join(f"`{law}`" for law in laws) or "—"
+    for function, issue, only, also in unrun:
+        out.append(f"| `{function}` | #{issue} | {cell(only)} | {cell(also)} |")
+    out += ["", "## Links", "", "| Function | Implements | Theorem |", "|---|---|---|"]
     for l in sorted(links, key=lambda l: l["function"]):
         out.append(f"| `{l['function']}` | `{l['implements']}` | `{l['theorem']}` |")
     out += ["", "## Words", "", "| Rust type | Calculus word | Abstraction |", "|---|---|---|"]
@@ -242,7 +290,7 @@ def page() -> tuple[str, list[str]]:
         out += ["", "## Declared out", "", "| Function | Why |", "|---|---|"]
         for o in sorted(register["out"], key=lambda o: o["function"]):
             out.append(f"| `{o['function']}` | {o['why']} |")
-    table = [BEGIN, "", f"`{coverage}`", "",
+    table = [BEGIN, "", f"`{coverage}`", "", f"`{unrun_line}`", "",
              "| Law (`proofs/Calculus`) | Says | Kernels linked | Core mutants |",
              "|---|---|---|---|", *rows, "", END]
     return "\n".join(out) + "\n", problems, "\n".join(table)

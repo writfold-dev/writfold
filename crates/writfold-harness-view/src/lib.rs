@@ -32,6 +32,7 @@ pub mod effort;
 pub mod glyph;
 pub mod goal;
 pub mod inert;
+pub mod keyboard;
 pub mod layout;
 pub mod line;
 pub mod list;

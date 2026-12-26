@@ -57,6 +57,9 @@ pub struct Reader {
     listing: at::Listing,
     /// The skills the draft names (#1669).
     naming: skills::Naming,
+    /// When the last key was read, and whether this one lay ready by then.
+    looked: board::Looked,
+    ready: bool,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -176,9 +179,6 @@ impl Reader {
     }
 
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
-        if self.shared.take_paged() {
-            self.paging = true;
-        }
         // While the pager reads, the keys are its, whatever the box says.
         if self.paging {
             let moved = pick::page(&key);
@@ -191,26 +191,8 @@ impl Reader {
         if self.shared.login() != 0 {
             return self.login_key(&key);
         }
-        if self.shared.boxed() && ctrl(&key, 'o') {
-            // The whole request, in the pager; the box has no keys while it
-            // is read.
-            self.paging = true;
-            return vec![Input::Page(Page::Open)];
-        }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
-        }
-        if self.shared.boxed() {
-            if ctrl(&key, 'g') {
-                // The next key is the prompt's, before the loop has painted.
-                self.shared.set_box(false, false);
-                return vec![Input::Box(writfold_harness_view::decide::Key::Back)];
-            }
-            let typing = self.shared.typing();
-            return pick::decide(&key, typing)
-                .map(Input::Box)
-                .into_iter()
-                .collect();
         }
         if self.pick.mode == Mode::Off
             && !self.mailing
@@ -340,6 +322,10 @@ impl Reader {
         self.say_word(&mut out);
         let removed = self.draft.take_removed();
         out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
+        self.tell_prompt();
+        if out.iter().any(board::waited) {
+            self.shared.ask_menu();
+        }
         out
     }
 
@@ -353,6 +339,10 @@ impl Reader {
         // Before a paste as before a key: both go after what the loop wrote.
         if let Some(text) = self.shared.take_loaded() {
             self.put_in(&text);
+            self.tell_prompt();
+        }
+        if let Some(inputs) = self.for_the_box(&event, at) {
+            return inputs;
         }
         if self.shared.screen() {
             return self.under_screen(event, at);
@@ -401,7 +391,9 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
         let inputs = if state.waits_for_pick() {
             at::answer(&mut state)
         } else {
-            match early.next().map_or_else(|| shared.next_event(), Ok) {
+            let event = early.next();
+            state.ready = event.is_some() || board::ready();
+            match event.map_or_else(|| shared.next_event(), Ok) {
                 Ok(event) => state.read(event),
                 Err(_) => return,
             }
@@ -463,6 +455,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+pub(crate) mod board;
 mod early;
 mod gone;
 mod input;

@@ -1,18 +1,17 @@
 //! The box of open on the loop's side (#1298): it takes the prompt's place
-//! while no request waits, and its keys are the box's.
+//! while no request waits and it has the keyboard.
 use super::{Present, Step};
 use writfold_harness_view::cells::Room;
-use writfold_harness_view::{decide::Key, open_box::OpenBox, scene::Scene};
+use writfold_harness_view::{decide::Key, line::Line, open_box::OpenBox, scene::Scene};
 
 impl Present {
     pub fn show_open_box(&mut self, kept: bool) {
         self.open_box = Some(OpenBox::new(kept));
-        self.typed_before();
+        self.ask.open = self.ask.opened();
     }
 
     pub fn close_open_box(&mut self) {
-        self.surface.set_box(None);
-        self.shared.set_box(false, false);
+        self.no_box();
         self.shared.set_editable(false);
         self.open_box = None;
     }
@@ -27,16 +26,10 @@ impl Present {
         answer.map_or(Step::Continue, Step::Opened)
     }
 
-    /// Put the box in the prompt's place. The rows it takes.
-    pub(super) fn paint_open_box(&mut self, room: Room) -> usize {
-        let Some(open) = self.open_box else {
-            return 0;
-        };
-        let painted = open.paint(room);
-        let rows = painted.lines.len();
-        self.surface.set_box(Some(painted.lines));
-        self.shared.set_box(true, false);
+    /// The box's rows. `holds`: it has the keyboard.
+    pub(super) fn paint_open_box(&mut self, room: Room, holds: bool) -> Option<Vec<Line>> {
+        let painted = self.open_box.as_ref()?.paint(room, holds);
         self.shared.set_editable(true);
-        rows
+        Some(painted.lines)
     }
 }

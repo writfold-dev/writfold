@@ -107,6 +107,8 @@ def until(word, tries=60):
 
 def keys(*names):
     for name in names:
+        if own_home.WAITS in screen():
+            own_home.box_takes_keys(screen)
         tmux('send-keys', name)
         time.sleep(0.3)
 

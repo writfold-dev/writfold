@@ -40,8 +40,8 @@ pub struct Shared {
     /// The picker refused `m` (the root, or no one): the reader leaves the
     /// mail line it began.
     mail_refused: AtomicBool,
-    /// The decision box is open and armed: it has the keys (#551).
-    boxed: AtomicBool,
+    /// Who has the keyboard: the prompt, or the box in front (#551).
+    pub(super) board: std::sync::Mutex<super::board::Board>,
     long: AtomicBool,
     /// The box's focus is on its typed row: letters are text there.
     typing: AtomicBool,
@@ -57,8 +57,6 @@ pub struct Shared {
     /// dropped; 2 the box takes keys, and a paste that comes before any key
     /// is still dropped, for it began before the box; 0 neither.
     hush: AtomicU8,
-    /// Something was dropped since the loop last asked.
-    hushed: AtomicBool,
     /// The loop opened the pager (`/help`), until the reader takes it.
     paged: AtomicBool,
     /// Messages wait for the next request: Up takes them back (#872).
@@ -137,14 +135,13 @@ impl Shared {
         self.long.store(long, Ordering::Relaxed);
     }
 
-    /// Whether the wheel is the box's command's.
-    pub fn long(&self) -> bool {
-        self.long.load(Ordering::Relaxed) && self.boxed()
+    /// The box whose command the wheel moves.
+    pub fn long(&self) -> Option<writfold_harness_view::keyboard::Front> {
+        (self.holder()).filter(|_| self.long.load(Ordering::Relaxed))
     }
 
-    /// The decision box has the keys, or not; and whether it is typing.
-    pub fn set_box(&self, keys: bool, typing: bool) {
-        self.boxed.store(keys, Ordering::Relaxed);
+    /// Whether the box's focus is on its typed row.
+    pub fn set_typing(&self, typing: bool) {
         self.typing.store(typing, Ordering::Relaxed);
     }
 
@@ -206,14 +203,6 @@ impl Shared {
         self.hush.store(0, Ordering::SeqCst);
     }
 
-    pub fn note_hushed(&self) {
-        self.hushed.store(true, Ordering::SeqCst);
-    }
-
-    pub fn take_hushed(&self) -> bool {
-        self.hushed.swap(false, Ordering::SeqCst)
-    }
-
     /// Which stage the login screen is in, or 0 when it is closed.
     pub fn set_login(&self, stage: u8) {
         self.login.store(stage, Ordering::Relaxed);
@@ -238,6 +227,9 @@ impl Shared {
 
     /// Put `text` in the editor: the reader takes it before its next key.
     pub fn load(&self, text: String) {
+        if !text.is_empty() {
+            self.put();
+        }
         if let Ok(mut slot) = self.loaded.lock() {
             *slot = Some(text);
         }
@@ -245,10 +237,6 @@ impl Shared {
 
     pub fn take_loaded(&self) -> Option<String> {
         self.loaded.lock().ok().and_then(|mut slot| slot.take())
-    }
-
-    pub fn boxed(&self) -> bool {
-        self.boxed.load(Ordering::Relaxed)
     }
 
     pub fn typing(&self) -> bool {

@@ -138,6 +138,14 @@ def check(proofs: Path) -> tuple[list[str], str]:
                 errors.append(f"{name}: link theorem {theorem} is not stated over {name}")
             if implements not in statement:
                 errors.append(f"{name}: link theorem {theorem} does not name {implements}")
+        # A kernel that no program calls yet says so, with the issue that
+        # decides it (#1692); `runs = true` is the default and is not written.
+        if "runs" in link and link["runs"] is not False:
+            errors.append(f"{name}: `runs` is written only as `runs = false`")
+        if link.get("runs") is False and not isinstance(link.get("issue"), int):
+            errors.append(f"{name}: `runs = false` needs the number of its issue")
+        if "issue" in link and link.get("runs") is not False:
+            errors.append(f"{name}: an `issue` belongs to a link with `runs = false`")
         short = implements.rsplit(".", 1)[-1]
         for law in link.get("laws", []):
             if law not in laws:

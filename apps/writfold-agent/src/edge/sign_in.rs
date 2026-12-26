@@ -45,7 +45,7 @@ impl Reader {
         let drops = key || paste || press;
         if drops {
             self.secret = Draft::default();
-            self.shared.note_hushed();
+            self.shared.drop_key();
         }
         drops
     }

@@ -2,7 +2,7 @@
 //! the transcript's live rows, the prompt and footer, the Ctrl+O pager and
 //! when to paint. The demo and the live load test share it, so the load
 //! test measures the same surface the demo shows.
-use crate::edge::{Input, Page, pick::Shared};
+use crate::edge::{Input, Page, board::waited, pick::Shared};
 use crate::inline::Inline;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
@@ -266,6 +266,7 @@ impl Present {
             full.forget();
         }
         let shared = self.shared.clone();
+        shared.restart();
         Ok(Present {
             shared,
             how: self.how,
@@ -280,18 +281,33 @@ impl Present {
     fn noted(&mut self, input: &Input) {
         self.page_key = true;
         self.armed = false;
-        self.ask.last_input = self.ask.now;
         if !matches!(input, Input::Resize) {
             self.presence.key();
         }
-        self.ask.typing |= matches!(
-            input,
-            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
-        );
+    }
+
+    /// Take one input. The reader waits for the answer of some of them, and
+    /// such a one may ask for a box: the keys so far are the command's.
+    pub fn input<W: Write>(
+        &mut self,
+        input: Input,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let waited = waited(&input);
+        if waited || matches!(input, Input::Menu(_)) {
+            self.ask.commanded(self.shared.counted());
+        }
+        let step = self.taken(input, screen, scene, size);
+        if waited {
+            self.shared.menu_done();
+        }
+        step
     }
 
     /// Take one input; edits and the pager are handled here.
-    pub fn input<W: Write>(
+    fn taken<W: Write>(
         &mut self,
         input: Input,
         screen: &mut Inline<W>,
@@ -300,7 +316,6 @@ impl Present {
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
         self.surface.set_fill(screen.theme().filled());
-        self.meant_for_the_prompt(&input);
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
@@ -322,7 +337,7 @@ impl Present {
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
-            Outcome::Box(key) => Ok(self.box_key(key, scene)),
+            Outcome::Box(front, key) => Ok(self.box_key((front, key), scene)),
             Outcome::Menu(key) => self.menu_answered(key, screen, scene, size),
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
