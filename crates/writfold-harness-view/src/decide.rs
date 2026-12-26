@@ -136,6 +136,8 @@ pub struct Box {
     pub bare: bool,
     /// The terminal's rows, when known: a tall box drops its blank rows.
     pub height: Option<usize>,
+    /// The open goal's words, which a claim's box names.
+    pub goal: Option<String>,
     review_scroll: usize,
     /// The last row Review can scroll to.
     review_max: usize,
@@ -171,6 +173,7 @@ impl Box {
             held,
             bare: false,
             height: None,
+            goal: None,
             review_scroll: 0,
             review_max: 0,
             review_window: 0,

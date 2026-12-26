@@ -34,6 +34,7 @@ use writfold_harness_view::{
 };
 
 mod events;
+mod goals;
 mod modes;
 mod starting;
 
@@ -309,6 +310,10 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+                Step::Slash(Command::Goal(rest)) => {
+                    goals::typed(&rest, (present, &mut scene), (live, busy));
+                }
+                Step::Goal(approved) => goals::answered(approved, present, live),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
@@ -414,6 +419,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Report(_)
         | Step::Offer(_)
         | Step::Opened(_)
+        | Step::Goal(_)
         | Step::Answer(_)
         | Step::Quit => return,
     };

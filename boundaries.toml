@@ -88,7 +88,7 @@ surface = ["request", "check", "init", "report", "crate"]
 
 [crate.writfold-agent]
 order = [
-  "last_word", "cancels", "colours", "cursor", "declared", "digest", "editor", "faults", "filters", "mcp", "pin", "profiles",
+  "last_word", "cancels", "colours", "cursor", "declared", "digest", "editor", "faults", "filters", "goal", "mcp", "pin", "profiles",
   "quoted",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
@@ -114,7 +114,7 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "closing", "damage", "layout", "inert", "decide", "list", "declared", "drafts", "login",
+  "clock", "glyph", "line", "closing", "damage", "layout", "inert", "decide", "goal", "list", "declared", "drafts", "login",
   "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "presence",

@@ -18,7 +18,10 @@ impl Present {
         scene: &Scene,
     ) -> io::Result<()> {
         let main = scene.agents.iter().find(|row| row.agent == AgentId::MAIN);
-        let boxed = self.open_box.is_some() || self.offer.is_some() || self.review.is_some();
+        let boxed = self.open_box.is_some()
+            || self.goal_box.is_some()
+            || self.offer.is_some()
+            || self.review.is_some();
         let now = Now {
             ms: now_ms,
             working: scene.working(AgentId::MAIN),

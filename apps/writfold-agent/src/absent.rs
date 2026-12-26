@@ -22,7 +22,8 @@ pub fn sat(rows: &[Line]) -> Sat {
         | Line::Given(_)
         | Line::Reconciled { .. }
         | Line::Abandoned { .. }
-        | Line::OutOfRequests(_) => None,
+        | Line::OutOfRequests(_)
+        | Line::Goal(_) => None,
     });
     said.fold(Sat::Unsaid, absent::seat)
 }

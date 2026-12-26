@@ -31,6 +31,7 @@ mod agents;
 mod boxed;
 mod effort;
 mod files;
+pub(crate) mod goal;
 #[cfg(test)]
 mod inert_tests;
 mod menu;
@@ -141,6 +142,7 @@ pub struct Present {
     /// What the title says and when the bell rang (#1589).
     presence: writfold_harness_view::presence::Presence,
     open_box: Option<writfold_harness_view::open_box::OpenBox>,
+    goal_box: Option<writfold_harness_view::goal::GoalBox>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -234,6 +236,7 @@ impl Present {
             offer: None,
             presence: writfold_harness_view::presence::Presence::default(),
             open_box: None,
+            goal_box: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,

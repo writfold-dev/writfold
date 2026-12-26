@@ -81,18 +81,24 @@ pub enum Command {
     Logout,
     /// Leave, as Ctrl+D does.
     Quit,
+    /// `/goal`, with what was typed after it (#1600).
+    Goal(String),
 }
 
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 19] = [
+const COMMANDS: [(&str, &str); 20] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
+    (
+        "/goal",
+        "hold the session to a goal: /goal WORDS, done, drop",
+    ),
     ("/approvals", "the approvals given, with their digests"),
     ("/mode", "how much you are asked: confirm, auto, flow, open"),
     ("/model", "the model and its effort"),
@@ -184,6 +190,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
         ["/work", ..] => Ok(Command::Work(rest(line, "/work"))),
+        ["/goal", ..] => Ok(Command::Goal(rest(line, "/goal"))),
         ["/forget", id] => id
             .parse()
             .ok()

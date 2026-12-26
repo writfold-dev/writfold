@@ -15,6 +15,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod goal;
 mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
@@ -204,6 +205,10 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
+    /// The open goal, as the host's rows name it (#1600).
+    goal: Option<crate::goal::Stated>,
+    /// The main turn's refused stops, and whether that turn ended.
+    early: (usize, bool),
     /// The skills the main agent holds, by ID (`/skills`).
     pub loaded: BTreeSet<String>,
     /// The agents whose last request failed, until their turn ends.
@@ -295,6 +300,9 @@ impl Scene {
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        if self.goal_row(agent, source, text) {
+            return;
+        }
         let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
@@ -404,10 +412,13 @@ impl Scene {
         // nobody stopped it.
         let broke = self.broke.remove(&agent) && how == Ended::Interrupted;
         let out = (self.out_of_requests).filter(|_| agent == AgentId::MAIN);
+        let goal = how == Ended::Unsettled && self.goal.is_some();
+        self.early.1 |= agent == AgentId::MAIN;
         let status = match (how, owed) {
             _ if broke => "failed".to_owned(),
             _ if out.is_some() => crate::closing::out_of_requests(out.unwrap_or_default()),
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
+            (Ended::Unsettled, None) if goal => "ended with the goal open".to_owned(),
             _ => ended(how).to_owned(),
         };
         self.status(agent, status, false);

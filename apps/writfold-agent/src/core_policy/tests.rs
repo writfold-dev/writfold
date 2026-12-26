@@ -12,6 +12,7 @@ mod child_stop;
 mod cuts;
 mod deliver;
 mod ends;
+mod goal;
 mod held_open;
 mod lookup;
 mod members;

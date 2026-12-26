@@ -31,6 +31,7 @@ mod efforts;
 mod faults;
 mod filters;
 mod full;
+mod goal;
 #[cfg(test)]
 mod host_git;
 mod inline;

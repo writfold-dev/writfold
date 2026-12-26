@@ -49,6 +49,7 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
             many,
             typed,
             grant: false,
+            claim: false,
         }),
         ..plain(id)
     }

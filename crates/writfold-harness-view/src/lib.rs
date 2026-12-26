@@ -29,6 +29,7 @@ pub mod drafts;
 pub mod drawn;
 pub mod effort;
 pub mod glyph;
+pub mod goal;
 pub mod inert;
 pub mod layout;
 pub mod line;

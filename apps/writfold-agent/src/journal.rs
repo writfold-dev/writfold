@@ -18,6 +18,7 @@ mod codec;
 mod compaction;
 mod decode;
 pub mod given;
+mod goal;
 mod operator;
 mod planned;
 mod released;
@@ -95,6 +96,8 @@ pub struct FileJournal {
     released: Vec<writfold_harness::engine::report::Release>,
     /// Where the session last said it stood.
     stood: Option<Stood>,
+    /// The session's goal, which hears the operator's picks from the events.
+    goal: crate::goal::Shared,
     /// What this process wrote on `returned` lines and has not yet given.
     returned: std::collections::BTreeMap<CallId, Outcome>,
 }
@@ -201,6 +204,7 @@ impl FileJournal {
             failed: None,
             released: Vec::new(),
             stood: None,
+            goal: crate::goal::Shared::default(),
             returned: std::collections::BTreeMap::new(),
         }
     }
@@ -213,6 +217,16 @@ impl FileJournal {
         self.write(&now.encode(), false)?;
         self.stood = Some(now);
         Ok(())
+    }
+
+    /// Hear the operator's picks for `goal`, from the events applied.
+    pub fn hears(&mut self, goal: crate::goal::Shared) {
+        self.goal = goal;
+    }
+
+    /// Write that the goal was set or ended.
+    pub fn goal(&mut self, happened: &crate::goal::Happened) -> Result<(), String> {
+        self.write(&goal::encode(happened), true)
     }
 
     /// Say that a report is about to be sent, on the disk before it is.
@@ -251,6 +265,7 @@ impl FileJournal {
 
 impl Journal for FileJournal {
     fn applied(&mut self, event: &Event) -> Result<(), String> {
+        self.goal.applied(event);
         self.write(&codec::applied(event), false)?;
         if let Event::ToolReturned { call, outcome } = event {
             self.returned.insert(*call, outcome.clone());
@@ -369,7 +384,8 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             | Line::Report(_)
             | Line::Stood(_)
             | Line::Given(_)
-            | Line::OutOfRequests(_) => {}
+            | Line::OutOfRequests(_)
+            | Line::Goal(_) => {}
             Line::Intent {
                 call,
                 tool,
@@ -439,6 +455,18 @@ impl Read {
         let mut cut = self.uncertain();
         cut.retain(|call| before.contains(call));
         cut
+    }
+
+    /// The goal the journal left open (#1600).
+    pub fn goal(&self) -> Option<writfold_harness_view::goal::Stated> {
+        let last = self.rows.iter().rev().find_map(|row| match row {
+            Line::Goal(happened) => Some(happened),
+            _ => None,
+        });
+        match last {
+            Some(crate::goal::Happened::Set { stated, .. }) => Some(stated.clone()),
+            Some(crate::goal::Happened::Ended(_)) | None => None,
+        }
     }
 
     /// Where the session stood when it last said so.

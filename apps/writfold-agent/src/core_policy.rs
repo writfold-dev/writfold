@@ -86,6 +86,8 @@ pub struct CorePolicy {
     /// a read counts once its ledger line is written (#455).
     pub seen: crate::seen::Seen,
     pub(crate) attempts: attempts_site::Kept,
+    /// The session's goal (#1600).
+    pub goal: crate::goal::Shared,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -158,6 +160,7 @@ impl CorePolicy {
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
             attempts: Default::default(),
+            goal: Default::default(),
         })
     }
 
@@ -171,6 +174,9 @@ impl CorePolicy {
 
     /// A call at a site before it runs: Core's guard site, closed.
     fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
+        if let Some(refused) = self.claim_refused(agent, call) {
+            return refused;
+        }
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);
@@ -238,6 +244,10 @@ impl CorePolicy {
                 self.recorded = self.recorded.saturating_add(1);
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
+                if agent == 0 {
+                    let home = self.cwd_of(agent) == self.cwd;
+                    self.goal.returned(call, outcome, home);
+                }
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
@@ -288,6 +298,7 @@ impl CorePolicy {
                     let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
                     let mut verdict = Verdict::deny(&shown, &fix);
                     refusal::stopped(&rows, &self.cwd, &mut verdict);
+                    self.goal_too(agent, &mut verdict);
                     return verdict;
                 }
                 let mut verdict = Verdict::pass();
@@ -298,7 +309,7 @@ impl CorePolicy {
                         required: false,
                     });
                 }
-                verdict
+                self.goal_owed(agent, verdict)
             }
             Err(why) => Verdict::deny(
                 &format!("the stop rules could not be read: {why}; an undecided site never passes"),
@@ -430,7 +441,10 @@ impl Policy for CorePolicy {
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
                 (Site::SessionEnd, _) => self.end_as(asked.said.unwrap_or("other")),
-                (Site::PromptSubmit, _) => self.prompt_site(asked.said),
+                (Site::PromptSubmit, _) => {
+                    let verdict = self.prompt_site(asked.said);
+                    self.goal_noted(asked.agent.0, verdict)
+                }
                 (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
@@ -449,6 +463,7 @@ impl Policy for CorePolicy {
 mod attempts_site;
 mod bind_site;
 mod deliver_site;
+mod goal_site;
 mod instructions_site;
 mod marks;
 mod prompt_site;

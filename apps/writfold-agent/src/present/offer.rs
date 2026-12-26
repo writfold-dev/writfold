@@ -18,6 +18,7 @@ impl Present {
         scene.front().is_none()
             && self.surface.draft_empty()
             && self.review.is_none()
+            && self.goal_box.is_none()
             && self.login.is_none()
             && self.rewind.is_none()
             && self.pager.is_none()

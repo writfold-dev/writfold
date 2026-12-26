@@ -46,6 +46,9 @@ impl Asking {
 impl Present {
     /// A key for whichever box is in front.
     pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
+        if self.asking_goal(scene) {
+            return self.goal_box_key(&key);
+        }
         if self.opening(scene) {
             return self.open_box_key(&key);
         }
@@ -108,7 +111,11 @@ impl Present {
             self.ask.hits.clear();
             self.surface.set_box(None);
             self.shared.set_box(false, false);
-            // The box of open, the first start's, then a report's.
+            // A goal's box, the box of open, the first start's, a report's.
+            let goal = self.paint_goal_box(room);
+            if goal > 0 {
+                return Ok(goal);
+            }
             let open = self.paint_open_box(room);
             if open > 0 {
                 return Ok(open);
@@ -138,6 +145,7 @@ impl Present {
             boxed.typed_into_prompt(at);
         }
         boxed.height = Some(size.height);
+        boxed.goal = scene.goal().map(|goal| goal.shown().to_owned());
         boxed.bare = screen.theme().colourless();
         boxed.laid(&scene.asks, room);
         boxed.tick(self.ask.now, self.ask.drawn == Some(boxed.open));

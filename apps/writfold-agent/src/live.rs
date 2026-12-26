@@ -42,12 +42,16 @@ pub enum Msg {
     Load(String),
     /// The words after `/work` (#1293).
     Work(String),
+    /// The goal's box approved, or `/goal done` and `drop` (#1600).
+    Goal(goal::Op),
     /// Send or settle a report draft, and say what came of it (#890).
     Report(Asked),
     /// The session is over: close it through its own site.
     Quit,
 }
 
+mod goal;
+pub use goal::Op as GoalOp;
 use hear::{Ear, hear};
 use report::Facts;
 
@@ -198,7 +202,14 @@ fn work(
         Command::Show(view) => Some(view),
         _ => None,
     });
-    let _ = seen.send(shown.collect());
+    let held = policy.goal.clone();
+    // A resumed session shows the goal it still holds; nothing is started.
+    let resumed = held.open().map(|stated| View::Injected {
+        agent: AgentId::MAIN,
+        source: writfold_harness_view::goal::OPEN.to_owned(),
+        text: stated.encode(),
+    });
+    let _ = seen.send(shown.chain(resumed).collect());
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
@@ -209,9 +220,18 @@ fn work(
     let (mut ended, mut closing) = (None, false);
     // What the operator sent that waits for the turn to end, in order.
     let mut later = VecDeque::new();
+    // Rows of the goal that wait for the call or the turn's end they follow.
+    let (mut running, mut waiting) = (false, Vec::new());
     loop {
         while let Ok(msg) = from.try_recv() {
-            hear(msg, &mut driver, &cancel, &mut later);
+            match msg {
+                Msg::Goal(op) if running => {
+                    if let Some(happened) = goal::take(op, &held, &seen, true) {
+                        held.keep_unwritten(happened);
+                    }
+                }
+                msg => hear(msg, &mut driver, &cancel, &mut later),
+            }
         }
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
@@ -226,11 +246,16 @@ fn work(
             seen: &seen,
             cancel: &cancel,
             later: &mut later,
+            goal: (&held, running),
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
+            goal::follow(&mut views, &mut waiting, &held, &mut file);
             tree.follow(&views);
+            running |= (views.iter())
+                .any(|view| matches!(view, View::Prompt { agent, .. } if *agent == AgentId::MAIN));
             if let Some(how) = main_ended(&views) {
+                running = false;
                 ended = Some(how);
                 stand(&policy, &mut file);
                 views.extend(told.changed());
@@ -250,6 +275,10 @@ fn work(
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
+            Next::Goal(op) => {
+                cancel.settle(AgentId::MAIN);
+                goal::between(op, (&held, &mut file), (&mut driver, &seen));
+            }
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -280,6 +309,7 @@ enum Next {
     Event(Event),
     Report(Asked),
     Work(String),
+    Goal(goal::Op),
     Tick,
     Over,
 }
@@ -300,6 +330,7 @@ fn waited(
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
+        Ok(Msg::Goal(op)) => Next::Goal(op),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
         Err(RecvTimeoutError::Timeout) => Next::Tick,
     }

@@ -54,6 +54,14 @@ pub(crate) fn journaled(
             crate::theme::write_line(out, &Theme::detect(), absent::MET)?;
         }
     }
+    // Only an attended session is held: a goal is the operator's, who is
+    // there to be asked.
+    if operator {
+        policy
+            .goal
+            .restore(read.as_ref().and_then(journal::Read::goal));
+        file.hears(policy.goal.clone());
+    }
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
     let (engine, first) = match read {

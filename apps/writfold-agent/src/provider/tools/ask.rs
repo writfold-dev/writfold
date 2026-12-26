@@ -46,6 +46,12 @@ fn flag(value: &Value, key: &str, default: bool) -> Result<bool, String> {
 
 /// The subject (the question) and arguments of an `ask` call.
 pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
+    // The model's claim of the goal (#1600): the question is its reason and
+    // the options are the host's, never its own.
+    if flag(value, "goal", false)? {
+        let question = crate::goal::claim(&clean(&value["question"], "the question")?);
+        return Ok((question.text.clone(), question.encode()));
+    }
     let listed = value["options"]
         .as_array()
         .ok_or("ask: \"options\" is missing or not a list")?;
@@ -69,6 +75,7 @@ pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
         many: flag(value, "many", false)?,
         typed: flag(value, "typed", true)?,
         grant: false,
+        claim: false,
     };
     Ok((question.text.clone(), question.encode()))
 }

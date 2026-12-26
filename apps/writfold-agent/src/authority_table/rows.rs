@@ -268,6 +268,7 @@ fn question() -> String {
         many: false,
         typed: false,
         grant: false,
+        claim: false,
         options: vec![option("first"), option("second")],
     };
     question.encode()

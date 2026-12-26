@@ -64,13 +64,15 @@ impl Present {
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
+        let goal = status::goal_rows(scene.goal().is_some(), room, size.height);
         let above = if boxed > 0 {
-            boxed.saturating_add(under)
+            boxed.saturating_add(under).saturating_add(goal)
         } else {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
                 .saturating_sub(missing)
                 .max(listed.saturating_add(3).saturating_add(under))
+                .saturating_add(goal)
                 .saturating_add(working.len())
         };
         self.surface.set_working(working);

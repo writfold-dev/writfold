@@ -33,6 +33,7 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
         Command::Work(_)
+        | Command::Goal(_)
         | Command::Login
         | Command::Logout
         | Command::Status

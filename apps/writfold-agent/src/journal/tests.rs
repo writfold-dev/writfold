@@ -119,6 +119,7 @@ fn way_out() -> Vec<Event> {
                 many: false,
                 typed: false,
                 grant: false,
+                claim: false,
             },
         },
         Event::Settled {

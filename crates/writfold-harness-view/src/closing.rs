@@ -7,6 +7,7 @@ const FAILED: &str = "Failed";
 const OWED: &str = "Ended with work owed";
 const HELD: &str = "Stopped after";
 const OUT: &str = "ended: out of requests";
+pub(crate) const GOAL: &str = "Ended with the goal open";
 
 /// How a main turn that used up its `allowance` closed (#1581), and what
 /// lets it go on.
@@ -33,7 +34,7 @@ pub(crate) fn begins(how: Option<Ended>, broke: bool, time: &str) -> (String, bo
 
 /// Whether a closing line tells of a turn that did not go well.
 pub(crate) fn ill(words: &str) -> bool {
-    [FAILED, OWED, HELD, OUT]
+    [FAILED, OWED, HELD, OUT, GOAL]
         .iter()
         .any(|lead| words.starts_with(lead))
 }
@@ -44,6 +45,7 @@ pub(crate) fn stressed(rows: &mut [Line], words: &str) {
     let (length, tone) = match () {
         () if words.starts_with(OWED) => (OWED.len(), Tone::Warn),
         () if words.starts_with(OUT) => (OUT.len(), Tone::Warn),
+        () if words.starts_with(GOAL) => (GOAL.len(), Tone::Warn),
         () if words.starts_with(HELD) => (usize::MAX, Tone::Bad),
         () => (FAILED.len(), Tone::Bad),
     };
