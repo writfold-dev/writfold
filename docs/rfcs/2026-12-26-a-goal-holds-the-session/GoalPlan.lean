@@ -7,7 +7,7 @@ A draft. It checks alone, with Lean's core and nothing else. When the
 kernel lands it becomes a part of `proofs/Calculus/Goal.lean` over
 `crates/writfold-core/src/native/goal/plan.rs`.
 
-Five decisions, each one total function:
+Six decisions, each one total function:
 
 1. `offer`: whether `/goal plan` may be stated at all, and whether the host
    can ever say that such a goal is reached. A run with no plan, a plan
@@ -16,13 +16,19 @@ Five decisions, each one total function:
 2. `verdict`: what the plan says at a stop, against the steps the operator
    approved. Only `complete` is a pass: every step done on passing checks,
    none skipped, attested or waived, nothing stale, the policy as pinned,
-   and every approved step still in the plan.
+   and every approved step still in the plan. A step that names no gate is
+   closed by the model's word; it counts only if the box named it, so the
+   operator's approval covers it. One that comes later is an exception, as
+   a skip is.
 3. `reached`: the evidence the goal's kernel (`Goal.lean`, `reaches`) is
    given for a plan. The host ends a goal on nothing else.
 4. `mayClaim`: whether the model's claim is put before the operator. Not
    while a step is open.
 5. `told`: the place the model is told: the first open step, and where it
    stands in the list.
+6. `gatesFact`: gates as a goal's check (`/goal gate:<id>`, `/goal gates`).
+   Only a gate that stands `satisfied` counts: a statement and a waiver
+   are words, and the model can file them.
 
 Assumed, and said in the RFC: a step's `id` is its path, which names one
 step of one template snapshot, so a path never comes to name another step;
@@ -73,12 +79,13 @@ structure Plan where
   ended : Bool
   deriving DecidableEq
 
-/-- What the operator approved: the run, its steps, and how many of them
-were open. -/
+/-- What the operator approved: the run, its steps, how many of them were
+open, and the steps that name no gate, which the box named. -/
 structure Snap where
   run : Nat
   ids : List Nat
   opens : Nat
+  bare : List Nat
   deriving DecidableEq
 
 /-- Every case is written out: no arm stands for "the rest". -/
@@ -103,7 +110,18 @@ def ids (p : Plan) : List Nat := p.steps.map (·.id)
 /-- The current step: the first that is open. -/
 def current (l : List Step) : Option Step := l.find? isOpen
 
-def snap (p : Plan) : Snap := ⟨p.run, ids p, (p.steps.filter isOpen).length⟩
+/-- The steps the box names as having no check: every step of the plan
+that names no gate, open or done. -/
+def named (p : Plan) : List Nat := (p.steps.filter (fun st => !st.gated)).map (·.id)
+
+def snap (p : Plan) : Snap := ⟨p.run, ids p, (p.steps.filter isOpen).length, named p⟩
+
+/-- A step's close can rest on a check, or the operator approved that it
+has none. -/
+def covered (s : Snap) (st : Step) : Bool := st.gated || decide (st.id ∈ s.bare)
+
+/-- A step that counts for the goal: done on passing checks, and covered. -/
+def good (s : Snap) (st : Step) : Bool := isPassed st && covered s st
 
 /-- Every step that was approved is still a step of the plan. -/
 def kept (s : Snap) (p : Plan) : Bool := s.ids.all (fun i => decide (i ∈ ids p))
@@ -148,7 +166,8 @@ inductive Verdict where
   | missing
   | moved
   | stale
-  /-- Every step is closed, and one of them not by a passing check. -/
+  /-- Every step is closed, and one of them not by a passing check, or by
+  the model's word where the operator approved no such step. -/
   | exceptions
   | complete
   deriving DecidableEq
@@ -163,7 +182,7 @@ def verdict (s : Snap) (p : Plan) : Verdict :=
       if !p.required then .missing
       else if p.moved then .moved
       else if p.stale then .stale
-      else if p.repinned || !p.steps.all isPassed then .exceptions
+      else if p.repinned || !p.steps.all (good s) then .exceptions
       else .complete
 
 /-- Core's fact for the goal's requirement (`Goal.lean`, `Fact`). -/
@@ -264,11 +283,25 @@ theorem open_close (s : Step) : isOpen s = true ↔ s.close = .open := by
   unfold isOpen
   cases hc : s.close <;> simp
 
-theorem all_passed_none_open (l : List Step) (h : l.all isPassed = true) : current l = none := by
+theorem good_passed (s : Snap) (st : Step) (h : good s st = true) : isPassed st = true := by
+  unfold good at h
+  rw [Bool.and_eq_true] at h
+  exact h.1
+
+theorem good_covered (s : Snap) (st : Step) (h : good s st = true) :
+    st.gated = true ∨ st.id ∈ s.bare := by
+  unfold good covered at h
+  rw [Bool.and_eq_true, Bool.or_eq_true] at h
+  cases h.2 with
+  | inl g => exact Or.inl g
+  | inr b => exact Or.inr (by simpa using b)
+
+theorem all_good_none_open (s : Snap) (l : List Step) (h : l.all (good s) = true) :
+    current l = none := by
   unfold current
   rw [List.find?_eq_none]
   intro x hx
-  have := (List.all_eq_true.mp h) x hx
+  have := good_passed s x ((List.all_eq_true.mp h) x hx)
   simp [passed_not_open x this]
 
 /-- What `complete` is, in one sentence. Every other law about it is read
@@ -276,7 +309,7 @@ off this. -/
 theorem complete_iff (s : Snap) (p : Plan) :
     verdict s p = .complete ↔
       p.read = true ∧ p.run = s.run ∧ kept s p = true ∧ p.required = true ∧ p.moved = false ∧
-        p.stale = false ∧ p.repinned = false ∧ p.steps.all isPassed = true := by
+        p.stale = false ∧ p.repinned = false ∧ p.steps.all (good s) = true := by
   constructor
   · intro h
     unfold verdict at h
@@ -293,7 +326,7 @@ theorem complete_iff (s : Snap) (p : Plan) :
                 · simp [hr, hrun, hk, hc, hq, hm, hs] at h
                 · by_cases hp : p.repinned = true
                   · simp [hr, hrun, hk, hc, hq, hm, hs, hp] at h
-                  · by_cases ha : p.steps.all isPassed = true
+                  · by_cases ha : p.steps.all (good s) = true
                     · exact ⟨hr, hrun, hk, hq, by simpa using hm, by simpa using hs,
                         by simpa using hp, ha⟩
                     · simp [hr, hrun, hk, hc, hq, hm, hs, hp, ha] at h
@@ -303,14 +336,54 @@ theorem complete_iff (s : Snap) (p : Plan) :
     · simp [hr] at h
   · intro ⟨hr, hrun, hk, hq, hm, hs, hp, ha⟩
     unfold verdict
-    simp [hr, hrun, hk, hq, hm, hs, hp, ha, all_passed_none_open p.steps ha]
+    simp [hr, hrun, hk, hq, hm, hs, hp, ha, all_good_none_open s p.steps ha]
 
 /-- **A complete plan has every step done on a passing check.** -/
 theorem complete_all_passed (s : Snap) (p : Plan) (h : verdict s p = .complete) :
     ∀ st ∈ p.steps, st.close = .passed := by
   intro st hst
   have ha := ((complete_iff s p).mp h).2.2.2.2.2.2.2
-  exact (passed_close st).mp ((List.all_eq_true.mp ha) st hst)
+  exact (passed_close st).mp (good_passed s st ((List.all_eq_true.mp ha) st hst))
+
+/-- **Every step of a complete plan rests on a check, or the operator
+approved that it has none.** -/
+theorem complete_checked_or_approved (s : Snap) (p : Plan) (h : verdict s p = .complete) :
+    ∀ st ∈ p.steps, st.gated = true ∨ st.id ∈ s.bare := by
+  intro st hst
+  have ha := ((complete_iff s p).mp h).2.2.2.2.2.2.2
+  exact good_covered s st ((List.all_eq_true.mp ha) st hst)
+
+/-- **A step with no gate that comes after the approval never completes a
+plan.** It is closed by the model's word, and nobody approved that. -/
+theorem bare_later_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps)
+    (hg : st.gated = false) (later : st.id ∉ s.bare) : verdict s p ≠ .complete := by
+  intro hc
+  cases complete_checked_or_approved s p hc st hst with
+  | inl g => rw [hg] at g; cases g
+  | inr b => exact later b
+
+/-- **The box names every step that has no check,** and only those. -/
+theorem named_is_every_bare (p : Plan) (i : Nat) :
+    i ∈ named p ↔ ∃ st ∈ p.steps, st.id = i ∧ st.gated = false := by
+  unfold named
+  rw [List.mem_map]
+  constructor
+  · intro ⟨st, hst, hi⟩
+    rw [List.mem_filter] at hst
+    exact ⟨st, hst.1, hi, by simpa using hst.2⟩
+  · intro ⟨st, hst, hi, hg⟩
+    exact ⟨st, List.mem_filter.mpr ⟨hst, by simp [hg]⟩, hi⟩
+
+/-- **The approval covers exactly the plan it showed:** every step of it
+has a gate or was named. -/
+theorem approval_covers_its_plan (p : Plan) : ∀ st ∈ p.steps, covered (snap p) st = true := by
+  intro st hst
+  unfold covered snap
+  cases hg : st.gated with
+  | true => rfl
+  | false =>
+    have : st.id ∈ named p := (named_is_every_bare p st.id).mpr ⟨st, hst, rfl, hg⟩
+    simp [this]
 
 /-- **Every step the operator approved is still there, and passed.** A plan
 that lost a step is never complete, so a goal is not reached by making the
@@ -437,7 +510,7 @@ theorem reorder_same (s : Snap) (p q : Plan) (h : p.steps.Perm q.steps)
     congr 1
     funext i
     simp [ids_same i]
-  have all_same : p.steps.all isPassed = q.steps.all isPassed := by
+  have all_same : p.steps.all (good s) = q.steps.all (good s) := by
     rw [Bool.eq_iff_iff, List.all_eq_true, List.all_eq_true]
     exact ⟨fun a x hx => a x (h.mem_iff.mpr hx), fun a x hx => a x (h.mem_iff.mp hx)⟩
   rw [complete_iff, complete_iff, hr, hrun, hq, hm, hs, hp, kept_same, all_same]
@@ -458,7 +531,7 @@ theorem owed_has_open (s : Snap) (p : Plan) (i : Nat) (ho : verdict s p = .owed 
             · simp [a, b, c, hc, d, e] at ho
             · by_cases f : p.stale = true
               · simp [a, b, c, hc, d, e, f] at ho
-              · by_cases g : (p.repinned || !p.steps.all isPassed) = true
+              · by_cases g : (p.repinned || !p.steps.all (good s)) = true
                 · simp [a, b, c, hc, d, e, f, g] at ho
                 · simp [a, b, c, hc, d, e, f, g] at ho
           · simp [a, b, c, hc, d] at ho
@@ -658,15 +731,15 @@ theorem told_none_iff (p : Plan) : told p = none ↔ ∀ st ∈ p.steps, isOpen 
 
 /-! ### The verbs -/
 
-theorem closeFirst_all (c : Close) (hc : c ≠ .passed) (l : List Step)
-    (h : (closeFirst c l).all isPassed = true) : closeFirst c l = l := by
+theorem closeFirst_all (s : Snap) (c : Close) (hc : c ≠ .passed) (l : List Step)
+    (h : (closeFirst c l).all (good s) = true) : closeFirst c l = l := by
   induction l with
   | nil => rfl
   | cons a rest ih =>
     by_cases ha : isOpen a = true
     · have e : closeFirst c (a :: rest) = { a with close := c } :: rest := by simp [closeFirst, ha]
       rw [e, List.all_cons, Bool.and_eq_true] at h
-      exact absurd ((passed_close _).mp h.1) hc
+      exact absurd ((passed_close _).mp (good_passed s _ h.1)) hc
     · have e : closeFirst c (a :: rest) = a :: closeFirst c rest := by simp [closeFirst, ha]
       rw [e, List.all_cons, Bool.and_eq_true] at h
       rw [e, ih h.2]
@@ -680,7 +753,7 @@ theorem only_a_pass_completes (s : Snap) (p : Plan) (v : Verb) (hv : v ≠ .pass
       verdict s { p with steps := closeFirst c p.steps } = .complete → verdict s p = .complete := by
     intro c hc h
     have hall := ((complete_iff s _).mp h).2.2.2.2.2.2.2
-    have same : closeFirst c p.steps = p.steps := closeFirst_all c hc p.steps hall
+    have same : closeFirst c p.steps = p.steps := closeFirst_all s c hc p.steps hall
     rw [same] at h
     exact h
   cases v with
@@ -696,7 +769,7 @@ theorem only_a_pass_completes (s : Snap) (p : Plan) (v : Verb) (hv : v ≠ .pass
       | cons a rest =>
         have : ({ a with close := Close.open } : Step) ∈ (apply (.splice (a :: rest) n) p).steps := by
           simp [apply, opened]
-        have bad := (List.all_eq_true.mp hall) _ this
+        have bad := good_passed s _ ((List.all_eq_true.mp hall) _ this)
         simp [isPassed] at bad
     subst none_new
     have : apply (.splice [] n) p = p := by
@@ -704,13 +777,101 @@ theorem only_a_pass_completes (s : Snap) (p : Plan) (v : Verb) (hv : v ≠ .pass
     rw [this] at h
     exact h
 
+/-! ## 6. Gates as a goal's check -/
+
+/-- How a gate stands (`writfold_core::gate::Standing`, and no usable
+definition). -/
+inductive Standing where
+  | open
+  | satisfied
+  | stale
+  | failed
+  | unknown
+  | attested
+  | waived
+  | undefined
+  deriving DecidableEq
+
+/-- For a goal, only a passing receipt about the present bytes counts. -/
+def passes : Standing → Bool
+  | .satisfied => true
+  | .open => false
+  | .stale => false
+  | .failed => false
+  | .unknown => false
+  | .attested => false
+  | .waived => false
+  | .undefined => false
+
+/-- A gate that could not be judged. -/
+def unsure : Standing → Bool
+  | .unknown => true
+  | .undefined => true
+  | .open => false
+  | .satisfied => false
+  | .stale => false
+  | .failed => false
+  | .attested => false
+  | .waived => false
+
+/-- The fact for `/goal gates` and `/goal gate:<id>`, over the gates the
+goal names: met only when there is one and each stands `satisfied`. -/
+def gatesFact (l : List Standing) : Fact :=
+  if l.isEmpty then .unknown
+  else if l.all passes then .met
+  else if l.all (fun s => passes s || unsure s) then .unknown
+  else .unmet
+
+theorem passes_satisfied (s : Standing) : passes s = true ↔ s = .satisfied := by
+  cases s <;> simp [passes]
+
+/-- **A goal's gates are met only by passing receipts.** -/
+theorem gates_met_iff (l : List Standing) :
+    gatesFact l = .met ↔ l ≠ [] ∧ ∀ s ∈ l, s = .satisfied := by
+  unfold gatesFact
+  cases l with
+  | nil => simp
+  | cons a rest =>
+    by_cases h : (a :: rest).all passes = true
+    · simp only [List.isEmpty_cons, h]
+      simp only [Bool.false_eq_true, ite_false, ite_true, true_iff]
+      exact ⟨by simp, fun s hs => (passes_satisfied s).mp ((List.all_eq_true.mp h) s hs)⟩
+    · have not_all : ¬ ∀ s ∈ a :: rest, s = Standing.satisfied := by
+        intro all
+        exact h (List.all_eq_true.mpr (fun s hs => (passes_satisfied s).mpr (all s hs)))
+      by_cases u : (a :: rest).all (fun s => passes s || unsure s) = true
+      · simp only [List.isEmpty_cons, h, u]
+        simp only [Bool.false_eq_true, ite_false, ite_true]
+        constructor
+        · intro bad; cases bad
+        · intro ⟨_, all⟩; exact absurd all not_all
+      · simp only [List.isEmpty_cons, h, u]
+        simp only [Bool.false_eq_true, ite_false]
+        constructor
+        · intro bad; cases bad
+        · intro ⟨_, all⟩; exact absurd all not_all
+
+/-- **A statement never meets a goal's gate, and neither does a waiver.** -/
+theorem statement_never_meets (l : List Standing) (h : .attested ∈ l) : gatesFact l ≠ .met := by
+  intro m
+  have := ((gates_met_iff l).mp m).2 _ h
+  cases this
+
+theorem waiver_never_meets (l : List Standing) (h : .waived ∈ l) : gatesFact l ≠ .met := by
+  intro m
+  have := ((gates_met_iff l).mp m).2 _ h
+  cases this
+
+theorem no_gate_never_meets : gatesFact [] ≠ .met := by decide
+
 /-! ## Instances -/
 
 def done (i : Nat) : Step := ⟨i, .passed, true⟩
 def todo (i : Nat) : Step := ⟨i, .open, true⟩
 def bare (i : Nat) : Step := ⟨i, .open, false⟩
 def plan (l : List Step) : Plan := ⟨true, 7, l, true, false, false, false, false⟩
-def approved : Snap := ⟨7, [1, 2, 3], 2⟩
+def approved : Snap := ⟨7, [1, 2, 3], 2, []⟩
+def word (i : Nat) : Step := ⟨i, .passed, false⟩
 
 example : snap (plan [done 1, todo 2, todo 3]) = approved := by decide
 example : offer (plan [done 1, todo 2, todo 3]) = .plan true := by decide
@@ -727,7 +888,7 @@ example : approve 4 5 = false := by decide
 example : verdict approved (plan [done 1, todo 2, todo 3]) = .owed 2 := by decide
 example : verdict approved (plan [done 1, done 2, done 3]) = .complete := by decide
 example : reached approved (plan [done 1, done 2, done 3]) = true := by decide
-example : reached ⟨7, [1, 2, 3], 0⟩ (plan [done 1, done 2, done 3]) = false := by decide
+example : reached ⟨7, [1, 2, 3], 0, []⟩ (plan [done 1, done 2, done 3]) = false := by decide
 example : verdict approved (plan [done 1, ⟨2, .skipped, true⟩, done 3]) = .exceptions := by decide
 example : verdict approved (plan [done 1, ⟨2, .attested, true⟩, done 3]) = .exceptions := by decide
 example : verdict approved (plan [done 1, ⟨2, .waived, true⟩, done 3]) = .exceptions := by decide
@@ -744,8 +905,22 @@ example : verdict approved { plan [done 1, done 2, done 3] with repinned := true
   decide
 example : verdict approved { plan [done 1, done 2, done 3] with required := false } = .missing := by
   decide
+example : named (plan [word 1, bare 2, todo 3]) = [1, 2] := by decide
+example : snap (plan [word 1, bare 2, todo 3]) = ⟨7, [1, 2, 3], 2, [1, 2]⟩ := by decide
+example : verdict ⟨7, [1, 2, 3], 2, [1, 2]⟩ (plan [word 1, word 2, done 3]) = .complete := by decide
+example : verdict ⟨7, [1, 2, 3], 2, [1]⟩ (plan [word 1, word 2, done 3]) = .exceptions := by decide
+example : verdict approved (plan [done 1, done 2, done 3, word 4]) = .exceptions := by decide
+example : verdict approved (plan [done 1, done 2, done 3, bare 4]) = .owed 4 := by decide
 example : fact .exceptions = .unmet := by decide
 example : fact .changed = .unknown := by decide
+
+example : gatesFact [.satisfied, .satisfied] = .met := by decide
+example : gatesFact [.satisfied, .attested] = .unmet := by decide
+example : gatesFact [.satisfied, .waived] = .unmet := by decide
+example : gatesFact [.satisfied, .stale] = .unmet := by decide
+example : gatesFact [.satisfied, .unknown] = .unknown := by decide
+example : gatesFact [.failed, .unknown] = .unmet := by decide
+example : gatesFact [] = .unknown := by decide
 
 example : mayClaim (verdict approved (plan [done 1, todo 2, todo 3])) = false := by decide
 example : mayClaim (verdict approved (plan [done 1, ⟨2, .skipped, true⟩, done 3])) = true := by decide

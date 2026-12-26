@@ -147,9 +147,16 @@ it and Esc goes back to the one before.
   the main agent runs that line as an ordinary `run` and it exits 0, and
   no other call of the main agent follows before the turn's end (see "A
   command as the check").
-- **A gate.** A requirement word that exists: `gate:<id>` or `gates.met`
-  (`REQUIREMENTS`, `guard/rules.rs`), reached on Core's fact with
-  receipts filed after the approval.
+- **A gate.** The gates a requirement word names: `gate:<id>`, or every
+  gate the run owes as `gates.met` lists them (`REQUIREMENTS`,
+  `guard/rules.rs`). It is reached when each of them stands `satisfied`,
+  on receipts filed after the approval. **A statement and a waiver do not
+  count for a goal**, whatever the gate's own `accept` says: they are
+  words, the model can file them (`gate attest`, `gate waive`), and the
+  model's word reaches nothing. A gate that stands on one is owed, and the
+  note says so. A run that owes no gate has nothing a receipt could
+  meet, so `/goal gates` is refused there with one line and no box.
+  `gates.met` itself is unchanged for the project's rules.
 - The bound is `[goal] requests` of the operator's own file (300 unless
   set), or the number typed.
 - One goal at a time. `/goal` on an open goal shows it; a new one is
@@ -459,7 +466,7 @@ nothing before it.
 | Bound the refusals | `native::turn::step(turn, input, limit)`, `stop_bounded` | The `limit` is the goal's number while one is open |
 | Put the claim before the operator | The `ask` tool, its box and its proved shape (`native::asked`); a question's kind, as the folder question has one (`Question::grant`, #956) | One argument, `"goal": true`; the options are then the host's, and the question says that it is a claim, so the box opens on No |
 | Say that the end is reached, by a command | `run`, its decision and its record at the post-tool site | The host compares the command line and reads the exit |
-| Say that the end is reached, by a gate | Gates, `kb gate run`, receipts; `gate:<id>`, `gates.met` | The consult names a moment: only receipts filed after it count |
+| Say that the end is reached, by a gate | Gates, `kb gate run`, receipts; `gate:<id>`, `gates.met` | The consult names a moment: only receipts filed after it count, and only a gate that stands `satisfied` (`gatesFact`, in the amendment's draft) |
 | Bound the work | `native::budget` (`root`, `spend`, reserve and refund) | The root's fuel is the goal's remainder, and it is kept at the turn's end |
 | Start a turn with nobody typing | `native::task::wakes` | One more condition: `goal::may_start` |
 | Say why it stands | The five words of #950 | The reason of `held` |
@@ -589,6 +596,9 @@ words.
   less.
 - **`fresh`.** A test with a gate's pass filed before the approval on the
   same tree: not reached until the gate is run again.
+- **Only `satisfied`.** A test in which the model files `gate attest` or
+  `gate waive` after the approval, on a gate whose `accept` takes them:
+  `gates.met` is met for a rule, and the goal is not reached.
 
 ### Not modelled
 
@@ -798,12 +808,19 @@ Under the standing approval, with the defaults of the draft:
    is taken with Enter and Esc goes back; the row of an early end counts
    them and names what is missing; the row that closes a goal says how
    many requests it took; `/goal more` is offered as `/goal more 100`.
+10. **A gate as a goal's check counts only when it stands `satisfied`.**
+    Step 3 took Core's `gates.met`, which takes a statement and a waiver
+    where the gate's `accept` does. For a rule of the project that is the
+    project's choice. For a goal it would let the model reach the end by
+    filing a statement, which is its claim in another form. (A change to
+    step 3 as first written; #1603 says the same.)
 
 ## Amendment: a goal over the run's plan (26 December 2026)
 
-Proposed, for [#1646](https://github.com/writfold-dev/writfold/issues/1646).
-Design only: the laws and the model beside this file check alone and are
-called by nothing. It adds one kind of check, `/goal plan`, and one line
+Accepted under the standing approval, for
+[#1646](https://github.com/writfold-dev/writfold/issues/1646). Design
+only: the laws and the model beside this file check alone and are called
+by nothing. It adds one kind of check, `/goal plan`, and one line
 to what the model is told. It reopens nothing above: a goal needs no plan,
 stays above the plan and is no step of it.
 
@@ -816,9 +833,8 @@ says when the session may stop. Today the two do not know of each other:
 - A goal in words on a run with a plan sends the model on with `the goal
   is open` and no word of the step it stands at.
 - `/goal gates` (step 3) reads the gates the plan names, not its steps. It
-  can be reached with every step still open, since nobody need advance. It
-  takes a gate as met where the project's rule does, a statement and a
-  waiver included. A skipped step says nothing to it.
+  can be reached with every step still open, since nobody need advance,
+  and a skipped step says nothing to it.
 
 The picture asked for is the simple one: the plan is the model's list of
 work, it says what is next, and the goal is reached when all of it is
@@ -837,7 +853,8 @@ of the two is not enough:
 | Reads | every gate the run owes, as it stands now | every step, how it was closed, and whether it still holds |
 | A step nobody advanced | says nothing | owed |
 | A step closed by `plan skip` | says nothing | never reached by the host |
-| A gate met by a statement or a waiver | as the project's rule takes it | never reached by the host |
+| A gate met by a statement or a waiver | owed (only `satisfied` counts for a goal) | never reached by the host |
+| A step that names no gate | says nothing | counts only if the box named it |
 | What the model is told | the gate | the step, what it owes, the plan's own next command |
 
 `/goal gates` stays what a run with no plan has.
@@ -858,7 +875,8 @@ of the two is not enough:
 │  goal       every step of the plan is done
 │  plan       change · 7 steps: 2 done, 5 open · now step 3 of 7, implement
 │  reached    when every step is done on a passing check and none is skipped
-│  checks     4 of the 5 open steps name one: quality, unit, review, reflected
+│  checks     3 of the 5 open steps name one: quality, unit, reflected
+│  no check   2 open steps have none: the agent's word closes them: docs, deliver
 │  bound      300 model requests in all, however many turns it takes
 │
 │  What the agent may do does not change.
@@ -872,6 +890,15 @@ of the two is not enough:
   every step is closed already; no open step names a check. The last is
   the empty plan in another form: steps with no gate are closed by the
   model's `plan advance` alone, and that is the model's word.
+- **The box names every step that has no check, and the approval covers
+  exactly those.** A step that names no gate is closed by `plan advance`
+  alone, which is the model's word. The row `no check` lists the open
+  ones by name; when a done step had none, a second row says so (`1 done
+  step had none: research`). With the operator's approval those steps
+  count when they are done. A step with no gate that comes into the plan
+  after the approval was approved by nobody: it is an exception, as a skip
+  is, and goes to the operator's yes. With no such step the row is not
+  shown.
 - **Where the host cannot be the one who ends it, the box says so.** If a
   step is already skipped, or done on a statement or a waiver, or the run
   was repinned, the plan can never read `complete`. The third row is then
@@ -882,8 +909,9 @@ of the two is not enough:
   session spliced one), Enter approves nothing: the box is drawn again
   with the plan as it is and `the plan moved while this was open`.
 - **What is approved is kept.** The goal's line in the journal holds the
-  run's ID, the paths of the plan's steps at the approval and how many of
-  them were open. The goal is about that run and those steps, wherever the
+  run's ID, the paths of the plan's steps at the approval, how many of
+  them were open, and the paths of the steps the box named as having no
+  check. The goal is about that run and those steps, wherever the
   session's pointer goes afterwards.
 
 ### When it is reached
@@ -894,11 +922,11 @@ judges it as `plan status` does. The plan has one word
 
 | The plan says | The goal |
 |---|---|
-| `complete`: every step done, each on passing checks only, nothing stale, the policy as pinned, and every approved step still in the plan | ends `reached`. The line names the plan: `change · 7 steps, each on a passing check` |
+| `complete`: every step done, each on passing checks only, nothing stale, the policy as pinned, every approved step still in the plan, and no step without a gate but those the box named | ends `reached`. The line names the plan and what rested on a word: `change · 7 steps: 5 on a passing check, 2 with none, as approved` |
 | A step is open, approved or added since | the end is refused; the note names the step |
 | A done step no longer holds, or the policy moved | refused; the note names the step and the gate, with the plan's own `why:` |
 | A required template is not in the plan | refused; the note names `plan use NAME` |
-| Every step is closed, and one of them by a skip, a statement or a waiver; or the run was repinned | refused, once more: only the operator can say. The note names those steps and the claim (`ask` with `"goal": true`) |
+| Every step is closed, and one of them by a skip, a statement or a waiver, or with no gate and not named in the box; or the run was repinned | refused, once more: only the operator can say. The note names those steps and the claim (`ask` with `"goal": true`) |
 | A step that was approved is not in the plan | owed like a check that cannot be judged (Decided, 4); the note says that the plan is not the one approved |
 | The plan cannot be read, or is another run's | the same |
 
@@ -914,6 +942,8 @@ So the model cannot reach the goal by making the plan smaller:
   the others. A plan only grows; the goal follows it.
 - **A statement or a waiver** closes a step as the project's rule allows
   and is, for the goal, the model's word: it reaches nothing.
+- **A step with no gate** is closed by the model's word too. It counts
+  where the operator approved it by name, and nowhere else.
 
 A plan that closed with exceptions is not a failure. The goal then ends as
 a goal in words does, by the operator's yes, and the claim's box says what
@@ -923,9 +953,10 @@ the exceptions are, in the host's words:
 Is the goal reached?
 
 goal       every step of the plan is done
-plan       7 steps closed: 5 on a passing check
+plan       7 steps closed: 4 on a passing check
            review    on a statement, by agent
            docs      skipped by agent: "no user-facing change"
+           notes     no check, added after you approved
 why        "the change is merged and the checks pass."   the agent's words
 ```
 
@@ -980,7 +1011,7 @@ write is found at the next read:
 |---|---|
 | advances a step | the step counts: a record is a record, whoever wrote it |
 | skips a step, or advances one on a statement | an exception: the operator decides at the end, and the box names who |
-| splices a template | its steps are owed; the note says they were added since the approval |
+| splices a template | its steps are owed; the note says they were added since the approval. One of them with no gate is an exception once it is closed |
 | revises the order | the note names another step; nothing else changes |
 | sets a second plan in another clone, or leaves two orders after a merge | the plan cannot be read: owed, and the note says why |
 | closes the run | no step can be closed any more: owed; the operator drops the goal or says that it is reached |
@@ -1001,8 +1032,9 @@ them.
 reasons. A session needs no plan: `/goal plan` is one kind of check, and
 is refused where there is none. And the model steps the plan, so its step
 must count for nothing by itself: a step counts for the goal only where a
-receipt met every gate it names, and every other way of closing one goes
-to the operator. The plan gets no step for the goal and no step that
+receipt met every gate it names, or where the operator approved by name
+that it has none, and every other way of closing one goes to the
+operator. The plan gets no step for the goal and no step that
 loops.
 
 ### Proof obligations
@@ -1014,11 +1046,13 @@ Lean only.
 
 ```
 offer(plan) -> Unread | NoPlan | RunClosed | NothingOpen | NoCheck | Plan{by_host}
+named(plan) -> steps                   the steps with no gate, which the box names
 approve(shown, now) -> bool            the box is approved only for the plan it showed
 verdict(snapshot, plan) -> Unknown | Changed | Owed(step) | Missing | Moved | Stale | Exceptions | Complete
 reached(snapshot, plan) -> bool        the evidence `goal::step` is given
 may_claim(verdict) -> bool             whether a claim reaches the operator
 told(plan) -> Option<(k, n, step)>     the place the model is told
+gates_fact(standings) -> Met | Unmet | Unknown    gates as a goal's check (step 3)
 ```
 
 `plan` is what the fold and `policy::summary` already give: each step's
@@ -1031,7 +1065,9 @@ whether the plan read as one order; the run; and the facts `stale`,
 
 | Law | Says | Assumes |
 |---|---|---|
-| `complete_iff` | `complete` is: read, the approved run, every approved step in the plan, the required templates there, nothing moved, stale or repinned, and every step passed | |
+| `complete_iff` | `complete` is: read, the approved run, every approved step in the plan, the required templates there, nothing moved, stale or repinned, and every step passed and covered: it names a gate, or the box named it | |
+| `complete_checked_or_approved`, `bare_later_never_complete` | Every step of a complete plan names a gate or was named in the box; a step with no gate that came after the approval never completes a plan | a path names one step for ever |
+| `named_is_every_bare`, `approval_covers_its_plan` | The box names every step with no gate and only those; the approval covers the plan it showed | |
 | `complete_all_passed`, `skip_never_complete`, `attest_never_complete`, `waive_never_complete`, `open_never_complete` | A plan with a step that is skipped, done on a statement or a waiver, or open, is never complete | `Close` is the fold's |
 | `complete_keeps_approved`, `smaller_never_complete` | Every approved step is in a complete plan, passed; a plan that lost one is never complete | a path names one step for ever |
 | `added_is_owed` | While any step is open, approved or not, the verdict names an owed step | |
@@ -1045,6 +1081,7 @@ whether the plan read as one order; the run; and the facts `stale`,
 | `box_is_true` | The box is approved only for the plan it showed | the tip names the plan's files |
 | `claim_needs_closed`, `no_plan_claims_as_today` | A claim reaches the operator only when no step is open and the plan is the one approved; with another check, claims are judged as today | |
 | `told_is_current`, `told_none_iff` | The place told is the first open step's, every step before it is closed, and the count is the whole list; none exactly when every step is closed | |
+| `gates_met_iff`, `statement_never_meets`, `waiver_never_meets`, `no_gate_never_meets` | For `/goal gates` and `/goal gate:<id>`: met only when there is a gate and each stands `satisfied` | the standings are Core's |
 
 `Goal.lean` is used as it is. `reached` is what its `reaches` is given, so
 `reached_needs_receipt`, `claim_never_ends` and `word_ends_by_operator`
@@ -1053,8 +1090,9 @@ cover the plan as they cover a gate: the host ends the goal only on
 
 **Model:** `spec/HarnessGoalPlan.tla` (planned). The draft is
 [`HarnessGoalPlan.tla`](2026-12-26-a-goal-holds-the-session/HarnessGoalPlan.tla):
-one run's plan of two steps and a third that may be spliced in; the plan's
-verbs taken by anyone at any moment (the main agent, a child, another
+one run's plan of two steps, the first with no gate, and a third that may
+be spliced in with a gate or with none; the plan's verbs taken by anyone
+at any moment (the main agent, a child, another
 session); the world files a receipt, moves the bytes and may lose a
 record; the session's pointer may move to another run whose plan is
 complete; the operator opens the box, approves or leaves it, answers a
@@ -1068,13 +1106,15 @@ a claim.
 | `ReachedKeptApproved` | And every approved step was in the plan | `Smaller` |
 | `ReachedHolds` | And no done step was stale | `StaleCounts` |
 | `ReachedOwnRun` | And the plan read was the goal's own run's | `CurrentRun` |
+| `ReachedCovered` | And every step named a gate or was named in the box | `LaterWordCounts` |
 | `ReachedPassedACheck` | And a check that stood open at the approval was passed | |
 | `ClaimNeedsClosed`, `AskingHasGoal` | A claim was shown only with no step open | `ClaimAnytime` |
 
-Six probes show that the states of interest are reached: the host ends a
-goal; a claim is shown; the plan moves under the box; a step is added
-after the approval; an approved step is gone; the operator ends a goal
-whose plan closed with an exception.
+Eight probes show that the states of interest are reached: the host ends
+a goal; it ends one whose plan grew by a step with a gate; it ends one
+with a step the box named as having no check; a claim is shown; the plan
+moves under the box; a step is added after the approval; an approved step
+is gone; the operator ends a goal whose plan closed with an exception.
 
 **By a wiring test only:**
 
@@ -1089,19 +1129,23 @@ whose plan closed with an exception.
   advances, the plan reads `complete-with-exceptions`, the goal is open,
   and the claim's box names the step.
 - A box left open while the turn skips a step: Enter approves nothing.
+- A template with a step that names no gate, spliced after the approval:
+  the step is owed, then advanced, and the goal is open with the claim's
+  box naming it.
 
 **Not modelled:** the allowance, the stops' bound, the wake and the word
-(`HarnessGoal.tla`); the plan's files, lock and two clones
+(the planned `HarnessGoal.tla`); the plan's files, lock and two clones
 (`RunGraph.tla`); loops, premises, pins.
 
 ### Where a hole could open
 
 1. **A check is as strong as what it reads,** as above. `passed` is the
    plan's word for a step whose gates each have a passing receipt, and a
-   step with no gate is `passed` by the advance alone. So the goal is as
-   strong as the checks the box lists, and the box counts them. What the
-   law gives is that at least one check that stood open at the approval
-   was passed, and that nothing was skipped, stated or waived.
+   step with no gate is `passed` by the advance alone. The box names
+   those steps and the operator approves them; none other counts. What
+   the laws give is that every step rested on a check or on that
+   approval, that at least one check that stood open at the approval was
+   passed, and that nothing was skipped, stated or waived.
 2. **A file of the plan deleted by hand.** A lost done record opens its
    step again, and a lost approved step is `changed`: neither reaches. A
    step added after the approval whose splice is then deleted leaves the
@@ -1120,12 +1164,12 @@ Run on 26 December 2026, on four cores, with
 [`check-plan.sh`](2026-12-26-a-goal-holds-the-session/check-plan.sh):
 
 - `check-plan.sh lean`: `GoalPlan.lean` checks with Lean 4.35.0, core
-  only, no `sorry`; 42 theorems and 41 ground instances, resting on
-  `propext` and `Quot.sound` at most. `plan_mutants.py`: 23 mutants of the
+  only, no `sorry`; 53 theorems and 54 ground instances, resting on
+  `propext` and `Quot.sound` at most. `plan_mutants.py`: 31 mutants of the
   definitions, each refused at the laws it names and at a ground instance.
-- `check-plan.sh tlc`: the design, 802,904 distinct states, no error,
-  nine invariants. Nine mutants, each with the violation its first line
-  names. Six probes, each reached.
+- `check-plan.sh tlc`: the design, 1,112,840 distinct states, no error,
+  ten invariants. Ten mutants, each with the violation its first line
+  names. Eight probes, each reached.
 - What a read costs: on a scratch KB (a plan of six steps with a splice, a
   stale and a failed gate, 2,000 files in the gates' scope), `kb plan
   status --gates` took 18 to 21 ms as a whole process with the released
@@ -1137,24 +1181,27 @@ Not run: any gate of the repository, and nothing through the engine.
 
 | Step | What | Depends on | Release |
 |---|---|---|---|
-| P0. The place in the note, [#1650](https://github.com/writfold-dev/writfold/issues/1650) | With a goal open on a run with a plan, the goal's note and the note of a refused end carry the plan's line, and the goal's row its place. No kernel: the line is `kb resume`'s | step 0 | proposed: v0.6.0-dev.92.1 |
-| P1. Laws, [#1651](https://github.com/writfold-dev/writfold/issues/1651) | `native/goal/plan.rs`, its part of `proofs/Calculus/Goal.lean`, `spec/HarnessGoalPlan.tla` (planned), the mutants; called by nothing | step 1 (#1601) | proposed: the proof run of v0.6.0-dev.92.2 |
-| P2. `/goal plan`, [#1652](https://github.com/writfold-dev/writfold/issues/1652) | The box and its refusals, the snapshot in the journal, the verdict at the stop, the claim's guard and the host's rows in its box, the closing rows | P1, step 3 (#1603) | proposed: v0.6.0-dev.93 |
+| P0. The place in the note, [#1650](https://github.com/writfold-dev/writfold/issues/1650) | With a goal open on a run with a plan, the goal's note and the note of a refused end carry the plan's line, and the goal's row its place. No kernel: the line is `kb resume`'s | step 0 | v0.6.0-dev.91.7.3 |
+| P1. Laws, [#1651](https://github.com/writfold-dev/writfold/issues/1651) | `native/goal/plan.rs`, its part of `proofs/Calculus/Goal.lean`, `spec/HarnessGoalPlan.tla` (planned), the mutants; called by nothing | step 1 (#1601) | the proof run of v0.6.0-dev.91.8, as its last rider; if it is late it is dropped from that run, and it and P2 move behind v0.6.0-dev.95 |
+| P2. `/goal plan`, [#1652](https://github.com/writfold-dev/writfold/issues/1652) | The box and its refusals, the snapshot in the journal, the verdict at the stop, the claim's guard and the host's rows in its box, the closing rows | P1, step 3 (#1603) | v0.6.0-dev.92, after #1603 |
 
-### Left open
+### Decided
 
-Each has a default, so nothing waits:
+Under the standing approval, with the defaults of the draft:
 
-1. **`/goal plan` at all.** Default: yes, as P0 to P2. P0 alone gives the
-   model its place and is worth having even if the rest is declined.
-2. **What counts as done.** Default: a passing check only; a statement, a
-   waiver and a skip go to the operator's yes. The other choice is the
-   project's own rule (`accept`), under which a plan with a `review` gate
-   ends with nobody asked.
-3. **The place for every goal,** not only `/goal plan`. Default: yes.
-4. **A session with no plan is not offered one.** Default: not offered.
-5. **A claim while a step is open** returns at once and is not counted.
-   Default: so.
+1. **`/goal plan` is built,** as P0 to P2. P0 alone gives the model its
+   place.
+2. **What counts as done is a passing check only.** A statement, a waiver
+   and a skip go to the operator's yes. The project's own `accept` is not
+   used for a goal.
+3. **A step with no gate counts only where the box named it.** The box
+   lists the open steps that have no check, and the approval covers
+   exactly those. One that comes later is an exception, as a skip is.
+   (Decided on review: the first draft counted every such step in
+   silence.)
+4. **The place is told for every goal,** not only `/goal plan`.
+5. **A session with no plan is not offered one.**
+6. **A claim while a step is open** returns at once and is not counted.
 
 ## Decision log
 
@@ -1183,9 +1230,19 @@ Each has a default, so nothing waits:
   open, is the operator's stop. The build of step 0 (#1600) does this,
   and neither draft models the key: the stop is a transition of its own
   (`no_wake_after_stop`).
-- 2026-12-26: proposed, an amendment for #1646: `/goal plan`, a goal over
-  the run's plan. Reached by the host only when the plan reads `complete`
-  and holds every step that was approved; a skip, a statement and a waiver
-  go to the operator's yes; no claim while a step is open; and with any
-  goal on a run with a plan the model is told the step. `Goal.lean` is
-  unchanged. Drafts: `GoalPlan.lean`, `HarnessGoalPlan.tla`.
+- 2026-12-26: an amendment for #1646: `/goal plan`, a goal over the run's
+  plan. Reached by the host only when the plan reads `complete` and holds
+  every step that was approved; a skip, a statement and a waiver go to
+  the operator's yes; no claim while a step is open; and with any goal on
+  a run with a plan the model is told the step. `Goal.lean` is unchanged.
+  Drafts: `GoalPlan.lean`, and the planned model's, `HarnessGoalPlan.tla`.
+- 2026-12-26: on review, a step that names no gate counts for `/goal
+  plan` only where the box named it and the operator approved; one that
+  comes later is an exception. And a gate as a goal's check (`/goal
+  gates`, `/goal gate:<id>`, step 3) counts only when it stands
+  `satisfied`: `gates.met` takes a statement and a waiver where the
+  gate's `accept` does, and for a goal that would be the model's word.
+  `gates.met` is unchanged for rules. Laws and planted mistakes for both;
+  the planned model has the first.
+- 2026-12-26: the amendment accepted under the standing approval, with
+  the defaults under its "Decided".

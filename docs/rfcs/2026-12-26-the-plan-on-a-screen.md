@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-26-the-plan-on-a-screen"
 title: "The plan on a screen: `/show-plan` draws what `plan status` says, read only, and follows the plan while a turn runs"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -11,13 +11,12 @@ issue: "https://github.com/writfold-dev/writfold/issues/1653"
 milestone: null
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "the questions under Left open, each with a default"
+blocked_on: []
 ---
 
 # RFC: The plan on a screen
 
-Proposed, for
+Accepted under the standing approval, for
 [#1653](https://github.com/writfold-dev/writfold/issues/1653). What
 it looks like is drawn in `docs/design/show-plan.md`
 ([#1648](https://github.com/writfold-dev/writfold/pull/1648)). This text
@@ -38,10 +37,14 @@ does for what a session used.
 - **It follows the plan while a turn runs.** A step the agent closes
   appears within a second, and so does one another session closes.
 - **It costs no request and tells the agent nothing.**
-- **It is laid by the layout kernel's cells**
+- **Its read stores nothing.** It answers from the KB's stored index as
+  it is, takes no lock the agent's verbs want, and says how old that
+  index is.
+- **It ends up laid by the layout kernel's cells**
   ([RFC](2026-12-24-layout-kernel.md)): one list of column starts for all
-  rows, a window that keeps the current step in view, and cut marks. It
-  adds up no cells of its own.
+  rows, a window that keeps the current step in view, and cut marks. The
+  first version is laid by the view's present list, and the kernel's
+  step for screens lays it again.
 - **One spine.** The plan is an ordered list with children before their
   parent ([run graph](../guide/run-graph.md)). The screen draws that list.
   It draws no branching, because there is none, and it hangs no subagent
@@ -90,7 +93,7 @@ From the session, not from the plan:
 | Fact | Read from |
 |---|---|
 | The goal, as the status line's row has it | the session |
-| Under `/goal plan` (proposed): what reaches it, and what the plan says to it now | `goal::plan::verdict`, the function the stop asks |
+| Under `/goal plan` (accepted, not built): what reaches it, and what the plan says to it now | `goal::plan::verdict`, the function the stop asks |
 | The session's own agents and background tasks, now | the scene, as the agent rows have them |
 
 **Not facts today, and not drawn:**
@@ -132,14 +135,14 @@ it.
 
 ## Where it reads, and what a read costs
 
-- **One call, in the process:** the look the prompt line's `/kb` uses
-  (`tools::Kb::look`), for `plan status --gates --json`, on the reader's
-  thread. The keys never wait for it.
+- **One read, in the process,** on the reader's thread: what `plan
+  status --gates --json` answers, asked of `writfold-kb` directly. The
+  keys never wait for it.
 - **It judges, and it runs nothing.** A read compares receipts with the
   present bytes, as `plan status` does. No gate's command runs and no run
-  record is written. (Like every verb that reads today, it may refresh
-  the KB's index; that ends with
-  [readers do not write](2026-12-24-readers-do-not-write.md).)
+  record is written.
+- **It does not refresh the KB's index** (next section). It answers from
+  the stored index as it is and says how far behind that is.
 - **Measured:** on a scratch KB (a plan of six steps with a splice, a
   stale and a failed gate, 2,000 files in the gates' scope), `kb plan
   status --gates` took 18 to 21 ms as a whole process with
@@ -148,7 +151,72 @@ it.
   first draws the fold alone, with the current step's gates as `judging`,
   and the judged frame when it comes.
 - **Every judged word has its time.** The last row says `judged
-  14:02:07`.
+  14:02:07`, and beside it how old the index is when it is behind.
+
+## A read beside a turn that writes
+
+Today every verb that reads, `plan status` included, first brings the
+KB's index to the present state and stores that
+([readers do not write](2026-12-24-readers-do-not-write.md) ends it for
+hooks first and commands second). A screen that reads again while the
+agent works would do so beside the agent's own `kb` calls. What that
+means, from the code and a measurement:
+
+- **It does not take the KB's write lock.** That lock (`kb-write.lock`,
+  `write/atomic.rs`) is taken by the verbs that write KB files: `plan
+  advance`, `checkpoint`, `gate run`. A read never asks for it, so a read
+  cannot hold a verb's write of a file back.
+- **It does write the index, and holds the index's own lock for it.**
+  The refresh is one immediate transaction on the index's SQLite file
+  (`index/refresh.rs`), held while the changed files are read and
+  derived and until the commit. Another process that wants to refresh
+  meanwhile waits (`index/busy.rs`: half a second for a write, ten
+  seconds for a command's read of a commit in flight) and may answer
+  from the stored index as `index=behind:N`.
+- **Measured, with a writer beside it** (v0.6.0-dev.91.4, the scratch KB,
+  `kb checkpoint` as the writer, `kb plan status --gates` as the reader,
+  each a whole process):
+
+  | Case | Writer alone | Writer beside a reader | The read |
+  |---|---|---|---|
+  | The usual one: each write changes one file (40 writes, readers in a loop) | median 27 ms, most 31 | 27 ms and most 34 beside one reader; 28 ms and most 35 beside three | median 22 to 24 ms; 239 of 241 found the index fresh and stored nothing |
+  | 800 record files changed before each round (25 rounds) | median 118 ms | 101 to 116 ms, the reader started up to 40 ms earlier | 117 to 126 ms |
+  | 8,000 changed (6 rounds) | median 618 ms | 671 ms with the reader 20 ms ahead; 539 ms with it 150 ms ahead | 686 to 691 ms |
+  | 24,000 changed (one round each) | 1,793 ms | 1,468 and 1,649 ms with the reader 200 ms ahead; 1,320 ms with it 600 ms ahead | 1,669 to 1,921 ms |
+
+  In the three lower rows the writer ended within a few milliseconds of
+  the reader, every time: it waited for the reader's refresh and then
+  wrote. (The scratch writer's exit was 2 there, for scratch records it
+  could not read; its entry was written each time.)
+- **So: yes, it can make the agent wait, for as long as the refresh
+  takes.** In the usual case there is nothing to wait for: the agent's
+  own verb has refreshed the index before the screen reads, and the
+  screen stores nothing. After a large change (a pull, a change of
+  branch) whoever reads first does the refresh and the other waits for
+  it: 1.3 seconds above. The agent loses no time against doing the
+  refresh itself, since somebody had to. But then it is a screen on a
+  clock that takes a lock the agent's verb wants, a wait of the agent's
+  is a wait behind a reader, and a screen that says `read only` writes a
+  shared file. None of that is needed to draw a plan.
+- **The rule: the screen's read stores nothing.** It opens the stored
+  index as a hook's read does (`index::peek`: no refresh, no write
+  transaction, half a second at most for a commit in flight). The plan's
+  events are files and are read as files; a gate is judged from its
+  receipts and the present bytes. The run's record, the premises and the
+  KB's digest are the stored index's.
+- **It says how old the index is.** When files differ from the stored
+  index, the last row says so: `judged 14:02:07 · index 3 files behind`.
+  When the index is being built, or a commit in flight does not end
+  within the half second, an open screen keeps its frame and the last
+  row says `index busy`; a screen that is opening draws the fold from
+  the run's folder, with the words that need the index as `not judged`.
+  The next read tries again. The agent's next `kb` verb refreshes the
+  index, as it does today, and the read that follows that call (the
+  first of the moments below) finds it fresh.
+- **In `writfold-kb`** this is one option of the request, "the stored
+  index only", honoured where a session is opened. It adds no verb and
+  no flag for the model. When readers do not write lands, it is what
+  every read does and the option goes.
 
 ## While a turn runs
 
@@ -233,14 +301,16 @@ The indent is two cells a level and four levels at most
 140 columns the mocks put the open step beside the list; below 60 columns
 the gates' column gives way first.
 
-`row::place` and `cut::keep` come with
-[#1400](https://github.com/writfold-dev/writfold/issues/1400).
-`table::columns` and `window::follow` are the layout RFC's step C4, "a
-screen at a time": this screen is their first user, and they are proved
-in the cells' proof project with it. If the layout RFC's stop rule ends
-the proofs after C3, the screen is laid by the view's present list and
-the frame checker of
-[#1399](https://github.com/writfold-dev/writfold/issues/1399) covers it.
+That is where the screen ends up, in two moves. **S1 is laid by the
+view's present list**, as `/usage` is, over the view's module `cells`
+([#1398](https://github.com/writfold-dev/writfold/issues/1398)), so that it waits for no proof. `row::place` and `cut::keep`
+come with [#1400](https://github.com/writfold-dev/writfold/issues/1400); `table::columns` and `window::follow` are the
+layout RFC's step C4, "a screen at a time", with this screen as their
+first user, proved in the cells' proof project. **C4 lays the screen
+again**, as #1400 lays the status line again, and from then the screen
+adds up no cells of its own. The frame checker of [#1399](https://github.com/writfold-dev/writfold/issues/1399) covers it
+from the day it exists; until then one test of this screen says the
+same.
 
 ## Proof obligations
 
@@ -251,11 +321,15 @@ No kernel and no law of its own. What holds it:
   flags and gate words of `plan status --gates --json`, in its order, and
   no other.
 - **It writes nothing.** A test opens the screen on a fixture, sends
-  every key it knows, and compares the KB's tree (the index aside), the
-  run's folder and the session's journal with what they were.
+  every key it knows, and compares the KB's tree, the run's folder, the
+  session's journal, and the index's file and pointer with what they
+  were. The same with a KB that moved since the index was stored: the
+  index is unchanged and the last row says how many files it is behind.
 - **It costs no request.** The same test counts requests.
 - **The frame checker** (#1399) over the screen, at widths 20 to 200, in
-  every state of the fixtures, plain and ASCII.
+  every state of the fixtures, plain and ASCII. Until it exists, one test
+  of this screen: no row wider than the width, no control character in a
+  row.
 - **The goal's sentence** is `goal::plan::verdict`'s: one test for each
   verdict, comparing the screen's sentence with the stop's note.
 - **A read is off the keys.** A test with a look that blocks: the keys
@@ -281,26 +355,37 @@ No kernel and no law of its own. What holds it:
 
 | Step | What | Depends on | Release |
 |---|---|---|---|
-| S1, [#1654](https://github.com/writfold-dev/writfold/issues/1654) | `/show-plan`: the read, the list, the keys, the pager, the states with no plan | #1400; `table::columns` and `window::follow` come with it | proposed: v0.6.0-dev.92 |
-| S2, [#1655](https://github.com/writfold-dev/writfold/issues/1655) | It follows the plan while a turn runs: the four moments above | S1 | proposed: v0.6.0-dev.92.1 |
-| S3 | The goal's sentence under `/goal plan` | S1, and [#1652](https://github.com/writfold-dev/writfold/issues/1652) | with it |
+| S1, [#1654](https://github.com/writfold-dev/writfold/issues/1654) | `/show-plan`: the read that stores nothing, the list, the keys, the pager, the states with no plan | the view's `cells` ([#1398](https://github.com/writfold-dev/writfold/issues/1398)) | v0.6.0-dev.91.7.3 |
+| S2, [#1655](https://github.com/writfold-dev/writfold/issues/1655) | It follows the plan while a turn runs: the four moments above | S1 | v0.6.0-dev.91.7.3 |
+| S3 | The goal's sentence under `/goal plan` | S1, and [#1652](https://github.com/writfold-dev/writfold/issues/1652) | with it, v0.6.0-dev.92 |
+| Later | Laid by `table::columns` and `window::follow` | the layout RFC's step C4 ([#1397](https://github.com/writfold-dev/writfold/issues/1397)) | with C4 |
 
-## Left open
+The releases are the milestones of the issues on the day of acceptance;
+where they move, the issue holds.
 
-Each has a default, so nothing waits:
+## Decided
 
-1. **The name.** `plan` is also the word for the provider's plan on the
-   status line. Default: `/show-plan`, as asked, and the screen's title
-   says `the run's plan`.
-2. **Read only.** Default: yes. A skip by the operator may come later.
-3. **A band with the session's agents and tasks under the list.**
-   Default: no.
-4. **Laid by cells' C4 functions, proved with this screen.** Default:
-   yes, if the layout RFC's stop rule lets C4 start; otherwise the
-   present list and the checker.
+Under the standing approval, with the defaults of the draft:
+
+1. **The name** is `/show-plan`, and the screen's title says `the run's
+   plan`, since `plan` on the status line is the provider's plan.
+2. **Read only.** A skip by the operator may come later, as a design of
+   its own.
+3. **No band** with the session's agents and tasks under the list.
+4. **The layout** is the view's present list now, and the cells' C4
+   functions when that step comes.
+5. **The screen's read stores nothing** and says how old its index is.
+   (Decided on review, from the measurement above.)
 
 ## Decision log
 
 - 2026-12-26: drafted. The screen is a drawing of `plan status --gates`;
   read only; nothing hangs on the spine; no branching; no kernel of its
   own.
+- 2026-12-26: on review, measured a reader beside a writer. A read takes
+  no KB write lock, but it stores the index's refresh under the index's
+  own lock, and a writer that comes meanwhile waits for it (1.3 seconds
+  after 24,000 changed files). The screen's read stores nothing and
+  dates its index.
+- 2026-12-26: accepted under the standing approval. S1 is laid by the
+  view's present list and needs no proved cell; C4 lays it again.
