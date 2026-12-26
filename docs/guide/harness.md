@@ -523,6 +523,8 @@ write, and is asked no `why` for it; what changed there is listed by full path
 and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
 linked worktree, its Git directories are read-only.
 
+At session start a remote whose address holds a credential is named, from the repository's configuration and the files it includes. Folders you approved beyond the work tree and its Git directories are not looked at for this warning.
+
 The same holds for every repository inside the folder: its `.git`, `.writfold/`
 and a bare repository are read-only, since their hooks and configuration name
 programs your own `git` would run. The box says how many there are. They are

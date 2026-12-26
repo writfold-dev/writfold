@@ -103,6 +103,7 @@ pub fn remotes_with_a_secret(tree: &Path) -> Exposed {
         hidden,
         home: home.as_deref().and_then(Path::to_str),
         seen: HashSet::new(),
+        asked: HashSet::new(),
         includes: INCLUDED,
         bytes: WALK,
         found: Exposed::default(),
@@ -146,6 +147,8 @@ struct Walk<'a> {
     hidden: Vec<PathBuf>,
     home: Option<&'a str>,
     seen: HashSet<PathBuf>,
+    /// The paths include lines have named: the same one again costs nothing.
+    asked: HashSet<PathBuf>,
     includes: usize,
     bytes: u64,
     found: Exposed,
@@ -179,15 +182,17 @@ impl Walk<'_> {
         let config = gitconfig::read(&text);
         secrets_in(&config, &mut self.found.remotes);
         for value in config.includes() {
+            let target = gitconfig::included(file, value, self.home);
+            if self.asked.contains(&target) {
+                continue;
+            }
             if depth == DEEP || self.includes == 0 {
                 self.found.partly = true;
                 return;
             }
             self.includes = self.includes.saturating_sub(1);
-            self.visit(
-                &gitconfig::included(file, value, self.home),
-                depth.saturating_add(1),
-            );
+            self.asked.insert(target.clone());
+            self.visit(&target, depth.saturating_add(1));
         }
     }
 }
@@ -306,7 +311,7 @@ mod tests {
         write("in", &secret("in"))?;
         std::fs::write(dir.join("out"), secret("out")).map_err(|e| e.to_string())?;
         let out = dir.join("out");
-        let again = " path = config\n".repeat(50);
+        let again = " path = config\n".repeat(300);
         let config = format!(
             "{}[include]\n path = ../in\n path = {}\n path = ../missing\n{again}",
             secret("own"),
