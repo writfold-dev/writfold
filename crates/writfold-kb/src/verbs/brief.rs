@@ -32,7 +32,7 @@ pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Inferred> {
     super::home::infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
 }
 
-pub fn brief(session: &Session<'_>, home: &Home, budget: usize) -> Result<Answer> {
+pub fn brief(session: &Session<'_>, home: &Home, budget: usize, all: bool) -> Result<Answer> {
     let mut answer = Answer::default();
     let project = match home {
         Home::Project(name) => match query::record(&session.conn, &format!("project:{name}"))? {
@@ -53,9 +53,12 @@ pub fn brief(session: &Session<'_>, home: &Home, budget: usize) -> Result<Answer
         "header",
         header(session, project.as_ref().map(|(_, rec)| rec))?,
     ));
-    let (checkpoint, since, left) = super::brief_runs::section(session, scope)?;
+    // `--all` is the operator's word for everything (#1582).
+    let passed = crate::declared::applies::not_taken(session.ws, &session.ws.seat).filter(|_| !all);
+    let (checkpoint, since, left) = super::brief_runs::section(session, scope, passed.is_some())?;
     sections.push(("checkpoint", checkpoint));
     answer.notes.extend(left);
+    answer.notes.extend(passed);
     sections.push(("open", open(session, scope)?));
     sections.push(("decisions", decisions(session, scope)?));
     let since = since.as_deref().and_then(boundary);

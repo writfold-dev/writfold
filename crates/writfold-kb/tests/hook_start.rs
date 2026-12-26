@@ -88,6 +88,7 @@ fn context(out: &HookOutput) -> TestResult<String> {
 
 /// A session start in the code repository (so gates are judged there).
 fn start(w: &World, source: &str) -> TestResult<String> {
+    support::sits_in_code(w)?;
     let input = json!({"session_id": "s-new", "hook_event_name": "SessionStart",
                        "source": source, "cwd": w.code});
     indexed(w)?;

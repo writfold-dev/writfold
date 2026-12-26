@@ -54,8 +54,7 @@ impl Filings {
 /// A withdrawal beside the statements ([`super::withdraw`]): not one of them.
 fn withdrawal(root: &Path, f: &statement::Filed) -> bool {
     f.name.starts_with(super::withdraw::PREFIX)
-        && std::fs::read_to_string(root.join(&f.path))
-            .is_ok_and(|t| super::withdraw::is_withdrawal(&t))
+        && crate::files::text(root.join(&f.path)).is_ok_and(|t| super::withdraw::is_withdrawal(&t))
 }
 
 /// The candidate's obligations from its manifest's mode and audience.

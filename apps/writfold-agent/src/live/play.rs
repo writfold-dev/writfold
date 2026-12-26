@@ -237,6 +237,10 @@ impl Table<'_> {
         if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
             scene.note(&escape(&line));
         }
+        // A full screen covers what was said before it (#1582).
+        if let Some(line) = crate::start::PASSED.get() {
+            scene.note(&escape(line));
+        }
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }

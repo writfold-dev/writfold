@@ -121,9 +121,9 @@ fn unchanged(root: &std::path::Path, world: &World) -> bool {
     let inputs = (world.decls.iter()).flat_map(|(_, r)| r.read.iter());
     let inputs_same = inputs
         .into_iter()
-        .all(|(p, b)| std::fs::read(root.join(p)).ok().as_deref() == Some(b.as_slice()));
+        .all(|(p, b)| crate::files::whole(root.join(p)).ok().as_deref() == Some(b.as_slice()));
     let assets_same = (world.assets.iter()).all(|(p, (b, _))| {
-        std::fs::read_to_string(root.join(p)).ok().as_deref() == Some(b.as_str())
+        crate::files::whole_text(root.join(p)).ok().as_deref() == Some(b.as_str())
     });
     inputs_same && assets_same
 }

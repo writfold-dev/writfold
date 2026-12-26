@@ -1,6 +1,6 @@
 # The bounded checks of this repository and what each must say (#1390).
 #
-# `scripts/bounded run` runs what is stale and writes proofs/bounded.json;
+# `scripts/bounded run` runs what is stale and writes bounded.json;
 # `scripts/bounded check` (in the quality gate, no tool needed) fails when a
 # file under spec/ or a Kani or loom site is declared nowhere, or when a run
 # has no record of its current inputs. A run's inputs are its model and its

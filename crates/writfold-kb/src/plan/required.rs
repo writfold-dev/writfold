@@ -163,7 +163,7 @@ pub fn find(kb: &Path, repo: Option<(&Path, &str)>) -> Result<Required> {
     match found.as_slice() {
         [] => Ok(Required::default()),
         [(path, source)] => {
-            let bytes = std::fs::read(path)?;
+            let bytes = crate::files::bytes(path)?;
             let hex = crate::index::hex(&sha2::Sha256::digest(&bytes));
             Ok(Required {
                 source: Some(source.clone()),
@@ -222,7 +222,7 @@ pub fn check(kb: &Path, repo: Option<(&Path, &str)>, required: &Required) -> Res
             Some((_, f)) if repo.is_some() => repo.map(|(top, _)| top.join(f)),
             _ => Some(kb.join(&source)),
         };
-        let bytes = file.and_then(|f| std::fs::read(f).ok());
+        let bytes = file.and_then(|f| crate::files::bytes(f).ok());
         let Some((_, items)) = bytes
             .as_deref()
             .and_then(|b| parse_shown(b, &source).ok())

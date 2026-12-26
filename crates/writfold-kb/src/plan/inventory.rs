@@ -67,7 +67,7 @@ pub fn read(root: &Path, run_dir: &str, run: &str) -> Result<Inventory, String> 
             return Err(format!("unexpected policy file {path:?}"));
         }
         let raw =
-            fs::read_to_string(entry.path()).map_err(|e| format!("cannot read {path:?} ({e})"))?;
+            crate::files::text(entry.path()).map_err(|e| format!("cannot read {path:?} ({e})"))?;
         let pin = pin::parse_strict(&raw, run, &path).map_err(|e| format!("{path:?}: {e}"))?;
         let hex = digest(raw.as_bytes());
         if pin::path_for_digest(run_dir, pin.seq, &hex) != path || !shape::valid(&pin) {

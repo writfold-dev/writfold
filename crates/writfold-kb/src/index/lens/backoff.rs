@@ -29,7 +29,7 @@ struct Note {
 
 impl Note {
     fn read(dir: &Path, name: &str) -> Option<Self> {
-        let text = std::fs::read_to_string(dir.join(SLOW_VIEW)).ok()?;
+        let text = crate::files::text(dir.join(SLOW_VIEW)).ok()?;
         let mut lines = text.lines();
         if lines.next()? != name {
             return None;

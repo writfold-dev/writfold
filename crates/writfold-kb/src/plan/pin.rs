@@ -211,7 +211,7 @@ pub fn read(root: &Path, run_dir: &str, run: &str) -> (Vec<Pin>, Vec<(String, St
     let (mut pins, mut invalid) = (Vec::new(), Vec::new());
     for name in names {
         let path = format!("{run_dir}/{DIR}/{name}");
-        let raw = std::fs::read_to_string(root.join(&path)).unwrap_or_default();
+        let raw = crate::files::text(root.join(&path)).unwrap_or_default();
         match parse(&raw, run, &path) {
             Ok(pin) => pins.push(pin),
             Err(why) => invalid.push((path, why)),

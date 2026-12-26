@@ -181,7 +181,7 @@ class Tree(unittest.TestCase):
         return code, text
 
     def record(self) -> dict:
-        return json.loads((self.root / "proofs/bounded.json").read_text())["runs"]
+        return json.loads((self.root / "bounded.json").read_text())["runs"]
 
     def all_runs(self) -> None:
         code, text = self.go("run", "--all")
@@ -288,7 +288,7 @@ class Runs(Tree):
         code, text = self.go("run", "--tool", "tlc")
         self.assertEqual(code, 2)
         self.assertIn("is not the pinned tla2tools.jar", text)
-        self.assertFalse((self.root / "proofs/bounded.json").exists())
+        self.assertFalse((self.root / "bounded.json").exists())
 
     def test_the_slow_set_runs_only_when_asked_for(self) -> None:
         code, text = self.go("run")
@@ -317,7 +317,7 @@ class Runs(Tree):
         (self.root / f"spec/{M}.wide.cfg").unlink()
         code, text = self.go("check")
         self.assertEqual(code, 1)
-        self.assertIn(f"proofs/bounded.json has tlc {M}.wide.cfg, which bounded.toml does not declare", text)
+        self.assertIn(f"bounded.json has tlc {M}.wide.cfg, which bounded.toml does not declare", text)
         self.go("run")
         self.assertEqual(self.go("check")[0], 0)
 
@@ -366,7 +366,7 @@ class Stale(Tree):
         bounded.write_record(self.root, record)
         code, text = self.go("check")
         self.assertEqual(code, 1)
-        self.assertIn(f"tlc {M}.cfg: its line in proofs/bounded.json is not as a run wrote it", text)
+        self.assertIn(f"tlc {M}.cfg: its line in bounded.json is not as a run wrote it", text)
         self.assertEqual(self.go("plan")[1].count("would run"), 2, "and a run takes it for stale")
 
     def test_a_line_written_with_its_seal_computed_is_not_noticed(self) -> None:
@@ -515,7 +515,7 @@ class Tie(Tree):
         self.write("bounded.toml", DECLARED.replace("[model.violates]", lines + "\n[model.violates]"))
 
     def looks(self) -> list[dict]:
-        return json.loads((self.root / "proofs/bounded.json").read_text()).get("looks", [])
+        return json.loads((self.root / "bounded.json").read_text()).get("looks", [])
 
     def test_a_named_function_fails_the_check_until_it_is_looked_at_with_a_reason(self) -> None:
         code, text = self.go("check")

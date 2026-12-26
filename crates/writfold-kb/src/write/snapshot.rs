@@ -67,7 +67,7 @@ fn read(file: &str) -> Result<(PathBuf, Vec<u8>)> {
             meta.len()
         )));
     }
-    Ok((std::fs::canonicalize(path)?, std::fs::read(path)?))
+    Ok((std::fs::canonicalize(path)?, crate::files::whole(path)?))
 }
 
 /// Write `bytes` at `path` unless a file is there: a synced temporary file
@@ -82,7 +82,7 @@ fn create(path: &Path, bytes: &[u8]) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     let temp = dir.join(format!(".writfold-snapshot-{}.tmp", std::process::id()));
     std::fs::write(&temp, bytes)?;
-    std::fs::File::open(&temp)?.sync_all()?;
+    crate::files::synced(&temp)?;
     let linked = std::fs::hard_link(&temp, path);
     std::fs::remove_file(&temp)?;
     linked?;
@@ -136,8 +136,8 @@ fn head(
 /// The record beside `file` (`<file>.snapshot.json`), when it names the
 /// file's own bytes.
 pub(super) fn beside(file: &str) -> Option<Record> {
-    let bytes = std::fs::read(file).ok()?;
-    let record = Record::parse(&std::fs::read(format!("{file}{SUFFIX}")).ok()?)?;
+    let bytes = crate::files::whole(file).ok()?;
+    let record = Record::parse(&crate::files::whole(format!("{file}{SUFFIX}")).ok()?)?;
     (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
 }
 
@@ -200,7 +200,7 @@ fn find<'a>(
 fn intact(f: &Found<'_>) -> Result<bool> {
     let Some(tree) = &f.tree else { return Ok(true) };
     if f.copied
-        && let Ok(there) = std::fs::read(tree.join(&f.rel))
+        && let Ok(there) = crate::files::whole(tree.join(&f.rel))
         && super::atomic::digest(&there) != f.sha
     {
         return Err(refused(format!(
@@ -209,7 +209,7 @@ fn intact(f: &Found<'_>) -> Result<bool> {
         )));
     }
     Ok(
-        match std::fs::read(tree.join(format!("{}{SUFFIX}", f.rel))) {
+        match crate::files::whole(tree.join(format!("{}{SUFFIX}", f.rel))) {
             Ok(prov) => named(&prov).as_deref() == Some(f.sha.as_str()),
             Err(_) => true,
         },

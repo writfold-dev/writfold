@@ -40,7 +40,7 @@ pub fn git_dir(path: &Path) -> Option<PathBuf> {
         return std::fs::canonicalize(dot).ok();
     }
     if dot.is_file() {
-        let text = std::fs::read_to_string(&dot).ok()?;
+        let text = crate::files::text(&dot).ok()?;
         let target = text.lines().find_map(|l| l.strip_prefix("gitdir: "))?;
         return std::fs::canonicalize(path.join(target.trim())).ok();
     }
@@ -55,7 +55,7 @@ fn map(ws: Option<&Workspace>) -> Vec<(String, PathBuf)> {
         return Vec::new();
     };
     let file = repo.git_dir.join("writfold").join("repos");
-    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let text = crate::files::text(file).unwrap_or_default();
     text.lines()
         .filter(|line| !line.trim_start().starts_with('#'))
         .filter_map(|line| {
@@ -70,7 +70,7 @@ fn map(ws: Option<&Workspace>) -> Vec<(String, PathBuf)> {
 /// `<name> <path> [ref=<ref>]`.
 pub(crate) fn mapped_ref(ws: Option<&Workspace>, repo: &str) -> Option<String> {
     let git_dir = &ws?.repo.as_ref()?.git_dir;
-    let text = std::fs::read_to_string(git_dir.join("writfold").join("repos")).ok()?;
+    let text = crate::files::text(git_dir.join("writfold").join("repos")).ok()?;
     text.lines()
         .filter(|line| !line.trim_start().starts_with('#'))
         .find_map(|line| {
@@ -148,7 +148,7 @@ pub fn resolve_via(
 /// The directory holding a Git directory's shared files (its config and
 /// objects): itself, or what a linked worktree's `commondir` names.
 pub(crate) fn common_dir(git_dir: &Path) -> PathBuf {
-    std::fs::read_to_string(git_dir.join("commondir"))
+    crate::files::text(git_dir.join("commondir"))
         .ok()
         .map(|text| git_dir.join(text.trim()))
         .unwrap_or_else(|| git_dir.to_path_buf())
@@ -159,7 +159,7 @@ pub(crate) fn common_dir(git_dir: &Path) -> PathBuf {
 /// blobs would need a fetch, which KB reads never make.
 pub fn partial(git_dir: &Path) -> bool {
     let config = common_dir(git_dir).join("config");
-    promisor(&std::fs::read_to_string(config).unwrap_or_default())
+    promisor(&crate::files::text(config).unwrap_or_default())
 }
 
 /// Whether the clone in `git_dir` is shallow (`<git dir>/shallow` exists):

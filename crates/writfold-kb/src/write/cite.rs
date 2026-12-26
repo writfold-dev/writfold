@@ -266,7 +266,7 @@ fn dirty(
         .pop()
         .flatten()
         .map(|(_, b)| b);
-    let current = std::fs::read(dir.join(path)).ok();
+    let current = crate::files::whole(dir.join(path)).ok();
     Ok(match (committed, current) {
         (Some(a), Some(b)) if a == b => None,
         (_, Some(b)) => Some(digest(&b)[..12].to_owned()),

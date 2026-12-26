@@ -203,15 +203,14 @@ fn read_at(root: &Path, path: &str) -> Option<Record> {
     let mut parts = path.strip_prefix("runs/")?.split('/');
     let run_dir = parts.next()?;
     let id = parts.nth(1)?.strip_suffix(".json")?;
-    let text = std::fs::read_to_string(root.join(path)).ok()?;
+    let text = crate::files::text(root.join(path)).ok()?;
     let run = run_of(root, run_dir)?;
     parse(&text, &run, id).ok()
 }
 
 /// The run id a run directory holds (its manifest's `run_id`).
 fn run_of(root: &Path, run_dir: &str) -> Option<String> {
-    let text =
-        std::fs::read_to_string(root.join("runs").join(run_dir).join("manifest.json")).ok()?;
+    let text = crate::files::text(root.join("runs").join(run_dir).join("manifest.json")).ok()?;
     let v: Value = serde_json::from_str(&text).ok()?;
     v.get("run_id").and_then(Value::as_str).map(str::to_owned)
 }
@@ -243,7 +242,7 @@ pub fn list(root: &Path, run_dir: &str, run: &str) -> Vec<Found> {
     ids.into_iter()
         .map(|id| {
             let path = path(run_dir, &id);
-            let record = std::fs::read_to_string(root.join(&path))
+            let record = crate::files::text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|t| parse(&t, run, &id));
             Found { id, path, record }

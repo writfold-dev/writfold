@@ -34,6 +34,14 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: `enter` after a paste or after typed text no longer answers a question by its default** ([#1608](https://github.com/writfold-dev/writfold/issues/1608)). At the first-start question, a paste and then `enter` answered No, and that answer was kept. Now the question stands, what you pasted stays in the prompt, and you answer with an arrow and `enter`, a key of the box or a click; `esc` sets it aside. The same holds for a permission box, the model's question, the box of open and a report's review, also where the prompt already held text when the box opened.
 
+**In core**
+
+- **fix: a session's start does not take the run of another project** ([#1582](https://github.com/writfold-dev/writfold/issues/1582)). Session start, `kb brief`, `kb resume` and the harness take the shared current-run pointer (and the harness "the only open run") into a repository only when the run names no project or an asset of its project names the repository. Otherwise there is no current run for them, and they say which run was not taken. `kb resume RUN --here` takes it.
+  - **What you can notice:** in a repository that no asset names, or that has no remote, a new session starts its own run instead of joining the last one. Record the repository as an asset of the project to share it. `kb checkpoint` without `--run` now refuses, writing nothing, where an asset names the repository and its project is another than the run's. Guards and gate verbs read the pointers as before.
+
+- **fix: the KB verbs read only regular files** ([#1568](https://github.com/writfold-dev/writfold/issues/1568)). Every file `writfold kb` reads is opened as a regular file, so a pipe or a device where a file belongs no longer holds a verb or a hook up. A file that is parsed (a record, a definition, a local pointer) is read to at most 16 MiB; one that is hashed or passed on has no new bound. A quality rule (`plain-read`) keeps it so.
+  - **What you can notice:** a file you name (`--from`, `--body-file`, an input file) must be a regular file: a process substitution is refused, and `--from -` reads standard input. `kb checkpoint` says a `checkpoint.md` over 16 MiB is too large, not that it already exists. `guard check` takes a shell for an agent's when a `.writfold/harness/` binding does not parse, or is a link to nothing, as when it cannot be read, and says so: "this shell is taken for an agent's, because FILE cannot be read".
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
