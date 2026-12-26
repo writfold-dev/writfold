@@ -52,6 +52,9 @@ MUTANTS = [
     # Two rows for one key pass.
     ("dups-pass", "  dups (r.items.map (·.key)) || r.items.any (fun i => !sound i || decide (i.outcome = .error))",
      "  r.items.any (fun i => !sound i || decide (i.outcome = .error))", ["not_broken_iff"]),
+    # A report under a name that does not hold its `started` is read as the newest.
+    ("name-unread", "  if !r.titled then .error\n  else if broken r then .error", "  if broken r then .error",
+     ["derive_whole_iff", "fail_iff"]),
     # A finding that must fail is dropped.
     ("finding-ignored", "  else if 0 < r.blocking then .violated\n", "",
      ["derive_whole_iff", "fail_iff"]),

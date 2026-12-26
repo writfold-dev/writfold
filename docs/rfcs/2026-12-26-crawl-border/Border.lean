@@ -115,6 +115,9 @@ structure Report where
   blocking : Nat
   /-- The verdict the tool wrote. -/
   claimed : Verdict
+  /-- The report is the one the check was to read: every name in its folder
+  begins with a time, and the chosen report's `started` is its name's. -/
+  titled : Bool
 
 /-- A row is unsound or in error, or a key has two rows. -/
 def broken (r : Report) : Bool :=
@@ -132,7 +135,8 @@ def complete (r : Report) : Bool :=
 
 /-- The verdict, from the list, the report and the store, never from the claim. -/
 def derive (r : Report) : Verdict :=
-  if broken r then .error
+  if !r.titled then .error
+  else if broken r then .error
   else if 0 < r.blocking then .violated
   else if anyGone r then .gone
   else if complete r then .whole
@@ -224,25 +228,30 @@ exactly one row, and every row counts and is borne out by the store.
 Law U: the universe is whole and every member holds. -/
 theorem derive_whole_iff (r : Report) :
     derive r = .whole ↔
+      r.titled = true ∧
       r.stop = .done ∧ r.left = 0 ∧ r.blocking = 0 ∧ r.owed ≠ [] ∧
       (∀ k ∈ r.owed, ∃ i ∈ r.items, i.key = k) ∧ dups (r.items.map (·.key)) = false ∧
       ∀ i ∈ r.items, counts r.may i = true ∧ sound i = true := by
   unfold derive
   constructor
   · intro h
-    by_cases hb : broken r = true
-    · simp [hb] at h
-    · have hb' : broken r = false := by simpa using hb
-      by_cases hf : 0 < r.blocking
-      · simp [hb', hf] at h
-      · by_cases hg : anyGone r = true
-        · simp [hb', hf, hg] at h
-        · by_cases hc : complete r = true
-          · obtain ⟨h1, h2, h3, h4, h5⟩ := (complete_iff r).mp hc
-            obtain ⟨hd, hs⟩ := (not_broken_iff r).mp hb'
-            exact ⟨h1, h2, by omega, h3, h4, hd, fun i hi => ⟨h5 i hi, (hs i hi).1⟩⟩
-          · simp [hb', hf, hg, hc] at h
-  · rintro ⟨h1, h2, h3, h4, h5, h6, h7⟩
+    cases ht : r.titled
+    · simp [ht] at h
+    · simp only [ht] at h
+      refine ⟨rfl, ?_⟩
+      by_cases hb : broken r = true
+      · simp [hb] at h
+      · have hb' : broken r = false := by simpa using hb
+        by_cases hf : 0 < r.blocking
+        · simp [hb', hf] at h
+        · by_cases hg : anyGone r = true
+          · simp [hb', hf, hg] at h
+          · by_cases hc : complete r = true
+            · obtain ⟨h1, h2, h3, h4, h5⟩ := (complete_iff r).mp hc
+              obtain ⟨hd, hs⟩ := (not_broken_iff r).mp hb'
+              exact ⟨h1, h2, by omega, h3, h4, hd, fun i hi => ⟨h5 i hi, (hs i hi).1⟩⟩
+            · simp [hb', hf, hg, hc] at h
+  · rintro ⟨ht, h1, h2, h3, h4, h5, h6, h7⟩
     have hb : broken r = false :=
       (not_broken_iff r).mpr ⟨h6, fun i hi =>
         ⟨(h7 i hi).2, (counts_not_error_gone r.may i (h7 i hi).1).1⟩⟩
@@ -250,7 +259,7 @@ theorem derive_whole_iff (r : Report) :
     have hc : complete r = true :=
       (complete_iff r).mpr ⟨h1, h2, h4, h5, fun i hi => (h7 i hi).1⟩
     have hf : ¬ 0 < r.blocking := by omega
-    simp [hb, hf, hg, hc]
+    simp [ht, hb, hf, hg, hc]
 
 /-- A gate passes exactly a whole report that says it is whole. -/
 theorem pass_iff (r : Report) :
@@ -261,31 +270,31 @@ theorem pass_iff (r : Report) :
 /-- A run that stopped on a budget, or was cut, is never a pass. -/
 theorem stop_never_pass (r : Report) (h : r.stop ≠ .done) : gate r ≠ .pass := by
   intro hp
-  exact h ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).1
+  exact h ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.1
 
 /-- A run that left something it knew of is never a pass. -/
 theorem left_never_pass (r : Report) (h : r.left ≠ 0) : gate r ≠ .pass := by
   intro hp
-  exact h ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.1
+  exact h ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.1
 
 /-- No list, or an empty one, is never a pass. -/
 theorem empty_never_pass (r : Report) (h : r.owed = []) : gate r ≠ .pass := by
   intro hp
-  exact ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.1 h
+  exact ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.1 h
 
 /-- An owed key the report has no row for is never a pass: a report cannot
 pass by leaving out what it failed on. -/
 theorem owed_unanswered_never_pass (r : Report) (k : Nat) (hk : k ∈ r.owed)
     (h : ∀ i ∈ r.items, i.key ≠ k) : gate r ≠ .pass := by
   intro hp
-  obtain ⟨i, hi, hkey⟩ := ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.1 k hk
+  obtain ⟨i, hi, hkey⟩ := ((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.1 k hk
   exact h i hi hkey
 
 /-- Nothing unexamined is reported clean. -/
 theorem unexamined_never_pass (r : Report) (i : Item) (hi : i ∈ r.items)
     (h : examined i.outcome = false) : gate r ≠ .pass := by
   intro hp
-  have hc := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2 i hi).1
+  have hc := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2.2 i hi).1
   have := ((counts_iff r.may i).mp hc).1
   simp [h] at this
 
@@ -294,7 +303,7 @@ clock is never a pass, whatever the row calls it. -/
 theorem stale_never_pass (r : Report) (i : Item) (hi : i ∈ r.items)
     (hc : copies i.outcome = true) (h : i.fresh = false) : gate r ≠ .pass := by
   intro hp
-  have hx := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2 i hi).1
+  have hx := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2.2 i hi).1
   have := ((counts_iff r.may i).mp hx).2.1 hc
   simp [h] at this
 
@@ -302,34 +311,43 @@ theorem stale_never_pass (r : Report) (i : Item) (hi : i ∈ r.items)
 theorem withheld_needs_leave (r : Report) (i : Item) (hi : i ∈ r.items)
     (hw : i.outcome = .withheld) (h : r.may = false) : gate r ≠ .pass := by
   intro hp
-  have hx := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2 i hi).1
+  have hx := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2.2 i hi).1
   have := ((counts_iff r.may i).mp hx).2.2 hw
   simp [h] at this
 
-/-- A gate fails exactly when a row is unsound or in error or doubled, a
-finding must fail, or a source is gone. -/
+/-- A gate fails exactly when the report is not the one to read, a row is
+unsound or in error or doubled, a finding must fail, or a source is gone. -/
 theorem fail_iff (r : Report) :
-    gate r = .fail ↔ broken r = true ∨ 0 < r.blocking ∨ anyGone r = true := by
+    gate r = .fail ↔
+      r.titled = false ∨ broken r = true ∨ 0 < r.blocking ∨ anyGone r = true := by
   unfold gate derive
-  by_cases hb : broken r = true
-  · simp [hb]
-  · have hb' : broken r = false := by simpa using hb
-    by_cases hf : 0 < r.blocking
-    · simp [hb', hf]
-    · by_cases hg : anyGone r = true
-      · simp [hb', hf, hg]
-      · by_cases hc : complete r = true
-        · by_cases hw : r.claimed = .whole <;> simp [hb', hf, hg, hc, hw]
-        · simp [hb', hf, hg, hc]
+  cases ht : r.titled
+  · simp
+  · by_cases hb : broken r = true
+    · simp [hb]
+    · have hb' : broken r = false := by simpa using hb
+      by_cases hf : 0 < r.blocking
+      · simp [hb', hf]
+      · by_cases hg : anyGone r = true
+        · simp [hb', hf, hg]
+        · by_cases hc : complete r = true
+          · by_cases hw : r.claimed = .whole <;> simp [hb', hf, hg, hc, hw]
+          · simp [hb', hf, hg, hc]
+
+/-- A report under another name is never read as the newest: a folder that
+holds a name of another form, or a report whose `started` is not its
+name's, fails the gate, whatever the report says. -/
+theorem mistitled_fails (r : Report) (h : r.titled = false) : gate r = .fail :=
+  (fail_iff r).mpr (Or.inl h)
 
 /-- A finding is never lost: with one that must fail, the gate fails. -/
 theorem finding_never_lost (r : Report) (h : 0 < r.blocking) : gate r = .fail :=
-  (fail_iff r).mpr (Or.inr (Or.inl h))
+  (fail_iff r).mpr (Or.inr (Or.inr (Or.inl h)))
 
 /-- A source that is gone fails the gate. -/
 theorem gone_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : i.outcome = .gone) :
     gate r = .fail := by
-  refine (fail_iff r).mpr (Or.inr (Or.inr ?_))
+  refine (fail_iff r).mpr (Or.inr (Or.inr (Or.inr ?_)))
   unfold anyGone
   rw [List.any_eq_true]
   exact ⟨i, hi, by simp [h]⟩
@@ -337,7 +355,7 @@ theorem gone_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : i.outcome =
 /-- A copy the store does not bear out fails the gate. -/
 theorem unsound_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : sound i = false) :
     gate r = .fail := by
-  refine (fail_iff r).mpr (Or.inl ?_)
+  refine (fail_iff r).mpr (Or.inr (Or.inl ?_))
   unfold broken
   rw [Bool.or_eq_true]
   refine Or.inr ?_
@@ -346,7 +364,7 @@ theorem unsound_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : sound i 
 
 /-- Two rows for one key fail the gate. -/
 theorem dup_fails (r : Report) (h : dups (r.items.map (·.key)) = true) : gate r = .fail := by
-  refine (fail_iff r).mpr (Or.inl ?_)
+  refine (fail_iff r).mpr (Or.inr (Or.inl ?_))
   unfold broken
   simp [h]
 
@@ -466,7 +484,7 @@ theorem withheld_has_no_copy : examined .withheld = true ∧ copies .withheld = 
 /-! ## Instances: ground cases, so that a changed definition fails here too -/
 
 def ok (k : Nat) (o : Outcome) : Item := ⟨k, o, true, true, true, true, true⟩
-def rep (owed : List Nat) (items : List Item) : Report := ⟨owed, false, items, 0, .done, 0, .whole⟩
+def rep (owed : List Nat) (items : List Item) : Report := ⟨owed, false, items, 0, .done, 0, .whole, true⟩
 
 example : gate (rep [1, 2, 3] [ok 1 .kept, ok 2 .reused, ok 3 .confirmed]) = .pass := by decide
 example : gate (rep [1] [ok 1 .kept, ok 9 .kept]) = .pass := by decide
@@ -491,6 +509,7 @@ example : gate (rep [1] [⟨1, .withheld, false, false, false, false, true⟩]) 
 example : gate { rep [1] [⟨1, .withheld, false, false, false, false, true⟩] with may := true } = .pass := by decide
 example : gate (rep [1] [ok 1 .kept, ok 1 .kept]) = .fail := by decide
 example : gate (rep [1] [ok 1 .error]) = .fail := by decide
+example : gate { rep [1] [ok 1 .kept] with titled := false } = .fail := by decide
 example : after (.notModified true) = .confirmed ∧ seenAfter 9 (.notModified true) 16 = 16 := by decide
 example : after (.body true) = .confirmed ∧ seenAfter 9 (.body true) 15 = 15 := by decide
 example : after (.body false) = .kept ∧ seenAfter 9 (.body false) 15 = 9 ∧ rowSeen 9 (.body false) 15 = some 15 := by decide

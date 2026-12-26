@@ -208,9 +208,13 @@ page carries the time of the confirmation.
 ### The report
 
 `writfold-crawl-report/2`. The crawler writes it into the store, as a
-file of its own, create-new, beside what it fetched (ours:
-`reports/<started>-<8 hex of the config digest>.json`); it is committed
-with the copies.
+file of its own, create-new, in one folder of reports, and it is
+committed with the copies.
+
+**Its name is fixed for every tool:** it begins with the report's own
+`started`, written as `20261226T090000Z`, then `.json` or `-` and
+anything (ours: `<started>-<8 hex of the config digest>.json`). So the
+name that sorts last is the run that started last, whoever wrote it.
 
 ```json
 {
@@ -347,7 +351,9 @@ ages_as = "crawl"
 
 `--report-newest FOLDER` takes the report whose name sorts last in that
 folder at the revision, in place of `--report PATH`, since a gate's
-`argv` is fixed.
+`argv` is fixed. It refuses a folder that holds a name of another form.
+With either flag, a report whose `started` is not the time its name
+begins with is refused. Both are exit 3 (`mistitled_fails`).
 
 Why the crawl is not in the gate: `gate run` reads the scope before and
 after the command, and a run whose subject moved is `unknown`. A command
@@ -378,6 +384,10 @@ the clock. These it takes as said:
   as blocking fails the gate.
 - **`withheld`.** The digest of a body that was not stored. It passes
   only where the gate says `--allow-withheld`.
+- **The tool's clock.** `started`, `ended` and each `seen` are read from
+  the tool's machine. The check holds them to each other, to the report's
+  name and to the records, and takes none that is after its own clock; it
+  cannot tell a clock that ran slow.
 - **`claimed`.** Needed for a pass, and never enough for one.
 
 The claim Writfold makes is about the owed list and nothing wider.
@@ -431,7 +441,7 @@ pub fn examined(o: Outcome) -> bool;          // kept, reused, confirmed, withhe
 pub fn copies(o: Outcome) -> bool;            // kept, reused, confirmed
 pub fn sound(i: &Item) -> bool;               // bare, and a copy named, hashed and dated
 pub fn counts(may_withhold: bool, i: &Item) -> bool;
-pub fn derive(owed: &[Key], may_withhold: bool, items: &[Item], left: usize, stop: Stop, blocking: usize) -> Verdict;
+pub fn derive(owed: &[Key], may_withhold: bool, items: &[Item], left: usize, stop: Stop, blocking: usize, titled: bool) -> Verdict;
 pub fn gate(derived: Verdict, claimed: Verdict) -> Gate;      // pass, unknown, fail
 pub fn after(c: Contact) -> Outcome;          // none, not-modified(same), body(same)
 pub fn seen_after(stored: i64, c: Contact, now: i64) -> i64;  // the old copy's time
@@ -447,7 +457,7 @@ over its own seeds. `worse` and `exit` are removed with the next proof run
 after that.
 
 **Theorems.** Drafted and checked in
-[`Border.lean`](2026-12-26-crawl-border/Border.lean), 33 of them, with 28
+[`Border.lean`](2026-12-26-crawl-border/Border.lean), 34 of them, with 29
 ground cases. They join `proofs/Calculus/Crawl.lean`.
 
 | Law | Statement |
@@ -458,19 +468,20 @@ ground cases. They join `proofs/Calculus/Crawl.lean`.
 | `stop_never_pass`, `left_never_pass`, `unexamined_never_pass` | A budget stop, a frontier left, one row not examined: never a pass. |
 | `stale_never_pass` | Reuse only while fresh: a copy past the KB's lifetime at the check's clock is never a pass, whatever the row calls it. |
 | `withheld_needs_leave` | A withheld body passes only where the gate allows one. |
-| `fail_iff`, `finding_never_lost`, `gone_fails`, `unsound_fails`, `dup_fails` | A gate fails exactly when a row is unsound, in error or doubled, a finding must fail, or a source is gone. |
+| `fail_iff`, `mistitled_fails`, `finding_never_lost`, `gone_fails`, `unsound_fails`, `dup_fails` | A gate fails exactly when the report is not the one to read (a folder with a name of another form, or a `started` that is not its name's), a row is unsound, in error or doubled, a finding must fail, or a source is gone. |
 | `copy_is_its_digest`, `laden_is_unsound` | A row that says a copy is stored is sound only when a record names its digest, the bytes hash to it, and its time is a record's and not after the clock. A locator or record that holds what it may not is unsound. |
 | `derive_ignores_claim`, `claim_cannot_raise` | The tool's verdict changes no derived verdict and raises no gate. |
 | `examined_iff`, `copies_iff`, `counts_iff`, `withheld_has_no_copy`, `confirmed_is_examined` | The tables. |
 | `confirmed_iff`, `mismatch_confirms_nothing` | A copy is confirmed exactly when the source said the same bytes: a 304 for the stored validator, or a 200 with the stored digest. |
 | `confirmed_seen_is_contact`, `unasked_keeps_seen`, `seen_moves_only_confirmed`, `row_now_iff` | A confirmed copy reports the time the source was asked; any other keeps its own. A row reports the run's clock exactly for a fetch or a confirmation. |
 
-**Mutants that must fail,** 24, all killed
+**Mutants that must fail,** 25, all killed
 ([`mutants.py`](2026-12-26-crawl-border/mutants.py)): a budget stop or a
 frontier left passes; an empty list passes; a report passes by leaving
 out an owed key; an unexamined row counts; a gone source leaves the gate
 owed; a stale copy counts; a withheld body passes unasked; two rows for
-a key pass; a finding is dropped, hidden by a complete run, or leaves the
+a key pass; a report under a name that does not hold its `started` is
+read; a finding is dropped, hidden by a complete run, or leaves the
 gate owed; a copy counts without its bytes, its record or its time; a
 laden locator is taken; the claim raises an incomplete run, or is not
 read; a withheld body says a copy; a 304 for another validator confirms;
@@ -647,7 +658,7 @@ Each link was opened on 26 December 2026.
 Run for this draft, 26 December 2026:
 
 - `sh check.sh lean` in the proof image (Lean 4.35, one core), again
-  after the revision: the draft checks; 24 of 24 mutants killed.
+  after each revision: the draft checks; 25 of 25 mutants killed.
 - `sh check.sh probe BIN` with the released 0.6.0-dev.91.5 binary: the
   fault of unrecorded confirmations, as printed above.
 - By hand, with `writfold` 0.6.0-dev.91.4: the foreign store, the wrong
@@ -737,3 +748,9 @@ that the gate is the check alone.
   accepted by default since 21 November 2026), with every owner question
   at its default. The owner reviews and amends or rejects afterwards.
   Nothing is built.
+- 2026-12-26: The form of a report's name is the border's, for every
+  tool: it begins with the report's `started`. The check refuses a folder
+  that holds another form and a report whose `started` differs from its
+  name (`mistitled_fails`, one mutant). A tool's own clock is named under
+  what stays the tool's word. The draft was run once more: 34 theorems,
+  29 ground cases, 25 of 25 mutants killed.

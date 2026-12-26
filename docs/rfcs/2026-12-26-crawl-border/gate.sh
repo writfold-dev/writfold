@@ -21,7 +21,7 @@ mkdir -p crawl/snapshots/a crawl/reports
 printf 'Limit: 40\n' > crawl/snapshots/a/body.txt
 sha=$(sha256sum crawl/snapshots/a/body.txt | cut -d' ' -f1)
 printf '{"schema":"writfold-snapshot/1","file":"body.txt","sha256":"%s","bytes":10,"source":"web","locator":"https://example.org/a","status":"ok","taken":"2026-12-26T09:00:00Z","by":"stand-in 0.1"}\n' "$sha" > crawl/snapshots/a/body.txt.snapshot.json
-printf '{"schema":"writfold-crawl-report/2","by":"stand-in 0.1","stop":"done","claimed":"whole","outcomes":[{"source":"web","locator":"https://example.org/a","outcome":"kept","file":"snapshots/a/body.txt","sha256":"%s","seen":"2026-12-26T09:00:00Z"}],"left":[],"findings":[]}\n' "$sha" > crawl/reports/r1.json
+printf '{"schema":"writfold-crawl-report/2","by":"stand-in 0.1","started":"2026-12-26T09:00:00Z","ended":"2026-12-26T09:00:05Z","stop":"done","claimed":"whole","outcomes":[{"source":"web","locator":"https://example.org/a","outcome":"kept","file":"snapshots/a/body.txt","sha256":"%s","seen":"2026-12-26T09:00:00Z"}],"left":[],"findings":[]}\n' "$sha" > crawl/reports/20261226T090000Z-r1.json
 git add -A && git $who commit -qm crawl && git push -q origin main && git remote set-head origin main
 mkdir ../kb && cd ../kb && git init -q -b main . && writfold kb init . > /dev/null 2>&1
 mkdir -p .writfold/stores .writfold/gates
