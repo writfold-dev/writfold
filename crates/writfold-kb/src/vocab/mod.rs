@@ -41,7 +41,7 @@ pub mod sema_life;
 pub mod since;
 mod since_receipts;
 pub mod snapshot;
-pub mod vref;
+pub use crate::parse::vref;
 pub mod walk;
 pub mod wf;
 pub mod wf_render;
@@ -53,9 +53,7 @@ use writfold_core::diag::Span;
 /// Where the vocabulary lives, under the KB root.
 pub const DIR: &str = ".writfold/vocabulary";
 /// The three directories under it, one per schema.
-pub const KINDS: &str = ".writfold/vocabulary/kinds";
-pub const RELATIONS: &str = ".writfold/vocabulary/relations";
-pub const LIFECYCLES: &str = ".writfold/vocabulary/lifecycles";
+pub use crate::parse::vref::{KINDS, LIFECYCLES, RELATIONS};
 
 /// The schema of an asset-kind definition (`kinds/<kind>.toml`).
 pub const KIND_SCHEMA: &str = "writfold-asset-kind/1";

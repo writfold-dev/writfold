@@ -39,7 +39,6 @@ against = [
   { from = "hook", to = "crate", sites = 1 },
   { from = "hook", to = "request", sites = 4 },
   { from = "observe", to = "gate", sites = 3 },
-  { from = "parse", to = "vocab", sites = 1 },
   { from = "plan", to = "guard", sites = 2 },
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
