@@ -5,6 +5,8 @@ use super::*;
 use writfold_runtime::testdir::Dir;
 
 mod kept;
+mod left;
+mod moved;
 mod place;
 
 type TestResult = Result<(), String>;
@@ -66,13 +68,13 @@ fn a_tree_is_made_under_the_git_directory_and_never_in_the_checkout() -> TestRes
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
     assert!(
-        root.starts_with(main.join(".git/writfold/trees")),
+        root.starts_with(main.join(".git/writfold/child-trees")),
         "{root:?}"
     );
     assert!(root.join("a").is_file());
     assert_eq!(trees.root(AgentId(9), &main)?, main);
     let list = sh(&main, &["worktree", "list"])?;
-    assert!(list.contains("writfold/trees"), "{list}");
+    assert!(list.contains("writfold/child-trees"), "{list}");
     Ok(())
 }
 
@@ -405,23 +407,19 @@ fn a_session_removes_only_the_work_trees_it_made() -> TestResult {
     assert_eq!(entries()?, 3);
     drop(trees);
     assert_eq!(entries()?, 2, "after a session with a child");
-    for adopted in [true, false] {
-        let trees = trees_for(&main);
-        trees.grow(KID, 1);
-        let root = trees.root(KID, &main)?;
-        std::fs::write(root.join("a"), "kid\n").map_err(|e| e.to_string())?;
-        trees.seal(KID);
-        // Git refuses to remove a work tree that lost its `.git` file.
-        std::fs::remove_file(root.join(".git")).map_err(|e| e.to_string())?;
-        if adopted {
-            sh(&main, &["checkout", "-q", "--", "a"])?;
-            trees
-                .take(KID, &main)
-                .map_err(|why| format!("adopt: {why}"))?;
-        }
-        drop(trees);
-        assert_eq!(entries()?, 2, "after a removal refused at first");
-        assert!(!root.exists());
-    }
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("a"), "kid\n").map_err(|e| e.to_string())?;
+    trees.seal(KID);
+    // Git refuses to remove a work tree that lost its `.git` file.
+    std::fs::remove_file(root.join(".git")).map_err(|e| e.to_string())?;
+    sh(&main, &["checkout", "-q", "--", "a"])?;
+    trees
+        .take(KID, &main)
+        .map_err(|why| format!("adopt: {why}"))?;
+    drop(trees);
+    assert_eq!(entries()?, 2, "after a removal refused at first");
+    assert!(!root.exists());
     Ok(())
 }
