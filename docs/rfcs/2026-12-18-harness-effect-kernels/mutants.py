@@ -26,18 +26,24 @@ LEAN = os.environ.get("LEAN", "lean").split()
 # (name, before, after, the laws that must fail). `before` occurs once.
 MUTANTS = [
     # The half of the old rule that stays.
-    ("stale-as-none", "| some d => if d = [] ∨ now = [] ∨ d ≠ now ∨ viewGen ≠ gen then some .stale else none",
-     "| some d => if d = [] ∧ False then some .stale else none",
-     ["view_is_current", "stale_never_applies", "lost_never_applies"]),
-    ("same-generation", "d = [] ∨ now = [] ∨ d ≠ now ∨ viewGen ≠ gen", "d = [] ∨ now = [] ∨ d ≠ now",
+    ("stale-as-none", "    | .had d g => if d ≠ now ∨ g ≠ gen then some .stale else none",
+     "    | .had _ _ => none",
      ["view_is_current", "stale_never_applies"]),
-    ("other-bytes", "d = [] ∨ now = [] ∨ d ≠ now ∨ viewGen ≠ gen", "d = [] ∨ now = [] ∨ viewGen ≠ gen",
+    ("same-generation", "if d ≠ now ∨ g ≠ gen then some .stale else none", "if d ≠ now then some .stale else none",
      ["view_is_current", "stale_never_applies"]),
-    ("lost-is-current", "d = [] ∨ now = [] ∨ d ≠ now ∨ viewGen ≠ gen", "d ≠ now ∨ viewGen ≠ gen",
-     ["view_is_current", "lost_never_applies"]),
+    ("other-bytes", "if d ≠ now ∨ g ≠ gen then some .stale else none", "if g ≠ gen then some .stale else none",
+     ["view_is_current", "stale_never_applies"]),
+    # The three values: what is not sure is never the answer that permits.
+    ("lost-is-none", "    | .lost => some .lost\n", "    | .lost => none\n",
+     ["lost_never_applies", "lost_says_lost"]),
+    ("lost-says-stale", "    | .lost => some .lost\n", "    | .lost => some .stale\n",
+     ["lost_says_lost"]),
+    ("no-digest-applies", "  if now = [] then some .stale\n  else match view with",
+     "  if False then some .stale\n  else match view with",
+     ["no_digest_never_applies", "view_is_current"]),
     # The law as it was: no read, no edit.
-    ("unread-refused", "  | none => none\n  | some d => if", "  | none => some .stale\n  | some d => if",
-     ["no_view_as_current", "empty_batch_refused"]),
+    ("unread-refused", "    | .none => none\n    | .lost", "    | .none => some .stale\n    | .lost",
+     ["no_view_as_current"]),
     # The bytes.
     ("first-of-many", "    | _ :: _ :: _ => .balked .ambiguous",
      "    | i :: _ :: _ => .done (text.take i ++ after ++ text.drop (i + before.length))",

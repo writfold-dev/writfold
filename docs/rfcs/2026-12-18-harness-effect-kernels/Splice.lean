@@ -17,9 +17,16 @@ unchanged.
 What stays is the other half of the old rule. An agent that holds a view
 of the file (it read it, wrote it, or its own command was reported to have
 changed it) edits only the file of that view: the same digest and the same
-write generation. A view the process lost is the empty digest, which is
-never current. An agent with no view is answered exactly as one whose view
-is current (`no_view_as_current`): a read is no longer a ticket.
+write generation. An agent with no view is answered exactly as one whose
+view is current (`no_view_as_current`): a read is no longer a ticket.
+
+No view is now the answer that permits, so the kernel is not told it by an
+absence. The view has three values. `none`: the harness has told this
+agent nothing about the file. `lost`: the harness is not sure what the
+agent holds (after a resume, after a rewind, when its record cannot be
+read), and that is never current. `had`: the digest and the write
+generation of the file the agent was told about. And a file whose present
+digest could not be taken is refused whatever the view.
 
 Gone with the ticket: the flags of which bytes a read returned (`known`),
 `Balk.unread`, `Balk.outside`, and the laws `within_read` and
@@ -42,17 +49,30 @@ def hits (text before : List α) : List Nat :=
 
 /-- Why an edit was refused, in the order the kernel checks. -/
 inductive Balk where
-  | stale | empty | size | absent | ambiguous | nothing
+  | stale | lost | empty | size | absent | ambiguous | nothing
   deriving DecidableEq
 
-/-- The agent's view of the file, if it holds one, is of the present file:
-equal non-empty digests and the same write generation. No view is no
-refusal. -/
-def current {β : Type} [DecidableEq β] (view : Option (List β)) (viewGen : Nat) (now : List β)
-    (gen : Nat) : Option Balk :=
-  match view with
-  | none => none
-  | some d => if d = [] ∨ now = [] ∨ d ≠ now ∨ viewGen ≠ gen then some .stale else none
+/-- What the harness holds of an agent's view of a file. -/
+inductive View (β : Type) where
+  /-- The harness has told this agent nothing about the file. -/
+  | none
+  /-- The harness is not sure what the agent holds. -/
+  | lost
+  /-- The file the agent was told about: its digest and write generation. -/
+  | had (digest : List β) (generation : Nat)
+  deriving DecidableEq
+
+/-- Whether the edit may go on: `now` is the file's present digest (empty
+when it could not be taken) and `gen` its write generation. A file with no
+digest is refused whatever the view. A lost view is refused. A view that
+is held must be of the present file. No view is no refusal. -/
+def current {β : Type} [DecidableEq β] (view : View β) (now : List β) (gen : Nat) :
+    Option Balk :=
+  if now = [] then some .stale
+  else match view with
+    | .none => none
+    | .lost => some .lost
+    | .had d g => if d ≠ now ∨ g ≠ gen then some .stale else none
 
 variable {β : Type} [DecidableEq β]
 
@@ -102,8 +122,8 @@ def run (bound : Nat) : List (List α × List α) → Nat → List α → Batch 
 
 /-- Several replacements as one edit. -/
 def applyAll (bound : Nat) (text : List α) (edits : List (List α × List α))
-    (view : Option (List β)) (viewGen : Nat) (now : List β) (gen : Nat) : Batch α :=
-  match current view viewGen now gen with
+    (view : View β) (now : List β) (gen : Nat) : Batch α :=
+  match current view now gen with
   | some why => .refused why 0
   | none => if edits = [] then .refused .nothing 0 else run bound edits 0 text
 
@@ -124,52 +144,74 @@ inductive Chain : List (List α × List α) → List α → List α → Prop whe
 /-! ## The view -/
 
 /-- An edit that applied for an agent with a view was of the file of that
-view: the same non-empty digest and the same write generation. -/
+view: the same digest, not empty, and the same write generation. -/
 theorem view_is_current (bound : Nat) (text : List α) (edits : List (List α × List α))
     (d : List β) (vg : Nat) (now : List β) (g : Nat) (r : List α)
-    (h : applyAll bound text edits (some d) vg now g = .applied r) :
+    (h : applyAll bound text edits (.had d vg) now g = .applied r) :
     d ≠ [] ∧ d = now ∧ vg = g := by
   unfold applyAll current at h
-  by_cases hs : d = [] ∨ now = [] ∨ d ≠ now ∨ vg ≠ g
-  · simp [hs] at h
-  · simp only [not_or, ne_eq, Decidable.not_not] at hs
-    exact ⟨hs.1, hs.2.2.1, hs.2.2.2⟩
+  by_cases hn : now = []
+  · simp [hn] at h
+  · by_cases hs : d ≠ now ∨ vg ≠ g
+    · simp [hn, hs] at h
+    · simp only [not_or, ne_eq, Decidable.not_not] at hs
+      exact ⟨by rw [hs.1]; exact hn, hs.1, hs.2⟩
 
 /-- A file that is not the one of the agent's view is refused, whatever the
 replacements: a `before` that occurs once does not help. Bytes another
 writer changed since the view are never edited. -/
 theorem stale_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
     (d : List β) (vg : Nat) (now : List β) (g : Nat) (h : d ≠ now ∨ vg ≠ g) :
-    applyAll bound text edits (some d) vg now g = .refused .stale 0 := by
+    applyAll bound text edits (.had d vg) now g = .refused .stale 0 := by
   unfold applyAll current
-  have hs : d = [] ∨ now = [] ∨ d ≠ now ∨ vg ≠ g := by
-    rcases h with h | h
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
-  simp [hs]
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn, h]
 
-/-- A view the process lost (the empty digest) is never current. -/
+/-- A lost view never applies, whatever the file and the replacements. -/
 theorem lost_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
-    (vg : Nat) (now : List β) (g : Nat) :
-    applyAll bound text edits (some ([] : List β)) vg now g = .refused .stale 0 := by
+    (now : List β) (g : Nat) (r : List α) :
+    applyAll bound text edits (.lost : View β) now g ≠ .applied r := by
+  unfold applyAll current
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn]
+
+/-- A lost view is told as lost, and not as a file that changed: nothing
+says that it did. -/
+theorem lost_says_lost (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (now : List β) (g : Nat) (hn : now ≠ []) :
+    applyAll bound text edits (.lost : View β) now g = .refused .lost 0 := by
+  unfold applyAll current
+  simp [hn]
+
+/-- A file whose present digest could not be taken is refused whatever the
+view, with no view too: the answer that permits needs a file that was
+read. -/
+theorem no_digest_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (view : View β) (g : Nat) :
+    applyAll bound text edits view ([] : List β) g = .refused .stale 0 := by
   unfold applyAll current
   simp
 
 /-- An agent with no view is answered exactly as one whose view is current:
-a read is no ticket, and adds nothing to what an edit may do. -/
+a read is no ticket, and adds nothing to what an edit may do. No premise:
+with no digest both are refused. -/
 theorem no_view_as_current (bound : Nat) (text : List α) (edits : List (List α × List α))
-    (vg : Nat) (now : List β) (g : Nat) (hn : now ≠ []) :
-    applyAll bound text edits (none : Option (List β)) vg now g
-      = applyAll bound text edits (some now) g now g := by
+    (now : List β) (g : Nat) :
+    applyAll bound text edits (.none : View β) now g
+      = applyAll bound text edits (.had now g) now g := by
   unfold applyAll current
-  simp [hn]
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn]
 
 /-- An edit with no replacement in it is refused. -/
-theorem empty_batch_refused (bound : Nat) (text : List α) (vg : Nat) (now : List β) (g : Nat) :
-    applyAll bound text ([] : List (List α × List α)) (none : Option (List β)) vg now g
-      = .refused .nothing 0 := by
-  unfold applyAll current
-  simp
+theorem empty_batch_refused (bound : Nat) (text : List α) (view : View β) (now : List β) (g : Nat)
+    (hc : current view now g = none) :
+    applyAll bound text ([] : List (List α × List α)) view now g = .refused .nothing 0 := by
+  unfold applyAll
+  simp [hc]
 
 /-! ## The bytes -/
 
@@ -208,10 +250,10 @@ theorem run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) 
 /-- A batch changes the file only if every replacement applied, in order;
 otherwise the file's bytes are as they were. -/
 theorem all_or_nothing (bound : Nat) (text : List α) (edits : List (List α × List α))
-    (view : Option (List β)) (vg : Nat) (now : List β) (g : Nat) :
-    (∀ r, applyAll bound text edits view vg now g = .applied r → Chain edits text r) ∧
-    (∀ why n, applyAll bound text edits view vg now g = .refused why n →
-      writtenAll text (applyAll bound text edits view vg now g) = text) := by
+    (view : View β) (now : List β) (g : Nat) :
+    (∀ r, applyAll bound text edits view now g = .applied r → Chain edits text r) ∧
+    (∀ why n, applyAll bound text edits view now g = .refused why n →
+      writtenAll text (applyAll bound text edits view now g) = text) := by
   refine ⟨fun r h => ?_, fun why n h => by rw [h]; rfl⟩
   unfold applyAll at h
   split at h
@@ -266,27 +308,27 @@ theorem chain_complement (b a : List α) (es : List (List α × List α)) (t r :
 /-- Each `before` occurs exactly once, and is non-empty, in the bytes it is
 applied to. -/
 theorem each_unique_exact (bound : Nat) (text : List α) (edits : List (List α × List α))
-    (view : Option (List β)) (vg : Nat) (now : List β) (g : Nat) (r : List α)
-    (h : applyAll bound text edits view vg now g = .applied r) :
+    (view : View β) (now : List β) (g : Nat) (r : List α)
+    (h : applyAll bound text edits view now g = .applied r) :
     ∀ n e, edits[n]? = some e → ∃ t', Chain (edits.drop n) t' r ∧
       e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i] :=
-  chain_unique_exact edits text r ((all_or_nothing bound text edits view vg now g).1 r h)
+  chain_unique_exact edits text r ((all_or_nothing bound text edits view now g).1 r h)
 
 /-- A replacement changes only its occurrence. -/
 theorem complement_unchanged_all (bound : Nat) (text : List α) (b a : List α)
-    (es : List (List α × List α)) (view : Option (List β)) (vg : Nat) (now : List β) (g : Nat)
-    (r : List α) (h : applyAll bound text ((b, a) :: es) view vg now g = .applied r) :
+    (es : List (List α × List α)) (view : View β) (now : List β) (g : Nat)
+    (r : List α) (h : applyAll bound text ((b, a) :: es) view now g = .applied r) :
     ∃ i, hits text b = [i] ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧
       Chain es (text.take i ++ a ++ text.drop (i + b.length)) r :=
   chain_complement b a es text r
-    ((all_or_nothing bound text ((b, a) :: es) view vg now g).1 r h)
+    ((all_or_nothing bound text ((b, a) :: es) view now g).1 r h)
 
 /-- What an edit of one replacement proves, read or not: the bytes it
 removed are the bytes the call named, they stood at the one place where
 they occur in the file, and every other byte is as it was. -/
-theorem removed_is_named (bound : Nat) (text b a : List α) (view : Option (List β)) (vg : Nat)
+theorem removed_is_named (bound : Nat) (text b a : List α) (view : View β)
     (now : List β) (g : Nat) (r : List α)
-    (h : applyAll bound text [(b, a)] view vg now g = .applied r) :
+    (h : applyAll bound text [(b, a)] view now g = .applied r) :
     b ≠ [] ∧ ∃ i, hits text b = [i] ∧
       text = text.take i ++ b ++ text.drop (i + b.length) ∧
       r = text.take i ++ a ++ text.drop (i + b.length) := by
@@ -308,12 +350,12 @@ theorem removed_is_named (bound : Nat) (text b a : List α) (view : Option (List
 against the bytes the first left, so a first replacement that makes the
 second's `before` occur twice refuses the whole edit at the second. -/
 theorem order_is_written (bound : Nat) (t b1 a1 b2 a2 t1 : List α)
-    (view : Option (List β)) (vg : Nat) (now : List β) (g : Nat)
-    (hf : current view vg now g = none)
+    (view : View β) (now : List β) (g : Nat)
+    (hf : current view now g = none)
     (h1 : stepOne bound t b1 a1 = .done t1)
     (hb2 : b2 ≠ []) (hs : ¬ a2.length > bound - t1.length)
     (x y : Nat) (rest : List Nat) (hm : hits t1 b2 = x :: y :: rest) :
-    applyAll bound t [(b1, a1), (b2, a2)] view vg now g = .refused .ambiguous 1 := by
+    applyAll bound t [(b1, a1), (b2, a2)] view now g = .refused .ambiguous 1 := by
   unfold applyAll
   simp only [hf, List.cons_ne_nil, ↓reduceIte, run, h1]
   unfold stepOne
@@ -328,38 +370,43 @@ and its digest `[7]`. -/
 
 section Instances
 
-def no : Option (List Nat) := none
+def no : View Nat := .none
 
 -- No view: the edit applies, on the one occurrence.
-example : applyAll 100 [1, 2, 3] [([2], [9])] no 0 [7] 0 = .applied [1, 9, 3] := by decide
+example : applyAll 100 [1, 2, 3] [([2], [9])] no [7] 0 = .applied [1, 9, 3] := by decide
 -- A current view: the same answer.
-example : applyAll 100 [1, 2, 3] [([2], [9])] (some [7]) 4 [7] 4 = .applied [1, 9, 3] := by decide
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.had [7] 4) [7] 4 = .applied [1, 9, 3] := by decide
 -- A view of other bytes: refused, though `before` occurs once.
-example : applyAll 100 [1, 2, 3] [([2], [9])] (some [6]) 0 [7] 0 = .refused .stale 0 := by decide
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.had [6] 0) [7] 0 = .refused .stale 0 := by decide
 -- A view from before a write of this session: refused, though the bytes are the same.
-example : applyAll 100 [1, 2, 3] [([2], [9])] (some [7]) 0 [7] 1 = .refused .stale 0 := by decide
--- A lost view: refused, whatever the file's digest is said to be.
-example : applyAll 100 [1, 2, 3] [([2], [9])] (some []) 0 [7] 0 = .refused .stale 0 := by decide
-example : applyAll 100 [1, 2, 3] [([2], [9])] (some []) 0 ([] : List Nat) 0 = .refused .stale 0 := by
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.had [7] 0) [7] 1 = .refused .stale 0 := by decide
+-- A lost view: refused, and told as lost.
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.lost : View Nat) [7] 0 = .refused .lost 0 := by
+  decide
+-- No digest of the file: refused, with no view, a lost one and a held one.
+example : applyAll 100 [1, 2, 3] [([2], [9])] no [] 0 = .refused .stale 0 := by decide
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.lost : View Nat) [] 0 = .refused .stale 0 := by
+  decide
+example : applyAll 100 [1, 2, 3] [([2], [9])] (.had [] 0 : View Nat) [] 0 = .refused .stale 0 := by
   decide
 -- More than one occurrence, overlapping ones too, and none.
-example : applyAll 100 [1, 2, 2] [([2], [9])] no 0 [7] 0 = .refused .ambiguous 0 := by decide
-example : applyAll 100 [1, 1, 1] [([1, 1], [9])] no 0 [7] 0 = .refused .ambiguous 0 := by decide
-example : applyAll 100 [1, 2, 3] [([5], [9])] no 0 [7] 0 = .refused .absent 0 := by decide
-example : applyAll 100 [1, 2, 3] [([], [9])] no 0 [7] 0 = .refused .empty 0 := by decide
-example : applyAll 4 [1, 2, 3] [([2], [9, 9])] no 0 [7] 0 = .refused .size 0 := by decide
-example : applyAll 100 [1, 2, 3] ([] : List (List Nat × List Nat)) no 0 [7] 0 = .refused .nothing 0 := by
+example : applyAll 100 [1, 2, 2] [([2], [9])] no [7] 0 = .refused .ambiguous 0 := by decide
+example : applyAll 100 [1, 1, 1] [([1, 1], [9])] no [7] 0 = .refused .ambiguous 0 := by decide
+example : applyAll 100 [1, 2, 3] [([5], [9])] no [7] 0 = .refused .absent 0 := by decide
+example : applyAll 100 [1, 2, 3] [([], [9])] no [7] 0 = .refused .empty 0 := by decide
+example : applyAll 4 [1, 2, 3] [([2], [9, 9])] no [7] 0 = .refused .size 0 := by decide
+example : applyAll 100 [1, 2, 3] ([] : List (List Nat × List Nat)) no [7] 0 = .refused .nothing 0 := by
   decide
 -- In the order written: the first makes the second's `before` occur twice.
-example : applyAll 100 [1, 2, 3] [([2], [3]), ([3], [4])] no 0 [7] 0 = .refused .ambiguous 1 := by
+example : applyAll 100 [1, 2, 3] [([2], [3]), ([3], [4])] no [7] 0 = .refused .ambiguous 1 := by
   decide
 -- All applied, each to what the earlier left.
-example : applyAll 100 [1, 2, 3] [([1], [5]), ([3], [6])] no 0 [7] 0 = .applied [5, 2, 6] := by
+example : applyAll 100 [1, 2, 3] [([1], [5]), ([3], [6])] no [7] 0 = .applied [5, 2, 6] := by
   decide
-example : applyAll 100 [1, 2, 3] [([2], [3, 3]), ([3, 3, 3], [])] no 0 [7] 0 = .applied [1] := by
+example : applyAll 100 [1, 2, 3] [([2], [3, 3]), ([3, 3, 3], [])] no [7] 0 = .applied [1] := by
   decide
 -- A longer `before`, replaced whole.
-example : applyAll 100 [1, 2, 3, 4] [([2, 3], [])] no 0 [7] 0 = .applied [1, 4] := by decide
+example : applyAll 100 [1, 2, 3, 4] [([2, 3], [])] no [7] 0 = .applied [1, 4] := by decide
 
 end Instances
 

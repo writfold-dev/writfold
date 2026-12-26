@@ -20,8 +20,16 @@
 (* only that version. With no view it edits what is there. `seen` is the   *)
 (* harness's record of the view; `got` is what the agent's own context     *)
 (* last had of the file, which a crash and a context cut do not take away. *)
-(* A crash loses the record, so every view held becomes `Lost`, which is   *)
-(* never current: the agent reads again. A context cut changes no view.    *)
+(* A context cut changes no view.                                          *)
+(*                                                                         *)
+(* A view has three values: none (0: the harness has told this agent       *)
+(* nothing about the file), `Lost` (the harness is not sure what the agent *)
+(* holds; never current) and a version. A crash takes the record with the  *)
+(* process, and nothing that is written down says which files an agent was *)
+(* told about: so after a resume every agent's view is `Lost`, of a file   *)
+(* it never touched too, and it reads again. A rewind takes the agent's    *)
+(* context back to an earlier one, which holds an older picture of the     *)
+(* file or none: its view is `Lost` as well.                               *)
 (*                                                                         *)
 (* One call runs at a time. The session's driver takes one call from its   *)
 (* queue and waits for it to end before it applies the next event          *)
@@ -51,6 +59,8 @@
 (*   Interleave      two agents' calls run at once: one edit's rename      *)
 (*                   replaces what the other wrote after its second check  *)
 (*   ForgetOnResume  a crash leaves no view where it should leave `Lost`   *)
+(*   RewindKeeps     a rewind leaves the view as it was                    *)
+(*   RewindForgets   a rewind leaves no view                               *)
 (*   CutForgets      a context cut drops the view                          *)
 (*   InPlaceCreate, Rename   as before, for a new file                     *)
 (*                                                                         *)
@@ -66,9 +76,10 @@
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS MaxEdits, MaxOutside, MaxCmds, MaxCrashes, Outside, NAgents,
+CONSTANTS MaxEdits, MaxOutside, MaxCmds, MaxCrashes, MaxRewinds, Outside, NAgents,
   InPlace, NoRecheck, SecondRead, FirstOfMany, StaleAsNone, SharedSeen,
-  ForgetOnResume, CutForgets, Interleave, InPlaceCreate, Rename
+  ForgetOnResume, CutForgets, Interleave, RewindKeeps, RewindForgets, InPlaceCreate,
+  Rename
 
 VARIABLES
   file,      \* the version on disk; 0 is a torn file
@@ -93,6 +104,7 @@ VARIABLES
   beside,    \* ghost: an edit applied to a version another program wrote while a command ran
   edits, outs, cmds, crashes,
   cut,       \* a context cut has happened
+  rewinds,   \* rewinds so far
   slot,      \* a path for a new file: "Absent", "Whole" or "Torn"
   cphase,    \* the create: "Idle", "Temp" (written and synced beside the name) or "Writing"
   clobbered, \* ghost: a file another writer made was replaced by a create
@@ -100,7 +112,7 @@ VARIABLES
 
 editVars == <<file, text, nextVer, outsideV, hidden, phase, seen, got, base, baseText, named,
              newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds,
-             crashes, cut>>
+             crashes, cut, rewinds>>
 vars == <<editVars, slot, cphase, clobbered, creates>>
 
 Vers == 1..(1 + MaxEdits + MaxOutside + MaxCmds)
@@ -129,7 +141,7 @@ Init ==
   /\ at = [a \in Ag |-> 1] /\ had = [a \in Ag |-> 0]
   /\ lost = {} /\ window = {} /\ wrong = FALSE
   /\ untrue = FALSE /\ unread = FALSE /\ beside = FALSE
-  /\ edits = 0 /\ outs = 0 /\ cmds = 0 /\ crashes = 0 /\ cut = FALSE
+  /\ edits = 0 /\ outs = 0 /\ cmds = 0 /\ crashes = 0 /\ cut = FALSE /\ rewinds = 0
   /\ slot = "Absent" /\ cphase = "Idle" /\ clobbered = FALSE /\ creates = 0
 
 (* The view of agent `a` becomes version `v`. With a record per agent (the *)
@@ -154,7 +166,7 @@ Read(a) ==
   /\ seen' = Renewed(a, file)
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, base, baseText, named, newval,
                  at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds,
-                 crashes, cut, slot, cphase, clobbered, creates>>
+                 crashes, cut, slot, cphase, clobbered, creates, rewinds>>
 
 (* A command of the agent changes the file, or another program does while  *)
 (* the command runs and the command was not contained. Its result names    *)
@@ -170,7 +182,7 @@ Command(a) ==
   /\ cmds' = cmds + 1
   /\ UNCHANGED <<outsideV, phase, base, baseText, named, newval, at, had, lost, window, wrong,
                  untrue, unread, beside, edits, outs, crashes, cut, slot, cphase, clobbered,
-                 creates>>
+                 creates, rewinds>>
 
 (* The call: it names a value and what to put there. The tool reads the    *)
 (* file. An agent with a view of another version is refused (StaleAsNone:  *)
@@ -191,7 +203,7 @@ Match(a) ==
   /\ phase' = [phase EXCEPT ![a] = "Matched"]
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, lost, window, wrong, untrue,
                  unread, beside, edits, outs, cmds, crashes, cut, slot, cphase, clobbered,
-                 creates>>
+                 creates, rewinds>>
 
 (* The digest is checked again: the file must be the one the new bytes     *)
 (* were computed from. SecondRead: the bytes found now are used, with the  *)
@@ -210,7 +222,7 @@ Check(a) ==
               /\ Forget(a)
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, lost, window, wrong, untrue,
                  unread, beside, edits, outs, cmds, crashes, cut, slot, cphase, clobbered,
-                 creates>>
+                 creates, rewinds>>
 
 (* The temporary file is written and synced. *)
 Temp(a) ==
@@ -218,7 +230,7 @@ Temp(a) ==
   /\ phase' = [phase EXCEPT ![a] = IF InPlace THEN "Writing" ELSE "Temp"]
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, seen, got, base, baseText, named,
                  newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs,
-                 cmds, crashes, cut, slot, cphase, clobbered, creates>>
+                 cmds, crashes, cut, slot, cphase, clobbered, creates, rewinds>>
 
 (* The rename (or, for InPlace, the end of the in-place write). The file   *)
 (* as the edit left it is the agent's view.                                *)
@@ -238,7 +250,7 @@ Publish(a) ==
   /\ seen' = Renewed(a, nextVer)
   /\ Forget(a)
   /\ UNCHANGED <<outsideV, hidden, window, outs, cmds, crashes, cut, slot, cphase, clobbered,
-                 creates>>
+                 creates, rewinds>>
 
 (* Another writer edits the file, without the lock. No view is renewed. *)
 OutsideEdit ==
@@ -251,7 +263,7 @@ OutsideEdit ==
   /\ outs' = outs + 1
   /\ UNCHANGED <<hidden, phase, seen, got, base, baseText, named, newval, at, had, lost, wrong,
                  untrue, unread, beside, edits, cmds, crashes, cut, slot, cphase, clobbered,
-                 creates>>
+                 creates, rewinds>>
 
 (* A context cut: the agent's context no longer holds the bytes it read.   *)
 (* Its view is as it was (CutForgets: it is dropped).                      *)
@@ -261,25 +273,40 @@ Cut(a) ==
   /\ seen' = IF CutForgets THEN [seen EXCEPT ![a] = 0] ELSE seen
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, got, base, baseText, named,
                  newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs,
-                 cmds, crashes, slot, cphase, clobbered, creates>>
+                 cmds, crashes, slot, cphase, clobbered, creates, rewinds>>
+
+(* A rewind: the agent's conversation goes back to an earlier point. Its   *)
+(* context then holds an older picture of the file, or none, and nothing   *)
+(* of what it read or wrote since. Its view is Lost (RewindKeeps: as it    *)
+(* was; RewindForgets: none).                                              *)
+Rewind(a) ==
+  /\ rewinds < MaxRewinds /\ phase[a] = "Idle" /\ got[a] # 0 /\ Free(a)
+  /\ rewinds' = rewinds + 1
+  /\ \E v \in 0..(got[a] - 1) : got' = [got EXCEPT ![a] = v]
+  /\ seen' = IF RewindKeeps THEN seen
+             ELSE [seen EXCEPT ![a] = IF RewindForgets THEN 0 ELSE Lost]
+  /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, base, baseText, named, newval,
+                 at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds,
+                 crashes, cut, slot, cphase, clobbered, creates>>
 
 (* A crash: every edit in progress is gone. A rename either happened or    *)
 (* not; an in-place write may leave the file torn. A leftover temporary    *)
 (* file is not the file. The record of views is gone with the process, so  *)
-(* every view held is Lost after the resume (ForgetOnResume: it is none).  *)
-(* What the agent's context had of the file, it still has.                 *)
+(* what the resume gives each agent cannot depend on it: every view is     *)
+(* Lost (ForgetOnResume: none). What the agent's context had of the file,  *)
+(* it still has.                                                           *)
 Crash ==
   /\ crashes < MaxCrashes
-  /\ \E a \in Ag : phase[a] # "Idle" \/ seen[a] \notin {0, Lost}
+  /\ \E a \in Ag : phase[a] # "Idle" \/ seen[a] # Lost
   /\ crashes' = crashes + 1
   /\ file' = IF \E a \in Ag : phase[a] = "Writing" THEN 0 ELSE file
   /\ phase' = [a \in Ag |-> "Idle"]
-  /\ seen' = [a \in Ag |-> IF seen[a] = 0 \/ ForgetOnResume THEN 0 ELSE Lost]
+  /\ seen' = [a \in Ag |-> IF ForgetOnResume THEN 0 ELSE Lost]
   /\ base' = [a \in Ag |-> 0] /\ baseText' = [a \in Ag |-> Start]
   /\ named' = [a \in Ag |-> 0] /\ newval' = [a \in Ag |-> 0]
   /\ at' = [a \in Ag |-> 1] /\ had' = [a \in Ag |-> 0]
   /\ UNCHANGED <<text, nextVer, outsideV, hidden, got, lost, window, wrong, untrue, unread,
-                 beside, edits, outs, cmds, cut, slot, cphase, clobbered, creates>>
+                 beside, edits, outs, cmds, cut, slot, cphase, clobbered, creates, rewinds>>
 
 (* A create starts: the new bytes go to a temporary file beside the name  *)
 (* and are synced (InPlaceCreate: they are written under the name itself).*)
@@ -310,7 +337,7 @@ OutsideCreate ==
   /\ slot' = "Whole" /\ outs' = outs + 1
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, seen, got, base,
                  baseText, named, newval, at, had, lost, window, wrong, untrue, unread, beside, edits, cmds, crashes, cut,
-                 cphase, clobbered, creates>>
+                 cphase, clobbered, creates, rewinds>>
 
 (* A crash in a create: a temporary file is not the file; an in-place     *)
 (* write may leave the file torn.                                          *)
@@ -320,9 +347,10 @@ CreateCrash ==
   /\ cphase' = "Idle"
   /\ UNCHANGED <<file, text, nextVer, outsideV, hidden, phase, seen, got, base,
                  baseText, named, newval, at, had, lost, window, wrong, untrue, unread, beside, edits, outs, cmds, cut,
-                 slot, clobbered, creates>>
+                 slot, clobbered, creates, rewinds>>
 
-Next == (\E a \in Ag : Read(a) \/ Command(a) \/ Match(a) \/ Check(a) \/ Temp(a) \/ Publish(a) \/ Cut(a))
+Next == (\E a \in Ag : Read(a) \/ Command(a) \/ Match(a) \/ Check(a) \/ Temp(a) \/ Publish(a) \/ Cut(a)
+                        \/ Rewind(a))
         \/ OutsideEdit \/ Crash
         \/ CreateStart \/ CreateLink \/ OutsideCreate \/ CreateCrash
 
@@ -349,7 +377,8 @@ NamedOnly == ~wrong
 
 (* An agent whose context had the file edits only the version it had: a    *)
 (* change by another writer, by a sibling or its command, or while the     *)
-(* session was closed, is refused until the agent has read the file again. *)
+(* session was closed, is refused until the agent has read the file again, *)
+(* and so is an edit from a context that a rewind took back.               *)
 ViewTrue == ~untrue
 
 (* Probe targets. *)
