@@ -25,6 +25,7 @@ pub mod refs;
 mod rounds;
 pub mod schema;
 pub mod search;
+pub mod session;
 pub mod sibling;
 mod sound;
 mod space;
