@@ -1,5 +1,6 @@
-//! Which `kb` verbs only read: one table for the operator's `/kb` and for
-//! a session held by its attempts.
+//! Which `kb` verbs only read: one table for the operator's `/kb`, for a
+//! session held by its attempts and for the grant a `kb` call needs.
+use writfold_harness::wants::Act;
 use writfold_kb::Verb;
 use writfold_kb::delta::DeltaVerb;
 use writfold_kb::gate::GateVerb;
@@ -43,6 +44,36 @@ pub(crate) fn reads(verb: &Verb) -> bool {
                 | Verb::Lint { .. }
                 | Verb::Check { .. }
         ),
+    }
+}
+
+/// The grant a `kb` line needs (#1556): the gate's for a gate verb; the
+/// plan's for a plan verb, and for every verb that is not a read, since it
+/// may write into the KB; the `kb` read grant for the rest. A line that
+/// does not parse runs nothing: the tool answers it with its usage, under
+/// the grant its first word names.
+pub(crate) fn act(line: &str) -> Act {
+    use writfold_app::kb::args::{Parsed, parse};
+    let words = crate::tools::kb::words(line).unwrap_or_default();
+    match parse(&words, std::path::PathBuf::from("/")) {
+        Parsed::Request(request) => act_of(&request.verb),
+        Parsed::Help(_) | Parsed::Usage(_) | Parsed::Refused(_) => {
+            match words.first().map(String::as_str) {
+                Some("gate") => Act::Gate,
+                Some("plan" | "checkpoint") => Act::Plan,
+                _ => Act::Kb,
+            }
+        }
+    }
+}
+
+fn act_of(verb: &Verb) -> Act {
+    match verb {
+        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => act_of(verb),
+        Verb::Gate(_) => Act::Gate,
+        Verb::Plan(_) => Act::Plan,
+        verb if reads(verb) => Act::Kb,
+        _ => Act::Plan,
     }
 }
 

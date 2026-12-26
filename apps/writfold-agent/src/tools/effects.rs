@@ -133,10 +133,11 @@ fn gate(want: &Call, gate: String) -> Wants {
     }
 }
 
-/// `stale` and `check`: a read of the KB, which the stored verdicts always
-/// answer, and what each of `checkers` would use: the sandbox, the network
+/// `stale` and `check`: `act` on the KB (a read of it, which the stored
+/// verdicts always answer, unless `--record` writes them), and what each of
+/// `checkers` would use: the sandbox, the network
 /// for one that declares it, and no sandbox where that is held (#1280).
-fn checked(checkers: &[(String, bool)]) -> Wants {
+fn checked(act: Act, checkers: &[(String, bool)]) -> Wants {
     let mut would = Vec::new();
     for (name, network) in checkers {
         would.push(Want::new(Act::Run, At::Tree, vec![name.clone()]));
@@ -150,7 +151,7 @@ fn checked(checkers: &[(String, bool)]) -> Wants {
         ));
     }
     Wants {
-        must: vec![Want::tree(Act::Kb)],
+        must: vec![Want::tree(act)],
         would,
     }
 }
@@ -170,9 +171,13 @@ pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, Stri
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
         (Some("gate"), Some("run" | "verify")) => gate(want, word(2).unwrap_or("").to_owned()),
-        (Some("plan" | "checkpoint"), _) => Wants::one(Act::Plan),
-        _ if asks_checkers(&words) => checked(checkers),
-        _ => Wants::one(Act::Kb),
+        _ => {
+            let act = crate::tools::kb::reads::act(&want.subject);
+            match asks_checkers(&words) {
+                true => checked(act, checkers),
+                false => Wants::one(act),
+            }
+        }
     })
 }
 
