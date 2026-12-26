@@ -1,7 +1,8 @@
 //! The Git that a hook waits for is ended with it, or by the test (#1550):
 //! what session start and the prompt's lookup leave behind, which is
 //! nothing, and what a killed hook leaves, which the test's guard ends.
-use super::{LIFE, Result, bash, root, run, stalled::Stalled, text, writfold};
+use super::{LIFE, Result, bash, pipe, root, run, stalled::Stalled, text, writfold};
+use rustix::fs::{Mode, OFlags};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -106,6 +107,67 @@ fn the_prompts_lookup_leaves_no_git() -> Result {
     let answered = said.contains("not looked up") || said.contains("partial");
     assert!(answered, "{said}{}", text(&out.stderr));
     assert_eq!(at_work(&kb)?, Vec::new(), "Git left at work");
+    Ok(())
+}
+
+/// The brief is waited for until the hook's own deadline, counted from
+/// its start: what held the hook up before the brief comes out of the
+/// wait, so a slow KB does not pass the plugin's timeout (#1550). Here the
+/// self-test's stamp, read before the brief, waits for a writer past the
+/// whole deadline.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_brief_is_waited_for_from_the_hooks_start() -> Result {
+    let r = root("late-start", "deny")?;
+    let kb = r.0.join("kb");
+    let args = [
+        "kb",
+        "checkpoint",
+        "--new-run",
+        "--project",
+        "demo",
+        "--task",
+        "t",
+        "--note",
+        "n",
+    ];
+    let made = run(&r, &args, &[], "")?;
+    assert_eq!(made.status.code(), Some(0), "{}", text(&made.stderr));
+    let plugin = r.0.join("plugin");
+    fs::create_dir_all(plugin.join("hooks"))?;
+    fs::write(plugin.join("hooks/hooks.json"), "{}")?;
+    let stamp = kb.join(".git/writfold/selftest.stamp");
+    fs::create_dir_all(kb.join(".git/writfold"))?;
+    pipe(&stamp)?;
+    let plugin = plugin.display().to_string();
+    let env = [
+        ("WRITFOLD_HOOK_DEADLINE_MS", "2000"),
+        ("CLAUDE_PLUGIN_ROOT", plugin.as_str()),
+    ];
+    let event = serde_json::json!({"session_id": "s", "hook_event_name": "SessionStart",
+        "source": "startup", "cwd": kb.display().to_string()});
+    let mut command = writfold(&r, &["kb", "hook", "session-start"], &env);
+    let mut hook = command.spawn()?;
+    let mut stdin = hook.stdin.take().ok_or("stdin")?;
+    stdin.write_all(event.to_string().as_bytes())?;
+    drop(stdin);
+    std::thread::sleep(Duration::from_millis(2500));
+    // The writer leaves at once: the stamp reads as empty, and what the
+    // hook writes there later is a file.
+    drop(rustix::fs::open(
+        &stamp,
+        OFlags::WRONLY | OFlags::NONBLOCK,
+        Mode::empty(),
+    )?);
+    fs::remove_file(&stamp)?;
+    let out = hook.wait_with_output()?;
+    let said = text(&out.stdout);
+    for line in [
+        "the brief was not read in time: run writfold kb brief",
+        "so the current run and plan were not read",
+    ] {
+        assert!(said.contains(line), "{said}{}", text(&out.stderr));
+    }
     Ok(())
 }
 

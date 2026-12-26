@@ -3,7 +3,7 @@
 use super::{At, Env, Git, GitCommand, Programs, Refused, base};
 use crate::git::host::{configured, own_files};
 use crate::git::reads;
-use crate::process::{self, ProcessLimits};
+use crate::process::{self, ProcessError, ProcessLimits};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -60,7 +60,10 @@ fn listed(
                 &AtomicBool::new(false),
                 executable.supervisor(),
             )
-            .map_err(|why| unread(why.to_string()))?
+            .map_err(|why| match why {
+                ProcessError::Deadline => Refused::Late,
+                why => unread(why.to_string()),
+            })?
             .stdout
         }
         Git::Found(_) => {

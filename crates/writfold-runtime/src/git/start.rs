@@ -19,6 +19,7 @@ pub use programs::may_name;
 pub use table::{Does, Programs};
 
 use super::{GitError, GitExecutable};
+use crate::process::ProcessError;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::unix::fs::PermissionsExt as _;
@@ -54,6 +55,9 @@ pub enum Refused {
     Submodule(String),
     #[error("git could not be run: {0}")]
     Io(#[from] io::Error),
+    /// The configuration listing before the call ran out of its time.
+    #[error("Git did not answer in time")]
+    Late,
 }
 
 /// Which Git is started. Never a bare name: what a `PATH` holds is looked
@@ -385,7 +389,11 @@ impl GitCommand {
 
 impl From<Refused> for GitError {
     fn from(why: Refused) -> Self {
-        Self::Refused(why.to_string())
+        match why {
+            // The same error as a read that ran out of time.
+            Refused::Late => Self::Process(ProcessError::Deadline),
+            why => Self::Refused(why.to_string()),
+        }
     }
 }
 

@@ -2,7 +2,10 @@
 //! lags its upstream as last fetched. Local refs only: one `for-each-ref`
 //! spawn, never a fetch, so a machine that has not fetched sees what it
 //! last knew, and the line says when that was.
+use super::start::{Part, late, say};
+use crate::error::Result;
 use crate::time;
+use crate::workspace::Workspace;
 use crate::workspace::{CANCELLED, GitTool, Repo, budgets};
 use std::path::{Path, PathBuf};
 use writfold_runtime::git::start::Programs;
@@ -11,17 +14,46 @@ use writfold_runtime::git::{KbRepository, KbUpstream, kb_upstream};
 /// `KB is N commits behind origin/main (last fetched …))`,
 /// or `None` when it is not behind, has no upstream, HEAD is detached, or
 /// anything fails (the hook stays silent about what it cannot tell).
-pub fn behind(repo: &Repo, now: i64) -> Option<String> {
-    let branch = head_branch(&repo.git_dir)?;
-    let tool = GitTool::locate().ok()?;
-    let git = tool.admit().ok()?;
+pub fn behind(repo: &Repo, now: i64) -> Result<Option<String>> {
+    let Some(branch) = head_branch(&repo.git_dir) else {
+        return Ok(None);
+    };
+    let tool = GitTool::locate()?;
+    let git = tool.admit()?;
     let reads = KbRepository {
         git_dir: &repo.git_dir,
         work_tree: None,
         programs: Programs::Off,
     };
-    let upstream = kb_upstream(&git, reads, &branch, budgets().ok()?, &CANCELLED).ok()??;
-    line(&upstream, fetched(&repo.git_dir), now)
+    let upstream = kb_upstream(&git, reads, &branch, budgets()?, &CANCELLED)?;
+    Ok(upstream.and_then(|upstream| line(&upstream, fetched(&repo.git_dir), now)))
+}
+
+const NO_CLONE: &str =
+    "Git did not answer in time, so what this clone is behind or holds unpublished was not read\n";
+
+/// What this clone is behind, and what it holds that is on no other
+/// machine (#243): both before the brief, so they are skipped rather than
+/// delaying anything when Git is slow.
+pub(super) fn clone_parts(parts: &mut Vec<(Part, String)>, ws: &Workspace, now: i64) {
+    let Some(repo) = ws.repo.as_ref() else { return };
+    let behind = behind(repo, now);
+    let mut unread = behind.as_ref().is_err_and(late);
+    if let Ok(Some(line)) = behind {
+        parts.push((Part::Behind, line));
+    }
+    match crate::published::asked(repo, &ws.look) {
+        Ok(found) => {
+            let remote = crate::published::has_remote(repo);
+            if let Some(line) = crate::published::line(&found, remote) {
+                parts.push((Part::Behind, line));
+            }
+        }
+        Err(error) => unread |= late(&error),
+    }
+    if unread {
+        say(parts, Part::Behind, NO_CLONE);
+    }
 }
 
 /// The line for an upstream, given when the clone last fetched.
