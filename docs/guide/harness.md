@@ -639,7 +639,7 @@ Every Git that Writfold starts, from `writfold kb`, a guard's hook or the harnes
 
 No Git start of Writfold's looks into a submodule, so `commit` does not take one. A child's own tree does not take a repository that is new in the tree, nor a submodule's folder that holds files and no checkout of the repository's own. It says which, as the tree is made and in the child's report, and a tree that holds such files is kept, with its path in the report. Settings you give Git through `GIT_CONFIG_COUNT` pairs or `GIT_CONFIG_PARAMETERS` (a `safe.directory`, say) are cleared with the other variables: put them in a Git configuration file. A repository's `.lfsconfig` is read by `git-lfs` itself, and Writfold does not check it.
 
-When a repository's own configuration names programs, a session starts with one line that names the keys, never their values. It says nothing for Git LFS as `git lfs install` writes it. Nothing is refused and nothing is asked.
+When the own configuration of a repository a session starts on (the work tree's, the KB's or a work folder's) names programs, the session starts with one line that names the keys, never their values. A folder added later with `/work` is not looked at. It says nothing for Git LFS as `git lfs install` writes it. Nothing is refused and nothing is asked.
 
 ## Worktrees
 

@@ -100,11 +100,13 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let contained = standings(at).map_or(true, |said| said.may_contain(mode));
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let work = engine.work_folders().into_iter().chain(at.work.clone());
-    let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
+    let work: Vec<PathBuf> = work.map(PathBuf::from).collect();
+    let written = std::iter::once(at.cwd.clone()).chain(work.iter().cloned());
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
     let named = [&at.cwd, &at.kb]
-        .iter()
+        .into_iter()
+        .chain(&work)
         .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
         .collect::<std::collections::BTreeSet<_>>();
     remotes.chain(linked).chain(programs_line(named)).collect()
