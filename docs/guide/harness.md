@@ -105,6 +105,27 @@ status: ended with work owed; next: writfold kb find
 
 A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. A call that could not have changed anything is not uncertain ([#972](https://github.com/writfold-dev/writfold/issues/972), `native::stopped`, `Calculus.Stopped`): a `run` that asked for no write, not the network and not `outside`, and is no commit or push, a read, a search or a web fetch shows `interrupted · it could not write; output unknown` and is not counted. `/status` lists each uncertain call, says which are from an earlier sitting of a resumed session, and `/status clear` ends the count once you have looked. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, or `Run(...) was stopped. It could not write; only its output is unknown.`; written only for a call with an intent and no outcome), what the child had last said, and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
 
+## A goal
+
+`/goal` holds the session to something that is to be reached ([#1600](https://github.com/writfold-dev/writfold/issues/1600)). It adds one requirement to the main agent's stop and nothing else: what the agent may do, and what it is asked about, do not change. A child owes it nothing.
+
+| You type | What it does |
+|---|---|
+| `/goal WORDS` | A goal in your words. Only your yes reaches it. |
+| `/goal until "CMD"`, `/goal WORDS until "CMD"` | A goal a command reaches: `CMD`, run by the main agent from the session's folder, exits 0 as its last call. |
+| `/goal` | What stands, and every way to end it. No request is made. |
+| `/goal done`, `/goal drop` | Ends it: reached, or given up. |
+
+One goal is open at a time. The words and the command are at most 300 characters. A box asks before anything opens (`enter` approves, `esc` does not); approved while no turn runs, it starts one whose prompt is `Work until the goal is reached: WORDS`, as yours. Only the prompt line's own command opens a goal: the same words in a file, a tool's result or a message open nothing.
+
+**In a turn.** When the model ends its turn and the goal is open, the stop is refused after the project's stop rules have passed, under the same bound: the turn goes on twice (`◆ Goal still open: the agent goes on · early end 1 of 2`, with why), then ends `Ended with the goal open`, and your next prompt goes on. Every prompt tells the model the goal and how it is reached.
+
+**Saying it is reached.** For a goal in words the model asks you, with `ask` and `"goal": true`. The box shows the goal and the model's reason, marked as its words, and opens on **No**. A yes takes two keys: `1` (or `y`) moves to it and `enter` gives it. `3` takes a typed line, which is always a no that the model reads. A plain question of the model's ends no goal, whatever you pick.
+
+**A command.** A run that passed and was followed by any other call that returns does not reach the goal, and neither does another line that passes; the row under the early end says which. The command runs like every `run`: in the sandbox, and asked about when your mode asks.
+
+The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
+
 ## Searching
 
 `search PATTERN` looks for text under the work tree (or under `{"path": …}`,
@@ -1254,6 +1275,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
+- `/goal` holds the session to [a goal](#a-goal): `/goal WORDS`,
+  `/goal until "CMD"`, `/goal done`, `/goal drop`.
 - `/work` lists the [work folders](#work-folders), `/work DIR` adds one and
   `/work drop N` ends one.
 - `/approvals` lists the approvals given this session: those in force and those
