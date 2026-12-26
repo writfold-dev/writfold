@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="278" viewBox="0 0 1044 278" role="img" aria-label="What the goal says over a plan, on a light terminal with the light table">
+<title>What the goal says over a plan, on a light terminal with the light table</title>
+<rect width="1044" height="278" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M388 29.0H1026" stroke="#D8D3C7"/>
+<path d="M18 117.0h17M236 117.0H1026" stroke="#D8D3C7"/>
+<path d="M18 205.0h17M421 205.0H1026" stroke="#D8D3C7"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">a goal in words: the plan does not end it</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#77736B">requests</tspan><tspan x="933.6" fill="#1D2320"> 212</tspan><tspan x="967.2" fill="#77736B"> left</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="85.2" fill="#77736B">reached when you say so</tspan></text>
+<text x="43.2" y="121" fill="#77736B" font-style="italic">a goal that is the plan</text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#77736B">requests</tspan><tspan x="933.6" fill="#1D2320"> 212</tspan><tspan x="967.2" fill="#77736B"> left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="85.2" fill="#77736B">reached when every step is closed and its gates hold   3 of 7 closed</tspan></text>
+<text x="43.2" y="209" fill="#77736B" font-style="italic">the plan is closed and the goal is still open</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="874.8" fill="#77736B">requests</tspan><tspan x="942.0" fill="#1D2320"> 96</tspan><tspan x="967.2" fill="#77736B"> left</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="85.2" fill="#77736B">reached when you say so</tspan><tspan x="303.6" fill="#986D17">every step is closed; the agent has not asked you yet</tspan></text>
+</g>
+</svg>

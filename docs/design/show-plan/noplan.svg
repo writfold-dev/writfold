@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="No plan: It says what follows from having none, and offers the plans that exist here. The screen itself writes nothing: Enter puts a sentence into your prompt, and you send it or not.">
+<title>No plan: It says what follows from having none, and offers the plans that exist here. The screen itself writes nothing: Enter puts a sentence into your prompt, and you send it or not.</title>
+<rect width="1044" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 51.0h1008" stroke="#3B3935"/>
+<rect x="12.0" y="194" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 403.0h1008" stroke="#3B3935"/>
+<path d="M18 469.0h17M262 469.0H1026" stroke="#3B3935"/>
+<path d="M18 491.0h1008" stroke="#3B3935"/>
+<path d="M18 535.0h1008" stroke="#3B3935"/>
+<path d="M18 557.0h17M236 557.0H1026" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Plan</tspan><tspan x="950.4" fill="#918D84">no plan</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This run has no plan.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">So it owes every gate of this repository:</tspan><tspan x="379.2" fill="#E8E4DA"> backfilled, design-review, unit, quality, review, prose, ci-green, reflected</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">Plans you can take</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">change</tspan><tspan x="85.2" fill="#FAF8F2">       7 steps    a change of the code, from the question to the lesson</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fix          3 steps    </tspan><tspan x="236.4" fill="#918D84">reproduce, repair in rounds, deliver</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  migrate     25 steps    </tspan><tspan x="236.4" fill="#918D84">move every caller, then remove the old store</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">change</tspan><tspan x="85.2" fill="#E8E4DA">      research </tspan><tspan x="211.2" fill="#66625B">─</tspan><tspan x="219.6" fill="#E8E4DA"> design </tspan><tspan x="286.8" fill="#66625B">─</tspan><tspan x="295.2" fill="#E8E4DA"> implement </tspan><tspan x="387.6" fill="#66625B">─</tspan><tspan x="396.0" fill="#E8E4DA"> review </tspan><tspan x="463.2" fill="#66625B">─</tspan><tspan x="471.6" fill="#E8E4DA"> docs </tspan><tspan x="522.0" fill="#66625B">─</tspan><tspan x="530.4" fill="#E8E4DA"> deliver </tspan><tspan x="606.0" fill="#66625B">─</tspan><tspan x="614.4" fill="#E8E4DA"> reflect</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">gates</tspan><tspan x="135.6" fill="#66625B">·</tspan><tspan x="152.4" fill="#918D84">backfilled, design-review, unit, quality, review, prose, ci-green, reflected</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">Enter writes a request into your prompt; nothing is set until you send it.</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">   enter</tspan><tspan x="169.2" fill="#918D84"> into the prompt</tspan><tspan x="303.6" fill="#E8E4DA">   ↑↓</tspan><tspan x="345.6" fill="#918D84"> move</tspan><tspan x="908.4" fill="#918D84">3 plans here</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">enter: back in the session</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Set the plan “change” for this run, and begin with its first step.█</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">no plan and no template</text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This run has no plan,</tspan><tspan x="211.2" fill="#E8E4DA"> and there is no template here to take one from.</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#918D84">A plan is a file in</tspan><tspan x="194.4" fill="#E8E4DA"> .writfold/plans/</tspan><tspan x="337.2" fill="#918D84">. The guide:</tspan><tspan x="438.0" fill="#E8E4DA"> writfold.dev/guide/run-graph</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="278" viewBox="0 0 708 278" role="img" aria-label="The small sibling, at eighty columns, on a light terminal with the light table">
+<title>The small sibling, at eighty columns, on a light terminal with the light table</title>
+<rect width="708" height="278" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M388 29.0H690" stroke="#D8D3C7"/>
+<path d="M18 161.0h17M194 161.0H690" stroke="#D8D3C7"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">eighty columns: the goal’s words give way</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="68.4" fill="#1D2320">  retry gives up after…      step 4 of 7</tspan><tspan x="404.4" fill="#77736B"> · </tspan><tspan x="429.6" fill="#1D2320">review    </tspan><tspan x="513.6" fill="#77736B">requests </tspan><tspan x="589.2" fill="#1D2320">  212</tspan><tspan x="631.2" fill="#77736B"> left</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="312.0" fill="#378349">auto</tspan><tspan x="513.6" fill="#77736B">weekly   </tspan><tspan x="589.2" fill="#1D2320">  38%</tspan><tspan x="631.2" fill="#77736B"> left</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/retry-budget</tspan><tspan x="177.6" fill="#77736B">  2 changed</tspan><tspan x="312.0" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#1D2320">  medium   </tspan><tspan x="513.6" fill="#77736B">context  </tspan><tspan x="589.2" fill="#1D2320">  74%</tspan><tspan x="631.2" fill="#77736B"> left</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> interrupt</tspan><tspan x="144.0" fill="#1D2320">    shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="513.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="165" fill="#77736B" font-style="italic">a plan and no goal</text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#77736B">plan</tspan><tspan x="68.4" fill="#1D2320">  change                     step 4 of 7</tspan><tspan x="404.4" fill="#77736B"> · </tspan><tspan x="429.6" fill="#1D2320">review    </tspan><tspan x="513.6" fill="#77736B">owes</tspan><tspan x="547.2" fill="#1D2320">         1 gate</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="312.0" fill="#378349">auto</tspan><tspan x="513.6" fill="#77736B">weekly   </tspan><tspan x="589.2" fill="#1D2320">  38%</tspan><tspan x="631.2" fill="#77736B"> left</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/retry-budget</tspan><tspan x="177.6" fill="#77736B">  2 changed</tspan><tspan x="312.0" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="421.2" fill="#1D2320">  medium   </tspan><tspan x="513.6" fill="#77736B">context  </tspan><tspan x="589.2" fill="#1D2320">  74%</tspan><tspan x="631.2" fill="#77736B"> left</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> interrupt</tspan><tspan x="144.0" fill="#1D2320">    shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="513.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

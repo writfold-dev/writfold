@@ -1,0 +1,34 @@
+# The plan on one screen: /show-plan
+Mocks, not built. The run's plan over the whole screen: how far it is, what the current step owes, and whether what is done still holds.
+
+## A, the spine: the one to take
+Top to bottom, each step with its gates. The same rows at every width; from 140 columns the open step stands beside them.
+@ spine spine:paper
+@ spine160
+@ spine80 spine60
+
+## A long plan, and no goal
+Closed and far steps fold. Without a goal the plan moves up.
+@ long nogoal
+
+## What a step can say
+Stale, skipped, failed, and a loop with its rounds.
+@ stale skipped
+@ loop failed
+
+## Around it
+The goal above the plan, no plan yet, a turn that runs, and the way out.
+@ goals noplan
+@ running leaving
+
+## The small sibling
+One row over the status line, shared with the goal.
+@ line line80
+
+## B, the track: not chosen
+A clear picture of progress, for short plans only.
+@ track track80
+
+## C, the map and one step: not chosen
+The most room for one step; A takes its right half on a wide screen.
+@ map map80
