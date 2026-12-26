@@ -1,5 +1,8 @@
 {
   "records": 3000,
+  "reasons": {
+    "#1562": "plan status, gate status and session-start start one Git more: `ls-files -s -v`, for the paths Git was told to keep out of `git status`. A gate's look holds their files against what is committed. The listing cannot also stand for HEAD's tree, which would have saved the `ls-tree`: a path marked to be added is in the index and not in HEAD, and Git shows that nowhere once the path is hidden."
+  },
   "rows": {
     "find exact-id": {
       "processes": 1,
@@ -15,7 +18,7 @@
     },
     "find miss": {
       "processes": 1,
-      "pages": 677
+      "pages": 575
     },
     "why": {
       "processes": 1,
@@ -30,11 +33,11 @@
       "pages": 573
     },
     "plan status": {
-      "processes": 2,
+      "processes": 3,
       "pages": 122
     },
     "gate status": {
-      "processes": 2,
+      "processes": 3,
       "pages": 122
     },
     "guard status": {
@@ -42,7 +45,7 @@
       "pages": 102
     },
     "session-start": {
-      "processes": 4,
+      "processes": 5,
       "pages": 586
     },
     "guard hook, a rule matches": {
@@ -52,6 +55,10 @@
     "guard hook, no rule matches": {
       "processes": 0,
       "pages": 0
+    },
+    "brief, a new work tree": {
+      "processes": 4,
+      "pages": 474
     }
   }
 }

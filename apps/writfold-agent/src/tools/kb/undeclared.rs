@@ -1,5 +1,6 @@
 //! A gate with no declared `outputs`, under the free run (#1350).
 use super::{Kb, Request};
+use std::sync::atomic::Ordering;
 
 /// What the result says of a gate that ran with no `outputs` to contain it
 /// by; its receipt says `contained = false` and names none.
@@ -14,8 +15,9 @@ impl Kb {
         request: &mut Request,
         free: bool,
     ) -> Result<(writfold_kb::emit::Output, bool), String> {
-        match writfold_kb::run_as(request, Some(&self.session)) {
-            Err(why) if free && why.to_string().contains("declares no `outputs`") => {
+        let ran = writfold_kb::run_as(request, Some(&self.session));
+        match ran {
+            Err(_) if free && request.contain.undeclared.load(Ordering::SeqCst) => {
                 request.contain.door = writfold_core::native::run::Door::Cli;
                 let ran = writfold_kb::run_as(request, Some(&self.session));
                 ran.map(|out| (out, true)).map_err(|why| why.to_string())

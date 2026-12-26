@@ -74,6 +74,15 @@ const GOLDEN: &str = concat!(
     "/tests/golden/authority_table.txt"
 );
 
+/// A resolver that knows one name, of a private address: the table is one on
+/// every machine.
+fn fixed_names() -> crate::tools::web::address::Resolve {
+    std::sync::Arc::new(|netloc: &str| match netloc {
+        "intra.example:443" => Ok(vec![std::net::SocketAddr::from(([10, 0, 0, 7], 443))]),
+        _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+    })
+}
+
 fn printed() -> Result<String, String> {
     let place = admission::Place::new()?;
     let mut out = String::from(
@@ -109,7 +118,14 @@ fn printed() -> Result<String, String> {
 /// a child.
 fn kept(place: &admission::Place, out: &mut String) -> Result<(), String> {
     let calls = rows::rows(place);
-    for name in ["run with network", "commit"] {
+    for name in [
+        "run with network",
+        "commit",
+        "web, an origin on no list",
+        "web, an address of this machine on no list",
+        "web, a listed name of a private address",
+        "web, a listed link-local address",
+    ] {
         let row = calls.iter().find(|row| row.name == name).ok_or(name)?;
         writeln!(out, "\n== {name}, again after a yes for the session")
             .map_err(|why| why.to_string())?;

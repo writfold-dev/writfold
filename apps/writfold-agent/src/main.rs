@@ -59,6 +59,7 @@ mod seen;
 mod select;
 mod session;
 mod sessions;
+mod signals;
 mod site_event;
 mod skills;
 mod standings;
@@ -199,16 +200,31 @@ fn main() -> ExitCode {
     if let Some(code) = count::main_with(&args) {
         return code;
     }
+    if let Some(code) = trees::cli::main_with(&args) {
+        return code;
+    }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
-    match launch::start(Options::parse()) {
+    let ran = launch::start(Options::parse());
+    for (line, named) in trees::left::said_at_exit() {
+        // Marked only where it was seen: the terminal may be gone, and at a
+        // signal the output may be the null device (#1545). A later start
+        // says it again.
+        let wrote = writeln!(std::io::stderr(), "writfold: {line}").is_ok();
+        if wrote && signals::came().is_none() {
+            trees::left::named(&named);
+        }
+    }
+    // After a signal the process dies of it (#1545).
+    signals::die();
+    match ran {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
-            eprintln!(
-                "writfold: {} (try --once for plain output)",
-                editor::clean(&error.to_string())
-            );
+            // A dead standard error must not panic.
+            let why = editor::clean(&error.to_string());
+            let line = format!("writfold: {why} (try --once for plain output)");
+            writeln!(std::io::stderr(), "{line}").unwrap_or_default();
             ExitCode::FAILURE
         }
     }

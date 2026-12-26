@@ -36,6 +36,16 @@ fn next(reason: &Reason, id: &str, run: &str, policy: &str) -> String {
     }
 }
 
+/// Why a stale receipt is stale when its scope digest is of another form
+/// than this Writfold makes.
+fn other_form(j: &Judged, run: &str) -> Option<String> {
+    let again = format!(
+        "next: writfold kb gate run {} --run {run} on the candidate",
+        j.id
+    );
+    crate::gate::subject::form_why(j.form, "the receipt's", &again)
+}
+
 /// Why a required checklist gate is refused (#169): its class, not its rows.
 fn checklist_next(id: &str) -> String {
     format!(
@@ -57,6 +67,8 @@ fn row(j: &Judged, rec: &Rec, policy: &str) -> Row {
                 word(reason),
                 match (reason, j.checklist) {
                     (Reason::Statement, true) => checklist_next(&j.id),
+                    (Reason::Stale, _) => other_form(j, &rec.id)
+                        .unwrap_or_else(|| next(reason, &j.id, &rec.id, policy)),
                     _ => next(reason, &j.id, &rec.id, policy),
                 }
             ),

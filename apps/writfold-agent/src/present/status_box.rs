@@ -110,6 +110,7 @@ impl Present {
             Some(choice) => choice.effort.clone(),
             None => self.fields.effort.clone(),
         };
+        let own = model.as_deref().and_then(|id| self.reported.of(id));
         let place = &self.fields.place;
         let plan = self.standing(scene).map(|standing| Share {
             label: standing.label,
@@ -151,6 +152,7 @@ impl Present {
             plan: plan.or_else(|| self.fields.plan.clone()),
             model,
             effort,
+            own: own.map(|own| own.word),
             news,
         }
     }

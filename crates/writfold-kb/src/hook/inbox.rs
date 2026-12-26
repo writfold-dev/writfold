@@ -141,7 +141,8 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
         return None;
     }
     let end = time::parse(ended)?;
-    let checkpoints = std::fs::read_to_string(root.join(&dir).join("checkpoint.md"));
+    let file = root.join(&dir).join("checkpoint.md");
+    let checkpoints = writfold_runtime::fs::read_file_to_string(&file);
     let last = checkpoints
         .ok()
         .and_then(|t| crate::parse::sections(&t).last().map(|s| s.name.clone()))

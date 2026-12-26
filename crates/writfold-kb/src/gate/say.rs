@@ -77,6 +77,7 @@ pub(super) fn record(
         subject: subject.name.clone(),
         commit: Some(snapshot.commit.as_str().to_owned()),
         content: scoped.digest.clone(),
+        form: Some(subject::FORM),
         definition: definition.digest.clone(),
         text,
         by,

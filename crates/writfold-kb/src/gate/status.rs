@@ -404,11 +404,8 @@ fn gate_row(
         let why = stale_why(git, subject, report, judged, r)?;
         row.more.push(line("why", why));
     }
-    if judged.statements.waiver_moved {
-        row.more.push(line(
-            "why",
-            "a waiver exists, but for other content or another definition".into(),
-        ));
+    if let Some(why) = judged.statements.moved_why() {
+        row.more.push(line("why", why));
     }
     row.more.push(line("next", command(d, run)));
     Ok(row)
@@ -442,6 +439,9 @@ fn stale_why(
         return Ok(
             "the run's records changed since this receipt, or it is about another step".into(),
         );
+    }
+    if let Some(why) = super::subject::form_why(r.form, "this receipt's", "run the gate again") {
+        return Ok(why);
     }
     if let Some(why) = super::premises::why(&judged.premises) {
         return Ok(why);

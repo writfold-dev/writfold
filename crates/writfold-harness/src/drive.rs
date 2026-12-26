@@ -126,6 +126,10 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
+        for text in ports.tools.notices() {
+            let agent = crate::id::AgentId::MAIN;
+            shown.push(View::Notice { agent, text });
+        }
         for path in ports.tools.lost_work() {
             self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
         }

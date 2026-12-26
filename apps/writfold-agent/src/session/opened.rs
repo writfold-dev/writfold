@@ -78,6 +78,45 @@ fn lost_history(policy: &CorePolicy, session: &str) -> bool {
         .is_some_and(|meta| meta.len() > 0)
 }
 
+/// What the ledger settles of the `open` calls at a resume, told to the
+/// journal and said: a call whose gate filed its receipt (#456), and one
+/// whose attempt the operator recorded as failed, an answer that reached
+/// the ledger and not the journal before a kill (#1542). With what the
+/// journal held already, for the view: none of them counts as uncertain,
+/// whenever it is closed.
+fn settle(
+    (at, ws, session): (&Path, &writfold_kb::workspace::Workspace, &str),
+    open: &[writfold_harness::id::CallId],
+    (mut settled, mut given_up): (
+        Vec<(writfold_harness::id::CallId, String)>,
+        Vec<writfold_harness::id::CallId>,
+    ),
+    out: &mut impl Write,
+) -> io::Result<Vec<Command>> {
+    for done in crate::attempts::reconcile(ws, session, open) {
+        journal::append_reconciled(at, done.call, &done.receipt).map_err(io::Error::other)?;
+        writeln!(
+            out,
+            "reconciled: call {} filed {}; it is not run again",
+            done.call.0, done.receipt
+        )?;
+        settled.push((done.call, done.receipt));
+    }
+    for call in crate::attempts::abandoned(ws, session, open) {
+        journal::append_abandoned(at, call).map_err(io::Error::other)?;
+        writeln!(
+            out,
+            "abandoned: call {} had its attempt recorded as failed; it is not run again",
+            call.0
+        )?;
+        given_up.push(call);
+    }
+    let filed = (settled.into_iter())
+        .map(|(call, receipt)| writfold_harness::event::View::Reconciled { call, receipt });
+    let failed = (given_up.into_iter()).map(writfold_harness::event::View::Abandoned);
+    Ok(filed.chain(failed).map(Command::Show).collect())
+}
+
 /// The engine for a resumed session: the journal's events replayed (#470).
 /// Replay carries nothing out. A call journaled as about to run with no
 /// return is uncertain and is never run again; a turn the journal left in
@@ -89,12 +128,13 @@ fn resume(
     driver: &mut Driver,
     (model, out): (&mut dyn Model, &mut impl Write),
 ) -> io::Result<(Engine, Vec<Command>)> {
-    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
-    let open = writfold_harness::replay::uncertain(&calls, &read.events);
+    // A call an earlier resume reconciled is not asked about again (#1539).
+    let open = read.uncertain();
+    let (settled, given_up) = (read.settled(), read.given_up());
     // Configured as the live session was: the digest is the host's, and
     // everything else it said is in the journal as `Configure` events.
     let (fresh, first) = Engine::new();
-    let (engine, commands) = writfold_harness::replay::replay_in(
+    let (engine, mut commands) = writfold_harness::replay::replay_in(
         fresh.with_digest(crate::digest::of),
         first,
         read.events,
@@ -138,14 +178,7 @@ fn resume(
             call.0
         )?;
     }
-    for done in crate::attempts::reconcile(ws, session, &open) {
-        journal::append_reconciled(at, done.call, &done.receipt).map_err(io::Error::other)?;
-        writeln!(
-            out,
-            "reconciled: call {} filed {}; it is not run again",
-            done.call.0, done.receipt
-        )?;
-    }
+    commands.extend(settle((at, ws, session), &open, (settled, given_up), out)?);
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }

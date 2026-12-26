@@ -339,6 +339,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
 
 /// Run the load live for `seconds`, then give the terminal back.
 pub fn play(seconds: u64, text: bool, decide: Option<PathBuf>) -> io::Result<()> {
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let mut screen = Inline::new(io::stdout());
     let mix = if text { Mix::Text } else { Mix::Tool };

@@ -73,6 +73,17 @@ pub fn spent(body: &str) -> bool {
     body.contains("subscription_sharing_usage_limit_exceeded")
 }
 
+/// The effort the catalog says a model takes when none is sent, by model.
+pub fn levels(catalog: &Value) -> Vec<(String, String)> {
+    (catalog["models"].as_array().into_iter().flatten())
+        .filter_map(|model| {
+            let slug = model["slug"].as_str()?.to_owned();
+            let level = model["default_reasoning_level"].as_str()?.to_owned();
+            Some((slug, level))
+        })
+        .collect()
+}
+
 /// The models a plan offers, from the account's catalog.
 pub fn offered(catalog: &Value) -> Vec<String> {
     (catalog["models"].as_array().into_iter().flatten())

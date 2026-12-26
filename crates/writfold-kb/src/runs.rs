@@ -162,7 +162,7 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
 fn checkpoint(session: &Session<'_>, rec: &Rec) -> Option<Row> {
     let path = format!("{}/checkpoint.md", dir(rec));
     let file = session.ws.root.join(&path);
-    let text = match std::fs::read_to_string(&file) {
+    let text = match writfold_runtime::fs::read_file_to_string(&file) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !file.is_symlink() => return None,
         Err(e) => {

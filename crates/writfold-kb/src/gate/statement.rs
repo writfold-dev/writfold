@@ -61,6 +61,10 @@ pub struct Statement {
     /// The digest of the subject's content: a scope digest or the
     /// candidate's bytes.
     pub content: String,
+    /// The form of a scope digest ([`super::subject::FORM`]); `None` for a
+    /// candidate's bytes, and read as form 1 for a gate's statement that
+    /// says none.
+    pub form: Option<u64>,
     /// The obligation's definition digest.
     pub definition: String,
     /// The statement (attested) or the reason (waived).
@@ -89,6 +93,15 @@ pub fn check_text(flag: &str, text: &str) -> Result<String> {
     Ok(text)
 }
 
+/// What a statement is about; the digest's form only when it has one.
+fn subject(s: &Statement) -> Value {
+    let mut about = json!({"name": s.subject, "commit": s.commit, "content": s.content});
+    if let (Some(form), Some(map)) = (s.form, about.as_object_mut()) {
+        map.insert("form".into(), form.into());
+    }
+    about
+}
+
 /// The statement's bytes: two-space JSON ending in a line break, with a
 /// digest over the canonical form of the other fields.
 pub fn bytes(s: &Statement) -> Vec<u8> {
@@ -97,7 +110,7 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
         "kind": s.kind.name(),
         "obligation": s.obligation,
         "run": s.run,
-        "subject": {"name": s.subject, "commit": s.commit, "content": s.content},
+        "subject": subject(s),
         "definition": s.definition,
         "text": s.text,
         "by": s.by,
@@ -162,6 +175,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
         subject: text_at(&value, &["subject", "name"])?,
         commit,
         content: text_at(&value, &["subject", "content"])?,
+        form: value.pointer("/subject/form").and_then(Value::as_u64),
         definition: text_at(&value, &["definition"])?,
         text: text_at(&value, &["text"])?,
         by: text_at(&value, &["by"])?,
@@ -231,6 +245,23 @@ pub struct Summary<'a> {
     pub waived: Option<(&'a Filed, &'a Statement)>,
     /// A waiver exists but is about other content or another definition.
     pub waiver_moved: bool,
+    /// The newest statement about this subject under the present
+    /// definition: its kind and its digest's form.
+    lapsed: Option<(Kind, u64)>,
+}
+
+impl Summary<'_> {
+    /// Why a gate's statement no longer stands, for its row: the form of
+    /// the scope digest it holds, else that a waiver is about something
+    /// else.
+    pub fn moved_why(&self) -> Option<String> {
+        let form = self.lapsed.and_then(|(kind, form)| match kind {
+            Kind::Attested => super::subject::form_why(form, "the attestation's", "attest again"),
+            Kind::Waived => super::subject::form_why(form, "the waiver's", "waive again"),
+        });
+        let waiver = "a waiver exists, but for other content or another definition";
+        form.or_else(|| self.waiver_moved.then(|| waiver.to_owned()))
+    }
 }
 
 /// Summarise the valid statements about `obligation` on `subject`.
@@ -279,6 +310,9 @@ pub fn summary<'a>(
     };
     let attested = newest(Kind::Attested);
     let waived = newest(Kind::Waived);
+    let lapsed = (mine.iter().rev())
+        .find(|(_, s)| s.subject == subject && s.definition.as_bytes() == definition)
+        .map(|(_, s)| (s.kind, s.form.unwrap_or(1)));
     Summary {
         statements: statements(&said, definition, content),
         attested,
@@ -287,6 +321,7 @@ pub fn summary<'a>(
             && mine
                 .iter()
                 .any(|(_, s)| s.kind == Kind::Waived && s.subject == subject),
+        lapsed,
     }
 }
 
@@ -319,6 +354,7 @@ mod tests {
             subject: "demo".into(),
             commit: Some("abc".into()),
             content: "sha256:00".into(),
+            form: Some(2),
             definition: "sha256:11".into(),
             text: "flaky on this host; CI covers it".into(),
             by: "owner".into(),

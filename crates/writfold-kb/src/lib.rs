@@ -277,7 +277,12 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
                 args.push("cached=true".into());
             }
             (
-                verbs::stale::stale(session, scope.as_deref(), *offline, *cached)?,
+                verbs::stale::asked(
+                    (session, &request.contain.checkers),
+                    scope.as_deref(),
+                    *offline,
+                    *cached,
+                )?,
                 "stale",
                 args,
             )

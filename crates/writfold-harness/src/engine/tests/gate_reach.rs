@@ -156,3 +156,70 @@ fn a_wrong_digest_does_not_approve_the_gate() {
     assert_eq!(dispatches(&said(&out)), 0, "{out:?}");
     assert_eq!(session.engine.waiting(), [RequestId(1)]);
 }
+
+/// The session's yes to the network in flow covers what a call would use of
+/// it, as a checker of `kb stale` does, and asks nothing for it (#1280).
+#[test]
+fn the_networks_yes_for_the_session_reaches_what_a_call_would_use() {
+    use super::lent::{boxed, judged};
+    use crate::wants::{Act, At, Want, Wants};
+    use writfold_core::native::approval::Mode;
+    let call = |name: &str, kind, must: Vec<Want>, would| {
+        let mut call = want(name, kind, "stale");
+        call.wants = Some(Ok(Box::new(Wants { must, would })));
+        call
+    };
+    let reach = || Want::new(Act::Reach, At::Beyond, vec!["links".to_owned()]);
+    let checkers = || call("kb", Kind::Kb, vec![Want::tree(Act::Kb)], vec![reach()]);
+    let holds = |engine: &mut Engine| {
+        let out = judged(engine, MAIN, checkers());
+        assert!(boxed(&out).is_none(), "a would never asks: {out:?}");
+        out.iter().any(|command| match command {
+            Command::Dispatch { permit } => permit.allowed().holds(Act::Reach, At::Beyond),
+            _ => false,
+        })
+    };
+    // No file says a word of the network.
+    let silent = || {
+        let mut engine = super::batch::started().with_standings(Standings {
+            operator: Default::default(),
+            ..Standings::default()
+        });
+        engine.mode = Some(Mode::Flow);
+        engine
+    };
+    assert!(!holds(&mut silent()), "nothing holds the network yet");
+    let mut engine = silent();
+    let asks = vec![Want::new(Act::Reach, At::Beyond, vec!["curl".to_owned()])];
+    let out = judged(
+        &mut engine,
+        MAIN,
+        call("run", Kind::Shell, asks, Vec::new()),
+    );
+    assert!(boxed(&out).is_some(), "{out:?}");
+    let digest = engine
+        .asks
+        .first()
+        .map(|open| engine.digest.of(&open.call))
+        .unwrap_or_default();
+    let out = engine.step(Event::OperatorAnswer {
+        request: RequestId(1),
+        answer: Answer::Session,
+        words: 0,
+        said: None,
+        folders: false,
+        digest,
+    });
+    for command in out {
+        if let Command::Dispatch { permit } = command {
+            let back = engine.step(Event::ToolReturned {
+                call: permit.call().id,
+                outcome: super::batch::ok("done"),
+            });
+            for (agent, site, consult, call) in waits(&back) {
+                engine.step(super::children::pass(agent, site, consult, call));
+            }
+        }
+    }
+    assert!(holds(&mut engine), "the session's yes reaches it");
+}

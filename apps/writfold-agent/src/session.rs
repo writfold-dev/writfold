@@ -68,16 +68,8 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
-    let done = writfold_harness::tool::perform(
-        kb,
-        &call,
-        (
-            &writfold_harness::tool::Allowed::host(vec![read]),
-            &writfold_harness::wants::Unread,
-        ),
-        &mut |_| {},
-    );
+    // `--here` writes the pointers, which is not a read (#1556).
+    let done = tools::hosted(kb, &call, writfold_harness::wants::Act::Plan);
     // Core answers an unknown or closed run as a read with an exit trailer
     // (`# exit=2`), which is not an attachment: the session must not go on
     // against whatever run happens to be current.
@@ -321,7 +313,9 @@ fn one_prompt(
         draw: Draw::Written,
     };
     let mut ended = None;
+    let mut signalled = crate::signals::Sitting::over(&set.run.stops);
     let rest = loop {
+        signalled.heed(&mut driver);
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
             crate::theme::write_line(out, &theme, line.text.trim_end())?;
@@ -414,6 +408,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
         stops: Arc::default(),
+        resolve: tools::web::address::system(),
     }
 }
 

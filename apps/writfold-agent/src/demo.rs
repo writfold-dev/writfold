@@ -381,6 +381,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
 /// Play the demo in the terminal, inline: finished blocks go to the
 /// terminal's own scrollback and only the live region is repainted.
 pub fn play() -> io::Result<()> {
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
     let played = drive(&term, &mut screen);

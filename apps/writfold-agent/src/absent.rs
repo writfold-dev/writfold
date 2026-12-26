@@ -19,7 +19,8 @@ pub fn sat(rows: &[Line]) -> Sat {
         | Line::Intent { .. }
         | Line::Report(_)
         | Line::Stood(_)
-        | Line::Reconciled { .. } => None,
+        | Line::Reconciled { .. }
+        | Line::Abandoned { .. } => None,
     });
     said.fold(Sat::Unsaid, absent::seat)
 }

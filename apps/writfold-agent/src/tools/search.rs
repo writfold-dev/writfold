@@ -365,7 +365,7 @@ type Within<'a> = (bool, &'a [(u64, u64)]);
 fn opened(path: &Path, outside: bool, secret: &[(u64, u64)]) -> std::io::Result<std::fs::File> {
     let file = match outside {
         true => super::beyond::open(path).map_err(std::io::Error::other)?,
-        false => std::fs::File::open(path)?,
+        false => writfold_runtime::fs::open_regular_file(path)?,
     };
     match secret.contains(&own::number(&file.metadata()?)) {
         true => Err(std::io::ErrorKind::PermissionDenied.into()),

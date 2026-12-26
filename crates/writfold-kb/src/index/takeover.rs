@@ -12,6 +12,7 @@
 //! (`spec/KbCopy.tla`).
 use super::place::{self, Place};
 use super::sibling::{self, NotCopied, Sibling};
+use super::sound;
 use super::{
     Opened, Snapshot, compare, connect, listed, lock, observe, partial::Partial, refresh, space,
     stat, wait,
@@ -38,15 +39,19 @@ const REFRESH_ROOM: u64 = 64 << 20;
 pub struct Bounds<'a> {
     /// How long a busy sibling is waited for.
     pub wait: Duration,
+    /// Whether the file system is known to keep locks: the build lock was
+    /// granted. Where it is not, the copy is checked.
+    pub locks: bool,
     /// The free bytes of a directory's file system.
     pub free: &'a dyn Fn(&Path) -> std::io::Result<u64>,
 }
 
 impl Bounds<'static> {
     /// A command's bounds: it waits for a sibling as a read waits.
-    pub fn command() -> Self {
+    pub fn command(locks: bool) -> Self {
         Self {
             wait: busy::READ_WAIT,
+            locks,
             free: &writfold_runtime::fs::free_bytes,
         }
     }
@@ -97,7 +102,8 @@ pub fn take(
     }
     space::sort_beside(place.dir());
     let kb = (ws, repo, git);
-    let brought = space::named(brought(kb, &temporary, &from, snapshot, probe), place.dir());
+    let copy = (temporary.as_path(), bounds.locks);
+    let brought = space::named(brought(kb, copy, &from, snapshot, probe), place.dir());
     let (pin, derived) = match brought {
         Ok(Some(brought)) => brought,
         // A copy that cannot be read or refreshed is no index: build.
@@ -105,6 +111,11 @@ pub fn take(
         Err(KbError::Sqlite(error)) if busy::unusable(&error) => return Ok(None),
         Err(error) => return Err(error),
     };
+    // A sibling that was replaced since, by a rebuild of damage perhaps, is
+    // not passed on.
+    if !from.still(place) {
+        return Ok(None);
+    }
     let file = place.put_probed(&temporary, place::SWAP_WAIT, probe)?;
     Ok(Some(Opened {
         conn: connect(&file)?,
@@ -121,11 +132,12 @@ pub fn before_build(
     kb: (&Workspace, &Repo, &GitExecutable<'_>),
     (place, probe): (&Place, &dyn Fn(&str)),
     snapshot: &Snapshot,
+    locks: bool,
 ) -> Result<Option<Opened>> {
     if place.current().is_some_and(|file| file.exists()) {
         return Ok(None);
     }
-    take(kb, (place, probe), snapshot, &Bounds::command())
+    take(kb, (place, probe), snapshot, &Bounds::command(locks))
 }
 
 /// A hook found no index it can use. It builds none: it waits
@@ -151,35 +163,28 @@ pub(super) fn unbuilt(repo: &Repo, place: &Place, there: &dyn Fn() -> bool) -> R
     }
 }
 
-/// Check the copy and refresh it to the KB's state: the pin it is at then
-/// and the files derived. `None`: it cannot be brought there.
+/// Refresh the copy to the KB's state: the pin it is at then and the files
+/// derived. `None`: it cannot be brought there.
 ///
-/// The check is `integrity_check`, which also compares every SQLite index
-/// with its table. A lost or stale page can leave the two well formed and
-/// different: `quick_check` passes it, and neither the digests nor the
-/// refresh read an index against its table. A build syncs its file before
-/// naming it, so what is left to cause this is a disk or a file system
-/// that loses a write, or damage afterwards.
-///
-/// It runs on a thread of its own, beside the first comparison of the
-/// digests: both only read, and nothing is written before both are done.
+/// The copy is not checked where locks are kept. It is made under a read transaction, which no
+/// writer of SQLite writes beside, and is the sibling's file as that tree
+/// reads it every day ([`Sibling::copy`]). So it is as sound as that file,
+/// and damage in that file comes with it: a damaged page is met by the
+/// first command that reads it and costs one rebuild, and a table and its
+/// index that disagree are found by `kb index verify`. Without `locks` the
+/// read transaction is not to be trusted, and [`super::sound`] reads it.
 fn brought(
     (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
-    temporary: &Path,
+    (temporary, locks): (&Path, bool),
     from: &Sibling,
     snapshot: &Snapshot,
     probe: &dyn Fn(&str),
 ) -> Result<Option<(super::Pin, usize)>> {
     let mut conn = connect(temporary)?;
-    let (sound, first) = std::thread::scope(|scope| {
-        let check = scope.spawn(|| sound(temporary));
-        let first = look(&conn, (ws, repo, git));
-        (check.join(), first)
-    });
-    // The check speaks first: a damaged copy can fail the comparison too.
-    if !sound.unwrap_or_else(|panic| std::panic::resume_unwind(panic))? {
+    if !locks && !sound::sound(&conn)? {
         return Ok(None);
     }
+    let first = look(&conn, (ws, repo, git));
     // Only this process has the file, as with a build that catches up.
     conn.pragma_update(None, "journal_mode", "MEMORY")?;
     conn.execute(
@@ -220,14 +225,6 @@ fn brought(
         now = observe(ws, repo, git)?;
     }
     Ok(None)
-}
-
-/// Whether SQLite finds nothing wrong in the file, on a connection of its
-/// own.
-fn sound(file: &Path) -> Result<bool> {
-    let conn = connect(file)?;
-    let said: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
-    Ok(said == "ok")
 }
 
 /// One look at the work tree for a refresh of the copy: its files'

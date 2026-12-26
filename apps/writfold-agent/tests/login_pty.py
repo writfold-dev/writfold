@@ -52,7 +52,7 @@ SIGNER = os.path.join(HERE, '..', 'src', 'auth', 'tests', 'fixtures', 'test-only
 ASKED = []
 REVOKED = []
 CATALOG = []
-MODELS = [{'slug': 'gpt-6.2-sol', 'visibility': 'list'}, {'slug': 'hidden-one', 'visibility': 'hide'},
+MODELS = [{'slug': 'gpt-6.2-sol', 'visibility': 'list', 'default_reasoning_level': 'low'}, {'slug': 'hidden-one', 'visibility': 'hide'},
           {'slug': 'new-one', 'visibility': 'list'}]
 
 
@@ -276,6 +276,8 @@ print('ok   the list is the plan\'s, and a failed read says so and is tried agai
 tmux('send-keys', '-l', 'gpt-6.2')
 time.sleep(0.5)
 wait_for('Effort of gpt-6.2-sol')
+# The level the plan's list says `default` stands for.
+wait_for('(low)')
 for _ in range(8):
     if any('▼ high' in line for line in screen()):
         break

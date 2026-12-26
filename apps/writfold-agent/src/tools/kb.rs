@@ -5,7 +5,10 @@
 //! The line is split into words as a shell would for plain quoting: text
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
+mod claimed;
 mod note;
+pub(crate) mod reads;
+mod refused;
 mod undeclared;
 mod words;
 
@@ -17,6 +20,7 @@ use writfold_harness::wants::{Act, At};
 use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{claim::Claims, id::AgentId};
 use writfold_kb::Request;
+use writfold_kb::stale::checker::Checkers;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
 /// checkpoint verbs a turn needs. `hook` and `guard check|record` are the
@@ -70,22 +74,6 @@ pub fn core_coverage(text: &str) -> Coverage {
     }
 }
 
-/// A reading verb that also writes a file at a path the line names: the
-/// `kb` tool's effect is a read, which no edit or command grant bounds.
-fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
-    use writfold_kb::Verb;
-    match verb {
-        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => writes_a_file(verb),
-        verb => matches!(
-            verb,
-            Verb::Impact {
-                manifest: Some(_),
-                ..
-            }
-        ),
-    }
-}
-
 /// Whether a gate may have the network it declares: the network is held for
 /// this call, and its agent has it or the operator said yes to it.
 pub(crate) fn network_approved(granted: &Allowed) -> bool {
@@ -120,7 +108,12 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
-        if writes_a_file(&request.verb) {
+        if refused::reads_stdin(&request.verb) {
+            return Err(
+                "kb: `--from -` reads standard input, and the kb tool has none; name a file".into(),
+            );
+        }
+        if refused::writes_a_file(&request.verb) {
             return Err(format!(
                 "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
             ));
@@ -133,6 +126,9 @@ impl Kb {
             approved,
             by: Some(format!("{}:{call}", self.session)),
             stop: None,
+            // A call says what it holds; the operator's look is no call.
+            checkers: Checkers::Free,
+            undeclared: Default::default(),
         };
         Ok(request)
     }
@@ -143,7 +139,7 @@ impl Kb {
     /// Core's rows and its exit code.
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
         let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX), false)?;
-        if !crate::look::reads(&request.verb) {
+        if !reads::reads(&request.verb) {
             return Err(format!(
                 "/kb only reads: run `writfold kb {line}` in a shell"
             ));
@@ -159,7 +155,7 @@ impl Kb {
     fn verb(
         &self,
         call: &Call,
-        (network, free): (bool, bool),
+        ((network, free), checkers): ((bool, bool), Checkers),
         progress: &mut dyn FnMut(&str),
     ) -> Outcome {
         let mut request = match self.request(&call.subject, (call.agent, call.id.0), network) {
@@ -167,6 +163,7 @@ impl Kb {
             Err(why) => return failed(why),
         };
         request.contain.stop = Some(self.stops.flag(call.id, call.agent));
+        request.contain.checkers = checkers;
         let ran = self.run_verb(&mut request, free);
         self.stops.done(call.id);
         let (out, undeclared) = match ran {
@@ -226,7 +223,7 @@ impl Tool for Kb {
     }
 
     fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
-        crate::tools::effects::kb(want)
+        self.wants(want)
     }
 
     fn cancel(&self, call: &Call) {
@@ -234,18 +231,11 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let wants = match crate::tools::effects::kb(call) {
-            Ok(wants) => wants,
+        let (gate, checkers) = match self.claimed(call, claims) {
+            Ok(held) => held,
             Err(why) => return failed(why),
         };
-        // A gate run free is claimed as a command is, before it starts.
-        let free = wants.would.into_iter().filter(|_| claims.free());
-        for want in wants.must.into_iter().chain(free) {
-            if let Err(why) = claims.act(want) {
-                return failed(why);
-            }
-        }
-        self.verb(call, (network_approved(claims), claims.free()), progress)
+        self.verb(call, (gate, checkers), progress)
     }
 }
 

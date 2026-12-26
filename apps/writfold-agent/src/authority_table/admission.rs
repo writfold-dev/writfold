@@ -80,6 +80,15 @@ fn words(word: &str) -> String {
     )
 }
 
+/// The origins the operator's own file lists in the table.
+const LISTED: [&str; 5] = [
+    "https://listed.example",
+    "https://left.example",
+    "http://127.0.0.2:8000",
+    "https://intra.example",
+    "http://169.254.169.254",
+];
+
 impl Place {
     pub(super) fn new() -> Result<Place, String> {
         let said = |why: std::io::Error| why.to_string();
@@ -154,7 +163,7 @@ impl Place {
             Said::OutsideOff => off("outside"),
             _ => String::new(),
         };
-        let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\"]\n";
+        let web = format!("[web]\nallow = {LISTED:?}\n");
         let mut project = match said {
             Said::ProjectNo => words("off"),
             _ => String::new(),
@@ -167,7 +176,7 @@ impl Place {
         }
         let mine = self.home.join(".config/writfold/harness.toml");
         let theirs = self.tree.join(".writfold/harness.toml");
-        for (file, text) in [(&mine, operator + web), (&theirs, project)] {
+        for (file, text) in [(&mine, operator + &web), (&theirs, project)] {
             let parent = file.parent().ok_or("no folder")?;
             std::fs::create_dir_all(parent).map_err(|why| why.to_string())?;
             let text = format!("schema = \"writfold-harness/1\"\n{text}");
@@ -209,8 +218,15 @@ impl Place {
         let one = |act| Ok(Wants::one(act));
         Some(match want.tool.as_str() {
             "run" => effects::run(agent, want, &paths),
-            "web" => effects::web(want),
-            "kb" => effects::kb(want),
+            "web" => {
+                let listed = LISTED.map(str::to_owned);
+                effects::web(want, &listed, &crate::authority_table::fixed_names())
+            }
+            // One checker that declares the network and one that does not.
+            "kb" => {
+                let checkers = [("links", true), ("src", false)];
+                effects::kb(want, &checkers.map(|(name, net)| (name.to_owned(), net)))
+            }
             "edit" => effects::edit(agent, want, &paths),
             "read" => effects::read(agent, want, &paths),
             "search" => effects::search(agent, want, &paths),

@@ -26,6 +26,8 @@ use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
 use crate::{runs, time};
+use std::io::Read;
+use std::path::Path;
 
 /// One splice to write: a template's closure under `parent`; `again`:
 /// an intended repeat (`plan use --again`), recorded in the event.
@@ -56,7 +58,7 @@ fn chosen(loaded: &Loaded, ws: &Workspace, request: &Request, verb: &PlanVerb) -
     let (t, source) = match (template, from) {
         (Some(name), None) => template::find(&ws.root, repo, name)?,
         (None, Some(file)) => {
-            let bytes = std::fs::read(request.cwd.join(file))?;
+            let bytes = source(&request.cwd, file, std::io::stdin().lock())?;
             let shown = file
                 .file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
@@ -70,6 +72,33 @@ fn chosen(loaded: &Loaded, ws: &Workspace, request: &Request, verb: &PlanVerb) -
         }
     };
     template::closure(&ws.root, repo, t, source)
+}
+
+/// The most `--from -` takes: what a file named by `--from` may hold.
+const INPUT_LIMIT: u64 = 16 << 20;
+
+/// The bytes of `--from FILE`, or of standard input for `-`, where `cwd`
+/// plays no part. A pipe or a device is not read as a file.
+fn source(cwd: &Path, from: &Path, stdin: impl Read) -> Result<Vec<u8>> {
+    if from.as_os_str() != "-" {
+        return writfold_runtime::fs::read_file(&cwd.join(from)).map_err(|why| match why.kind() {
+            std::io::ErrorKind::InvalidInput => KbError::Usage(format!(
+                "--from {}: not a regular file; use --from - to read standard input",
+                from.display()
+            )),
+            _ => why.into(),
+        });
+    }
+    let mut bytes = Vec::new();
+    stdin
+        .take(INPUT_LIMIT.saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if u64::try_from(bytes.len()).is_ok_and(|read| read <= INPUT_LIMIT) {
+        return Ok(bytes);
+    }
+    Err(KbError::Refused(format!(
+        "--from - is larger than {INPUT_LIMIT} bytes"
+    )))
 }
 
 /// Refuse a template that names a gate no definition provides.

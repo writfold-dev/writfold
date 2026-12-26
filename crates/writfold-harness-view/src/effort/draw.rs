@@ -20,7 +20,7 @@ const THOROUGH: &str = "more thorough";
 /// and the words, none when the letters `typed` begin no level.
 pub fn lines(
     model: &Known,
-    used: Option<&ModelChoice>,
+    (used, own): (Option<&ModelChoice>, Option<&str>),
     at: Option<usize>,
     typed: &str,
     form: Form,
@@ -38,11 +38,12 @@ pub fn lines(
         .map(|used| used.effort.as_deref().unwrap_or(DEFAULT));
     let used_at = in_use.and_then(|word| all.iter().position(|one| *one == word));
     let cursor = at.and_then(|at| all.get(at).copied());
-    let bottom = last(model, used, (cursor, typed), form);
+    let bottom = last(model, (used, own), (cursor, typed), form);
     let marks = Marks {
         all: &all,
         used: used_at,
         at,
+        own: own.and_then(|own| all.iter().position(|one| *one == own)),
     };
     let title = |after: &str| {
         Line::parts(&[
@@ -106,6 +107,8 @@ struct Marks<'a> {
     all: &'a [&'a str],
     used: Option<usize>,
     at: Option<usize>,
+    /// The level `default` stands for, in parentheses as the line has it.
+    own: Option<usize>,
 }
 
 /// The cells of a name left of its stop.
@@ -175,7 +178,10 @@ impl Marks<'_> {
                 true => Tone::Strong,
                 false => Tone::Dim,
             };
-            names.put(*start, tone, name);
+            match self.own == Some(index) {
+                true => names.put(start.saturating_sub(1), tone, &format!("({name})")),
+                false => names.put(*start, tone, name),
+            }
         }
         [ends.line, marker.line, line.line, names.line]
     }
@@ -193,12 +199,13 @@ impl Marks<'_> {
                 line.push(Tone::Strong, &format!("[{name}]"));
                 continue;
             }
+            let own = self.own == Some(index);
             match self.used == Some(index) {
                 true => line.push(Tone::Good, "●"),
-                false => line.push(Tone::Plain, " "),
+                false => line.push(Tone::Plain, if own { "(" } else { " " }),
             }
             line.push(Tone::Dim, name);
-            line.push(Tone::Plain, " ");
+            line.push(Tone::Plain, if own { ")" } else { " " });
         }
         line
     }

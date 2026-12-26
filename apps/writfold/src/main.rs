@@ -26,6 +26,7 @@ Writfold: a coding agent for the terminal, with project memory in Git.
   writfold                            a session in this project
   writfold login | logout | status    your sign-in
   writfold sessions count             what your sessions cost and waste
+  writfold trees list | rm ID         children's trees that were kept
   writfold kb VERB                    the project memory; writfold kb help
 
   writfold --resume [ID]              go on with an earlier session
@@ -112,8 +113,11 @@ fn session_words(rest: &[String]) -> Option<Vec<String>> {
     let Some(first) = rest.first() else {
         return Some(Vec::new());
     };
-    let passed = matches!(first.as_str(), "login" | "logout" | "status" | "sessions")
-        || (first.starts_with("--") && !matches!(first.as_str(), "--help" | "--version"));
+    let passed = matches!(
+        first.as_str(),
+        "login" | "logout" | "status" | "sessions" | "trees"
+    ) || (first.starts_with("--")
+        && !matches!(first.as_str(), "--help" | "--version"));
     if passed {
         return Some(rest.to_vec());
     }
@@ -234,6 +238,7 @@ mod tests {
             "login",
             "logout --forget",
             "status openai",
+            "trees rm s-1-2 --yes",
             "--accept-tool-roots",
         ] {
             assert_eq!(session_words(&words(line)), Some(words(line)), "{line}");

@@ -19,6 +19,7 @@ pub use programs::may_name;
 pub use table::{Does, Programs};
 
 use super::{GitError, GitExecutable};
+use crate::process::ProcessError;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::unix::fs::PermissionsExt as _;
@@ -26,6 +27,7 @@ use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
 use thiserror::Error;
 
 static BUILT: AtomicU64 = AtomicU64::new(0);
@@ -53,6 +55,9 @@ pub enum Refused {
     Submodule(String),
     #[error("git could not be run: {0}")]
     Io(#[from] io::Error),
+    /// The configuration listing before the call ran out of its time.
+    #[error("Git did not answer in time")]
+    Late,
 }
 
 /// Which Git is started. Never a bare name: what a `PATH` holds is looked
@@ -110,6 +115,12 @@ pub struct GitCommand {
     before: Option<submodules::Before>,
 }
 
+/// `search` as a program is looked up in it for Git's starts: the folders by
+/// their real places, without those a session can write.
+pub fn closed_path(search: &OsStr) -> OsString {
+    search::closed_to_sessions(search)
+}
+
 /// The first `git` in `search` that can be run, from a full folder that
 /// `skip` does not name.
 pub fn find(search: &OsStr, skip: impl Fn(&Path) -> bool) -> Option<PathBuf> {
@@ -138,10 +149,32 @@ pub fn start(
     does: Does,
     subcommand: &str,
 ) -> Result<GitCommand, Refused> {
+    start_within(git, env, (at, None), does, subcommand)
+}
+
+/// [`start`] for a call that has until `by`: the configuration listed
+/// before it has no longer than that either (#1550).
+pub(super) fn start_by(
+    git: Git<'_>,
+    env: Env<'_>,
+    (at, by): (At<'_>, Instant),
+    does: Does,
+    subcommand: &str,
+) -> Result<GitCommand, Refused> {
+    start_within(git, env, (at, Some(by)), does, subcommand)
+}
+
+fn start_within(
+    git: Git<'_>,
+    env: Env<'_>,
+    (at, by): (At<'_>, Option<Instant>),
+    does: Does,
+    subcommand: &str,
+) -> Result<GitCommand, Refused> {
     table::allowed(does, subcommand)?;
     let mut built = base(git, env, at, true)?;
     if let Some(programs) = does.programs() {
-        programs::deal(git, env, at, programs, &mut built.command)?;
+        programs::deal(git, env, (at, by), programs, &mut built.command)?;
     }
     if !matches!(does, Does::Writes(_) | Does::Refresh(_)) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
@@ -288,7 +321,10 @@ impl GitCommand {
         let key_is = key.to_ascii_lowercase();
         // Submodules may be left alone more than every start leaves them.
         let stricter = key_is == "diff.ignoresubmodules" && value == "all";
-        if stricter || SETTINGS.contains(&key_is.as_str()) {
+        // A work tree of Writfold's own may be checked out whole, whatever
+        // sparse checkout the tree it was made from has.
+        let whole = key_is == "core.sparsecheckout" && value == "false";
+        if stricter || whole || SETTINGS.contains(&key_is.as_str()) {
             self.settings.push(format!("{key}={value}").into());
         } else {
             self.refused = Some(format!("a caller may not set {key}"));
@@ -370,7 +406,11 @@ impl GitCommand {
 
 impl From<Refused> for GitError {
     fn from(why: Refused) -> Self {
-        Self::Refused(why.to_string())
+        match why {
+            // The same error as a read that ran out of time.
+            Refused::Late => Self::Process(ProcessError::Deadline),
+            why => Self::Refused(why.to_string()),
+        }
     }
 }
 

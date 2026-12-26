@@ -95,6 +95,20 @@ impl Planted {
 }
 
 #[test]
+fn a_caller_may_switch_sparse_checkout_off_and_never_on() -> TestResult {
+    let planted = Planted::new("sparse")?;
+    let tree = Does::Tree(Programs::Checked);
+    let set = |key: &str, value: &str| -> TestResult<bool> {
+        let mut git = planted.git(tree, "status", &["--porcelain"])?;
+        Ok(git.setting(key, value).output().is_ok())
+    };
+    assert!(set("core.sparseCheckout", "false")?, "off: a whole tree");
+    assert!(!set("core.sparseCheckout", "true")?, "on: files left out");
+    assert!(!set("core.sparseCheckoutCone", "false")?, "not in the list");
+    Ok(())
+}
+
+#[test]
 fn no_start_looks_into_a_submodule() -> TestResult {
     let planted = Planted::new("reads")?;
     let tree = Does::Tree(Programs::Checked);

@@ -141,6 +141,9 @@ fn follow(
         file.broke()
             .and_then(|at| crate::faults::journal(&place, at)),
     );
+    // What an answer of the operator's ended, and what open went on over,
+    // is shown at once (#1542).
+    views.append(&mut policy.attempts.shown);
     if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
         policy.rewound();
     }
@@ -210,6 +213,8 @@ fn work(
         while let Ok(msg) = from.try_recv() {
             hear(msg, &mut driver, &cancel, &mut later);
         }
+        // The policy is told the mode: in `open` it says what holds (#1542).
+        policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
             policy: &mut policy,
@@ -436,32 +441,26 @@ pub fn interactive(
     let record = at.record();
     let kept = record.clone();
     let replayed = tape.replaying();
-    let make =
-        move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone(), record.clone());
-    play::play(at, &make, limit, (choice, ids), (source, kept, replayed))
+    let reported = Reported::default();
+    let heard = reported.clone();
+    let make = move |choice: ModelChoice| {
+        let made = (tape.clone(), made_from.clone(), heard.clone());
+        maker(choice, made, record.clone())
+    };
+    play::play(
+        at,
+        &make,
+        limit,
+        (choice, ids),
+        (source, kept, replayed, reported),
+    )
 }
 
-/// How a session's thread makes its model.
-fn maker(
-    choice: ModelChoice,
-    tape: crate::provider::Tape,
-    source: crate::auth::Source,
-    record: crate::usage::Record,
-) -> Make {
-    Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
-        model.set_live(sink);
-        model.set_record(record);
-        let cancel = model.canceller();
-        Ok((
-            Box::new(model) as Box<dyn writfold_harness::port::Model>,
-            cancel,
-        ))
-    })
-}
-
+use crate::providers::reported::Reported;
+use made::maker;
 mod hear;
 mod looks;
+mod made;
 mod models;
 mod offer;
 pub mod play;

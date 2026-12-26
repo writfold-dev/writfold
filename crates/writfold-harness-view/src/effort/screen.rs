@@ -54,7 +54,17 @@ pub fn under(
         return Vec::new();
     };
     let form = shape(models, room, height);
-    let mut out = lines(model, Some(&models.used), at, "", form, room);
+    let mut out = lines(
+        model,
+        (
+            Some(&models.used),
+            models.own.get(&model.id).map(|own| own.word.as_str()),
+        ),
+        at,
+        "",
+        form,
+        room,
+    );
     let tall = match form {
         Form::Track => 8,
         Form::Words => 3,

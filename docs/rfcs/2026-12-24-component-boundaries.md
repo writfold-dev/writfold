@@ -2,11 +2,11 @@
 rfc: "2026-12-24-component-boundaries"
 title: "Component boundaries: seven components in one direction, with named evidence at each boundary"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - fable
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 issue: https://github.com/writfold-dev/writfold/issues/1384
 milestone: "Component boundaries"
 supersedes: []
@@ -388,7 +388,11 @@ Owner questions, each with the recommendation taken until answered:
    measurement, then judged again.
 3. May `scripts/bounded` (TLC, Kani) become a required record for a
    release before Tauten 0.12 ships? Recommended: yes, as a record that
-   preflight reads, never a run inside the cut.
+   preflight reads, never a run inside the cut. Decided with #1390, one
+   step earlier than recommended: the record is required where a change
+   is merged, by the quality gate, and the preflight does not read it. A
+   stale record cannot reach main, so no release runs a bounded check or
+   waits for one.
 4. File the four Tauten proposals above? Recommended: 1 and 3 now.
 
 ## Decision log
@@ -399,3 +403,12 @@ Owner questions, each with the recommendation taken until answered:
 - 2026-12-25: [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md)
   added: one table of evidence by layer. It adds no step and changes no
   order; one gap it found is #1473 (a model's record names its code).
+- 2026-12-25: step 2 (#1390) built. `bounded.toml` declares every model
+  with its configurations, every Kani harness and the loom test, each with
+  what it must say; `scripts/bounded run` runs what is stale and writes
+  `proofs/bounded.json`; `scripts/bounded check` starts no tool and is in
+  the quality gate. The 25 runs that `spec/check_native_read.py` generated
+  are configuration files. The counts in the table above are those of the
+  day it was drafted; [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md)
+  has today's. What ties a model to its code is #1473 (a look at each
+  changed function) and #1498 (one path of steps held on both sides).

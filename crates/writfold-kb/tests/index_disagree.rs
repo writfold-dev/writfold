@@ -15,7 +15,7 @@ use writfold_kb::verbs::find::Filter;
 
 const ID: &str = "HBR-101";
 
-fn verbs() -> [Verb; 3] {
+fn verbs() -> [Verb; 4] {
     [
         Verb::Find {
             text: ID.into(),
@@ -29,6 +29,13 @@ fn verbs() -> [Verb; 3] {
         Verb::Context {
             target: ID.into(),
             depth: 1,
+        },
+        // Words no substring holds in this order: the word tiers answer,
+        // and mark a line of the stored text.
+        Verb::Find {
+            text: "flush ledger slow".into(),
+            filter: Filter::default(),
+            signatures: false,
         },
     ]
 }

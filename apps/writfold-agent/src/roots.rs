@@ -27,6 +27,7 @@ pub mod own;
 mod reports;
 mod screen;
 pub mod signin;
+mod text;
 pub use at::At;
 use kept::state_dir;
 pub use kept::{accept, accepted};
@@ -35,6 +36,7 @@ pub use offer::{
 };
 pub use reports::Tracker;
 pub use screen::Screen;
+pub(crate) use text::file_text;
 
 /// Credential files that read as empty inside any root.
 pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.json"];
@@ -453,12 +455,9 @@ fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> 
     let mut bound = Roots::default();
     let mut lists = Vec::new();
     let read = |file: &Path| -> Result<Option<Declared>, String> {
-        match std::fs::read_to_string(file) {
-            Ok(text) => parse(&text)
-                .map(Some)
-                .map_err(|why| format!("{}: {why}", file.display())),
-            Err(_) => Ok(None),
-        }
+        file_text(file)?
+            .map(|text| parse(&text).map_err(|why| format!("{}: {why}", file.display())))
+            .transpose()
     };
     lists.extend(read(&mine)?.map(|declared| (declared, true)));
     let added = lists.iter().filter_map(|(mine, _)| mine.signin.as_ref());

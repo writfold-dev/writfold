@@ -145,88 +145,93 @@ fallible-streaming-iterator 0.1.9
   authors: Steven Fackler <sfackler@gmail.com>
   texts: LICENSE-APACHE [17], LICENSE-MIT [31]
 
+filedescriptor 0.8.3
+  license: MIT
+  authors: Wez Furlong
+  texts: LICENSE.md [32]
+
 foldhash 0.1.5
   license: Zlib
   authors: Orson Peters <orsonpeters@gmail.com>
-  texts: LICENSE [32]
+  texts: LICENSE [33]
 
 form_urlencoded 1.2.3
   license: MIT OR Apache-2.0
   authors: The rust-url developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [33]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [34]
 
 getrandom 0.2.17
   license: MIT OR Apache-2.0
   authors: The Rand Project Developers
-  texts: LICENSE-APACHE [34], LICENSE-MIT [35]
+  texts: LICENSE-APACHE [35], LICENSE-MIT [36]
 
 gimli-0.32.3 (in the Rust standard library)
   license: MIT OR Apache-2.0
-  texts: LICENSE-APACHE [9], LICENSE-MIT [36]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [37]
 
 hashbrown 0.15.5
   license: MIT OR Apache-2.0
   authors: Amanieu d'Antras <amanieu@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [37]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [38]
 
 hashbrown-0.17.1 (in the Rust standard library)
   license: MIT OR Apache-2.0
-  texts: LICENSE-APACHE [9], LICENSE-MIT [37]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [38]
 
 hashlink 0.10.0
   license: MIT OR Apache-2.0
   authors: kyren <kerriganw@gmail.com>
-  texts: LICENSE-APACHE [38], LICENSE-MIT [39]
+  texts: LICENSE-APACHE [39], LICENSE-MIT [40]
 
 hybrid-array 0.4.15
   license: MIT OR Apache-2.0
   authors: RustCrypto Developers
-  texts: LICENSE-APACHE [21], LICENSE-MIT [40]
+  texts: LICENSE-APACHE [21], LICENSE-MIT [41]
 
 icu_collections 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_locale_core 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_normalizer 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_normalizer_data 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_properties 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_properties_data 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 icu_provider 2.4.0
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 idna 1.1.0
   license: MIT OR Apache-2.0
   authors: The rust-url developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [42]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [43]
 
 idna_adapter 1.2.2
   license: Apache-2.0 OR MIT
   authors: The rust-url developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [43]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [44]
 
 is_terminal_polyfill 1.70.2
   license: MIT OR Apache-2.0
@@ -235,41 +240,41 @@ is_terminal_polyfill 1.70.2
 itoa 1.0.18
   license: MIT OR Apache-2.0
   authors: David Tolnay <dtolnay@gmail.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [13]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
 libc 0.2.191
   license: MIT OR Apache-2.0
-  texts: LICENSE-APACHE [44], LICENSE-MIT [45]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [46]
 
 libc-0.2.185 (in the Rust standard library)
   license: MIT OR Apache-2.0
   authors: The Rust Project Developers
-  texts: LICENSE-APACHE [44], LICENSE-MIT [45]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [46]
 
 libsqlite3-sys 0.35.0
   license: MIT
   authors: The rusqlite developers
-  texts: LICENSE [46]
+  texts: LICENSE [47]
 
 linux-raw-sys 0.12.1
   license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   authors: Dan Gohman <dev@sunfishcode.online>
-  texts: COPYRIGHT [47], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [48], LICENSE-MIT [13]
+  texts: COPYRIGHT [48], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [49], LICENSE-MIT [13]
 
 linux-raw-sys 0.4.15
   license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   authors: Dan Gohman <dev@sunfishcode.online>
-  texts: COPYRIGHT [47], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [48], LICENSE-MIT [13]
+  texts: COPYRIGHT [48], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [49], LICENSE-MIT [13]
 
 litemap 0.8.3
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 lock_api 0.4.14
   license: MIT OR Apache-2.0
   authors: Amanieu d'Antras <amanieu@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [49]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [50]
 
 log 0.4.35
   license: MIT OR Apache-2.0
@@ -289,20 +294,20 @@ memchr-2.7.6 (in the Rust standard library)
 miniz_oxide-0.8.9 (in the Rust standard library)
   license: MIT OR Zlib OR Apache-2.0
   authors: Frommi <daniil.liferenko@gmail.com>, oyvindln <oyvindln@users.noreply.github.com>, Rich Geldreich richgel99@gmail.com
-  texts: LICENSE [50], LICENSE-APACHE.md [51], LICENSE-MIT.md [50], LICENSE-ZLIB.md [52]
+  texts: LICENSE [51], LICENSE-APACHE.md [52], LICENSE-MIT.md [51], LICENSE-ZLIB.md [53]
 
 mio 1.2.4
   license: MIT
   authors: Carl Lerche <me@carllerche.com>, Thomas de Zeeuw <thomasdezeeuw@gmail.com>, Tokio Contributors <team@tokio.rs>
-  texts: LICENSE [53]
+  texts: LICENSE [54]
 
 musl 1.2.5 (the C library)
   license: MIT, and the parts its COPYRIGHT file names
-  texts: COPYRIGHT [54]
+  texts: COPYRIGHT [55]
 
 object-0.37.3 (in the Rust standard library)
   license: Apache-2.0 OR MIT
-  texts: LICENSE-APACHE [9], LICENSE-MIT [55]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [56]
 
 once_cell 1.21.4
   license: MIT OR Apache-2.0
@@ -312,22 +317,22 @@ once_cell 1.21.4
 parking_lot 0.12.5
   license: MIT OR Apache-2.0
   authors: Amanieu d'Antras <amanieu@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [49]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [50]
 
 parking_lot_core 0.9.12
   license: MIT OR Apache-2.0
   authors: Amanieu d'Antras <amanieu@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [49]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [50]
 
 percent-encoding 2.3.2
   license: MIT OR Apache-2.0
   authors: The rust-url developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [42]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [43]
 
 potential_utf 0.1.6
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 regex 1.11.1
   license: MIT OR Apache-2.0
@@ -342,16 +347,16 @@ regex-automata 0.4.18
 regex-syntax 0.8.11
   license: MIT OR Apache-2.0
   authors: The Rust Project Developers, Andrew Gallant <jamslam@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [20], src/unicode_tables/LICENSE-UNICODE [56]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [20], src/unicode_tables/LICENSE-UNICODE [57]
 
 ring 0.17.14
   license: Apache-2.0 AND ISC
-  texts: LICENSE [57], LICENSE-BoringSSL [58], LICENSE-other-bits [59], src/polyfill/once_cell/LICENSE-APACHE [9], src/polyfill/once_cell/LICENSE-MIT [60], third_party/fiat/LICENSE [61]
+  texts: LICENSE [58], LICENSE-BoringSSL [59], LICENSE-other-bits [60], src/polyfill/once_cell/LICENSE-APACHE [9], src/polyfill/once_cell/LICENSE-MIT [61], third_party/fiat/LICENSE [62]
 
 rusqlite 0.37.0
   license: MIT
   authors: The rusqlite developers
-  texts: LICENSE [46]
+  texts: LICENSE [47]
 
 rustc-demangle-0.1.27 (in the Rust standard library)
   license: MIT/Apache-2.0
@@ -361,94 +366,104 @@ rustc-demangle-0.1.27 (in the Rust standard library)
 rustix 0.38.44
   license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   authors: Dan Gohman <dev@sunfishcode.online>, Jakub Konka <kubkon@jakubkonka.com>
-  texts: COPYRIGHT [62], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [48], LICENSE-MIT [13]
+  texts: COPYRIGHT [63], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [49], LICENSE-MIT [13]
 
 rustix 1.1.4
   license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   authors: Dan Gohman <dev@sunfishcode.online>, Jakub Konka <kubkon@jakubkonka.com>
-  texts: COPYRIGHT [62], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [48], LICENSE-MIT [13]
+  texts: COPYRIGHT [63], LICENSE-APACHE [9], LICENSE-Apache-2.0_WITH_LLVM-exception [49], LICENSE-MIT [13]
 
 rustls 0.23.46
   license: Apache-2.0 OR ISC OR MIT
-  texts: LICENSE-APACHE [9], LICENSE-ISC [63], LICENSE-MIT [64]
+  texts: LICENSE-APACHE [9], LICENSE-ISC [64], LICENSE-MIT [65]
 
 rustls-pki-types 1.15.1
   license: MIT OR Apache-2.0
-  texts: LICENSE-APACHE [65], LICENSE-MIT [66]
+  texts: LICENSE-APACHE [66], LICENSE-MIT [67]
 
 rustls-webpki 0.103.16
   license: ISC
-  texts: LICENSE [67]
+  texts: LICENSE [68]
 
 scopeguard 1.2.0
   license: MIT OR Apache-2.0
   authors: bluss
-  texts: LICENSE-APACHE [9], LICENSE-MIT [68]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [69]
 
 serde 1.0.229
   license: MIT OR Apache-2.0
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [13]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
 serde_core 1.0.229
   license: MIT OR Apache-2.0
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [13]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
 serde_json 1.0.151
   license: MIT OR Apache-2.0
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [13]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
+
+sha1 0.11.0
+  license: MIT OR Apache-2.0
+  authors: RustCrypto Developers
+  texts: LICENSE-APACHE [21], LICENSE-MIT [70]
 
 sha2 0.11.0
   license: MIT OR Apache-2.0
   authors: RustCrypto Developers
-  texts: LICENSE-APACHE [21], LICENSE-MIT [69]
+  texts: LICENSE-APACHE [21], LICENSE-MIT [70]
 
 signal-hook 0.3.18
   license: Apache-2.0/MIT
   authors: Michal 'vorner' Vaner <vorner@vorner.cz>, Thomas Himmelstoss <thimm@posteo.de>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [70]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [71]
 
 signal-hook-mio 0.2.5
   license: MIT OR Apache-2.0
   authors: Michal 'vorner' Vaner <vorner@vorner.cz>, Thomas Himmelstoss <thimm@posteo.de>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [70]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [71]
 
 signal-hook-registry 1.4.8
   license: MIT OR Apache-2.0
   authors: Michal 'vorner' Vaner <vorner@vorner.cz>, Masaki Hara <ackie.h.gmai@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [70]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [71]
 
 smallvec 1.16.5
   license: MIT OR Apache-2.0
   authors: The Servo Project Developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [71]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [72]
 
 stable_deref_trait 1.2.1
   license: MIT OR Apache-2.0
   authors: Robert Grosse <n210241048576@gmail.com>
-  texts: LICENSE-APACHE [9], LICENSE-MIT [72]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [73]
 
 strsim 0.11.1
   license: MIT
   authors: Danny Guo <danny@dannyguo.com>, maxbachmann <oss@maxbachmann.de>
-  texts: LICENSE [73]
+  texts: LICENSE [74]
 
 subtle 2.6.1
   license: BSD-3-Clause
   authors: Isis Lovecruft <isis@patternsinthevoid.net>, Henry de Valence <hdevalence@hdevalence.ca>
-  texts: LICENSE [74]
+  texts: LICENSE [75]
+
+thiserror 1.0.69
+  license: MIT OR Apache-2.0
+  authors: David Tolnay <dtolnay@gmail.com>
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
 thiserror 2.0.20
   license: MIT OR Apache-2.0
   authors: David Tolnay <dtolnay@gmail.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [13]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
 tikv-jemalloc-sys 0.8.0+5.4.0-1-g27ab18cd0c6e61b78bd38b900d106509f257fd72
   license: MIT/Apache-2.0
   authors: Alex Crichton <alex@alexcrichton.com>, Gonzalo Brito Gadeschi <gonzalobg88@gmail.com>, The TiKV Project Developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [23], jemalloc/COPYING [75]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [23], jemalloc/COPYING [76]
 
 tikv-jemallocator 0.8.0
   license: MIT/Apache-2.0
@@ -458,89 +473,89 @@ tikv-jemallocator 0.8.0
 tinystr 0.8.5
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 typenum 1.20.1
   license: MIT OR Apache-2.0
-  texts: LICENSE [76], LICENSE-APACHE [77], LICENSE-MIT [78]
+  texts: LICENSE [77], LICENSE-APACHE [78], LICENSE-MIT [79]
 
 unicode-segmentation 1.13.3
   license: MIT OR Apache-2.0
   authors: kwantam <kwantam@gmail.com>, Manish Goregaokar <manishsmail@gmail.com>
-  texts: COPYRIGHT [79], LICENSE-APACHE [9], LICENSE-MIT [36]
+  texts: COPYRIGHT [80], LICENSE-APACHE [9], LICENSE-MIT [37]
 
 unicode-width 0.2.0
   license: MIT OR Apache-2.0
   authors: kwantam <kwantam@gmail.com>, Manish Goregaokar <manishsmail@gmail.com>
-  texts: COPYRIGHT [79], LICENSE-APACHE [9], LICENSE-MIT [36]
+  texts: COPYRIGHT [80], LICENSE-APACHE [9], LICENSE-MIT [37]
 
 untrusted 0.9.0
   license: ISC
   authors: Brian Smith <brian@briansmith.org>
-  texts: LICENSE.txt [80]
+  texts: LICENSE.txt [81]
 
 ureq 2.12.1
   license: MIT OR Apache-2.0
   authors: Martin Algesten <martin@algesten.se>, Jacob Hoffman-Andrews <ureq@hoffman-andrews.com>
-  texts: LICENSE-APACHE [81], LICENSE-MIT [82], src/chunked/LICENSE-APACHE [9], src/chunked/LICENSE-MIT [83]
+  texts: LICENSE-APACHE [82], LICENSE-MIT [83], src/chunked/LICENSE-APACHE [9], src/chunked/LICENSE-MIT [84]
 
 url 2.5.9
   license: MIT OR Apache-2.0
   authors: The rust-url developers
-  texts: LICENSE-APACHE [9], LICENSE-MIT [42]
+  texts: LICENSE-APACHE [9], LICENSE-MIT [43]
 
 utf8_iter 1.1.0
   license: Apache-2.0 OR MIT
   authors: Henri Sivonen <hsivonen@hsivonen.fi>
-  texts: COPYRIGHT [84], LICENSE-APACHE [81], LICENSE-MIT [85]
+  texts: COPYRIGHT [85], LICENSE-APACHE [82], LICENSE-MIT [86]
 
 utf8parse 0.2.2
   license: Apache-2.0 OR MIT
   authors: Joe Wilm <joe@jwilm.com>, Christian Duerr <contact@christianduerr.com>
-  texts: LICENSE-APACHE [44], LICENSE-MIT [86]
+  texts: LICENSE-APACHE [45], LICENSE-MIT [87]
 
 utf_types 1.0.0
   license: Apache-2.0 OR MIT
   authors: Henri Sivonen <hsivonen@hsivonen.fi>
-  texts: COPYRIGHT [87], LICENSE-APACHE [81], LICENSE-MIT [85]
+  texts: COPYRIGHT [88], LICENSE-APACHE [82], LICENSE-MIT [86]
 
 webpki-roots 0.26.11
   license: CDLA-Permissive-2.0
-  texts: LICENSE [88]
+  texts: LICENSE [89]
 
 webpki-roots 1.0.11
   license: CDLA-Permissive-2.0
-  texts: LICENSE [88]
+  texts: LICENSE [89]
 
 writeable 0.6.4
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 yoke 0.8.4
   license: Unicode-3.0
   authors: Manish Goregaokar <manishsmail@gmail.com>
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 zerofrom 0.1.8
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 zeroize 1.9.2
   license: Apache-2.0 OR MIT
   authors: The RustCrypto Project Developers
-  texts: LICENSE-APACHE [81], LICENSE-MIT [89]
+  texts: LICENSE-APACHE [82], LICENSE-MIT [90]
 
 zerotrie 0.2.5
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 zerovec 0.11.9
   license: Unicode-3.0
   authors: The ICU4X Project Developers
-  texts: LICENSE [41]
+  texts: LICENSE [42]
 
 zmij 1.0.23
   license: MIT
@@ -2278,6 +2293,30 @@ SOFTWARE.
 
 ---- [32] ------------------------------------------------------------
 
+MIT License
+
+Copyright (c) 2018 Wez Furlong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---- [33] ------------------------------------------------------------
+
 Copyright (c) 2024 Orson Peters
 
 This software is provided 'as-is', without any express or implied warranty. In
@@ -2298,7 +2337,7 @@ the following restrictions:
 
 3. This notice may not be removed or altered from any source distribution.
 
----- [33] ------------------------------------------------------------
+---- [34] ------------------------------------------------------------
 
 Copyright (c) 2013-2016 The rust-url developers
 
@@ -2326,7 +2365,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [34] ------------------------------------------------------------
+---- [35] ------------------------------------------------------------
 
                               Apache License
                         Version 2.0, January 2004
@@ -2530,7 +2569,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
----- [35] ------------------------------------------------------------
+---- [36] ------------------------------------------------------------
 
 Copyright (c) 2018-2024 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
@@ -2559,7 +2598,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [36] ------------------------------------------------------------
+---- [37] ------------------------------------------------------------
 
 Copyright (c) 2015 The Rust Project Developers
 
@@ -2587,7 +2626,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [37] ------------------------------------------------------------
+---- [38] ------------------------------------------------------------
 
 Copyright (c) 2016 Amanieu d'Antras
 
@@ -2615,7 +2654,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [38] ------------------------------------------------------------
+---- [39] ------------------------------------------------------------
 
                               Apache License
                         Version 2.0, January 2004
@@ -2819,7 +2858,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
----- [39] ------------------------------------------------------------
+---- [40] ------------------------------------------------------------
 
 This work is derived in part from the `linked-hash-map` crate, Copyright (c)
 2015 The Rust Project Developers
@@ -2848,7 +2887,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [40] ------------------------------------------------------------
+---- [41] ------------------------------------------------------------
 
 Copyright (c) 2022-2026 The RustCrypto Project Developers
 
@@ -2876,7 +2915,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [41] ------------------------------------------------------------
+---- [42] ------------------------------------------------------------
 
 UNICODE LICENSE V3
 
@@ -2925,7 +2964,7 @@ SPDX-License-Identifier: Unicode-3.0
 Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
----- [42] ------------------------------------------------------------
+---- [43] ------------------------------------------------------------
 
 Copyright (c) 2013-2025 The rust-url developers
 
@@ -2953,7 +2992,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [43] ------------------------------------------------------------
+---- [44] ------------------------------------------------------------
 
 Copyright (c) The rust-url developers
 
@@ -2981,7 +3020,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [44] ------------------------------------------------------------
+---- [45] ------------------------------------------------------------
 
                               Apache License
                         Version 2.0, January 2004
@@ -3160,7 +3199,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
 END OF TERMS AND CONDITIONS
 
----- [45] ------------------------------------------------------------
+---- [46] ------------------------------------------------------------
 
 Copyright (c) The Rust Project Developers
 
@@ -3188,7 +3227,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [46] ------------------------------------------------------------
+---- [47] ------------------------------------------------------------
 
 Copyright (c) 2014 The rusqlite developers
 
@@ -3210,7 +3249,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
----- [47] ------------------------------------------------------------
+---- [48] ------------------------------------------------------------
 
 Short version for non-lawyers:
 
@@ -3241,7 +3280,7 @@ is licensed under:
 
 at your option.
 
----- [48] ------------------------------------------------------------
+---- [49] ------------------------------------------------------------
 
                                  Apache License
                            Version 2.0, January 2004
@@ -3461,7 +3500,7 @@ prospectively choose to deem waived or otherwise exclude such Section(s) of
 the License, but only in their entirety and only with respect to the Combined
 Software.
 
----- [49] ------------------------------------------------------------
+---- [50] ------------------------------------------------------------
 
 Copyright (c) 2016 The Rust Project Developers
 
@@ -3489,7 +3528,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [50] ------------------------------------------------------------
+---- [51] ------------------------------------------------------------
 
 MIT License
 
@@ -3516,7 +3555,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- [51] ------------------------------------------------------------
+---- [52] ------------------------------------------------------------
 
                                  Apache License
                            Version 2.0, January 2004
@@ -3695,7 +3734,7 @@ SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
----- [52] ------------------------------------------------------------
+---- [53] ------------------------------------------------------------
 
 Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
@@ -3712,7 +3751,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 3. This notice may not be removed or altered from any source distribution.
 
----- [53] ------------------------------------------------------------
+---- [54] ------------------------------------------------------------
 
 Copyright (c) 2014 Carl Lerche and other MIO contributors
 
@@ -3734,7 +3773,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
----- [54] ------------------------------------------------------------
+---- [55] ------------------------------------------------------------
 
 musl as a whole is licensed under the following standard MIT license:
 
@@ -3930,7 +3969,7 @@ negated the permissions granted in the license. In the spirit of
 permissive licensing, and of not having licensing issues being an
 obstacle to adoption, that text has been removed.
 
----- [55] ------------------------------------------------------------
+---- [56] ------------------------------------------------------------
 
 Copyright (c) 2015 The Gimli Developers
 
@@ -3958,7 +3997,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [56] ------------------------------------------------------------
+---- [57] ------------------------------------------------------------
 
 UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
 
@@ -4018,7 +4057,7 @@ shall not be used in advertising or otherwise to promote the sale,
 use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 
----- [57] ------------------------------------------------------------
+---- [58] ------------------------------------------------------------
 
 *ring* uses an "ISC" license, like BoringSSL used to use, for new code
 files. See LICENSE-other-bits for the text of that license.
@@ -4030,7 +4069,7 @@ license. In each case, the license info is at the top of the file.
 See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 
----- [58] ------------------------------------------------------------
+---- [59] ------------------------------------------------------------
 
                                  Apache License
                            Version 2.0, January 2004
@@ -4302,7 +4341,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
----- [59] ------------------------------------------------------------
+---- [60] ------------------------------------------------------------
 
 Copyright 2015-2025 Brian Smith.
 
@@ -4318,7 +4357,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
 OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
----- [60] ------------------------------------------------------------
+---- [61] ------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -4344,7 +4383,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [61] ------------------------------------------------------------
+---- [62] ------------------------------------------------------------
 
 The Apache License, Version 2.0 (Apache-2.0)
 
@@ -4362,7 +4401,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
----- [62] ------------------------------------------------------------
+---- [63] ------------------------------------------------------------
 
 Short version for non-lawyers:
 
@@ -4393,7 +4432,7 @@ is licensed under:
 
 at your option.
 
----- [63] ------------------------------------------------------------
+---- [64] ------------------------------------------------------------
 
 ISC License (ISC)
 Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
@@ -4411,7 +4450,7 @@ PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS
 ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
----- [64] ------------------------------------------------------------
+---- [65] ------------------------------------------------------------
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
@@ -4439,7 +4478,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [65] ------------------------------------------------------------
+---- [66] ------------------------------------------------------------
 
                               Apache License
                         Version 2.0, January 2004
@@ -4643,7 +4682,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
----- [66] ------------------------------------------------------------
+---- [67] ------------------------------------------------------------
 
 Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
 
@@ -4671,7 +4710,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [67] ------------------------------------------------------------
+---- [68] ------------------------------------------------------------
 
 Except as otherwise noted, this project is licensed under the following
 (ISC-style) terms:
@@ -4693,7 +4732,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
----- [68] ------------------------------------------------------------
+---- [69] ------------------------------------------------------------
 
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
@@ -4721,7 +4760,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [69] ------------------------------------------------------------
+---- [70] ------------------------------------------------------------
 
 Copyright (c) 2016-2026 The RustCrypto Project Developers
 Copyright (c) 2016 Artyom Pavlov
@@ -4752,7 +4791,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [70] ------------------------------------------------------------
+---- [71] ------------------------------------------------------------
 
 Copyright (c) 2017 tokio-jsonrpc developers
 
@@ -4780,7 +4819,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [71] ------------------------------------------------------------
+---- [72] ------------------------------------------------------------
 
 Copyright (c) 2018 The Servo Project Developers
 
@@ -4808,7 +4847,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [72] ------------------------------------------------------------
+---- [73] ------------------------------------------------------------
 
 Copyright (c) 2017 Robert Grosse
 
@@ -4836,7 +4875,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- [73] ------------------------------------------------------------
+---- [74] ------------------------------------------------------------
 
 The MIT License (MIT)
 
@@ -4862,7 +4901,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- [74] ------------------------------------------------------------
+---- [75] ------------------------------------------------------------
 
 Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
 Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
@@ -4894,7 +4933,7 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
----- [75] ------------------------------------------------------------
+---- [76] ------------------------------------------------------------
 
 Unless otherwise specified, files in the jemalloc source distribution are
 subject to the following license:
@@ -4924,11 +4963,11 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
----- [76] ------------------------------------------------------------
+---- [77] ------------------------------------------------------------
 
 MIT OR Apache-2.0
 
----- [77] ------------------------------------------------------------
+---- [78] ------------------------------------------------------------
 
                               Apache License
                         Version 2.0, January 2004
@@ -5132,7 +5171,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
----- [78] ------------------------------------------------------------
+---- [79] ------------------------------------------------------------
 
 The MIT License (MIT)
 
@@ -5156,7 +5195,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- [79] ------------------------------------------------------------
+---- [80] ------------------------------------------------------------
 
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or
@@ -5166,7 +5205,7 @@ at your option. All files in the project carrying such
 notice may not be copied, modified, or distributed except
 according to those terms.
 
----- [80] ------------------------------------------------------------
+---- [81] ------------------------------------------------------------
 
 // Copyright 2015-2016 Brian Smith.
 //
@@ -5182,7 +5221,7 @@ according to those terms.
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
----- [81] ------------------------------------------------------------
+---- [82] ------------------------------------------------------------
 
                                  Apache License
                            Version 2.0, January 2004
@@ -5386,7 +5425,7 @@ according to those terms.
    See the License for the specific language governing permissions and
    limitations under the License.
 
----- [82] ------------------------------------------------------------
+---- [83] ------------------------------------------------------------
 
 MIT License
 
@@ -5410,7 +5449,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- [83] ------------------------------------------------------------
+---- [84] ------------------------------------------------------------
 
 The MIT License (MIT)
 
@@ -5435,7 +5474,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- [84] ------------------------------------------------------------
+---- [85] ------------------------------------------------------------
 
 Copyright Mozilla Foundation
 
@@ -5480,37 +5519,9 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 
----- [85] ------------------------------------------------------------
-
-Copyright Mozilla Foundation
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
 ---- [86] ------------------------------------------------------------
 
-Copyright (c) 2016 Joe Wilm
+Copyright Mozilla Foundation
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5538,6 +5549,34 @@ DEALINGS IN THE SOFTWARE.
 
 ---- [87] ------------------------------------------------------------
 
+Copyright (c) 2016 Joe Wilm
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+---- [88] ------------------------------------------------------------
+
 Copyright Mozilla Foundation
 
 Licensed under the Apache License (Version 2.0), or the MIT license,
@@ -5559,7 +5598,7 @@ limitations under the Licenses.
 Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 
----- [88] ------------------------------------------------------------
+---- [89] ------------------------------------------------------------
 
 # Community Data License Agreement - Permissive - Version 2.0
 
@@ -5623,7 +5662,7 @@ agreement.
 of Data, including for example machine learning models and models'
 insights.
 
----- [89] ------------------------------------------------------------
+---- [90] ------------------------------------------------------------
 
 Copyright (c) 2018-2026 The RustCrypto Project Developers
 
