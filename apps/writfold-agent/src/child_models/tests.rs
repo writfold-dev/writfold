@@ -192,3 +192,28 @@ fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String>
     assert_eq!(std::fs::read_to_string(&kept).map_err(io)?, "[model\n");
     Ok(())
 }
+
+/// Two sessions that keep an answer at once both find it (#1679).
+#[test]
+fn answers_kept_at_once_are_all_in_the_file() -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("writfold-answers-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let file = dir.join("harness.toml");
+    let ids: Vec<String> = (0..12).map(|n| format!("model-{n:02}")).collect();
+    std::thread::scope(|scope| {
+        let kept: Vec<_> = (ids.iter())
+            .map(|id| {
+                let file = &file;
+                scope.spawn(move || {
+                    super::rewrite(file, |text| crate::roots::edit::allow(text, id, true))
+                })
+            })
+            .collect();
+        (kept.into_iter()).try_for_each(|one| one.join().map_err(|_| "a writer died".to_owned())?)
+    })?;
+    let text = std::fs::read_to_string(&file).map_err(|why| why.to_string())?;
+    for id in &ids {
+        assert!(text.contains(id.as_str()), "{id} is lost: {text}");
+    }
+    std::fs::remove_dir_all(dir).map_err(|why| why.to_string())
+}
