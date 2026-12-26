@@ -15,6 +15,9 @@ pub const OWN: [&str; 5] = [
     "XDG_CACHE_HOME",
 ];
 
+/// An address on this machine that nothing answers.
+pub const NOWHERE: &str = "http://127.0.0.1:9/v1";
+
 /// `program`, to be started with its own HOME and XDG folders (#1032): what
 /// it keeps for an operator goes beside the test binary, under `target/`,
 /// never into the operator's own. Every test starts a program through this
@@ -33,5 +36,7 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
         std::fs::create_dir_all(&folder).ok();
         command.env(name, folder);
     }
+    // No test reaches a provider by oversight: one with a server names it.
+    command.env("OPENAI_BASE_URL", NOWHERE);
     command
 }

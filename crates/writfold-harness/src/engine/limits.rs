@@ -32,7 +32,7 @@ impl Engine {
     }
 
     /// A session with other limits than the defaults: a load test's fleet
-    /// of 64 children needs more than a root of 100 requests.
+    /// of 64 children needs more than a root of 100 requests had.
     pub fn with_limits(root_fuel: u64, child_fuel: u64, live: u8) -> (Self, Vec<Command>) {
         let mut engine = Engine {
             limits: Limits {

@@ -53,10 +53,10 @@ fn eight_children_at_once_each_get_an_equal_share_and_the_parent_keeps_more() {
     let mut engine = started();
     let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
     let (_, kids) = step(&mut engine, AgentId::MAIN, spawns(&names));
-    // The prompt's request is spent: 98 to share with the parent.
-    assert_eq!(granted(&engine, &kids), [(ROOT_FUEL - 2) / 9; 8]);
+    // An equal share would be more than the most a child gets unasked.
+    assert_eq!(granted(&engine, &kids), [DEFAULT_FUEL; 8]);
     let left = engine.agents[&AgentId::MAIN].budget.fuel;
-    assert!(left >= (ROOT_FUEL - 2) / 9, "{left}");
+    assert_eq!(left, ROOT_FUEL - 1 - 8 * DEFAULT_FUEL);
 }
 
 #[test]
@@ -76,12 +76,12 @@ fn two_coordinators_each_start_two_readers() {
 fn a_number_the_model_names_may_take_the_parents_part_of_the_share() {
     let mut engine = started();
     // More than that is not quietly given less (#1581).
-    let more = spawn_wanted("bigger", r#"{"task":"go","requests":99}"#);
+    let more = spawn_wanted("bigger", r#"{"task":"go","requests":299}"#);
     let (all, kids) = step(&mut engine, AgentId::MAIN, vec![more]);
     assert!(kids.is_empty(), "{all:?}");
-    assert!(told(&all).contains("99 model requests were asked and 98 can be granted"));
+    assert!(told(&all).contains("299 model requests were asked and 298 can be granted"));
     let mut engine = started();
-    let asked = spawn_wanted("big", r#"{"task":"go","requests":98}"#);
+    let asked = spawn_wanted("big", r#"{"task":"go","requests":298}"#);
     let (_, kids) = step(&mut engine, AgentId::MAIN, vec![asked]);
     // All but the one request the parent keeps.
     assert_eq!(granted(&engine, &kids), [ROOT_FUEL - 2]);

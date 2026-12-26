@@ -323,6 +323,9 @@ pub fn is_gate_run(tool: &str, subject: &str) -> bool {
 /// A journal read back.
 #[derive(Debug, Default)]
 pub struct Read {
+    /// The rows that configure a sitting and name no number of requests:
+    /// it is from before v0.6.0-dev.91.7 (#1581).
+    pub unnumbered: std::collections::BTreeSet<usize>,
     pub events: Vec<Event>,
     /// Each journaled intent: the call, its tool and subject.
     pub intents: Vec<(CallId, String, String)>,
@@ -370,9 +373,14 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
     let builds = (ended.split_inclusive(|byte| *byte == b'\n'))
         .filter_map(stamp::on_line)
         .collect();
+    let unnumbered = (ended.split_inclusive(|byte| *byte == b'\n'))
+        .enumerate()
+        .filter_map(|(at, raw)| setup::unnumbered(raw).then_some(at))
+        .collect();
     let mut read = Read {
         torn,
         builds,
+        unnumbered,
         ..Read::default()
     };
     for line in rows.into_iter().flatten() {

@@ -117,7 +117,7 @@ fn end(shown: &[View]) -> (Option<u64>, Option<Ended>) {
 
 #[test]
 fn the_request_that_leaves_few_carries_the_note_and_the_end_is_said() {
-    for (set, allowance, left) in [(None, 100, 10), (Some(30), 30, 6), (Some(50), 50, 10)] {
+    for (set, allowance, left) in [(None, 300, 10), (Some(30), 30, 6), (Some(50), 50, 10)] {
         let (shown, model, _) = turn(set, Caller::default());
         assert_eq!(model.requests, allowance);
         let note = format!(
@@ -128,8 +128,8 @@ fn the_request_that_leaves_few_carries_the_note_and_the_end_is_said() {
     }
 }
 
-/// An answer that takes the last request ends the turn out of requests; one
-/// that stays away from the mark has no note and an ordinary end.
+/// An answer that takes the last request is an answer; a turn that stays
+/// away from the mark has no note.
 #[test]
 fn an_answer_on_the_last_request_is_said_to_be_the_last() {
     let answer = |at| Caller {
@@ -137,7 +137,7 @@ fn an_answer_on_the_last_request_is_said_to_be_the_last() {
         ..Caller::default()
     };
     let (shown, ..) = turn(Some(30), answer(30));
-    assert_eq!(end(&shown), (Some(30), Some(Ended::Settled)));
+    assert_eq!(end(&shown), (None, Some(Ended::Settled)));
     let (shown, model, _) = turn(Some(30), answer(23));
     assert_eq!(end(&shown), (None, Some(Ended::Settled)));
     assert!(model.noted.is_empty());

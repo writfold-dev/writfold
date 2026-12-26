@@ -103,7 +103,7 @@ fn configured() -> Event {
         },
         own_trees: true,
         no_operator: true,
-        requests: None,
+        requests: Some(300),
     }))
 }
 

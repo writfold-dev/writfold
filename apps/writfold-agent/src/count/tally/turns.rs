@@ -27,6 +27,9 @@ struct Turn {
     line: bool,
     /// The engine, replaying it, ran out: for a journal without the line.
     spent: bool,
+    /// It was answered with its last request, in a sitting from before the
+    /// line: whether it was cut is not said.
+    last: bool,
 }
 
 impl Turn {
@@ -35,6 +38,7 @@ impl Turn {
         ended: false,
         line: false,
         spent: false,
+        last: false,
     };
 }
 
@@ -43,7 +47,9 @@ pub fn count(tally: &mut Tally, read: &Read) {
     let mut engine = fresh.with_digest(crate::digest::of);
     let mut turns: Vec<Turn> = Vec::new();
     let mut size = None;
-    for row in &read.rows {
+    // The sitting is from before a turn without requests had its line.
+    let mut old = false;
+    for (at, row) in read.rows.iter().enumerate() {
         let event = match row {
             Line::Applied(event) => event,
             // It stands after the event that ended the turn.
@@ -55,6 +61,9 @@ pub fn count(tally: &mut Tally, read: &Read) {
             }
             _ => continue,
         };
+        if matches!(event, Event::Configure(_)) {
+            old = read.unnumbered.contains(&at);
+        }
         note(tally, event, &mut size);
         let commands = engine.step(event.clone());
         for command in &commands {
@@ -76,6 +85,7 @@ pub fn count(tally: &mut Tally, read: &Read) {
                     if let Some(turn) = open {
                         said(turn, event);
                         turn.ended = true;
+                        turn.last = old && engine.requests_left() == 0;
                     }
                 }
                 _ => {}
@@ -124,9 +134,8 @@ fn add(tally: &mut Tally, turn: &Turn) {
     let cell = match (turn.line, turn.spent, turn.said) {
         (true, _, _) => &mut tally.out_of_requests,
         // It asked for one request more than it had: no answer.
-        (false, true, End::Unrecorded | End::Interrupted) => &mut tally.out_of_requests,
-        // Its answer took the last one: whether it was cut is not said.
-        (false, true, End::Answered) => &mut tally.at_allowance,
+        (false, true, _) => &mut tally.out_of_requests,
+        (false, false, End::Answered) if turn.last => &mut tally.at_allowance,
         (false, _, _) if !turn.ended => &mut tally.unrecorded,
         (false, _, End::Answered) => &mut tally.answered,
         (false, _, End::Interrupted) => &mut tally.interrupted,

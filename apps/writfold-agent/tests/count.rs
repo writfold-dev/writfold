@@ -60,7 +60,6 @@ fn agent(kb: &Path, args: &[&str]) -> TestResult<String> {
         .env("HOME", kb.with_file_name("home"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("OPENAI_API_KEY", "not-a-key")
-        .env("OPENAI_BASE_URL", "http://127.0.0.1:9/v1")
         .current_dir(kb)
         .args(args)
         .output()?;
@@ -288,5 +287,47 @@ fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
     // Resumed, the journaled number and line replay.
     let flags = ["--kb", ".", "--prompt", "/usage", "--session", "s-count"];
     agent(&kb, &flags)?;
+    Ok(())
+}
+
+/// A turn answered with its last request is answered. In a journal from
+/// before v0.6.0-dev.91.7, whose sittings name no number and had 100, it is
+/// not said whether it was cut, and the count says that.
+#[test]
+fn an_answer_on_the_last_request_is_answered_but_in_an_old_journal() -> TestResult {
+    let dir = Dir::new("agent-count-last")?;
+    for folder in ["kb/inventory/assets", "home", "tmp"] {
+        std::fs::create_dir_all(dir.join(folder))?;
+    }
+    let kb = std::fs::canonicalize(dir.join("kb"))?;
+    std::fs::write(kb.join("a.txt"), "alpha\n")?;
+    let git = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&kb)
+        .args(["init", "-q"])
+        .status()?;
+    assert!(git.success());
+    let mut turns: Vec<Value> = (0..99).map(|_| json!([read("a.txt")])).collect();
+    turns.push(json!(["done"]));
+    let file = dir.join("script.json");
+    std::fs::write(&file, json!({"prompt": "go", "turns": turns}).to_string())?;
+    let file = file.display().to_string();
+    writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", dir.join("home"))
+        .env("TMPDIR", dir.join("tmp"))
+        .current_dir(&kb)
+        .args(["--kb", ".", "--session", "s-count", "--script", &file])
+        .output()?;
+    let written = String::from_utf8(journal(&kb)?)?;
+    let count = ["sessions", "count", "--kb", ".", "--json"];
+    let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
+    assert_eq!(counted["turn_ends"]["answered"], 1, "{counted}");
+    assert!(written.contains(",\"requests\":300"), "{written}");
+    let old = written.replace(",\"requests\":300", "");
+    // Its sittings had 100 requests, and the answer took the last one.
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let rows = agent(&kb, &["sessions", "count", &file.display().to_string()])?;
+    assert!(rows.contains("answered, at the allowance 1"), "{rows}");
     Ok(())
 }
