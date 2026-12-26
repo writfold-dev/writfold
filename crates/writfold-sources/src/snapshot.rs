@@ -162,10 +162,6 @@ impl Snapshot {
     }
 }
 
-/// How far past a reader's clock a record's `taken` may be, in seconds:
-/// the difference allowed between the writer's clock and the reader's.
-pub const SKEW_SECONDS: i64 = 300;
-
 /// Why a reader does not take a record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NotTaken {
@@ -173,8 +169,8 @@ pub enum NotTaken {
     OtherFile,
     /// A symbolic link is on the way to it or to its file.
     Linked,
-    /// Its `taken` is more than [`SKEW_SECONDS`] after the reader's clock,
-    /// so its age would never pass a lifetime.
+    /// Its `taken` is after the reader's clock, so its age would never
+    /// pass a lifetime.
     Ahead,
 }
 
@@ -184,7 +180,7 @@ impl NotTaken {
         match self {
             NotTaken::OtherFile => "its `file` is not the name of the file it stands beside",
             NotTaken::Linked => "a symbolic link is on the way to it",
-            NotTaken::Ahead => "it is dated more than 5 minutes after the clock",
+            NotTaken::Ahead => "the record's time is after this machine's clock",
         }
     }
 }
@@ -199,7 +195,7 @@ impl Snapshot {
             return Err(NotTaken::OtherFile);
         }
         match crate::instant::parse(&self.taken) {
-            Some(taken) if taken.saturating_sub(now) > SKEW_SECONDS => Err(NotTaken::Ahead),
+            Some(taken) if taken > now => Err(NotTaken::Ahead),
             _ => Ok(()),
         }
     }

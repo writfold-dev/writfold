@@ -427,7 +427,11 @@ fn a_record_about_another_file_or_from_later_is_not_taken() -> TestResult {
     use writfold_kb::write::cite::CiteMake;
     for (key, value, said) in [
         ("file", "../body.html", "not the name of the file"),
-        ("taken", "2099-01-01T00:00:00Z", "after the clock"),
+        (
+            "taken",
+            "2099-01-01T00:00:00Z",
+            "after this machine's clock",
+        ),
     ] {
         let (w, clone) = stored("")?;
         let file = altered(&clone, key, value)?;

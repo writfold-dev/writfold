@@ -119,7 +119,7 @@ fn a_record_from_after_the_clock_is_left_out_and_the_answer_says_so() -> TestRes
     assert!(out.text.contains("ten per day"), "{}", out.text);
     let head = out.text.split("-- text --").next().unwrap_or_default();
     assert!(head.contains("note: a record is not taken"), "{}", out.text);
-    assert!(head.contains("after the clock"), "{}", out.text);
+    assert!(head.contains("after this machine's clock"), "{}", out.text);
     Ok(())
 }
 

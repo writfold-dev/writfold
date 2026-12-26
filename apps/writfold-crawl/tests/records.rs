@@ -2,7 +2,7 @@
 //! stands beside, and not dated after the clock.
 mod own_home;
 use std::path::{Path, PathBuf};
-use writfold_sources::snapshot::{Report, SKEW_SECONDS, Snapshot, sha256_hex};
+use writfold_sources::snapshot::{Report, Snapshot, sha256_hex};
 
 type Test = Result<(), Box<dyn std::error::Error>>;
 
@@ -100,10 +100,9 @@ fn no_symbolic_link_is_on_the_way_to_a_record_or_its_file() -> Test {
 
 #[test]
 fn a_record_from_after_the_clock_is_not_taken_and_the_report_says_so() -> Test {
-    assert_eq!(SKEW_SECONDS, 300);
     for (name, taken, taken_is_read) in [
-        ("inside", "2026-12-19T12:05:00Z", true),
-        ("outside", "2026-12-19T12:05:01Z", false),
+        ("now", NOW, true),
+        ("a-second-later", "2026-12-19T12:00:01Z", false),
         ("far", "2099-01-01T00:00:00Z", false),
     ] {
         let d = Dir::new(name)?;
@@ -112,7 +111,7 @@ fn a_record_from_after_the_clock_is_not_taken_and_the_report_says_so() -> Test {
         record(&dir.join("body.txt.snapshot.json"), "body.txt", taken)?;
         let (outcome, reason) = offline(&d)?;
         assert_eq!(outcome == "reused", taken_is_read, "{name}: {outcome}");
-        let said = reason.is_some_and(|r| r.contains("after the clock"));
+        let said = reason.is_some_and(|r| r.contains("after this machine's clock"));
         assert_eq!(said, !taken_is_read, "{name}");
     }
     Ok(())
