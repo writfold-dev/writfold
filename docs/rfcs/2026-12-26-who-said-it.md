@@ -304,14 +304,12 @@ Lean proofs. `kb policy` golden rows.
 
 1. #1713 and #1714, harness only, v0.6.0-dev.91.7.4.
 2. The kernel with its laws, mutants and the model's invariant, called by
-   nothing: a late rider of v0.6.0-dev.91.8, dropped to the next proof run
-   if late.
+   nothing: placed at the curation.
 3. The record's `author` and `kb policy`'s `would-owe` rows; nothing counts
    differently yet.
 4. The default, the box, `/kb` for statements, the goal reading Core, the
-   guides. Proposed: steps 3 and 4 as a release of their own after
-   v0.6.0-dev.91.8 and before v0.6.0-dev.92, since a goal and this fact are
-   about the same word.
+   guides. Proposed: steps 3 and 4 as a release of their own, placed at the
+   curation, since a goal and this fact are about the same word.
 5. `Record` and `State` in the authority, with its next pass.
 
 ## Unresolved questions
@@ -329,7 +327,9 @@ Lean proofs. `kb policy` golden rows.
 - 2026-12-26: Drafted. Rulings so far: the first slices are built now
   (#1713, #1714); the default is that a model's waiver and skip set nothing
   aside and its statement on an attested gate counts unless the gate says
-  whose it takes; the kernel rides v0.6.0-dev.91.8 late and the wiring is a
+  whose it takes; the kernel is placed at the curation and the wiring is a
   release of its own.
+- 2026-12-26: No release is promised for the kernel: all studies come back
+  first, and one curation places it.
 - 2026-12-26: Accepted by the owner. A second reading of the law comes before
   its kernel is built.
