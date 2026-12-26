@@ -19,7 +19,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
 
-- **fix: the session-start hook gives up in time when Git hangs, and leaves nothing running** ([#1550](https://github.com/writfold-dev/writfold/issues/1550)). It says that the brief was not read, and names `writfold kb brief`. Before, the plugin ended it after 30 seconds, and the `git` it was waiting for stayed. The other hooks end their reads of Git in time too, the prompt lookup among them, which left its `git` behind the same way.
+- **fix: the session-start hook gives up in time when Git hangs, and leaves nothing running** ([#1550](https://github.com/writfold-dev/writfold/issues/1550)). It says that the brief was not read, and names `writfold kb brief`. It waits for the brief until 20 seconds after its own start, so a large KB that is slow to read gets the other parts and that line. Before, the plugin ended it after 30 seconds, and the `git` it was waiting for stayed. The other hooks end their reads of Git in time too, the prompt lookup among them, which left its `git` behind the same way.
 
 **In the harness**
 
