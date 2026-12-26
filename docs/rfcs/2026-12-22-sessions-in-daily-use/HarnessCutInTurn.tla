@@ -5,18 +5,25 @@
 (* 26 December 2026).                                                      *)
 (*                                                                         *)
 (* A turn is requests and calls. When every call of a response has its     *)
-(* result the turn is at "ask": its next request is to be sent. There, and *)
-(* at a turn's end as today, a cut may be tried: pre-compact (which cuts   *)
-(* the ledger, so no earlier read is credit), a summary (a request of the  *)
-(* turn, never its last), post-compact, and then the conversation is cut.  *)
-(* The request waits meanwhile and is sent after, cut or not. A try inside *)
-(* a turn comes only when the context has reached the limit and Gap        *)
-(* requests were sent since the last try.                                  *)
+(* result, or a stop was refused, the turn is at "ask": its next request   *)
+(* is to be sent. There, and at a turn's end as today, a cut may be tried: *)
+(* pre-compact (which cuts the ledger, so no earlier read is credit), a    *)
+(* summary (a request of the turn, never its last), post-compact, and then *)
+(* the conversation is cut. The request waits meanwhile and is sent after, *)
+(* cut or not: a cut is tried once for a request.                          *)
+(*                                                                         *)
+(* The size a request is judged by is the size the provider last reported  *)
+(* (`rep`) and what was appended since; `ctx` is the two together. There   *)
+(* are two marks. From Limit a cut is tried when Gap requests of the       *)
+(* session were sent since a try that the gap allowed. From Hard no gap    *)
+(* holds a try back: a cut is tried before every request, and only its     *)
+(* summary keeps the gap.                                                  *)
 (*                                                                         *)
 (* The operator may type into a turn (the message waits and goes with the  *)
 (* next request, as a prompt, which a cut keeps), may interrupt it (the    *)
 (* turn ends and a cut in progress is given up; the conversation is as it  *)
-(* was), and the process may crash at any step.                            *)
+(* was; a summary that was asked for may still arrive, and it is not the   *)
+(* summary of any later cut), and the process may crash at any step.       *)
 (*                                                                         *)
 (* One read stands for all: `inConv` says its result is in the             *)
 (* conversation, `credit` that it licenses an edit.                        *)
@@ -27,9 +34,14 @@
 (*   ConvFirst      the conversation is cut before the ledger              *)
 (*   KeepCredit     the ledger's cut leaves the credit                     *)
 (*   DropTyped      the cut drops the operator's messages                  *)
-(*   NoGap          a cut is tried before every request                    *)
+(*   NoGap          under the second mark a cut is tried before every      *)
+(*                  request                                                *)
 (*   SummaryLast    the summary takes the turn's last request              *)
 (*   SkipCut        the request is sent although a cut was due and allowed *)
+(*   ReportedOnly   the size is the provider's last report alone           *)
+(*   NoHard         there is no second mark: the gap holds every try back  *)
+(*   HardSummary    at the second mark the summary is asked every time     *)
+(*   NoIdentity     a given-up cut's summary is taken for the next cut's   *)
 (*                                                                         *)
 (* Probes (each reaches the state its name denies):                        *)
 (*   MidTurnCut     the conversation is cut inside a turn                  *)
@@ -38,117 +50,159 @@
 (*   GivenUp        an interrupt after the ledger's cut and before the     *)
 (*                  conversation's: the credit is gone and the context is  *)
 (*                  not (the safe side)                                    *)
+(*   TriedAtEnd     after a cut was given up, the turn's end tries one     *)
 (***************************************************************************)
 EXTENDS Naturals
 
-CONSTANTS Limit, MaxCtx, Gap, Allow, MaxTyped, MaxCrashes, MaxTurns,
+CONSTANTS Limit, Hard, MaxCtx, Gap, Allow, MaxTyped, MaxCrashes, MaxTurns,
           CutWhileOpen, SendDuringCut, ConvFirst, KeepCredit, DropTyped,
-          NoGap, SummaryLast, SkipCut
+          NoGap, SummaryLast, SkipCut, ReportedOnly, NoHard, HardSummary,
+          NoIdentity
 
 VARIABLES
   phase,     \* "idle" | "ask" | "flight" | "calls" | "down"
   open,      \* calls of the last response without a result
-  ctx,       \* the context's size
+  ctx,       \* the context's size: what was reported and what was appended since
+  rep,       \* the size the provider last reported
   stage,     \* a cut in progress: "none" | "pre" | "sum" | "post"
   wantSum,   \* its summary is asked for
   lateLedger,\* (mutant ConvFirst) the ledger's cut is still to come
-  since,     \* the turn's requests since a cut was last tried, up to Gap
+  since,     \* the session's requests since a try that the gap allowed, up to Gap
   left,      \* the model requests the turn may still make
+  asked,     \* a cut was tried for the request that waits
+  idleTried, \* a cut was tried at this turn's end
+  stale,     \* a given-up cut's summary is still on its way
   inConv,    \* the read's result is in the conversation
   credit,    \* the read licenses an edit
   waiting,   \* messages the operator typed that wait for the next request
   typedIn,   \* messages the operator typed that are in the conversation
   accepted,  \* ghost: messages the operator typed, in this life
   badCut,    \* ghost: the conversation was cut with a call open or a request in flight
-  close,     \* ghost: two tries inside turns were fewer than Gap requests apart
-  reqSince,  \* ghost: requests since the last try inside a turn, up to Gap
-  hadTry,    \* ghost: a cut was tried inside a turn, in this life
+  close,     \* ghost: two tries under the second mark were fewer than Gap requests apart
+  reqSince,  \* ghost: requests since the last try under the second mark, up to Gap
+  hadTry,    \* ghost: such a try was made inside a turn, in this life
+  sumClose,  \* ghost: a summary inside a turn was asked fewer than Gap requests after one
+  sumSince,  \* ghost: requests since a summary was last asked for, up to Gap
+  hadSum,    \* ghost: a summary was asked for, in this life
   skipped,   \* ghost: a request left although a cut was due and allowed
+  hardSkipped, \* ghost: a request left at the second mark with no cut tried for it
+  wrongSum,  \* ghost: a cut took a summary that was asked for another
+  gaveUp,    \* ghost: this turn's cut was given up
   midCuts,   \* ghost: the conversation was cut inside a turn
   overTried, \* ghost: a request left over the limit after a try that made no cut
   lastTry,   \* ghost: "none" | "made" | "not": how the last try ended
   crashes, turns
 
-vars == <<phase, open, ctx, stage, wantSum, lateLedger, since, left, inConv, credit,
-          waiting, typedIn, accepted, badCut, close, reqSince, hadTry, skipped,
-          midCuts, overTried, lastTry, crashes, turns>>
+vars == <<phase, open, ctx, rep, stage, wantSum, lateLedger, since, left, asked,
+          idleTried, stale, inConv, credit, waiting, typedIn, accepted, badCut,
+          close, reqSince, hadTry, sumClose, sumSince, hadSum, skipped,
+          hardSkipped, wrongSum, gaveUp, midCuts, overTried, lastTry, crashes,
+          turns>>
 
-Due == ctx >= Limit
+(* The size a request is judged by. *)
+Size == IF ReportedOnly THEN rep ELSE ctx
+Due == Size >= Limit
+Over == ~NoHard /\ Size >= Hard
 Up == phase # "down"
 Min(a, b) == IF a < b THEN a ELSE b
 
 TypeOK ==
   /\ phase \in {"idle", "ask", "flight", "calls", "down"}
-  /\ open \in 0..2 /\ ctx \in 0..MaxCtx
+  /\ open \in 0..2 /\ ctx \in 0..MaxCtx /\ rep \in 0..MaxCtx
   /\ stage \in {"none", "pre", "sum", "post"}
   /\ since \in 0..Gap /\ left \in 0..Allow
-  /\ inConv \in BOOLEAN /\ credit \in BOOLEAN
+  /\ inConv \in BOOLEAN /\ credit \in BOOLEAN /\ asked \in BOOLEAN
   /\ waiting \in 0..MaxTyped /\ typedIn \in 0..MaxTyped
 
 Init ==
-  /\ phase = "idle" /\ open = 0 /\ ctx = 0 /\ stage = "none" /\ wantSum = FALSE
-  /\ lateLedger = FALSE /\ since = Gap /\ left = 0
+  /\ phase = "idle" /\ open = 0 /\ ctx = 0 /\ rep = 0 /\ stage = "none"
+  /\ wantSum = FALSE /\ lateLedger = FALSE /\ since = Gap /\ left = 0
+  /\ asked = FALSE /\ idleTried = FALSE /\ stale = FALSE
   /\ inConv = FALSE /\ credit = FALSE
   /\ waiting = 0 /\ typedIn = 0 /\ accepted = 0
   /\ badCut = FALSE /\ close = FALSE /\ reqSince = 0 /\ hadTry = FALSE
-  /\ skipped = FALSE /\ midCuts = 0 /\ overTried = FALSE /\ lastTry = "none"
+  /\ sumClose = FALSE /\ sumSince = 0 /\ hadSum = FALSE
+  /\ skipped = FALSE /\ hardSkipped = FALSE /\ wrongSum = FALSE /\ gaveUp = FALSE
+  /\ midCuts = 0 /\ overTried = FALSE /\ lastTry = "none"
   /\ crashes = 0 /\ turns = 0
 
 (* The operator's prompt starts a turn. *)
 Prompt ==
   /\ phase = "idle" /\ stage = "none" /\ turns < MaxTurns
   /\ phase' = "ask" /\ left' = Allow /\ turns' = turns + 1
-  /\ UNCHANGED <<open, ctx, stage, wantSum, lateLedger, since, inConv, credit,
-                 waiting, typedIn, accepted, badCut, close, reqSince, hadTry,
-                 skipped, midCuts, overTried, lastTry, crashes>>
+  /\ idleTried' = FALSE /\ gaveUp' = FALSE
+  /\ UNCHANGED <<open, ctx, rep, stage, wantSum, lateLedger, since, asked,
+                 stale, inConv, credit, waiting, typedIn, accepted, badCut,
+                 close, reqSince, hadTry, sumClose, sumSince, hadSum,
+                 skipped, hardSkipped, wrongSum, midCuts, overTried,
+                 lastTry, crashes>>
 
 (* The operator types into a turn: the message waits, and the allowance    *)
 (* starts again, as it does for a prompt. (The engine starts it again when *)
 (* the message goes with a request; for every request that follows that is *)
-(* the same allowance.)                                                    *)
+(* the same allowance. Under an open goal the allowance is the goal's one  *)
+(* and a typed message does not start it again: a smaller `left`, which    *)
+(* every action here allows.)                                              *)
 Type ==
   /\ phase \in {"ask", "flight", "calls"} /\ accepted < MaxTyped
   /\ waiting' = waiting + 1 /\ accepted' = accepted + 1 /\ left' = Allow
-  /\ UNCHANGED <<phase, open, ctx, stage, wantSum, lateLedger, since, inConv,
-                 credit, typedIn, badCut, close, reqSince, hadTry, skipped,
-                 midCuts, overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, stage, wantSum, lateLedger, since,
+                 asked, idleTried, stale, inConv, credit, typedIn, badCut,
+                 close, reqSince, hadTry, sumClose, sumSince, hadSum,
+                 skipped, hardSkipped, wrongSum, gaveUp, midCuts, overTried,
+                 lastTry, crashes, turns>>
 
-(* Whether a cut is to be tried before the turn's next request. *)
-Wanted == Due /\ (NoGap \/ since >= Gap) /\ left > 0
+(* Whether a cut is to be tried before the request that waits: at the      *)
+(* second mark always, at the first when the gap allows; once for a        *)
+(* request; never for a turn with none left.                               *)
+Allowed == NoGap \/ since >= Gap
+Wanted == left > 0 /\ ~asked /\ (Over \/ (Due /\ Allowed))
+(* Whether the try asks for a summary, the allowance aside. *)
+SumAllowed == HardSummary \/ Allowed
 
 (* The turn's next request leaves, with what waits. *)
 Send ==
   /\ phase = "ask" /\ left > 0
   /\ stage = "none" \/ SendDuringCut
   /\ ~Wanted \/ SkipCut
-  /\ phase' = "flight" /\ left' = left - 1
+  /\ phase' = "flight" /\ left' = left - 1 /\ asked' = FALSE
   /\ since' = Min(Gap, since + 1) /\ reqSince' = Min(Gap, reqSince + 1)
+  /\ sumSince' = Min(Gap, sumSince + 1)
   /\ typedIn' = typedIn + waiting /\ waiting' = 0
-  /\ skipped' = (skipped \/ (Due /\ since >= Gap /\ stage = "none"))
-  /\ overTried' = (overTried \/ (Due /\ lastTry = "not"))
+  /\ skipped' = (skipped \/ (~asked /\ ctx >= Limit /\ since >= Gap /\ stage = "none"))
+  /\ hardSkipped' = (hardSkipped \/ (~asked /\ ctx >= Hard /\ stage = "none"))
+  /\ overTried' = (overTried \/ (ctx >= Limit /\ lastTry = "not"))
   /\ lastTry' = "none"
-  /\ UNCHANGED <<open, ctx, stage, wantSum, lateLedger, inConv, credit, accepted,
-                 badCut, close, hadTry, midCuts, crashes, turns>>
+  /\ UNCHANGED <<open, ctx, rep, stage, wantSum, lateLedger, idleTried,
+                 stale, inConv, credit, accepted, badCut, close, hadTry,
+                 sumClose, hadSum, wrongSum, gaveUp, midCuts, crashes,
+                 turns>>
 
 (* No request is left: the turn ends. *)
 Spent ==
   /\ phase = "ask" /\ left = 0 /\ stage = "none"
-  /\ phase' = "idle"
-  /\ UNCHANGED <<open, ctx, stage, wantSum, lateLedger, since, left, inConv,
-                 credit, waiting, typedIn, accepted, badCut, close, reqSince,
-                 hadTry, skipped, midCuts, overTried, lastTry, crashes, turns>>
-
-(* The response: calls, or the turn's end. *)
-Respond ==
-  /\ phase = "flight"
-  /\ ctx' = Min(MaxCtx, ctx + 1)
-  /\ \/ \E n \in 1..2 : open' = n /\ phase' = "calls"
-     \/ open' = 0 /\ phase' = "idle"
-  /\ UNCHANGED <<stage, wantSum, lateLedger, since, left, inConv, credit, waiting,
-                 typedIn, accepted, badCut, close, reqSince, hadTry, skipped,
+  /\ phase' = "idle" /\ asked' = FALSE
+  /\ UNCHANGED <<open, ctx, rep, stage, wantSum, lateLedger, since, left,
+                 idleTried, stale, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, wrongSum, gaveUp,
                  midCuts, overTried, lastTry, crashes, turns>>
 
-(* A call's result; it may be a read. *)
+(* The response: calls; or the turn's end; or a stop that was refused, whose *)
+(* words are appended, and the turn asks again.                            *)
+Respond ==
+  /\ phase = "flight"
+  /\ ctx' = Min(MaxCtx, ctx + 1) /\ rep' = ctx'
+  /\ \/ \E n \in 1..2 : open' = n /\ phase' = "calls"
+     \/ open' = 0 /\ phase' = "idle"
+     \/ open' = 0 /\ phase' = "ask"
+  /\ UNCHANGED <<stage, wantSum, lateLedger, since, left, asked, idleTried,
+                 stale, inConv, credit, waiting, typedIn, accepted, badCut,
+                 close, reqSince, hadTry, sumClose, sumSince, hadSum,
+                 skipped, hardSkipped, wrongSum, gaveUp, midCuts, overTried,
+                 lastTry, crashes, turns>>
+
+(* A call's result; it may be a read. The provider has not reported it. *)
 Result ==
   /\ phase = "calls" /\ open > 0
   /\ open' = open - 1
@@ -156,32 +210,44 @@ Result ==
   /\ \E grow \in 0..1 : ctx' = Min(MaxCtx, ctx + grow)
   /\ \/ inConv' = TRUE /\ credit' = TRUE
      \/ UNCHANGED <<inConv, credit>>
-  /\ UNCHANGED <<stage, wantSum, lateLedger, since, left, waiting, typedIn,
-                 accepted, badCut, close, reqSince, hadTry, skipped, midCuts,
-                 overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<rep, stage, wantSum, lateLedger, since, left, asked,
+                 idleTried, stale, waiting, typedIn, accepted, badCut,
+                 close, reqSince, hadTry, sumClose, sumSince, hadSum,
+                 skipped, hardSkipped, wrongSum, gaveUp, midCuts, overTried,
+                 lastTry, crashes, turns>>
 
-(* A cut is tried inside a turn: pre-compact is asked. *)
+(* A cut is tried inside a turn: pre-compact is asked. The count of requests *)
+(* starts again when the gap allowed the try, and stays when only the second *)
+(* mark made it.                                                           *)
 StartCut ==
   /\ stage = "none" /\ Wanted
   /\ phase = "ask" \/ (CutWhileOpen /\ phase \in {"flight", "calls"})
-  /\ stage' = "pre"
-  /\ wantSum' = (IF SummaryLast THEN left >= 1 ELSE left >= 2)
-  /\ since' = 0 /\ reqSince' = 0 /\ hadTry' = TRUE
-  /\ close' = (close \/ (hadTry /\ reqSince < Gap))
-  /\ UNCHANGED <<phase, open, ctx, lateLedger, left, inConv, credit, waiting,
-                 typedIn, accepted, badCut, skipped, midCuts, overTried, lastTry,
-                 crashes, turns>>
+  /\ stage' = "pre" /\ asked' = TRUE
+  /\ wantSum' = (SumAllowed /\ (IF SummaryLast THEN left >= 1 ELSE left >= 2))
+  /\ since' = IF since >= Gap THEN 0 ELSE since
+  /\ close' = (close \/ (ctx < Hard /\ hadTry /\ reqSince < Gap))
+  /\ reqSince' = IF ctx < Hard THEN 0 ELSE reqSince
+  /\ hadTry' = (hadTry \/ ctx < Hard)
+  /\ sumClose' = (sumClose \/ (wantSum' /\ hadSum /\ sumSince < Gap))
+  /\ sumSince' = IF wantSum' THEN 0 ELSE sumSince
+  /\ hadSum' = (hadSum \/ wantSum')
+  /\ UNCHANGED <<phase, open, ctx, rep, lateLedger, left, idleTried, stale,
+                 inConv, credit, waiting, typedIn, accepted, badCut,
+                 skipped, hardSkipped, wrongSum, gaveUp, midCuts, overTried,
+                 lastTry, crashes, turns>>
 
-(* A cut is tried at a turn's end, as today: its summary is charged to no  *)
-(* turn.                                                                   *)
+(* A cut is tried at a turn's end, as today, once: its summary is charged  *)
+(* to no turn.                                                             *)
 StartCutIdle ==
-  /\ stage = "none" /\ phase = "idle" /\ Due /\ since > 0
-  /\ stage' = "pre" /\ wantSum' = TRUE /\ since' = 0
-  /\ UNCHANGED <<phase, open, ctx, lateLedger, left, inConv, credit, waiting,
-                 typedIn, accepted, badCut, close, reqSince, hadTry, skipped,
-                 midCuts, overTried, lastTry, crashes, turns>>
+  /\ stage = "none" /\ phase = "idle" /\ Due /\ ~idleTried
+  /\ stage' = "pre" /\ wantSum' = TRUE /\ since' = 0 /\ idleTried' = TRUE
+  /\ sumSince' = 0 /\ hadSum' = TRUE
+  /\ UNCHANGED <<phase, open, ctx, rep, lateLedger, left, asked, stale,
+                 inConv, credit, waiting, typedIn, accepted, badCut, close,
+                 reqSince, hadTry, sumClose, skipped, hardSkipped, wrongSum,
+                 gaveUp, midCuts, overTried, lastTry, crashes, turns>>
 
-(* pre-compact passed: the ledger is cut, so no earlier read is credit.    *)
+(* pre-compact passed: the ledger is cut, so no earlier read is credit. *)
 PrePass ==
   /\ Up /\ stage = "pre"
   /\ IF ConvFirst THEN lateLedger' = TRUE /\ UNCHANGED credit
@@ -189,86 +255,120 @@ PrePass ==
           /\ UNCHANGED lateLedger
   /\ stage' = IF wantSum THEN "sum" ELSE "post"
   /\ left' = IF wantSum /\ phase # "idle" THEN left - 1 ELSE left
-  /\ UNCHANGED <<phase, open, ctx, wantSum, since, inConv, waiting, typedIn,
-                 accepted, badCut, close, reqSince, hadTry, skipped, midCuts,
-                 overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, wantSum, since, asked, idleTried,
+                 stale, inConv, waiting, typedIn, accepted, badCut, close,
+                 reqSince, hadTry, sumClose, sumSince, hadSum, skipped,
+                 hardSkipped, wrongSum, gaveUp, midCuts, overTried, lastTry,
+                 crashes, turns>>
 
 (* pre-compact refused or ran out of time: nothing is cut, and a row says so. *)
 PreRefuse ==
   /\ Up /\ stage = "pre"
   /\ stage' = "none" /\ lastTry' = "not"
-  /\ UNCHANGED <<phase, open, ctx, wantSum, lateLedger, since, left, inConv,
-                 credit, waiting, typedIn, accepted, badCut, close, reqSince,
-                 hadTry, skipped, midCuts, overTried, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, wantSum, lateLedger, since, left,
+                 asked, idleTried, stale, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, wrongSum, gaveUp,
+                 midCuts, overTried, crashes, turns>>
 
-(* The summary came, or did not: the cut goes on either way. *)
+(* The summary of this cut came, or did not: the cut goes on either way. *)
 Summed ==
   /\ Up /\ stage = "sum"
   /\ stage' = "post"
-  /\ UNCHANGED <<phase, open, ctx, wantSum, lateLedger, since, left, inConv,
-                 credit, waiting, typedIn, accepted, badCut, close, reqSince,
-                 hadTry, skipped, midCuts, overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, wantSum, lateLedger, since, left,
+                 asked, idleTried, stale, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, wrongSum, gaveUp,
+                 midCuts, overTried, lastTry, crashes, turns>>
+
+(* The summary of a cut that was given up arrives. It names that cut, so it *)
+(* changes nothing. (Mutant NoIdentity: it is taken for the cut in progress.) *)
+LateSummary ==
+  /\ Up /\ stale
+  /\ stale' = FALSE
+  /\ IF NoIdentity /\ stage = "sum"
+     THEN stage' = "post" /\ wrongSum' = TRUE
+     ELSE UNCHANGED <<stage, wrongSum>>
+  /\ UNCHANGED <<phase, open, ctx, rep, wantSum, lateLedger, since, left,
+                 asked, idleTried, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, gaveUp, midCuts,
+                 overTried, lastTry, crashes, turns>>
 
 (* post-compact named the rows and they fit: the conversation is cut. The  *)
 (* operator's messages stay, word for word.                                *)
 Cut ==
   /\ Up /\ stage = "post"
-  /\ stage' = "none" /\ ctx' = 0 /\ inConv' = FALSE
+  /\ stage' = "none" /\ ctx' = 0 /\ rep' = 0 /\ inConv' = FALSE
   /\ typedIn' = IF DropTyped THEN 0 ELSE typedIn
   /\ badCut' = (badCut \/ open # 0 \/ phase = "flight")
   /\ midCuts' = IF phase # "idle" THEN midCuts + 1 ELSE midCuts
   /\ lastTry' = "made"
-  /\ UNCHANGED <<phase, open, wantSum, lateLedger, since, left, credit, waiting,
-                 accepted, close, reqSince, hadTry, skipped, overTried, crashes,
-                 turns>>
+  /\ UNCHANGED <<phase, open, wantSum, lateLedger, since, left, asked,
+                 idleTried, stale, credit, waiting, accepted, close,
+                 reqSince, hadTry, sumClose, sumSince, hadSum, skipped,
+                 hardSkipped, wrongSum, gaveUp, overTried, crashes, turns>>
 
 (* The rows to put back do not fit: nothing is cut. *)
 Tiny ==
   /\ Up /\ stage = "post"
   /\ stage' = "none" /\ lastTry' = "not"
-  /\ UNCHANGED <<phase, open, ctx, wantSum, lateLedger, since, left, inConv,
-                 credit, waiting, typedIn, accepted, badCut, close, reqSince,
-                 hadTry, skipped, midCuts, overTried, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, wantSum, lateLedger, since, left,
+                 asked, idleTried, stale, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, wrongSum, gaveUp,
+                 midCuts, overTried, crashes, turns>>
 
 (* (Mutant ConvFirst) the ledger is cut after the conversation. *)
 LateLedger ==
   /\ lateLedger /\ stage = "none"
   /\ credit' = FALSE /\ lateLedger' = FALSE
-  /\ UNCHANGED <<phase, open, ctx, stage, wantSum, since, left, inConv, waiting,
-                 typedIn, accepted, badCut, close, reqSince, hadTry, skipped,
-                 midCuts, overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<phase, open, ctx, rep, stage, wantSum, since, left, asked,
+                 idleTried, stale, inConv, waiting, typedIn, accepted,
+                 badCut, close, reqSince, hadTry, sumClose, sumSince,
+                 hadSum, skipped, hardSkipped, wrongSum, gaveUp, midCuts,
+                 overTried, lastTry, crashes, turns>>
 
 (* The operator interrupts: the turn ends, its open calls are closed, and  *)
-(* a cut in progress is given up. What waited is given back to the prompt. *)
+(* a cut in progress is given up; its summary, if asked for, may still come. *)
+(* What waited is given back to the prompt.                                *)
 Interrupt ==
   /\ phase \in {"ask", "flight", "calls"}
-  /\ phase' = "idle" /\ open' = 0 /\ stage' = "none"
+  /\ phase' = "idle" /\ open' = 0 /\ stage' = "none" /\ asked' = FALSE
+  /\ stale' = (stale \/ stage = "sum")
+  /\ gaveUp' = (gaveUp \/ stage # "none")
   /\ accepted' = accepted - waiting /\ waiting' = 0
   /\ lastTry' = "none"
-  /\ UNCHANGED <<ctx, wantSum, lateLedger, since, left, inConv, credit, typedIn,
-                 badCut, close, reqSince, hadTry, skipped, midCuts, overTried,
-                 crashes, turns>>
+  /\ UNCHANGED <<ctx, rep, wantSum, lateLedger, since, left, idleTried,
+                 inConv, credit, typedIn, badCut, close, reqSince, hadTry,
+                 sumClose, sumSince, hadSum, skipped, hardSkipped, wrongSum,
+                 midCuts, overTried, crashes, turns>>
 
 (* The process dies: what was in memory is gone, the credit with it. *)
 Crash ==
   /\ Up /\ crashes < MaxCrashes
   /\ phase' = "down" /\ crashes' = crashes + 1
   /\ open' = 0 /\ stage' = "none" /\ credit' = FALSE /\ lateLedger' = FALSE
+  /\ asked' = FALSE /\ idleTried' = FALSE /\ stale' = FALSE /\ gaveUp' = FALSE
   /\ accepted' = accepted - waiting /\ waiting' = 0
   /\ since' = Gap /\ reqSince' = 0 /\ hadTry' = FALSE /\ lastTry' = "none"
-  /\ UNCHANGED <<ctx, wantSum, left, inConv, typedIn, badCut, close, skipped,
-                 midCuts, overTried, turns>>
+  /\ sumSince' = 0 /\ hadSum' = FALSE
+  /\ UNCHANGED <<ctx, rep, wantSum, left, inConv, typedIn, badCut, close,
+                 sumClose, skipped, hardSkipped, wrongSum, midCuts,
+                 overTried, turns>>
 
 Resume ==
   /\ phase = "down" /\ phase' = "idle"
-  /\ UNCHANGED <<open, ctx, stage, wantSum, lateLedger, since, left, inConv,
-                 credit, waiting, typedIn, accepted, badCut, close, reqSince,
-                 hadTry, skipped, midCuts, overTried, lastTry, crashes, turns>>
+  /\ UNCHANGED <<open, ctx, rep, stage, wantSum, lateLedger, since, left,
+                 asked, idleTried, stale, inConv, credit, waiting, typedIn,
+                 accepted, badCut, close, reqSince, hadTry, sumClose,
+                 sumSince, hadSum, skipped, hardSkipped, wrongSum, gaveUp,
+                 midCuts, overTried, lastTry, crashes, turns>>
 
 Next ==
   \/ Prompt \/ Type \/ Send \/ Spent \/ Respond \/ Result \/ StartCut
-  \/ StartCutIdle \/ PrePass \/ PreRefuse \/ Summed \/ Cut \/ Tiny \/ LateLedger
-  \/ Interrupt \/ Crash \/ Resume
+  \/ StartCutIdle \/ PrePass \/ PreRefuse \/ Summed \/ LateSummary \/ Cut \/ Tiny
+  \/ LateLedger \/ Interrupt \/ Crash \/ Resume
 
 Spec == Init /\ [][Next]_vars
 
@@ -296,14 +396,26 @@ CreditInContext == credit => inConv
 (* none of it.                                                             *)
 TypedKept == accepted = waiting + typedIn
 
-(* Two tries inside turns are at least Gap requests apart. *)
+(* Under the second mark two tries inside turns are at least Gap requests  *)
+(* apart.                                                                  *)
 Spaced == ~close
+
+(* Two summaries inside turns are at least Gap requests apart, at either   *)
+(* mark.                                                                   *)
+SummariesSpaced == ~sumClose
 
 (* A cut that asks for a summary leaves the request it was made for. *)
 CutIsFollowed == (phase = "ask" /\ stage # "none") => left >= 1
 
-(* No request leaves when a cut was due and allowed and was not tried. *)
+(* No request leaves when a cut was due and allowed and was not tried: the *)
+(* size is what was reported and what was appended since.                  *)
 TriedWhenDue == ~skipped
+
+(* No request leaves at the second mark without a cut tried for it. *)
+HardTried == ~hardSkipped
+
+(* A cut takes no summary but its own. *)
+SummaryIsOwn == ~wrongSum
 
 (* Liveness: a cut in progress ends, and a turn at "ask" moves on. *)
 CutEnds == (stage # "none") ~> (stage = "none")
@@ -313,5 +425,6 @@ AskEnds == (phase = "ask") ~> (phase # "ask")
 NoMidCut == midCuts = 0
 NeverOverAfterTry == ~overTried
 NeverGivenUp == ~(phase = "idle" /\ stage = "none" /\ inConv /\ ~credit /\ ctx >= Limit /\ midCuts = 0 /\ crashes = 0)
+NeverTriedAtEnd == ~(gaveUp /\ phase = "idle" /\ stage = "pre")
 
 =============================================================================

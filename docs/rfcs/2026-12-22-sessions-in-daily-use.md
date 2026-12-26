@@ -363,18 +363,44 @@ and were checked; nothing is built.
 a context from 147,000 to 273,000 tokens through a limit of 250,000 that
 exists to stay under 272,000. And the proved `cut_pairs` speaks only of a
 conversation in which each result directly follows its call, while a
-response with several calls has all its results after all of them: the
-host moves the cut to a whole place by a loop of its own.
+response with several calls has all its results after all of them. From
+v0.6.0-dev.91.6 ([#1596](https://github.com/writfold-dev/writfold/issues/1596))
+the host goes back to a whole place by a loop of its own (`whole` in
+`apps/writfold-agent/src/provider/history.rs`), which no law covers. Step 1
+proves what that loop does and moves it into the kernel.
 
 ### What changes
 
 - **Where a cut may be.** At the latest place, at or before the one
   wanted, where no call lacks its result. That is one rule for a response
-  of one call and of several, and the host's loop goes.
-- **When.** At a turn's end, as today; and inside a turn before its next
-  request, when every call of the last response has its result, the
-  context has reached the limit, and eight requests were sent since a cut
-  was last tried. The request waits and is sent after, cut or not.
+  of one call and of several, and the host's loop goes. The plan reads
+  from the items both that no call is open and that no result stands
+  without its call, and refuses otherwise: it trusts the host for neither.
+- **When.** At a turn's end, as today; and inside a turn before each of its
+  requests (after a response's calls all have their results, and after a
+  stop that was refused), by two marks. From the **first mark** (the limit
+  of today) a cut is tried when eight of the session's requests were sent
+  since a try that this gap allowed. From the **second mark** no gap holds
+  a try back: a cut is tried before every request, and only its summary
+  keeps the gap. A cut is tried once for a request, which waits and is
+  sent after, cut or not.
+- **The size is stated, and part of it is an estimate.** The provider
+  reports a context's size with a response, so its number lacks what was
+  appended since: the results of that response's calls (up to eight, each
+  up to 256 KiB) and what the operator typed. The size a request is judged
+  by is the provider's last number and an estimate of what was appended
+  since, characters by four as the room is counted. The row and `/status`
+  name it so (`about 251,000 tokens: 212,400 reported, the rest
+  estimated`). The promise is about that stated size and about nothing
+  finer.
+- **The second mark** is the lowest of these that lies above the first:
+  the size from which the provider charges more (272,000 tokens), and nine
+  tenths of the model's window. With none above (an operator's
+  `[compact] at` beyond both), it is the first mark, and every try is the
+  second's. For a model whose window is not known there is no second mark:
+  the first is a fixed count there, itself a guess, and a second guess
+  above it would promise nothing. The first mark with its gap then stands
+  alone, and the row of a cut that was not made says so.
 - **The cut is the same cut.** The same two sites, the same summary, the
   same rows put back, the same room kept (the newest whole items within
   20,000 tokens, so at least the last response's calls with their
@@ -390,13 +416,19 @@ host moves the cut to a whole place by a loop of its own.
   (and so a goal's, [#1599](https://github.com/writfold-dev/writfold/pull/1599))
   and is never its last request: with one left the cut is made without a
   summary, and with none left the turn makes no request, so it is not cut.
-  At a turn's end no turn is open and the summary is charged to none, as
-  today. Under an open goal that would be a request of the goal that
+  Two summaries inside turns are eight requests apart at either mark, so
+  a turn that stays at the second mark is cut before each request and
+  summarised every eighth. At a turn's end no turn is open and the summary
+  is charged to none, as today. Under an open goal that would be a request of the goal that
   nothing counts, so there it draws on the goal's allowance by the same
   rule: it is asked only while the goal keeps a request after it, else
   the cut is made without one
   ([#1602](https://github.com/writfold-dev/writfold/issues/1602) builds the
   allowance).
+- **A summary belongs to its cut.** The request for a summary carries the
+  cut's identity, as a consult carries its own, and its answer is taken
+  only by that cut. The answer of a cut that was given up arrives later
+  and changes nothing: not the next cut's summary, not its charge.
 - **Only the main agent**, as today. A child's turn is its whole life and
   its report is its summary.
 
@@ -405,15 +437,15 @@ host moves the cut to a whole place by a loop of its own.
 | Question | Answer |
 |---|---|
 | The turn | `native::turn` is not changed and gains no phase. The moment exists already: `Calculus.Batch` proves `request_needs_all_answered`, and a request that waits for the harness is not new (a picked file's read holds one today). The engine holds the request while a cut is in progress, and the model checks that (`RequestWaits`, `NeverCutOpen`) |
-| The sites | `pre-compact` and `post-compact` mean what they mean. Refused or late in a turn: nothing is cut, the turn goes on, and one row says `not cut: REASON; the next try is in 8 requests or at the turn's end` |
+| The sites | `pre-compact` and `post-compact` mean what they mean. Refused or late in a turn: nothing is cut, the turn goes on, and one row says `not cut: REASON; the next try is in 8 requests or at the turn's end` (at the second mark: `before the next request`, and the row is not repeated while the reason is the same) |
 | Credit, and an `edit` after the cut | As after any cut. Under the edit's law as it stands the first edit of a file is refused and names the read, as after a cut at a turn's end. Under the restated law of [#1584](https://github.com/writfold-dev/writfold/issues/1584) an edit needs no read first and a cut changes no view of a file: the cut takes nothing an edit needs, and a file another writer changed is still refused |
-| The stop | Unchanged. A scoped stop rule reads the ledger since the session began ([stop scope](2026-12-19-stop-scope.md): "a context cut does not end" it), and a cut asks no stop |
+| The stop | Unchanged. A scoped stop rule reads the ledger since the session began ([stop scope](2026-12-19-stop-scope.md): "a context cut does not end" it), and a cut asks no stop. A stop that is refused sends the turn on with the refusal's words: that is a request like any other, and a cut may come before it |
 | The summary | One of the turn's requests, charged, through `model-request`, never the last |
 | Children | Not cut |
-| How often | A try inside a turn at most every eight requests (`cut_spaced`, `Spaced`). After a cut that was made the context is small, so the gap matters after one that was not |
-| An open goal | The goal is the session's state and not in the context; its note is one of the rows put back. A cut opens, changes and ends no goal, asks no stop, and its summary is charged to the one allowance |
+| How often | Under the second mark a try at most every eight of the session's requests (`cut_spaced`, `Spaced`); the count is the session's and not the turn's, it starts at eight (and again after a resume), and it starts over at a try the gap allowed, not at one that only the second mark made. At the second mark before every request, with a summary at most every eighth (`hard_always_tries`, `summaries_spaced`). After a cut that was made the context is small, so both matter after one that was not |
+| An open goal | The goal is the session's state and not in the context; its note is one of the rows that `post-compact` names and the cut puts back, so the model has the goal after every cut. A cut opens, changes and ends no goal, asks no stop, and its summary is charged to the one allowance, which a message typed into the turn does not start again. A cut between the `until` run that passed and the stop that follows changes neither: the goal's check reads the session's record of the last call and not the context, a summary is no call, and the stop still reaches the goal |
 | What the operator types into the turn | It waits, as today, and goes with the request after the cut, as a prompt. A cut keeps every prompt (`TypedKept`) |
-| An interrupt | Ends the turn (`interrupt_ends`) and gives up a cut in progress: the conversation is as it was. If `pre-compact` had passed, the ledger is cut and the context is not, which is the safe side (probe `GivenUp`). The turn's end then tries the cut as today |
+| An interrupt | Ends the turn (`interrupt_ends`), closes its open calls, and gives up a cut in progress: the conversation is as it was. If `pre-compact` had passed, the ledger is cut and the context is not, which is the safe side (probe `GivenUp`). The turn's end then tries the cut as today (probe `TriedAtEnd`), and a summary that was asked for and arrives late belongs to no cut (`SummaryIsOwn`) |
 | Resume | Nothing new is journaled. The cut is the one line it is today; a crash before it leaves the conversation whole, after it cut, and a turn does not survive a crash either way |
 
 ### What the model is told
@@ -422,8 +454,8 @@ The marker the cut leaves says where it came:
 
 ```text
 [context cut inside a turn] 212 earlier items were dropped. The operator's
-prompts follow unchanged. The turn goes on: continue from the results
-below. Anything else you need from before the cut, read again.
+prompts follow unchanged. The turn goes on: continue from what follows.
+Anything else you need from before the cut, read again.
 ```
 
 then the summary, the rows put back, and the kept items. The transcript has
@@ -436,35 +468,48 @@ the block it has today, with `inside a turn`.
 
 ```text
 cut_at(items, keep) -> usize          the latest whole place at or before the wanted one
-plan(items, keep, owed, budget) -> Cut(n) | Open | Tiny       no `open` flag: the items say it
-before(context, limit, since, gap, left) -> Go | Cut { summary: bool }
+plan(items, keep, owed, budget) -> Cut(n) | Open | Tiny | Parted
+                                      no `open` flag: the items say it, and say whether they are grouped
+before(reported, added, limit, hard, since, gap, left) -> Go | Cut { summary: bool }
 ```
+
+`before` in words: with no request left, go; at or over `hard` (and
+`hard` not zero), cut, with a summary when `gap ≤ since` and two requests
+are left; at or over `limit` with `gap ≤ since`, cut, with a summary when
+two are left; else go. The size is `reported + added` throughout.
 
 | Statement | Change |
 |---|---|
 | `cut_at` | Restated. It brought along the one item before a result; it now goes back to the latest whole place |
-| `cut_pairs` | Restated under a weaker premise. `Paired` (each result directly after its call) becomes `Grouped` (no result without a call that still lacks one), which every conversation the harness writes meets |
-| `cut_whole`, `cut_latest` | New: the cut is at a whole place, and at the latest one that keeps the newest `keep` |
-| `cut_parts_none` | New, and the statement that matters: what is kept is a conversation of its own, in which no result comes without its call |
+| `cut_pairs` | Restated under a weaker premise. `Paired` (each result directly after its call) becomes `Grouped` (no result without a call that still lacks one) |
+| `cut_whole`, `cut_latest` | New: the cut is at a whole place, and at the latest one that keeps the newest `keep`. This pair is the law that the host's loop of v0.6.0-dev.91.6 would have to satisfy; the draft writes that loop out beside the kernel's cut as it was (`hostKeep`, `oldCutAt`) and ground cases say that the two agree where a response makes two calls and three |
+| `cut_parts_none` | New: what is kept of grouped items is grouped |
 | `plan`, `plan_open`, `plan_tiny`, `plan_cut_fits` | Restated: whether a call is open is read from the items and no longer told by the host |
+| `plan_parted`, `plan_parts_none` | New, and the statement that matters: `plan` refuses items that are not grouped, so `plan … = Cut(n)` gives a kept part in which no result comes without its call, **with no premise**. Whatever a host hands over, a planned cut is whole |
 | `cut_bounded`, `cut_keeps`, `due_iff`, `never_due_unlimited` | Stand |
-| `cut_needs_due`, `cut_spaced`, `over_limit_only_spaced`, `spent_never_cuts`, `summary_leaves_one`, `last_request_cuts_bare`, `never_cut_unlimited` | New, of `before`: a cut is tried only when due and at most every `gap` requests; a context at the limit goes uncut only for the gap or for an empty allowance; the summary never takes the last request |
+| `cut_needs_due`, `appended_counts`, `cut_spaced`, `hard_always_tries`, `summaries_spaced`, `over_limit_only_spaced`, `spent_never_cuts`, `summary_leaves_one`, `last_request_cuts_bare`, `never_cut_unlimited` | New, of `before`: a cut is tried only at a mark; what was appended since the provider's report counts; under the second mark tries are `gap` apart; at it no request leaves untried while the turn has one; two summaries are `gap` apart at either mark; a context at the first mark goes uncut only for the gap (and is then under the second) or for an empty allowance; the summary never takes the last request; with neither mark nothing is cut |
 
 `Calculus.Turn` and `Calculus.Batch` stand as they are. The restated
-kernel rides the proof run of v0.6.0-dev.91.8, called by nothing new: the
-host's loop is removed in the same change, and the wiring of the cut
-inside a turn follows.
+kernel rides the proof run of v0.6.0-dev.91.8: the host's loop is removed
+in the same change and its three-call test stays at the adapter, now over
+the kernel; `before` is proved there in this signature and called by
+nothing until the wiring of the cut inside a turn follows.
 
-Mutants of the draft, fourteen, each killed at a named law and a ground
+Mutants of the draft, twenty-one, each killed at a named law and a ground
 case: the kernel as it was; a latest place that is not whole, or that gives
 up; one item fewer kept; a depth that forgets results; an orphan result
-taken for grouped; a plan that cuts with a call open, ignores what is owed,
-or counts it one late; no gap, a gap one late, no test of due; a summary
-that takes the last request; a cut for a turn with no request left.
+taken for grouped; a plan that takes items that are not grouped, cuts with
+a call open, ignores what is owed, or counts it one late; no gap, a gap one
+late, no test of due; the provider's number alone at the first mark, and at
+the second; no second mark; a zero taken for a mark; a summary at the
+second mark every time; a summary that takes the last request, at either
+mark; a cut for a turn with no request left.
 
-**Model**, `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a cut
-tried inside it and at its end, its four steps, a refusal at each, typed
-messages, an interrupt and a crash at any step.
+**Model**, `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a
+stop that is refused, a size of which the provider reported only a part,
+a cut tried inside the turn and at its end, its four steps, a refusal at
+each, typed messages, an interrupt at any step with a summary that
+arrives after it, and a crash at any step.
 
 | Invariant | Says |
 |---|---|
@@ -472,48 +517,65 @@ messages, an interrupt and a crash at any step.
 | `RequestWaits` | While a cut is in progress the turn's request is not sent |
 | `CreditInContext` | Credit never outlives the context: the ledger is cut before the conversation, whatever is given up or lost between |
 | `TypedKept` | What the operator typed is in the conversation or waits |
-| `Spaced` | Two tries inside turns are at least `gap` requests apart |
+| `Spaced` | Under the second mark two tries inside turns are at least `gap` requests apart |
+| `SummariesSpaced` | Two summaries inside turns are at least `gap` requests apart, at either mark |
 | `CutIsFollowed` | A cut in progress leaves the request it was made for |
-| `TriedWhenDue` | No request leaves when a cut was due and allowed and was not tried |
-| `CutEnds`, `AskEnds` (liveness) | A cut in progress ends, and a turn that waits to send its request moves on |
+| `TriedWhenDue` | No request leaves when a cut was due by the whole size and allowed, and was not tried |
+| `HardTried` | No request leaves at the second mark without a cut tried for it |
+| `SummaryIsOwn` | A cut takes no summary but its own |
+| `CutEnds`, `AskEnds` (liveness) | A cut in progress ends, and a turn that waits to send its request moves on, also at the second mark with every cut refused |
 
 Mutants, each violating the invariant it names: `CutWhileOpen`,
 `SendDuringCut`, `ConvFirst`, `KeepCredit`, `DropTyped`, `NoGap`,
-`SummaryLast`, `SkipCut`. Probes: `MidTurnCut`, `OverAfterTry` (a request
-over the limit after a try that made no cut: reachable, and what "when a
-cut was possible" means), `GivenUp`.
+`SummaryLast`, `SkipCut`, `ReportedOnly`, `NoHard`, `HardSummary`,
+`NoIdentity`. Probes: `MidTurnCut`, `OverAfterTry` (a request over the
+first mark after a try that made no cut: reachable, and the reason the
+promise speaks of a try and not of a size), `GivenUp`, `TriedAtEnd`.
 
-**Tested and unproved:** the engine's hold and its row; the marker's words
-and the transcript's block as golden frames; a wiring test with a planted
-miswire for `before` and for the restated `plan`.
+**Tested and unproved:** the engine's hold and its row; the estimate of
+what was appended; the marker's words and the transcript's block as golden
+frames; the identity of a summary (a late answer of a given-up cut, in a
+scripted session, changes neither the next cut nor a charge); the goal's
+note among the rows put back, and a goal reached by a stop that follows a
+cut made after the passing `until` run; a wiring test with a planted
+miswire for `before`, for the restated `plan`, and for the closing of
+open calls: `History::weigh` closes none (an interrupt closes its turn's
+calls when it ends the turn), so that `plan` is shown the items as they
+are, and a planted close in `weigh` fails a test in which a call is open.
 
 ### Evidence
 
 Run on the drafts, 26 December 2026, in the project's proof and tools
 images, with `sh docs/rfcs/2026-12-22-sessions-in-daily-use/check.sh`:
-Lean 4.35, core only, `Cut.lean`: 22 theorems, 25 ground cases, 14 of 14
-mutants killed. TLC 2.19, four workers: the design, no error over 48,771
+Lean 4.35, core only, `Cut.lean`: 27 theorems, 44 ground cases, 21 of 21
+mutants killed. TLC 2.19, four workers: the design, no error over 509,878
 distinct states; the two liveness properties on a smaller instance, no
-error over 8,269; eight mutants each violate the invariant they name; three
-probes reach their states. Nothing of the product was built or run.
+error over 91,755; twelve mutants each violate the invariant they name;
+four probes reach their states. Nothing of the product was built or run.
 
 ### Steps
 
 | # | Step | Issue | Size |
 |---|---|---|---|
-| 1 | The restated kernel with its laws and mutants; the host's loop removed; `before` proved and called by nothing | [#1597](https://github.com/writfold-dev/writfold/issues/1597) | small; in the proof run of v0.6.0-dev.91.8 |
-| 2 | The model; the engine's hold before a request, the row, the marker, the allowance | [#1588](https://github.com/writfold-dev/writfold/issues/1588) | medium |
+| 1 | What the host of v0.6.0-dev.91.6 does by its loop, proved and moved into the kernel: the restated `cut_at` and `plan` with their laws and mutants, the loop removed, its test kept; `before` proved in its full signature and called by nothing | [#1597](https://github.com/writfold-dev/writfold/issues/1597) | small; in the proof run of v0.6.0-dev.91.8 |
+| 2 | The model; the engine's hold before a request, the stated size, the two marks, the row, the marker, the allowance, the summary's identity | [#1588](https://github.com/writfold-dev/writfold/issues/1588) | medium |
 
 ### Left open
 
-- After a cut that was tried and not made, requests leave over the limit
-  for up to eight requests. That is the gap, and the row says it.
-- A cut that makes no room (prompts and rows alone are over the limit) is
-  tried again every eight requests, each with a summary. It is so at a
-  turn's end today; nothing here makes it worse or better.
+- Under the second mark, after a cut that was tried and not made, requests
+  leave over the first mark for up to eight requests. That is the gap, and
+  the row says it.
+- The stated size is an estimate in part. A request can exceed a mark by
+  what the estimate is short; the provider's next number corrects it.
+- A cut that makes no room is tried again: under the second mark every
+  eight requests, at it before every request, with a summary every eighth.
+  That is so when prompts and rows alone are over the mark, as at a turn's
+  end today, and when one response's results alone are (the cut keeps the
+  last response whole). Nothing here makes it better; the row says which.
+- A model whose window is not known has no second mark.
 - A child's context is not cut.
-- The gap is a constant. If field experience shows it wrong it becomes a
-  word of `[compact]`.
+- The gap and the second mark are constants. If field experience shows one
+  wrong it becomes a word of `[compact]`.
 
 ## Decision log
 
@@ -541,3 +603,13 @@ probes reach their states. Nothing of the product was built or run.
 - 2026-12-26, on review: under an open goal the summary of a cut at a
   turn's end draws on the goal's allowance, so no request of a goal goes
   uncharged.
+- 2026-12-26, on a second review, accepted with these changes: `plan`
+  refuses items that are not grouped, so a planned cut is whole with no
+  premise; the size a request is judged by is the provider's last number
+  and an estimate of what was appended since, and the promise is worded
+  on that; a second mark, from which no gap holds a try back and only the
+  summary is spaced, is in `before`'s signature now; a summary carries its
+  cut's identity; a refused stop, the goal's note among the rows put back
+  and the count of requests as the session's are said. Step 1 is no longer
+  described as a restatement that changes nothing: it proves and moves
+  into the kernel the loop that the host of v0.6.0-dev.91.6 runs.
