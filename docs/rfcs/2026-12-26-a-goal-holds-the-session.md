@@ -436,12 +436,12 @@ gate.
 
 | Step | What | Depends on | Release |
 |---|---|---|---|
-| 0. **The smallest first step** | `/goal gate:<id>`, `/goal gates`, `/goal`, `/goal done`, `/goal end` in an attended session: the box, one session requirement at `core_policy::stop`, `[goal] stops` as the turn's `limit`, the goal on the status line and in the journal, a notice when a turn ends with it open. The turn's own allowance (#1581); no wake; no `fresh` (a check already met is refused at the box) | #1581 for the notice | before v0.6.0-dev.92; no kernel changes, so no proof run |
-| 1. Laws | `native/goal.rs`, `proofs/Calculus/Goal.lean`, `spec/HarnessGoal.tla`, the mutants; called by nothing | | the proof run of v0.6.0-dev.91.8 |
-| 2. One allowance | `fuel` and `settle` in the engine, the charge written before the request, `/goal more`, the resume | 1, #1581 | v0.6.0-dev.92 |
-| 3. A receipt after the approval | The stop consult takes a moment; `fresh` | 1 | v0.6.0-dev.92 |
-| 4. The wake and the word | `may_start` in the wake, the count of wakes standing still under a goal, `waiting` and `held` with the reason, the list of sessions | 1, #989, #950 | v0.6.0-dev.92, after #989 |
-| Later | A command as the check (a gate of the session); `--goal` on the operator's command line for a session with nobody there | 3 | not planned |
+| 0. **The smallest first step**, [#1600](https://github.com/writfold-dev/writfold/issues/1600) | `/goal gate:<id>`, `/goal gates`, `/goal`, `/goal done`, `/goal end` in an attended session: the box, one session requirement at `core_policy::stop`, `[goal] stops` as the turn's `limit`, the goal on the status line and in the journal, a notice when a turn ends with it open. The turn's own allowance (#1581); no wake; no `fresh` (a check already met is refused at the box) | #1581 for the notice | before v0.6.0-dev.92; no kernel changes, so no proof run |
+| 1. Laws, [#1601](https://github.com/writfold-dev/writfold/issues/1601) | `native/goal.rs`, `proofs/Calculus/Goal.lean`, `spec/HarnessGoal.tla`, the mutants; called by nothing | | the proof run of v0.6.0-dev.91.8 |
+| 2. One allowance, [#1602](https://github.com/writfold-dev/writfold/issues/1602) | `fuel` and `settle` in the engine, the charge written before the request, `/goal more`, the resume | 1, #1581 | v0.6.0-dev.92 |
+| 3. A receipt after the approval, [#1603](https://github.com/writfold-dev/writfold/issues/1603) | The stop consult takes a moment; `fresh` | 1 | v0.6.0-dev.92 |
+| 4. The wake and the word, [#1604](https://github.com/writfold-dev/writfold/issues/1604) | `may_start` in the wake, the count of wakes standing still under a goal, `waiting` and `held` with the reason, the list of sessions | 1, #989, #950 | v0.6.0-dev.92, after #989 |
+| Later, [#1605](https://github.com/writfold-dev/writfold/issues/1605) | A command as the check (a gate of the session); `--goal` on the operator's command line for a session with nobody there | 3 | not planned |
 
 The acceptance scripts of #460 are the tests of steps 2 to 4: the check
 fails twice and passes; a check that never passes ends `held` at the
