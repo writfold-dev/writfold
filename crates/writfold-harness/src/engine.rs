@@ -42,6 +42,7 @@ mod refusals;
 mod release;
 pub mod report;
 mod rewind;
+mod says;
 mod steer;
 mod tree;
 pub use tree::Tree;
@@ -301,6 +302,10 @@ pub struct Engine {
     pub(crate) approvals: Vec<ask::Approval>,
     /// Commits approved for one branch until the session ends (#853).
     pub(crate) commits: Vec<approvals::commits::Branch>,
+    /// The network, allowed for the session (#1297).
+    pub(crate) network: Option<approvals::network::Network>,
+    /// What each mode held without asking (#1297).
+    unasked: Vec<approvals::unasked::Tally>,
     /// Folders kept shown for the session (#981).
     pub(crate) kept: Vec<approvals::folders::Kept>,
     /// The work folders (#1293).
@@ -456,6 +461,7 @@ impl Engine {
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
+            Event::ShowModes => self.show_modes(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}
             Event::Resumed => self.resumed(&mut out),

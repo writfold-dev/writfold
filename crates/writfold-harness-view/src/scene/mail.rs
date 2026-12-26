@@ -37,9 +37,13 @@ impl Scene {
         }
     }
 
-    fn mail_block(&mut self, agent: AgentId, head: String, body: &str) {
+    /// The operator's words are theirs as a prompt's are.
+    fn mail_block(&mut self, agent: AgentId, head: String, body: &str, from: Sender) {
         let mut fresh: Block = block(agent, BlockKind::Host, head, false);
-        let body = drawn(body);
+        let body = match from {
+            Sender::Operator => crate::inert::shown(body, "    ", &[]).text,
+            Sender::Agent(_) => drawn(body),
+        };
         fresh.lines = if body.is_empty() {
             0
         } else {
@@ -71,7 +75,7 @@ impl Scene {
                 self.mail_count(*to, true);
                 let head =
                     format!("Mail({who} → {name}) · queued: delivered with {name}'s next request");
-                self.mail_block(*to, head, text);
+                self.mail_block(*to, head, text, *from);
                 if *from == Sender::Operator {
                     self.told_child(*to, &name, text);
                 }
@@ -80,7 +84,7 @@ impl Scene {
                 let (who, name) = (self.sender(*from), self.name_of(*to));
                 self.mail_count(*to, false);
                 let head = format!("Mail({who} → {name}) · delivered with this request");
-                self.mail_block(*to, head, "");
+                self.mail_block(*to, head, "", *from);
             }
             View::MailBounced {
                 from,
@@ -95,7 +99,7 @@ impl Scene {
                     Sender::Agent(agent) => *agent,
                     Sender::Operator => *to,
                 };
-                self.mail_block(place, head, text);
+                self.mail_block(place, head, text, *from);
             }
             View::MailRefused {
                 from, to, reason, ..
@@ -133,6 +137,7 @@ impl Scene {
             | View::Asked { .. }
             | View::Owes { .. }
             | View::Mode { .. }
+            | View::Modes(_)
             | View::Closed { .. }
             | View::Approvals { .. }
             | View::Work { .. }

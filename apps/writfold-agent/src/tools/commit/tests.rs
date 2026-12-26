@@ -4,7 +4,6 @@ use super::*;
 use std::path::Path;
 use writfold_core::native::commit::Place;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -110,7 +109,7 @@ fn call(tool: &Commit, message: &str, paths: &[&str], branch: Option<&str>) -> C
 }
 
 fn ran(tool: &Commit, call: &Call) -> Outcome {
-    tool.run(call, &Allowed::none(), &mut |_| {})
+    crate::tools::done(tool, call)
 }
 
 fn plan_of(call: &Call) -> Result<&PlannedCommit, &'static str> {
@@ -197,7 +196,7 @@ fn a_program_of_the_configuration_inside_the_tree_refuses_and_nothing_is_staged(
     let settings = [
         ("filter.mark.clean", "./mark.sh"),
         ("filter.mark.process", "sh mark.sh"),
-        ("gpg.program", "mark.sh"),
+        ("gpg.program", "./mark.sh"),
         ("diff.external", "./mark.sh"),
         ("merge.mine.driver", "sh ./mark.sh %A"),
     ];
@@ -345,3 +344,46 @@ fn a_bad_or_taken_branch_name_is_found() -> TestResult {
 
 #[cfg(test)]
 mod host;
+
+/// A submodule `sub` of the fixture that a plain status looks into, with a
+/// filter in it that marks each time.
+fn submodule(fixture: &Fixture) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let sub = fixture.root().join("sub");
+    std::fs::create_dir(&sub)?;
+    fixture.git_at(&sub, &["init", "-q"])?;
+    std::fs::write(sub.join("f"), "a\n")?;
+    fixture.git_at(&sub, &["add", "f"])?;
+    fixture.git_at(&sub, &["commit", "-q", "-m", "s"])?;
+    let modules = "[submodule \"sub\"]\n\tpath = sub\n\turl = ./sub\n\tignore = none\n";
+    fixture.write(".gitmodules", modules)?;
+    fixture.git(&["add", ".gitmodules", "sub"])?;
+    fixture.git(&["commit", "-q", "-m", "sub"])?;
+    let mark = fixture.home.join("mark");
+    let script = fixture.home.join("mark.sh");
+    fixture.script(&script, &mark)?;
+    let filter = script.display().to_string();
+    fixture.git_at(&sub, &["config", "filter.marks.clean", &filter])?;
+    std::fs::write(sub.join(".git/info/attributes"), "* filter=marks\n")?;
+    std::fs::write(sub.join("f"), "a\n")?;
+    std::fs::File::options()
+        .write(true)
+        .open(sub.join("f"))?
+        .set_modified(std::time::UNIX_EPOCH)?;
+    Ok(mark)
+}
+
+#[test]
+fn a_commit_looks_into_no_submodule_and_refuses_one_by_name() -> TestResult {
+    let fixture = Fixture::new("commit-submodule")?;
+    let mark = submodule(&fixture)?;
+    fixture.write("a", "two\n")?;
+    let tool = fixture.tool(fixture.root());
+    let named = call(&tool, "Say two", &["a", "sub"], None);
+    let why = plan_of(&named)?.barred.clone().unwrap_or_default();
+    assert!(why.starts_with("\"sub\" is a submodule"), "{why}");
+    let call = call(&tool, "Say two", &["a"], None);
+    let out = ran(&tool, &call);
+    assert_eq!(out.receipt.coverage, Coverage::Whole, "{}", out.text);
+    assert!(!mark.exists());
+    Ok(())
+}

@@ -9,21 +9,12 @@ use crate::site::Verdict;
 use crate::standings::{Reach, reach_of, reaches_in};
 use crate::tool::{Call, Kind};
 use crate::turn::Phase;
+use crate::wants::numbers;
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::approval::{self, Mode};
 use writfold_core::native::authority::{self, By, Effect, Far, Name, Permitted, Said, Scope, Word};
-
-/// An effect as the kernel reads it.
-pub(super) fn effect(call: u64, want: &Want) -> Effect {
-    Effect {
-        act: want.act,
-        at: want.at,
-        name: numbers(&want.name),
-        call,
-    }
-}
 
 /// Fetching from the one `origin`.
 fn origin_named(origin: &String) -> Scope {
@@ -48,21 +39,6 @@ fn unlisted(listed: &[String]) -> Scope {
         name: Name::But(names.collect()),
         call: None,
     }
-}
-
-/// A word as the proved kernel reads it: a number that is equal exactly
-/// when the words are equal (FNV-1a over its bytes).
-fn number(word: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in word.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0100_0000_01b3);
-    }
-    hash
-}
-
-pub(super) fn numbers(words: &[String]) -> Vec<u64> {
-    words.iter().map(|word| number(word)).collect()
 }
 
 impl Held {
@@ -132,6 +108,12 @@ impl Engine {
             }
             detail.once = self.why_once(call);
             detail.offered = self.offered(call);
+            detail.network = lent.is_empty() && self.network_question(call);
+            if let Some(commit) = &mut detail.commit
+                && !self.branch_offered(call)
+            {
+                commit.branch = None;
+            }
             (detail.work, detail.work_repos) = self.work_offer(call);
             detail.own_kept = call.shows.iter().any(|shown| shown.own);
             detail.shown = self.already_shown(call);
@@ -291,10 +273,9 @@ impl Engine {
         reaches_in(&wants.must)
     }
 
-    /// Everything said about `call`: what is said of its agent, what a rule
-    /// said of it, the web lists, the project's `never`, and the operator's
-    /// answers that cover it.
-    pub(super) fn said_of(&self, call: &Call) -> Vec<Said> {
+    /// What is said about `call` before any yes: what is said of its agent,
+    /// what a rule said of it, the web lists and the project's `never`.
+    fn said_before(&self, call: &Call) -> Vec<Said> {
         let mut said = self.authority_of(call.agent);
         let held = self.record(call);
         let id = call.id.0;
@@ -304,17 +285,7 @@ impl Engine {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {
-            // An origin the operator lists is held; a project's list is a
-            // no on every other one; nobody speaks of the rest, whatever
-            // `web = "held"` says of the reach as a whole.
-            said.retain(|one| {
-                (one.word(), one.by()) != (Word::Hold, By::OwnFile)
-                    || one.scope().act != Some(Act::Fetch)
-            });
-            let listed = self.standings.web_operator.iter();
-            said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
-            let theirs = self.standings.web_project.as_deref();
-            said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
+            self.web_said(&mut said);
         }
         if call.kind == Kind::Shell && self.standings.forbidden_outside(&call.subject).is_some() {
             let never = Scope {
@@ -326,6 +297,22 @@ impl Engine {
             };
             said.extend(authority::project(Word::No, never));
         }
+        said
+    }
+
+    /// Whether nobody but the mode speaks of `effect` of `call`: no file,
+    /// rule, host or parent. A yes a mode keeps counts only there.
+    pub(super) fn unsaid(&self, call: &Call, effect: &Effect) -> bool {
+        let said = self.said_before(call);
+        authority::decide(&said, effect, !self.no_operator, true).by == By::Nobody
+    }
+
+    /// Everything said about `call`: [`Self::said_before`] and the
+    /// operator's answers that cover it.
+    pub(super) fn said_of(&self, call: &Call) -> Vec<Said> {
+        let mut said = self.said_before(call);
+        let held = self.record(call);
+        let id = call.id.0;
         let answers = held.map(|held| held.answers.as_slice()).unwrap_or_default();
         let covered = self.covered_now(call);
         said.extend(
@@ -334,13 +321,28 @@ impl Engine {
         said
     }
 
+    /// The web lists as statements: an origin the operator lists is held; a
+    /// project's list is a no on every other one; nobody speaks of the rest,
+    /// whatever `web = "held"` says of the reach as a whole.
+    pub(super) fn web_said(&self, said: &mut Vec<Said>) {
+        said.retain(|one| {
+            (one.word(), one.by()) != (Word::Hold, By::OwnFile)
+                || one.scope().act != Some(Act::Fetch)
+        });
+        let listed = self.standings.web_operator.iter();
+        said.extend(listed.map(|origin| authority::own_file(Word::Hold, origin_named(origin))));
+        let theirs = self.standings.web_project.as_deref();
+        said.extend(theirs.and_then(|listed| authority::project(Word::No, unlisted(listed))));
+    }
+
     /// Whether a rule of this project asks about `call`.
     pub(super) fn ruled(&self, call: &Call) -> bool {
         self.record(call).is_some_and(|held| held.ruled)
     }
 
-    /// What of `call` a session approval of folders or of a branch covers:
-    /// those live as statements while the approval is in force.
+    /// What of `call` a session approval of folders, of a branch or of the
+    /// network covers: those live as statements while the approval is in
+    /// force.
     pub(super) fn covered_now(&self, call: &Call) -> Vec<Effect> {
         // A session approval never answers a rule that asks.
         if self.record(call).is_some_and(|held| held.ruled) {
@@ -348,7 +350,8 @@ impl Engine {
         }
         let folders = self.stands(Reach::Folders) == Standing::Ask && self.folders_covered(call);
         let branch = call.kind == Kind::Commit && self.branch_covered(call);
-        if !folders && !branch {
+        let network = self.network_kept();
+        if !folders && !branch && !network {
             return Vec::new();
         }
         let wants = self.wants(call).unwrap_or_default();
@@ -356,12 +359,16 @@ impl Engine {
         let lacks = self.lacks(call.agent);
         (wants.must.iter())
             .filter(|want| lacks.iter().all(|(act, _)| *act != want.act))
-            .filter(|want| match reach_of(want) {
-                Some(Reach::Folders) => folders && want.act == Act::Read,
-                Some(Reach::Commit) => branch,
+            .map(|want| (reach_of(want), want.effect(call.id.0)))
+            .filter(|(reach, made)| match reach {
+                Some(Reach::Folders) => folders && made.act == authority::Act::Read,
+                Some(Reach::Commit) => branch && self.unsaid(call, made),
+                Some(Reach::Network) => {
+                    network && made.act == authority::Act::Reach && self.unsaid(call, made)
+                }
                 _ => false,
             })
-            .map(|want| effect(call.id.0, want))
+            .map(|(_, made)| made)
             .collect()
     }
 
@@ -369,7 +376,7 @@ impl Engine {
     /// everything said stands now.
     pub(super) fn permitted(&self, call: &Call, wants: &Wants) -> (Vec<Want>, Permitted) {
         let musts = self.musts(call, wants);
-        let made = |want: &Want| effect(call.id.0, want);
+        let made = |want: &Want| want.effect(call.id.0);
         let must: Vec<Effect> = musts.iter().map(made).collect();
         let would: Vec<Effect> = wants.would.iter().map(made).collect();
         let said = self.said_of(call);
@@ -385,7 +392,7 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         (permitted.asks.iter())
             .filter_map(|at| musts.get(*at))
-            .map(|want| effect(call.id.0, want))
+            .map(|want| want.effect(call.id.0))
             .collect()
     }
 }

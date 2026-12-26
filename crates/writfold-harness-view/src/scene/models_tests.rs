@@ -194,6 +194,17 @@ fn the_row_of_a_choice_says_what_changed_and_names_the_effort() {
     ] {
         assert_eq!(rows(&mut scene, chosen), want);
     }
+    // What was remembered ends the row of the choice it was said of, once.
+    let high = choice("gpt-6.2-sol", Some("high"));
+    scene.kept = Some((high.clone(), "remembered for new sessions".into()));
+    assert_eq!(
+        rows(&mut scene, high.clone()),
+        "effort high · gpt-6.2-sol · from the next request · remembered for new sessions"
+    );
+    assert_eq!(
+        rows(&mut scene, high),
+        "effort high · gpt-6.2-sol · from the next request"
+    );
     // A resumed session's first one is not known to have changed anything.
     let mut resumed = Scene::default();
     assert_eq!(

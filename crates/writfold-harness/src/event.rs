@@ -6,6 +6,7 @@ mod count;
 mod granted;
 mod limits;
 mod model;
+mod modes;
 mod planned;
 mod tree;
 mod wanted;
@@ -16,11 +17,13 @@ pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
+pub use modes::{Lasts, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{WorkAsk, WorkBy, WorkPlace};
+pub use writfold_core::native::authority::By;
 
 use crate::{
     bus::Sender,
@@ -232,6 +235,8 @@ pub enum Event {
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
+    /// The operator typed `/mode`: say what each mode asks, and who says so.
+    ShowModes,
     /// The operator chose the model (`/model`, #848): used from the next
     /// request on, by every agent, and by a session resumed from here.
     Model(ModelChoice),
@@ -265,6 +270,12 @@ pub struct ModeShown {
     pub cycle: bool,
     /// The loosest mode this sitting may be in.
     pub ceiling: Mode,
+    /// In open, commands stay in the sandbox all the same: a file turns off
+    /// something a free command could do.
+    pub open_kept: bool,
+    /// Commands have the network while the mode asks to leave the sandbox:
+    /// the operator said yes to it for the session, or their file holds it.
+    pub network: bool,
 }
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
@@ -343,6 +354,9 @@ pub enum Command {
     /// ([`crate::engine::Tree::Own`]): the edge makes it before the child's
     /// first call and roots the child's tools in it. Not answered.
     Tree { agent: AgentId, number: u64 },
+    /// A child that was not given every right is about to begin: said
+    /// before its tree is made. Not answered.
+    HeldIn,
     /// A child with a tree of its own ended: the edge seals what it wrote
     /// there as a commit and answers with [`Event::Sealed`]. The child's
     /// report waits for it.
@@ -424,6 +438,8 @@ pub enum Released {
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// What `/mode` shows.
+    Modes(Box<ModesShown>),
     /// The count of uncertain calls was carried or ended (#972).
     Uncertain(Count),
     /// What the operator typed that waits for the main agent's next request,

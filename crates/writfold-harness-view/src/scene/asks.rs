@@ -104,6 +104,13 @@ impl Scene {
             true => format!("effort {effort} · {id} · from the next request"),
             false => format!("model {id} · effort {effort} · from the next request"),
         };
+        let text = match self.kept.take() {
+            Some((of, end)) if of == *choice => format!("{text} · {end}"),
+            other => {
+                self.kept = other;
+                text
+            }
+        };
         let text = crate::decide::escape(&text);
         self.push(block(AgentId::MAIN, BlockKind::Chosen, text, false));
         self.model = Some(choice.clone());
@@ -177,6 +184,7 @@ impl Scene {
             | View::TurnEnded { .. }
             | View::Owes { .. }
             | View::Mode { .. }
+            | View::Modes(_)
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

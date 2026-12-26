@@ -1,5 +1,12 @@
 //! What Git says, read; a Git that never answers; and when it is asked.
 use super::*;
+use std::process::Command;
+
+/// [`heard`] of `command`, started.
+fn said(command: &mut Command) -> Tree {
+    command.stdout(Stdio::piped()).stderr(Stdio::null());
+    heard(command.spawn().ok(), LIMIT)
+}
 use std::time::Instant;
 use writfold_harness::{id::AgentId, tool::Status, turn::Ended};
 
@@ -45,13 +52,14 @@ fn the_counts_are_gits() {
 #[test]
 fn a_git_that_does_not_answer_is_ended_and_said() {
     let mut slow = Command::new("sleep");
-    slow.arg("30");
+    slow.arg("30").stdout(Stdio::piped());
     let begun = Instant::now();
-    assert_eq!(read(slow, Duration::from_millis(100)), Tree::Uncounted);
+    let slow = slow.spawn().ok();
+    assert_eq!(heard(slow, Duration::from_millis(100)), Tree::Uncounted);
     assert!(begun.elapsed() < Duration::from_secs(10));
-    let none = Command::new("writfold-no-such-program");
-    assert_eq!(read(none, LIMIT), Tree::Unknown);
-    assert_eq!(read(Command::new("false"), LIMIT), Tree::Unknown);
+    let none = &mut Command::new("writfold-no-such-program");
+    assert_eq!(said(none), Tree::Unknown);
+    assert_eq!(said(&mut Command::new("false")), Tree::Unknown);
 }
 
 #[test]

@@ -27,6 +27,10 @@ impl Present {
             self.ask_left();
         }
         self.menu.typed();
+        // A key ends what was said of the last paste.
+        self.refused = None;
+        (self.fields.news.unseen, self.fields.news.folded) = Default::default();
+        self.fields.news.removed = None;
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;
@@ -147,29 +151,41 @@ impl Present {
                 .all
                 .push(crate::providers::models::known(&models.used.id));
         }
+        models.starts = (models.all.iter())
+            .filter_map(|one| Some((one.id.clone(), self.kept.start(&one.id)?.0)))
+            .collect();
         models
+    }
+
+    /// What is typed, where it may be a command: not a prompt that begins
+    /// with a paste.
+    fn command_typed(&self) -> &str {
+        let typed = self.surface.typed();
+        match self.surface.begins_with_paste() {
+            true => "",
+            false => typed,
+        }
     }
 
     /// Whether the prompt is at the list of models.
     pub fn choosing_model(&self) -> bool {
-        self.surface.typed().starts_with(models::WORD)
+        self.command_typed().starts_with(models::WORD)
     }
 
     /// Whether the prompt is at the list of report drafts.
     pub fn choosing_report(&self) -> bool {
-        self.surface
-            .typed()
+        self.command_typed()
             .starts_with(writfold_harness_view::drafts::WORD)
     }
 
     /// Whether the prompt is at the list of sessions.
     pub fn choosing_session(&self) -> bool {
-        self.surface.typed().starts_with(sessions::WORD)
+        self.command_typed().starts_with(sessions::WORD)
     }
 
     /// The definition the list is on, for Ctrl+O to read.
     pub(super) fn definition(&self, scene: &Scene) -> Option<Def> {
-        let typed = self.surface.typed();
+        let typed = self.command_typed();
         let (_, rows) = self.found(typed, scene);
         let line = self.menu.on(&rows).filter(|_| self.menu.shows(typed))?;
         self.declared.reads(line).cloned()
@@ -235,16 +251,33 @@ impl Present {
                 Step::Continue
             }
             Ok(slash::Command::Agent(id)) => {
+                let id = writfold_harness_view::decide::escape(&id);
                 self.note = Some(format!("the model spawns {id}: ask for it in a prompt"));
                 Step::Continue
             }
             Ok(command) => Step::Slash(command),
             Err(slash::Refused::Unknown(what)) => {
+                let what = writfold_harness_view::decide::escape(&what);
                 self.note = Some(format!("{what} is not a command · /help lists them"));
                 Step::Continue
             }
             Err(slash::Refused::NotACommand) => Step::Submit(line),
         }
+    }
+
+    /// One key of the command list, and what it asks for done.
+    pub(super) fn menu_answered<W: Write>(
+        &mut self,
+        key: slash::Key,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let step = self.menu_key(key, scene);
+        let step = self.answered_here(step, screen, size);
+        // After it: a screen it opened has the keys by now.
+        self.shared.menu_done();
+        step
     }
 
     /// `/help` and `/usage` are answered here. Every other step is the
@@ -315,8 +348,11 @@ impl Present {
             let line = Line::new(Tone::Dim, format!("  {words}"));
             layout::fit_line(line, room)
         };
-        let shows = self.menu.shows(typed);
+        let shows = self.menu.shows(typed) && !self.surface.begins_with_paste();
         let listing = shows && effort::listed(typed);
+        if let Some(refused) = &self.refused {
+            return super::refused::rows(refused, room);
+        }
         // A note takes the list's place, except at the models, where what
         // Ctrl+S said stands under the list it is about.
         if let Some(note) = self.note.as_ref().filter(|_| !listing) {

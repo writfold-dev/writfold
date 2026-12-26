@@ -1,6 +1,5 @@
 //! `read agent:<id>`: a child's transcript (#527).
 use super::*;
-use writfold_harness::tool::Allowed;
 
 #[test]
 fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(), String> {
@@ -21,17 +20,20 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
             text: text.into(),
         })?;
     }
-    journal.intent(&Call {
-        net: false,
-        shows: Vec::new(),
-        commit: None,
-        id: CallId(5),
-        agent: AgentId(1),
-        tool: "read".into(),
-        kind: Kind::Read,
-        subject: "src/config.rs".into(),
-        args: String::new(),
-    })?;
+    journal.intent(
+        &Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: CallId(5),
+            agent: AgentId(1),
+            tool: "read".into(),
+            kind: Kind::Read,
+            subject: "src/config.rs".into(),
+            args: String::new(),
+        },
+        &writfold_harness::tool::Allowed::host(Vec::new()),
+    )?;
     let read = Read {
         work: Default::default(),
         tree: tree.clone(),
@@ -40,19 +42,19 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         retained,
         pins: Pins::default(),
     };
-    let out = read.run(&call("agent:1", "L2-L2"), &Allowed::none(), &mut |_| {});
+    let out = crate::tools::done(&read, &call("agent:1", "L2-L2"));
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     assert_eq!(out.text, "ran: #5 read src/config.rs\n");
     assert_eq!(out.receipt.source.as_deref(), Some("agent:1#L2-L2"));
     // A range never claims the whole; no range does.
     assert_eq!(out.receipt.coverage, Coverage::Partial { left: 1 });
-    let whole = read.run(&call("agent:1", ""), &Allowed::none(), &mut |_| {});
+    let whole = crate::tools::done(&read, &call("agent:1", ""));
     assert_eq!(whole.receipt.coverage, Coverage::Whole);
     assert_eq!(
         whole.text,
         "prompt: check the default\nran: #5 read src/config.rs\n"
     );
-    let none = read.run(&call("agent:9", ""), &Allowed::none(), &mut |_| {});
+    let none = crate::tools::done(&read, &call("agent:9", ""));
     assert_eq!(none.status, Status::Error);
     assert!(
         none.text.contains("holds nothing of agent:9"),

@@ -100,7 +100,9 @@ pub fn flag_rows(ws: &Workspace, rows: &mut [crate::emit::Row]) -> usize {
     would
 }
 
-/// The state files left in `trees/<session>/`, each with its age.
+/// The state files left in `trees/<session>/`, each with its age. Only a
+/// state is one: a `.json` file, in a folder that is not a work tree. A
+/// child's own tree is kept there too, and nothing in it is read or removed.
 fn states(ws: &Workspace, now: i64) -> Vec<(std::path::PathBuf, i64)> {
     let Some(repo) = ws.repo.as_ref() else {
         return Vec::new();
@@ -108,11 +110,18 @@ fn states(ws: &Workspace, now: i64) -> Vec<(std::path::PathBuf, i64)> {
     let root = repo.git_dir.join("writfold").join(super::tree::DIR);
     let mut out = Vec::new();
     for session in std::fs::read_dir(root).into_iter().flatten().flatten() {
-        for file in std::fs::read_dir(session.path())
-            .into_iter()
-            .flatten()
-            .flatten()
+        let folder = session.path();
+        if !session.file_type().is_ok_and(|kind| kind.is_dir())
+            || folder.join(".git").symlink_metadata().is_ok()
         {
+            continue;
+        }
+        for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if !file.file_type().is_ok_and(|kind| kind.is_file())
+                || file.path().extension().is_none_or(|end| end != "json")
+            {
+                continue;
+            }
             let age = file
                 .metadata()
                 .and_then(|m| m.modified())

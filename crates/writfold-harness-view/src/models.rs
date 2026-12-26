@@ -58,6 +58,9 @@ pub struct Models {
     /// those of them a project's list removes (#1010).
     pub allowed: Vec<String>,
     pub removed: Vec<String>,
+    /// The effort a model starts on, for each that does not start on its
+    /// own (#1382).
+    pub starts: std::collections::BTreeMap<String, String>,
 }
 
 /// The command word and the space the list of models follows.

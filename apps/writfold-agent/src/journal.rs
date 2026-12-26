@@ -40,7 +40,12 @@ use std::panic::Location;
 use std::path::{Path, PathBuf};
 pub use stood::Stood;
 use writfold_core::native::session::{Opening, opening};
-use writfold_harness::{event::Event, id::CallId, port::Journal, tool::Call};
+use writfold_harness::{
+    event::Event,
+    id::CallId,
+    port::Journal,
+    tool::{Allowed, Call},
+};
 
 /// Where the journal of `session` lives, given the private Git directory.
 pub fn path(git_dir: &Path, session: &str) -> PathBuf {
@@ -233,9 +238,9 @@ impl Journal for FileJournal {
         self.write(&codec::applied(event), false)
     }
 
-    fn intent(&mut self, call: &Call) -> Result<(), String> {
+    fn intent(&mut self, call: &Call, held: &Allowed) -> Result<(), String> {
         // The sync covers every line before it: the journal is appended in order.
-        self.write(&codec::intent(call), true)
+        self.write(&codec::intent(call, held), true)
     }
 
     fn released(

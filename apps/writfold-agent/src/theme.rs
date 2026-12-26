@@ -5,7 +5,9 @@
 //! for what the harness did itself. A terminal with 24-bit colour gets it
 //! exactly; one with 256 colours gets the nearest cube or grey; one with
 //! 16 gets the named colours; `NO_COLOR` gets none. Plain text keeps the
-//! terminal's own foreground, so a light terminal stays readable.
+//! terminal's own foreground. `[screen] theme = "light"` paints the other
+//! tones from a table darkened for a white ground; the terminal is not asked
+//! for its own. A fill is dark in both, and so is the text on it.
 //!
 //! Every escape sequence is built once, here, so painting a row is copying
 //! strings. The choice is made from the environment at start and never
@@ -14,14 +16,17 @@ use unicode_width::UnicodeWidthChar;
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::usage::Cells;
 use writfold_harness_view::{
-    glyph,
+    glyph, inert,
     layout::Measure,
     line::{Fill, Tone},
+    tab,
 };
 
 mod palette;
 
-use palette::{FILLS, TONES, ansi16, color, fill_rgb, rgb, tab, tab_rgb};
+use palette::{
+    FILLS, TONES, ansi16, color, fill_rgb, paper_ansi16, paper_rgb, paper_step, rgb, tab, tab_rgb,
+};
 
 /// How many colours the terminal shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,7 +47,10 @@ fn light_ground(value: &str) -> bool {
 /// The escape sequences for one terminal, built once.
 #[derive(Clone, Debug)]
 pub struct Theme {
+    /// The dark table: the tones of a dark terminal, and of text on a fill.
     tones: Vec<String>,
+    /// The light table, where the operator chose it.
+    paper: Option<Vec<String>>,
     /// A fill's background, then plain text's foreground on it.
     fills: Vec<(String, String)>,
     pub ascii: bool,
@@ -54,31 +62,13 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// Whether a word can stand on a fill: sixteen colours have none for it.
+    pub fn filled(&self) -> bool {
+        matches!(self.depth, Depth::True | Depth::Ansi256)
+    }
+
     pub fn new(depth: Depth, ascii: bool) -> Self {
-        let tones = TONES
-            .iter()
-            .map(|tone| {
-                if let Some(colours) = tab_rgb(*tone) {
-                    return tab(depth, *tone, colours);
-                }
-                let weight = match tone {
-                    Tone::Strong | Tone::Subhead => "1",
-                    // Slant is ended by the painter: no other tone sets it.
-                    Tone::Slant => "22;3",
-                    _ => "22",
-                };
-                let fg = match (depth, rgb(*tone)) {
-                    (Depth::None, _) => return String::new(),
-                    // Bold in the terminal's own foreground: bright white
-                    // would vanish on a light terminal.
-                    (_, _) if *tone == Tone::Strong => "39".to_owned(),
-                    (Depth::Ansi16, _) => ansi16(*tone).to_owned(),
-                    (_, None) => "39".to_owned(),
-                    (_, Some(rgb)) => color(depth, 3, rgb),
-                };
-                format!("\x1b[{weight};{fg}m")
-            })
-            .collect();
+        let tones = tones(depth, false);
         let fills = FILLS
             .iter()
             .map(|fill| match (depth, fill_rgb(*fill)) {
@@ -102,6 +92,7 @@ impl Theme {
         };
         Theme {
             tones,
+            paper: None,
             fills,
             ascii,
             depth,
@@ -137,6 +128,14 @@ impl Theme {
         Theme {
             light: light_ground(&var("COLORFGBG")),
             ..theme
+        }
+    }
+
+    /// The same terminal, painted from the light table when `light`.
+    pub fn on_paper(self, light: bool) -> Self {
+        Theme {
+            paper: light.then(|| tones(self.depth, true)),
+            ..self
         }
     }
 
@@ -181,17 +180,21 @@ impl Theme {
     }
 
     pub fn tone(&self, tone: Tone) -> &str {
-        let index = TONES.iter().position(|t| *t == tone).unwrap_or(0);
-        self.tones.get(index).map_or("", String::as_str)
+        of(self.paper.as_ref().unwrap_or(&self.tones), tone)
     }
 
     /// The sequences of a run of `tone` on `fill`, after the fill's own
     /// background: the tone's, and what goes over it.
     pub fn run(&self, tone: Tone, fill: Fill) -> (&str, &str) {
-        let (_, on_fill) = self.fill(fill);
+        let (ground, on_fill) = self.fill(fill);
+        // A fill is a dark ground whichever table paints the rest.
+        let ink = |tone| match ground.is_empty() {
+            true => self.tone(tone),
+            false => of(&self.tones, tone),
+        };
         let diff = matches!(fill, Fill::Added | Fill::Removed);
         match tone {
-            Tone::Plain | Tone::Strong | Tone::Slant => (self.tone(tone), on_fill),
+            Tone::Plain | Tone::Strong | Tone::Slant => (ink(tone), on_fill),
             // Sixteen colours have no fill for a diff: its red or green text
             // is what says which it is, so code on it is not coloured.
             Tone::SynText
@@ -204,15 +207,15 @@ impl Theme {
             | Tone::SynType
                 if diff && self.depth == Depth::Ansi16 =>
             {
-                (self.tone(Tone::Plain), on_fill)
+                (ink(Tone::Plain), on_fill)
             }
             // A comment's grey is lost on the red and the green.
             Tone::SynComment if diff && !self.comment_on_fill.is_empty() => {
-                (self.tone(tone), self.comment_on_fill.as_str())
+                (ink(tone), self.comment_on_fill.as_str())
             }
             // Outside a diff the rest of a row keeps the terminal's own
             // foreground, which a light terminal can read.
-            Tone::SynText if !diff => (self.tone(Tone::Plain), ""),
+            Tone::SynText if !diff => (ink(Tone::Plain), ""),
             Tone::SynComment
             | Tone::SynKeyword
             | Tone::SynFunction
@@ -220,11 +223,11 @@ impl Theme {
             | Tone::SynString
             | Tone::SynNumber
             | Tone::SynType
-                if !diff && self.light =>
+                if !diff && self.light && self.paper.is_none() =>
             {
-                (self.tone(Tone::Plain), "")
+                (ink(Tone::Plain), "")
             }
-            _ => (self.tone(tone), ""),
+            _ => (ink(tone), ""),
         }
     }
 
@@ -235,6 +238,82 @@ impl Theme {
             .get(index)
             .map_or(("", ""), |(bg, fg)| (bg.as_str(), fg.as_str()))
     }
+}
+
+/// A row's text as it goes to the terminal: the cells of a tab are spaces,
+/// and whatever a terminal would act on that its source did not name is a
+/// replacement mark. In a debug build with `WRITFOLD_NET_LOG` set such a row
+/// is written to that file too: the terminal scripts fail on one, so a
+/// source that draws raw text is found.
+pub fn painted(row: &str) -> std::borrow::Cow<'_, str> {
+    if cfg!(debug_assertions) && row.contains(inert::acts) {
+        caught(row);
+    }
+    tab::shown(row)
+}
+
+fn caught(row: &str) {
+    use std::io::Write as _;
+    let Some(log) = std::env::var_os("WRITFOLD_NET_LOG") else {
+        return;
+    };
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log);
+    // The check is the script's: a log that cannot be written is its loss.
+    if let Ok(mut file) = file
+        && writeln!(file, "{}", inert::written(inert::Rule::Whole, row)).is_err()
+    {}
+}
+
+/// Text written to a stream and not painted (`--prompt`, `--script`, the
+/// demo and `/usage`): line by line, each as [`painted`] and in the glyphs
+/// of `theme`.
+pub fn write_line(out: &mut impl std::io::Write, theme: &Theme, text: &str) -> std::io::Result<()> {
+    for line in text.split('\n') {
+        writeln!(out, "{}", theme.text(&painted(line)))?;
+    }
+    Ok(())
+}
+
+/// The sequence of every tone, from the dark table or the light one.
+fn tones(depth: Depth, paper: bool) -> Vec<String> {
+    TONES
+        .iter()
+        .map(|tone| {
+            if let Some(colours) = tab_rgb(*tone) {
+                return tab(depth, *tone, colours);
+            }
+            let weight = match tone {
+                Tone::Strong | Tone::Subhead => "1",
+                // Slant is ended by the painter: no other tone sets it.
+                Tone::Slant => "22;3",
+                _ => "22",
+            };
+            let shade = if paper { paper_rgb(*tone) } else { rgb(*tone) };
+            let fg = match (depth, shade) {
+                (Depth::None, _) => return String::new(),
+                // Bold in the terminal's own foreground: bright white
+                // would vanish on a light terminal.
+                (_, _) if *tone == Tone::Strong => "39".to_owned(),
+                (Depth::Ansi16, _) if paper => paper_ansi16(*tone).to_owned(),
+                (Depth::Ansi16, _) => ansi16(*tone).to_owned(),
+                (_, None) => "39".to_owned(),
+                (Depth::Ansi256, Some(shade)) => match paper_step(*tone).filter(|_| paper) {
+                    Some(step) => format!("38;5;{step}"),
+                    None => color(depth, 3, shade),
+                },
+                (_, Some(rgb)) => color(depth, 3, rgb),
+            };
+            format!("\x1b[{weight};{fg}m")
+        })
+        .collect()
+}
+
+fn of(table: &[String], tone: Tone) -> &str {
+    let index = TONES.iter().position(|t| *t == tone).unwrap_or(0);
+    table.get(index).map_or("", String::as_str)
 }
 
 /// The width of one character in cells.
@@ -274,8 +353,94 @@ mod tests {
         assert_eq!(nearest((0x30, 0x2E, 0x2A)), 236);
     }
 
+    /// The contrast of a colour against white (WCAG 2).
+    fn on_white((r, g, b): (u8, u8, u8)) -> f64 {
+        let linear = |c: u8| {
+            let c = f64::from(c) / 255.0;
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let light = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+        1.05 / (light + 0.05)
+    }
+
+    /// The colour of a step of the 256-colour cube or grey ramp.
+    fn stepped(index: u8) -> (u8, u8, u8) {
+        if index >= 232 {
+            let grey = 8 + 10 * (index - 232);
+            return (grey, grey, grey);
+        }
+        let step = |level: u8| [0, 95, 135, 175, 215, 255][usize::from(level % 6)];
+        let cube = index - 16;
+        (step(cube / 36), step(cube / 6), step(cube))
+    }
+
+    #[test]
+    fn every_tone_of_the_light_table_that_is_words_reads_on_white() {
+        for tone in TONES {
+            // The terminal's own foreground, a tab with its own ground, the
+            // text of a diff's fill, chrome, and the calendar's cells.
+            if matches!(
+                tone,
+                Tone::Plain
+                    | Tone::Strong
+                    | Tone::Slant
+                    | Tone::TabOpen
+                    | Tone::TabWait
+                    | Tone::TabYes
+                    | Tone::TabNo
+                    | Tone::ModeOpen
+                    | Tone::SynText
+                    | Tone::Faint
+                    | Tone::Heat1
+                    | Tone::Heat2
+                    | Tone::Heat3
+            ) {
+                continue;
+            }
+            let shade = paper_rgb(tone).unwrap_or_default();
+            assert!(on_white(shade) >= 4.5, "{tone:?}: {}", on_white(shade));
+            let step = paper_step(tone).unwrap_or_else(|| nearest(shade));
+            let drawn = on_white(stepped(step));
+            assert!(drawn >= 4.5, "{tone:?} in 256 colours: {drawn}");
+        }
+    }
+
+    #[test]
+    fn the_light_table_paints_the_ground_and_not_the_fills() {
+        for depth in [Depth::True, Depth::Ansi256, Depth::Ansi16] {
+            let dark = Theme::new(depth, false);
+            let light = Theme::new(depth, false).on_paper(true);
+            assert_ne!(light.tone(Tone::Warn), dark.tone(Tone::Warn), "{depth:?}");
+            assert_eq!(
+                light.run(Tone::Warn, Fill::Band),
+                dark.run(Tone::Warn, Fill::Band)
+            );
+            assert_eq!(light.tone(Tone::Plain), dark.tone(Tone::Plain));
+            assert_eq!(light.fill(Fill::Added), dark.fill(Fill::Added));
+        }
+        let sixteen = Theme::new(Depth::Ansi16, false).on_paper(true);
+        assert_eq!(sixteen.tone(Tone::Warn), "\x1b[22;33m");
+        // Sixteen colours have no fill for a diff: its rows stand on white.
+        assert_eq!(sixteen.run(Tone::Warn, Fill::Added).0, "\x1b[22;33m");
+        // Code is coloured from the light table, whatever `COLORFGBG` says.
+        let said = Theme {
+            light: true,
+            ..Theme::new(Depth::True, false).on_paper(true)
+        };
+        assert_eq!(
+            said.run(Tone::SynKeyword, Fill::None).0,
+            "\x1b[22;38;2;196;22;92m"
+        );
+    }
+
     #[test]
     fn no_colour_writes_no_escape() {
+        let light = Theme::new(Depth::None, false).on_paper(true);
+        assert!(TONES.iter().all(|tone| light.tone(*tone).is_empty()));
         let theme = Theme::new(Depth::None, false);
         assert_eq!(theme.tone(Tone::Accent), "");
         assert_eq!(theme.fill(Fill::Band), ("", ""));

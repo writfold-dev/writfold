@@ -2,7 +2,10 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
+mod lines;
 use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
+use lines::programs_line;
+pub(crate) use lines::refreshed;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -65,10 +68,14 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let done = writfold_harness::tool::Tool::run(
+    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
+    let done = writfold_harness::tool::perform(
         kb,
         &call,
-        &writfold_harness::tool::Allowed::none(),
+        (
+            &writfold_harness::tool::Allowed::host(vec![read]),
+            &writfold_harness::wants::Unread,
+        ),
         &mut |_| {},
     );
     // Core answers an unknown or closed run as a read with an exit trailer
@@ -104,7 +111,11 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
-    remotes.chain(linked).collect()
+    let named = [&at.cwd, &at.kb]
+        .iter()
+        .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
+        .collect::<std::collections::BTreeSet<_>>();
+    remotes.chain(linked).chain(programs_line(named)).collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -167,7 +178,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
 /// it owes.
 fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", theme.text(&row.status))?;
+        crate::theme::write_line(out, theme, &format!("status: {}", row.status))?;
     }
     Ok(())
 }
@@ -285,8 +296,8 @@ fn one_prompt(
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
-    for line in exposed(at, &engine) {
-        writeln!(out, "{line}")?;
+    for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
+        crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
     let mut scene = Scene::default();
     for command in first {
@@ -313,7 +324,7 @@ fn one_prompt(
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
-            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+            crate::theme::write_line(out, &theme, line.text.trim_end())?;
         }
         let mut ports = Ports {
             model: &mut *model,
@@ -338,7 +349,7 @@ fn one_prompt(
         }
     };
     for line in rest {
-        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
+        crate::theme::write_line(out, &theme, line.text.trim_end())?;
     }
     footer(out, &scene, &theme)?;
     let mut ports = Ports {
@@ -355,7 +366,7 @@ fn one_prompt(
 /// How many report drafts wait for the operator, when any does (#889).
 fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
     match tools::report::waits(&at.kb, &at.cwd) {
-        Some(line) => writeln!(out, "{line}"),
+        Some(line) => crate::theme::write_line(out, &Theme::detect(), &line),
         None => Ok(()),
     }
 }
@@ -377,7 +388,7 @@ fn close(
                 ..
             } = view
             {
-                writeln!(out, "✗ {reason}")?;
+                crate::theme::write_line(out, &Theme::detect(), &format!("✗ {reason}"))?;
             }
         }
     }
@@ -408,6 +419,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
 
 #[cfg(test)]
 mod tests {
+    /// Keys are named, the first eight of them, and nothing for none.
     #[test]
     fn harness_files_that_cannot_be_read_leave_reports_off() {
         assert!(super::off(Err(std::io::Error::other("unreadable"))));

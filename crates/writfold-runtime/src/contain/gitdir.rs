@@ -38,6 +38,19 @@ pub fn outside(tree: &Path) -> Vec<PathBuf> {
     found(tree).unwrap_or_default()
 }
 
+/// The Git directories of the repository `folder` lies in: its `.git`, or
+/// those [`outside`] the work tree when that is a file.
+pub fn holding(folder: &Path) -> Vec<PathBuf> {
+    let Some(top) = (folder.ancestors()).find(|at| at.join(".git").exists()) else {
+        return Vec::new();
+    };
+    let own = top.join(".git");
+    match own.is_dir() {
+        true => std::fs::canonicalize(own).into_iter().collect(),
+        false => outside(top),
+    }
+}
+
 fn found(tree: &Path) -> Option<Vec<PathBuf>> {
     let pointer = tree.join(".git");
     if !std::fs::symlink_metadata(&pointer).ok()?.is_file() {

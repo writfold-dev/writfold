@@ -129,6 +129,7 @@ impl Memory {
             | Event::AllowOpen { .. }
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::ShowModes
             | Event::Work(_)
             | Event::Uncertain(_)
             | Event::AuthChanged { .. }
@@ -178,6 +179,7 @@ impl Memory {
             | Command::Settle { .. }
             | Command::Ask { .. }
             | Command::Tree { .. }
+            | Command::HeldIn
             | Command::Work(..)
             | Command::Seal { .. }
             | Command::Dispatch { .. }

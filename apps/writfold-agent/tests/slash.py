@@ -109,5 +109,11 @@ expect(not shown('At the prompt') and prompt() == '', 'q closes it')
 text('/home/u/x.rs fails')
 expect(not shown('tab complete'), 'a path opens no list')
 keys('C-c')
+# One write: the input thread has Tab, Enter and the rest before the loop has
+# answered any. It waits, so the command does not come back over them (#1500).
+text('/appro\t\rtyped')
+keys('z')
+expect(prompt() == 'typedz', 'what follows Tab and Enter in one write is all that is left')
+keys('C-c')
 own_home.kill_server(SOCK)
 print('all ok')

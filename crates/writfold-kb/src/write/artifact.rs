@@ -22,6 +22,7 @@ use crate::store::{Store, Stores};
 use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_core::store::{self as kernel, Artifact, Commit, Refusal};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_batch_check};
 use writfold_sources::citations::Spanned;
 use writfold_sources::citations::normalize_span;
@@ -59,6 +60,7 @@ fn facts(
     let reads = KbRepository {
         git_dir: dir,
         work_tree: None,
+        programs: Programs::Off,
     };
     let answer = kb_batch_check(git, reads, &[rev.to_owned()], budgets()?, &CANCELLED)?
         .into_iter()

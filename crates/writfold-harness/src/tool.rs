@@ -3,9 +3,12 @@
 //! A tool's result is not bare text. It names the record the host wrote
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
+pub mod claim;
+
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
 use crate::wants::{Act, At, Places, Want, Wants};
+use claim::{Claims, Judge};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
@@ -177,14 +180,19 @@ pub struct Allowed {
     pub answered: bool,
     /// The call was judged in open: nothing is asked of it.
     pub open: bool,
+    /// The rights the mode held without asking, under the mode's name,
+    /// each by the name a harness file gives it.
+    pub unasked: Vec<(writfold_core::native::approval::Mode, &'static str)>,
+    /// What a claim the call does not hold is judged by (#1430).
+    pub judge: Judge,
 }
 
 impl Allowed {
-    /// What a call the engine did not dispatch holds: nothing, and no grant.
-    /// The host's own verbs run with it.
-    pub fn none() -> Self {
+    /// What the host's own verb holds: `held` and nothing more. No grant,
+    /// and a claim of anything else is refused.
+    pub fn host(held: Vec<Want>) -> Self {
         Allowed {
-            held: Vec::new(),
+            held,
             dropped: Vec::new(),
             agent: Grants {
                 read: false,
@@ -204,6 +212,8 @@ impl Allowed {
             },
             answered: false,
             open: false,
+            unasked: Vec::new(),
+            judge: Judge::default(),
         }
     }
 
@@ -271,18 +281,13 @@ pub trait Tool: Sync {
     /// the call cannot be read, and is its refusal.
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String>;
     /// Run the call with what it was judged to hold. There is no default,
-    /// so every tool has the permit in its hand. A dispatched call reaches
-    /// its tool only through [`perform`]; the host's own verbs call this
-    /// with [`Allowed::none`].
+    /// so every tool has the permit in its hand, and claims each act on it
+    /// just before doing it (#1430). A dispatched call reaches its tool
+    /// only through [`perform`]; the host's own verbs call [`perform`]
+    /// with [`Allowed::host`].
     /// `progress` receives output as it is produced; it is a view of the
     /// work, never the evidence.
-    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;
-    /// Whether this tool can run a call without an effect it would also
-    /// have used: it runs it contained instead. Only such a tool says so;
-    /// for every other, a call that lost an effect is not run ([`perform`]).
-    fn does_without(&self, _lost: &Want) -> bool {
-        false
-    }
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome;
     /// The operator stopped the call while it ran (#529): end the work it
     /// started, every descendant included. Called from the edge's
     /// supervisor, possibly while [`Tool::run`] is blocked on another
@@ -307,22 +312,26 @@ pub(crate) fn failed(text: String) -> Outcome {
 }
 
 /// The one way a dispatched call reaches its tool, the same for all of them:
-/// a permit that holds nothing, or that dropped an effect the tool cannot do
-/// without, runs nothing, and the result says why.
+/// a permit that holds nothing runs nothing, and the result says why. What a
+/// `no` took from the permit's optional effects refuses no call: a tool
+/// claims such an effect only when it is held, and does without it.
 pub fn perform(
     tool: &dyn Tool,
     call: &Call,
-    allowed: &Allowed,
+    (allowed, places): (&Allowed, &dyn Places),
     progress: &mut dyn FnMut(&str),
 ) -> Outcome {
     if allowed.held.is_empty() {
         return failed("not run: the call's effects were not judged".into());
     }
-    let needed = (allowed.dropped.iter()).find(|dropped| !tool.does_without(&dropped.want));
-    if let Some(dropped) = needed {
-        return failed(format!("not run: {}", dropped.why.refused()));
+    let claims = Claims::new(call, allowed, places).declaring(tool);
+    let mut outcome = tool.run(call, &claims, progress);
+    for fault in claims.faults() {
+        let line = format!("writfold: {fault}");
+        progress(&line);
+        outcome.text = format!("{line}\n{}", outcome.text);
     }
-    tool.run(call, allowed, progress)
+    outcome
 }
 
 #[cfg(test)]
@@ -377,6 +386,49 @@ mod tests {
             None
         );
         assert_eq!(Receipt::parse("coverage=complete source=a record=b"), None);
+    }
+
+    /// What a `no` took from a call's optional effects refuses no call.
+    #[test]
+    fn a_dropped_effect_refuses_no_call() {
+        use crate::wants::Unread;
+
+        struct Runs;
+        impl Tool for Runs {
+            fn name(&self) -> &'static str {
+                "runs"
+            }
+            fn kind(&self) -> Kind {
+                Kind::Read
+            }
+            fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+                Ok(Wants::one(Act::Read))
+            }
+            fn run(&self, _: &Call, _: &Claims<'_>, _: &mut dyn FnMut(&str)) -> Outcome {
+                Outcome {
+                    status: Status::Ok,
+                    ..failed("ran".into())
+                }
+            }
+        }
+        let mut allowed = Allowed::host(vec![Want::tree(Act::Read)]);
+        allowed.dropped.push(Dropped {
+            want: Want::tree(Act::Plan),
+            why: Kept::Lacks("the plan"),
+        });
+        let call = Call {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            id: CallId(1),
+            agent: AgentId(1),
+            tool: "runs".into(),
+            kind: Kind::Read,
+            subject: String::new(),
+            args: String::new(),
+        };
+        let done = perform(&Runs, &call, (&allowed, &Unread), &mut |_| {});
+        assert_eq!((done.status, done.text.as_str()), (Status::Ok, "ran"));
     }
 
     #[test]

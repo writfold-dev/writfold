@@ -178,11 +178,17 @@ for _ in range(100):
         break
     time.sleep(0.1)
 # The operator is typing while the two requests are raised.
-for at, letter in enumerate('yes2yes1yes'):
-    tmux('send-keys', '-l', letter)
-    if at == 2:
-        GO.set()
-    time.sleep(0.25)
+# The keys are sent by tmux itself, 0.1 s apart. A second without a key
+# hands the keyboard to the box (#970), and what is typed then is the box's:
+# a process of this script's for each letter could be that late on a busy
+# machine.
+typing = []
+for letter in 'yes2yes1yes':
+    typing += ['send-keys', '-l', letter, ';', 'run-shell', 'sleep 0.1', ';']
+GO.set()
+tmux(*typing[:-1])
+# The box opens while they arrive, and is up when the last one has.
+time.sleep(1.0)
 if len(REQUESTS) != 3 or not has('2 requests') or has('answered'):
     fail('a key typed across the request answered it')
 print('ok   keys typed while a box opens answer nothing')

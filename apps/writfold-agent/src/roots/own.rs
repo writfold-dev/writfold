@@ -50,21 +50,12 @@ pub fn inside(path: &Path, home: Option<&Path>) -> bool {
 }
 
 /// Whether writing `path` would write the operator's folder, or could put
-/// another in its place: it lies in it, holds it deeper than its own
-/// entries, or holds a link on the way to it. The home folder and what holds
-/// it are bound by no sandbox, so they are judged as any folder is.
+/// another in its place: it lies in it, or holds a link on the way to it. A
+/// folder that only holds it, however deep, is not: a command finds it empty
+/// and the folders above it held. The home folder and what holds it are
+/// bound by no sandbox, so they are judged as any folder is.
 pub fn written(path: &Path, home: Option<&Path>) -> bool {
-    taken(path, home) || (!whole(path, home) && !links_in(path, home).is_empty())
-}
-
-/// [`written`] for the tree's companions, the work folders: a link there is
-/// said at the session's start ([`linked`]) and refuses nothing.
-pub fn taken(path: &Path, home: Option<&Path>) -> bool {
-    let deeper = || {
-        (folders(home).iter())
-            .any(|own| own != path && own.starts_with(path) && own.parent() != Some(path))
-    };
-    inside(path, home) || (!whole(path, home) && deeper())
+    inside(path, home) || (!whole(path, home) && !links_in(path, home).is_empty())
 }
 
 fn whole(path: &Path, home: Option<&Path>) -> bool {

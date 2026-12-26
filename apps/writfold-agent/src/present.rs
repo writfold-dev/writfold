@@ -31,11 +31,17 @@ mod agents;
 mod boxed;
 mod effort;
 mod files;
+#[cfg(test)]
+mod inert_tests;
 mod menu;
+mod modes;
 mod offer;
 mod open;
 mod paint;
+#[cfg(test)]
+mod paste_tests;
 mod pointer;
+mod refused;
 mod request;
 mod review;
 mod rewind;
@@ -99,6 +105,12 @@ pub struct Present {
     /// The list of models was last drawn too short to choose on: Enter and
     /// the arrows change nothing (#1375).
     short: std::cell::Cell<bool>,
+    /// What the operator's files say of efforts (#1382), and whether this
+    /// session has chosen one.
+    pub kept: crate::efforts::Kept,
+    set_here: bool,
+    /// What the row of the last choice ends with: what was remembered.
+    pub row_end: Option<String>,
     /// The choices of model and effort that were sent and not yet said to be
     /// in use, in their order: the next one is compared with the last.
     chosen: Vec<ModelChoice>,
@@ -106,6 +118,8 @@ pub struct Present {
     rewind: Option<List>,
     login: Option<sign_in::Open>,
     note: Option<String>,
+    /// Why the last paste did not go in; it stays until a key.
+    refused: Option<String>,
     /// The model the list asks about before allowing it (#1010), and whether
     /// the operator's file has a `children` list at all.
     asking: Option<String>,
@@ -145,6 +159,8 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/mode` screen, from the command until it is left (#1435).
+    modes: Option<modes::Open>,
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
@@ -196,9 +212,13 @@ impl Present {
             rewind: None,
             login: None,
             note: None,
+            refused: None,
             asking: None,
             short: Default::default(),
             chosen: Vec::new(),
+            kept: crate::efforts::Kept::default(),
+            set_here: false,
+            row_end: None,
             listed_children: false,
             cut_at: 0,
             models: Models::default(),
@@ -219,6 +239,7 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            modes: None,
             keyed: false,
             record: Default::default(),
             codex: Default::default(),
@@ -239,8 +260,20 @@ impl Present {
             shared,
             how: self.how,
             draw: self.draw,
+            kept: self.kept.clone(),
             ..Present::new(fields, self.measure)
         })
+    }
+
+    /// What every input changes, whatever it is.
+    fn noted(&mut self, input: &Input) {
+        self.page_key = true;
+        self.armed = false;
+        self.ask.last_input = self.ask.now;
+        self.ask.typing |= matches!(
+            input,
+            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
+        );
     }
 
     /// Take one input; edits and the pager are handled here.
@@ -252,14 +285,12 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
+        self.surface.set_fill(screen.theme().filled());
         // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
         };
-        self.page_key = true;
-        self.armed = false;
-        self.ask.last_input = self.ask.now;
-        self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
+        self.noted(&input);
         // The empty draft that follows an Enter whose text was put back is
         // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
@@ -268,20 +299,16 @@ impl Present {
             self.surface.load(&text);
             return Ok(Step::Continue);
         }
-        if let Input::Draft { text, .. } = &input {
-            self.drafted(text);
-        }
-        if let Input::Submit(text) = &input {
-            self.brings(text);
+        match &input {
+            Input::Draft { text, .. } => self.drafted(text),
+            Input::Submit(text) | Input::Prompt(text) => self.brings(text),
+            _ => {}
         }
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
             Outcome::Box(key) => Ok(self.box_key(key, scene)),
-            Outcome::Menu(key) => {
-                let step = self.menu_key(key, scene);
-                self.answered_here(step, screen, size)
-            }
+            Outcome::Menu(key) => self.menu_answered(key, screen, scene, size),
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
                 Ok(self.login_input(&outcome, scene))
@@ -297,11 +324,15 @@ impl Present {
                 self.pointed(&outcome, screen);
                 Ok(Step::Continue)
             }
-            Outcome::Submit(text) => {
+            Outcome::Submit(_) | Outcome::Prompt(_) => {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text, scene);
+                let step = match outcome {
+                    Outcome::Prompt(text) => Step::Submit(text),
+                    Outcome::Submit(line) => self.run_line(line, scene),
+                    _ => Step::Continue,
+                };
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -311,7 +342,10 @@ impl Present {
                 Ok(Step::Continue)
             }
             Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
-            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
+            Outcome::Screen(key) if self.usage.is_some() => {
+                self.usage_key(key, screen, scene, size)
+            }
+            Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -340,9 +374,15 @@ impl Present {
 
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        let screens = self.login.is_some() || self.usage.is_some();
+        let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
+}
+
+/// A prompt on one row of a list, with what a terminal would act on named.
+fn flat(text: &str) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    writfold_harness_view::inert::shown(&words, " ", &[]).text
 }
 
 #[cfg(test)]
@@ -381,3 +421,5 @@ mod tests {
         Ok(())
     }
 }
+#[cfg(test)]
+mod load_tests;

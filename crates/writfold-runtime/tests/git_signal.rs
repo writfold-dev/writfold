@@ -18,8 +18,9 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use writfold_domain::ByteCount;
 use writfold_runtime::fs::{ContainedRoot, RelativePath};
+use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
-    GitBudgets, GitError, GitExecutable, KbRepository, gate_worktree_prune, kb_status,
+    GitBudgets, GitError, GitExecutable, KbRepository, gate_worktree_remove, kb_status,
 };
 use writfold_runtime::process::{ProcessError, ProcessSupervisor};
 use writfold_runtime::testdir::Dir;
@@ -147,6 +148,7 @@ fn test() -> TestResult {
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: Some(&tree),
+        programs: Programs::Off,
     };
     let bytes = ByteCount::new(1 << 20)?;
     let budgets = GitBudgets::new(bytes, bytes, bytes, Duration::from_secs(60));
@@ -181,10 +183,11 @@ fn test() -> TestResult {
 
     // A write is started once, whatever ended it.
     let file = stage.git(1)?;
-    let pruned = gate_worktree_prune(&stage.admit(&file)?, &git_dir, budgets, &going);
+    let gone = stage.base.join("gone");
+    let removed = gate_worktree_remove(&stage.admit(&file)?, &git_dir, &gone, budgets, &going);
     expect(
-        matches!(&pruned, Err(GitError::Signaled { command, signal: 7, .. }) if command == "worktree"),
-        &format!("{pruned:?}"),
+        matches!(&removed, Err(GitError::Signaled { command, signal: 7, .. }) if command == "worktree"),
+        &format!("{removed:?}"),
     )?;
     expect(stage.starts()? == 1, "a write is not run again")?;
 

@@ -2,8 +2,12 @@
 
     python3 long_paste.py path/to/writfold-agent path/to/writfold
 
-A log of 180 lines is pasted and sent; a paste near the limit leaves the
-prompt usable; one past it is refused and said, and the draft stands.
+A log of 180 lines is pasted, stands as one word, is typed round and
+unfolded, and is sent with every byte after two resizes; a paste that
+begins with `/quit` is sent, not run, also when recalled; tabs and an ESC reach the model as
+they came and are drawn as text; a NUL is refused; a paste near the limit
+leaves the prompt usable; one past it is refused and said, and the draft
+stands, at 100 and at 60 columns.
 """
 import http.server
 import json
@@ -112,6 +116,12 @@ def paste(text):
     tmux('paste-buffer', '-p', '-r')
 
 
+def marked(text):
+    """Paste `text` byte for byte: tmux's own paste writes an ESC as `^[`."""
+    wire = b'\x1b[200~' + text.encode() + b'\x1b[201~'
+    tmux('send-keys', '-H', *[f'{byte:02x}' for byte in wire])
+
+
 def typed(word, within):
     """Type `word` and give the seconds until the prompt shows it."""
     began = time.monotonic()
@@ -147,11 +157,71 @@ LOG = ''.join(f'2026-12-25 09:14:{n % 60:02} INFO  loader: batch {n} of 180, twe
               for n in range(1, 181))
 assert len(LOG) > 8192
 paste(LOG)
+wait_for('paste 1 · 180 lines')
+wait_for('✓ pasted 180 lines')
 typed('AFTERLOG', 10)
-if LOG + 'AFTERLOG' not in said(sent()):
+if any('loader: batch' in line for line in screen()):
+    fail('the folded log shows its lines')
+# Back over the word in one step, onto it, and out the other side.
+tmux('send-keys', *['Left'] * 9)
+wait_for('tab unfold')
+tmux('send-keys', 'Tab')
+wait_for('tab fold')
+wait_for('loader: batch')
+tmux('send-keys', 'Tab')
+wait_for('paste 1 · 180 lines')
+tmux('send-keys', 'C-a')
+typed('BEFORELOG', 5)
+for width in ('40', '100'):
+    tmux('resize-window', '-x', width, '-y', '30')
+    wait_for('paste 1')
+if 'BEFORELOG' + LOG + 'AFTERLOG' not in said(sent()):
     fail('the log did not reach the model whole')
-print(f'ok   a log of 180 lines, {len(LOG)} bytes, is sent whole')
+print(f'ok   a log of 180 lines, {len(LOG)} bytes, is one word and is sent whole')
 time.sleep(1.5)
+
+# A paste that begins as a command does is a prompt: the provider gets it.
+QUIT = '/quit' + '\nnot a command' * 7
+paste(QUIT)
+wait_for('paste 2 · 8 lines')
+if QUIT not in said(sent()) or any('exit=0' in line for line in screen()):
+    fail('a pasted /quit was run as a command')
+print('ok   a paste that begins with /quit is sent as a prompt')
+time.sleep(1.5)
+# Recalled, it is the same prompt and still no command.
+before = len(REQUESTS)
+tmux('send-keys', 'Up')
+time.sleep(1)
+tmux('send-keys', 'Enter')
+for _ in range(100):
+    if len(REQUESTS) > before:
+        break
+    time.sleep(0.1)
+if len(REQUESTS) <= before or QUIT not in said(REQUESTS[-1][1]) or any('exit=0' in line for line in screen()):
+    fail('a recalled /quit was run as a command')
+print('ok   recalled, it is sent as a prompt again')
+time.sleep(1.5)
+
+RAW = '\tif x:\n\t\tfail \x1b[31mred\x1b[0m\x07 \u202eend\n'
+marked(RAW)
+wait_for('! 4 control')
+if not any('\\x1b[31mred\\x1b[0m\\x07' in line for line in screen()):
+    fail('the escapes are not drawn as text')
+if any('\x1b' in line for line in screen()):
+    fail('an escape reached the screen')
+typed('AFTERRAW', 10)
+if RAW + 'AFTERRAW' not in said(sent()):
+    fail(f'tabs and escapes did not reach the model: {said(REQUESTS[-1][1])!r}')
+print('ok   tabs, ESC and a direction override reach the model and are drawn as text')
+time.sleep(1.5)
+
+marked('before\0after')
+wait_for('not pasted: it is not text')
+typed('NOTHING', 5)
+if any('before' in line and 'NOTHING' in line for line in screen()):
+    fail('a part of a refused paste went in')
+tmux('send-keys', 'C-c')
+print('ok   a paste with a NUL is refused and said')
 
 BIG = ''.join(f'{n:06} a line of a very long paste that nobody wants to read in the prompt\n' for n in range(3300))
 paste(BIG)
@@ -162,6 +232,13 @@ if slow > 1:
     fail('typing beside a long paste is slow')
 paste(BIG)
 wait_for('not pasted:')
+wait_for('put it in a file and name it with @')
+tmux('resize-window', '-x', '60', '-y', '30')
+wait_for('file and name it with @')
+for part in ('✗ not pasted:', 'a prompt holds 256 KB', 'name it with @'):
+    if not any(part in line for line in screen()):
+        fail(f'at 60 columns the refusal lost {part!r}')
+tmux('resize-window', '-x', '100', '-y', '30')
 typed('STILLHERE', 5)
 if BIG not in said(sent()) or 'STILLHERE' not in said(REQUESTS[-1][1]):
     fail('the draft did not stand')

@@ -20,13 +20,16 @@ mod child_models;
 mod clipboard;
 mod colours;
 mod core_policy;
+mod count;
 mod cursor;
 mod declared;
 mod demo;
 mod digest;
 mod edge;
 mod editor;
+mod efforts;
 mod faults;
+mod filters;
 mod full;
 #[cfg(test)]
 mod host_git;
@@ -47,6 +50,7 @@ mod profiles;
 mod provider;
 mod providers;
 mod queue;
+mod quoted;
 mod recall;
 mod refusal;
 mod roots;
@@ -191,6 +195,9 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(_) => ExitCode::FAILURE,
         };
+    }
+    if let Some(code) = count::main_with(&args) {
+        return code;
     }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;

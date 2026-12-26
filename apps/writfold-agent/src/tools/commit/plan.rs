@@ -6,6 +6,7 @@ use crate::tools::landed;
 use std::path::{Component, Path, PathBuf};
 use writfold_core::native::{commit::Place, run::Landed};
 use writfold_harness::event::PlannedCommit;
+use writfold_harness_view::inert::{Rule, written};
 use writfold_runtime::git::host;
 
 /// The hooks a commit and a new branch would run.
@@ -51,12 +52,13 @@ pub(super) fn empty(barred: String) -> PlannedCommit {
     }
 }
 
-/// The commit `asked` of the work tree at `git.at`, whose KB is at `kb`.
-pub fn plan(git: &mut Git, kb: &Path, asked: &Asked) -> PlannedCommit {
-    planned(git, kb, asked).unwrap_or_else(empty)
+/// What the call would make, the changes counted from the commit `since`: what the new
+/// commit will hold where its parent is not the tree's HEAD.
+pub fn plan_since(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> PlannedCommit {
+    planned(git, kb, asked, since).unwrap_or_else(empty)
 }
 
-fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, String> {
+fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<PlannedCommit, String> {
     let tree = std::fs::canonicalize(git.at)
         .map_err(|why| format!("the work tree cannot be read: {why}"))?;
     let top = git.run(&["rev-parse", "--show-toplevel"])?;
@@ -85,9 +87,20 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
     let mut places: Vec<Place> = (asked.paths.iter())
         .map(|path| place(git, &tree, &kb, path))
         .collect::<Result<_, _>>()?;
+    for path in &asked.paths {
+        if names_a_submodule(git, &tree, path)? {
+            let path = crate::quoted::quoted(path);
+            return Err(format!(
+                "{path} is a submodule: commit does not take one; next: commit it with your own git"
+            ));
+        }
+    }
     let mut files = Vec::new();
     if places.iter().all(|place| *place == Place::Inside) && !places.is_empty() {
-        files = changed(git, parent.is_some(), &asked.paths)?;
+        files = changed(git, parent.is_some().then_some(since), &asked.paths)?;
+        if let Some(why) = elsewhere(&tree, &asked.paths, &files) {
+            return Err(why);
+        }
         if files.is_empty() {
             return Err("nothing to commit under these paths".to_owned());
         }
@@ -115,6 +128,55 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         barred: None,
         made: None,
     })
+}
+
+/// Why a commit that names a repository of its own inside this one, or a
+/// file of one, is not made here: it is committed there, and the step is named
+/// (#1337).
+fn elsewhere(tree: &Path, paths: &[String], files: &[(String, String)]) -> Option<String> {
+    // The nearest repository at or above a path, below the tree.
+    let holder = |path: &String| {
+        let at = flat(tree, path);
+        let above = at.ancestors();
+        let inside = above.take_while(|above| *above != tree && above.starts_with(tree));
+        let held = inside
+            .into_iter()
+            .find(|above| above.join(".git").exists())?;
+        let held = std::fs::canonicalize(held).ok()?;
+        Some((held, at))
+    };
+    let kept_here = |at: &Path| {
+        files
+            .iter()
+            .any(|(file, _)| tree.join(file).starts_with(at))
+    };
+    let mut theirs = (paths.iter().filter_map(holder)).filter(|(_, at)| !kept_here(at));
+    let (nested, first) = theirs.next()?;
+    // A name of the tree is shown with nothing in it that draws as other text.
+    let shown = |path: &Path| written(Rule::Whole, &path.display().to_string());
+    let full: Vec<String> = std::iter::once(first)
+        .chain(theirs.filter(|(held, _)| *held == nested).map(|(_, at)| at))
+        .map(|at| shown(&at))
+        .collect();
+    Some(format!(
+        "{} is a repository of its own, committed apart; next: the operator types /work {}, then call commit with these full paths and no others: {}",
+        shown(nested.strip_prefix(tree).unwrap_or(&nested)),
+        shown(&nested),
+        full.join(", ")
+    ))
+}
+
+/// Whether `path` itself is recorded as a submodule.
+fn names_a_submodule(git: &Git, tree: &Path, path: &str) -> Result<bool, String> {
+    let at = flat(tree, path);
+    if !at.starts_with(tree) {
+        return Ok(false);
+    }
+    let listed = git.run(&["ls-files", "-s", "-z", "--", path])?;
+    Ok((listed.fields().iter())
+        .filter(|entry| entry.starts_with("160000 "))
+        .filter_map(|entry| entry.split_once('\t'))
+        .any(|(_, name)| flat(tree, name) == at))
 }
 
 /// `path` with `.` and `..` resolved by name, under `tree`.
@@ -165,7 +227,11 @@ fn place(git: &Git, tree: &Path, kb: &Path, path: &str) -> Result<Place, String>
 
 /// Each file a commit of `paths` would hold, with its added and removed
 /// lines, sorted by path.
-fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, String)>, String> {
+fn changed(
+    git: &Git,
+    since: Option<&str>,
+    paths: &[String],
+) -> Result<Vec<(String, String)>, String> {
     let with = |head: &[&str]| -> Vec<String> {
         (head.iter().map(|arg| (*arg).to_owned()))
             .chain(std::iter::once("--".to_owned()))
@@ -173,7 +239,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             .collect()
     };
     let mut files = std::collections::BTreeMap::new();
-    if born {
+    if let Some(since) = since {
         let diff = git.run(&with(&[
             "diff",
             "--numstat",
@@ -185,7 +251,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             // would look into it, running what its configuration names.
             "--ignore-submodules=all",
             "--relative",
-            "HEAD",
+            since,
         ]))?;
         if !diff.ok {
             return Err(format!("git diff failed: {}", diff.err));
@@ -204,7 +270,7 @@ fn changed(git: &Git, born: bool, paths: &[String]) -> Result<Vec<(String, Strin
             files.insert(path.to_owned(), lines);
         }
     }
-    let cached: &[&str] = if born {
+    let cached: &[&str] = if since.is_some() {
         &["ls-files", "-z", "--others", "--exclude-standard"]
     } else {
         &[
@@ -241,5 +307,11 @@ fn is_repository(at: &Path) -> bool {
 /// Refuse when the Git configuration would run a program that a session can
 /// write: it would run outside the sandbox.
 pub(super) fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
-    host::configured(top, fields, &git.program.search)
+    use writfold_runtime::git::start::Programs;
+    let programs = crate::filters::programs();
+    if programs == Programs::Unchecked {
+        return Ok(());
+    }
+    let after_sandbox = programs == Programs::CheckedAfterSandbox;
+    host::configured(top, fields, &git.program.search, after_sandbox)
 }

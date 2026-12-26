@@ -11,6 +11,7 @@ fn a_list_that_runs_nothing_reaches_nothing() -> io::Result<()> {
     let typed = |text: &str| Input::Draft {
         text: text.to_owned(),
         cursor: text.len(),
+        pastes: Default::default(),
     };
     let inputs = [
         typed("/"),
@@ -87,6 +88,7 @@ fn a_model_and_its_effort_are_chosen_on_one_screen_or_typed() -> io::Result<()> 
     let empty = || Input::Draft {
         text: String::new(),
         cursor: 0,
+        pastes: Default::default(),
     };
     let mut press = |present: &mut Present, key| -> io::Result<Step> {
         let step = present.input(Input::Menu(key), &mut screen, &scene, size)?;
@@ -270,6 +272,7 @@ fn enter_changes_nothing_on_a_screen_too_short_to_choose() -> io::Result<()> {
     let cleared = Input::Draft {
         text: String::new(),
         cursor: 0,
+        pastes: Default::default(),
     };
     present.input(cleared, &mut screen, &scene, size)?;
     assert_eq!(present.surface.typed(), "/model ");

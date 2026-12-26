@@ -4,7 +4,24 @@ use super::Scene;
 use writfold_harness::event::{Mode, ModeShown, mode_within, next_mode};
 
 /// What the row and the box of open say it gives up.
-pub const OPEN_MEANS: &str = "commands run as you, with your files, network and sign-ins. No way back: changes to files stay; rewind takes back the conversation only. What a rule denies and what a file turns off is still refused.";
+const OPEN_MEANS: &str = "commands run as you, with your files, network and sign-ins. No way back: changes to files stay; rewind takes back the conversation only. What a rule denies and what a file turns off is still refused.";
+
+/// The same where a file keeps commands in the sandbox.
+const OPEN_KEPT: &str = "nothing is asked, but commands stay in the sandbox: a file turns off something a free command could do. No way back: changes to files stay; rewind takes back the conversation only.";
+
+/// What open gives up, as the engine has it here.
+pub fn open_means(kept: bool) -> &'static str {
+    if kept { OPEN_KEPT } else { OPEN_MEANS }
+}
+
+/// What open is, in a few words.
+pub fn open_head(kept: bool) -> &'static str {
+    if kept {
+        "sandboxed, nothing is asked"
+    } else {
+        "no sandbox, nothing is asked"
+    }
+}
 
 impl Scene {
     /// The mode in force; auto until the engine says.
@@ -20,6 +37,17 @@ impl Scene {
     /// Whether open is one of Shift+Tab's stops.
     pub fn open_in_cycle(&self) -> bool {
         self.mode.is_some_and(|shown| shown.cycle)
+    }
+
+    /// Whether open would keep commands in the sandbox here.
+    pub fn open_kept(&self) -> bool {
+        self.mode.is_some_and(|shown| shown.open_kept)
+    }
+
+    /// Whether commands have the network while the mode asks to leave the
+    /// sandbox.
+    pub fn network_on(&self) -> bool {
+        self.mode.is_some_and(|shown| shown.network)
     }
 
     /// The engine's word on the mode. A switch that changes it says what a
@@ -39,12 +67,15 @@ impl Scene {
         }
         let ceiling = shown.ceiling;
         match shown.mode {
-            Mode::Open => self.note(&format!("OPEN: {OPEN_MEANS}")),
+            Mode::Open => self.note(&format!("OPEN: {}", open_means(shown.open_kept))),
             Mode::Confirm if before == ceiling && !mode_within(Mode::Flow, ceiling) => {
                 self.note(&format!("this project allows at most {}", word(ceiling)));
             }
             Mode::Flow if !shown.cycle && mode_within(Mode::Open, ceiling) => {
-                self.note("`/mode open` turns the sandbox off and asks nothing");
+                self.note(match shown.open_kept {
+                    true => "`/mode open` asks nothing; commands stay in the sandbox",
+                    false => "`/mode open` turns the sandbox off and asks nothing",
+                });
             }
             Mode::Confirm | Mode::Auto | Mode::Flow => {}
         }
@@ -87,6 +118,8 @@ mod tests {
             mode,
             ceiling: Mode::Open,
             cycle: false,
+            open_kept: false,
+            network: false,
         }
     }
 

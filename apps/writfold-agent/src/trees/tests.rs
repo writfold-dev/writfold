@@ -4,10 +4,28 @@
 use super::*;
 use writfold_runtime::testdir::Dir;
 
+mod kept;
+mod place;
+
 type TestResult = Result<(), String>;
 
 fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
-    git(dir, args)
+    let done = writfold_runtime::testdir::command("git")
+        .args([
+            "-c",
+            "user.name=writfold",
+            "-c",
+            "user.email=writfold@localhost",
+        ])
+        .args(["-c", "commit.gpgsign=false"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .map_err(|why| why.to_string())?;
+    match done.status.success() {
+        true => Ok(String::from_utf8_lossy(&done.stdout).trim_end().to_owned()),
+        false => Err(String::from_utf8_lossy(&done.stderr).into_owned()),
+    }
 }
 
 /// A repository with one commit and the files `a`, `b` and `c`.
@@ -276,5 +294,134 @@ fn a_path_the_parent_changed_again_after_the_snapshot_is_a_conflict() -> TestRes
         std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?,
         "a\nuncommitted\nand more\n"
     );
+    Ok(())
+}
+
+#[test]
+fn a_snapshot_and_a_seal_look_into_no_submodule_and_say_what_they_left() -> TestResult {
+    let (_dir, main) = repo("submodule")?;
+    let why = |e: std::io::Error| e.to_string();
+    let sub = main.join("sub");
+    std::fs::create_dir(&sub).map_err(why)?;
+    sh(&sub, &["init", "-q"])?;
+    std::fs::write(sub.join("f"), "a\n").map_err(why)?;
+    sh(&sub, &["add", "f"])?;
+    sh(&sub, &["commit", "-qm", "s"])?;
+    let modules = "[submodule \"sub\"]\n\tpath = sub\n\turl = ./sub\n\tignore = none\n";
+    std::fs::write(main.join(".gitmodules"), modules).map_err(why)?;
+    sh(&main, &["add", ".gitmodules", "sub"])?;
+    sh(&main, &["commit", "-qm", "sub"])?;
+    let mark = main.join(".git/mark");
+    let filter = format!("sh -c 'echo ran >> {}; cat'", mark.display());
+    sh(&sub, &["config", "filter.marks.clean", &filter])?;
+    std::fs::write(sub.join(".git/info/attributes"), "* filter=marks\n").map_err(why)?;
+    std::fs::File::options()
+        .write(true)
+        .open(sub.join("f"))
+        .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+        .map_err(why)?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    // The child's own tree gets a checkout of its own at the recorded commit.
+    let kids = root.join("sub");
+    let from = sub.display().to_string();
+    let to = kids.display().to_string();
+    let copy = format!("rm -rf '{to}' && cp -a '{from}' '{to}'");
+    let done = writfold_runtime::testdir::command("sh")
+        .args(["-c", &copy])
+        .status()
+        .map_err(why)?;
+    assert!(done.success());
+    std::fs::write(root.join("c"), "kid\n").map_err(why)?;
+    let line = trees.seal(KID);
+    assert!(!mark.exists());
+    assert!(line.contains("changed=1: c"), "{line}");
+    let made = "\n# left out when the tree was made: \"sub\"";
+    assert!(line.contains(made), "{line}");
+    assert!(line.contains("out of the commit: \"sub\""), "{line}");
+    Ok(())
+}
+
+/// A repository at `at` with a file `work`, committed when asked.
+fn inner(at: &Path, committed: bool) -> TestResult {
+    let why = |e: std::io::Error| e.to_string();
+    std::fs::create_dir_all(at).map_err(why)?;
+    sh(at, &["init", "-q"])?;
+    std::fs::write(at.join("work"), "kept\n").map_err(why)?;
+    if committed {
+        sh(at, &["add", "work"])?;
+        sh(at, &["commit", "-qm", "w"])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_new_repository_of_the_parent_is_said_as_the_tree_is_made() -> TestResult {
+    let (_dir, main) = repo("new-above")?;
+    inner(&main.join("held"), true)?;
+    inner(&main.join("bare"), false)?;
+    let trees = trees_for(&main);
+    let said = trees.grow(KID, 1).operator.unwrap_or_default();
+    assert!(said.ends_with(": \"bare\", \"held\""), "{said}");
+    let root = trees.root(KID, &main)?;
+    assert!(!root.join("held").exists() && !root.join("bare").exists());
+    let line = trees.seal(KID);
+    assert!(line.contains("commit=none"), "{line}");
+    assert!(line.ends_with("made: \"bare\", \"held\""), "{line}");
+    assert!(main.join("held/work").is_file() && main.join("bare/work").is_file());
+    Ok(())
+}
+
+/// The person's work tree whose folder is away keeps its entry through a
+/// session with no child, one with a child, and a removal Git refused at
+/// first; the session's own entries are gone.
+#[test]
+fn a_session_removes_only_the_work_trees_it_made() -> TestResult {
+    let (_dir, main) = repo("away")?;
+    let theirs = Dir::new("trees-theirs").map_err(|e| e.to_string())?;
+    let at = theirs.join("tree");
+    sh(
+        &main,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            &at.display().to_string(),
+        ],
+    )?;
+    std::fs::rename(&at, theirs.join("away")).map_err(|e| e.to_string())?;
+    let entries = || -> Result<usize, String> {
+        let listed = sh(&main, &["worktree", "list", "--porcelain"])?;
+        Ok((listed.lines())
+            .filter(|line| line.starts_with("worktree "))
+            .count())
+    };
+    drop(trees_for(&main));
+    assert_eq!(entries()?, 2, "after a session with no child");
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    assert_eq!(entries()?, 3);
+    drop(trees);
+    assert_eq!(entries()?, 2, "after a session with a child");
+    for adopted in [true, false] {
+        let trees = trees_for(&main);
+        trees.grow(KID, 1);
+        let root = trees.root(KID, &main)?;
+        std::fs::write(root.join("a"), "kid\n").map_err(|e| e.to_string())?;
+        trees.seal(KID);
+        // Git refuses to remove a work tree that lost its `.git` file.
+        std::fs::remove_file(root.join(".git")).map_err(|e| e.to_string())?;
+        if adopted {
+            sh(&main, &["checkout", "-q", "--", "a"])?;
+            trees
+                .take(KID, &main)
+                .map_err(|why| format!("adopt: {why}"))?;
+        }
+        drop(trees);
+        assert_eq!(entries()?, 2, "after a removal refused at first");
+        assert!(!root.exists());
+    }
     Ok(())
 }

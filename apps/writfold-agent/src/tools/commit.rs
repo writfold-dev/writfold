@@ -2,6 +2,7 @@
 //! session runs can write `.git`. Whether it may be made was decided before
 //! this runs, by the proved `native::commit::admit` over [`Commit::planned`];
 //! this performs it. The Git commands are tested, not proved.
+mod apart;
 mod git;
 mod plan;
 mod worktree;
@@ -14,7 +15,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use writfold_harness::tool::Allowed;
+use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::wants::{Places, Wants};
 use writfold_harness::{
     event::PlannedCommit,
@@ -92,19 +93,59 @@ impl Commit {
         }
     }
 
+    /// The KB as a commit in `folder` reads it. One that is the session's
+    /// tree is the tree's own files, in a work folder inside it too: none of
+    /// them is reserved there that is not in the tree (#1337).
+    fn kb_of<'a>(&'a self, folder: Option<&'a PathBuf>) -> &'a Path {
+        let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let tree = real(&self.tree);
+        match folder {
+            Some(folder) if real(&self.kb) == tree && real(folder).starts_with(&tree) => folder,
+            _ => &self.kb,
+        }
+    }
+
     /// What the call would make, as things are now.
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
         let asked = plan::asked(args)?;
         let (at, folder) = self.place_of(agent, &asked).ok()?;
         let program = self.program();
         let mut git = program.at(&at, self.bound);
-        let mut plan = plan::plan(&mut git, &self.kb, &asked);
+        Some(self.plan_in(&mut git, agent, folder, &asked))
+    }
+
+    fn plan_in(
+        &self,
+        git: &mut Git,
+        agent: AgentId,
+        folder: Option<PathBuf>,
+        asked: &plan::Asked,
+    ) -> PlannedCommit {
+        let own = match folder {
+            None => self.trees.snapshot_of(agent),
+            Some(_) => None,
+        };
+        // A branch of a child's own tree starts below what the tree stands on.
+        let since = match (&own, &asked.branch) {
+            (Some(snapshot), Some(_)) => snapshot.head.as_str(),
+            _ => "HEAD",
+        };
+        let mut plan = plan::plan_since(git, self.kb_of(folder.as_ref()), asked, since);
+        match own {
+            Some(snapshot) => {
+                apart::planned(git, &mut plan, &snapshot, asked.branch.is_some());
+            }
+            None if asked.branch.is_some() && plan.parent.is_some() && plan.barred.is_none() => {
+                plan.barred = apart::unmarked(git, "HEAD").err();
+            }
+            None => {}
+        }
         plan.folder = folder.map(|folder| folder.display().to_string());
-        Some(plan)
+        plan
     }
 
     /// Make the commit that was shown; the outcome, or why nothing was.
-    fn make(&self, call: &Call) -> Result<Outcome, String> {
+    fn make(&self, claimed: &Claimed, call: &Call) -> Result<Outcome, String> {
         let asked = plan::asked(&call.args).ok_or("the arguments are not readable")?;
         let shown = call.commit.as_deref().ok_or("the commit was not planned")?;
         let (at, folder) = self.place_of(call.agent, &asked)?;
@@ -113,13 +154,24 @@ impl Commit {
         if let Some(why) = &shown.barred {
             return Err(why.clone());
         }
-        let mut now = plan::plan(&mut git, &self.kb, &asked);
-        now.folder = folder.map(|folder| folder.display().to_string());
+        let apart = folder.is_none() && self.trees.snapshot_of(call.agent).is_some();
+        let now = self.plan_in(&mut git, call.agent, folder, &asked);
         if now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
                 "HEAD or the files changed since this commit was shown; call commit again"
                     .to_owned()
             }));
+        }
+        let files: Vec<&str> = shown.files.iter().map(|(path, _)| path.as_str()).collect();
+        if apart && let (Some(branch), Some(parent)) = (&asked.branch, &shown.parent) {
+            let what = (parent.as_str(), branch.as_str(), asked.message.as_str());
+            let snapshots = self.trees.snapshots();
+            let made = apart::commit(&mut git, claimed, what, &files, &snapshots)?;
+            let mut done = self.result(&git, shown, &files, &made)?;
+            done.text.push_str(
+                "\nthe branch holds this commit alone; your tree stays where it was, and your work is still handed in by finishing",
+            );
+            return Ok(done);
         }
         let done = |said: git::Said, step: &str| {
             if said.ok {
@@ -129,9 +181,11 @@ impl Commit {
             }
         };
         if let (Some(_), Some(branch)) = (shown.fresh, &shown.branch) {
-            done(git.run(&["switch", "-q", "-c", branch])?, "switch")?;
+            done(
+                git.change(claimed, &["switch", "-q", "-c", branch])?,
+                "switch",
+            )?;
         }
-        let files: Vec<&str> = shown.files.iter().map(|(path, _)| path.as_str()).collect();
         // A file already removed from the index has nothing to add.
         let mut staged = vec!["add", "-A", "--"];
         for path in &files {
@@ -142,23 +196,29 @@ impl Commit {
             }
         }
         if staged.len() > 3 {
-            done(git.run(&staged)?, "add")?;
+            done(git.change(claimed, &staged)?, "add")?;
         }
         let mut commit = vec!["commit", "-q", "--no-verify", "-F", "-", "--"];
         commit.extend(&files);
-        done(git.fed(&commit, &asked.message)?, "commit")?;
-        self.result(&git, shown, &files)
+        done(git.fed(claimed, &commit, &asked.message)?, "commit")?;
+        self.result(&git, shown, &files, "HEAD")
     }
 
     /// Read the new commit back: it is complete only when it holds exactly
     /// the files that were shown.
-    fn result(&self, git: &Git, shown: &PlannedCommit, files: &[&str]) -> Result<Outcome, String> {
-        let head = git.run(&["rev-parse", "HEAD"])?.line();
+    fn result(
+        &self,
+        git: &Git,
+        shown: &PlannedCommit,
+        files: &[&str],
+        commit: &str,
+    ) -> Result<Outcome, String> {
+        let head = git.run(&["rev-parse", commit])?.line();
         if shown.parent.as_ref() == Some(&head) {
             return Err("git made no commit".to_owned());
         }
-        let short = git.run(&["rev-parse", "--short", "HEAD"])?.line();
-        let subject = git.run(&["log", "-1", "--format=%s"])?.line();
+        let short = git.run(&["rev-parse", "--short", commit])?.line();
+        let subject = git.run(&["log", "-1", "--format=%s", commit])?.line();
         let prefix = git.run(&["rev-parse", "--show-prefix"])?.line();
         let held = git.run(&[
             "diff-tree",
@@ -168,7 +228,7 @@ impl Commit {
             "--no-renames",
             "--numstat",
             "-z",
-            "HEAD",
+            commit,
         ])?;
         let mut expected: Vec<String> =
             files.iter().map(|path| format!("{prefix}{path}")).collect();
@@ -234,9 +294,14 @@ impl Tool for Commit {
         Ok(crate::tools::effects::commit(want))
     }
 
-    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let outcome = self
-            .make(call)
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let wanted = crate::tools::effects::commit(call).must;
+        let claimed = (wanted.into_iter())
+            .map(|want| claims.act(want))
+            .next()
+            .unwrap_or_else(|| Err("a commit that does nothing".into()));
+        let outcome = claimed
+            .and_then(|claimed| self.make(&claimed, call))
             .unwrap_or_else(|why| failed(format!("nothing committed: {why}")));
         progress(&outcome.text);
         outcome

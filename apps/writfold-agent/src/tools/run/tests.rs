@@ -12,6 +12,21 @@ use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
 
+/// A `sleep` of `seconds` that only this run of the tests asks for, so that
+/// a suite beside it is not taken for a descendant left behind.
+fn mark(seconds: u32) -> String {
+    format!("{seconds}.{}", std::process::id())
+}
+
+/// Whether a `sleep MARK` runs, on the whole machine.
+fn sleeping(mark: &str) -> Result<bool, String> {
+    let found = std::process::Command::new("pgrep")
+        .args(["-f", &format!("sleep {mark}([ ;]|$)")])
+        .output()
+        .map_err(|why| why.to_string())?;
+    Ok(!found.stdout.is_empty())
+}
+
 fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
     let at = Dir::new(&format!("run-{name}")).map_err(|e| e.to_string())?;
     for dir in ["src", ".git", ".writfold"] {
@@ -222,7 +237,7 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     }
     let run = tool("timeout")?;
     // A number of this run's own: other runs of the test are on the machine.
-    let mark = format!("4243.{}", std::process::id());
+    let mark = mark(4243);
     let line = format!("sleep {mark} & sleep {mark}; echo never");
     let slow = run.run_given(
         &call(&line, serde_json::json!({"timeout_s": 1})),
@@ -235,11 +250,7 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
         slow.text
     );
     std::thread::sleep(Duration::from_millis(300));
-    let left = std::process::Command::new("pgrep")
-        .args(["-f", &format!("sleep {mark}")])
-        .output()
-        .map_err(|e| e.to_string())?;
-    assert!(left.stdout.is_empty(), "a descendant outlived the timeout");
+    assert!(!sleeping(&mark)?, "a descendant outlived the timeout");
     let pass = run.run_given(
         &call("echo 'gate unit: PASS'", serde_json::json!({})),
         &mut |_| {},
@@ -288,8 +299,9 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
         return Ok(());
     }
     let run = tool("cancel")?;
-    let line = "echo x > src/part.rs; sleep 4244 & sleep 4244; echo never";
-    let asked = call(line, serde_json::json!({"write": true, "timeout_s": 600}));
+    let mark = mark(4244);
+    let line = format!("echo x > src/part.rs; sleep {mark} & sleep {mark}; echo never");
+    let asked = call(&line, serde_json::json!({"write": true, "timeout_s": 600}));
     // The supervisor's thread holds a handle and stops the call once the
     // command is really running.
     let (stops, part) = (Arc::clone(&run.stops), run.tree.join("src/part.rs"));
@@ -316,11 +328,7 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
     let told = "changes unknown: the command was stopped before it finished\nnext: ";
     assert!(stopped.text.contains(told), "{}", stopped.text);
     std::thread::sleep(Duration::from_millis(300));
-    let left = std::process::Command::new("pgrep")
-        .args(["-f", "sleep 4244"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    assert!(left.stdout.is_empty(), "a descendant outlived the stop");
+    assert!(!sleeping(&mark)?, "a descendant outlived the stop");
     Ok(())
 }
 
@@ -400,6 +408,7 @@ mod folders;
 mod given;
 mod guarded;
 mod linked;
+mod nested;
 mod observed;
 mod outside_git;
 mod reported;

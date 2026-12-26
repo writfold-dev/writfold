@@ -71,7 +71,7 @@ fn prompts(scene: &Scene) -> Vec<Row> {
         .map(|(at, text)| Row {
             id: at.to_string(),
             label: format!("{:>3}", at + 1),
-            middle: text.split_whitespace().collect::<Vec<_>>().join(" "),
+            middle: super::flat(text),
             ..Row::default()
         })
         .collect()

@@ -30,7 +30,7 @@ PAL = {
 # A light terminal: the harness paints the same tones and fills, and leaves the ground and the plain
 # text to the terminal (palette.md, "Themes"). Only those change here.
 LIGHT = {'bg': '#FDFBF6', 'line': '#D8D3C7', 'fg': '#1D2320', 'hi': '#1D2320'}
-# The tones of the light table (palette.md, "A light terminal"; planned with #1380): the same hues, darkened until
+# The tones of the light table (palette.md, "A light terminal"; #1433): the same hues, darkened until
 # each has 4.5:1 on white. A scene with the flag `paper` is drawn with them as well.
 PAPER = {'dim': '#77736B', 'f': '#A39E94', 'ac': '#C2512C', 'am': '#A66421', 'ok': '#378349', 'err': '#D3233F',
          'warn': '#986D17', 'ho': '#5369E9', 'code': '#327E8B', 'h1': '#E3C3A4', 'h2': '#CF9C6C', 'h3': '#BA7C40'}
@@ -643,7 +643,7 @@ def build():
                 page += ['On a light terminal:', '', f'![{s["title"]}, on a light terminal]({name}/{s["id"]}-light.svg)', '']
             if s['paper']:
                 write(files, f'{name}/{s["id"]}-paper.svg', light(s['rows'], s['width'], f'{s["title"]}, on a light terminal with the light table', PAPER))
-                page += ['On a light terminal with the light table of tones (planned):', '', f'![{s["title"]}, on a light terminal with the light table]({name}/{s["id"]}-paper.svg)', '']
+                page += ['On a light terminal with the light table of tones:', '', f'![{s["title"]}, on a light terminal with the light table]({name}/{s["id"]}-paper.svg)', '']
         if (whole := HERE / f'src/{name}.overview.txt').exists():
             write(files, f'{name}/overview.svg', overview(whole, scenes))
         if (whole := HERE / f'src/{name}.onepage.txt').exists():  # the same, for a page that calls it so

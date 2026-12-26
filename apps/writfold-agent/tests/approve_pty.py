@@ -222,5 +222,37 @@ if not any('    return 1' in line.partition('\u23bf')[2] or line.endswith('     
 if any('rows above' in line for line in screen()):
     fail('a block of an answered call is still open')
 print('ok   output keeps its indentation, and the transcript moves on')
+# #1419: the count of the session, while it still runs.
+JOURNALS = os.path.join(KB, '.git', 'writfold', 'journal')
+
+
+def journals():
+    return {name: open(os.path.join(JOURNALS, name), 'rb').read() for name in os.listdir(JOURNALS)}
+
+
+def count(*more):
+    done = subprocess.run([AGENT, 'sessions', 'count', '--kb', KB, *more], cwd=KB,
+                          capture_output=True, text=True, timeout=60)
+    if done.returncode != 0:
+        fail(f'sessions count: {done.stderr}')
+    return done.stdout
+
+
+held = journals()
+counted = json.loads(count('--json'))
+change = counted['questions'].get('change', {})
+if (change.get('asked'), change.get('once'), change.get('refused'), change.get('open')) != (3, 2, 1, 0):
+    fail(f'the questions were not counted by right and answer: {counted["questions"]}')
+if counted['tools']['run']['failures'] != {'refused by you': 1}:
+    fail(f'your no was not told apart: {counted["tools"]}')
+if counted['tools']['edit']['failed'] != 0 or counted['not_counted']['calls_without_an_end'] != 0:
+    fail(f'a call was lost: {counted}')
+rows = count()
+for said in ('limit', 'sleep', 'config.rs', 'printf', 'echo', 'return', KB):
+    if said in rows or said in json.dumps(counted):
+        fail(f'the count says {said!r}:\n{rows}')
+if journals() != held or count() != rows:
+    fail('counting changed a journal, or two counts differ')
+print('ok   sessions count: questions by right and answer, a running session, nothing written')
 own_home.kill_server(SOCK)
 print('approve: all ok')

@@ -173,7 +173,7 @@ pub(super) fn refusal(
                 .to_owned(),
         ),
         (None, _, Admit::Own) if !own => Some(
-            "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
+            "a tree of its own needs the work tree to be in a Git repository, and it is not; next: spawn it without write, or wait for the writer"
                 .to_owned(),
         ),
         _ => None,

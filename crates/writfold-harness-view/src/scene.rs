@@ -99,6 +99,8 @@ pub struct Block {
     pub tail: String,
     /// Where a prompt names its picked paths (#1050).
     pub places: Vec<(usize, usize)>,
+    /// Where a prompt names a character as text (#1461).
+    pub named: Vec<(usize, usize)>,
     /// What a call did, as its tool stated it.
     pub did: Vec<Did>,
     pub failed: bool,
@@ -167,6 +169,9 @@ pub struct Scene {
     pub work: Vec<String>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
+    /// What the row of a choice that was sent ends with, until the session
+    /// says the choice (#1382).
+    pub kept: Option<(ModelChoice, String)>,
     /// The model the session's first rows named; empty for a resumed one.
     opened_with: String,
     /// The model each agent's requests name, and who named it (#976).
@@ -230,6 +235,7 @@ fn ended(how: Ended) -> &'static str {
 fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
     Block {
         places: Vec::new(),
+        named: Vec::new(),
         agent,
         kind,
         call: None,
@@ -425,6 +431,8 @@ impl Scene {
                 self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
             }
             View::Mode(shown) => self.moded(*shown),
+            // The `/mode` screen is the host's (#1435): no part of the scene.
+            View::Modes(_) => {}
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
@@ -448,7 +456,10 @@ impl Scene {
                 places,
             } => self.prompted(*agent, text, places),
             View::Text { agent, text } => self.text(*agent, &reply(text)),
-            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
+            View::Waiting { texts } => {
+                let prompt = |text: &String| crate::inert::shown(text, "    ", &[]).text;
+                self.waiting = texts.iter().map(prompt).collect();
+            }
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {

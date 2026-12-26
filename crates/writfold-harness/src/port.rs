@@ -5,7 +5,7 @@ use crate::{
     event::{Event, Released, Wanted},
     id::AgentId,
     site::{Site, Verdict},
-    tool::{Call, Kind, Outcome, Tool},
+    tool::{Allowed, Call, Kind, Outcome, Tool},
 };
 
 /// One thing a model produced.
@@ -205,6 +205,15 @@ pub trait Policy {
     }
 }
 
+/// What is said of a tree of a child's own as it is made.
+#[derive(Debug, Default)]
+pub struct Grown {
+    /// What the child is to read with its first result.
+    pub child: Option<String>,
+    /// What the operator should know.
+    pub operator: Option<String>,
+}
+
 /// The tools a session has. A name outside it cannot be dispatched.
 pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
@@ -214,10 +223,16 @@ pub trait Tools: Sync {
         &crate::wants::Unread
     }
 
+    /// Waited for on a call's own thread before its tool runs: what the
+    /// host must have done first. `say` is a row of the call's output.
+    fn ready(&self, _say: &mut dyn FnMut(&str)) {}
+
     /// A child was given tree number `number` (#526): make it and root the
     /// child's tools in it. A tree that cannot be made refuses the child's
-    /// calls with the reason.
-    fn grow(&self, _agent: AgentId, _number: u64) {}
+    /// calls with the reason. What is to be said of the tree comes back.
+    fn grow(&self, _agent: AgentId, _number: u64) -> Grown {
+        Grown::default()
+    }
 
     /// Whether a call the model asked for needs the network without
     /// saying so in its arguments (a `kb gate run` of a gate that declares
@@ -226,6 +241,12 @@ pub trait Tools: Sync {
     fn needs_network(&self, _agent: AgentId, _tool: &str, _subject: &str) -> bool {
         false
     }
+
+    /// A child that was not given every right is about to begin.
+    fn held_in(&self) {}
+
+    /// The mode in force, told at the start and after each change.
+    fn mode(&self, _shown: &crate::event::ModeShown) {}
 
     /// The session's work folders (#1293): the tools take them as the work
     /// tree from now on.
@@ -269,7 +290,7 @@ pub trait Journal {
     /// The engine is about to apply `event`.
     fn applied(&mut self, event: &Event) -> Result<(), String>;
     /// `call` is about to run: its intent is durable when this returns `Ok`.
-    fn intent(&mut self, call: &Call) -> Result<(), String>;
+    fn intent(&mut self, call: &Call, held: &Allowed) -> Result<(), String>;
     /// A call was released (#527): one line for it, with its call id. The
     /// manifest of a child's report counts these lines and nothing else.
     fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String>;

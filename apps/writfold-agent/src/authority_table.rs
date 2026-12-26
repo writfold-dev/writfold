@@ -7,6 +7,7 @@
 mod admission;
 mod judged;
 mod rows;
+mod screen;
 
 use std::fmt::Write as _;
 use writfold_core::native::approval::Mode;
@@ -99,7 +100,29 @@ fn printed() -> Result<String, String> {
             out.push('\n');
         }
     }
+    kept(&place, &mut out)?;
     Ok(out)
+}
+
+/// The yeses a mode keeps (#1297): what the same call gets after a yes for
+/// the session, from the session's own agent, or in the two child rows from
+/// a child.
+fn kept(place: &admission::Place, out: &mut String) -> Result<(), String> {
+    let calls = rows::rows(place);
+    for name in ["run with network", "commit"] {
+        let row = calls.iter().find(|row| row.name == name).ok_or(name)?;
+        writeln!(out, "\n== {name}, again after a yes for the session")
+            .map_err(|why| why.to_string())?;
+        for &(said, words) in &SAID {
+            write!(out, "{words:14}").map_err(|why| why.to_string())?;
+            for (mode, mode_name) in MODES {
+                let cell = judged::again(place, row, (said, mode))?;
+                write!(out, " | {mode_name}: {cell}").map_err(|why| why.to_string())?;
+            }
+            out.push('\n');
+        }
+    }
+    Ok(())
 }
 
 #[test]

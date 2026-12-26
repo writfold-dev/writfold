@@ -8,6 +8,7 @@ use rustix::fs::{Mode, OFlags};
 use std::fs::File;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
+use writfold_harness::claim::Claimed;
 use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Allowed, Call};
@@ -98,7 +99,8 @@ pub(crate) fn through(open: &File) -> PathBuf {
 
 /// The folder `real`'s new file goes in, made as far as it is missing, each
 /// part opened where it is named.
-pub(crate) fn folder_of(real: &Path) -> Result<File, String> {
+pub(crate) fn folder_of(claimed: &Claimed, real: &Path) -> Result<File, String> {
+    claimed.of(Act::Write)?;
     let parent = real.parent().ok_or("no parent directory")?;
     let there = (parent.ancestors()).find(|at| at.symlink_metadata().is_ok());
     let there = there.ok_or("no parent directory")?;

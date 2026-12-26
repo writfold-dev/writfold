@@ -1,3 +1,4 @@
+use super::start::{self, At, Does, Env, Git};
 use super::{GitBudgets, GitError, GitExecutable, GitRepository, traversal};
 use crate::fs::RelativePath;
 use crate::process::{self, ProcessLimits};
@@ -261,10 +262,22 @@ impl<'a, 'file> Session<'a, 'file> {
         input: &[u8],
         budgets: GitBudgets,
     ) -> Result<Vec<u8>, GitError> {
-        let mut command = super::command::command(self.executable, &self.repository.path())?;
-        command.args(args);
+        let (subcommand, rest) = args
+            .split_first()
+            .ok_or(GitError::Malformed("no subcommand"))?;
+        let subcommand = subcommand
+            .to_str()
+            .ok_or(GitError::Malformed("subcommand"))?;
+        let path = self.repository.path();
+        let at = At::Repository {
+            git_dir: &path,
+            work_tree: None,
+        };
+        let from = Git::Admitted(self.executable);
+        let mut command = start::start(from, Env::Closed, at, Does::Reads, subcommand)?;
+        command.args(rest);
         let output = process::run(
-            &mut command,
+            command.native()?,
             input,
             ProcessLimits::new(budgets.stdout, budgets.stderr),
             self.deadline,

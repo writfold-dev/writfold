@@ -16,6 +16,11 @@
 //! that opened by itself, or for the first time, until [`ARM_MS`] after
 //! that. A permission opens on **No**. A command is never cut: a long one
 //! scrolls, and Yes acts once its last row was shown.
+//!
+//! A letter that is no key of an armed box is dropped, never sent to the
+//! prompt behind it: a word that holds `y` or `1` must not answer. The last
+//! row counts them and names `ctrl+g`, which gives the keyboard back to the
+//! prompt until the operator pauses again (#1504).
 use crate::scene::AskRow;
 use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 
@@ -85,6 +90,8 @@ pub enum Key {
     Longer,
     /// A press on a row: focus it, or confirm it if focused.
     Click(usize),
+    /// `ctrl+g`: the keyboard goes back to the prompt.
+    Back,
 }
 
 /// What the operator answered, naming the request it was made on.
@@ -138,6 +145,10 @@ pub struct Box {
     began: Option<u64>,
     typed_at: Option<u64>,
     armed: bool,
+    /// Letters dropped since the last key the box acted on.
+    dropped: usize,
+    /// The keyboard was given back: the quiet time starts at the next tick.
+    given_back: bool,
     drawn_at: Option<u64>,
     /// The open tab also waits [`ARM_MS`] after it is drawn.
     wait: bool,
@@ -168,6 +179,8 @@ impl Box {
             began: None,
             typed_at: None,
             armed: false,
+            dropped: 0,
+            given_back: false,
             drawn_at: None,
             wait: true,
             now: 0,
@@ -211,6 +224,9 @@ impl Box {
                 }
             }
         }
+        if std::mem::take(&mut self.given_back) {
+            self.typed_at = self.typed_at.max(Some(now_ms));
+        }
         let shown = (self.began).is_some_and(|at| now_ms >= at.saturating_add(ARM_MS));
         let quiet = (self.typed_at).is_none_or(|at| now_ms >= at.saturating_add(QUIET_MS));
         self.armed = self.armed || (shown && quiet);
@@ -219,7 +235,7 @@ impl Box {
     /// A key went to the prompt: a box not yet armed waits longer.
     pub fn typed_into_prompt(&mut self, now_ms: u64) {
         if !self.armed {
-            self.typed_at = Some(now_ms);
+            self.typed_at = self.typed_at.max(Some(now_ms));
         }
     }
 

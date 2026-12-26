@@ -5,6 +5,7 @@ use std::io::Read;
 use std::path::Path;
 use std::process::Stdio;
 use writfold_kb::{Verb, delta::DeltaVerb, gate::GateVerb, plan::PlanVerb};
+use writfold_runtime::git::start::{self, Does};
 
 /// The most rows a look holds; the rest is counted.
 const ROWS: usize = 2_000;
@@ -40,18 +41,14 @@ pub struct Sheet {
 }
 
 /// Git's standard output in `top`, or the first line it said when it
-/// failed. No program that a file of the work tree can select is run.
+/// failed. Outside open, a filter whose program is in the work tree refuses it.
 fn git(top: &Path, args: &[&str]) -> Result<String, String> {
-    let mut child = writfold_runtime::git::host::command(top)?
-        .arg("--no-optional-locks")
-        .args([
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-        ])
-        .args(["-c", "core.quotePath=false"])
-        .args(args)
+    let (subcommand, rest) = args.split_first().ok_or("no Git command")?;
+    // Your filters run, as for the status line.
+    let does = Does::reading(subcommand, rest, crate::filters::programs());
+    let mut child = start::operator(top, does, subcommand)?
+        .setting("core.quotePath", "false")
+        .args(rest)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -202,35 +199,13 @@ fn untracked(top: &Path, name: &str, out: &mut Rows) {
     out.added = before;
 }
 
-/// Settings that turn off every filter program the configuration names:
-/// `.gitattributes` in the work tree selects among them, and a diff runs
-/// `clean`. A filtered file is then compared as it is on disk.
-fn unfiltered(top: &Path) -> Vec<String> {
-    let names = ["config", "--name-only", "-z", "--get-regexp", "^filter\\."];
-    // Git exits 1 when no filter is configured.
-    let found = git(top, &names).unwrap_or_default();
-    let mut out = Vec::new();
-    for key in found.split('\0').filter(|key| !key.is_empty()) {
-        let off = if key.ends_with(".required") {
-            "false"
-        } else {
-            ""
-        };
-        out.extend(["-c".to_owned(), format!("{key}={off}")]);
-    }
-    out
-}
-
 /// The work tree at `cwd` against `HEAD`; or why there is nothing to page,
 /// in one line.
 pub fn diff(cwd: &Path) -> Result<Sheet, String> {
     let top = crate::start::top_level(cwd).ok_or("no Git repository here")?;
     let head = git(&top, &["rev-parse", "--short", "--verify", "HEAD"])?;
     let head = head.trim();
-    let off = unfiltered(&top);
-    let mut args: Vec<&str> = off.iter().map(String::as_str).collect();
-    args.extend(DIFF);
-    let text = git(&top, &args)?;
+    let text = git(&top, &DIFF)?;
     let others = git(&top, &["ls-files", "--others", "--exclude-standard", "-z"])?;
     let others: Vec<&str> = others.split('\0').filter(|name| !name.is_empty()).collect();
     let mut found = parse(&text);

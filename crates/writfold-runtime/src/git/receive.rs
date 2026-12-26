@@ -1,5 +1,6 @@
 //! Local pre-receive reads and writes to a disposable repository only.
 use super::kb::{KbRepository, object_id, read, write};
+use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable, pinned_blobs};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -20,6 +21,7 @@ pub fn receive_tip(
     let repo = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = [
         "for-each-ref",
@@ -60,6 +62,7 @@ pub fn receive_init(
     let repo = KbRepository {
         git_dir: &git_dir,
         work_tree: Some(top),
+        programs: Programs::Checked,
     };
     let hash = match format {
         GitObjectFormat::Sha1 => "--object-format=sha1",
@@ -106,6 +109,7 @@ pub fn receive_files(
     let repo = KbRepository {
         git_dir,
         work_tree: None,
+        programs: Programs::Checked,
     };
     let args = [
         "ls-tree",

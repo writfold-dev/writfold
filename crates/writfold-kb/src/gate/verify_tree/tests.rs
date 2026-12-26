@@ -54,6 +54,7 @@ fn every_path_out_leaves_no_directory_and_no_registered_worktree() -> TestResult
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: None,
+        programs: writfold_runtime::git::start::Programs::Off,
     };
     let commit =
         kb_commit(&exe, reads, "HEAD", budgets()?, &CANCELLED)?.ok_or("the commit exists")?;
@@ -104,21 +105,36 @@ fn a_damaged_worktree_is_still_cleared_the_directory_and_the_record() -> TestRes
     let reads = KbRepository {
         git_dir: &git_dir,
         work_tree: None,
+        programs: writfold_runtime::git::start::Programs::Off,
     };
     let commit =
         kb_commit(&exe, reads, "HEAD", budgets()?, &CANCELLED)?.ok_or("the commit exists")?;
     // The re-run deletes the worktree's own `.git` link, so `worktree
     // remove` may no longer recognise the directory; whether Git removes it
     // or refuses, the directory and the record are gone afterwards.
+    // A work tree of the person's whose folder is away keeps its entry.
+    let theirs = Dir::new("vt-theirs")?;
+    let at = theirs.path().join("tree");
+    git(
+        kb.path(),
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            &at.display().to_string(),
+        ],
+    )?;
+    std::fs::rename(&at, theirs.path().join("away"))?;
     with_worktree(base.path(), (&exe, &git_dir), &commit, |tree| {
         std::fs::remove_file(tree.join(".git"))?;
         Ok(())
     })?;
     assert!(is_empty(&base)?);
-    assert_eq!(registered(kb.path())?, 1);
+    assert_eq!(registered(kb.path())?, 2);
     assert_eq!(
         std::fs::read_dir(git_dir.join("worktrees")).map_or(0, Iterator::count),
-        0
+        1
     );
     Ok(())
 }
