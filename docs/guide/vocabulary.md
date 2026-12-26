@@ -396,6 +396,8 @@ Each word in each **place** of a record is judged into one of four:
 
 The places are an asset's `kind`, its required keys and its state word, and a relationship's `type`, the kind of the asset at each end and its state word. A record's judgment is its worst place: a misfit decides; else an untyped place; else it fits if any place was judged; else it is free.
 
+While a definition file does not read, nothing it could decide is told. Every asset is `untyped` while a relation file does not read, since what that file counts, and of which kinds, is unknown; `find --where` is `coverage=partial` and `--expect` answers `unknown` where it would have said `holds`; `vocab check` does not say `conforms`; and each names the file.
+
 Three things follow, and each is a theorem of law V:
 
 - **A place is closed by its first declaration.** Silence is free; one file under `kinds/` and every asset's kind is judged. One file under `relations/` and every relationship's type is judged against the declared relations and the ten built-in ones.

@@ -36,6 +36,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
 
+**In the KB**
+
+- **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
+
 ## v0.6.0-dev.91.7.1
 
 Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).
