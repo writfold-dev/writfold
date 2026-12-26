@@ -78,7 +78,7 @@ pub fn cursor(view: &PlanView, reading: &Reading) -> Option<Item> {
             (plan.place()).map_or(0, |(at, _)| at.saturating_sub(1)),
         )),
         Shape::NoPlan { templates, .. } => (!templates.is_empty()).then_some(Item::Template(0)),
-        _ => None,
+        Shape::NoRun | Shape::Unreadable { .. } => None,
     })
 }
 
@@ -114,7 +114,9 @@ pub fn screen(
                 false => fold::fitted(&seen, body_height),
             }
         }
-        other => other::rows(other, cursor, room),
+        other @ (Shape::NoRun | Shape::NoPlan { .. } | Shape::Unreadable { .. }) => {
+            other::rows(other, cursor, room)
+        }
     };
     let items = body.iter().filter_map(|(item, _)| *item).collect();
     let body = fold::window(body, cursor, body_height);

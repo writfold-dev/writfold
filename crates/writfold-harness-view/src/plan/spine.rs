@@ -111,7 +111,7 @@ impl Seen<'_> {
             }
             // Beside the spine, the step in full is at the right.
             How::Current if !self.beside() => self.owes(line, step),
-            _ => self.named(line, step),
+            How::Later | How::Current | How::Done { .. } => self.named(line, step),
         }
     }
 
@@ -280,7 +280,14 @@ fn gate_names(step: &Step) -> Line {
         names.push(tone, sign);
         let name = match gate.state {
             State::Later | State::Judging => Tone::Dim,
-            _ => Tone::Plain,
+            State::Open
+            | State::Satisfied
+            | State::Stale
+            | State::Failed
+            | State::Unknown
+            | State::Attested
+            | State::Waived
+            | State::Undefined => Tone::Plain,
         };
         names.push(name, &format!(" {}", safe(&gate.id)));
         if gate.state == State::Attested {

@@ -80,7 +80,14 @@ fn unrun(gate: &Gate) -> String {
         State::Open | State::Stale if gate.said => "no statement yet".into(),
         State::Open => "no receipt yet".into(),
         State::Undefined => "it has no usable definition".into(),
-        _ => gate.delivery.as_deref().map(safe).unwrap_or_default(),
+        State::Satisfied
+        | State::Stale
+        | State::Failed
+        | State::Unknown
+        | State::Attested
+        | State::Waived
+        | State::Later
+        | State::Judging => gate.delivery.as_deref().map(safe).unwrap_or_default(),
     }
 }
 

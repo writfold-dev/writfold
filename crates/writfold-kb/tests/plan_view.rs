@@ -434,7 +434,7 @@ fn a_reader_beside_a_writer_fails_neither() -> TestResult {
             let view = read(&w, true)?;
             assert!(!matches!(view.shape, Shape::Unreadable { .. }), "{view:?}");
         }
-        writer.join().map_err(|_| "the writer panicked")??;
+        writer.join().map_err(|_panic| "the writer panicked")??;
         Ok(())
     })
 }

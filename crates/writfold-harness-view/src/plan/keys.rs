@@ -87,7 +87,9 @@ pub fn key(view: &PlanView, reading: &mut Reading, frame: &Frame, key: Key, page
                 return entered(view, reading, item);
             }
         }
-        other => moved(reading, frame, other, page),
+        other @ (Key::Up | Key::Down | Key::PageUp | Key::PageDown | Key::Top | Key::Bottom) => {
+            moved(reading, frame, other, page)
+        }
     }
     Action::Stay
 }
