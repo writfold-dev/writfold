@@ -337,3 +337,56 @@ fn a_snapshot_and_a_seal_look_into_no_submodule_and_say_what_they_left() -> Test
     assert!(line.ends_with("\n# submodules left out: sub"), "{line}");
     Ok(())
 }
+
+/// The person's work tree whose folder is away keeps its entry through a
+/// session with no child, one with a child, and a removal Git refused at
+/// first; the session's own entries are gone.
+#[test]
+fn a_session_removes_only_the_work_trees_it_made() -> TestResult {
+    let (_dir, main) = repo("away")?;
+    let theirs = Dir::new("trees-theirs").map_err(|e| e.to_string())?;
+    let at = theirs.join("tree");
+    sh(
+        &main,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            &at.display().to_string(),
+        ],
+    )?;
+    std::fs::rename(&at, theirs.join("away")).map_err(|e| e.to_string())?;
+    let entries = || -> Result<usize, String> {
+        let listed = sh(&main, &["worktree", "list", "--porcelain"])?;
+        Ok((listed.lines())
+            .filter(|line| line.starts_with("worktree "))
+            .count())
+    };
+    drop(trees_for(&main));
+    assert_eq!(entries()?, 2, "after a session with no child");
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    assert_eq!(entries()?, 3);
+    drop(trees);
+    assert_eq!(entries()?, 2, "after a session with a child");
+    for adopted in [true, false] {
+        let trees = trees_for(&main);
+        trees.grow(KID, 1);
+        let root = trees.root(KID, &main)?;
+        std::fs::write(root.join("a"), "kid\n").map_err(|e| e.to_string())?;
+        trees.seal(KID);
+        // Git refuses to remove a work tree that lost its `.git` file.
+        std::fs::remove_file(root.join(".git")).map_err(|e| e.to_string())?;
+        if adopted {
+            sh(&main, &["checkout", "-q", "--", "a"])?;
+            trees
+                .take(KID, &main)
+                .map_err(|why| format!("adopt: {why}"))?;
+        }
+        drop(trees);
+        assert_eq!(entries()?, 2, "after a removal refused at first");
+        assert!(!root.exists());
+    }
+    Ok(())
+}
