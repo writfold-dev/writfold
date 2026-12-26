@@ -16,9 +16,7 @@ use crate::workspace::{CANCELLED, budgets, find_repo};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use writfold_runtime::git::start::Programs;
-use writfold_runtime::git::{
-    GitExecutable, KbDirty, KbRepository, kb_blob_id, kb_commit, kb_config,
-};
+use writfold_runtime::git::{GitExecutable, KbDirty, KbRepository, kb_commit, kb_config};
 
 /// What a path is in a tree of Git.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -68,15 +66,20 @@ pub(super) enum Seen {
 pub(super) struct Look<'a> {
     pub(super) git: &'a GitExecutable<'a>,
     pub(super) subject: &'a Subject,
+    /// Whether the repository's object ids are SHA-256 and not SHA-1.
+    sha256: bool,
     /// Whether Git trusts the executable bit here, once it was asked.
     trusted: Option<bool>,
 }
 
 impl<'a> Look<'a> {
-    pub(super) fn new(git: &'a GitExecutable<'a>, subject: &'a Subject) -> Self {
+    /// A look at the subject whose HEAD is `commit`: its id says which
+    /// hash the repository names objects by.
+    pub(super) fn new(git: &'a GitExecutable<'a>, subject: &'a Subject, commit: &str) -> Self {
         Look {
             git,
             subject,
+            sha256: commit.len() == 64,
             trusted: None,
         }
     }
@@ -94,8 +97,11 @@ impl<'a> Look<'a> {
         if kind.is_dir() {
             // A folder is a path of its own only as a repository; the
             // files under any other are dirty paths themselves.
+            let tracked = entry.mode.map(Kind::of) == Some(Kind::Submodule);
             return Ok(match self.checked_out(&file)? {
                 Some(commit) => Seen::Object(Kind::Submodule, commit),
+                // A submodule Git tracks is there, whatever its commit is.
+                None if tracked => Seen::Object(Kind::Submodule, "unreadable".to_owned()),
                 None => Seen::Gone,
             });
         }
@@ -112,19 +118,11 @@ impl<'a> Look<'a> {
     }
 
     /// The blob Git would store for the link at `file`: the text it
-    /// holds, unfiltered.
+    /// holds, unfiltered. Made here: no Git is started for a link.
     fn link(&self, file: &Path) -> Result<String> {
         use std::os::unix::ffi::OsStrExt as _;
         let text = std::fs::read_link(file)?;
-        let text = text.as_os_str().as_bytes();
-        let id = kb_blob_id(
-            self.git,
-            &self.subject.git_dir,
-            text,
-            budgets()?,
-            &CANCELLED,
-        )?;
-        Ok(id.as_str().to_owned())
+        Ok(super::blob::id(text.as_os_str().as_bytes(), self.sha256))
     }
 
     /// The commit checked out in the repository at `folder`, which is

@@ -50,6 +50,8 @@ pub struct Cover {
     pub commit: String,
     /// The scope content digest the row is about.
     pub content: String,
+    /// The form of that digest ([`crate::gate::subject::FORM`]).
+    pub form: u64,
     pub definition: String,
     pub evidence: Vec<Cited>,
     pub seq: u64,
@@ -109,7 +111,7 @@ pub fn bytes(c: &Cover) -> Vec<u8> {
         "note": c.note,
         "by": c.by,
         "run": c.run,
-        "subject": {"repo": c.repo, "commit": c.commit, "content": c.content},
+        "subject": {"repo": c.repo, "commit": c.commit, "content": c.content, "form": c.form},
         "definition": c.definition,
         "evidence": c.evidence.iter().map(cited).collect::<Vec<_>>(),
         "seq": c.seq,
@@ -234,6 +236,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Cover, String> {
         repo: s(&value, &["subject", "repo"])?,
         commit: s(&value, &["subject", "commit"])?,
         content: s(&value, &["subject", "content"])?,
+        form: crate::gate::subject::form_of(&value),
         definition: s(&value, &["definition"])?,
         evidence: evidence(&value)?,
         seq: value
@@ -274,6 +277,7 @@ mod tests {
             repo: "demo".into(),
             commit: "abc".into(),
             content: "sha256:00".into(),
+            form: crate::gate::subject::FORM,
             definition: "sha256:11".into(),
             evidence: vec![Cited {
                 reference: "gate:unit".into(),

@@ -7,7 +7,6 @@
 //! before this is said to be of an older form.
 mod support;
 
-use sha2::{Digest as _, Sha256};
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::Path;
 use support::{NOW, TestResult, World, git, world};
@@ -234,24 +233,8 @@ fn a_receipt_of_the_form_before_is_said_to_be_of_an_older_form() -> TestResult {
     satisfied(&w, NOW)?;
     // As a receipt was written before: no form, and a digest of that
     // time, which no digest of this form equals.
-    let dir = w.kb.join(format!("runs/{RUN}/gates"));
-    let file = (std::fs::read_dir(dir)?.flatten())
-        .map(|entry| entry.path())
-        .next()
-        .ok_or("no receipt")?;
-    let mut receipt: serde_json::Value = serde_json::from_slice(&std::fs::read(&file)?)?;
-    let subject = receipt.get_mut("subject").ok_or("no subject")?;
-    let fields = subject.as_object_mut().ok_or("no subject")?;
-    assert_eq!(fields.remove("form"), Some(serde_json::json!(2)));
-    fields.insert("scope".into(), format!("sha256:{}", "0".repeat(64)).into());
-    let whole = receipt.as_object_mut().ok_or("no receipt")?;
-    whole.remove("digest");
-    let canonical = writfold_kb::gate::receipt::canonical(&receipt);
-    let hex: String = (Sha256::digest(canonical.as_bytes()).iter())
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    receipt["digest"] = format!("sha256:{hex}").into();
-    std::fs::write(&file, serde_json::to_vec_pretty(&receipt)?)?;
+    let file = support::form::only(&w.kb.join(format!("runs/{RUN}/gates")))?;
+    support::form::reform(&file, "scope", None)?;
     let verb = GateVerb::Status {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -328,5 +311,69 @@ fn files_changed_inside_a_submodule_are_not_part_of_the_subject() -> TestResult 
     git(&w.code, &["submodule", "deinit", "-q", "-f", "lib"])?;
     let (said, _) = run(&w, NOW + 60)?;
     assert!(!said.contains("submodule"), "{said}");
+    Ok(())
+}
+
+#[test]
+fn a_tracked_submodule_whose_commit_cannot_be_read_is_not_a_deleted_one() -> TestResult {
+    let w = linked()?;
+    let origin = w.base.join("lib");
+    library(&origin)?;
+    let url = origin.display().to_string();
+    let allow = ["-c", "protocol.file.allow=always"];
+    git(
+        &w.code,
+        &[&allow[..], &["submodule", "add", "-q", &url, "lib"]].concat(),
+    )?;
+    commit_all(&w.code, "a submodule")?;
+    // The submodule moves and the move is staged; a receipt on that tree
+    // with the submodule's folder gone.
+    let inner = w.code.join("lib");
+    moved(&inner, "2\n")?;
+    git(&w.code, &["add", "lib"])?;
+    let aside = w.base.join("lib-aside");
+    std::fs::rename(&inner, &aside)?;
+    satisfied(&w, NOW)?;
+    // It is back, on a branch with no commit: Git lists it as changed and
+    // there is no commit to name.
+    std::fs::rename(&aside, &inner)?;
+    git(&inner, &["checkout", "-q", "--orphan", "nothing"])?;
+    let status = git(&w.code, &["status", "--porcelain=v2"])?;
+    assert!(status.contains(" 160000 160000 160000 "), "{status}");
+    assert_eq!(state(&w)?, "stale", "there, and not the deleted one");
+    Ok(())
+}
+
+#[test]
+fn twenty_thousand_dirty_links_start_no_git_each() -> TestResult {
+    let w = linked()?;
+    std::fs::create_dir(w.code.join("links"))?;
+    for n in 0..20_000 {
+        symlink(format!("../a.txt#{n}"), w.code.join(format!("links/l{n}")))?;
+    }
+    let before = std::time::Instant::now();
+    satisfied(&w, NOW)?;
+    let took = before.elapsed();
+    // A Git for each link is some milliseconds each: a minute and more
+    // for a run and the look after it.
+    assert!(took.as_secs() < 20, "{took:?}");
+    // And the ids are Git's: committing them changes nothing.
+    commit_all(&w.code, "many links")?;
+    assert_eq!(state(&w)?, "satisfied", "committed");
+    Ok(())
+}
+
+#[test]
+fn in_a_repository_of_sha256_ids_a_links_id_is_gits_too() -> TestResult {
+    let w = linked()?;
+    // The same files in a repository whose objects are named by SHA-256.
+    std::fs::remove_dir_all(w.code.join(".git"))?;
+    git(&w.code, &["init", "-q", "--object-format=sha256"])?;
+    commit_all(&w.code, "as sha256")?;
+    assert_eq!(git(&w.code, &["rev-parse", "HEAD"])?.trim().len(), 64);
+    symlink("a.txt", w.code.join("l"))?;
+    satisfied(&w, NOW)?;
+    commit_all(&w.code, "a link")?;
+    assert_eq!(state(&w)?, "satisfied", "committed");
     Ok(())
 }

@@ -28,24 +28,12 @@ use writfold_runtime::git::{
     kb_status,
 };
 
+mod blob;
+mod form;
 mod look;
+pub use form::{FORM, form_of, form_why, form_word};
 pub(crate) use look::Kind;
 use look::{Look, Seen};
-
-/// The form of the scope digest. Form 1 held a path's blob alone, and so
-/// did not see the executable bit, a file in a link's place, or which
-/// commit of a submodule was checked out; a receipt says which form its
-/// digest has (`subject.form`, 1 when it says none).
-pub const FORM: u64 = 2;
-
-/// What is said of a receipt whose digest has an older form.
-pub const OLDER: &str = "this receipt's scope digest is of an older form, which did not cover links, the executable bit or a submodule's commit: run the gate again";
-
-/// The form of the scope digest a receipt holds.
-pub fn form_of(receipt: &serde_json::Value) -> u64 {
-    let form = receipt.pointer("/subject/form");
-    form.and_then(serde_json::Value::as_u64).unwrap_or(1)
-}
 
 /// A located subject repository.
 #[derive(Clone, Debug)]
@@ -210,7 +198,7 @@ fn from_tree_state(
         .ok_or_else(|| KbError::Refused(format!("{} has no commit yet", subject.top.display())))?;
     let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
     let (tree, mut kinds) = entries(listed);
-    let mut look = Look::new(git, subject);
+    let mut look = Look::new(git, subject, commit.as_str());
     let mut present = Vec::new();
     let mut dirty = Vec::new();
     for entry in status.dirty {

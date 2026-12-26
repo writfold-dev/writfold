@@ -9,6 +9,15 @@ use crate::session::Session;
 use crate::time;
 use crate::write::{Op, atomic, unique};
 
+/// Where a statement about `check` made at `now` is filed under `dir`.
+fn filed_at(dir: &str, check: &str, now: i64) -> String {
+    format!(
+        "{dir}/{}/{check}-{}.json",
+        statement::DIR,
+        unique(now, check)
+    )
+}
+
 /// Record an attestation or a waiver about one obligation of a candidate.
 pub(super) fn say(
     session: &Session<'_>,
@@ -69,12 +78,7 @@ pub(super) fn say(
         )));
     }
     let ahead = ahead(session, c, &rec.id, check);
-    let path = format!(
-        "{}/{}/{check}-{}.json",
-        c.dir,
-        statement::DIR,
-        unique(now, check)
-    );
+    let path = filed_at(&c.dir, check, now);
     let bytes = statement::bytes(&Statement {
         kind: *kind,
         obligation: check.clone(),
@@ -82,6 +86,7 @@ pub(super) fn say(
         subject: c.id.clone(),
         commit: None,
         content: c.scope(ob.part.as_deref()),
+        form: None,
         definition: ob.digest.clone(),
         text,
         by,
