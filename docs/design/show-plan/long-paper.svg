@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="542" viewBox="0 0 1044 542" role="img" aria-label="A long plan, 25 steps, on a light terminal with the light table">
+<title>A long plan, 25 steps, on a light terminal with the light table</title>
+<rect width="1044" height="542" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 51.0h1008" stroke="#D8D3C7"/>
+<rect x="12.0" y="282" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 491.0h1008" stroke="#D8D3C7"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">Plan</tspan><tspan x="85.2" fill="#77736B">migrate</tspan><tspan x="144.0" fill="#1D2320">                                                                              step 16 of 25   </tspan><tspan x="933.6" fill="#986D17">! 1 stale</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">every caller uses the new store, and the old one is gone</tspan><tspan x="866.4" fill="#77736B">requests</tspan><tspan x="933.6" fill="#1D2320"> 640</tspan><tspan x="967.2" fill="#77736B"> left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B">1–8</tspan><tspan x="76.8" fill="#1D2320">   inventory … auth    </tspan><tspan x="270.0" fill="#77736B">8 closed</tspan><tspan x="387.6" fill="#77736B">7 passed, 1 skipped</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#986D17">!</tspan><tspan x="51.6" fill="#77736B"> 9</tspan><tspan x="68.4" fill="#1D2320">  billing               </tspan><tspan x="270.0" fill="#986D17">passed, stale</tspan><tspan x="379.2" fill="#1D2320"> no longer holds: unit</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B">10–14</tspan><tspan x="93.6" fill="#1D2320"> search … mail       </tspan><tspan x="270.0" fill="#77736B">5 closed</tspan><tspan x="387.6" fill="#77736B">5 passed</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B">15</tspan><tspan x="68.4" fill="#1D2320">  reports               </tspan><tspan x="270.0" fill="#77736B">passed</tspan><tspan x="387.6" fill="#378349">✓</tspan><tspan x="396.0" fill="#1D2320"> unit</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84">16</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">export</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 2 of 2 gates</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">○</tspan><tspan x="93.6" fill="#1D2320"> unit        </tspan><tspan x="202.8" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no receipt yet</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">○</tspan><tspan x="93.6" fill="#1D2320"> parity      </tspan><tspan x="202.8" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no receipt yet</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">next:</tspan><tspan x="127.2" fill="#1D2320"> writfold kb gate run unit</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B">17</tspan><tspan x="85.2" fill="#77736B">import</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">unit</tspan><tspan x="463.2" fill="#A39E94">·</tspan><tspan x="480.0" fill="#77736B">parity</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B">18</tspan><tspan x="85.2" fill="#77736B">admin</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">unit</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B">19–25</tspan><tspan x="102.0" fill="#77736B">cron … reflect</tspan><tspan x="270.0" fill="#77736B">7 later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">unit, parity, no-old-store, ci-green, reflected</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> back</tspan><tspan x="102.0" fill="#1D2320">   enter</tspan><tspan x="169.2" fill="#77736B"> open</tspan><tspan x="211.2" fill="#1D2320">   ↑↓</tspan><tspan x="253.2" fill="#77736B"> move</tspan><tspan x="295.2" fill="#1D2320">   c</tspan><tspan x="328.8" fill="#77736B"> current</tspan><tspan x="396.0" fill="#1D2320">   r</tspan><tspan x="429.6" fill="#77736B"> judge again</tspan><tspan x="782.4" fill="#77736B">20 folded · judged 14:02:07</tspan></text>
+</g>
+</svg>

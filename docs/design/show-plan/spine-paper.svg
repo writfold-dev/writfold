@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="564" viewBox="0 0 1044 564" role="img" aria-label="A, the spine, on a light terminal with the light table">
+<title>A, the spine, on a light terminal with the light table</title>
+<rect width="1044" height="564" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 51.0h1008" stroke="#D8D3C7"/>
+<rect x="12.0" y="260" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 513.0h1008" stroke="#D8D3C7"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">Plan</tspan><tspan x="85.2" fill="#77736B">change</tspan><tspan x="135.6" fill="#1D2320">                                                                                             step 4 of 7</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#77736B">requests</tspan><tspan x="933.6" fill="#1D2320"> 212</tspan><tspan x="967.2" fill="#77736B"> left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B"> 1</tspan><tspan x="68.4" fill="#1D2320">  research              </tspan><tspan x="270.0" fill="#77736B">passed</tspan><tspan x="387.6" fill="#378349">✓</tspan><tspan x="396.0" fill="#1D2320"> backfilled</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#77736B">–</tspan><tspan x="51.6" fill="#77736B"> 2</tspan><tspan x="85.2" fill="#77736B">design</tspan><tspan x="270.0" fill="#77736B">skipped</tspan><tspan x="387.6" fill="#77736B">“no interface changes” · by you</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B"> 3</tspan><tspan x="68.4" fill="#1D2320">  implement             </tspan><tspan x="270.0" fill="#77736B">passed</tspan><tspan x="387.6" fill="#378349">✓</tspan><tspan x="396.0" fill="#1D2320"> unit   </tspan><tspan x="463.2" fill="#378349">✓</tspan><tspan x="471.6" fill="#1D2320"> quality</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84"> 4</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">review</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 1 of 2 gates</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#378349">✓</tspan><tspan x="93.6" fill="#1D2320"> unit        satisfied             </tspan><tspan x="387.6" fill="#77736B">make check · exit 0 · 13:48</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">○</tspan><tspan x="93.6" fill="#1D2320"> review      </tspan><tspan x="202.8" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no statement yet</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">next:</tspan><tspan x="127.2" fill="#1D2320"> writfold kb gate attest review --statement TEXT --by WHO</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B"> 5</tspan><tspan x="85.2" fill="#77736B">docs</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">prose</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B"> 6</tspan><tspan x="85.2" fill="#77736B">deliver</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">ci-green</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B"> 7</tspan><tspan x="85.2" fill="#77736B">reflect</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">reflected</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> back</tspan><tspan x="102.0" fill="#1D2320">   enter</tspan><tspan x="169.2" fill="#77736B"> open</tspan><tspan x="211.2" fill="#1D2320">   ↑↓</tspan><tspan x="253.2" fill="#77736B"> move</tspan><tspan x="295.2" fill="#1D2320">   c</tspan><tspan x="328.8" fill="#77736B"> current</tspan><tspan x="396.0" fill="#1D2320">   r</tspan><tspan x="429.6" fill="#77736B"> judge again</tspan><tspan x="883.2" fill="#77736B">judged 14:02:07</tspan></text>
+</g>
+</svg>
