@@ -43,7 +43,7 @@ pub fn path(state: &Path, session: &str) -> Result<PathBuf> {
 /// A session's draft, if present and a JSON object.
 pub fn load(state: &Path, session: &str) -> Result<Option<Map<String, Value>>> {
     let file = path(state, session)?;
-    let text = match std::fs::read_to_string(&file) {
+    let text = match crate::files::text(&file) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),

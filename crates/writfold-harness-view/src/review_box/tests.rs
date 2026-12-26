@@ -95,3 +95,17 @@ fn a_press_focuses_and_a_second_one_answers() {
     assert_eq!(review.key(&Key::Click(2)), None);
     assert_eq!(review.key(&Key::Click(2)), Some(Choice::Drop));
 }
+
+#[test]
+fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+    let mut strayed = review(3, true);
+    strayed.stray();
+    assert_eq!(strayed.key(&Key::Enter), None);
+    let mut typed = review(3, true);
+    typed.key(&Key::Char('w'));
+    assert_eq!(typed.key(&Key::Enter), None);
+    assert!(text(&mut typed, 40).contains("typing does not answer"));
+    typed.key(&Key::Down);
+    assert!(typed.key(&Key::Enter).is_some());
+    assert_eq!(strayed.key(&Key::Esc), Some(Choice::Keep));
+}

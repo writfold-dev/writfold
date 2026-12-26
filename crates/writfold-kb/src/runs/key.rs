@@ -30,7 +30,7 @@ pub fn carrying(root: &Path, key: &str) -> Vec<(String, String)> {
         .filter_map(|e| e.ok())
         .filter_map(|e| {
             let id = e.file_name().to_string_lossy().into_owned();
-            let text = std::fs::read_to_string(e.path().join(SIDECAR)).ok()?;
+            let text = crate::files::text(e.path().join(SIDECAR)).ok()?;
             let value: serde_json::Value = serde_json::from_str(&text).ok()?;
             (value.get("key")?.as_str()? == key).then(|| {
                 let state = value

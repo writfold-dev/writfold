@@ -2,8 +2,8 @@
 //! one-prompt turn, the packet, or the interactive session on the KB and
 //! run [`crate::start`] chose.
 use super::{
-    Options, absent, auth, demo, editor, live, load, provider, roots, session, sessions, standings,
-    start,
+    Options, absent, auth, demo, editor, last_word, live, load, provider, roots, session, sessions,
+    standings, start,
 };
 use std::{
     env,
@@ -106,9 +106,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         Ok(run) => run,
         Err(why) => return Ok(refuse(&why)),
     };
-    if !both_given {
-        say(&start::line(&kb_chosen, &run));
-    }
+    announce(&kb_chosen, &run, both_given);
     let run = run.id;
     let wants_model = options.model.is_some()
         || options.prompt.is_some()
@@ -149,6 +147,17 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// Say what the start chose, unless the command line gave both, and keep
+/// the line for a run passed over: the full screen covers stderr.
+fn announce(kb: &start::Kb, run: &start::Run, both_given: bool) {
+    if !both_given {
+        say(&start::line(kb, run));
+    }
+    if let Some(line) = &run.passed {
+        start::PASSED.get_or_init(|| line.clone());
+    }
 }
 
 /// [`start::own_tree`] under this command line and these harness files.
@@ -237,7 +246,7 @@ fn scripted(
 }
 
 fn refuse(why: &str) -> u8 {
-    eprintln!("writfold: {why}");
+    last_word::say(format_args!("writfold: {why}"));
     2
 }
 
@@ -245,9 +254,9 @@ fn refuse(why: &str) -> u8 {
 fn say(text: &str) {
     let dim = env::var_os("NO_COLOR").is_none() && io::stderr().is_terminal();
     if dim {
-        eprintln!("\x1b[2m{text}\x1b[0m");
+        last_word::say(format_args!("\x1b[2m{text}\x1b[0m"));
     } else {
-        eprintln!("{text}");
+        last_word::say(text);
     }
 }
 
@@ -338,7 +347,7 @@ fn one_prompt(
     let (choice, _) = crate::efforts::model(home.as_deref(), options.model_id.clone());
     let unused = crate::efforts::Kept::open(home.as_deref()).unused(&choice.id);
     if let Some(line) = unused.filter(|_| options.session.is_none()) {
-        eprintln!("{line}");
+        last_word::say(line);
     }
     let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
     let about = about(&choice.id, &source);

@@ -236,6 +236,10 @@ impl Table<'_> {
         if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
             scene.note(&escape(&line));
         }
+        // A full screen covers what was said before it (#1582).
+        if let Some(line) = crate::start::PASSED.get() {
+            scene.note(&escape(line));
+        }
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }
@@ -278,8 +282,7 @@ impl Table<'_> {
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
             first.poll(present, &scene, live);
-            present.follow_turn(&mut scene, (was_ms, now_ms));
-            was_ms = now_ms;
+            present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
             colours.show(&mut present.clock, &mut scene);
             let (width, height) = self.term.size();
             let size = Size { width, height };
@@ -312,7 +315,9 @@ impl Table<'_> {
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
-                step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
+                step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
+                | Step::Opened(_)
+                | Step::Goal(_)) => {
                     modes::step(step, present, (&mut scene, live));
                 }
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
@@ -414,6 +419,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Report(_)
         | Step::Offer(_)
         | Step::Opened(_)
+        | Step::Goal(_)
         | Step::Answer(_)
         | Step::Quit => return,
     };

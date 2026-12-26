@@ -266,3 +266,35 @@ fn a_tree_inside_its_git_directory_is_written_and_nothing_around_it()
     assert_eq!(said.lines().count(), 6, "{said}");
     Ok(())
 }
+
+/// A declared output that holds the KB, or a Git directory, does not make
+/// it writable (#1518): what is kept read-only is bound after the outputs,
+/// and the folders between are held where they are.
+#[test]
+fn an_output_that_holds_a_kept_place_leaves_it_read_only() -> Result<(), Box<dyn std::error::Error>>
+{
+    if !available() {
+        return Ok(());
+    }
+    let held = crate::testdir::Dir::new("sandbox-outputs")?;
+    let tree = std::fs::canonicalize(&held)?;
+    let (out, kb) = (tree.join("out"), tree.join("out/docs/kb"));
+    std::fs::create_dir_all(&kb)?;
+    std::fs::write(kb.join("note"), "kept")?;
+    let script = "echo x > out/made && \
+        ! echo x > out/docs/kb/note && ! echo x > out/docs/kb/new && \
+        ! mv out/docs out/moved";
+    let argv = ["sh", "-c", script].map(str::to_owned);
+    let (more, tools) = (Folders::default(), Tools::default());
+    let outputs = [out.clone()];
+    let mut spec = spec_of(&tree, &more, &tools, &argv);
+    (spec.kb, spec.outputs) = (&kb, &outputs);
+    let done = command(&spec).output()?;
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert!(done.status.success(), "{said}");
+    assert_eq!(std::fs::read_to_string(kb.join("note"))?, "kept");
+    assert!(
+        out.join("made").exists() && !kb.join("new").exists() && !tree.join("out/moved").exists()
+    );
+    Ok(())
+}

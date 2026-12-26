@@ -34,7 +34,7 @@ Leave a rule in audit for as long as it takes to see real work pass through it (
 
 ## 2. Several sessions at once
 
-Each agent session has its own current run, and so does each work tree; the clone's single shared pointer is only the fallback. Two sessions in two repositories, or in two worktrees of one repository, are separated with no setup. Two sessions in the same work tree are separated once the session's ID reaches the shell, which the plugin's `SessionStart` hook does. A reviewer session or a second agent joins an existing run with `writfold kb resume <run> --here`. The rules, the files and the fallbacks are in [hooks, the current run](hooks.md#the-current-run-per-session-and-per-work-tree).
+Each agent session has its own current run, and so does each work tree; the clone's single shared pointer is only the fallback, and a session starting in a repository takes it only for a run of that repository's project (a project's asset names the repository as its `locator`). Two sessions in two repositories, or in two worktrees of one repository, are separated with no setup. Two sessions in the same work tree are separated once the session's ID reaches the shell, which the plugin's `SessionStart` hook does. A reviewer session or a second agent joins an existing run with `writfold kb resume <run> --here`. The rules, the files and the fallbacks are in [hooks, the current run](hooks.md#the-current-run-per-session-and-per-work-tree).
 
 ## 3. A short path for small changes
 

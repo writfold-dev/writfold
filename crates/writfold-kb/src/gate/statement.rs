@@ -223,7 +223,7 @@ pub fn filed(root: &Path, dir: &str, run: &str) -> Vec<Filed> {
         .filter(|name| !name.starts_with(super::set_aside::PREFIX))
         .map(|name| {
             let path = format!("{dir}/{DIR}/{name}");
-            let parsed = std::fs::read_to_string(root.join(&path))
+            let parsed = crate::files::text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|text| parse(&text, run, &name));
             Filed { path, name, parsed }

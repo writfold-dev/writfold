@@ -260,7 +260,7 @@ fn save_tails(local: &std::path::Path, evaluation: &exec::Evaluation) -> Result<
 /// The record this receipt is about, edited while the command ran (or gone).
 fn record_changed(ws: &Workspace, t: &Target<'_>) -> bool {
     t.record.is_some_and(|(path, about)| {
-        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
+        crate::files::whole(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
     })
 }
 

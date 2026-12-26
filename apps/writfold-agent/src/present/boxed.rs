@@ -1,7 +1,10 @@
 //! The decision box in the live session (#551, #966): when it has the
-//! keys, what it paints, and the bell when one opens.
+//! keys and what it paints.
 use super::{Present, Size, Step};
-use crate::inline::Inline;
+use crate::{
+    edge::{Input, at::Said},
+    inline::Inline,
+};
 use std::io::{self, Write};
 use writfold_harness_view::{
     clock::Cause,
@@ -13,9 +16,6 @@ use writfold_harness_view::{
 /// The longest that keys dropped under a box keep it from taking any: a key
 /// held down does not lock it for ever.
 const HUSH_CAP_MS: u64 = 5_000;
-
-/// How long without a key makes a terminal idle for the bell.
-const IDLE_MS: u64 = 5_000;
 
 /// What the live session knows of the decision box.
 #[derive(Default)]
@@ -47,8 +47,47 @@ impl Asking {
 }
 
 impl Present {
+    /// A box that opens over a draft takes no default from Enter. A command
+    /// line is no draft: it opened the box, and leaves the prompt after it.
+    pub(super) fn typed_before(&mut self) {
+        if !self.surface.draft_empty() && !self.surface.typed().starts_with('/') {
+            self.stray();
+        }
+    }
+
+    /// Text that went to the prompt, typed or pasted, or a paste it refused:
+    /// whichever box stands takes no default from the next Enter (#1608).
+    pub(super) fn meant_for_the_prompt(&mut self, input: &Input) {
+        let text = match input {
+            Input::Draft { text, .. } => !text.is_empty(),
+            Input::File(Said::TooLong(_) | Said::NotText) => true,
+            _ => false,
+        };
+        if text {
+            self.stray();
+        }
+    }
+
+    fn stray(&mut self) {
+        if let Some(open) = self.open_box.as_mut() {
+            open.stray();
+        }
+        if let Some(offer) = self.offer.as_mut() {
+            offer.stray();
+        }
+        if let Some(review) = self.review.as_mut() {
+            review.stray();
+        }
+        if let Some(boxed) = self.ask.boxed.as_mut() {
+            boxed.stray();
+        }
+    }
+
     /// A key for whichever box is in front.
     pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
+        if self.asking_goal(scene) {
+            return self.goal_box_key(&key);
+        }
         if self.opening(scene) {
             return self.open_box_key(&key);
         }
@@ -104,14 +143,18 @@ impl Present {
         if self.typed_for_the_box() {
             self.ask.typed = Some(self.ask.now);
         }
-        let Some(front) = scene.front() else {
+        if scene.front().is_none() {
             self.shared.unhush();
             self.ask.boxed = None;
             self.ask.drawn = None;
             self.ask.hits.clear();
             self.surface.set_box(None);
             self.shared.set_box(false, false);
-            // The box of open, the first start's, then a report's.
+            // A goal's box, the box of open, the first start's, a report's.
+            let goal = self.paint_goal_box(room);
+            if goal > 0 {
+                return Ok(goal);
+            }
             let open = self.paint_open_box(room);
             if open > 0 {
                 return Ok(open);
@@ -123,9 +166,6 @@ impl Present {
                 self.paint_review(room, size)
             });
         };
-        if self.ask.boxed.is_none() {
-            self.ring(scene, front, screen)?;
-        }
         let held = !self.surface.draft_empty();
         let typed = self.ask.typed;
         let boxed = self.ask.boxed.get_or_insert_with(|| {
@@ -144,6 +184,7 @@ impl Present {
             boxed.typed_into_prompt(at);
         }
         boxed.height = Some(size.height);
+        boxed.goal = scene.goal().map(|goal| goal.shown().to_owned());
         boxed.bare = screen.theme().colourless();
         boxed.laid(&scene.asks, room);
         boxed.tick(self.ask.now, self.ask.drawn == Some(boxed.open));
@@ -170,23 +211,6 @@ impl Present {
         if self.ask.boxed.as_ref().is_some_and(|boxed| !boxed.live()) {
             self.clock.mark(Cause::Stream);
         }
-    }
-
-    /// The bell and the terminal's title when a box opens on a terminal
-    /// the operator has not touched for a while (`WRITFOLD_BELL=0` turns
-    /// it off).
-    fn ring<W: Write>(
-        &mut self,
-        scene: &Scene,
-        ask: &writfold_harness_view::scene::AskRow,
-        screen: &mut Inline<W>,
-    ) -> io::Result<()> {
-        let idle = self.ask.idle(IDLE_MS);
-        if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
-            return Ok(());
-        }
-        let who = writfold_harness_view::decide::escape(&scene.name(ask.agent));
-        screen.raw(&format!("\x07\x1b]0;writfold: {who} asks\x07"))
     }
 
     /// A press on one of the box's rows: it focuses, and a second press

@@ -37,11 +37,11 @@
 //! brief is not sent twice, but the exact step and its owed gates are the
 //! part a summary is most likely to blur.
 use super::{HookOutput, inbox, named, position, remote, state, verb, verb_within};
+use crate::Verb;
 use crate::error::KbError;
 use crate::index::busy;
 use crate::plan::PlanVerb;
 use crate::workspace::Workspace;
-use crate::{Verb, runs};
 use serde_json::json;
 use std::path::Path;
 use writfold_runtime::git::GitError;
@@ -209,7 +209,7 @@ pub fn session_start(
     source: Option<&str>,
 ) -> Result<HookOutput, String> {
     let local = state(ws).ok();
-    let current = runs::current_in(ws);
+    let current = crate::declared::applies::current_in(ws);
     let parts = if source == Some("compact") {
         let run = current.as_deref().ok_or("no current run to re-inject")?;
         let header = "Plan position after compaction (`writfold kb plan status`; `writfold kb resume` has the rest)";

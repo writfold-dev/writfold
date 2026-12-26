@@ -103,7 +103,7 @@ fn an_open_run_is_told_what_changed_and_never_called_a_violator() -> TestResult 
     assert!(!out.text.contains("violation"), "{}", out.text);
     assert!(
         out.text.contains(
-            "changed while it ran, by it or by another program: .git/elsewhere (it was not contained)\n"
+            "changed while it ran, by it or by another program: 1 of Git's own files (it was not contained)\n"
         ),
         "{}",
         out.text
@@ -123,7 +123,7 @@ fn an_open_run_is_told_what_changed_and_never_called_a_violator() -> TestResult 
     let out = run.run_given(&own, &mut |_| {});
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     assert!(
-        out.text.contains("another program: .git/own"),
+        out.text.contains("another program: 1 of Git's own files"),
         "{}",
         out.text
     );

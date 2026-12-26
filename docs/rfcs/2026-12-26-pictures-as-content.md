@@ -8,7 +8,7 @@ authors:
 created: 2026-12-26
 updated: 2026-12-26
 issue: "https://github.com/writfold-dev/writfold/issues/1575"
-milestone: null
+milestone: "v0.6.0-dev.92.3"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -912,3 +912,6 @@ first release; step 7.
 - 2026-12-26, decided on review: a picture's size is said in `KiB` and
   `MiB` everywhere; a look is no read and gives no view of the file
   (#1584); `taken out` stands in the model's words too.
+- 2026-12-26: the frontmatter names the milestone the wiring is planned
+  for, v0.6.0-dev.92.3; the laws (#1576) ride the proof run of
+  v0.6.0-dev.91.8.

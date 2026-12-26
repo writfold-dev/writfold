@@ -202,6 +202,17 @@ impl Turn {
         let how = main.and_then(|row| row.ended);
         let broke = main.is_some_and(|row| row.status == "failed");
         let (mut out, facts) = crate::closing::begins(how, broke, &time);
+        // Only the goal stood in the way: its own words, and what goes on.
+        let open = how == Some(writfold_harness::turn::Ended::Unsettled)
+            && scene.goal().is_some()
+            && scene.owes(AgentId::MAIN).is_none();
+        if open {
+            out = format!("{} after {time}", crate::closing::GOAL);
+        }
+        if let Some(allowance) = scene.out_of_requests {
+            out = crate::closing::out_of_requests(allowance);
+            out.push_str(&format!(" · after {time}"));
+        }
         if !facts {
             return out;
         }
@@ -212,6 +223,9 @@ impl Turn {
         for fact in more.into_iter().flatten() {
             out.push_str(" · ");
             out.push_str(&fact);
+        }
+        if open {
+            out.push_str(" · a prompt goes on");
         }
         out
     }

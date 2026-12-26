@@ -8,6 +8,10 @@
 //! covers `unknown`, never a part or the whole, and a range never claims
 //! the whole file. The trailer's `left=` counts lines.
 //!
+//! A read takes in at most 16 MiB of a file of the trees, and 4 MiB of one
+//! beyond them, in whole lines (#1628): a longer file says that there is
+//! more, is covered only in part and is not counted as seen.
+//!
 //! A read is bounded ([`bound`]): with no range, 2,000 lines or 256 KiB, as
 //! `partial` with the `next:` window; a range may ask for more up to a hard
 //! limit and is refused past it; a line is never cut. A range that cannot
@@ -105,13 +109,17 @@ struct Loaded {
     file: Option<PathBuf>,
     /// A file beyond the trees: Git is not run there to pin it.
     apart: bool,
-    /// Only its first [`BEYOND_MOST`] bytes were read.
-    cut: bool,
+    /// What to say when only the start of the file was taken in.
+    cut: Option<&'static str>,
 }
 
-/// How much of one file beyond the trees a read takes in: what lies there
-/// is nothing the session measured.
-const BEYOND_MOST: u64 = 4 * 1024 * 1024;
+/// How much of one file a read takes in: of the trees, and beyond them,
+/// where what lies is nothing the session measured.
+pub(super) const MOST: u64 = 16 * 1024 * 1024;
+pub(super) const BEYOND_MOST: u64 = 4 * 1024 * 1024;
+
+const CUT: &str = "# cut: the file is larger than 16 MiB; only its start was read, and there is more\nnext: `run` with `sed -n 'A,Bp'` or `tail -n N` for the lines you need, or search it";
+const BEYOND_CUT: &str = "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need with `sed -n 'A,Bp'` or `tail -n N`";
 
 impl Read {
     /// The judged file beyond the trees.
@@ -130,24 +138,13 @@ impl Read {
         if !kind.is_file() {
             return Err(why("not a regular file".to_owned()));
         }
-        let mut bytes = Vec::new();
-        std::io::Read::read_to_end(
-            &mut std::io::Read::take(&mut open, BEYOND_MOST.saturating_add(1)),
-            &mut bytes,
-        )
-        .map_err(|e| why(e.to_string()))?;
-        let most = usize::try_from(BEYOND_MOST).unwrap_or(usize::MAX);
-        let cut = bytes.len() > most;
-        if cut {
-            // Whole lines only, when the part holds one.
-            let end = (bytes.iter().take(most)).rposition(|byte| *byte == b'\n');
-            bytes.truncate(end.map_or(most, |end| end.saturating_add(1)));
-        }
+        let (bytes, more) =
+            bound::start_of(&mut open, BEYOND_MOST).map_err(|e| why(e.to_string()))?;
         Ok(Loaded {
             bytes,
             file: Some(real),
             apart: true,
-            cut,
+            cut: more.then_some(BEYOND_CUT),
         })
     }
 
@@ -167,7 +164,7 @@ impl Read {
                     bytes,
                     file: None,
                     apart: false,
-                    cut: false,
+                    cut: None,
                 }),
                 Err(why) => Err(format!(
                     "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
@@ -180,7 +177,7 @@ impl Read {
                 bytes,
                 file: None,
                 apart: false,
-                cut: false,
+                cut: None,
             };
             return (self.retained.get(id).map(kept)).ok_or_else(
                 || {
@@ -220,17 +217,19 @@ impl Read {
             ));
         }
         claims.path(Act::Read, &file)?.of(Act::Read)?;
-        let bytes = super::bytes_of(&file).map_err(|why| match why.kind() {
-            std::io::ErrorKind::InvalidInput => {
-                format!("error: {} is not a regular file", call.subject)
-            }
-            _ => format!("{}: {why}", call.subject),
-        })?;
+        let (bytes, more) = writfold_runtime::fs::open_regular_file(&file)
+            .and_then(|mut open| bound::start_of(&mut open, MOST))
+            .map_err(|why| match why.kind() {
+                std::io::ErrorKind::InvalidInput => {
+                    format!("error: {} is not a regular file", call.subject)
+                }
+                _ => format!("{}: {why}", call.subject),
+            })?;
         Ok(Loaded {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
             apart: false,
-            cut: false,
+            cut: more.then_some(CUT),
         })
     }
 }
@@ -283,7 +282,7 @@ impl Tool for Read {
         }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
         let (range, plain) = bound::form(args);
-        if let Some(why) = bound::misfit(&call.subject, range, total) {
+        if let Some(why) = bound::misfit(&call.subject, range, total, cut) {
             return failed(why);
         }
         let selected = match left {
@@ -312,7 +311,7 @@ impl Tool for Read {
         let source = source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
-            && let Some(canonical) = file.filter(|_| !cut)
+            && let Some(canonical) = file.filter(|_| cut.is_none())
         {
             self.saw(call, &canonical, &bytes, wanted.begin..wanted.end);
         }
@@ -352,12 +351,9 @@ fn source_of(subject: &str, pin: Option<String>, (first, last): (u64, u64)) -> S
 }
 
 /// A read that was cut says so, and covers only part.
-fn said_cut(cut: bool, mut done: Outcome) -> Outcome {
-    if cut {
-        a_line_after(
-            &mut done.text,
-            "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need",
-        );
+fn said_cut(cut: Option<&str>, mut done: Outcome) -> Outcome {
+    if let Some(note) = cut {
+        a_line_after(&mut done.text, note);
         done.receipt.coverage = match done.receipt.coverage {
             Coverage::Partial { left } => Coverage::Partial { left },
             Coverage::Whole | Coverage::Unknown => Coverage::Partial { left: 1 },

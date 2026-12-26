@@ -179,6 +179,10 @@ fn earlier() -> writfold_harness_view::sessions::Sessions {
         end: end.into(),
         off: off.map(str::to_owned),
         program: id == "c41d07aa",
+        version: match id {
+            "7f3a9c04" => "0.6.0-dev.91.7".into(),
+            _ => "version not recorded".into(),
+        },
     };
     let mut all = vec![
         row(

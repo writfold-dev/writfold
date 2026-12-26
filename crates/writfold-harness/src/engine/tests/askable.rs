@@ -30,6 +30,7 @@ fn question() -> Wanted {
         many: false,
         typed: false,
         grant: false,
+        claim: false,
     };
     Wanted {
         wants: None,

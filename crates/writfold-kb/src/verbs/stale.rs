@@ -285,6 +285,8 @@ fn cite_row(cite: &Cite, checked: &Checked, name: &str) -> Row {
             format!("{} {detail}", row.text)
         };
     }
+    let token = serde_json::json!({"kind": cite.kind, "fields": cite.sent_fields()});
+    row.extra.push(("token", token));
     row
 }
 

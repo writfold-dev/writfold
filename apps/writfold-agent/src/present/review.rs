@@ -15,6 +15,7 @@ use writfold_harness_view::{
 impl Present {
     pub fn show_review(&mut self, review: Review) {
         self.review = Some(review);
+        self.typed_before();
     }
 
     /// The box, taken away: it was answered.
@@ -55,6 +56,8 @@ impl Present {
         }
         self.shared.return_terminal();
         screen.resized()?;
+        // The program that had the terminal may have titled it.
+        self.presence.retitle();
         self.clock.mark(Cause::Input);
         done
     }

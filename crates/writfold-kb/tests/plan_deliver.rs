@@ -223,13 +223,14 @@ fn gates_projection_and_session_start() -> TestResult {
 
 mod helpers_hook {
     use super::helpers::{RUN, golden};
-    use super::support::{NOW, TestResult, World, indexed};
+    use super::support::{NOW, TestResult, World, indexed, sits_in_code};
     use writfold_kb::hook::{HookEnv, run};
 
     /// The session-start context at the delivery step: the plan position
     /// is cut from `plan status`, so it carries the candidate line.
     pub fn session_start(w: &World) -> TestResult {
         writfold_kb::runs::set_current(&w.kb.join(".git/writfold"), RUN)?;
+        sits_in_code(w)?;
         let env = HookEnv {
             home: None,
             kb: Some(w.kb.clone()),

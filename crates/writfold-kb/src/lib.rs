@@ -24,6 +24,7 @@ pub mod draft;
 pub mod emit;
 mod emit_json;
 pub mod error;
+mod files;
 pub mod gate;
 pub mod guard;
 pub mod handoff;
@@ -332,7 +333,7 @@ fn brief_answer(
             other => (Home::All, Some(other)),
         },
     };
-    let mut answer = verbs::brief::brief(session, &home, request.budget)?;
+    let mut answer = verbs::brief::brief(session, &home, request.budget, all)?;
     if let Some(inferred) = inferred {
         // The KB itself is a home (#328); nothing, or two asset projects, is not.
         if !matches!(inferred, Inferred::Kb) {

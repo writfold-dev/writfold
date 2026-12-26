@@ -97,7 +97,7 @@ pub(super) fn asks_declared(repos: &[String]) -> bool {
 /// never "not declared".
 pub(super) fn declared_fact(root: &Path, subject: &Subject) -> Fact {
     let config = crate::stale::repos::common_dir(&subject.git_dir).join("config");
-    let (Ok(text), Ok(all)) = (std::fs::read_to_string(config), crate::declared::read(root)) else {
+    let (Ok(text), Ok(all)) = (crate::files::text(config), crate::declared::read(root)) else {
         return search(false, false);
     };
     let remotes: Vec<Option<String>> = crate::stale::target::remotes(&text)

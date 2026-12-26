@@ -68,7 +68,7 @@ fn answer_name(answer: writfold_harness::event::Answer) -> &'static str {
     }
 }
 
-fn status_name(status: Status) -> &'static str {
+pub(super) fn status_name(status: Status) -> &'static str {
     match status {
         Status::Ok => "ok",
         Status::Error => "error",
@@ -178,8 +178,8 @@ pub fn applied(event: &Event) -> Value {
         Event::ListApprovals => json!({"list_approvals": true}),
         Event::ShowModes => json!({"show_modes": true}),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
-        Event::Resumed => json!({"resumed": true}),
-        Event::SessionStart => json!({"session_start": true}),
+        Event::Resumed => json!({"resumed": super::stamp::mine()}),
+        Event::SessionStart => json!({"session_start": super::stamp::mine()}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
         Event::Children(told) => json!({"children": super::children::encode(told)}),
         Event::Configure(setup) => json!({"configure": super::setup::encode(setup)}),

@@ -9,7 +9,7 @@ use writfold_core::crawl::{self, Action, Outcome};
 use writfold_core::verdict::Lifetime;
 use writfold_sources::citations::{seen_of, source_token};
 use writfold_sources::instant::{self, Ttl};
-use writfold_sources::snapshot::{Fetch, SeedReport, Snapshot, layout, sha256_hex};
+use writfold_sources::snapshot::{Fetch, NotTaken, SeedReport, Snapshot, layout, sha256_hex};
 
 const BY: &str = concat!("writfold-crawl ", env!("CARGO_PKG_VERSION"));
 
@@ -81,7 +81,19 @@ impl Run<'_> {
     }
 
     fn seed(&self, seed: &Seed) -> (Outcome, SeedReport) {
-        let stored = store::newest(self.store, &seed.url);
+        let (stored, ahead) = store::newest(self.store, &seed.url, self.now);
+        let (outcome, mut report) = self.decided(seed, stored);
+        if ahead {
+            let left = format!("a record is not taken: {}", NotTaken::Ahead.why());
+            report.reason = Some(match report.reason.take() {
+                Some(why) => format!("{why}; {left}"),
+                None => left,
+            });
+        }
+        (outcome, report)
+    }
+
+    fn decided(&self, seed: &Seed, stored: Option<Stored>) -> (Outcome, SeedReport) {
         let life = life(seed, self.cfg.default_ttl.as_ref());
         let act = crawl::action(
             self.offline,

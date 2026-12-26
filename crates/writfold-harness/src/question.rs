@@ -24,6 +24,10 @@ pub struct Question {
     /// its first option is yes, its second no, and the box starts on no.
     /// An `ask` call cannot make one.
     pub grant: bool,
+    /// The model's claim that the session's goal is reached: the options
+    /// are the host's, yes then no, the box starts on no and no one key
+    /// gives the yes. A typed answer is a no.
+    pub claim: bool,
 }
 
 /// What the operator answered.
@@ -41,9 +45,13 @@ impl Question {
     /// The call's arguments for this question.
     pub fn encode(&self) -> String {
         let mut out = format!("{}{FIELD}{}", u8::from(self.many), u8::from(self.typed));
-        if self.grant {
+        if let Some(word) = match (self.grant, self.claim) {
+            (true, _) => Some('1'),
+            (false, true) => Some('c'),
+            (false, false) => None,
+        } {
             out.push(FIELD);
-            out.push('1');
+            out.push(word);
         }
         for (label, says) in &self.options {
             out.push(RECORD);
@@ -60,9 +68,12 @@ impl Question {
         let mut records = args.split(RECORD);
         let mut flags = records.next()?.split(FIELD);
         let (many, typed) = (flags.next()?, flags.next()?);
-        let grant = flags
-            .next()
-            .map_or(Some(false), |word| (word == "1").then_some(true))?;
+        let (grant, claim) = match flags.next() {
+            None => (false, false),
+            Some("1") => (true, false),
+            Some("c") => (false, true),
+            Some(_) => return None,
+        };
         let flag = |word: &str| match word {
             "0" => Some(false),
             "1" => Some(true),
@@ -80,6 +91,7 @@ impl Question {
             many: flag(many)?,
             typed: flag(typed)?,
             grant,
+            claim,
         })
     }
 
@@ -141,10 +153,16 @@ impl Question {
     pub fn result(&self, choice: &Choice, request: u64) -> String {
         match choice {
             Choice::Dismissed => "unanswered: dismissed by the operator".to_owned(),
-            Choice::Typed(text) => format!(
-                "answered by the operator, who wrote: {}\n# answered=operator typed source=operator:ask#{request}",
-                text.trim()
-            ),
+            Choice::Typed(text) => {
+                let lead = match self.claim {
+                    true => "answered by the operator: no, and wrote",
+                    false => "answered by the operator, who wrote",
+                };
+                format!(
+                    "{lead}: {}\n# answered=operator typed source=operator:ask#{request}",
+                    text.trim()
+                )
+            }
             Choice::Picks(picks) => {
                 let named: Vec<String> = picks
                     .iter()
@@ -178,6 +196,7 @@ mod tests {
             many: false,
             typed: true,
             grant: false,
+            claim: false,
         }
     }
 
@@ -186,6 +205,19 @@ mod tests {
         let q = question(3);
         assert_eq!(Question::parse(&q.text, &q.encode()), Some(q));
         assert_eq!(Question::parse("q", "nonsense"), None);
+    }
+
+    #[test]
+    fn a_claim_travels_as_one_and_a_typed_answer_to_it_is_a_no() {
+        let claim = Question {
+            claim: true,
+            ..question(2)
+        };
+        let read = Question::parse(&claim.text, &claim.encode());
+        assert_eq!(read, Some(claim.clone()));
+        let typed = claim.result(&Choice::Typed("yes".into()), 7);
+        assert!(typed.starts_with("answered by the operator: no, and wrote: yes"));
+        assert_ne!(typed, claim.result(&Choice::Picks(vec![1]), 7));
     }
 
     #[test]
@@ -226,6 +258,7 @@ mod tests {
         let closed = Question {
             typed: false,
             grant: false,
+            claim: false,
             ..question(2)
         };
         assert!(

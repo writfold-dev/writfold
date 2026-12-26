@@ -161,6 +161,11 @@ impl History {
                 }
                 Released::Interrupted { .. } => one.answer(INTERRUPTED.to_owned()),
                 Released::Note { source, text } => {
+                    // A call left unanswered by the sitting before is closed
+                    // first: its output follows it directly.
+                    if source == writfold_harness::engine::RESUMED_SOURCE {
+                        one.close(INTERRUPTED);
+                    }
                     one.items.push(Item::User(format!("[{source}] {text}")));
                 }
                 Released::Start { rows, at } => {

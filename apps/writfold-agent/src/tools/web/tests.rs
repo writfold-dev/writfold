@@ -101,6 +101,28 @@ fn a_page_is_filed_wrapped_as_untrusted_and_cited_as_web() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn a_record_from_after_the_clock_is_left_out_and_the_answer_says_so() -> TestResult {
+    let origin = serve("text/plain", "ten per day")?;
+    let (_dir, web) = tool("ahead", vec![origin.clone()])?;
+    let url = format!("{origin}/limits");
+    let folder = web.store.join("snapshots/kept");
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let body = b"one per day";
+    let sha = writfold_fetch::snapshot::sha256_hex(body);
+    let record = Snapshot::new("body.txt", &sha, 11, "web", &url, "2099-01-01T00:00:00Z");
+    std::fs::write(folder.join("body.txt"), body).map_err(|e| e.to_string())?;
+    std::fs::write(folder.join(format!("body.txt{SUFFIX}")), record.to_bytes())
+        .map_err(|e| e.to_string())?;
+    let out = crate::tools::done(&web, &call(&url));
+    assert_eq!(out.status, Status::Ok, "{}", out.text);
+    assert!(out.text.contains("ten per day"), "{}", out.text);
+    let head = out.text.split("-- text --").next().unwrap_or_default();
+    assert!(head.contains("note: a record is not taken"), "{}", out.text);
+    assert!(head.contains("after this machine's clock"), "{}", out.text);
+    Ok(())
+}
+
 fn walk(dir: &std::path::Path) -> Vec<String> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {

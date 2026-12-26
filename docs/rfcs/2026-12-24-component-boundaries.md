@@ -6,13 +6,12 @@ implementation: in-progress
 authors:
   - fable
 created: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-26
 issue: https://github.com/writfold-dev/writfold/issues/1384
 milestone: "Component boundaries"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner: the questions under Unresolved questions"
+blocked_on: []
 ---
 
 # RFC: Component boundaries: seven components in one direction, with named evidence at each boundary
@@ -24,7 +23,9 @@ modules, 103,000 of those lines, are one dependency cycle. Nothing in it
 can be changed, checked or reasoned about apart from the rest. The proofs
 do not reach it: all 636 claims are about `writfold-core`, the 23 TLA+
 models, the Kani harnesses and the loom test run in no gate, and nothing checks
-that a proved decision is called with the right inputs.
+that a proved decision is called with the right inputs. (As drafted on
+24 December. Since step 2 the quality gate checks the record of every
+model, and on 26 December there are 26 of them.)
 
 This RFC decides three things.
 
@@ -83,6 +84,16 @@ another module (`crate::x`, or `super::x` from the top level). Test files,
 | `writfold-harness-view` | 16,000 | 34 | 17 modules, 12,600 lines | 14 of 125 |
 | `writfold-harness` | 11,900 | 24 | 9 modules, 8,600 lines | 5 of 67 |
 
+Two counts of `writfold-kb` are against two orders, and neither is the
+other's correction. The 77 of this table are against the best order of
+its 45 modules that was found, each module a place of its own. The 64 of
+the picture above are against the order of the components drawn there,
+in which an edge between two modules of one component points nowhere.
+The check of step 1 counts in the second way, and its list also holds
+the references to the crate's own items, which `modgraph.py` leaves out:
+on main on 26 December `boundaries.toml` lists 62 edges of `writfold-kb`
+against the order, in 382 references.
+
 In `writfold-kb` there are 3,154 references across modules and 73 pairs of
 modules that use each other. The lowest modules are in the cycle through a
 handful of lines: `parse` by one call (`vocab::vref::parse`), `error` by
@@ -108,7 +119,7 @@ What it costs today:
 | Evidence | Count | About | Runs |
 |---|---|---|---|
 | Lean claims over extracted Rust | 636, with their mutants | `writfold-core` only | in a release whose core, `proofs/` or mutants changed (about five hours); reused otherwise |
-| TLA+ models | 23, with 191 configurations (116 mutants, 39 probes) | 11 Core protocols, 12 of the harness | by hand; in no gate, in no release |
+| TLA+ models | 23, with 191 configurations (116 mutants, 39 probes); 26 on 26 December | 11 Core protocols, 12 of the harness | by hand; in no gate, in no release |
 | Kani harnesses | 3 functions, run as 7 (intake 1, damage 6 pairs) | `writfold-harness`, `writfold-harness-view` | by hand, `scripts/bounded` |
 | loom | 1 test, 4 scenarios | the agent's queue | by hand, `scripts/bounded` |
 | Crate edges | exact list | every crate | every quality gate (`xtask`, TAU-T004) |
@@ -266,8 +277,10 @@ then v0.6.0-dev.92 and later.
 | a release refuses a counted regression | no | yes | #1373 |
 
 The thresholds are the issues' own measured prototypes with a margin; the
-grooming may correct a number, not drop a row. That is v0.6.0-dev.90.6,
-#1344 of 90.7, 90.8, and #1373 of 90.9. The
+grooming may correct a number, not drop a row. That was planned as
+v0.6.0-dev.90.6, #1344 of 90.7, 90.8, and #1373 of 90.9; the numbers
+90.6 to 90.9 were never cut, and the work shipped as v0.6.0-dev.91.3
+(#1285, #1357, #1344) and v0.6.0-dev.91.4 (#1364, #1242, #1373). The
 format of the index changes before the index is moved, so the move is of
 the format that stays.
 
@@ -283,11 +296,11 @@ open while `index/` moves.
 | Step | What | Kind | May start | Must improve |
 |---|---|---|---|---|
 | 1, #1389 | the check and `boundaries.toml`, for every crate | new check | at once | exists; counts printed |
-| 2, #1390 | TLC, Kani and loom as lanes of `scripts/bounded` with a record | tooling | at once | 23 models, 7 Kani runs and the loom test run and recorded |
+| 2, #1390 | TLC, Kani and loom as lanes of `scripts/bounded` with a record | tooling | at once | every model (23 as drafted, 26 on 26 December), 7 Kani runs and the loom test run and recorded |
 | 3, #1391 | thin edges that touch no file of `index/`, `guard/`, `gate/` | mechanical | at once | `parse` leaves the cycle (37 to 36); edges against the best order 77 to 68 or fewer |
-| 4, #1392 | thin edges in `index`, `session`, `workspace`, `error`; `Request` without `Verb` | mechanical | after 90.6 (#1288, #1285, #1357 merged) | no module of `records` or `index` is in a cycle with a module above them; largest cycle 30 or fewer |
+| 4, #1392 | thin edges in `index`, `session`, `workspace`, `error`; `Request` without `Verb` | mechanical | after v0.6.0-dev.91.3 (#1288, #1285, #1357 merged) | no module of `records` or `index` is in a cycle with a module above them; largest cycle 30 or fewer |
 | 5, #104 | `records` as a crate of tier `core`, with Kani (this is #104) | mechanical, then findings | after 3 | 0 edges against; tauten errors on a planted `v[0]` |
-| 6, #1393 | `index` as a crate; its laws and models bound in `boundaries.toml` | mechanical | after 4 and 90.8, when no pull request on `index/` is open | check time after an edit above it, measured |
+| 6, #1393 | `index` as a crate; its laws and models bound in `boundaries.toml` | mechanical | after 4 and v0.6.0-dev.91.4, when no pull request on `index/` is open | check time after an edit above it, measured |
 | 7, #1394 | `guard` reads facts through one typed view (takes #1361; #1284's theorems) | semantic | after 6 | references from `guard` into `gate`, `plan`, `deliver`: 59 to 0 outside the view |
 | 8, #1395 | `guard` as a crate | mechanical | after 7 | the hook's binary path links no `plan` writer |
 | 9, #1395 | `kb` and `run` in one direction: `defs`, `verbs`, `write` divided by job | mechanical, several | after 6; beside 7 | references from `kb` to `run`: 232 to 0 |
@@ -304,8 +317,8 @@ Any mechanical step that does not lower its number is reverted.
 #1214 and #1215 (a gate's subject: `gate/`, after step 9), #1284 (is step
 7's proof), #944 (an index for a KB outside Git: after step 6), #959 and
 #986 (small, any time, not during a move of their module). The providers
-(#1121, #1122), the installer and the authority work of 92.1 and 92.2 are
-in the harness and wait for nothing here.
+(#1121, #1122; v0.6.0-dev.93.1 today), the installer (v0.6.0-dev.93.2)
+and the authority work are in the harness and wait for nothing here.
 
 ## What Tauten gives, and what is done before
 
@@ -315,18 +328,25 @@ keyed by the digests of its inputs. That is step 2 and needs nothing new.
 When `cargo tauten bounded` ships (tauten#159 to #161, #164), the record
 and the negatives move to it and the script goes.
 
-Tauten does not have, and Writfold needs (proposed, not filed):
+Tauten does not have, and Writfold needs (proposed, and all four filed
+with Tauten on 24 December 2026; a fifth filing followed):
 
 1. Declared module boundaries inside a crate with a list that only
    shrinks (the check of step 1, general): today TAU-T004 stops at the
-   crate.
+   crate. Filed as tauten#193.
 2. A boundary's laws in the record: a consumer names the laws it relies
    on, and the check refuses one the provider did not establish
-   (tauten#109, which waits for a second consumer; this is one).
+   (tauten#109, which waits for a second consumer; this is one). Filed
+   as a comment on tauten#109.
 3. Wiring witnesses as a lane: a planted miswire per claimed kernel, with
-   the kernel untouched (tauten#133 made general).
+   the kernel untouched (tauten#133 made general). Filed as tauten#194.
 4. `bounded --level ship` reuse by input digest across unrelated commits,
-   so a release that did not touch a model starts no tool.
+   so a release that did not touch a model starts no tool. Filed as a
+   comment on tauten#159.
+
+Beside the four, tauten#198 (25 December) names five things a project
+that already has models and harnesses still sets up by hand after
+tauten#159 to #166.
 
 ## What a release pays
 
@@ -363,7 +383,7 @@ decision into `core` ride a release that has one.
 
 ## Alternatives
 
-- **Later, after v0.6.0-dev.90.9** (#104, 24 December): leaves the cycle
+- **Later, after the speed releases** (v0.6.0-dev.91.4 as shipped; #104, 24 December): leaves the cycle
   to grow by about 1,400 commits a month. Step 1 costs no rebase.
 - **Store, kb, govern as three crates in one step** (#1369): 232 and 55
   references from `kb` upward would have to be cut in the same pull
@@ -379,7 +399,8 @@ its edges are 0 and why the stop rule sits after the second.
 
 ## Unresolved questions
 
-Owner questions, each with the recommendation taken until answered:
+Owner questions. None was answered otherwise, so each is taken at its
+recommendation and nothing here waits (`blocked_on` is empty):
 
 1. The crate names `writfold-records`, `writfold-index`, `writfold-run`,
    `writfold-guard`. ("Store" is already the attached stores.) Recommended.
@@ -394,6 +415,9 @@ Owner questions, each with the recommendation taken until answered:
    stale record cannot reach main, so no release runs a bounded check or
    waits for one.
 4. File the four Tauten proposals above? Recommended: 1 and 3 now.
+   Done, and 2 and 4 as comments on the issues that exist: tauten#193
+   (1), a comment on tauten#109 (2), tauten#194 (3), a comment on
+   tauten#159 (4).
 
 ## Decision log
 
@@ -412,3 +436,14 @@ Owner questions, each with the recommendation taken until answered:
   day it was drafted; [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md)
   has today's. What ties a model to its code is #1473 (a look at each
   changed function) and #1498 (one path of steps held on both sides).
+- 2026-12-26: the text made to agree with what is. The releases 90.6 to
+  90.9 were never cut; the rows name the releases the work shipped in
+  (v0.6.0-dev.91.3 and 91.4). The four
+  Tauten proposals are filed (tauten#193, a comment on tauten#109,
+  tauten#194, a comment on tauten#159), and tauten#198 beside them. The
+  two counts of edges of `writfold-kb` (77 and 64) are said to be against
+  two orders, with the count on main (62 edges, 382 references). The
+  models are 26. The owner's questions stand at their recommendations, so
+  `blocked_on` is empty. The moves of phase 2 are in the milestones
+  v0.6.0-dev.91.7.1 and v0.6.0-dev.91.7.2; the tracker #1384 has the
+  table.

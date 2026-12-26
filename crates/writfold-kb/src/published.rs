@@ -154,11 +154,11 @@ pub fn line(p: &Publication, has_remote: bool) -> Option<String> {
 /// Whether the clone's Git configuration names any remote.
 pub fn has_remote(repo: &Repo) -> bool {
     let mut dirs = vec![repo.git_dir.clone()];
-    if let Ok(common) = std::fs::read_to_string(repo.git_dir.join("commondir")) {
+    if let Ok(common) = crate::files::text(repo.git_dir.join("commondir")) {
         dirs.push(repo.git_dir.join(common.trim()));
     }
     dirs.iter()
-        .any(|d| std::fs::read_to_string(d.join("config")).is_ok_and(|c| c.contains("[remote \"")))
+        .any(|d| crate::files::text(d.join("config")).is_ok_and(|c| c.contains("[remote \"")))
 }
 
 #[cfg(test)]

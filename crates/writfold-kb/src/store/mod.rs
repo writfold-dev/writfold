@@ -110,7 +110,7 @@ pub fn read(root: &Path) -> Result<Stores> {
     let mut stores = BTreeMap::new();
     for name in names {
         let path = format!("{DIR}/{name}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let store = check::check(&text, &name, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;
