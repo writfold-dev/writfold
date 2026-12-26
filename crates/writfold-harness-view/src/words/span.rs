@@ -3,17 +3,16 @@
 //! iterator, so that it can move to a proved crate as it is.
 
 /// What begins a word.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Trigger {
     /// `/`: a skill, or a command at the start.
-    #[default]
     Slash,
     /// `@`: a file.
     At,
 }
 
 /// A word: its opener's byte, and the byte after its last letter.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Span {
     pub trigger: Trigger,
     pub at: usize,

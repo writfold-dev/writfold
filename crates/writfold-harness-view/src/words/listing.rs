@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 const COMMANDS: usize = 3;
 
 /// The list for one word, and the row in focus.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Listing {
     pub span: Span,
     pub letters: String,

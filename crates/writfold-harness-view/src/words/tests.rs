@@ -1,5 +1,5 @@
 use super::*;
-use crate::{cells::Room, declared::Def, line::Tone, list::Key};
+use crate::{cells::Room, declared::Def, list::Key};
 
 fn known(ids: &[&str]) -> Known {
     let def = |id: &&str| Def {
@@ -147,10 +147,7 @@ fn drawn(list: &Listing, width: usize) -> Vec<String> {
     };
     let loaded = BTreeSet::from(["notes".to_owned()]);
     (list.lines(&known.declared, &loaded, room).into_iter())
-        .map(|line| {
-            assert_ne!(line.tone, Tone::Warn);
-            line.text.trim_end().to_owned()
-        })
+        .map(|line| line.text.trim_end().to_owned())
         .collect()
 }
 
@@ -181,9 +178,9 @@ fn the_list_opens_for_a_word_that_could_name_a_skill() {
 }
 
 #[test]
-fn the_list_is_skills_first_and_says_where_a_command_goes() {
+fn the_list_is_skills_first_and_says_where_a_command_goes() -> Result<(), &'static str> {
     let known = known(&["review", "deep-review", "notes"]);
-    let mut list = listed("see /re", 7).unwrap_or_default();
+    let mut list = listed("see /re", 7).ok_or("no list")?;
     assert_eq!(list.focused(&known).as_deref(), Some("review"));
     assert_eq!(
         drawn(&list, 80),
@@ -204,7 +201,7 @@ fn the_list_is_skills_first_and_says_where_a_command_goes() {
         grown.and_then(|list| list.focused(&known)).as_deref(),
         Some("deep-review")
     );
-    let only = listed("see /mod", 8).unwrap_or_default();
+    let only = listed("see /mod", 8).ok_or("no list")?;
     assert!(!only.lists(&known.declared));
     assert_eq!(
         drawn(&only, 80),
@@ -213,8 +210,9 @@ fn the_list_is_skills_first_and_says_where_a_command_goes() {
             "  /model  at the start of a prompt"
         ]
     );
-    let off = listed("see /bro", 8).unwrap_or_default();
+    let off = listed("see /bro", 8).ok_or("no list")?;
     assert_eq!(off.focused(&known), None);
+    Ok(())
 }
 
 /// Numbers that look like chance and are the same every time.

@@ -117,7 +117,7 @@ impl Draft {
     /// A row of the command list put the skill `id` in the empty draft: it
     /// is named as if it had been typed.
     pub fn begin_skill(&mut self, id: &str) {
-        self.take_skill(Span::default(), id);
+        self.put_word((0, 0), &format!("/{id}"));
     }
 
     /// Whether every letter of `word` came from a key.
