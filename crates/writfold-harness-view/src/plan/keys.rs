@@ -71,7 +71,7 @@ fn entered(view: &PlanView, reading: &mut Reading, item: Item) -> Action {
             reading.cursor = Some(Item::Step(from));
             Action::Stay
         }
-        (Shape::NoPlan { templates }, Item::Template(at)) => {
+        (Shape::NoPlan { templates, .. }, Item::Template(at)) => {
             (templates.get(at)).map_or(Action::Stay, |t| Action::Template(t.file.clone()))
         }
         _ => Action::Stay,

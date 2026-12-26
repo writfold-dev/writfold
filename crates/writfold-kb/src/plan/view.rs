@@ -81,8 +81,12 @@ fn unplanned(graph: &Graph, ws: &Workspace, repo: Option<(&Path, &str)>) -> Opti
     if let Some(why) = &graph.obstruction {
         return Some(Shape::Unreadable { why: why.clone() });
     }
-    (!graph.planned()).then(|| Shape::NoPlan {
-        templates: templates::defined(&ws.root, repo),
+    (!graph.planned()).then(|| {
+        let (templates, unreadable) = templates::defined(&ws.root, repo);
+        Shape::NoPlan {
+            templates,
+            unreadable,
+        }
     })
 }
 

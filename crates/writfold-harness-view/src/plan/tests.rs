@@ -269,7 +269,12 @@ fn shapes() -> Vec<PlanView> {
         change(),
         other(Shape::NoRun),
         other(Shape::NoPlan {
-            templates: vec![template],
+            templates: vec![template.clone()],
+            unreadable: vec![".writfold/plans/bad.toml".into()],
+        }),
+        other(Shape::NoPlan {
+            templates: Vec::new(),
+            unreadable: vec![".writfold/plans/bad.toml".into(); 3],
         }),
         other(Shape::Unreadable {
             why: "two orders".into(),
@@ -369,4 +374,39 @@ fn keys_move_open_and_name_the_record() {
     assert_eq!(press(&mut reading, Key::Current).1, Some(Item::Step(3)));
     assert_eq!(press(&mut reading, Key::Bottom).1, Some(Item::Step(6)));
     assert_eq!(press(&mut reading, Key::Top).1, Some(Item::Step(0)));
+}
+
+#[test]
+fn a_plan_that_cannot_be_read_is_named_and_is_not_no_plan() {
+    let template = Template {
+        name: "change".into(),
+        description: String::new(),
+        steps: vec!["research".into()],
+        source: ".writfold/plans/change.toml".into(),
+        file: "/kb/.writfold/plans/change.toml".into(),
+    };
+    for templates in [Vec::new(), vec![template]] {
+        let none = templates.is_empty();
+        let view = PlanView {
+            run: String::new(),
+            shape: Shape::NoPlan {
+                templates,
+                unreadable: vec![".writfold/plans/bad.toml".into()],
+            },
+            index: Index::Current,
+        };
+        let frame = screen(&view, &Reading::default(), &about(), room(100), 30);
+        let rows: Vec<&str> = frame.lines.iter().map(|l| l.text.trim_end()).collect();
+        let all = rows.join("\n");
+        assert!(
+            all.contains("✗ 1 plan cannot be read: .writfold/plans/bad.toml"),
+            "{all}"
+        );
+        assert!(all.contains("next: writfold kb lint"), "{all}");
+        assert!(!all.contains("No plan is defined"), "{all}");
+        assert_eq!(all.contains("change"), !none, "{all}");
+        let last = rows.last().copied().unwrap_or_default();
+        assert!(last.ends_with("1 unreadable"), "{last}");
+        assert!(!last.contains("0 plans"), "{last}");
+    }
 }

@@ -124,8 +124,17 @@ fn behind(index: Index) -> String {
 /// longest form first. An index that is behind is said in every form that
 /// has room for it: it is what makes a word old.
 pub(super) fn footer(view: &PlanView, about: &About, folded: usize) -> Vec<String> {
-    if let Shape::NoPlan { templates } = &view.shape {
-        return vec![format!("{} plans defined", templates.len())];
+    if let Shape::NoPlan {
+        templates,
+        unreadable,
+    } = &view.shape
+    {
+        // What cannot be read is what the row says: the screen lists the
+        // others.
+        return match super::other::unread(unreadable) {
+            None => vec![format!("{} plans defined", templates.len())],
+            Some(broken) => vec![broken, format!("{} unreadable", unreadable.len())],
+        };
     }
     let Shape::Plan(plan) = &view.shape else {
         return vec![String::new()];

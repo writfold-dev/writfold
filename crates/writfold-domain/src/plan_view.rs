@@ -15,9 +15,11 @@ pub struct PlanView {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Shape {
     NoRun,
-    /// The run has no plan; the templates that are defined.
+    /// The run has no plan; the templates that are defined, and the files
+    /// of those that cannot be read.
     NoPlan {
         templates: Vec<Template>,
+        unreadable: Vec<String>,
     },
     /// The records give no single list; why.
     Unreadable {

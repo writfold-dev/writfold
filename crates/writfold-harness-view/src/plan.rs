@@ -77,7 +77,7 @@ pub fn cursor(view: &PlanView, reading: &Reading) -> Option<Item> {
         Shape::Plan(plan) => Some(Item::Step(
             (plan.place()).map_or(0, |(at, _)| at.saturating_sub(1)),
         )),
-        Shape::NoPlan { templates } => (!templates.is_empty()).then_some(Item::Template(0)),
+        Shape::NoPlan { templates, .. } => (!templates.is_empty()).then_some(Item::Template(0)),
         _ => None,
     })
 }

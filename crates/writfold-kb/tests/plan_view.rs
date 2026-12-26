@@ -291,9 +291,14 @@ fn a_run_with_no_plan_names_the_templates_and_no_run_is_said() -> TestResult {
     assert_eq!(view.index, Index::Absent);
     w.run(&w.request(Verb::IndexRebuild))?;
     let view = read(&w, true)?;
-    let Shape::NoPlan { templates } = &view.shape else {
+    let Shape::NoPlan {
+        templates,
+        unreadable,
+    } = &view.shape
+    else {
         return Err(format!("{view:?}").into());
     };
+    assert!(unreadable.is_empty());
     assert_eq!(templates.len(), 1);
     assert_eq!(templates[0].steps.len(), 5);
     assert_eq!(templates[0].description, "a change of the code");
@@ -364,6 +369,26 @@ fn a_read_writes_no_index_and_says_how_far_behind_it_is() -> TestResult {
     // An index refreshed since is compared again.
     agreed(&w)?;
     assert_eq!(opening(&counted)?, Index::Current);
+    Ok(())
+}
+
+#[test]
+fn a_template_that_does_not_read_is_named_beside_those_that_do() -> TestResult {
+    let w = defined()?;
+    put(
+        &w.kb.join(".writfold/plans/bad.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"bad\"\nsteps = [\"a: one, two\"]\n",
+    )?;
+    let view = read(&w, true)?;
+    let Shape::NoPlan {
+        templates,
+        unreadable,
+    } = &view.shape
+    else {
+        return Err(format!("{view:?}").into());
+    };
+    assert_eq!(templates.len(), 1);
+    assert_eq!(unreadable, &[".writfold/plans/bad.toml"]);
     Ok(())
 }
 

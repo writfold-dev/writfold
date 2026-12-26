@@ -1,11 +1,11 @@
 //! The plan templates a run without a plan could take, from the KB and
-//! the subject repository. A file that does not parse is not listed: `kb
+//! the subject repository, and the files of those that do not read: `kb
 //! lint` says why.
 use crate::plan::template;
 use std::path::Path;
 use writfold_domain::plan_view::Template;
 
-pub(super) fn defined(kb: &Path, repo: Option<(&Path, &str)>) -> Vec<Template> {
+pub(super) fn defined(kb: &Path, repo: Option<(&Path, &str)>) -> (Vec<Template>, Vec<String>) {
     let mut roots = vec![(kb.to_owned(), String::new())];
     if let Some((top, name)) = repo {
         let kb_real = std::fs::canonicalize(kb).ok();
@@ -14,6 +14,7 @@ pub(super) fn defined(kb: &Path, repo: Option<(&Path, &str)>) -> Vec<Template> {
         }
     }
     let mut out: Vec<Template> = Vec::new();
+    let mut unreadable = Vec::new();
     for (root, prefix) in roots {
         let Ok(entries) = std::fs::read_dir(root.join(template::DIR)) else {
             continue;
@@ -37,8 +38,10 @@ pub(super) fn defined(kb: &Path, repo: Option<(&Path, &str)>) -> Vec<Template> {
                     source,
                     file: path.display().to_string(),
                 });
+            } else {
+                unreadable.push(source);
             }
         }
     }
-    out
+    (out, unreadable)
 }

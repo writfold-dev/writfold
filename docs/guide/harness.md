@@ -1407,6 +1407,8 @@ Type it on an empty prompt: there is no key for it, so what you were writing has
 
 `↑` `↓` move from row to row. `Enter` opens a step or a fold, and on an open step or a gate shows its record or receipt in the pager. `c` goes back to the current step, `r` reads again, `Esc` or `q` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box.
 
+On a run with no plan it lists the plans defined here; a plan file that does not read is named as such, and `writfold kb lint` says why.
+
 The screen reads again when a `kb` or `run` call ends, when a turn ends, when the run's `plan/` folder gets a file, and on `r`. It reads the KB's index as it is stored and never refreshes it: the last row says when the gates were judged, `index N files behind` when the KB has moved since, and `index busy` while another process holds it, after which it tries again on its own.
 
 While the run has a plan, a row over the status line says where it is, such as `plan  change   step 4 of 7 · review   owes 1 gate`. With a [goal](#a-goal) open the step stands in the goal's row where the terminal is 80 columns or wider.
