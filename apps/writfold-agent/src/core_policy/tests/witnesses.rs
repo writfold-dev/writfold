@@ -113,6 +113,51 @@ fn a_web_call_is_a_call_of_the_web_tool() -> TestResult {
     Ok(())
 }
 
+/// A world whose push owes the gate `unit`, with a run, so that the gate
+/// itself is what the rule judges. The policy is pinned after the files.
+fn owing(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, CorePolicy, Call)> {
+    let (dir, at) = world(name)?;
+    std::fs::create_dir_all(at.join(".writfold/gates"))?;
+    std::fs::write(at.join(".writfold/gates/unit.toml"), GATE)?;
+    std::fs::write(at.join(".writfold/guards/gate-first.toml"), GATE_FIRST)?;
+    for args in [
+        &["add", "-A"][..],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-q",
+            "-m",
+            "fixture",
+        ],
+    ] {
+        let ok = Process::new("git").arg("-C").arg(&at).args(args).status()?;
+        if !ok.success() {
+            return Err(format!("git {args:?} failed").into());
+        }
+    }
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let made = crate::tools::done(
+        &policy.skill.kb,
+        &call(
+            90,
+            "kb",
+            Kind::Kb,
+            "checkpoint --new-run --project p --task t --note n",
+        ),
+    );
+    if !made.text.contains("run-") {
+        return Err(format!("no run: {}", made.text).into());
+    }
+    let push = call(1, "run", Kind::Shell, "git push origin main");
+    let before = ask(&mut policy, Site::PreTool, &push);
+    assert_eq!(before.decision, Decision::Deny, "{}", before.reason);
+    assert!(before.reason.contains("gate unit"), "{}", before.reason);
+    Ok((dir, policy, push))
+}
+
 #[test]
 fn a_commands_result_is_never_gate_credit() -> TestResult {
     let cases = [
@@ -123,14 +168,7 @@ fn a_commands_result_is_never_gate_credit() -> TestResult {
         ("gate", Kind::Kb, "unit"),
     ];
     for (n, (tool, kind, subject)) in cases.into_iter().enumerate() {
-        let (_dir, at) = world(&format!("credit-{n}"))?;
-        std::fs::create_dir_all(at.join(".writfold/gates"))?;
-        std::fs::write(at.join(".writfold/gates/unit.toml"), GATE)?;
-        std::fs::write(at.join(".writfold/guards/gate-first.toml"), GATE_FIRST)?;
-        let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
-        let push = call(1, "run", Kind::Shell, "git push origin main");
-        let before = ask(&mut policy, Site::PreTool, &push);
-        assert_eq!(before.decision, Decision::Deny, "{}", before.reason);
+        let (_dir, mut policy, push) = owing(&format!("credit-{n}"))?;
         // The call is reported as done, with a receipt that names the gate:
         // nothing ran, so no receipt of the gate was written.
         let done = call(10, tool, kind, subject);
@@ -142,6 +180,37 @@ fn a_commands_result_is_never_gate_credit() -> TestResult {
             "{tool} {subject}: {}",
             after.reason
         );
+        assert!(after.reason.contains("gate unit"), "{}", after.reason);
     }
+    // The same world lets the push through once Core's gate path ran it,
+    // by the command line's door: the gate declares no `outputs`, so it
+    // runs with no sandbox there.
+    let (dir, mut policy, push) = owing("credit-control")?;
+    let at = std::fs::canonicalize(&dir)?;
+    let ran = writfold_kb::run(&writfold_kb::Request {
+        verb: writfold_kb::Verb::Gate(writfold_kb::gate::GateVerb::Run {
+            id: "unit".into(),
+            run: None,
+            repo: None,
+            record: None,
+            base: None,
+        }),
+        kb: Some(at.clone()),
+        cwd: at,
+        budget: writfold_kb::DEFAULT_BUDGET,
+        cursor: None,
+        json: false,
+        now: None,
+        probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
+    })?;
+    let after = ask(&mut policy, Site::PreTool, &push);
+    assert_eq!(
+        after.decision,
+        Decision::Pass,
+        "{}\n{}",
+        after.reason,
+        ran.text
+    );
     Ok(())
 }
