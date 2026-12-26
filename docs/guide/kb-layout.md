@@ -244,6 +244,8 @@ Every answer ends with one line:
 | `answer=unknown reason=…` | the KB has no answer; that is not evidence about the world |
 | `tracker` | `found`, `none` or `unknown`: whether the commits behind the record (`status`) or the KB's history (`uses <reference>`) name a tracker item; [below](#tracker-items-from-commit-trailers) |
 
+**What a command waits for at the index, at most.** A read waits up to ten seconds behind another process's commit. A command that wants to refresh the index waits half a second for its write lock and then answers from the stored index, `index=behind:N`. A verb that writes opens the index twice and spends one half second on the two ([#1662](https://github.com/writfold-dev/writfold/issues/1662)); when the index cannot show what it wrote, a note names each file written. A guard's hook has [one time for all its waits](hooks.md).
+
 An answer that holds rows back also says so in words, last among its notes ([#943](https://github.com/writfold-dev/writfold/issues/943)):
 
 ```text
