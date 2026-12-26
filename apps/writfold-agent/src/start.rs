@@ -5,9 +5,12 @@
 //! `~/kb`, which is created as a KB on first start. A path that came from a
 //! project setting is never created. The run is `--run`, else the run Core
 //! marks current here, else the only open run, else a new one; several open
-//! runs and none current is a question for the operator, never a guess.
+//! runs and none current is a question for the operator, never a guess. In
+//! a repository, a run of another project is neither (#1582): it is said.
 //! Everything is asked of Core (`writfold_app::kb`, `writfold_kb`).
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use writfold_kb::runs::applies;
 use writfold_runtime::git::start::{self, Does, Programs};
 
 /// The project setting: `<Git top-level>/.writfold/kb.toml`.
@@ -43,7 +46,12 @@ pub enum How {
 pub struct Run {
     pub id: String,
     pub how: How,
+    /// The line for an open run that is another project's.
+    pub passed: Option<String>,
 }
+
+/// [`Run::passed`] of this process's start, for the opening of the screen.
+pub static PASSED: OnceLock<String> = OnceLock::new();
 
 fn is_kb(dir: &Path) -> bool {
     dir.join("inventory").join("assets").is_dir()
@@ -301,23 +309,28 @@ fn new_run(kb: &Path, cwd: &Path) -> Result<String, String> {
 /// The run to use in `kb`, started from `cwd`.
 pub fn run(explicit: Option<String>, kb: &Path, cwd: &Path) -> Result<Run, String> {
     if let Some(id) = explicit {
-        return Ok(Run { id, how: How::Flag });
+        let (how, passed) = (How::Flag, None);
+        return Ok(Run { id, how, passed });
     }
     let mut open = open_runs(kb, cwd)?;
     if let Some(at) = open.iter().position(|run| run.current) {
         return Ok(Run {
             id: open.swap_remove(at).id,
             how: How::Current,
+            passed: None,
         });
     }
+    let passed = others(kb, cwd, &mut open);
     match open.len() {
         0 => Ok(Run {
             id: new_run(kb, cwd)?,
             how: How::New,
+            passed,
         }),
         1 => Ok(Run {
             id: open.remove(0).id,
             how: How::Only,
+            passed,
         }),
         _ => {
             let list: Vec<String> = open
@@ -334,7 +347,24 @@ pub fn run(explicit: Option<String>, kb: &Path, cwd: &Path) -> Result<Run, Strin
     }
 }
 
-/// The one line that says what was chosen.
+/// Take the runs of another project out of `open`, and say which one was
+/// passed over: the shared pointer's, else the first. A KB that cannot be
+/// read here leaves the list as it is.
+fn others(kb: &Path, cwd: &Path, open: &mut Vec<Open>) -> Option<String> {
+    let ws = writfold_kb::workspace::discover(Some(kb), cwd).ok()?;
+    let shared = applies::not_taken(&ws, &ws.seat);
+    let mut first = None;
+    open.retain(|run| {
+        let about = applies::about(&ws, &ws.seat, &run.id);
+        if !about && first.is_none() {
+            first = Some(run.id.clone());
+        }
+        about
+    });
+    shared.or_else(|| first.map(|id| applies::passed(&ws, &id)))
+}
+
+/// The line that says what was chosen, and one for a run passed over.
 pub fn line(kb: &Kb, run: &Run) -> String {
     let via = match kb.via {
         Via::Flag => "--kb",
@@ -347,8 +377,9 @@ pub fn line(kb: &Kb, run: &Run) -> String {
         How::Only => "the only open run",
         How::New => "new",
     };
+    let passed = (run.passed.as_ref()).map_or_else(String::new, |line| format!("\n{line}"));
     format!(
-        "KB {} ({via}{}), run {} ({how})",
+        "KB {} ({via}{}), run {} ({how}){passed}",
         kb.root.display(),
         if kb.made { ", just created" } else { "" },
         run.id

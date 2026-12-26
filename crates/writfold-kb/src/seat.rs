@@ -14,7 +14,8 @@
 //! enclosing the working directory (for a guarded command, the directory
 //! it acts in), unless that is the KB's own work tree, which has only the
 //! shared pointer. Which pointer decides, and which are written, is
-//! [`writfold_core::pointer`] (proved); this module reads and writes the
+//! [`writfold_core::pointer`] (proved); whether the shared one applies to
+//! a repository is [`crate::runs::applies`]. This module reads and writes the
 //! files. The pointers are local and untracked: deleting any of them only
 //! moves a seat to the next, less specific one.
 use crate::error::Result;
@@ -171,8 +172,20 @@ fn read(root: &Path, id: &Option<String>) -> Pointer {
 /// The seat's current run: the most specific pointer that is set, and
 /// whether the run it names is open.
 pub fn current(ws: &Workspace, seat: &Seat) -> Option<(Found, bool)> {
+    current_following(ws, seat, &|_| true)
+}
+
+/// [`current`], where the shared pointer counts only when `follows` its
+/// run into the seat's place ([`crate::runs::applies`]); else it reads as
+/// unset.
+pub fn current_following(
+    ws: &Workspace,
+    seat: &Seat,
+    follows: &dyn Fn(&str) -> bool,
+) -> Option<(Found, bool)> {
     let state = ws.repo.as_ref()?.git_dir.join("writfold");
     let [session, tree, shared] = pointers(&state, seat);
+    let shared = shared.filter(|id| follows(id));
     let read = [
         read(&ws.root, &session),
         read(&ws.root, &tree),

@@ -106,9 +106,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         Ok(run) => run,
         Err(why) => return Ok(refuse(&why)),
     };
-    if !both_given {
-        say(&start::line(&kb_chosen, &run));
-    }
+    announce(&kb_chosen, &run, both_given);
     let run = run.id;
     let wants_model = options.model.is_some()
         || options.prompt.is_some()
@@ -149,6 +147,17 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// Say what the start chose, unless the command line gave both, and keep
+/// the line for a run passed over: the full screen covers stderr.
+fn announce(kb: &start::Kb, run: &start::Run, both_given: bool) {
+    if !both_given {
+        say(&start::line(kb, run));
+    }
+    if let Some(line) = &run.passed {
+        let _ = start::PASSED.set(line.clone());
+    }
 }
 
 /// [`start::own_tree`] under this command line and these harness files.

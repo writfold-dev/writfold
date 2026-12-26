@@ -979,7 +979,7 @@ Several agent sessions can work on one KB clone at once, each on its own task, w
 |---|---|---|---|
 | 1 | the session's | `current-run.d/session-<session id>` | the session is known: a hook's `session_id`, or `$WRITFOLD_SESSION` for a verb |
 | 2 | the work tree's | `current-run.d/tree-<16 hex>` (its second line names the tree) | the working directory is inside a Git work tree other than the KB's own. For a guarded command it is the work tree the command acts in (`git -C DIR commit` is judged for `DIR`'s) |
-| 3 | the shared one | `current-run` | always: the run last made current on this clone |
+| 3 | the shared one | `current-run` | the run last made current on this clone. What a session starts from takes it into a repository only when its run is about that repository ([below](#the-shared-pointer-and-a-kb-with-several-projects)) |
 
 **The most specific pointer that is set decides, whatever state its run is in.** A session whose run was closed is told `run <id> is closed`; it is not moved onto the open run a less specific pointer names, because that run may be another session's. A pointer naming a run the KB no longer has reads the same way. Start a new run, or attach to one, to move on.
 
@@ -996,6 +996,18 @@ a shell elsewhere           writfold kb gate status  → run 2 (only the shared 
 **How a session's ID reaches verbs.** Hooks receive `session_id` in their event. Verbs run by the agent's shell do not, so the `SessionStart` hook appends `export WRITFOLD_SESSION=<session_id>` to the file Claude Code names in `CLAUDE_ENV_FILE`; Claude Code runs that file before each Bash command of the session. The line is appended once per session ID and is the last one for the variable, so a resumed or forked session exports its own ID. With your own hooks instead of the plugin, do the same in your `SessionStart` hook, or `export WRITFOLD_SESSION=…` any other way; a value that is not a session ID (1 to 128 of letters, digits, `.`, `-`, `_`, no leading dot) is ignored. **Without it nothing breaks:** verbs fall back to the work tree's pointer, which already separates sessions working in different repositories or different worktrees of one repository. The session pointer adds the case of two sessions in one work tree, and a session that moves between repositories.
 
 **Attaching to a run.** `writfold kb resume <run> --here` makes an open run the current run of this session and work tree and then shows it; it writes the local pointers only, nothing tracked (a closed run is refused, exit 3). Use it for a reviewer session, a second agent or a new day's session that should work in an existing run. Tool calls made by a subagent fire the same hooks as the main conversation, so a subagent whose events carry the parent session's `session_id` reads the parent's run with no step; a separately started session attaches with `--here`, or passes `--run`.
+
+### The shared pointer and a KB with several projects
+
+One KB can serve several projects, and the shared pointer names whichever run was made current last. In a work tree of a repository other than the KB, session start, `kb brief`, `kb resume` and the harness follow it only when its run is about that repository ([#1582](https://github.com/writfold-dev/writfold/issues/1582)): the run names no project, or an asset of its project has the repository as its `locator`. Otherwise they take it that there is no current run, and say which run was not taken:
+
+```text
+run run-20261226T090000Z-ab12cd (alpha) was not taken: no asset of alpha names this repository; to take it on purpose: writfold kb resume run-20261226T090000Z-ab12cd --here
+```
+
+A pointer of the work tree or of the session was set there on purpose, and is followed whatever the project. A repository with no remote has no locator, so it takes only those. The KB's own work tree and a folder that is no repository read the shared pointer as before. The harness holds its choice of "the only open run" to the same rule.
+
+Guards, gate verbs and `checkpoint` without `--run` read the shared pointer as before ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Where a session was told that a run was not taken, start its own with `checkpoint --new-run`, which sets the pointers that all of them read first, or pass `--run`. The harness does this at its start.
 
 **The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so a verb run in the KB follows the run made current last.
 
