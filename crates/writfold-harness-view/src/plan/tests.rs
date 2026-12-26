@@ -257,6 +257,7 @@ fn shapes() -> Vec<PlanView> {
         description: "a change of the code".into(),
         steps: vec!["research".into(), "design".into()],
         source: ".writfold/plans/change.toml".into(),
+        file: "/kb/.writfold/plans/change.toml".into(),
     };
     vec![
         change(),
@@ -298,4 +299,57 @@ fn text_from_a_file_cannot_move_the_terminal() {
             .iter()
             .all(|r| !r.chars().any(char::is_control))
     );
+}
+
+#[test]
+fn the_last_row_says_how_old_the_index_is_and_that_a_turn_runs() {
+    let mut view = change();
+    view.index = Index::Behind(3);
+    for width in [60, 80, 120, 200] {
+        let last = drawn(&view, width, 20).pop().unwrap_or_default();
+        assert!(last.contains("3 files behind"), "{width}: {last}");
+    }
+    view.index = Index::Unread;
+    let last = drawn(&view, 80, 20).pop().unwrap_or_default();
+    assert!(last.contains("index busy"), "{last}");
+    let working = About {
+        working: true,
+        ..about()
+    };
+    let frame = screen(&change(), &Reading::default(), &working, room(110), 20);
+    let last = frame.lines.last().map_or("", |l| l.text.as_str());
+    assert!(last.contains("working"), "{last}");
+}
+
+/// The keys move over what was drawn, open it and name records; none
+/// changes a plan.
+#[test]
+fn keys_move_open_and_name_the_record() {
+    let mut view = change();
+    if let Shape::Plan(plan) = &mut view.shape {
+        for (n, step) in plan.steps.iter_mut().enumerate() {
+            step.record = format!("runs/r/plan/{n}.json");
+        }
+    }
+    let mut reading = Reading::default();
+    let press = |reading: &mut Reading, pressed: Key| {
+        let frame = screen(&view, reading, &about(), room(120), 40);
+        let action = key(&view, reading, &frame, pressed, 10);
+        (action, cursor(&view, reading))
+    };
+    assert_eq!(press(&mut reading, Key::Up).1, Some(Item::Step(2)));
+    // A closed step opens first, then shows its record.
+    assert_eq!(press(&mut reading, Key::Enter).0, Action::Stay);
+    assert_eq!(
+        press(&mut reading, Key::Enter).0,
+        Action::Record("runs/r/plan/2.json".into())
+    );
+    assert_eq!(press(&mut reading, Key::Down).1, Some(Item::Gate(2, 0)));
+    assert_eq!(
+        press(&mut reading, Key::Enter).0,
+        Action::Record("runs/r/gates/unit-1.json".into())
+    );
+    assert_eq!(press(&mut reading, Key::Current).1, Some(Item::Step(3)));
+    assert_eq!(press(&mut reading, Key::Bottom).1, Some(Item::Step(6)));
+    assert_eq!(press(&mut reading, Key::Top).1, Some(Item::Step(0)));
 }

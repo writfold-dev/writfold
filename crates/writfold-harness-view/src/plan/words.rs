@@ -112,15 +112,16 @@ pub(super) fn evidence(gate: &Gate, about: &About, full: bool) -> String {
 fn behind(index: Index) -> String {
     match index {
         Index::Current => String::new(),
-        Index::Behind(0) => " · index behind".into(),
-        Index::Behind(1) => " · index 1 file behind".into(),
-        Index::Behind(files) => format!(" · index {files} files behind"),
-        Index::Unread => " · index busy".into(),
+        Index::Behind(0) => "index behind".into(),
+        Index::Behind(1) => "index 1 file behind".into(),
+        Index::Behind(files) => format!("index {files} files behind"),
+        Index::Unread => "index busy".into(),
     }
 }
 
 /// What the last row says of when and over what the gates were judged, the
-/// longest form first.
+/// longest form first. An index that is behind is said in every form that
+/// has room for it: it is what makes a word old.
 pub(super) fn footer(view: &PlanView, about: &About, folded: usize) -> Vec<String> {
     if let Shape::NoPlan { templates } = &view.shape {
         return vec![format!("{} plans defined", templates.len())];
@@ -134,7 +135,11 @@ pub(super) fn footer(view: &PlanView, about: &About, folded: usize) -> Vec<Strin
         (false, Index::Unread) => "not judged".into(),
         (false, _) => "judging".into(),
     };
-    let said = format!("{judged}{}", behind(view.index));
+    let old = behind(view.index);
+    let said = match old.is_empty() {
+        true => judged.clone(),
+        false => format!("{judged} · {old}"),
+    };
     let mut forms = Vec::new();
     if about.working {
         forms.push(format!("working · {said}"));
@@ -142,7 +147,18 @@ pub(super) fn footer(view: &PlanView, about: &About, folded: usize) -> Vec<Strin
     if folded > 0 {
         forms.push(format!("{folded} folded · {said}"));
     }
+    if about.working && old.is_empty() {
+        forms.push(format!("working · {time}"));
+    }
     forms.push(said);
-    forms.push(time);
+    if !old.is_empty() {
+        forms.push(format!("{time} · {old}"));
+        forms.push(old.clone());
+        forms.push(old.replacen("index ", "", 1));
+    }
+    forms.push(match plan.judged {
+        true => time,
+        false => judged,
+    });
     forms
 }

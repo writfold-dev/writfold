@@ -1,5 +1,5 @@
 //! The mouse: when it is reported, and what a press means.
-use super::{Pager, Present, Size, Step, modes, sign_in, usage};
+use super::{Pager, Present, Size, Step, modes, plan, sign_in, usage};
 use crate::{
     clipboard::{self, Went},
     edge::{Page as Key, ScreenKey},
@@ -93,10 +93,17 @@ fn ends(outcome: &Outcome) -> bool {
     )
 }
 
+/// The screens of their own, but for a sign-in.
+type Screens<'a> = (
+    &'a mut Option<usage::Open>,
+    &'a mut Option<modes::Open>,
+    &'a mut Option<plan::Open>,
+);
+
 /// What the mouse selects in now: the view on top.
 fn picking<'a>(
     login: &'a mut Option<sign_in::Open>,
-    (usage, modes): (&'a mut Option<usage::Open>, &'a mut Option<modes::Open>),
+    (usage, modes, plan): Screens<'a>,
     pager: &'a mut Option<Pager>,
     full: &'a mut Page,
 ) -> &'a mut dyn Picking {
@@ -104,6 +111,12 @@ fn picking<'a>(
         return open;
     }
     if let Some(open) = modes {
+        return open;
+    }
+    // The pager over a plan is what the mouse is on.
+    if let Some(open) = plan
+        && pager.is_none()
+    {
         return open;
     }
     match (usage, pager) {
@@ -129,7 +142,7 @@ impl Present {
             let unit = self.hand.press((column, row), read);
             let target = picking(
                 &mut self.login,
-                (&mut self.usage, &mut self.modes),
+                (&mut self.usage, &mut self.modes, &mut self.plan),
                 &mut self.pager,
                 full,
             );
@@ -184,7 +197,7 @@ impl Present {
         }
         let target = picking(
             &mut self.login,
-            (&mut self.usage, &mut self.modes),
+            (&mut self.usage, &mut self.modes, &mut self.plan),
             &mut self.pager,
             full,
         );

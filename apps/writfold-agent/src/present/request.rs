@@ -81,6 +81,13 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<()> {
+        self.page_on(page, scene, size);
+        screen.overlay(true)
+    }
+
+    /// The pager on `page`, on a screen that is already over the
+    /// transcript.
+    pub(super) fn page_on(&mut self, page: Sheet, scene: &Scene, size: Size) {
         let mut pager = Pager::default();
         self.reading = Some(page);
         self.showing = Showing::Text;
@@ -88,7 +95,6 @@ impl Present {
         pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         self.pager = Some(pager);
         self.shared.paged();
-        screen.overlay(true)
     }
 
     /// The request's command counts as read in the box as far as the pager

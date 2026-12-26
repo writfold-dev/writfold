@@ -45,6 +45,8 @@ pub struct Template {
     pub steps: Vec<String>,
     /// Where it was read from, for the pager.
     pub source: String,
+    /// The file itself, for the host to show.
+    pub file: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -10,12 +10,15 @@ use writfold_domain::plan_view::{PlanView, Shape};
 mod beside;
 mod fold;
 mod head;
+mod keys;
 mod other;
 mod spine;
 mod words;
 
 #[cfg(test)]
 mod tests;
+
+pub use keys::{Action, Key, key};
 
 /// From this width the step under the cursor stands beside the spine.
 const BESIDE: usize = 140;

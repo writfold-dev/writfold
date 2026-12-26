@@ -42,7 +42,7 @@ pub fn help(version: &str) -> Vec<Line> {
 }
 
 /// The states whose keys `/help` lists, under the name of each.
-const KEYS: [(&str, &[Held]); 9] = [
+const KEYS: [(&str, &[Held]); 10] = [
     (
         "At the prompt",
         &[
@@ -76,4 +76,5 @@ const KEYS: [(&str, &[Held]); 9] = [
     ("In the pager", &[Held::Pager]),
     ("On the /usage screen", &[Held::Usage]),
     ("On the /mode screen", &[Held::Modes]),
+    ("On the /show-plan screen", &[Held::Plan]),
 ];

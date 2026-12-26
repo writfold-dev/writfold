@@ -40,6 +40,7 @@ mod open;
 mod paint;
 #[cfg(test)]
 mod paste_tests;
+mod plan;
 mod pointer;
 mod presence;
 mod refused;
@@ -165,6 +166,10 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/show-plan` screen, while it is open (#1654), and where the
+    /// plan is read from.
+    plan: Option<plan::Open>,
+    source: Option<plan::Source>,
     /// The `/mode` screen, from the command until it is left (#1435).
     modes: Option<modes::Open>,
     /// Requests carry an API key.
@@ -248,6 +253,8 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            plan: None,
+            source: None,
             modes: None,
             keyed: false,
             record: Default::default(),
@@ -359,6 +366,7 @@ impl Present {
             Outcome::Screen(key) if self.usage.is_some() => {
                 self.usage_key(key, screen, scene, size)
             }
+            Outcome::Screen(key) if self.plan.is_some() => self.plan_key(key, screen, scene, size),
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -367,7 +375,7 @@ impl Present {
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
-                screen.overlay(false).map(|()| Step::Continue)
+                self.page_closed(screen).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
             Outcome::Click(press) => self.click(press, screen, scene, size),
@@ -389,6 +397,7 @@ impl Present {
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
         let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
+        let screens = screens || self.plan.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }

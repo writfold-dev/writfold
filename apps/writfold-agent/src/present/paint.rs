@@ -17,6 +17,7 @@ impl Present {
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
+        self.hear_plan();
         self.tell(now_ms, screen, scene)?;
         if let Some(boxed) = self.goal_box.as_mut() {
             boxed.clock(now_ms);

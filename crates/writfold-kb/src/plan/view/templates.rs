@@ -35,6 +35,7 @@ pub(super) fn defined(kb: &Path, repo: Option<(&Path, &str)>) -> Vec<Template> {
                     description: parsed.description.unwrap_or_default(),
                     steps: parsed.steps.iter().map(|s| s.id.clone()).collect(),
                     source,
+                    file: path.display().to_string(),
                 });
             }
         }

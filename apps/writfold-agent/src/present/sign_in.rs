@@ -205,7 +205,7 @@ impl Present {
         Ok(())
     }
 
-    /// Paint `/login`, `/usage` or `/mode`, whichever is open: the bytes written.
+    /// Paint `/login`, `/usage`, `/show-plan` or `/mode`, whichever is open: the bytes written.
     pub(super) fn paint_screens<W: Write>(
         &mut self,
         screen: &mut Inline<W>,
@@ -216,7 +216,10 @@ impl Present {
             Some(bytes) => Ok(Some(bytes)),
             None => match self.paint_usage(screen, scene, size)? {
                 Some(bytes) => Ok(Some(bytes)),
-                None => self.paint_modes(screen, scene, size),
+                None => match self.paint_plan(screen, scene, size)? {
+                    Some(bytes) => Ok(Some(bytes)),
+                    None => self.paint_modes(screen, scene, size),
+                },
             },
         }
     }
