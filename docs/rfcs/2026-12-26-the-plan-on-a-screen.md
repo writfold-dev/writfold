@@ -169,35 +169,37 @@ means, from the code and a measurement:
 - **It does write the index, and holds the index's own lock for it.**
   The refresh is one immediate transaction on the index's SQLite file
   (`index/refresh.rs`), held while the changed files are read and
-  derived and until the commit. Another process that wants to refresh
-  meanwhile waits (`index/busy.rs`: half a second for a write, ten
-  seconds for a command's read of a commit in flight) and may answer
-  from the stored index as `index=behind:N`.
-- **Measured, with a writer beside it** (v0.6.0-dev.91.4, the scratch KB,
+  derived and until the commit. Other readers go on reading meanwhile;
+  only the commit shuts them out. Another process that wants to refresh
+  meanwhile waits half a second (`index/busy.rs`) and then answers from
+  the stored index as `index=behind:N`.
+- **Measured, with a writer beside it** (v0.6.0-dev.91.4, a scratch KB,
   `kb checkpoint` as the writer, `kb plan status --gates` as the reader,
-  each a whole process):
+  each a whole process timed on its own):
 
-  | Case | Writer alone | Writer beside a reader | The read |
-  |---|---|---|---|
-  | The usual one: each write changes one file (40 writes, readers in a loop) | median 27 ms, most 31 | 27 ms and most 34 beside one reader; 28 ms and most 35 beside three | median 22 to 24 ms; 239 of 241 found the index fresh and stored nothing |
-  | 800 record files changed before each round (25 rounds) | median 118 ms | 101 to 116 ms, the reader started up to 40 ms earlier | 117 to 126 ms |
-  | 8,000 changed (6 rounds) | median 618 ms | 671 ms with the reader 20 ms ahead; 539 ms with it 150 ms ahead | 686 to 691 ms |
-  | 24,000 changed (one round each) | 1,793 ms | 1,468 and 1,649 ms with the reader 200 ms ahead; 1,320 ms with it 600 ms ahead | 1,669 to 1,921 ms |
+  | Case | Reader | Writer |
+  |---|---|---|
+  | The usual one: each write changes one file (40 writes, readers in a loop) | median 22 to 24 ms; 239 of 241 reads found the index fresh and stored nothing | median 27 ms alone, 28 ms beside three readers; most 35 |
+  | 24,000 small committed files under the KB, index fresh | 88 to 100 ms | 91 to 95 ms |
+  | The same after a change of commit that changes all of them, each alone | 725 to 915 ms, and it stores the refresh; the write lock is held for 660 to 730 ms of that, and readers are shut out for 2 ms at the commit | 825 to 1,328 ms: it does the refresh itself |
+  | The same, the writer started 200 ms after the reader | 925 and 931 ms, as alone | 1,001 and 1,005 ms against 91 with the index fresh: its own look at the change, and two waits of up to half a second |
+  | The same, the writer started 700 ms after the reader | 920 and 924 ms | 489 and 491 ms |
+  | The write lock held by a third process for 3 s, index fresh | 206 ms, as with the lock free | 809 to 819 ms against 458 ms with the lock free, and it answers `index=behind:1` |
 
-  In the three lower rows the writer ended within a few milliseconds of
-  the reader, every time: it waited for the reader's refresh and then
-  wrote. (The scratch writer's exit was 2 there, for scratch records it
-  could not read; its entry was written each time.)
-- **So: yes, it can make the agent wait, for as long as the refresh
-  takes.** In the usual case there is nothing to wait for: the agent's
-  own verb has refreshed the index before the screen reads, and the
-  screen stores nothing. After a large change (a pull, a change of
-  branch) whoever reads first does the refresh and the other waits for
-  it: 1.3 seconds above. The agent loses no time against doing the
-  refresh itself, since somebody had to. But then it is a screen on a
-  clock that takes a lock the agent's verb wants, a wait of the agent's
-  is a wait behind a reader, and a screen that says `read only` writes a
-  shared file. None of that is needed to draw a plan.
+  The writer's wait has a bound, and it is two waits of half a second:
+  a verb that writes opens the index before its write and again after
+  it.
+- **So: yes, it can make the agent wait, about a second at most.** In
+  the usual case there is nothing to wait for: the agent's own verb has
+  refreshed the index before the screen reads, and the screen stores
+  nothing. After a large change (a pull, a change of branch) the first
+  to read does the refresh. If that is the screen, the agent's verb
+  waits behind it, up to twice half a second, and may then answer
+  `index=behind`, with its own write not yet in the index. Against doing
+  the refresh itself the agent loses nothing. But then it is a screen on
+  a clock that takes a lock the agent's verb wants, and a screen that
+  says `read only` writes a shared file. None of that is needed to draw
+  a plan.
 - **The rule: the screen's read stores nothing.** It opens the stored
   index as a hook's read does (`index::peek`: no refresh, no write
   transaction, half a second at most for a commit in flight). The plan's
@@ -384,8 +386,15 @@ Under the standing approval, with the defaults of the draft:
   own.
 - 2026-12-26: on review, measured a reader beside a writer. A read takes
   no KB write lock, but it stores the index's refresh under the index's
-  own lock, and a writer that comes meanwhile waits for it (1.3 seconds
-  after 24,000 changed files). The screen's read stores nothing and
-  dates its index.
+  own lock, and a writer that comes meanwhile waits for it. The screen's
+  read stores nothing and dates its index.
+- 2026-12-26: the figures of that measurement corrected. The first ones
+  said a writer waited 1.3 seconds behind a reader's refresh. That was
+  wrong twice: the reader's end was read only after the writer had
+  returned, so the two seemed to end together, and the scratch tree held
+  24,000 uncommitted files, so most of the writer's time was its own
+  look at them. Timed apart on committed files, the writer's wait is
+  bounded as designed, at two waits of half a second. The rule does not
+  change.
 - 2026-12-26: accepted under the standing approval. S1 is laid by the
   view's present list and needs no proved cell; C4 lays it again.
