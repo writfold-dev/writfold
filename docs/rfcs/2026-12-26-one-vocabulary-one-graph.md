@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-26-one-vocabulary-one-graph"
 title: "One vocabulary, one graph: `find --where` over every record kind, and a `ref` field as an edge"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -254,3 +254,6 @@ budgets as tests on the synthetic KB.
 ## Decision log
 
 - 2026-12-26: Drafted, with the measurements above.
+- 2026-12-26: Accepted by the owner as the direction. A study of the ontology
+  itself is under way and may extend or supersede parts of this design; nothing
+  is built before the two are one.
