@@ -20,7 +20,7 @@ pub use model::ModelChoice;
 pub use modes::{Lasts, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
-pub use used::{Spent, Used};
+pub use used::{Reply, Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{WorkAsk, WorkBy, WorkPlace};
 pub use writfold_core::native::authority::By;

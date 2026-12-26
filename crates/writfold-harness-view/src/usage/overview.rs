@@ -99,11 +99,13 @@ fn this_session(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
             Tone::Amber
         };
         let spent = &row.spent;
-        let requests = match spent.granted {
-            Some(granted) => format!("{} of {granted}", spent.requests),
-            None if spent.requests == 1 => "1 request".to_owned(),
-            None => format!("{} requests", spent.requests),
+        let mut requests = match spent.granted {
+            Some(granted) => format!("{} of {granted} answered", spent.answered),
+            None => format!("{} answered", spent.answered),
         };
+        if spent.failed > 0 {
+            requests = format!("{requests} · {} failed", spent.failed);
+        }
         let read = match spent.used.input {
             Some(input) => format!("{} in", short(input)),
             None => "not reported".to_owned(),

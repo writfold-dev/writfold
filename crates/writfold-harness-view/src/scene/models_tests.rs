@@ -34,6 +34,8 @@ fn used(scene: &mut Scene, agent: u32, requests: u64, input: u64) {
         agent: AgentId(agent),
         spent: Spent {
             requests,
+            answered: requests,
+            failed: 0,
             granted: None,
             used: Used {
                 total: Some(input),

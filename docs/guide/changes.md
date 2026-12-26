@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed.
+
 ## v0.6.0-dev.91.7.1
 
 Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).

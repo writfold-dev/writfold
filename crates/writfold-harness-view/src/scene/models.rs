@@ -14,6 +14,8 @@ fn added(after: Spent, before: Spent) -> Spent {
     };
     let mut one = Spent {
         requests: after.requests.saturating_sub(before.requests),
+        answered: after.answered.saturating_sub(before.answered),
+        failed: after.failed.saturating_sub(before.failed),
         ..Spent::default()
     };
     one.used.total = less(after.used.total, before.used.total);

@@ -161,6 +161,8 @@ fn summed(asked: &[&AgentRow]) -> Spent {
     let mut sum = Spent::default();
     for row in asked {
         sum.requests = sum.requests.saturating_add(row.spent.requests);
+        sum.answered = sum.answered.saturating_add(row.spent.answered);
+        sum.failed = sum.failed.saturating_add(row.spent.failed);
         sum.add(row.spent.used);
     }
     sum
@@ -178,17 +180,20 @@ fn share(used: Used) -> Option<u64> {
 fn entry(name: (String, Tone), spent: &Spent, cached: bool, whole: bool) -> Entry {
     let used = spent.used;
     let number = |count: Option<u64>| count.map_or_else(String::new, short);
-    let requests = match spent.granted {
-        Some(granted) => format!("{} of {granted}", spent.requests),
-        None => spent.requests.to_string(),
+    let mut answered = match spent.granted {
+        Some(granted) => format!("{} of {granted}", spent.answered),
+        None => spent.answered.to_string(),
     };
+    if spent.failed > 0 {
+        answered = format!("{answered} · {} failed", spent.failed);
+    }
     let missing =
         used.input.is_none() || used.output.is_none() || (cached && used.cached.is_none());
     Entry {
         name,
         model: None,
         numbers: [
-            requests,
+            answered,
             number(used.input),
             match share(used).filter(|_| whole) {
                 Some(share) => format!("{} ({share}%)", number(used.cached)),
