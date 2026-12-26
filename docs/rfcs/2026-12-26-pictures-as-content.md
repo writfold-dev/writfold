@@ -240,7 +240,7 @@ The rows are drawn in `docs/design/picture-input.md` (#1609).
 
 Formalization first. The kernels and their proofs, and the model, land
 before the engine, a tool or an adapter changes; nothing calls them until
-then. Drafts are beside this RFC
+then. Drafts of the planned kernel and model are beside this RFC
 ([Picture.lean](2026-12-26-pictures-as-content/Picture.lean),
 [HarnessPicture.tla](2026-12-26-pictures-as-content/HarnessPicture.tla));
 what was run on them is under [Evidence and tests](#evidence-and-tests).
@@ -419,7 +419,7 @@ The new functions are translated, so they need a claims run: they ride the
 run of v0.6.0-dev.91.8 if they are written before it, and otherwise need
 their own. They are not wired in either case.
 
-### Model: `spec/HarnessPicture.tla`
+### Model: `spec/HarnessPicture.tla` (planned)
 
 The record around `spec/HarnessJournal.tla`, which is unchanged: a store,
 lines that name what is in it, reads of the same path again and again, a
@@ -837,7 +837,7 @@ above, and `ShedOnlySeen` says the exception.
 
 To add when built: the links in `laws/laws.toml` and the claims in
 `proofs/claims.toml`, with the mutants in `proofs/mutants.py` and
-`laws/core_mutants.py`; `spec/HarnessPicture.tla` with its configurations;
+`laws/core_mutants.py`; the planned `spec/HarnessPicture.tla` with its configurations;
 the harnesses in `scripts/bounded` and the table of the assurance guide; a
 tape of a request with a picture, replayed after a resume; a PNG at each
 limit and one past it, and a file with a PNG's first bytes and noise after;

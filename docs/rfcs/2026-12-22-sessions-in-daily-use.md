@@ -354,7 +354,7 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
 
 For [#1588](https://github.com/writfold-dev/writfold/issues/1588) and
 [#1597](https://github.com/writfold-dev/writfold/issues/1597). Laws first:
-drafts are beside this file
+drafts of the planned kernel and model are beside this file
 ([Cut.lean](2026-12-22-sessions-in-daily-use/Cut.lean),
 [HarnessCutInTurn.tla](2026-12-22-sessions-in-daily-use/HarnessCutInTurn.tla))
 and were checked; nothing is built.
@@ -529,7 +529,7 @@ the second; no second mark; a zero taken for a mark; a summary at the
 second mark every time; a summary that takes the last request, at either
 mark; a cut for a turn with no request left.
 
-**Model**, `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a
+**Model** (planned), `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a
 stop that is refused, a size of which the provider reported only a part,
 a cut tried inside the turn and at its end, its four steps, a refusal at
 each, typed messages, an interrupt at any step with a summary that

@@ -212,7 +212,7 @@ proof. A command that could write and changed nothing elsewhere is not
 ## Amendment: an edit needs no read first (26 December 2026)
 
 Tracking issue: [#1584](https://github.com/writfold-dev/writfold/issues/1584).
-Laws first: drafts are beside this file
+Laws first: drafts of the planned kernel and of the restated model are beside this file
 ([Splice.lean](2026-12-18-harness-effect-kernels/Splice.lean),
 [HarnessEdit.tla](2026-12-18-harness-effect-kernels/HarnessEdit.tla)) and
 were checked; nothing is built.
@@ -386,7 +386,9 @@ a replacement that did not match skipped; each replacement applied to the
 first bytes; an empty batch applied; no size bound.
 
 **Model**, `spec/HarnessEdit.tla`, restated: the file has content, a call
-names what it replaces, and the publication is as it was.
+names what it replaces, and the publication is as it was. The restated model
+is planned: its draft is beside this file, and `spec/` still holds the model of
+the kernel as built.
 
 | Invariant | Says |
 |---|---|
@@ -486,7 +488,7 @@ probes reach their states. Nothing of the product was built or run.
 
 One change, [#1584](https://github.com/writfold-dev/writfold/issues/1584),
 in the proof run of v0.6.0-dev.91.8: the kernel and `proofs/Calculus/Splice.lean`
-with the mutants; `spec/HarnessEdit.tla` with its configurations; the
+with the mutants; the restated `spec/HarnessEdit.tla`, planned until then, with its configurations; the
 record of views; the refusal; the tests.
 
 ## Alternatives
