@@ -120,7 +120,7 @@ fn a_turn_goes_on_past_early_ends_until_the_operator_says_yes() -> TestResult {
         until: None,
     };
     let set = session.policy.goal.set(stated, true).ok_or("not set")?;
-    session.journal.goal(&set)?;
+    session.journal.log().goal(&set)?;
 
     let views = session.prompt("Work until the goal is reached: merge all four");
     assert_eq!((early(&views), ended(&views)), (2, None), "{views:?}");
@@ -159,7 +159,7 @@ fn a_goal_the_model_never_claims_ends_unsettled_and_stays_open() -> TestResult {
         until: None,
     };
     let set = session.policy.goal.set(stated.clone(), false);
-    session.journal.goal(&set.ok_or("not set")?)?;
+    session.journal.log().goal(&set.ok_or("not set")?)?;
     let views = session.prompt("go on");
     assert_eq!(ended(&views), Some(Ended::Unsettled), "{views:?}");
     assert_eq!(session.policy.goal.open(), Some(stated.clone()));
@@ -229,7 +229,7 @@ fn a_rule_refused_in_the_turn_after_one_that_owed_it_goes_on_under_a_goal() -> T
         until: None,
     };
     let set = session.policy.goal.set(stated, false);
-    session.journal.goal(&set.ok_or("not set")?)?;
+    session.journal.log().goal(&set.ok_or("not set")?)?;
     let views = session.prompt("go on");
     assert_eq!(ended(&views), Some(Ended::Unsettled), "{views:?}");
     let refused = refusals(&views);

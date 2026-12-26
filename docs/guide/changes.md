@@ -28,6 +28,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **The model is told that `read` and `search` take a folder the session shows** ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). Their descriptions say so now, so reading there needs no command ([harness](harness.md)).
 
+- **fix: the box of a claimed goal closes with its goal** ([#1664](https://github.com/writfold-dev/writfold/issues/1664)), and the turn goes on. **fix: what was shown of a goal holds after a kill** ([#1665](https://github.com/writfold-dev/writfold/issues/1665)): an approval or an end is on the disk before it is shown.
+
 **In core**
 
 - **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).

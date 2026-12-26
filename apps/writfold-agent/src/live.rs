@@ -198,7 +198,7 @@ fn work(
             return Ok(None);
         }
     };
-    let mut held = goal::Held::new(policy.goal.clone());
+    let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let _ = seen.send(held.opening(first));
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
@@ -214,6 +214,7 @@ fn work(
         while let Ok(msg) = from.try_recv() {
             held.hear(msg, &seen, (&mut driver, &cancel, &mut later));
         }
+        held.outlived(&engine, &mut driver);
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
@@ -231,7 +232,7 @@ fn work(
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
-            held.follow(&mut views, &mut file);
+            held.follow(&mut views);
             tree.follow(&views);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
@@ -253,7 +254,7 @@ fn work(
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
-            Next::Goal(op) => held.between(op, (&cancel, &mut file), (&mut driver, &seen)),
+            Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });

@@ -91,6 +91,14 @@ impl Engine {
         }));
     }
 
+    /// The request that waits for the operator's word on their goal: the
+    /// box of the model's claim, when one is open.
+    pub fn claiming(&self) -> Option<RequestId> {
+        let claim =
+            |open: &&super::ask::Open| (open.question.as_ref()).is_some_and(|asked| asked.claim);
+        self.asks.iter().find(claim).map(|open| open.request)
+    }
+
     /// The operator answered a question. The request the answer names is
     /// taken (`answer_takes_only_the_named`), and only with a choice it
     /// offered; anything else changes nothing.
