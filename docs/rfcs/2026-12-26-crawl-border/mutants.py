@@ -26,42 +26,53 @@ LEAN = os.environ.get("LEAN", "lean").split()
 # (name, before, after, the laws that must fail). `before` occurs once.
 MUTANTS = [
     # A run that stopped on its budget passes.
-    ("stop-ignored", "  decide (r.stop = .done) && decide (r.left = []) &&", "  decide (r.left = []) &&",
-     ["complete_iff"]),
+    ("stop-ignored", "  decide (r.stop = .done) && decide (r.left = 0) && !r.owed.isEmpty &&",
+     "  decide (r.left = 0) && !r.owed.isEmpty &&", ["complete_iff"]),
     # A run that left part of its frontier passes.
-    ("left-ignored", "  decide (r.stop = .done) && decide (r.left = []) &&", "  decide (r.stop = .done) &&",
+    ("left-ignored", "  decide (r.stop = .done) && decide (r.left = 0) && !r.owed.isEmpty &&",
+     "  decide (r.stop = .done) && !r.owed.isEmpty &&", ["complete_iff"]),
+    # An empty report passes: no list, or an empty one.
+    ("empty-universe", "  decide (r.stop = .done) && decide (r.left = 0) && !r.owed.isEmpty &&",
+     "  decide (r.stop = .done) && decide (r.left = 0) &&", ["complete_iff"]),
+    # A report passes by leaving out the item it failed on.
+    ("owed-unanswered", "  r.owed.all (fun k => r.items.any (fun i => decide (i.key = k))) &&\n", "",
      ["complete_iff"]),
     # An item nobody examined counts as examined.
     ("unexamined-counts", "  | .gone => false\n  | .notExamined => false\n  | .error => false\n\n/-- The outcome says",
      "  | .gone => false\n  | .notExamined => true\n  | .error => false\n\n/-- The outcome says",
      ["examined_iff"]),
-    # A page that is gone counts as examined.
-    ("gone-counts", "  | .gone => false\n  | .notExamined => false\n  | .error => false\n\n/-- The outcome says",
-     "  | .gone => true\n  | .notExamined => false\n  | .error => false\n\n/-- The outcome says",
-     ["examined_iff"]),
+    # A source that is gone leaves the gate owed: a second run changes nothing.
+    ("gone-is-unknown", "  | .gone => .fail", "  | .gone => .unknown", ["fail_iff"]),
+    # A copy past its lifetime counts, whatever the row calls it.
+    ("stale-counts", "  examined i.outcome && (!copies i.outcome || i.fresh) &&", "  examined i.outcome &&",
+     ["counts_iff"]),
+    # A withheld body passes where the gate did not allow one.
+    ("withheld-free", "(decide (i.outcome ≠ .withheld) || may)", "(decide (i.outcome ≠ .withheld) || true)",
+     ["counts_iff"]),
+    # Two rows for one key pass.
+    ("dups-pass", "  dups (r.items.map (·.key)) || r.items.any (fun i => !sound i || decide (i.outcome = .error))",
+     "  r.items.any (fun i => !sound i || decide (i.outcome = .error))", ["not_broken_iff"]),
     # A finding that must fail is dropped.
     ("finding-ignored", "  else if 0 < r.blocking then .violated\n", "",
      ["derive_whole_iff", "fail_iff"]),
     # A complete run hides its finding.
-    ("whole-outranks-finding", "  else if 0 < r.blocking then .violated\n  else if complete r then .whole\n",
-     "  else if complete r then .whole\n  else if 0 < r.blocking then .violated\n",
+    ("whole-outranks-finding", "  else if 0 < r.blocking then .violated\n  else if anyGone r then .gone\n  else if complete r then .whole\n",
+     "  else if complete r then .whole\n  else if 0 < r.blocking then .violated\n  else if anyGone r then .gone\n",
      ["derive_whole_iff", "fail_iff"]),
     # A finding leaves the gate owed, not failed.
-    ("finding-is-unknown", "  | .violated => .fail", "  | .violated => .unknown",
-     ["fail_iff"]),
+    ("finding-is-unknown", "  | .violated => .fail", "  | .violated => .unknown", ["fail_iff"]),
     # A copy counts without its bytes being read against the digest.
-    ("bytes-unread", "  i.bare && (!copies i.outcome || (i.named && i.bytes))", "  i.bare && (!copies i.outcome || i.named)",
-     ["copy_is_its_digest"]),
+    ("bytes-unread", "(i.named && i.bytes && i.dated))", "(i.named && i.dated))", ["copy_is_its_digest"]),
     # A copy counts without a record that names it.
-    ("record-unread", "  i.bare && (!copies i.outcome || (i.named && i.bytes))", "  i.bare && (!copies i.outcome || i.bytes)",
-     ["copy_is_its_digest"]),
+    ("record-unread", "(i.named && i.bytes && i.dated))", "(i.bytes && i.dated))", ["copy_is_its_digest"]),
+    # A copy counts with a time no record holds, or one after the clock.
+    ("time-unread", "(i.named && i.bytes && i.dated))", "(i.named && i.bytes))", ["copy_is_its_digest"]),
     # A locator with a credential in it is taken.
-    ("laden-taken", "  i.bare && (!copies i.outcome || (i.named && i.bytes))", "  (!copies i.outcome || (i.named && i.bytes))",
-     ["laden_is_unsound"]),
-    # The crawler's word turns an incomplete run into a pass.
+    ("laden-taken", "  i.bare && (!copies i.outcome ||", "  (!copies i.outcome ||", ["laden_is_unsound"]),
+    # The tool's word turns an incomplete run into a pass.
     ("claim-raises", "  | .incomplete => .unknown", "  | .incomplete => if r.claimed = .whole then .pass else .unknown",
      ["pass_iff"]),
-    # A whole report passes whatever the crawler said of it.
+    # A whole report passes whatever the tool said of it.
     ("claim-unread", "  | .whole => if r.claimed = .whole then .pass else .unknown", "  | .whole => .pass",
      ["pass_iff"]),
     # A body that was not stored says a copy is stored.
@@ -79,9 +90,8 @@ MUTANTS = [
     # A copy nobody asked the source about reports the run's clock.
     ("unasked-at-run-clock", "  if confirms c then now else stored", "  if confirms c then now else now",
      ["unasked_keeps_seen", "mismatch_confirms_nothing"]),
-    # A second run that knows one of the keys left counts as a continuation.
-    ("continues-any", "def continues (a b : Report) : Bool := a.left.all", "def continues (a b : Report) : Bool := a.left.any",
-     ["resume_loses_nothing"]),
+    # A reused row reports the run's clock.
+    ("reused-row-at-run-clock", "  | .none => some stored", "  | .none => some now", ["row_now_iff"]),
 ]
 
 
