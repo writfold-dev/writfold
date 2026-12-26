@@ -34,7 +34,7 @@ fn body(ws: &Workspace, loaded: &Loaded, step: &super::fold::Step) -> Result<tem
         .join(event::DIR)
         .join(event::TEMPLATES)
         .join(format!("{hex}.toml"));
-    let bytes = std::fs::read(&file)?;
+    let bytes = crate::files::bytes(&file)?;
     let shown = format!("{name} (the run's snapshot {})", &hex[..hex.len().min(12)]);
     let t = template::parse_shown(&bytes, Some(name), &shown)?;
     let repo = loaded

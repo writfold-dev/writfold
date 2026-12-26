@@ -171,7 +171,7 @@ fn write_payload(
         return Ok(c.payload_path());
     }
     let path = format!("{}/{}", c.dir, super::render::FILE);
-    let op = match std::fs::read(root.join(&path)) {
+    let op = match crate::files::bytes(root.join(&path)) {
         Ok(old) if old == payload => return Ok(path),
         Ok(old) => Op::Replace {
             path: path.clone(),

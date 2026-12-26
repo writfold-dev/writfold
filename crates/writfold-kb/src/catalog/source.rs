@@ -251,7 +251,7 @@ fn bytes(root: &Path, path: &str) -> Result<Vec<u8>, String> {
     match std::fs::symlink_metadata(&file) {
         Ok(m) if !m.file_type().is_file() => Err(format!("{path}: not a regular file")),
         Ok(m) if m.len() > LIMIT => Err(format!("{path}: larger than 16 MiB")),
-        Ok(_) => std::fs::read(&file).map_err(|e| format!("{path}: unreadable ({e})")),
+        Ok(_) => crate::files::bytes(&file).map_err(|e| format!("{path}: unreadable ({e})")),
         Err(e) => Err(format!("{path}: unreadable ({e})")),
     }
 }

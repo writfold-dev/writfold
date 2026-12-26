@@ -257,20 +257,21 @@ pub fn list(root: &Path, run_dir: &str, run: &str) -> Vec<Candidate> {
         .into_iter()
         .map(|id| {
             let dir = format!("{base}/{id}");
-            let manifest = std::fs::read_to_string(root.join(&dir).join(MANIFEST))
+            let manifest = crate::files::whole_text(root.join(&dir).join(MANIFEST))
                 .map_err(|e| format!("{MANIFEST} unreadable ({e})"))
                 .and_then(|t| parse(&t, run, &id));
             let held: Vec<super::parts::Held> = match &manifest {
                 Ok(m) => (m.parts.iter())
                     .map(|p| super::parts::Held {
                         name: p.name.clone(),
-                        bytes: std::fs::read(root.join(super::parts::path(&dir, &p.name))).ok(),
+                        bytes: crate::files::whole(root.join(super::parts::path(&dir, &p.name)))
+                            .ok(),
                     })
                     .collect(),
                 Err(_) => Vec::new(),
             };
             let bytes = match held.is_empty() {
-                true => std::fs::read(root.join(&dir).join(PAYLOAD)).ok(),
+                true => crate::files::whole(root.join(&dir).join(PAYLOAD)).ok(),
                 false => super::parts::whole(&held),
             };
             Candidate {

@@ -47,7 +47,7 @@ impl Drafts {
 
     pub fn load(&self, id: &str) -> Result<Option<Record>> {
         let file = self.file(id)?;
-        let text = match std::fs::read_to_string(&file) {
+        let text = match crate::files::text(&file) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.into()),

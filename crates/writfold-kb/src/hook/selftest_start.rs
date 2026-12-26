@@ -68,7 +68,7 @@ pub fn check(
     }
     let digest = crate::gate::places::digest_file(&file).ok()?;
     let want = format!("hooks {digest}\nbinary {identity}\n");
-    if std::fs::read_to_string(&stamp).is_ok_and(|have| have == want) {
+    if crate::files::text(&stamp).is_ok_and(|have| have == want) {
         return None;
     }
     let args = Args {

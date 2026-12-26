@@ -63,7 +63,7 @@ impl Links {
 /// The vocabulary of the KB at `root`: the file's, or the defaults when
 /// there is none; `Err` with a one-line reason when it cannot be read.
 pub fn read(root: &Path) -> Result<Links, String> {
-    let text = match std::fs::read_to_string(root.join(PATH)) {
+    let text = match crate::files::text(root.join(PATH)) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Links::defaults()),
         Err(e) => return Err(format!("{PATH}: {e}")),

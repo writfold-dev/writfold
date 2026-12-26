@@ -41,7 +41,7 @@ pub(super) fn source(path: &Path) -> std::io::Result<Source> {
     if let Some((_, source)) = held.iter().find(|(of, _)| *of == node) {
         return Ok(Arc::clone(source));
     }
-    let file = File::open(path)?;
+    let file = crate::files::open(path)?;
     let opened = file.metadata()?;
     let source = Arc::new(Mutex::new(file));
     held.push(((opened.dev(), opened.ino()), Arc::clone(&source)));

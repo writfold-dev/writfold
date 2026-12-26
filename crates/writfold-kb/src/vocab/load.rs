@@ -167,7 +167,7 @@ fn group<T>(
             true => format!("{dir}/{name}"),
             false => format!("{dir}/{ns}/{name}"),
         };
-        let (digest, text, value) = match std::fs::read(root.join(&shown)) {
+        let (digest, text, value) = match crate::files::bytes(root.join(&shown)) {
             Err(e) => {
                 let why = format!("cannot be read: {e}");
                 let problem = Problem::whole(&shown, &shown, "file.unreadable", why);

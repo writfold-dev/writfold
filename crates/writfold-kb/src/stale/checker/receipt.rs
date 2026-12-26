@@ -260,7 +260,7 @@ pub fn read_kind(root: &Path, kind: &str, checker: &str) -> (Vec<Receipt>, Vec<S
         let file = dir.join(&name);
         let read = match std::fs::metadata(&file) {
             Ok(m) if m.len() > LIMIT => Err("larger than 4 MiB".to_owned()),
-            Ok(_) => std::fs::read_to_string(&file).map_err(|e| e.to_string()),
+            Ok(_) => crate::files::text(&file).map_err(|e| e.to_string()),
             Err(e) => Err(e.to_string()),
         };
         match read.and_then(|bytes| parse(&path, kind, &bytes)) {

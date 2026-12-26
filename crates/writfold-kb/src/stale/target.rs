@@ -140,7 +140,7 @@ pub fn remotes(config: &str) -> Vec<(String, Option<String>)> {
 /// file (`git clone` and `git remote set-head` write one).
 fn head_branch(git_dir: &Path, remote: &str) -> Option<String> {
     let file = common_dir(git_dir).join(format!("refs/remotes/{remote}/HEAD"));
-    let text = std::fs::read_to_string(file).ok()?;
+    let text = crate::files::text(file).ok()?;
     let prefix = format!("ref: refs/remotes/{remote}/");
     text.trim().strip_prefix(&prefix).map(str::to_owned)
 }
@@ -174,7 +174,7 @@ fn tip(
 fn tracked(git_dir: &Path, remote: &str) -> bool {
     let common = common_dir(git_dir);
     let loose = common.join(format!("refs/remotes/{remote}"));
-    let packed = std::fs::read_to_string(common.join("packed-refs")).unwrap_or_default();
+    let packed = crate::files::whole_text(common.join("packed-refs")).unwrap_or_default();
     loose.is_dir() || packed.contains(&format!(" refs/remotes/{remote}/"))
 }
 
@@ -183,7 +183,7 @@ fn tracked(git_dir: &Path, remote: &str) -> bool {
 /// fetched, has no remotes here: its own `HEAD` is the only state it holds,
 /// as before #179.
 fn fetched(git_dir: &Path) -> (Vec<(String, Option<String>)>, Option<String>) {
-    let config = std::fs::read_to_string(common_dir(git_dir).join("config")).unwrap_or_default();
+    let config = crate::files::text(common_dir(git_dir).join("config")).unwrap_or_default();
     let mut all = remotes(&config);
     if !all.iter().any(|(name, _)| tracked(git_dir, name)) {
         all.clear();
@@ -293,7 +293,7 @@ fn described(remotes: &[Seen]) -> String {
 /// The URL of the remote a map `ref=` names (`refs/remotes/R/…` or
 /// `R/…`), if it names one.
 fn pinned_url(git_dir: &Path, spec: &str) -> Option<String> {
-    let config = std::fs::read_to_string(common_dir(git_dir).join("config")).ok()?;
+    let config = crate::files::text(common_dir(git_dir).join("config")).ok()?;
     let rest = spec.strip_prefix("refs/remotes/").unwrap_or(spec);
     let remote = rest.split('/').next()?;
     remotes(&config)

@@ -17,11 +17,17 @@ pub const OPEN_LIMIT: usize = 5;
 
 /// The checkpoint section's rows, the date `commits` starts from, and the
 /// note counting the open runs left out (none when every one is listed).
+/// With `passed`, a run of the seat was not taken (#1582): no run's last
+/// entry is shown in its place.
 pub fn section(
     session: &Session<'_>,
     scope: Option<&str>,
+    passed: bool,
 ) -> Result<(Vec<Row>, Option<String>, Option<String>)> {
-    let (mut rows, since, newest) = checkpoint(session, scope)?;
+    let (mut rows, since, newest) = match passed && scope.is_none() {
+        true => (Vec::new(), None, None),
+        false => checkpoint(session, scope)?,
+    };
     let open: Vec<(Rec, String)> = runs::all(session)?
         .into_iter()
         .filter(|(rec, _)| Some(rec.id.as_str()) != newest.as_deref())

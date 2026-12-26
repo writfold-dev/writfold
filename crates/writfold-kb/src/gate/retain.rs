@@ -205,7 +205,7 @@ pub fn gather(artifacts: &Path, names: &[String]) -> Gathered {
         let path = artifacts.join(name);
         let regular = std::fs::symlink_metadata(&path)
             .is_ok_and(|m| m.file_type().is_file() && m.len() <= MAX_FILE);
-        let bytes = regular.then(|| std::fs::read(&path).ok()).flatten();
+        let bytes = regular.then(|| crate::files::whole(&path).ok()).flatten();
         match bytes {
             Some(b) if (b.len() as u64) <= MAX_FILE && total + b.len() as u64 <= MAX_TOTAL => {
                 total += b.len() as u64;
@@ -229,7 +229,7 @@ pub fn intact(run: &Path, stem: &str, retained: &[Retained]) -> Result<(), Strin
     for r in retained {
         let at = run.join(DIR).join(stem).join(&r.name);
         let regular = std::fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_file());
-        let bytes = regular.then(|| std::fs::read(&at).ok()).flatten();
+        let bytes = regular.then(|| crate::files::whole(&at).ok()).flatten();
         match bytes {
             None => return Err(format!("retained evidence {} is not here", r.name)),
             Some(b) if b.len() as u64 != r.bytes || sha(&b) != r.digest => {

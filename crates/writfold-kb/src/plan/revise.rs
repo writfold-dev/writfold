@@ -26,7 +26,7 @@ fn state(dir: &Path, run: &str, file: &str) -> Option<bool> {
     if !path.symlink_metadata().ok()?.is_file() {
         return None;
     }
-    let text = std::fs::read_to_string(path).ok()?;
+    let text = crate::files::text(path).ok()?;
     let obj: Value = serde_json::from_str(&text).ok()?;
     if duplicate_key(&text).is_some() || obj.get("run_id")?.as_str()? != run {
         return None;

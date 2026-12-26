@@ -225,7 +225,7 @@ fn universe(
     let standing = judged.map_or(Standing::Checked(State::Open), |j| j.standing);
     let bytes = match path {
         None => Err("the scope gate has no receipt".to_owned()),
-        Some(p) => std::fs::read(root.join(&p)).map_err(|e| format!("{p} ({e})")),
+        Some(p) => crate::files::whole(root.join(&p)).map_err(|e| format!("{p} ({e})")),
     };
     let read = bytes
         .as_ref()

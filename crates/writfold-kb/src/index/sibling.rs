@@ -45,7 +45,7 @@ pub struct Sibling {
 /// tree the directory two above it, when its `commondir` file says just
 /// that. Any other `commondir` gives `None`.
 fn common(git_dir: &Path) -> Option<PathBuf> {
-    let Ok(said) = std::fs::read_to_string(git_dir.join("commondir")) else {
+    let Ok(said) = crate::files::text(git_dir.join("commondir")) else {
         return Some(git_dir.to_path_buf());
     };
     let above = git_dir.parent().filter(|p| p.ends_with("worktrees"))?;
@@ -64,7 +64,7 @@ fn is_dir(path: &Path) -> bool {
 fn tree_of(git_dir: &Path, common: &Path) -> PathBuf {
     let named = match git_dir == common {
         true => Some(git_dir.to_path_buf()),
-        false => std::fs::read_to_string(git_dir.join("gitdir"))
+        false => crate::files::text(git_dir.join("gitdir"))
             .ok()
             .map(|text| PathBuf::from(text.trim_end_matches('\n'))),
     };
@@ -85,7 +85,7 @@ fn in_git_dir(place: &Place, git_dir: &Path, common: &Path) -> Option<Sibling> {
     if !std::fs::symlink_metadata(&pointer).is_ok_and(|m| m.is_file()) {
         return None;
     }
-    let text = std::fs::read_to_string(&pointer).ok()?;
+    let text = crate::files::text(&pointer).ok()?;
     let name = text.strip_suffix('\n').unwrap_or(&text);
     let file = place.ours(name).then(|| dir.join(name))?;
     let meta = std::fs::symlink_metadata(&file)

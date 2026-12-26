@@ -76,7 +76,7 @@ pub(super) fn verify(
         return cover_row(ws, tool, request, given, now);
     }
     let (path, run, name) = file(&ws.root, &request.cwd, given)?;
-    let text = std::fs::read_to_string(&path)?;
+    let text = crate::files::text(&path)?;
     let r = receipt::parse(&text, &run, &name)
         .and_then(|r| {
             let run_dir = path.parent().and_then(Path::parent).unwrap_or(&ws.root);

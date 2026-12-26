@@ -126,7 +126,7 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
     }
     let dir = format!("runs/{run}");
     let read = |name: &str| -> Option<Map<String, Value>> {
-        let text = std::fs::read_to_string(root.join(&dir).join(name)).ok()?;
+        let text = crate::files::text(root.join(&dir).join(name)).ok()?;
         match serde_json::from_str(&text) {
             Ok(Value::Object(map)) => Some(map),
             _ => None,
