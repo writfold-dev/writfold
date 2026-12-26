@@ -421,9 +421,13 @@ pub fn seen_after(stored: i64, c: Contact, now: i64) -> i64;  // the old copy's 
 pub fn row_seen(stored: i64, c: Contact, now: i64) -> Option<i64>;  // the row's time
 ```
 
-`Outcome` gains `Confirmed` and `Withheld`. `worse` and `exit` count
-`Confirmed` as whole, and the reference crawler's exit for a `gone` seed
-becomes 1; `exit_zero_iff_whole` is proved again.
+`Outcome` gains `Confirmed` and `Withheld`. `worse` and `exit` get a case
+for each (`Confirmed` as `Kept`, `Withheld` as not whole) and are otherwise
+what they are, so step 3 changes no output; their laws are stated again
+over nine outcomes. The reference crawler's exit for a `gone` seed becomes
+1 in step 5, when it stops calling `exit` and calls `derive` and `gate`
+over its own seeds. `worse` and `exit` are removed with the next proof run
+after that.
 
 **Theorems.** Drafted and checked in
 [`Border.lean`](2026-12-26-crawl-border/Border.lean), 33 of them, with 28
