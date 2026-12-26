@@ -4,6 +4,7 @@
 mod adapter;
 mod adversarial;
 mod brief;
+mod cache;
 mod compact;
 mod limits;
 mod live;

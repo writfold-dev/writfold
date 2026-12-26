@@ -216,6 +216,7 @@ pub(crate) fn instruct(
     driver: &mut Driver,
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
+    model.session(&at.session);
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
     policy.reports_off = reports_off(at);
     if policy.reports_off {

@@ -6,6 +6,21 @@ use crate::providers;
 use writfold_harness::{event::ModelChoice, id::AgentId};
 
 impl OpenAi {
+    /// The `prompt_cache_key` of `agent`'s requests, when they carry one: a
+    /// digest of the session's ID and the agent's number, so it names
+    /// neither, and a child has its own (#990).
+    pub(super) fn cache_key(&self, agent: AgentId) -> Option<String> {
+        let session = self.session.as_ref().filter(|_| self.keyed)?;
+        let digest = crate::digest::of_text(&format!("prompt-cache\0{session}\0{}", agent.0));
+        Some(
+            digest
+                .trim_start_matches("sha256:")
+                .chars()
+                .take(32)
+                .collect(),
+        )
+    }
+
     /// The main agent's choice from its next request, or a child's from its
     /// start, which it keeps.
     pub(super) fn keep(&mut self, agent: AgentId, choice: &ModelChoice) {

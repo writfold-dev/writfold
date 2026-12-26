@@ -68,6 +68,10 @@ pub struct OpenAi {
     pub effort: Option<String>,
     /// What each running child's requests name instead (`chosen`).
     children: std::collections::BTreeMap<AgentId, ModelChoice>,
+    /// Whether a request carries a cache key, and the session it is made
+    /// from (#990). Off but for a probe.
+    keyed: bool,
+    session: Option<String>,
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
@@ -142,6 +146,7 @@ impl OpenAi {
         made.tape = tape;
         made.effort = effort;
         made.source = Some(source);
+        made.keyed = std::env::var_os("WRITFOLD_CACHE_KEY").is_some_and(|v| v == "1");
         Ok(made)
     }
 
@@ -172,6 +177,8 @@ impl OpenAi {
             children: std::collections::BTreeMap::new(),
             history: history::History::default(),
             brief: None,
+            keyed: false,
+            session: None,
             withheld: Vec::new(),
             cancels: Arc::default(),
             tape: Tape::Off,
@@ -211,6 +218,9 @@ impl OpenAi {
                "stream": true, "store": false});
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
+        }
+        if let Some(key) = self.cache_key(agent) {
+            body["prompt_cache_key"] = json!(key);
         }
         body.to_string()
     }
@@ -327,6 +337,10 @@ impl Model for OpenAi {
 
     fn brief(&mut self, row: &str) {
         self.brief = Some(row.to_owned());
+    }
+
+    fn session(&mut self, id: &str) {
+        self.session = Some(id.to_owned());
     }
 
     fn recall(&mut self, agent: AgentId, past: writfold_harness::port::Past<'_>) {

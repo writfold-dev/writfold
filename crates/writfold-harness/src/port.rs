@@ -76,6 +76,10 @@ pub trait Model: Send {
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
 
+    /// The ID of the session this adapter's requests are of, for an adapter
+    /// that tells its provider which requests belong together (#990).
+    fn session(&mut self, _id: &str) {}
+
     /// Leave `tool` out of the list the model is offered (#892). The host
     /// refuses it all the same.
     fn withhold(&mut self, _tool: &str) {}
