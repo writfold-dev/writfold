@@ -107,7 +107,7 @@ order = [
   "scene",
   "presence",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
-  "working", "result", "rows", "openview", "tape", "usage", "modes", "crate",
+  "working", "result", "rows", "openview", "tape", "usage", "modes", "plan", "crate",
 ]
 against = [
   { from = "decide", to = "scene", sites = 12 },

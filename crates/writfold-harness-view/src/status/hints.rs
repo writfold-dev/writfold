@@ -70,6 +70,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Models { levels } => models(levels),
         Held::Usage => usage(),
         Held::Modes => modes(),
+        Held::Plan => plan(),
         Held::Open => vec![
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
@@ -84,7 +85,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 /// The keys of a state that `/help` names and the status line does not.
 pub fn help_only(held: Held) -> Vec<Hint> {
     let other = hint(&[Pressed::Close], "q", "back");
-    if matches!(held, Held::Usage | Held::Modes) {
+    if matches!(held, Held::Usage | Held::Modes | Held::Plan) {
         return vec![other];
     }
     if held == Held::Pager {
@@ -253,7 +254,8 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Slider { .. }
         | Held::Models { .. }
         | Held::Usage
-        | Held::Modes => Vec::new(),
+        | Held::Modes
+        | Held::Plan => Vec::new(),
     }
 }
 
@@ -305,6 +307,17 @@ fn usage() -> Vec<Hint> {
         hint(&[Pressed::Page], "pgup pgdn", "a page"),
         hint(&[Pressed::Ends], "g G", "the top, the end"),
         hint(&[], "r", "asks again"),
+    ]
+}
+
+/// The keys of the `/show-plan` screen.
+fn plan() -> Vec<Hint> {
+    vec![
+        hint(&[Pressed::Close], "esc", "back"),
+        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "open"),
+        hint(&[Pressed::Scroll], "↑↓", "move"),
+        hint(&[], "c", "current"),
+        hint(&[], "r", "judge again"),
     ]
 }
 

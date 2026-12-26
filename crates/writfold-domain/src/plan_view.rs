@@ -75,7 +75,7 @@ impl Plan {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Default, Debug, Eq, PartialEq)]
 pub struct Counts {
     pub passed: usize,
     pub attested: usize,
@@ -137,6 +137,16 @@ pub enum Closed {
     Waived,
 }
 
+impl Closed {
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Passed => "passed",
+            Self::Attested => "attested",
+            Self::Waived => "waived",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum State {
     Open,
@@ -171,6 +181,8 @@ pub struct Gate {
     pub covered: Option<(usize, usize)>,
     /// What a delivery says of itself.
     pub delivery: Option<String>,
+    /// A person's or an agent's statement closes it, not a command.
+    pub said: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

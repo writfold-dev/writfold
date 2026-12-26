@@ -91,6 +91,7 @@ fn gates(step: &Folded, current: bool, judged: Option<&[Judged]>) -> Vec<Gate> {
                     at_close: at_close(id),
                     covered: None,
                     delivery: None,
+                    said: false,
                 };
             };
             Gate {
@@ -102,6 +103,7 @@ fn gates(step: &Folded, current: bool, judged: Option<&[Judged]>) -> Vec<Gate> {
                 at_close: at_close(id),
                 covered: gate.counts,
                 delivery: gate.delivery.as_ref().map(|d| d.summary.clone()),
+                said: gate.class == "attested",
             }
         })
         .collect()

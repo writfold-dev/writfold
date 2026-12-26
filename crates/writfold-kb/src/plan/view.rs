@@ -9,7 +9,10 @@ use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use std::path::Path;
-use writfold_domain::plan_view::{Counts, Index, Plan, PlanView, Shape};
+use writfold_domain::plan_view::{Counts, Index, Plan, Shape};
+
+/// The facts this reads, for a caller that draws them.
+pub use writfold_domain::plan_view::{self as facts, PlanView};
 
 mod step;
 mod templates;
@@ -90,13 +93,7 @@ fn folded(graph: &Graph) -> Plan {
         invalid: graph.invalid.clone(),
         word: String::new(),
         judged: false,
-        counts: Counts {
-            passed: 0,
-            attested: 0,
-            waived: 0,
-            skipped: 0,
-            stale: 0,
-        },
+        counts: Counts::default(),
         notes: Vec::new(),
     }
 }

@@ -367,6 +367,8 @@ pub enum Held {
     Usage,
     /// The `/mode` screen.
     Modes,
+    /// The `/show-plan` screen (#1654).
+    Plan,
 }
 
 /// The picker mode a held state is.
@@ -384,7 +386,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Editing
         | Held::Pager
         | Held::Usage
-        | Held::Modes => Mode::Off,
+        | Held::Modes
+        | Held::Plan => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }
