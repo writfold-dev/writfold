@@ -18,6 +18,7 @@
 //! against other snapshots, none at the commit asked about
 //! ([`crate::session::Session::shown`]). The answer says so in a note.
 //! Tested, not proved: resolving, listing, reading and writing files.
+use crate::emit::Answers as _;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::hex::hex;

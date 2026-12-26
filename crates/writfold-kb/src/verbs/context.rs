@@ -1,5 +1,6 @@
 //! `context <id|alias|locator|ticket>`: everything around one thing.
 use super::{ambiguous, cached_verdicts, record_row, unknown, via};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};

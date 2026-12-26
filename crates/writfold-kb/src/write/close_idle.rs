@@ -10,6 +10,7 @@ use super::close::Verdict;
 use super::status::{SetStatus, plan};
 use super::{atomic, close, one_line};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;

@@ -4,6 +4,7 @@ use super::record::{Kind, Record, Sighting, Source, state_word};
 use super::redact::{Known, Redactor};
 use super::store::Drafts;
 use super::{about, find, fingerprint, posted, secret};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
