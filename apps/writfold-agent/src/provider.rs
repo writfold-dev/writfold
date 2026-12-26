@@ -32,6 +32,7 @@ mod live;
 mod noted;
 pub mod plan;
 mod pool;
+mod probe;
 mod replayed;
 mod reply;
 mod retry;
@@ -72,6 +73,7 @@ pub struct OpenAi {
     /// from (#990). Off but for a probe.
     keyed: bool,
     session: Option<String>,
+    probe: probe::Probe,
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
@@ -147,6 +149,7 @@ impl OpenAi {
         made.effort = effort;
         made.source = Some(source);
         made.keyed = std::env::var_os("WRITFOLD_CACHE_KEY").is_some_and(|v| v == "1");
+        made.probe = probe::Probe::from_env();
         Ok(made)
     }
 
@@ -179,6 +182,7 @@ impl OpenAi {
             brief: None,
             keyed: false,
             session: None,
+            probe: probe::Probe::default(),
             withheld: Vec::new(),
             cancels: Arc::default(),
             tape: Tape::Off,
@@ -222,6 +226,7 @@ impl OpenAi {
         if let Some(key) = self.cache_key(agent) {
             body["prompt_cache_key"] = json!(key);
         }
+        self.probe.shape(agent, &mut body);
         body.to_string()
     }
 
@@ -471,6 +476,7 @@ impl OpenAi {
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
+        self.probe.answered(agent, reader.last());
         let stated = self.stated(&got.head, reader.last());
         self.note(agent, reader.arrived(), stated.as_ref());
         let cut = got.cut.or_else(|| {
