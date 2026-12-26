@@ -10,12 +10,10 @@
 order = ["records", "index", "kb", "run", "guard", "surface"]
 against = [
   { from = "agents", to = "guard", sites = 1 },
-  { from = "agents", to = "request", sites = 3 },
   { from = "at", to = "crate", sites = 1 },
   { from = "at", to = "plan", sites = 3 },
   { from = "at", to = "request", sites = 2 },
   { from = "catalog", to = "gate", sites = 6 },
-  { from = "catalog", to = "request", sites = 1 },
   { from = "declared", to = "gate", sites = 2 },
   { from = "defs", to = "agents", sites = 26 },
   { from = "defs", to = "deliver", sites = 13 },
@@ -23,28 +21,22 @@ against = [
   { from = "defs", to = "guard", sites = 35 },
   { from = "defs", to = "handoff", sites = 1 },
   { from = "defs", to = "plan", sites = 13 },
-  { from = "defs", to = "request", sites = 3 },
   { from = "defs", to = "runs", sites = 2 },
   { from = "deliver", to = "crate", sites = 4 },
   { from = "deliver", to = "guard", sites = 4 },
-  { from = "deliver", to = "request", sites = 7 },
+  { from = "deliver", to = "request", sites = 4 },
   { from = "delta", to = "gate", sites = 3 },
-  { from = "delta", to = "request", sites = 1 },
-  { from = "gate", to = "request", sites = 10 },
-  { from = "guard", to = "request", sites = 2 },
-  { from = "handoff", to = "request", sites = 3 },
+  { from = "guard", to = "request", sites = 1 },
+  { from = "handoff", to = "request", sites = 2 },
   { from = "history", to = "gate", sites = 1 },
   { from = "hook", to = "crate", sites = 1 },
   { from = "hook", to = "request", sites = 4 },
   { from = "observe", to = "gate", sites = 3 },
   { from = "plan", to = "guard", sites = 2 },
-  { from = "plan", to = "request", sites = 7 },
-  { from = "proposal", to = "request", sites = 3 },
   { from = "proposal", to = "runs", sites = 1 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
   { from = "stale", to = "gate", sites = 5 },
-  { from = "stale", to = "request", sites = 2 },
   { from = "store", to = "gate", sites = 2 },
   { from = "verbs", to = "agents", sites = 5 },
   { from = "verbs", to = "deliver", sites = 11 },
@@ -52,19 +44,18 @@ against = [
   { from = "verbs", to = "guard", sites = 19 },
   { from = "verbs", to = "plan", sites = 18 },
   { from = "verbs", to = "report", sites = 2 },
-  { from = "verbs", to = "request", sites = 5 },
+  { from = "verbs", to = "request", sites = 4 },
   { from = "verbs", to = "runs", sites = 10 },
   { from = "vocab", to = "gate", sites = 12 },
   { from = "write", to = "gate", sites = 12 },
   { from = "write", to = "guard", sites = 1 },
   { from = "write", to = "plan", sites = 6 },
-  { from = "write", to = "request", sites = 3 },
   { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
 records = ["layout", "model", "parse", "cursor", "time", "shell", "files", "hex"]
 index = [
-  "index", "workspace", "error", "published", "tmpdir", "draft",
+  "index", "workspace", "error", "published", "tmpdir", "draft", "place",
 ]
 kb = [
   "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
@@ -72,7 +63,7 @@ kb = [
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["request", "check", "init", "report", "recover", "crate"]
+surface = ["request", "check", "init", "report", "recover", "route", "crate"]
 
 [crate.writfold-agent]
 order = [

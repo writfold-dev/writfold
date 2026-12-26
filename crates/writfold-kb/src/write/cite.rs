@@ -13,7 +13,7 @@ use crate::session::Session;
 use crate::stale::repos;
 use crate::stale::target::{self as resolver, Asked as Ask};
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, write::atomic::digest};
+use crate::{place::Place, write::atomic::digest};
 use std::path::Path;
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::GitExecutable;
@@ -131,7 +131,7 @@ fn declared_store(ws: &Workspace, name: &str) -> Option<std::path::PathBuf> {
 pub fn make(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     make: &CiteMake,
     now: i64,
 ) -> Result<Output> {

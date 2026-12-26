@@ -6,7 +6,7 @@ use crate::gate::{attempts, base, def, exec, premises, repos, retain, subject};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
-use crate::{Request, runs, time};
+use crate::{runs, time};
 use writfold_core::gate::answered;
 
 /// Record only: do not discover other definitions, select a current run,
@@ -14,9 +14,8 @@ use writfold_core::gate::answered;
 pub(crate) fn bound(
     session: &Session<'_>,
     tool: &GitTool,
-    request: &Request,
-    run: &str,
-    subject: &subject::Subject,
+    (probe, contain): (crate::write::Probe, &crate::gate::contain::Contain),
+    (run, subject): (&str, &subject::Subject),
     (definition, asked): (&def::Definition, Option<&str>),
     drift: impl Fn() -> Option<String>,
 ) -> Result<()> {
@@ -43,9 +42,8 @@ pub(crate) fn bound(
         return Err(std::io::Error::other(format!("gate {}: {why}", definition.id)).into());
     }
     record(
-        session.ws,
-        tool,
-        request,
+        (session.ws, tool),
+        (probe, contain),
         &target,
         session.now,
         drift,
@@ -63,9 +61,8 @@ pub(crate) fn bound(
 /// A command gate: observe the subject, run the command, observe again,
 /// and record the receipt.
 pub(super) fn record<T>(
-    ws: &Workspace,
-    tool: &GitTool,
-    request: &Request,
+    (ws, tool): (&Workspace, &GitTool),
+    (probe, contain): (crate::write::Probe, &crate::gate::contain::Contain),
     t: &Target<'_>,
     now: i64,
     drift: impl FnOnce() -> Option<String>,
@@ -74,7 +71,7 @@ pub(super) fn record<T>(
     let (rec, subject, definition) = (t.rec, t.subject, t.definition);
     // A refusal to contain ends here, before anything is recorded.
     let guard = super::super::contain::guard(
-        request,
+        contain,
         definition.contain.as_ref(),
         (&definition.id, &ws.root),
     )?;
@@ -85,7 +82,7 @@ pub(super) fn record<T>(
     repos::readable(&scoped.digest, &patterns)?;
     let stem = name(&definition.id, now);
     let (local, artifacts) = workdirs(ws, &rec.id, &stem)?;
-    let begun = begin(ws, request, t, &stem)?;
+    let begun = begin(ws, contain, t, &stem)?;
     let path = begun.path.clone();
     let repository_key =
         crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
@@ -132,7 +129,7 @@ pub(super) fn record<T>(
         (&premise_moved, inputs_moved.clone(), base_moved),
     );
     let evidence = retained(&runs::dir(rec), &stem, gathered);
-    publish(ws, request, (&path, bytes), evidence)?;
+    publish(ws, probe, (&path, bytes), evidence)?;
     begun.close();
     let done = Done {
         id: &definition.id,
@@ -156,13 +153,13 @@ pub(super) fn record<T>(
 /// is the receipt the attempt will file.
 fn begin<'a>(
     ws: &'a Workspace,
-    request: &Request,
+    contain: &crate::gate::contain::Contain,
     t: &Target<'_>,
     stem: &str,
 ) -> Result<Begun<'a>> {
     let path = format!("{}/{}/{stem}.json", runs::dir(t.rec), receipt::DIR);
     let at = (t.definition.id.as_str(), t.subject.name.as_str());
-    let by = request.contain.by.as_deref();
+    let by = contain.by.as_deref();
     attempts::open(ws, &t.rec.id, at, (stem, &path, by)).map_err(KbError::Refused)?;
     Ok(Begun {
         ws,

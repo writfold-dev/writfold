@@ -1,0 +1,63 @@
+//! The dispatch of the verbs with a runner of their own: who takes what of
+//! a request. Below it a module sees a [`crate::place::Place`] and no verb.
+use crate::emit::Output;
+use crate::error::{KbError, Result};
+use crate::workspace::Workspace;
+use crate::{
+    Request, Verb, agents, at, catalog, check, deliver, delta, gate, guard, handoff, plan,
+    proposal, report, stale, write,
+};
+use std::path::Path;
+
+/// The verbs with a runner of their own; `None` for the reading verbs
+/// that the crate's own reader answers.
+pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Result<Output>> {
+    let place = &request.place();
+    Some(match &request.verb {
+        Verb::At { commit, verb } => at::run(ws, request, commit, verb, now),
+        Verb::Write(v) => write::execute(ws, place, request.probe, v, now),
+        Verb::Gate(v) => gate::execute(ws, place, request.probe, &request.contain, v, now),
+        Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, request, now),
+        Verb::Guard(guard::GuardVerb::Ways) => Ok(guard::status::ways(request.json)),
+        Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
+            guard::log_report(ws, place, (rule.as_deref(), *since), now)
+        }
+        Verb::Deliver(v) => deliver::execute(ws, place, request.probe, v, now),
+        Verb::Plan(v) => plan::execute(ws, place, request.probe, v, now),
+        Verb::Proposal(v) => proposal::execute(ws, place, request.probe, v, now),
+        Verb::Report(v) => report::execute(ws, place, v, now),
+        Verb::Checker(v) => stale::checker::verb::execute(ws, place, v, now),
+        Verb::StaleRecord { scope } => stale::checker::record::execute(
+            ws,
+            place,
+            request.probe,
+            &request.contain.checkers,
+            scope.as_deref(),
+            now,
+        ),
+        Verb::Delta(v) => delta::execute(ws, place, request.probe, v, now),
+        Verb::Agent(v) => agents::execute(ws, place, request.probe, v, now),
+        Verb::Lint { .. } => lint(&ws.root, request),
+        Verb::Catalog(v) => catalog::execute(ws, place, v, now),
+        Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
+        Verb::HandoffReceive(r) => {
+            handoff::receive::execute(ws, place, request.probe, &request.contain, r, now)
+        }
+        _ => return None,
+    })
+}
+
+/// `kb lint` from its request ([`Verb::Lint`]).
+fn lint(kb: &Path, request: &Request) -> Result<Output> {
+    let Verb::Lint {
+        paths,
+        repo,
+        deny_warnings,
+        records,
+    } = &request.verb
+    else {
+        return Err(KbError::Usage("not a lint request".into()));
+    };
+    let given = (paths.as_slice(), repo.as_deref(), *deny_warnings, *records);
+    crate::defs::lint::execute(kb, &request.place(), given)
+}

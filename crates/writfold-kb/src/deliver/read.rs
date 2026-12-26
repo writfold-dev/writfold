@@ -4,19 +4,15 @@
 //! Nothing is written to the KB and nothing is sent.
 use super::guarded::{self, Call, Read};
 use super::{DeliverVerb, candidate, found, open_run, pick, render};
-use crate::Request;
 use crate::emit::{Answer, More, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::runs;
 use crate::session::Session;
 use writfold_core::delivery::Unread;
 
 /// Answer one read-only verb.
-pub(super) fn answer(
-    session: &Session<'_>,
-    request: &Request,
-    verb: &DeliverVerb,
-) -> Result<Output> {
+pub(super) fn answer(session: &Session<'_>, request: &Place, verb: &DeliverVerb) -> Result<Output> {
     match verb {
         DeliverVerb::Payload {
             candidate,
@@ -120,7 +116,7 @@ pub(super) fn read_from(cwd: &std::path::Path, from: &std::path::Path) -> Result
 
 fn payload_out(
     session: &Session<'_>,
-    request: &Request,
+    request: &Place,
     (rec, c): (&crate::index::query::Rec, &candidate::Candidate),
     payload: &[u8],
     to: Option<&std::path::Path>,

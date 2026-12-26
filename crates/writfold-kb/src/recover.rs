@@ -28,7 +28,7 @@ use crate::error::{KbError, Result};
 use crate::guard::GuardVerb;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Output, Request, Verb, index, read, routed};
+use crate::{Output, Request, Verb, index, read, route::routed};
 
 /// Whether `error` says the stored index file is damaged. A KB outside
 /// Git has no stored index: its own is built by every command.

@@ -1,4 +1,5 @@
 //! The typed verb and the request that carries it.
+use crate::place::Place;
 use crate::{
     agents, catalog, deliver, delta, gate, guard, init, plan, proposal, report, stale, verbs, write,
 };
@@ -228,4 +229,18 @@ pub struct Request {
     pub probe: write::Probe,
     /// Who starts a gate's command and what that door allows (#456).
     pub contain: crate::gate::contain::Contain,
+}
+
+impl Request {
+    /// What the modules below the dispatch take of this request.
+    pub fn place(&self) -> Place {
+        Place {
+            kb: self.kb.clone(),
+            cwd: self.cwd.clone(),
+            budget: self.budget,
+            cursor: self.cursor.clone(),
+            json: self.json,
+            now: self.now,
+        }
+    }
 }

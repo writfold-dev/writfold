@@ -6,9 +6,9 @@
 //! is written to the KB; the worktree is removed afterwards.
 use super::receipt::{self, Receipt};
 use super::{exec, subject};
-use crate::Request;
 use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::stale::repos;
 use crate::time;
@@ -67,7 +67,8 @@ fn repository(
 pub(super) fn verify(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    contain: &crate::gate::contain::Contain,
     given: &str,
     repo: Option<&Path>,
     now: i64,
@@ -91,8 +92,8 @@ pub(super) fn verify(
         .strip_prefix(&ws.root)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
     let moved = record_moved(ws, tool, &r, now);
-    let how = super::contain::decide(request, r.cover.as_ref(), &r.gate)?;
-    let starting = (how, &request.contain);
+    let how = super::contain::decide(contain, r.cover.as_ref(), &r.gate)?;
+    let starting = (how, contain);
     let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), (now, starting))?;
     let (status, flag) = match (moved, status) {
         (Some(note), "agree") => {
@@ -160,7 +161,7 @@ fn record_moved(ws: &Workspace, tool: &GitTool, r: &Receipt, now: i64) -> Option
 fn cover_row(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     given: &str,
     now: i64,
 ) -> Result<Output> {

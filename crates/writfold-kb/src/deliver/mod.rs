@@ -58,11 +58,11 @@ pub use answer::resume_rows;
 use answer::status_answer;
 use say::say;
 
-use crate::Request;
 use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::gate::statement::Kind;
 use crate::index::query::Rec;
+use crate::place::Place;
 use crate::runs;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
@@ -154,13 +154,19 @@ fn open_run(session: &Session<'_>, named: Option<&str>, writing: bool) -> Result
 }
 
 /// Answer one deliver verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &DeliverVerb, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    verb: &DeliverVerb,
+    now: i64,
+) -> Result<Output> {
     let state = state_dir(ws)?;
     let tool = GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
     let (shown, notes, verb_name) = match verb {
         DeliverVerb::Prepare(p) => {
-            let (rec, id, notes) = prepare::prepare(session, request, p, &state)?;
+            let (rec, id, notes) = prepare::prepare(session, request, probe, p, &state)?;
             (Some((rec, id)), notes, "deliver-prepare")
         }
         DeliverVerb::Check {
@@ -175,19 +181,13 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &DeliverVerb, now: i64) 
                 mode: mode.as_deref(),
                 verb: Some("deliver check"),
             };
-            let (id, notes) = evaluate::run(
-                &session,
-                &rec,
-                &want,
-                check.as_deref(),
-                &state,
-                request.probe,
-            )?;
+            let (id, notes) =
+                evaluate::run(&session, &rec, &want, check.as_deref(), &state, probe)?;
             drop(session);
             (Some((rec, id)), notes, "deliver-check")
         }
         DeliverVerb::Say { .. } => {
-            let (rec, id, path, ahead) = say(&session, verb, &state, request.probe, now)?;
+            let (rec, id, path, ahead) = say(&session, verb, &state, probe, now)?;
             drop(session);
             let note = format!("recorded {path} (a statement, not a check)");
             (
@@ -207,7 +207,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &DeliverVerb, now: i64) 
             return session.emit(&answer, &frame);
         }
         DeliverVerb::Withdraw { .. } | DeliverVerb::Posted { .. } => {
-            let (rec, id, notes, name) = said::record(&session, verb, &state, request.probe)?;
+            let (rec, id, notes, name) = said::record(&session, verb, &state, probe)?;
             drop(session);
             (Some((rec, id)), notes, name)
         }

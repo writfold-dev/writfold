@@ -2,10 +2,10 @@
 //! and judge exactly that fresh run. Git, not this call, updates the ref.
 mod checkout;
 use super::{origins, policy};
-use crate::Request;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::gate;
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets, find_repo};
 use crate::write::{
@@ -125,7 +125,7 @@ fn pins(
 /// current run or a row parsed back out of a paged answer.
 fn open_run(
     session: &Session<'_>,
-    request: &Request,
+    probe: crate::write::Probe,
     checkout: &Checkout,
     protected: &str,
 ) -> Result<String> {
@@ -153,7 +153,7 @@ fn open_run(
     let id = plan
         .current
         .ok_or_else(|| std::io::Error::other("checkpoint planner returned no run"))?;
-    atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
+    atomic::apply(&ws.root, &state, &plan.ops, probe)?;
     crate::workspace::seat::make_current(&state, &ws.seat, &id)?;
     Ok(id)
 }
@@ -190,7 +190,8 @@ impl At {
 /// What every gate of one `receive` is run with.
 struct Receiving<'a> {
     ws: &'a Workspace,
-    request: &'a Request,
+    probe: crate::write::Probe,
+    contain: &'a crate::gate::contain::Contain,
     base: Option<&'a str>,
     now: i64,
 }
@@ -218,32 +219,43 @@ fn run_gates(
         at.gate = Some(definition.id.clone());
         let wanted = (definition, asked);
         let subject = &checkout.subject;
-        gate::bound(&session, tool, on.request, run, subject, wanted, || {
-            checkout.drift(definition)
-        })?;
+        gate::bound(
+            &session,
+            tool,
+            (on.probe, on.contain),
+            (run, subject),
+            wanted,
+            || checkout.drift(definition),
+        )?;
     }
     Ok(())
 }
 
-pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) -> Result<Output> {
+pub(crate) fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    contain: &crate::gate::contain::Contain,
+    r: &Receive,
+    now: i64,
+) -> Result<Output> {
     let mut at = At {
         step: "finding the repository",
         gate: None,
     };
-    received(ws, request, r, (now, &mut at)).map_err(|why| at.told(why))
+    received(ws, request, probe, contain, r, (now, &mut at)).map_err(|why| at.told(why))
 }
 
 fn received(
     ws: &Workspace,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
+    contain: &crate::gate::contain::Contain,
     r: &Receive,
     (now, at): (i64, &mut At),
 ) -> Result<Output> {
-    let dir = fs::canonicalize(
-        request
-            .cwd
-            .join(r.repo.as_deref().unwrap_or(Path::new("."))),
-    )?;
+    let repo = r.repo.as_deref().unwrap_or(Path::new("."));
+    let dir = fs::canonicalize(request.cwd.join(repo))?;
     at.to("reading the project's name");
     let project = project(r, &dir)?;
     at.to("reading the repository");
@@ -277,11 +289,12 @@ fn received(
             gate::premises::capture(&session, d)?;
         }
         at.to("opening the run");
-        open_run(&session, request, &checkout, &r.protected)?
+        open_run(&session, probe, &checkout, &r.protected)?
     };
     let receiving = Receiving {
         ws,
-        request,
+        probe,
+        contain,
         base: r.base.as_deref(),
         now,
     };

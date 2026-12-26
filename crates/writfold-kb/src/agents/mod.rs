@@ -49,13 +49,14 @@ pub enum AgentVerb {
 /// Answer one `agent` verb.
 pub fn execute(
     ws: &crate::workspace::Workspace,
-    request: &crate::Request,
+    request: &crate::place::Place,
+    probe: crate::write::Probe,
     verb: &AgentVerb,
     now: i64,
 ) -> crate::error::Result<crate::emit::Output> {
     match verb {
         AgentVerb::Inspect(i) => inspect::run(&ws.root, request, &i.id, i.repo.as_deref()),
-        AgentVerb::Prepare(p) => prepare::run(ws, request, p, now),
+        AgentVerb::Prepare(p) => prepare::run(ws, request, probe, p, now),
     }
 }
 

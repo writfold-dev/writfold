@@ -7,7 +7,7 @@ use crate::session::Session;
 use crate::stale::{self, Cite, Verdict};
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{self, Write};
-use crate::{Request, Verb, runs};
+use crate::{place::Place, runs};
 
 /// `propose`: a `record` call to queue.
 #[derive(Clone, Debug)]
@@ -40,7 +40,13 @@ pub enum ProposalVerb {
 }
 
 /// Answer one proposal verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &ProposalVerb, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    verb: &ProposalVerb,
+    now: i64,
+) -> Result<Output> {
     let stores = Stores::of(ws).ok_or_else(|| {
         KbError::Refused(
             "proposals need a KB under Git (the queue lives in its Git directory)".into(),
@@ -48,17 +54,17 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &ProposalVerb, now: i64)
     })?;
     let tool = GitTool::locate()?;
     if let ProposalVerb::Accept { id } = verb {
-        return accept(ws, &tool, request, &stores, id, now);
+        return accept(ws, &tool, request, probe, &stores, id, now);
     }
     let session = Session::open(ws, Some(&tool), false, now)?;
     let mut answer = Answer::default();
     let (name, args) = match verb {
         ProposalVerb::Propose(p) => {
-            answer = propose(&session, &stores, p, request.probe, now)?;
+            answer = propose(&session, &stores, p, probe, now)?;
             ("propose", Vec::new())
         }
         ProposalVerb::Alias(p) => {
-            answer = super::alias::propose(&session, &stores, p, request.probe)?;
+            answer = super::alias::propose(&session, &stores, p, probe)?;
             ("propose-alias", vec![p.target.clone(), p.phrase.clone()])
         }
         ProposalVerb::List => {
@@ -101,7 +107,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &ProposalVerb, now: i64)
     session.emit(&answer, &frame)
 }
 
-fn frame(request: &Request, verb: &str, args: Vec<String>) -> Frame {
+fn frame(request: &Place, verb: &str, args: Vec<String>) -> Frame {
     Frame {
         verb: verb.to_owned(),
         args,
@@ -247,14 +253,15 @@ fn not_fresh(session: &Session<'_>, proposal: &Proposal) -> Result<Vec<String>> 
 fn accept(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     stores: &Stores,
     id: &str,
     now: i64,
 ) -> Result<Output> {
     let found = existing(stores, id)?;
     if found.proposal.kind == super::alias::KIND {
-        return super::alias_accept::accept(ws, tool, request, stores, &found, now);
+        return super::alias_accept::accept(ws, tool, request, probe, stores, &found, now);
     }
     let proposal = &found.proposal;
     let write = codec::decode(&proposal.kind, &proposal.args)?;
@@ -268,11 +275,7 @@ fn accept(
             stale.join("; ")
         )));
     }
-    let replay = Request {
-        verb: Verb::Write(write.clone()),
-        ..request.clone()
-    };
-    let mut output = write::execute(ws, &replay, &write, now)?;
+    let mut output = write::execute(ws, request, probe, &write, now)?;
     stores.remove(&found)?;
     if !request.json {
         let note = format!(

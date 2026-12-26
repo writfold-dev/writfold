@@ -4,9 +4,9 @@
 //! is written; `cite make` prints the token for the caller to place.
 use super::kinds::{self, DIR, Kind};
 use super::{exchange, proto, spawn};
-use crate::Request;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use serde_json::{Map, Value};
@@ -23,7 +23,7 @@ pub enum CheckerVerb {
 }
 
 /// Answer one checker verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &CheckerVerb, now: i64) -> Result<Output> {
+pub fn execute(ws: &Workspace, request: &Place, verb: &CheckerVerb, now: i64) -> Result<Output> {
     let tool = match &ws.repo {
         Some(_) => Some(GitTool::locate()?),
         None => None,
