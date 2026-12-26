@@ -11,7 +11,7 @@ use writfold_harness::{
     tool::Kind,
 };
 
-type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+pub(super) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 /// The sources of the notes the main agent was released, in order.
 type Notes = Arc<Mutex<Vec<String>>>;
@@ -49,13 +49,13 @@ impl Model for Cuttable {
     }
 }
 
-struct World {
+pub(super) struct World {
     _dir: writfold_runtime::testdir::Dir,
     at: PathBuf,
     run: String,
 }
 
-fn world(name: &str) -> TestResult<World> {
+pub(super) fn world(name: &str) -> TestResult<World> {
     let dir = writfold_runtime::testdir::Dir::new(&format!("rows-{name}"))?;
     std::fs::create_dir_all(dir.join("kb/inventory/assets"))?;
     std::fs::create_dir_all(dir.join("kb/.writfold/skills"))?;
@@ -100,12 +100,12 @@ fn world(name: &str) -> TestResult<World> {
 }
 
 /// One sitting of session `s` with these scripts.
-struct Sitting {
-    live: Live,
+pub(super) struct Sitting {
+    pub(super) live: Live,
     notes: Notes,
 }
 
-fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
+pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
     let at = Where {
         kb: world.at.clone(),
         run: world.run.clone(),
@@ -194,7 +194,13 @@ impl Sitting {
             .collect())
     }
 
-    fn over(self) -> TestResult {
+    /// The sources of what the main agent was given so far.
+    pub(super) fn given(&self) -> TestResult<Vec<String>> {
+        let notes = self.notes.lock().map_err(|held| held.to_string())?;
+        Ok(notes.clone())
+    }
+
+    pub(super) fn over(self) -> TestResult {
         self.live.finish()?;
         Ok(())
     }

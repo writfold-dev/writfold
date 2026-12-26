@@ -288,7 +288,17 @@ pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
             )
         })
         .filter(|row| row.id.starts_with(typed));
-    let rows: Vec<Row> = commands.chain(revokes).collect();
+    // A skill whose name begins so stands after them (#1669): its row puts
+    // it in the prompt.
+    let skills = (known.declared.skills.iter())
+        .filter(|def| (typed.strip_prefix('/')).is_some_and(|word| def.id.starts_with(word)))
+        .filter(|def| !names().any(|name| name.strip_prefix('/') == Some(def.id.as_str())))
+        .map(|def| Row {
+            id: format!("/{} ", def.id),
+            label: format!("/{}", def.id),
+            ..declared::row("", def, known.loaded.contains(&def.id))
+        });
+    let rows: Vec<Row> = commands.chain(revokes).chain(skills).collect();
     // A list of its own says so when it is empty; no command begins with
     // this, and there is no list.
     let header = if rows.is_empty() {
@@ -380,6 +390,7 @@ impl Menu {
                 listed.then(|| Did::Allow(id.to_owned()))
             }
             Key::List(key) => match self.list.key(key, rows) {
+                Some(Pick::Row(run)) if skill_row(&run) => Some(Did::Fill(run)),
                 Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
                 Some(Pick::Off(why)) => Some(Did::Say(why)),
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
@@ -441,6 +452,12 @@ impl Menu {
         };
         self.list.lines(rows, around, room)
     }
+}
+
+/// Whether a row is a skill's: `/ID `, and no command's word.
+fn skill_row(run: &str) -> bool {
+    let word = run.strip_suffix(' ').unwrap_or_default();
+    word.starts_with('/') && !word.contains(' ') && !names().any(|name| name == word)
 }
 
 fn rest(line: &str, command: &str) -> String {

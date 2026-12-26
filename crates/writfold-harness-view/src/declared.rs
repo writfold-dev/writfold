@@ -45,7 +45,7 @@ impl Declared {
     }
 }
 
-fn row(word: &str, def: &Def, held: bool) -> Row {
+pub(crate) fn row(word: &str, def: &Def, held: bool) -> Row {
     let label = match held {
         true => format!("{} · loaded", def.id),
         false => def.id.clone(),

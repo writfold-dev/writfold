@@ -59,4 +59,5 @@ pub mod tab;
 pub mod tape;
 pub mod transcript;
 pub mod usage;
+pub mod words;
 pub mod working;

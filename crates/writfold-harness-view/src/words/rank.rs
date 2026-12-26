@@ -1,13 +1,19 @@
-//! The order of the file list and the letters it marks (#1044). Four
-//! classes, in this order: the file's name holds the letters as one run;
-//! the path does; the name holds them in order; the path does. Inside a
-//! class the shorter path stands first, then path order.
+//! The one matcher and the one order of the lists under the prompt (#1044,
+//! #1669), and the letters they mark. Classes, in this order: the letters
+//! are the name, which is the last of a path; it begins with them; it holds
+//! them as one run; the path does; the name holds them in order; the path
+//! does.
+//! Inside a class the shorter stands first, then the source's own order.
+use std::ops::RangeInclusive;
 
 /// The most rows kept for one word; the count row says when there are more.
 const KEPT: usize = 200;
 
+/// How letters match; the better stands first.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-enum Class {
+pub enum Class {
+    Exact,
+    Prefix,
     NameRun,
     PathRun,
     NameOrder,
@@ -81,38 +87,54 @@ fn name_at(path: &str) -> usize {
     name.rfind('/').map_or(0, |slash| slash.saturating_add(1))
 }
 
-fn class(path: &str, letters: &str) -> Option<Class> {
+/// How `letters` match `path`, whatever the case; `None` when they do not.
+pub fn class(path: &str, letters: &str) -> Option<Class> {
     let nothing = |_, _| {};
     // Every class holds the letters in order: most files stop here.
     if !ordered(path, letters, nothing) {
         return None;
     }
     let name = path.get(name_at(path)..).unwrap_or(path);
-    Some(if run(name, letters).is_some() {
-        Class::NameRun
-    } else if run(path, letters).is_some() {
-        Class::PathRun
-    } else if ordered(name, letters, nothing) {
-        Class::NameOrder
+    let begins = run(name, letters).filter(|(from, _)| *from == 0);
+    Some(if begins == Some((0, name.len())) {
+        Class::Exact
+    } else if begins.is_some() {
+        Class::Prefix
     } else {
-        Class::PathOrder
+        within(path, name, letters)
     })
 }
 
+/// The class of a match by where it stands alone: `name` is the path's
+/// last.
+fn within(path: &str, name: &str, letters: &str) -> Class {
+    if run(name, letters).is_some() {
+        Class::NameRun
+    } else if run(path, letters).is_some() {
+        Class::PathRun
+    } else if ordered(name, letters, |_, _| {}) {
+        Class::NameOrder
+    } else {
+        Class::PathOrder
+    }
+}
+
 /// The bytes of `path` that matched `letters`, in order, as ranges.
-pub(super) fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
-    let Some(class) = class(path, letters).filter(|_| !letters.is_empty()) else {
+pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
+    if letters.is_empty() || class(path, letters).is_none() {
         return Vec::new();
-    };
+    }
+    let name = path.get(name_at(path)..).unwrap_or(path);
+    let class = within(path, name, letters);
     let from = match class {
         Class::NameRun | Class::NameOrder => name_at(path),
-        Class::PathRun | Class::PathOrder => 0,
+        _ => 0,
     };
     let text = path.get(from..).unwrap_or_default();
     let shifted = |(a, b): (usize, usize)| (a.saturating_add(from), b.saturating_add(from));
     match class {
         Class::NameRun | Class::PathRun => run(text, letters).map(shifted).into_iter().collect(),
-        Class::NameOrder | Class::PathOrder => {
+        _ => {
             let mut found: Vec<(usize, usize)> = Vec::new();
             ordered(text, letters, |a, b| {
                 let (a, b) = shifted((a, b));
@@ -127,22 +149,29 @@ pub(super) fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
     }
 }
 
-/// The best rows for `letters`, in order, and how many files match in all.
-pub fn matching<'a>(
-    files: impl Iterator<Item = &'a String>,
+/// The best of `items` for `letters`, in order, and how many match in all.
+/// Each is its words, its place in the source's own order and what stands
+/// for it; the order they come in changes nothing. `classes` are those the source takes: a better match counts as the
+/// best of them, and a worse one is none.
+pub fn rank<'a, O: Copy + Ord, T>(
+    items: impl Iterator<Item = (&'a str, O, T)>,
     letters: &str,
-) -> (Vec<String>, usize) {
-    let mut found: Vec<(Class, usize, &String)> = files
-        .filter_map(|path| Some((class(path, letters)?, path.len(), path)))
+    classes: RangeInclusive<Class>,
+) -> (Vec<T>, usize) {
+    let (best, worst) = classes.into_inner();
+    let mut found: Vec<((Class, usize, O), T)> = items
+        .filter_map(|(hay, order, item)| {
+            let class = class(hay, letters)?.max(best);
+            (class <= worst).then_some(((class, hay.len(), order), item))
+        })
         .collect();
     let all = found.len();
     if all > KEPT {
-        found.select_nth_unstable(KEPT);
+        found.select_nth_unstable_by_key(KEPT, |(key, _)| *key);
         found.truncate(KEPT);
     }
-    found.sort_unstable();
-    let rows = found.into_iter().map(|(_, _, path)| path.clone());
-    (rows.collect(), all)
+    found.sort_unstable_by_key(|(key, _)| *key);
+    (found.into_iter().map(|(_, item)| item).collect(), all)
 }
 
 #[cfg(test)]

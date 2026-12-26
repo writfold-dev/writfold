@@ -1,5 +1,32 @@
 use super::*;
 
+/// As the files are ranked.
+fn matching<'a>(files: impl Iterator<Item = &'a String>, letters: &str) -> (Vec<String>, usize) {
+    let items = files.map(|path| (path.as_str(), path.as_str(), path));
+    let (rows, all) = rank(items, letters, Class::NameRun..=Class::PathOrder);
+    (rows.into_iter().cloned().collect(), all)
+}
+
+#[test]
+fn a_source_says_which_classes_it_takes() {
+    let names = ["review", "deep-review", "rev", "Reviewer", "r-e-v"];
+    let ranked = |classes| {
+        rank(
+            names.into_iter().map(|name| (name, name, name)),
+            "rev",
+            classes,
+        )
+    };
+    let (rows, all) = ranked(Class::Exact..=Class::PathRun);
+    assert_eq!(
+        (rows, all),
+        (vec!["rev", "review", "Reviewer", "deep-review"], 4)
+    );
+    // Without the first two, a name that begins so is one that holds it.
+    let (rows, _) = ranked(Class::NameRun..=Class::PathOrder);
+    assert_eq!(rows, ["rev", "review", "Reviewer", "deep-review", "r-e-v"]);
+}
+
 fn marked(path: &str, letters: &str) -> Vec<&'static str> {
     let path: &'static str = path.to_owned().leak();
     (marks(path, letters).into_iter())

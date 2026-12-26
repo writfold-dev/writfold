@@ -55,7 +55,8 @@ pub(super) fn listed(key: &KeyEvent) -> Option<list::Key> {
 impl Reader {
     /// A key one of the lists under the prompt takes.
     pub(super) fn under(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        (self.menu(key))
+        (self.skills_key(key))
+            .or_else(|| self.menu(key))
             .or_else(|| self.files_key(key))
             .or_else(|| self.recalled(key))
     }
@@ -80,9 +81,9 @@ impl Reader {
             slash::{self, Key as Slash},
         };
         let text = self.draft.text();
-        // A prompt that begins with a paste is a prompt, never a command.
+        // One that begins with a paste or a skill is a prompt, never a command.
         let begun = text.starts_with('/')
-            && !self.draft.leads_as_prompt()
+            && !self.prompts()
             && !text.contains('\n')
             && slash::commandlike(text);
         if self.menu_closed || !begun {

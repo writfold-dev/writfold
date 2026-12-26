@@ -7,9 +7,11 @@ use writfold_harness::event::{Attach, Event, Named};
 use writfold_harness::tool::Kind;
 use writfold_harness_view::paths::{self, Files};
 use writfold_harness_view::status::Size;
+use writfold_harness_view::words::Listing;
 
-/// The paths, the names not looked up, and the paths' places.
-type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>);
+/// The paths, the names not looked up, the places of what is named, and the
+/// skills.
+type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
 
 /// The list, its names and what the next prompt brings.
 #[derive(Default)]
@@ -21,7 +23,23 @@ pub struct Listed {
     brought: Option<Brought>,
     /// What the prompt just submitted brings, until it is sent or queued
     /// with it; the next input drops what nothing took.
-    next: Option<Attach>,
+    next: Option<Sent>,
+    /// The list of skills (#1669).
+    pub skills: Option<Listing>,
+}
+
+/// What goes before a prompt that names files or skills.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Bringing {
+    /// The skills to load, each once.
+    pub skills: Vec<String>,
+    pub attach: Option<Event>,
+}
+
+/// The same, with the prompt's words, before it is sent.
+struct Sent {
+    attach: Attach,
+    skills: Vec<String>,
 }
 
 /// The harness's own call for a picked path: `read` for a file, and for a
@@ -89,7 +107,10 @@ impl Present {
                 paths,
                 unlooked,
                 places,
-            } => self.files.brought = Some((paths, unlooked, places)),
+                skills,
+            } => self.files.brought = Some((paths, unlooked, places, skills)),
+            Said::Acts(places) => self.surface.set_acts(places),
+            Said::Skills(list) => self.files.skills = list,
             Said::Marks(places) => self.surface.set_paths(places),
             Said::TooLong(bytes) => self.refused = Some(super::refused::too_large(bytes)),
             Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
@@ -118,12 +139,16 @@ impl Present {
     /// The prompt `text` was submitted: what the input thread said it brings
     /// is bound to this submission, not to its words.
     pub(super) fn brings(&mut self, text: &str) {
-        self.files.next = (self.files.brought.take()).map(|(paths, unlooked, places)| Attach {
-            text: text.to_owned(),
-            named: paths.into_iter().map(call).collect(),
-            reads: Vec::new(),
-            unlooked,
-            places,
+        let brought = self.files.brought.take();
+        self.files.next = brought.map(|(paths, unlooked, places, skills)| Sent {
+            attach: Attach {
+                text: text.to_owned(),
+                named: paths.into_iter().map(call).collect(),
+                reads: Vec::new(),
+                unlooked,
+                places,
+            },
+            skills,
         });
     }
 
@@ -136,10 +161,13 @@ impl Present {
         ));
     }
 
-    /// The event to send before the prompt `text` that was just submitted,
-    /// when it brings anything.
-    pub fn attaching(&mut self, text: &str) -> Option<Event> {
-        let attach = self.files.next.take().filter(|one| one.text == text)?;
-        Some(Event::Attach(Box::new(attach)))
+    /// What goes before the prompt `text` that was just submitted.
+    pub fn attaching(&mut self, text: &str) -> Bringing {
+        let sent = self.files.next.take();
+        sent.filter(|one| one.attach.text == text)
+            .map_or_else(Bringing::default, |sent| Bringing {
+                skills: sent.skills,
+                attach: Some(Event::Attach(Box::new(sent.attach))),
+            })
     }
 }

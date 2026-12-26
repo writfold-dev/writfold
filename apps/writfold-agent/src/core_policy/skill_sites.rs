@@ -228,6 +228,13 @@ impl CorePolicy {
     /// that owes it is. The skill's text; or, when nothing was loaded, what
     /// the operator is told.
     pub(crate) fn operator_load(&mut self, id: &str) -> Result<String, String> {
+        self.load_if_new(id)?
+            .ok_or_else(|| format!("skill {id} is already in the conversation"))
+    }
+
+    /// The same for a skill a prompt names (#1669): `None` when the
+    /// conversation holds it at its bytes, and nothing is loaded.
+    pub(crate) fn load_if_new(&mut self, id: &str) -> Result<Option<String>, String> {
         let load = Call {
             net: false,
             shows: Vec::new(),
@@ -248,10 +255,10 @@ impl CorePolicy {
         let now = hosted_load(&self.skill, &load);
         let digest = crate::site_event::skill_digest(&load, Some(&now));
         if digest.is_some_and(|digest| self.held.get(id) == Some(&digest)) {
-            return Err(format!("skill {id} is already in the conversation"));
+            return Ok(None);
         }
         let row = self.host_load(0, &load, id).map_err(refused)?;
-        Ok(row.text)
+        Ok(Some(row.text))
     }
 
     /// The skills and the agent profiles, as the session started with them.

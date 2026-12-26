@@ -40,6 +40,8 @@ pub enum Msg {
     Event(Event),
     /// Load this skill for the main agent (#851).
     Load(String),
+    /// Load these for the main agent: the next prompt names them (#1669).
+    Named(Vec<String>),
     /// The words after `/work` (#1293).
     Work(String),
     /// The goal's box approved, or `/goal done` and `drop` (#1600).
@@ -164,6 +166,21 @@ fn load(policy: &mut CorePolicy, skill: String) -> Event {
     }
 }
 
+/// The skills a prompt names, loaded before the request it goes with: one
+/// the conversation holds is not loaded again, and one that cannot be is
+/// said, and the prompt goes all the same.
+fn load_named(policy: &mut CorePolicy, named: &mut Vec<String>, driver: &mut Driver) {
+    for skill in std::mem::take(named) {
+        match policy.load_if_new(&skill) {
+            Ok(Some(text)) => driver.push(Event::Loaded { skill, text }),
+            Ok(None) => {}
+            Err(why) => driver.push(Event::Settled {
+                text: format!("/{skill} stays text; {why}"),
+            }),
+        }
+    }
+}
+
 /// Whether a batch of views ends the main turn, and how.
 fn main_ended(views: &[View]) -> Option<Ended> {
     views.iter().find_map(|view| match view {
@@ -210,10 +227,13 @@ fn work(
     let (mut ended, mut closing) = (None, false);
     // What the operator sent that waits for the turn to end, in order.
     let mut later = VecDeque::new();
+    // The skills it named, until the policy is free to load them.
+    let mut named = Vec::new();
     loop {
         while let Ok(msg) = from.try_recv() {
-            held.hear(msg, &seen, (&mut driver, &cancel, &mut later));
+            held.hear(msg, &seen, (&mut driver, &cancel, &mut later), &mut named);
         }
+        load_named(&mut policy, &mut named, &mut driver);
         held.outlived(&engine, &mut driver);
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
@@ -228,6 +248,7 @@ fn work(
             seen: &seen,
             cancel: &cancel,
             later: &mut later,
+            named: &mut named,
             goal: &held,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
@@ -252,6 +273,7 @@ fn work(
         up.store(true, Ordering::SeqCst);
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
+            Next::Named(skills) => named.extend(skills),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
@@ -273,6 +295,7 @@ fn millis(began: Instant) -> u64 {
 /// What a quiet worker does next.
 enum Next {
     Event(Event),
+    Named(Vec<String>),
     Report(Asked),
     Work(String),
     Goal(goal::Op),
@@ -294,6 +317,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Named(skills)) => Next::Named(skills),
         Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),

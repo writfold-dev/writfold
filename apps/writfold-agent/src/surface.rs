@@ -66,6 +66,8 @@ pub struct Surface {
     draft: String,
     /// Where the draft names picked paths (#1050).
     paths: Vec<(usize, usize)>,
+    /// Where its command and its named skills are (#1669).
+    acts: Vec<(usize, usize)>,
     cursor: usize,
     /// The draft's folded pastes (#1464).
     pastes: Pastes,
@@ -92,12 +94,17 @@ impl Surface {
         self.paths = places;
     }
 
+    pub fn set_acts(&mut self, places: Vec<(usize, usize)>) {
+        self.acts = places;
+    }
+
     pub fn set_fill(&mut self, fill: bool) {
         self.fill = fill;
     }
 
-    /// Whether the draft begins with a paste: no list stands under it.
-    pub fn begins_with_paste(&self) -> bool {
+    /// Whether the draft is a prompt whatever it begins with, a paste or a
+    /// skill: no list of commands stands under it.
+    pub fn begins_as_prompt(&self) -> bool {
         self.pastes.leads
     }
 
@@ -245,7 +252,7 @@ impl Surface {
         // The rows are of the draft as drawn; the cursor and the paths are
         // at their places in that.
         let mut asked: Vec<usize> = std::iter::once(at)
-            .chain(self.paths.iter().flat_map(|&(a, b)| [a, b]))
+            .chain((self.paths.iter().chain(&self.acts)).flat_map(|&(a, b)| [a, b]))
             .collect();
         // Folded pastes first become their words.
         let none = Pastes::default();

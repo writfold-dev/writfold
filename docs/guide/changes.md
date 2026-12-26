@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.3
+
+**In the harness**
+
+- **A skill is named anywhere in a prompt** ([#1669](https://github.com/writfold-dev/writfold/issues/1669)). `/` at the start of a word lists the declared skills, and a prompt that holds `/ID` of one loads it, as `/skills ID` does. The word of a command, a named skill and a picked path are coloured in the prompt if and only if they act. A prompt that names files or skills, typed into a running turn, now goes with that turn's next request; before, one with files waited for the turn's end.
+
 ## v0.6.0-dev.91.7.2
 
 **In the harness**

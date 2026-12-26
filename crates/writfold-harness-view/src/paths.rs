@@ -5,12 +5,11 @@
 //! ([`Picked::taken`]) or a name typed in full ([`Picked::typed`]). What is
 //! made here is then judged as a call by the proved kernels, so this is
 //! tested and not proved.
+use crate::words::rank::{Class, rank};
 use std::collections::BTreeSet;
 
 mod files;
-mod rank;
 pub use files::{Files, Found};
-pub use rank::matching;
 
 /// The most paths one prompt carries: the calls of one model step.
 pub const MOST: usize = 8;
@@ -91,6 +90,17 @@ impl Picked {
     pub fn path(&self) -> &str {
         &self.0
     }
+}
+
+/// The best files for `letters`, and how many match in all: by the file's name
+/// first, then by the path.
+pub fn matching<'a>(
+    files: impl Iterator<Item = &'a String>,
+    letters: &str,
+) -> (Vec<String>, usize) {
+    let items = files.map(|path| (path.as_str(), path.as_str(), path));
+    let (rows, all) = rank(items, letters, Class::NameRun..=Class::PathOrder);
+    (rows.into_iter().cloned().collect(), all)
 }
 
 /// Whether `letters` could name something inside the work tree.

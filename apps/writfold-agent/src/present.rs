@@ -54,6 +54,7 @@ mod step;
 mod turn;
 mod usage;
 
+pub use files::Bringing;
 pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.

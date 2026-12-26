@@ -91,7 +91,7 @@ The files are given in that order, so the nearest is read last. The block at ses
 
 A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
 
-`skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
+`skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones. You name one yourself with [`/ID` in a prompt](#naming-skills-with-).
 
 A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut. Only the main agent is cut, so only its own loads are kept: a child's load is never put into the main conversation. A rewind takes back the skills loaded after its point, and a resumed session follows its journal the same way, so it holds what the live one held. A skill load is witnessed by its bytes ([#724](https://github.com/writfold-dev/writfold/issues/724), [RFC](../rfcs/2026-12-19-skill-load-witness.md)): the skill line carries the SHA-256 the load returned, so a skill whose declared file changed after its load is owed again (the host loads it again, replaces its row and refuses once), and after a cut each skill row is put back as the current bytes, its line written after the cut line. A whole read of the skill's instruction file meets it too.
 
@@ -1300,6 +1300,36 @@ it text again and opens the list on that word.
 
 Not built yet: line ranges, paths outside the work tree,
 and a bare `@` showing changed files first.
+
+## Naming skills with /
+
+Type `/` where a word can begin, anywhere in the prompt and on any line, and
+the declared skills are listed under it. What you type after it keeps those
+whose ID holds the letters: that ID first, then those that begin so, then the
+others, the shorter first. Up and Down move, Tab or Enter puts `/ID` in the
+prompt and leaves the rest of the text, and Esc closes the list and makes the
+word text. Enter after an ID typed out in full sends the prompt.
+
+A prompt that holds `/ID` of a declared skill loads it before the request it
+goes with, as Enter in `/skills` does: the same record and digest, and the
+plan of a skill that names one. A skill named twice is loaded once, and one
+the conversation holds unchanged is not loaded again. In a running turn it
+goes with the next request. A skill that cannot be loaded is said on a row of
+its own, and its word stays text. One that was deleted since the session
+began breaks the policy the session is pinned to, so the prompt is refused
+too, as every prompt is then.
+
+What acts is drawn in the colour of what the harness does itself, in the
+prompt and once sent: a named skill, the word of a command, a picked path.
+A word that has no such colour does nothing. So `/reviewer` is plain when the
+skill is `review`, and so are `a/b`, `/home/u/x.rs`, an address, and all that
+was pasted, recalled or put back with `ctrl+y`.
+
+A command acts only at the start of a prompt. In the middle, the list shows
+the commands that begin with your letters dimmed, `at the start of a prompt`,
+and Enter does not pick them. A skill may also be a prompt's first word: the
+skills stand after the commands in that list. One that has a command's name
+is the command there and the skill elsewhere.
 
 ## Commands in the composer
 

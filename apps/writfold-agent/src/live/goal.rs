@@ -67,9 +67,10 @@ impl Held {
         msg: Msg,
         seen: &Sender<Vec<View>>,
         (driver, cancel, later): (&mut Driver, &Cancels, &mut VecDeque<Msg>),
+        named: &mut Vec<String>,
     ) {
         if let Some(msg) = self.heard(msg, seen) {
-            hear(msg, driver, cancel, later);
+            hear(msg, driver, cancel, (later, named));
         }
     }
 

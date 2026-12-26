@@ -20,6 +20,7 @@ fn during(event: &Event) -> bool {
             | Event::Model(_)
             | Event::Children(_)
             | Event::Prompt { .. }
+            | Event::Attach(_)
             | Event::TakeBack
             | Event::OperatorMail { .. }
     )
@@ -27,13 +28,19 @@ fn during(event: &Event) -> bool {
 
 /// Take what the operator sent between two steps of a turn. A stop goes
 /// before everything; what is behind something that waits, waits too.
-pub(super) fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, later: &mut VecDeque<Msg>) {
+pub(super) fn hear(
+    msg: Msg,
+    driver: &mut Driver,
+    cancel: &Cancels,
+    (later, named): (&mut VecDeque<Msg>, &mut Vec<String>),
+) {
     match msg {
         Msg::Event(Event::Interrupt { agent }) => {
             cancel.settle(agent);
             driver.interrupt(agent);
         }
         Msg::Event(event) if later.is_empty() && during(&event) => driver.push(event),
+        Msg::Named(skills) if later.is_empty() => named.extend(skills),
         msg => later.push_back(msg),
     }
 }
@@ -45,6 +52,9 @@ pub(super) struct Ear<'a> {
     pub cancel: &'a Cancels,
     /// What waits for the turn to end, in order.
     pub later: &'a mut VecDeque<Msg>,
+    /// The skills a prompt named: they are loaded before the next request,
+    /// which that prompt goes with (#1669).
+    pub named: &'a mut Vec<String>,
     /// The session's goal: in a turn, what the operator says of it holds at
     /// once (#1600).
     pub goal: &'a super::goal::Held,
@@ -61,10 +71,14 @@ impl Ear<'_> {
         ports: &mut Ports<'_>,
     ) -> Option<Vec<View>> {
         let mut stops = Vec::new();
-        let later = &mut *self.later;
+        let (later, named) = (&mut *self.later, &mut *self.named);
         let (goal, seen) = (self.goal, self.seen);
         let mut heard = |wait| match goal.heard(self.from.recv_timeout(wait).ok()?, seen)? {
             Msg::Event(event) if later.is_empty() && during(&event) => Some(event),
+            Msg::Named(skills) if later.is_empty() => {
+                named.extend(skills);
+                None
+            }
             stop @ Msg::Event(Event::Interrupt { .. }) => {
                 stops.push(stop);
                 None
@@ -81,7 +95,12 @@ impl Ear<'_> {
         };
         let shown = driver.pump_beside(engine, ports, Some(&mut aside));
         for stop in stops {
-            hear(stop, driver, self.cancel, self.later);
+            hear(
+                stop,
+                driver,
+                self.cancel,
+                (&mut *self.later, &mut *self.named),
+            );
         }
         shown
     }

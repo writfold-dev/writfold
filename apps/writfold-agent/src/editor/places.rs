@@ -1,6 +1,7 @@
 //! Where the draft's paths and pasted text are (#1043): every edit moves
 //! them, and an edit inside a path makes it text again.
 use super::{Draft, Picked, Word, paths, spans::moved};
+use writfold_harness_view::words::{self, Span};
 
 impl Draft {
     /// The one place bytes leave the text: a range that reaches into a
@@ -22,6 +23,9 @@ impl Draft {
             }
         }
         self.pasted = (self.pasted.iter())
+            .filter_map(|&at| moved(at, edit))
+            .collect();
+        self.shut = (self.shut.iter())
             .filter_map(|&at| moved(at, edit))
             .collect();
         // An edit that reaches into a path, or runs on from its end, makes
@@ -85,6 +89,37 @@ impl Draft {
             .all(|byte| (self.pasted.iter()).any(|&(from, to)| from <= byte && byte < to))
     }
 
+    /// The draft as its named skills are read (#1669).
+    pub fn words<'a>(&'a self, folds: &'a [(usize, usize)]) -> words::Draft<'a> {
+        words::Draft {
+            text: &self.text,
+            inert: &self.pasted,
+            folds,
+            shut: &self.shut,
+            prompt: self.leads_as_prompt(),
+        }
+    }
+
+    pub fn folds(&self) -> Vec<(usize, usize)> {
+        self.blocks.ranges().collect()
+    }
+
+    /// Esc closed the list of skills on `span`: it is text.
+    pub fn shut(&mut self, span: Span) {
+        self.shut.push(span.range());
+    }
+
+    /// Put the skill `id` where `span` stands, and a space after it.
+    pub fn take_skill(&mut self, span: Span, id: &str) {
+        self.put_word(span.range(), &format!("/{id}"));
+    }
+
+    /// A row of the command list put the skill `id` in the empty draft: it
+    /// is named as if it had been typed.
+    pub fn begin_skill(&mut self, id: &str) {
+        self.take_skill(Span::default(), id);
+    }
+
     /// Whether every letter of `word` came from a key.
     pub fn by_keys(&self, word: &Word) -> bool {
         !(self.pasted.iter()).any(|&(from, to)| from < word.end() && to > word.at)
@@ -111,8 +146,14 @@ impl Draft {
 
     /// Put a taken row's path where `word` stands, and a space after it.
     pub fn take(&mut self, word: &Word, picked: Picked) {
-        let with = format!("@{}", picked.path());
-        let at = self.replace(word.at, word.end(), &with);
+        let (at, to) = self.put_word((word.at, word.end()), &format!("@{}", picked.path()));
+        self.mark(at, to, picked);
+    }
+
+    /// Put `with` where a word stands, and the cursor after the space that
+    /// follows it. Where `with` is.
+    fn put_word(&mut self, (from, to): (usize, usize), with: &str) -> (usize, usize) {
+        let at = self.replace(from, to, with);
         let to = at.saturating_add(with.len());
         // A paste that begins with blank space is not the space after a path.
         let spaced = (self.text.get(to..)).and_then(|rest| rest.chars().next());
@@ -121,7 +162,7 @@ impl Draft {
             self.replace(to, to, " ");
         }
         self.set_cursor(to.saturating_add(spaced.map_or(1, char::len_utf8)));
-        self.mark(at, to, picked);
+        (at, to)
     }
 
     /// Tab on a folder's row: its path stands where `word` stood, as typed

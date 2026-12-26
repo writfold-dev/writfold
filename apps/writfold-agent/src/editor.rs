@@ -55,6 +55,8 @@ pub struct Draft {
     cursor: usize,
     /// The bytes no key typed: pasted, recalled or put there (#1043).
     pasted: Vec<(usize, usize)>,
+    /// The `/` words Esc closed the list on (#1669).
+    shut: Vec<(usize, usize)>,
     /// The words that are paths, each with its place.
     marks: Vec<(usize, usize, Picked)>,
     /// The `@` Esc closed the list on.
