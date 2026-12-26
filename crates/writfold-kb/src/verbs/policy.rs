@@ -170,7 +170,7 @@ fn identity(mut lines: Vec<String>, required_digest: Option<&str>) -> String {
     material.push_str(required_digest.unwrap_or("absent"));
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(material.as_bytes()))
+        crate::hex::hex(&Sha256::digest(material.as_bytes()))
     )
 }
 
@@ -183,7 +183,7 @@ fn flow_lines(root: &Path, top: Option<&Path>, lines: &mut Vec<String>) {
             // One that does not read is told apart from an empty one.
             let digest = writfold_runtime::fs::read_file(&dir.join(name)).map_or_else(
                 |_| "unreadable".to_owned(),
-                |bytes| crate::index::hex(&Sha256::digest(&bytes)),
+                |bytes| crate::hex::hex(&Sha256::digest(&bytes)),
             );
             lines.push(format!("flow:{name}\t{digest}"));
         }

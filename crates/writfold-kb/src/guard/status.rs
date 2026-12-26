@@ -115,7 +115,7 @@ fn current_holes(ws: &Workspace, now: i64) -> Option<String> {
 }
 
 fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
-    let current = crate::seat::current(session.ws, &session.ws.seat);
+    let current = crate::workspace::seat::current(session.ws, &session.ws.seat);
     answer.notes.push(format!(
         "judged for the current run {} in {} as if each rule had matched; a guard, not enforcement; nothing was run",
         current.as_ref().map_or("none", |(found, _)| &found.id),
@@ -139,7 +139,7 @@ fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
 /// Which pointer chose the current run, said for every level (#392, A6):
 /// the clone's shared pointer is the case where the run may be another
 /// session's, so that note names the way to attach this session elsewhere.
-fn pointer_note(session: &Session<'_>, found: &crate::seat::Found) -> String {
+fn pointer_note(session: &Session<'_>, found: &crate::workspace::seat::Found) -> String {
     let seat = &session.ws.seat;
     let whose = match found.level {
         "session" => format!("session {}", seat.session.as_deref().unwrap_or_default()),

@@ -35,6 +35,7 @@ pub mod verify;
 pub mod wait;
 
 use crate::error::Result;
+use crate::hex::hex;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
@@ -112,10 +113,6 @@ pub struct Opened {
     /// The work tree whose index this opening took over
     /// ([`takeover`]); `None` otherwise.
     pub taken: Option<PathBuf>,
-}
-
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The pin of a KB outside Git: always rebuilt in memory.

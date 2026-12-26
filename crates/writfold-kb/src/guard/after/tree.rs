@@ -128,7 +128,7 @@ fn id(text: &str) -> String {
 /// The state file of a call: `None` for a session or call that is not
 /// an ID, or a KB not under Git.
 pub fn path(ws: &Workspace, session: &str, call: &str) -> Option<PathBuf> {
-    let session = crate::seat::session_id(Some(session))?;
+    let session = crate::workspace::seat::session_id(Some(session))?;
     let call = id(call);
     if call.is_empty() {
         return None;

@@ -43,10 +43,7 @@ pub(super) fn name(id: &str, now: i64) -> String {
             .map_or(0, |d| d.as_nanos())
             .to_le_bytes(),
     );
-    format!(
-        "{id}-{compact}-{}",
-        &crate::index::hex(&salt.finalize())[..6]
-    )
+    format!("{id}-{compact}-{}", &crate::hex::hex(&salt.finalize())[..6])
 }
 
 /// One more than the highest `seq` among the run's valid receipts of

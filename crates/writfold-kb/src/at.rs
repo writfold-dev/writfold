@@ -20,7 +20,8 @@
 //! Tested, not proved: resolving, listing, reading and writing files.
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
-use crate::index::{IndexState, Pin, build, derive, hex, pin_material};
+use crate::hex::hex;
+use crate::index::{IndexState, Pin, build, derive, pin_material};
 use crate::layout::classify;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
@@ -44,9 +45,9 @@ pub fn run(
     let at_ws = Workspace {
         root: scratch.root.clone(),
         repo: None,
-        seat: crate::seat::Seat::default(),
+        seat: crate::workspace::seat::Seat::default(),
         hook: ws.hook,
-        look: crate::look::SharedLook::default(),
+        look: crate::workspace::look::SharedLook::default(),
     };
     let mut session = Session::open(&at_ws, None, false, now)?;
     // The scratch walk sees regular files only. Index the links as unreadable

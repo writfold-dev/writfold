@@ -130,6 +130,9 @@ pub fn stem(path: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(stem, _)| stem)
 }
 
+/// The run's state file, beside its record.
+pub const SIDECAR: &str = "writfold-run.json";
+
 #[cfg(test)]
 mod tests {
     use super::{Kind, classify};

@@ -42,7 +42,7 @@ pub fn is_name(name: &str) -> bool {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// The canonical encoding of parts, in order: the line `writfold-parts/1`,

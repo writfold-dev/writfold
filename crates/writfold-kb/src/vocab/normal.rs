@@ -73,7 +73,7 @@ pub(super) fn def(entry: &Value) -> String {
         }
         _ => canonical(entry, &mut text),
     }
-    crate::index::hex(&Sha256::digest(text.as_bytes()))
+    crate::hex::hex(&Sha256::digest(text.as_bytes()))
         .chars()
         .take(16)
         .collect()

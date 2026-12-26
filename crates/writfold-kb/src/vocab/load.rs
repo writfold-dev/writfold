@@ -138,7 +138,7 @@ impl Vocabulary {
     pub fn identity(&self) -> String {
         let mut material = self.lines().join("\n");
         material.push('\n');
-        crate::index::hex(&Sha256::digest(material.as_bytes()))
+        crate::hex::hex(&Sha256::digest(material.as_bytes()))
     }
 }
 
@@ -174,7 +174,7 @@ fn group<T>(
                 ("unreadable".to_owned(), String::new(), Err(problem))
             }
             Ok(bytes) => {
-                let digest = crate::index::hex(&Sha256::digest(&bytes));
+                let digest = crate::hex::hex(&Sha256::digest(&bytes));
                 let text = String::from_utf8_lossy(&bytes).into_owned();
                 (digest, text, parse(&bytes, (&stem, &shown), reader))
             }
