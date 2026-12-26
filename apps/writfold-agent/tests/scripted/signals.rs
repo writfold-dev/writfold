@@ -32,17 +32,16 @@ fn slow_world(name: &str, seconds: &str) -> TestResult<(Dir, PathBuf, String)> {
     Ok((dir, kb, run))
 }
 
-/// The session started, under `before` when it names a program.
+/// The session started, under `before` when it names a program, with the
+/// three signals at their defaults: a session leaves alone what was
+/// ignored when it began, and a runner passes that on (a shell's `&`
+/// ignores the interrupt).
 fn started(kb: &Path, run: &str, session: &str, before: &[&str]) -> TestResult<Child> {
-    let agent = env!("CARGO_BIN_EXE_writfold-agent");
-    let mut command = match before.split_first() {
-        Some((program, args)) => {
-            let mut command = writfold_runtime::testdir::command(program);
-            command.args(args).arg(agent);
-            command
-        }
-        None => writfold_runtime::testdir::command(agent),
-    };
+    let mut command = writfold_runtime::testdir::command("env");
+    command
+        .arg("--default-signal=HUP,INT,TERM")
+        .args(before)
+        .arg(env!("CARGO_BIN_EXE_writfold-agent"));
     command
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
@@ -89,9 +88,41 @@ fn signal(child: &Child, name: &str) -> TestResult {
     }
 }
 
+/// How long a test waits for an end the process itself gives 5 s.
+const GIVEN: u64 = 8;
+
+/// What a process that should have ended is doing: its signal masks, what
+/// each thread waits in and what it holds open.
+fn doing(pid: u32) -> String {
+    let told = |path: String| std::fs::read_to_string(path).unwrap_or_default();
+    let status = told(format!("/proc/{pid}/status"));
+    let mut rows: Vec<String> = (status.lines())
+        .filter(|line| line.starts_with("Sig"))
+        .map(str::to_owned)
+        .collect();
+    let tasks = std::fs::read_dir(format!("/proc/{pid}/task"));
+    for task in tasks.into_iter().flatten().flatten() {
+        let task = task.path().display().to_string();
+        let stat = told(format!("{task}/stat"));
+        let state = stat.rsplit(')').next().unwrap_or_default();
+        rows.push(format!(
+            "thread {} {} {}",
+            told(format!("{task}/comm")).trim(),
+            state.split_whitespace().next().unwrap_or_default(),
+            told(format!("{task}/wchan")),
+        ));
+    }
+    let held = std::fs::read_dir(format!("/proc/{pid}/fd"));
+    for fd in held.into_iter().flatten().flatten() {
+        let to = std::fs::read_link(fd.path()).unwrap_or_default();
+        rows.push(format!("fd {:?} {}", fd.file_name(), to.display()));
+    }
+    rows.join("\n")
+}
+
 /// How the process ended and how long it took, or an error after
-/// `seconds`, with the process killed.
-fn ended(child: &mut Child, seconds: u64) -> TestResult<(ExitStatus, Duration)> {
+/// `seconds` that says what it was doing, with the process killed.
+fn ended(child: &mut Child, seconds: u64, journal: &Path) -> TestResult<(ExitStatus, Duration)> {
     let began = Instant::now();
     while began.elapsed() < Duration::from_secs(seconds) {
         if let Some(status) = child.try_wait()? {
@@ -99,8 +130,13 @@ fn ended(child: &mut Child, seconds: u64) -> TestResult<(ExitStatus, Duration)> 
         }
         std::thread::sleep(Duration::from_millis(20));
     }
+    let doing = doing(child.id());
     child.kill()?;
     child.wait()?;
+    let journal = std::fs::read_to_string(journal).unwrap_or_default();
+    let mut last: Vec<&str> = journal.lines().rev().take(3).collect();
+    last.reverse();
+    eprintln!("{doing}\nthe journal ends:\n{}", last.join("\n"));
     Err(format!("the process did not end within {seconds} s").into())
 }
 
@@ -147,7 +183,7 @@ fn each_signal_ends_a_sitting_with_no_terminal_in_order_and_it_dies_of_the_signa
             "{name}: the gate never ran"
         );
         signal(&child, name)?;
-        let (got, took) = ended(&mut child, 4)?;
+        let (got, took) = ended(&mut child, GIVEN, &journal_of(&kb, "s-sig"))?;
         // Of the signal, not with a code: a caller sees what it sent.
         assert_eq!(got.signal(), Some(number), "{name}: {got}, after {took:?}");
         let ledger = std::fs::read_to_string(ledger_of(&kb, &run))?;
@@ -167,7 +203,7 @@ fn a_sitting_that_timeout_stops_ends_in_order() -> TestResult {
     // `timeout` signals the process and then its whole group: one telling.
     let before = ["timeout", "--preserve-status", "-s", "TERM", "4"];
     let mut child = started(&kb, &run, "s-sig", &before)?;
-    let (got, took) = ended(&mut child, 12)?;
+    let (got, took) = ended(&mut child, 12, &journal_of(&kb, "s-sig"))?;
     // `timeout` says how its command died as a shell does.
     assert_eq!(got.code(), Some(143), "after {took:?}");
     left_in_order(&kb, &run, "s-sig", seconds)
@@ -196,7 +232,7 @@ fn a_signal_ignored_when_the_process_began_stays_ignored() -> TestResult {
         assert!(!journal.contains("\"interrupt\""), "{name}: {journal}");
         // One that was not ignored still ends it in order.
         signal(&child, "TERM")?;
-        let (got, took) = ended(&mut child, 4)?;
+        let (got, took) = ended(&mut child, GIVEN, &journal_of(&kb, "s-sig"))?;
         assert_eq!(got.signal(), Some(15), "{name}: {got}, after {took:?}");
         left_in_order(&kb, &run, "s-sig", seconds)?;
     }
@@ -261,7 +297,7 @@ fn an_end_that_cannot_finish_leaves_after_its_limit_and_at_once_at_a_second_sign
             std::thread::sleep(Duration::from_millis(after));
             signal(&child, again)?;
         }
-        let (got, took) = ended(&mut child, 12)?;
+        let (got, took) = ended(&mut child, 12, &journal_of(&kb, "s-sig"))?;
         assert_eq!(got.signal(), Some(15), "{name}: {got}, after {took:?}");
         if at_once {
             assert!(took < Duration::from_secs(3), "{name}: {took:?}");
@@ -321,7 +357,7 @@ fn a_request_in_flight_ends_at_a_signal_and_the_session_with_it() -> TestResult 
     assert!(until(asked, 60), "the request never came");
     std::thread::sleep(Duration::from_millis(300));
     signal(&child, "TERM")?;
-    let (got, took) = ended(&mut child, 4)?;
+    let (got, took) = ended(&mut child, GIVEN, &journal_of(&kb, "s-sig"))?;
     assert_eq!(got.signal(), Some(15), "{got}, after {took:?}");
     let journal = std::fs::read_to_string(journal_of(&kb, "s-sig"))?;
     let last = journal.lines().last().unwrap_or_default();
