@@ -8,7 +8,8 @@ use super::*;
 enum Did {
     /// A letter: text in the prompt.
     Letter,
-    /// The key that empties the prompt: Enter, or erasing.
+    /// Enter, which empties the prompt; it may be a command that asks for
+    /// a box.
     Empties,
     /// A key that is no text: Esc, an arrow.
     Moves,
@@ -17,9 +18,10 @@ enum Did {
     /// `ctrl+g`.
     Toggle,
     Paste,
-    /// A box that came by itself is drawn.
+    /// A box that came by itself is drawn, after a command or not.
     Comes,
-    /// The operator asks for a box, and it is drawn.
+    /// The box the last Enter asked for is drawn, with the keys as they
+    /// were counted at that Enter.
     Asks,
 }
 
@@ -52,6 +54,8 @@ struct World {
     text: bool,
     list: bool,
     boxes: u64,
+    /// The keys counted at the last Enter, as the loop is told of them.
+    commanded: u64,
 }
 
 /// A mistake put into the machine before and after each step.
@@ -69,7 +73,7 @@ impl World {
                     nth: self.boxes,
                     turn: 0,
                 };
-                let asked = (did == Did::Asks).then(|| self.board.keys());
+                let asked = (did == Did::Asks).then_some(self.commanded);
                 self.board.shows(front, asked, at);
             }
             Did::Paste => {
@@ -82,13 +86,16 @@ impl World {
                     from: at,
                     to: at,
                     toggles: did == Did::Toggle,
+                    enter: did == Did::Empties,
                     over: false,
                 });
                 went = Some(goes);
                 if goes == Goes::Prompt {
                     match did {
                         Did::Letter => self.text = true,
-                        Did::Empties => self.text = false,
+                        Did::Empties => {
+                            (self.text, self.commanded) = (false, self.board.keys());
+                        }
                         Did::List => self.list = !self.list,
                         _ => {}
                     }
@@ -101,14 +108,29 @@ impl World {
     }
 }
 
+/// Until when an Enter after `past` was pressed for a box that is gone.
+fn doubled(past: &[Step]) -> u64 {
+    past.iter()
+        .fold(0, |until, step| match (step.did, step.went) {
+            (Did::Comes | Did::Asks, _) => until,
+            (_, Some(Goes::Box(_))) => step.at + QUIET_MS,
+            (_, Some(Goes::Dropped)) => until.max(step.at + ASKED_MS),
+            _ => 0,
+        })
+}
+
 /// Where the rule sends the last key of `past`, read from what happened and
 /// from nothing the machine remembers.
 fn ruled(past: &[Step], key: Step) -> Goes {
     let shown = past
         .iter()
         .rposition(|step| matches!(step.did, Did::Comes | Did::Asks));
+    let to_none = match key.did == Did::Empties && key.at < doubled(past) {
+        true => Goes::Dropped,
+        false => Goes::Prompt,
+    };
     let Some(shown) = shown else {
-        return Goes::Prompt;
+        return to_none;
     };
     let nth = past.iter().take(shown + 1);
     let front = Front {
@@ -137,12 +159,18 @@ fn ruled(past: &[Step], key: Step) -> Goes {
     let has = match said {
         Some(step) => step.did == Did::Toggle && step.went == Some(Goes::Taken),
         None => {
-            let away = |step: &&Step| to_prompt(step) || step.did == Did::Toggle;
+            let away = |step: &&Step| {
+                to_prompt(step) || step.did == Did::Toggle || step.went == Some(Goes::Dropped)
+            };
             let last = past.iter().rev().find(away).map(|step| step.at);
             let quiet = last.is_none_or(|at| key.at >= at + QUIET_MS);
             let own = key.at >= first.at + QUIET_MS && quiet;
+            // No key since the command, before the box or after it.
+            let command = (past.iter().take(shown))
+                .rposition(|step| step.did == Did::Empties && to_prompt(step))
+                .map_or(0, |at| at + 1);
             let asked = first.did == Did::Asks
-                && !since.iter().any(to_prompt)
+                && !past.iter().skip(command).any(|step| away(&step))
                 && key.at >= first.at + ASKED_MS;
             !held_text && !list && (own || asked)
         }
@@ -151,7 +179,7 @@ fn ruled(past: &[Step], key: Step) -> Goes {
         (Did::Toggle, true) => Goes::Given,
         (Did::Toggle, false) => Goes::Taken,
         (_, true) => Goes::Box(front),
-        (_, false) => Goes::Prompt,
+        (_, false) => to_none,
     }
 }
 
@@ -193,7 +221,7 @@ fn front(board: &mut Keyboard, change: impl FnOnce(&mut Standing)) {
 
 #[test]
 fn each_part_of_the_rule_broken_is_found() {
-    let plants: [(&str, Plant); 9] = [
+    let plants: [(&str, Plant); 11] = [
         ("the last key is forgotten", |board, _| board.typed = None),
         ("the first frame is forgotten", |board, _| {
             front(board, |front| front.shown = 0);
@@ -233,6 +261,19 @@ fn each_part_of_the_rule_broken_is_found() {
                 front(board, |front| front.asked = front.asked.or(Some(keys)));
             },
         ),
+        (
+            "an Enter pressed for the box sends the prompt",
+            |board, _| {
+                board.boxed = 0;
+            },
+        ),
+        ("the keys before the box are not looked at", |board, was| {
+            let new = board.front.map(|f| f.front) != was.front.map(|f| f.front);
+            let keys = board.keys;
+            if new {
+                front(board, |front| front.asked = front.asked.map(|_| keys));
+            }
+        }),
         ("ctrl+g does not give it back", |board, was| {
             let held = was.front.is_some_and(|front| front.held);
             let same = board.front.map(|f| f.front) == was.front.map(|f| f.front);
@@ -327,4 +368,28 @@ fn a_box_too_tall_keeps_its_head_and_its_last_row() {
     assert_eq!(texts(cut(rows(3), 3)), ["0", "1", "2"]);
     assert_eq!(texts(cut(rows(9), 3)), ["0", "1", "8"]);
     assert_eq!(texts(cut(rows(9), 0)), ["0", "8"]);
+}
+
+/// The box is answered and gone, and Enter comes twice or is held down.
+#[test]
+fn an_enter_pressed_for_the_box_sends_no_draft() {
+    let front = Front::default();
+    let enter = |at| Press {
+        enter: true,
+        ..press(at)
+    };
+    let mut board = Keyboard::default();
+    board.shows(front, None, 0);
+    assert_eq!(board.press(enter(1_000)), Goes::Box(front));
+    board.clears();
+    for at in [1_150, 1_999, 2_298] {
+        assert_eq!(board.press(enter(at)), Goes::Dropped);
+    }
+    assert_eq!(board.press(enter(2_598)), Goes::Prompt);
+    // Another key ends it: what follows is the prompt's.
+    board.shows(Front { nth: 1, turn: 0 }, None, 3_000);
+    assert!(matches!(board.press(enter(4_000)), Goes::Box(_)));
+    board.clears();
+    assert_eq!(board.press(press(4_050)), Goes::Prompt);
+    assert_eq!(board.press(enter(4_100)), Goes::Prompt);
 }

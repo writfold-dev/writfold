@@ -262,3 +262,44 @@ fn a_folder_is_a_row_and_inside_it_the_list_shows_what_it_holds() {
         ]
     );
 }
+
+fn found(letters: &str, paths: &[&str], listing: bool) -> Found {
+    Found {
+        letters: letters.to_owned(),
+        paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+        all: paths.len(),
+        listing,
+        ..Found::default()
+    }
+}
+
+/// #1703: a better file found late stands above the row in focus, and the
+/// focus stays; another letter begins at the first row.
+#[test]
+fn a_late_row_takes_no_focus_and_a_letter_starts_anew() {
+    let word = |letters: &str| {
+        Some(Word {
+            at: 0,
+            letters: letters.to_owned(),
+        })
+    };
+    let mut files = Files::default();
+    files.now(word("a"));
+    assert!(files.looking());
+    files.found(found("a", &[], true));
+    assert!(files.looking(), "no row, and the walk runs");
+    files.drawn();
+    files.found(found("a", &["old/a"], false));
+    assert!(!files.looking());
+    files.drawn();
+    files.found(found("a", &["a", "old/a"], false));
+    assert_eq!(files.focused().as_deref(), Some("old/a"));
+    files.drawn();
+    files.key(list::Key::Up);
+    assert_eq!(files.focused().as_deref(), Some("a"));
+    files.key(list::Key::Down);
+    files.now(word("a/"));
+    files.drawn();
+    files.found(found("a/", &["a", "old/a"], false));
+    assert_eq!(files.focused().as_deref(), Some("a"));
+}

@@ -335,3 +335,21 @@ mod keys;
 mod menu;
 mod recall;
 mod rewind;
+
+/// The count of a command is the reader's, as it read it: a key read before
+/// the loop comes to the command is one that followed it.
+#[test]
+fn a_command_carries_the_keys_counted_when_it_was_read() {
+    let mut reader = Reader::default();
+    let key = |code| Key::Key(KeyEvent::new(code, KeyModifiers::NONE));
+    for c in "/goal x".chars() {
+        reader.read(key(KeyCode::Char(c)));
+    }
+    let shared = Arc::clone(&reader.shared);
+    let sent = board::stamped(reader.read(key(KeyCode::Enter)), &shared);
+    let at = shared.counted();
+    assert_eq!(sent.first(), Some(&Input::Commanded(at)), "{sent:?}");
+    let letter = board::stamped(reader.read(key(KeyCode::Char('y'))), &shared);
+    assert!(!letter.iter().any(|one| matches!(one, Input::Commanded(_))));
+    assert_eq!(shared.counted(), at + 1);
+}

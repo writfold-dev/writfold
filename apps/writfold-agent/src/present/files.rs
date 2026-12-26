@@ -1,7 +1,10 @@
 //! The file list on the loop's side (#1043): what the input thread and the
 //! names thread say, and what a sent prompt brings with it.
 use super::Present;
-use crate::edge::{Input, at::Said};
+use crate::edge::{
+    Input,
+    at::{Answer, Said},
+};
 use crate::names::Names;
 use writfold_harness::event::{Attach, Event, Named};
 use writfold_harness::tool::Kind;
@@ -121,6 +124,10 @@ impl Present {
             Said::Removed(number) => self.fields.news.removed = Some(number),
             Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
             Said::Off(why) => self.note = Some(why),
+            Said::Still => {
+                self.files.taking = None;
+                self.note = Some("the files are still being listed; nothing was sent".to_owned());
+            }
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }
@@ -128,13 +135,23 @@ impl Present {
         None
     }
 
-    /// Answer a pick once the rows are those of its word.
+    /// Answer a pick once the rows are those of its word; while the walk may
+    /// still bring the first one, say so and keep the pick.
     fn answer_pick(&mut self) {
         // With no names thread there is no row to wait for.
         let ready = self.files.list.ready() || self.files.names.is_none();
-        if ready && let Some(asked) = self.files.taking.take() {
-            self.shared.at.answer(asked, self.files.list.focused());
+        let Some(asked) = self.files.taking.filter(|_| ready) else {
+            return;
+        };
+        let answer = match self.files.list.focused() {
+            Some(path) => Answer::Row(path),
+            None if self.files.names.is_some() && self.files.list.looking() => Answer::Listing,
+            None => Answer::Nothing,
+        };
+        if answer != Answer::Listing {
+            self.files.taking = None;
         }
+        self.shared.at.answer(asked, answer);
     }
 
     /// The prompt `text` was submitted: what the input thread said it brings

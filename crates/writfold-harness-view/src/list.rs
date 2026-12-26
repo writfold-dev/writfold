@@ -59,16 +59,21 @@ pub struct Around<'a> {
     pub more: &'a str,
 }
 
-/// The list's state: the row in focus, by identity.
+/// The list's state: the row a key moved to and the row the last frame showed
+/// in focus, by identity. Rows that arrive late move neither (#1703).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct List {
     focus: Option<String>,
+    shown: Option<String>,
 }
 
 impl List {
     /// A list opened on the row `id`.
     pub fn on(id: String) -> Self {
-        List { focus: Some(id) }
+        List {
+            focus: Some(id),
+            shown: None,
+        }
     }
 
     /// The row moved to, by identity; none before a key moved.
@@ -76,10 +81,19 @@ impl List {
         self.focus.as_deref()
     }
 
-    /// Where the focus is among `rows`: its own row, else the first that
-    /// can be picked, else the first.
+    /// A frame with `rows` was drawn: its focus is held from here on.
+    pub fn drawn(&mut self, rows: &[Row]) {
+        self.shown = (self.at(rows).and_then(|at| rows.get(at))).map(|row| row.id.clone());
+    }
+
+    /// Where the focus is among `rows`: the row moved to, else the row the
+    /// last frame showed, else the first that can be picked, else the first.
     pub fn at(&self, rows: &[Row]) -> Option<usize> {
-        let own = (self.focus.as_ref()).and_then(|id| rows.iter().position(|row| row.id == *id));
+        let of = |id: &Option<String>| {
+            let id = id.as_ref()?;
+            rows.iter().position(|row| row.id == *id)
+        };
+        let own = of(&self.focus).or_else(|| of(&self.shown));
         own.or_else(|| rows.iter().position(|row| row.off.is_none()))
             .or((!rows.is_empty()).then_some(0))
     }

@@ -23,7 +23,7 @@ pub struct Found {
     pub paths: Vec<String>,
     /// How many files match; more than the rows kept of a large tree.
     pub all: usize,
-    /// The walk has not ended: more may come.
+    /// The walk has not ended, and there is no row yet.
     pub listing: bool,
 }
 
@@ -40,8 +40,11 @@ impl Files {
     pub fn now(&mut self, word: Option<Word>) -> bool {
         let letters = |word: &Option<Word>| word.as_ref().map(|word| word.letters.clone());
         let ask = word.is_some() && letters(&word) != letters(&self.word);
-        if word.as_ref().map(|word| word.at) != self.word.as_ref().map(|word| word.at) {
+        if word != self.word {
+            // Another word: its focus starts at the first row.
             self.list = List::default();
+        }
+        if word.as_ref().map(|word| word.at) != self.word.as_ref().map(|word| word.at) {
             self.found = Found::default();
         }
         self.word = word;
@@ -62,6 +65,19 @@ impl Files {
     /// The rows are those of the word as it stands.
     pub fn ready(&self) -> bool {
         (self.word.as_ref()).is_some_and(|word| word.letters == self.found.letters)
+    }
+
+    /// No row yet, and the walk may still bring one: that is not "no row".
+    pub fn looking(&self) -> bool {
+        !self.ready() || (self.found.listing && self.found.paths.is_empty())
+    }
+
+    /// A frame with the list was drawn. Rows of other letters hold nothing.
+    pub fn drawn(&mut self) {
+        if self.ready() {
+            let rows = self.rows();
+            self.list.drawn(&rows);
+        }
     }
 
     fn rows(&self) -> Vec<Row> {
