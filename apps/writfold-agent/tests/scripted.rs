@@ -404,3 +404,46 @@ mod attempts;
 mod start;
 #[path = "scripted/trees.rs"]
 mod trees;
+
+/// A session says which keys of the repository's own configuration name
+/// programs, never their values, and says nothing for an ordinary
+/// repository or one with Git LFS as it installs itself (#1440).
+#[test]
+fn a_session_starts_by_naming_the_keys_that_name_programs() -> TestResult {
+    let (_dir, kb, run) = world("programs")?;
+    for (key, value) in [
+        ("filter.lfs.clean", "git-lfs clean -- %f"),
+        ("filter.lfs.smudge", "git-lfs smudge -- %f"),
+        ("filter.lfs.process", "git-lfs filter-process"),
+        ("filter.lfs.required", "true"),
+    ] {
+        git(&kb, &["config", key, value])?;
+    }
+    let (text, code) = agent(&kb, &run, "s-ordinary")?;
+    assert_eq!(code, 0, "{text}");
+    assert!(!text.contains("names programs"), "{text}");
+    git(&kb, &["config", "filter.x.smudge", "SECRET-VALUE"])?;
+    let (text, _) = agent(&kb, &run, "s-named")?;
+    let said = "a repository's Git configuration names programs, under: \"filter.x.smudge\"";
+    assert!(text.contains(said), "{text}");
+    assert!(!text.contains("SECRET-VALUE"), "{text}");
+    // A work folder the session starts with is looked at too.
+    let other = kb.with_file_name("other");
+    std::fs::create_dir_all(&other)?;
+    git(&other, &["init", "-q"])?;
+    git(&other, &["config", "filter.y.clean", "OTHER-VALUE"])?;
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
+        .current_dir(&kb)
+        .arg("--kb")
+        .arg(&kb)
+        .args(["--run", &run, "--session", "s-work", "--work"])
+        .arg(std::fs::canonicalize(&other)?)
+        .arg("--script")
+        .arg(script_of(&kb))
+        .output()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("\"filter.y.clean\""), "{text}");
+    assert!(!text.contains("OTHER-VALUE"), "{text}");
+    Ok(())
+}

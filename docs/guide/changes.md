@@ -42,6 +42,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: the KB verbs read only regular files** ([#1568](https://github.com/writfold-dev/writfold/issues/1568)). Every file `writfold kb` reads is opened as a regular file, so a pipe or a device where a file belongs no longer holds a verb or a hook up. A file that is parsed (a record, a definition, a local pointer) is read to at most 16 MiB; one that is hashed or passed on has no new bound. A quality rule (`plain-read`) keeps it so.
   - **What you can notice:** a file you name (`--from`, `--body-file`, an input file) must be a regular file: a process substitution is refused, and `--from -` reads standard input. `kb checkpoint` says a `checkpoint.md` over 16 MiB is too large, not that it already exists. `guard check` takes a shell for an agent's when a `.writfold/harness/` binding does not parse, or is a link to nothing, as when it cannot be read, and says so: "this shell is taken for an agent's, because FILE cannot be read".
 
+- **The line that names a repository's programs now looks at work folders too** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). A session that starts with `--work` folders, or with those it kept, names the configuration keys of their repositories as it does for the work tree's and the KB's.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
