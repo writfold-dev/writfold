@@ -27,7 +27,7 @@ use writfold_core::store::{AtPin, Commit, Snapshot, SnapshotFacts, Withheld, sna
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_commit};
 use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
-use writfold_sources::snapshot::{SUFFIX, Snapshot as Record, layout, named};
+use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record, layout, named};
 
 /// Snapshots larger than this are refused: Git keeps every version.
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -134,11 +134,27 @@ fn head(
 }
 
 /// The record beside `file` (`<file>.snapshot.json`), when it names the
-/// file's own bytes.
-pub(super) fn beside(file: &str) -> Option<Record> {
-    let bytes = crate::files::whole(file).ok()?;
-    let record = Record::parse(&crate::files::whole(format!("{file}{SUFFIX}")).ok()?)?;
-    (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
+/// file's own bytes, and why one that does is not taken at `now`.
+pub(super) fn beside(file: &str, now: i64) -> (Option<Record>, Option<NotTaken>) {
+    let prov = format!("{file}{SUFFIX}");
+    let read = || {
+        let bytes = crate::files::whole(file).ok()?;
+        let record = Record::parse(&crate::files::whole(&prov).ok()?)?;
+        (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
+    };
+    let Some(record) = read() else {
+        return (None, None);
+    };
+    let linked = |p: &str| !std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file());
+    let name = Path::new(file).file_name().map(|n| n.to_string_lossy());
+    let taken = match linked(file) || linked(&prov) {
+        true => Err(NotTaken::Linked),
+        false => record.taken_beside(&name.unwrap_or_default(), now),
+    };
+    match taken {
+        Ok(()) => (Some(record), None),
+        Err(why) => (None, Some(why)),
+    }
 }
 
 /// One snapshot as found on this machine.
@@ -192,7 +208,7 @@ fn find<'a>(
         copied,
         bytes,
         sha,
-        record: beside(file),
+        record: beside(file, session.now).0,
     })
 }
 
