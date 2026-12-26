@@ -7,6 +7,7 @@
 //! A command that only reads is run once more then; a command that writes
 //! never is, since what it had done by then is not known.
 use super::kb::KbRepository;
+use super::reads;
 use super::start::{self, At, Does, Env, Git};
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process::{self, ProcessError, ProcessLimits};
@@ -66,7 +67,14 @@ fn once(
         true => Does::Writes(repository.programs),
         false => Does::reading(subcommand, rest, repository.programs),
     };
-    let mut git = start::start(Git::Admitted(executable), Env::Closed, at, does, subcommand)?;
+    // A read whose time is over starts nothing, its listing included.
+    let deadline = match writes {
+        true => deadline,
+        false => reads::by(deadline),
+    };
+    process::check_stop(deadline, cancelled).map_err(|error| named(args, error))?;
+    let from = Git::Admitted(executable);
+    let mut git = start::start_by(from, Env::Closed, (at, deadline), does, subcommand)?;
     git.args(rest);
     let output = process::run(
         git.native()?,

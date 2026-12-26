@@ -19,6 +19,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
 
+- **fix: the session-start hook gives up in time when Git hangs, and leaves nothing running** ([#1550](https://github.com/writfold-dev/writfold/issues/1550)). It says that the brief was not read, and names `writfold kb brief`. Before, the plugin ended it after 30 seconds, and the `git` it was waiting for stayed. The other hooks end their reads of Git in time too, the prompt lookup among them, which left its `git` behind the same way.
+
 **In the harness**
 
 - **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.

@@ -11,6 +11,8 @@
 //! so; the second it cannot end, and answers at its deadline from what
 //! it has. Each time the rule that matched takes its action, and a call
 //! no rule matches passes.
+#[path = "kb_hook_deadline/ends.rs"]
+mod ends;
 mod own_home;
 mod stalled;
 use serde_json::Value;
@@ -300,78 +302,6 @@ fn work_that_does_not_end_is_answered_at_the_deadline_with_the_rules_action() ->
             "{:?}",
             unmatched.took
         );
-    }
-    Ok(())
-}
-
-/// The processes at work in `kb`, and what each sleeps in.
-#[cfg(target_os = "linux")]
-fn at_work(kb: &Path) -> Result<Vec<(u32, String)>> {
-    let mut found = Vec::new();
-    for entry in fs::read_dir("/proc")? {
-        let entry = entry?;
-        let Some(pid) = entry.file_name().to_str().and_then(|n| n.parse().ok()) else {
-            continue;
-        };
-        if fs::read_link(entry.path().join("cwd")).is_ok_and(|cwd| cwd == kb) {
-            let sleeps_in = fs::read_to_string(entry.path().join("wchan")).unwrap_or_default();
-            found.push((pid, sleeps_in));
-        }
-    }
-    Ok(found)
-}
-
-/// Asks `of` until it holds, for at most 20 s.
-#[cfg(target_os = "linux")]
-fn until(what: &str, mut of: impl FnMut() -> Result<bool>) -> Result {
-    let began = Instant::now();
-    while !of()? {
-        if began.elapsed() > Duration::from_secs(20) {
-            return Err(format!("not within 20 s: {what}").into());
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    Ok(())
-}
-
-/// A hook that is killed while Git waits, as when a run is stopped, leaves
-/// Git behind. The test ends it: by dropping the pipe's guard, and, for a
-/// run stopped so hard that nothing is dropped, by the pipe's own life.
-#[cfg(target_os = "linux")]
-#[test]
-fn a_git_left_by_a_killed_hook_is_ended() -> Result {
-    for (name, life, dropped) in [
-        ("dropped", LIFE, true),
-        ("alone", Duration::from_secs(5), false),
-    ] {
-        let r = root(&format!("left-{name}"), "deny")?;
-        let kb = r.0.join("kb");
-        let index = kb.join(".git/index");
-        fs::remove_file(&index)?;
-        let stalled = Stalled::new(&index, life)?;
-        let env = [("WRITFOLD_HOOK_DEADLINE_MS", "60000")];
-        let args = ["kb", "hook", "pre-tool-use", "--posture", "open"];
-        let mut hook = writfold(&r, &args, &env).spawn()?;
-        let mut event = bash("git push");
-        event["session_id"] = "s".into();
-        event["hook_event_name"] = "PreToolUse".into();
-        event["cwd"] = kb.display().to_string().into();
-        let mut stdin = hook.stdin.take().ok_or("stdin")?;
-        stdin.write_all(event.to_string().as_bytes())?;
-        drop(stdin);
-        let id = hook.id();
-        let waits = |(pid, sleeps_in): &(u32, String)| *pid != id && sleeps_in.contains("partner");
-        until("Git waits on the pipe", || {
-            Ok(at_work(&kb)?.iter().any(waits))
-        })?;
-        hook.kill()?;
-        hook.wait()?;
-        assert!(at_work(&kb)?.iter().any(waits), "Git ended with its hook");
-        match dropped {
-            true => drop(stalled),
-            false => std::mem::forget(stalled),
-        }
-        until("no Git is left", || Ok(at_work(&kb)?.is_empty()))?;
     }
     Ok(())
 }

@@ -36,6 +36,7 @@ mod kb_spawn;
 mod kb_upstream;
 mod objects;
 mod profile;
+pub mod reads;
 mod receive;
 pub mod stale;
 pub mod start;
