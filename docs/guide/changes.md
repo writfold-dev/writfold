@@ -49,6 +49,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - A `cite` row of `stale --json` has one more key, `token` ([#1617](https://github.com/writfold-dev/writfold/issues/1617)). A reader that ignores unknown keys notices nothing.
 
+- **A gate's declared `outputs` leave what is kept read-only** ([#1518](https://github.com/writfold-dev/writfold/issues/1518)). The KB, Git directories and `.writfold/` are read-only also where an output holds them, and an output is judged by where it leads. A gate that writes to such a place fails: declare a place outside them.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

@@ -256,6 +256,22 @@ pub struct Guard<'a> {
     pub stop: Option<&'a AtomicBool>,
 }
 
+/// Where `path` lies, links followed, when it need not exist: from the
+/// nearest part of it that does. None when a link on the way leads nowhere.
+fn lies(path: &Path) -> Option<PathBuf> {
+    let at = path.ancestors().find(|at| at.symlink_metadata().is_ok())?;
+    let real = std::fs::canonicalize(at).ok()?;
+    Some(real.join(path.strip_prefix(at).ok()?))
+}
+
+/// Whether `real` is strictly inside `root` and no part of the way there is
+/// reserved.
+fn open_to_gates(root: &Path, real: &Path) -> bool {
+    real.strip_prefix(root).is_ok_and(|rest| {
+        !rest.as_os_str().is_empty() && !rest.components().any(|c| reserved(c.as_os_str()))
+    })
+}
+
 /// The declared outputs under `top`, each created when missing (a
 /// directory); a place that resolves outside `top` or into a reserved
 /// place is refused.
@@ -267,21 +283,18 @@ pub fn outputs(top: &Path, cover: &Cover) -> std::result::Result<Vec<PathBuf>, S
             return Err(format!("output {name:?} {why}"));
         }
         let at = root.join(name);
+        let refused =
+            || format!("output {name:?} resolves outside the work tree or into .git or .writfold");
+        // Judged before anything is made, and again as it then lies.
+        if !open_to_gates(&root, &lies(&at).ok_or_else(refused)?) {
+            return Err(refused());
+        }
         if !at.exists() {
             std::fs::create_dir_all(&at).map_err(|e| format!("output {name:?}: {e}"))?;
         }
         let real = std::fs::canonicalize(&at).map_err(|e| format!("output {name:?}: {e}"))?;
-        let inside = real.strip_prefix(&root).ok();
-        if inside.is_none_or(|rel| {
-            rel.as_os_str().is_empty()
-                || rel
-                    .components()
-                    .next()
-                    .is_some_and(|c| matches!(c, Component::Normal(n) if reserved(n)))
-        }) {
-            return Err(format!(
-                "output {name:?} resolves outside the work tree or into .git or .writfold"
-            ));
+        if !open_to_gates(&root, &real) {
+            return Err(refused());
         }
         out.push(real);
     }
@@ -362,4 +375,33 @@ pub fn guard<'a>(
         }),
         _ => None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cover, outputs};
+    use writfold_runtime::testdir::Dir;
+
+    /// An output is judged by where it leads, at every part of the way, and
+    /// nothing is made there first (#1518).
+    #[test]
+    fn an_output_that_leads_into_a_reserved_place_is_refused() -> std::io::Result<()> {
+        let dir = Dir::new("gate-outputs")?;
+        let top = dir.join("top");
+        std::fs::create_dir_all(top.join("sub/.git"))?;
+        std::fs::create_dir_all(dir.join("away"))?;
+        std::os::unix::fs::symlink("sub/.git", top.join("git"))?;
+        std::os::unix::fs::symlink(dir.join("away"), top.join("out"))?;
+        for name in ["git", "git/hooks", "out/new"] {
+            let cover = Cover {
+                outputs: vec![name.to_owned()],
+                network: false,
+            };
+            let said = outputs(&top, &cover).err().unwrap_or_default();
+            assert!(said.contains("resolves outside"), "{name}: {said}");
+        }
+        assert!(!top.join("sub/.git/hooks").exists());
+        assert!(!dir.join("away/new").exists());
+        Ok(())
+    }
 }
