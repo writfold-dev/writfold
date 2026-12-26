@@ -34,7 +34,6 @@ use writfold_harness_view::{
 };
 
 mod events;
-mod goals;
 mod modes;
 mod starting;
 

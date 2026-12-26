@@ -1,6 +1,6 @@
 //! `/goal` and its box (#1600), as the loop sends them on: only the prompt
 //! line's own command and the operator's Enter on the box open a goal.
-use super::{Live, Present, Scene, tell};
+use super::super::{Live, Present, Scene, tell};
 use crate::{
     goal::How,
     live::{GoalOp, Msg},
