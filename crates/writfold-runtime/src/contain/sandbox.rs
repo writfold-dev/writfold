@@ -264,6 +264,17 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     for place in places(tree) {
         keep(cmd, &place);
     }
+    // A child's own tree lies in its Git directory: the tree alone is writable
+    // again there, with its `.git` and `.writfold/` kept as in any tree.
+    let inside_git = super::gitdir::outside(tree)
+        .iter()
+        .any(|directory| tree.starts_with(directory));
+    if spec.write && inside_git {
+        cmd.arg("--bind").arg(tree).arg(tree);
+        for name in [".git", ".writfold"] {
+            keep(cmd, &tree.join(name));
+        }
+    }
     let inside = spec.more.work.iter().flat_map(|folder| places(folder));
     for place in inside.chain(spec.more.keep.iter().cloned()) {
         held.keep(cmd, &place);

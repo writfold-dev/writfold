@@ -94,6 +94,7 @@ impl Program {
             program: self,
             bound,
             off: BTreeSet::new(),
+            index: None,
         }
     }
 }
@@ -111,6 +112,8 @@ pub struct Git<'a> {
     bound: Duration,
     /// The hooks the configuration declares, each switched off by name.
     off: BTreeSet<String>,
+    /// An index to use in place of the tree's own.
+    index: Option<PathBuf>,
 }
 
 /// The hooks Git 2.54 and newer run from configuration, `hook.NAME.*`,
@@ -129,6 +132,8 @@ pub fn configured_hooks<'a>(keys: impl IntoIterator<Item = &'a str>) -> BTreeSet
 /// What one command said.
 pub struct Said {
     pub ok: bool,
+    /// The exit code, where it exited.
+    pub code: Option<i32>,
     pub out: Vec<u8>,
     pub err: String,
 }
@@ -158,7 +163,15 @@ impl Git<'_> {
         command
             .env("GIT_LITERAL_PATHSPECS", "1")
             .setting("diff.ignoreSubmodules", "all");
+        if let Some(index) = &self.index {
+            command.env("GIT_INDEX_FILE", index);
+        }
         Ok(command)
+    }
+
+    /// Use `index`, or the tree's own, for every command from here on.
+    pub fn use_index(&mut self, index: Option<PathBuf>) {
+        self.index = index;
     }
 
     /// Switch off, for every command from here on, the hooks the
@@ -289,7 +302,7 @@ fn reading<S: AsRef<str>>(args: &[S]) -> bool {
     match args.first().map(AsRef::as_ref) {
         Some(
             "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
-            | "rev-parse" | "show-ref",
+            | "merge-base" | "rev-parse" | "show-ref",
         ) => true,
         Some("config") => has("--list"),
         // With one ref it reads; with two it moves the first.
@@ -366,6 +379,7 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
     let joined = |thread: std::thread::JoinHandle<Vec<u8>>| thread.join().unwrap_or_default();
     Ok(Said {
         ok: status.success(),
+        code: status.code(),
         out: joined(out),
         err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
     })

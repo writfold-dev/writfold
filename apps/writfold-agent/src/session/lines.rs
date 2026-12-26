@@ -22,7 +22,11 @@ pub(crate) fn refreshed(at: &Where) -> Option<String> {
 /// names programs (#1440): the keys, never what they hold.
 pub(super) fn programs_line(keys: std::collections::BTreeSet<String>) -> Option<String> {
     let more = keys.len().saturating_sub(8);
-    let mut said: Vec<String> = keys.iter().take(8).map(|key| quoted(key)).collect();
+    let mut said: Vec<String> = keys
+        .iter()
+        .take(8)
+        .map(|key| crate::quoted::cut(key, 60))
+        .collect();
     if said.is_empty() {
         return None;
     }
@@ -33,18 +37,6 @@ pub(super) fn programs_line(keys: std::collections::BTreeSet<String>) -> Option<
         "the repository's Git configuration names programs, under: {}; next: look at them with `git config --local --list` if you did not put them there",
         said.join(", ")
     ))
-}
-
-/// A key as the repository wrote it, on one row and no longer than a row
-/// holds: what draws as nothing is named, as where a command is asked about.
-fn quoted(key: &str) -> String {
-    use writfold_harness_view::inert::{Rule, written};
-    let named = written(Rule::Whole, key);
-    let mut short: String = named.chars().take(60).collect();
-    if short.len() < named.len() {
-        short.push('…');
-    }
-    format!("\"{short}\"")
 }
 
 #[cfg(test)]
