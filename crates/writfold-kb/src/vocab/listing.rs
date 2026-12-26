@@ -3,11 +3,11 @@
 //! `identity=` of the declarations. Without a vocabulary: unknown
 //! (`no-vocabulary`, exit 2). A definition that does not read is an
 //! `invalid` row with its diagnostics. Tested IO.
+use super::LINK_TYPES;
 use super::{FieldType, Kind, Lifecycle, Relation, Vocabulary};
 use crate::emit::{Answer, Row};
 use crate::error::Result;
 use crate::session::Session;
-use crate::write::record::LINK_TYPES;
 use std::collections::BTreeMap;
 
 /// Instances by the word a JSON key carries, for one record kind.

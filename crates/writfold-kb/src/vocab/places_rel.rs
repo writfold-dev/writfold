@@ -2,11 +2,11 @@
 //! the state word of an asset or a relationship against the lifecycle its
 //! kind or relation names. Same shape as [`super::places`]: two
 //! `search` words per place, the kernel decides. Tested IO.
+use super::LINK_TYPES;
 use super::names::Found;
 use super::places::{Hit, Owner, Place, Word, dir, end_kind, names, owner, word};
 use super::{Decl, LIFECYCLES, RELATIONS, Relation, Vocabulary, Words};
 use crate::index::query::Rec;
-use crate::write::record::LINK_TYPES;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;

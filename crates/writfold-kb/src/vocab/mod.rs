@@ -51,6 +51,19 @@ use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};
 use writfold_core::diag::Span;
 
+pub const LINK_TYPES: [&str; 10] = [
+    "alerts-on",
+    "consumes",
+    "defines-contract-for",
+    "depends-on",
+    "deploys",
+    "documents",
+    "implements",
+    "monitors",
+    "owned-by",
+    "produces",
+];
+
 /// Where the vocabulary lives, under the KB root.
 pub const DIR: &str = ".writfold/vocabulary";
 /// The three directories under it, one per schema.
