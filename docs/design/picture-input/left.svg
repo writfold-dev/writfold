@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="520" viewBox="0 0 1019 520" role="img" aria-label="A picture that was taken out: A picture that a request could not carry leaves the conversation for good, and one row says which and why. It is a row of the harness and not an error of yours: nothing waits for you. The words in the conversation, the path, the size and the digest, stay.">
+<title>A picture that was taken out: A picture that a request could not carry leaves the conversation for good, and one row says which and why. It is a row of the harness and not an error of yours: nothing waits for you. The words in the conversation, the path, the size and the digest, stay.</title>
+<rect width="1019" height="520" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M606 29.0H1001" stroke="#3B3935"/>
+<path d="M18 183.0h17M698 183.0H1001" stroke="#3B3935"/>
+<path d="M18 315.0h17M472 315.0H1001" stroke="#3B3935"/>
+<path d="M18 403.0h17M438 403.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the provider refused them: the request goes once more, without them</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 2 pictures taken out: the provider refused the request that carried them (400)</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · docs/old.png</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">the request was sent once more without them</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I can’t see the two pictures any more. I write a smaller copy of the mock and look at that.</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">the request failed in another way: the turn ends, the next one goes without it</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the request that carried it failed</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · the agent can read it again</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ </tspan><tspan x="34.8" fill="#FF6B80">Failed</tspan><tspan x="85.2" fill="#918D84"> after 2m 10s · 4 calls · ↓ 1.9k tokens</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">no room: only pictures that the agent has had leave</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 5 pictures taken out for room: a request carries at most 8</tspan></text>
+<path d="M38.2 350v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">the 5 oldest; the 4 newest stay · the agent can read them again</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">after a crash, when the session is opened again</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the session stopped while a request carried it</tspan></text>
+<path d="M38.2 438v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · the agent can read it again</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the session’s copy of it is gone</tspan></text>
+<path d="M38.2 482v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/old.png · the agent can read it again</tspan></text>
+</g>
+</svg>

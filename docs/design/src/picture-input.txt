@@ -1,0 +1,176 @@
+# Pictures
+
+Mocks of 26 December 2026, not built: what the operator sees when a picture goes to the model, for #1575. The behaviour is in the accepted [pictures RFC](https://github.com/writfold-dev/writfold/blob/rfc/pictures/docs/rfcs/2026-12-26-pictures-as-content.md) (#1594), and #1577 builds these rows; where a picture and the RFC differ in what happens, the RFC wins. [One picture](picture-input/overview.svg) shows all of it.
+
+**The idea.** A picture is one more kind of what a read returns, so it gets one row where every result has its row. Nothing is drawn as an image in the terminal, no new screen, no new key.
+
+**The row** has its parts in one order: `picture`, the kind with width and height, the size of the file, the digest, the number of the read. `picture` stands where `complete` or `partial` stands for text, because a look is neither.
+
+**Who acts is said by the sign that is there today**: `◆` for what the harness did (attached, taken out), `●` for a call of the agent, `✗` for a file that did not go. Each has its words, so no state is told by colour alone.
+
+**Other words than the RFC’s.** These are the rows for the operator. What stands in the conversation for the model stays as the RFC has it.
+
+| The RFC | Drawn here | Why |
+|---|---|---|
+| 2 pictures left the conversation | 2 pictures taken out | A picture does not leave by itself, and `left` can be read as “2 are left” |
+| They are not sent again | the request was sent once more without them | Says what happened. The other is not quite so either: a new read may bring the picture back once |
+| 5.2 MB and at most 1 MiB | 5.2 MiB and at most 1 MiB | One unit in one sentence |
+| is in two requests that failed | two requests that carried it failed | The picture is what the row is about |
+| `next: read docs/mock.png` for the operator | the agent can read it again | The step is the agent’s, not yours |
+
+**What the RFC does not say and the pictures assume**: the row of a picture that was taken out names the file, or for room how many and which end; a row of `@` that does not go begins with `✗ not attached`, as for a file that has gone.
+
+**What changes when this is accepted**: the row `pictures are not sent to the model yet` on [paths.md](paths.md#sentnot). No new tone and no new sign.
+
+The project, the files and all figures are examples.
+
+## pick | A picked picture | planned | The row and the wire: #1577. The list and the picked path are built. | 117 | paper
+You name it with `@` as any file. After sending, one row under your message says what went: the kind and the size in pixels, the size of the file, the first twelve signs of its digest and the number of the read. The picture itself is not drawn: the row names the file, so you can open exactly what was sent.
+~ typing: a picture is a file like any other in the list
+=
+x {ac:❯} Does the settings page look like @mock█
+=
+x {dim:  files · enter picks · esc closes}
+x {focus}{ac:❯} docs/{ac:mock}.png
+x   docs/{ac:mock}.svg
+x   src/{ac:mock}_server.rs
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: close}        enter{dim: pick}   ↑↓{dim: move}   tab{dim: complete}                              {dim:Using ChatGPT plan}
+
+~ picked
+=
+x {ac:❯} Does the settings page look like {ho:@docs/mock.png} █
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   alt+enter{dim: a new line}   ctrl+c{dim: clear}                              {ho:1 path goes with it}
+
+~ sent
+x {band}{dim:❯} Does the settings page look like {ho:@docs/mock.png}?
+x {ho:◆} {b:Attached}(docs/mock.png)
+x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4}
+
+x {ac:●} Not yet. In the mock the Save button stands at the right edge, and the page has it under the last field.
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+## look | It looks at what it has drawn | planned | The row: #1577. The recipe, render and then look: #1578. | 117 | paper
+A command writes the picture and an ordinary read looks at it. The second look has another digest, so it is plain that it saw the new file and not the old one. The row says `picture` where a read of text says `complete`: a look is no reading of the file, so it meets no rule that asks for one and allows no edit.
+x {band}{dim:❯} Draw the flow of a retry as a diagram and make sure that it can be read.
+
+x {ok:●} {b:Run}(dot -Tpng docs/retry.dot -o target/retry.png)
+x   {f:⎿} {dim:exit 0 · #11}
+
+x {ok:●} {b:Read}(target/retry.png)
+x   {f:⎿} {dim:picture · PNG 960×540 · 48 KB · sha256:b81e07f2c95a · #12}
+
+x {ac:●} The label “budget spent” runs over the edge of its box, and two arrows cross. I widen the box and turn the order.
+
+x {ok:●} {b:Edit}(docs/retry.dot)
+x   {f:⎿} {dim:edited · L14-L19 · #13}
+
+x {ok:●} {b:Run}(dot -Tpng docs/retry.dot -o target/retry.png)
+x   {f:⎿} {dim:exit 0 · #14}
+
+x {ok:●} {b:Read}(target/retry.png)
+x   {f:⎿} {dim:picture · PNG 1080×540 · 51 KB · sha256:5c02d9ae7714 · #15}
+
+x {ac:●} Now every label is inside its box and no arrow crosses another.
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+## left | A picture that was taken out | planned | #1593; the row: #1577. | 117 | paper
+A picture that a request could not carry leaves the conversation for good, and one row says which and why. It is a row of the harness and not an error of yours: nothing waits for you. The words in the conversation, the path, the size and the digest, stay.
+~ the provider refused them: the request goes once more, without them
+x {ho:◆} 2 pictures taken out: the provider refused the request that carried them (400)
+x   {f:⎿} {dim:docs/mock.png · docs/old.png}
+x   {f:⎿} {dim:the request was sent once more without them}
+
+x {ac:●} I can’t see the two pictures any more. I write a smaller copy of the mock and look at that.
+
+~ the request failed in another way: the turn ends, the next one goes without it
+x {ho:◆} 1 picture taken out: the request that carried it failed
+x   {f:⎿} {dim:docs/mock.png · the agent can read it again}
+
+x {dim:✻ }{err:Failed}{dim: after 2m 10s · 4 calls · ↓ 1.9k tokens}
+
+~ no room: only pictures that the agent has had leave
+x {ho:◆} 5 pictures taken out for room: a request carries at most 8
+x   {f:⎿} {dim:the 5 oldest; the 4 newest stay · the agent can read them again}
+
+~ after a crash, when the session is opened again
+x {ho:◆} 1 picture taken out: the session stopped while a request carried it
+x   {f:⎿} {dim:docs/mock.png · the agent can read it again}
+x {ho:◆} 1 picture taken out: the session’s copy of it is gone
+x   {f:⎿} {dim:docs/old.png · the agent can read it again}
+
+## notsent | A picture that does not go | planned | #1577, #1592, #1593. | 117 | paper
+The prompt is sent in every case, and you and the agent are told the same. A limit names itself and what the file has, so the next step is plain.
+~ picked with @, on a model that takes pictures
+x {band}{dim:❯} Compare {ho:@docs/mock.png}, {ho:@docs/photo.jpg}, {ho:@docs/big.png} and {ho:@docs/tall.png}
+x {ho:◆} {b:Attached}(1 of 4 paths){dim: · read when the prompt was sent}
+x   {f:⎿} docs/mock.png     {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4}
+x   {f:⎿} docs/photo.jpg    {dim:path only · an image, 640 KB: only PNG is sent}
+x   {f:⎿} docs/big.png      {err:✗ not attached: 5.2 MiB, and a picture is at most 1 MiB}
+x   {f:⎿} docs/tall.png     {err:✗ not attached: 1280×9000, and a side is at most 4096}
+
+~ a model that takes no pictures
+x {band}{dim:❯} Does the settings page look like {ho:@docs/mock.png}?
+x {ho:◆} {b:Attached}(docs/mock.png)
+x   {f:⎿} {dim:path only · an image, 212 KB: this model takes no pictures}
+
+~ the agent reads one that is too large, and then one that was refused twice
+x {err:●} {b:Read}(docs/big.png)
+x   {f:⎿} {err:✗ 5.2 MiB, and a picture is at most 1 MiB}
+x     {warn:next: write a smaller copy with a command, then read that}
+
+x {err:●} {b:Read}(docs/mock.png)
+x   {f:⎿} {err:✗ two requests that carried it failed; it is not sent to this model again in this session}
+x     {warn:next: a different copy, written with a command}
+
+## paste | Later: a pasted picture | planned | Later: #1579, whose behaviour is still to be written. This is only how it would look. | 117 | paper
+A picture from the clipboard stands in the sentence as a [paste](pastes.md) does: one word that says which, what kind and how large. It cannot be unfolded, so the card has one row and no `tab`. After sending it has the row of every picture, without the number of a read, because no file was read. Where no way works it says so and names the way that does.
+~ pasted
+=
+x {ac:❯} This is what I see after Save: {wait: paste 1 · PNG · 1280×800 }█
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {ok:✓ pasted a picture}
+
+~ the cursor on it
+=
+x {ac:❯} This is what I see after Save: {here: paste 1 · PNG · 1280×800 }
+=
+x   {b:paste 1}{dim:  picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: leave it}     backspace{dim: remove}                                                 {dim:Using ChatGPT plan}
+
+~ sent
+x {band}{dim:❯} This is what I see after Save: {wait: paste 1 · PNG · 1280×800 }
+x {ho:◆} {b:Attached}(paste 1)
+x   {f:⎿} {dim:picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e}
+
+~ no way to read a picture from this clipboard
+=
+x {ac:❯} This is what I see after Save: █
+=
+x   {warn:! no picture can be read from this clipboard}{dim: · save it as a file and pick it with @}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   feat/settings-page{dim:  2 changed}            {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+~ a model that takes no pictures: the same place
+x   {warn:! this model takes no pictures}{dim: · nothing was pasted}

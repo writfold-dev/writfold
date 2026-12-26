@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="762" viewBox="0 0 1019 762" role="img" aria-label="Later: a pasted picture, on a light terminal with the light table">
+<title>Later: a pasted picture, on a light terminal with the light table</title>
+<rect width="1019" height="762" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M94 29.0H1001" stroke="#D8D3C7"/>
+<path d="M18 51.0h983" stroke="#D8D3C7"/>
+<rect x="295.2" y="62" width="218.4" height="22" fill="#3B3832"/>
+<path d="M18 95.0h983" stroke="#D8D3C7"/>
+<path d="M18 205.0h17M178 205.0H1001" stroke="#D8D3C7"/>
+<path d="M18 227.0h983" stroke="#D8D3C7"/>
+<rect x="295.2" y="238" width="218.4" height="22" fill="#D97757"/>
+<path d="M18 271.0h983" stroke="#D8D3C7"/>
+<path d="M18 403.0h17M77 403.0H1001" stroke="#D8D3C7"/>
+<rect x="12.0" y="414" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<rect x="295.2" y="414" width="218.4" height="22" fill="#3B3832"/>
+<path d="M18 513.0h17M413 513.0H1001" stroke="#D8D3C7"/>
+<path d="M18 535.0h983" stroke="#D8D3C7"/>
+<path d="M18 579.0h983" stroke="#D8D3C7"/>
+<path d="M18 711.0h17M430 711.0H1001" stroke="#D8D3C7"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">pasted</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> This is what I see after Save: </tspan><tspan x="295.2" fill="#E8E4DA"> paste 1 · PNG · 1280×800 </tspan><tspan x="513.6" fill="#1D2320">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#77736B"> rewind</tspan><tspan x="152.4" fill="#1D2320">   shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="295.2" fill="#1D2320">   ctrl+o</tspan><tspan x="370.8" fill="#77736B"> output</tspan><tspan x="723.6" fill="#378349">✓ pasted a picture</tspan></text>
+<text x="43.2" y="209" fill="#77736B" font-style="italic">the cursor on it</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> This is what I see after Save: </tspan><tspan x="295.2" fill="#1A1917" font-weight="700"> paste 1 · PNG · 1280×800 </tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#1D2320" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#77736B">  picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> leave it</tspan><tspan x="135.6" fill="#1D2320">     backspace</tspan><tspan x="253.2" fill="#77736B"> remove</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="407" fill="#77736B" font-style="italic">sent</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> This is what I see after Save: </tspan><tspan x="295.2" fill="#E8E4DA"> paste 1 · PNG · 1280×800 </tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Attached</tspan><tspan x="102.0" fill="#1D2320">(paste 1)</tspan></text>
+<path d="M38.2 460v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#77736B">picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e</tspan></text>
+<text x="43.2" y="517" fill="#77736B" font-style="italic">no way to read a picture from this clipboard</text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> This is what I see after Save: █</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#986D17">! no picture can be read from this clipboard</tspan><tspan x="404.4" fill="#77736B"> · save it as a file and pick it with @</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#77736B"> rewind</tspan><tspan x="152.4" fill="#1D2320">   shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="295.2" fill="#1D2320">   ctrl+o</tspan><tspan x="370.8" fill="#77736B"> output</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="715" fill="#77736B" font-style="italic">a model that takes no pictures: the same place</text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#986D17">! this model takes no pictures</tspan><tspan x="286.8" fill="#77736B"> · nothing was pasted</tspan></text>
+</g>
+</svg>

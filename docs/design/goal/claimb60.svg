@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="586" viewBox="0 0 540 586" role="img" aria-label="The claim, B, not chosen, at sixty columns: The same rows.">
+<title>The claim, B, not chosen, at sixty columns: The same rows.</title>
+<rect width="540" height="586" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M211 29.0H522" stroke="#3B3935"/>
+<rect x="18.0" y="40" width="159.6" height="22" fill="#262420"/>
+<path d="M18 95.0h17M127 95.0H522" stroke="#3B3935"/>
+<rect x="43.2" y="216" width="142.8" height="22" fill="#D97757"/>
+<rect x="12.0" y="392" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the terminal’s title</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#FAF8F2" font-weight="700">  harbor · asking  </tspan></text>
+<text x="43.2" y="99" fill="#918D84" font-style="italic">the screen</text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> PR 44 is merged too, and main is green.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E8E4DA">(is the goal reached?)</tspan></text>
+<path d="M38.2 174v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#E8B98A">waits for your answer</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ? main · goal  </tspan><tspan x="438.0" fill="#918D84">1 request</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Is the goal reached: merge all four pull requests?</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#66625B">▎</tspan><tspan x="51.6" fill="#E8E4DA"> &quot;I think it is reached, because all four are merged</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#66625B">▎</tspan><tspan x="51.6" fill="#E8E4DA"> and the checks on main pass.&quot;</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#5DBB74">Yes, it is reached</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">No, go on</tspan><tspan x="160.8" fill="#D97757">█</tspan><tspan x="169.2" fill="#918D84">type what is missing, or nothing</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="34.8" fill="#E8E4DA"> esc</tspan><tspan x="68.4" fill="#918D84"> dismiss</tspan><tspan x="135.6" fill="#E8E4DA">   enter</tspan><tspan x="202.8" fill="#918D84"> sends this</tspan><tspan x="295.2" fill="#E8E4DA">   ↑↓</tspan><tspan x="337.2" fill="#918D84"> move</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="68.4" fill="#E8E4DA">  merge all four pull requests   </tspan><tspan x="345.6" fill="#918D84">requests </tspan><tspan x="421.2" fill="#E8E4DA">  112</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="85.2" fill="#E8E4DA">  chore/open-p…</tspan><tspan x="211.2" fill="#918D84">  2 changed</tspan><tspan x="345.6" fill="#918D84">weekly   </tspan><tspan x="421.2" fill="#E8E4DA">  38%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">auto</tspan><tspan x="110.4" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="219.6" fill="#E8E4DA">  medium       </tspan><tspan x="345.6" fill="#918D84">context  </tspan><tspan x="421.2" fill="#E8E4DA">  74%</tspan><tspan x="463.2" fill="#918D84"> left</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ctrl+o</tspan><tspan x="85.2" fill="#918D84"> the whole request</tspan><tspan x="345.6" fill="#E5B454">asking</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,752 @@
+# A goal
+
+Mocks of 26 December 2026, not built: what `/goal` shows, from the command to the closing row, for #460. The behaviour is in the accepted [goal RFC](https://github.com/writfold-dev/writfold/blob/rfc/goal/docs/rfcs/2026-12-26-a-goal-holds-the-session.md) (#1599) and its steps #1600 to #1604; where a picture and the RFC differ in what happens, the RFC wins. [One picture](goal/overview.svg) shows the whole of it.
+
+**The idea.** You state an end once. From then on one row over the status line says what the session holds to, one word says whose move it is, and the only thing that stops you is one question: is it reached?
+
+**Decided on 26 December 2026**
+
+- **[At work](#line): A, a row for the goal.** It is there only while a goal is open. It names the goal, and what is left stands under the same roof as the plan and the context. It costs the transcript one row; [B](#lineb), not chosen, saves that row and loses which goal it is.
+- **[The claim](#claim): A, the box of every question**, opened on No, so Enter alone never ends the goal. The same places and keys as today, and no new kind of box to build. [B](#claimb), not chosen, is shorter, but no single key answers it.
+
+**Where things stand**
+
+| What | Where | Sign without colour |
+|---|---|---|
+| The goal and what is left of its requests | a row of its own over the three rows of the status line, in their columns | the word `goal`, the number; `!` when low |
+| Whose move it is | the third row, where the [waiting page](waiting.md) has it | `working`, `waiting`, `asking`, `held` |
+| Why it stands | beside `held`, and in the row that closes the turn | the words |
+| An early end | two rows in the transcript, the harness’s own | `◆`, `early end 2 of 8` |
+| Reached or dropped | two rows in the transcript | `◆`, `Goal reached`, `Goal dropped` |
+
+**Widths.** The goal’s words end in `…` before the column of what is left: 73 cells at 117 columns, 48 at 80, 28 at 60. Below 60 columns, and with fewer than 14 rows, the row is not shown: the word stands in the place for news, and `/goal` says the rest. No other row moves, because the row is added on top.
+
+**The title and the bell** are those of #1589: `harbor · working`, now also `waiting` and `held`. The goal’s words are not in the title: a title is short, and other programs show it.
+
+**Other words than the RFC’s.** The RFC’s words are right for a builder; some read badly for a person. The pictures have the words on the right. Nothing else about the behaviour changes, and the RFC and its issues have to take the words over before they are built.
+
+| The RFC | Drawn here | Why |
+|---|---|---|
+| `/goal end` | `/goal drop` | The goal is itself called the end, so `/goal end` reads as “the end is reached”, which is `/goal done`. `/work drop` is the word the product has |
+| `end` in the box | `goal` | The same |
+| 300 model requests, for every turn until it is reached | 300 model requests in all, however many turns it takes | The first can be read as 300 for each turn |
+| It changes nothing that is asked or refused | What the agent may do does not change | Says it from your side |
+| the model | the agent | What the other boxes and rows say |
+| `held: allowance` | `held  out of requests` | The words of the closing row of #1581 |
+| `held: ended early` | `held  ended early, 8 times` | Says how often it tried |
+| `held: stopped`, `failed`, `declined` | `stopped by you`, `a request failed`, `prompt refused` | Who or what did it; the closing rows say it so |
+| `held: withheld` | `a result was not recorded` | `withheld` says nothing to an operator |
+| `held: resumed`, `unwoken` | `opened again`, `nothing wakes it` | The same |
+| `these three are merged · 212 of 300 left` in a sentence | the same parts in columns | A dotted row moves when a value changes; the status line has none since #1380 |
+| `no, go on` with a line to type | `No, go on` and `No, because …` | A line of its own that begins with No cannot be read as a yes |
+| a refused stop as `✗ refused at stop` | `◆ Goal still open: the agent goes on` | Nothing failed, and there is nothing for you to do |
+| `/goal more N goes on` | `/goal more 100 goes on` | A command that can be typed as it stands |
+
+**What the RFC does not say and the pictures assume**
+
+| # | Assumed here | Where |
+|---|---|---|
+| 1 | The claim’s box opens on No (decided, see above). Other questions open on their first answer, which is here the one that ends the goal | [the claim](#claim) |
+| 2 | The number typed after `r` is taken with Enter and Esc goes back to the one before | [the box](#set) |
+| 3 | The row of an early end counts them, and names the call that failed or came after the check | [an early end](#early) |
+| 4 | The row that closes a goal says how many requests it took | [reached](#reached) |
+| 5 | `/goal more` names 100 wherever it is offered | [out of requests](#spent) |
+
+**What changes when this is accepted**: [statusline.md](statusline.md) and [language.md](language.md) (a fourth row while a goal is open, and the word), and [waiting.md](waiting.md) (the reasons of `held`). No new tone and no new sign.
+
+The project, the pull requests, the commands and all figures are examples.
+
+## set | /goal with words | planned | The box and its two entrances: #1600. The bound in requests: #1602, step 2; step 0 has [another line there](#step0). | 117 | paper
+Three facts, each on its own row: the goal in your words, what says that it is reached, and how much it may spend. Enter approves, because you typed the command yourself; Esc leaves everything as it was. While a turn runs the key reads `enter approve`, and that turn is held from then on.
+~ typed
+=
+x {ac:❯} /goal merge all four pull requests█
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+~ enter: the box takes the place of the prompt
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:reached    }when you say so: the agent can only ask you
+x {f:│}  {dim:bound      }300 model requests in all, however many turns it takes
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}      enter{dim: approve and start}   r{dim: another number}
+
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   ctrl+o{dim: the whole request}                                                          {dim:Using ChatGPT plan}
+
+~ r: another number
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:reached    }when you say so: the agent can only ask you
+x {f:│}  {dim:bound      }500{ac:█}{dim: model requests in all, however many turns it takes}
+x {f:│}
+x {f:╰─} esc{dim: back to 300}  enter{dim: take this number}
+
+## set80 | /goal with words, at eighty columns | planned | As above. | 80 | paper
+The same rows. Nothing wraps yet.
+~ typed
+=
+x {ac:❯} /goal merge all four pull requests█
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}          {dim:Using ChatGPT plan}
+
+~ enter: the box takes the place of the prompt
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:reached    }when you say so: the agent can only ask you
+x {f:│}  {dim:bound      }300 model requests in all, however many turns it takes
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}      enter{dim: approve and start}   r{dim: another number}
+
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}                                 {dim:Using ChatGPT plan}
+
+## set60 | /goal with words, at sixty columns | planned | As above. | 60 | paper
+A long value goes on under itself, so the names on the left stay in one column.
+~ typed
+=
+x {ac:❯} /goal merge all four pull requests█
+=
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}      {dim:Using ChatGPT plan}
+
+~ enter: the box takes the place of the prompt
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:reached    }when you say so: the agent can only ask you
+x {f:│}  {dim:bound      }300 model requests in all, however many turns
+x {f:│}             it takes
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}   enter{dim: approve and start}   r{dim: number}
+
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}             {dim:Using ChatGPT plan}
+
+## until | /goal until a command passes | planned | #1600. | 117 | paper
+The command is shown whole, as in every box, because its exit is what ends the goal. The agent runs it as any other command, so your rules and your mode hold for it. With a command nobody has to be there at the end.
+~ the command alone
+=
+x {ac:❯} /goal until "make check"█
+=
+
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:reached    }when this exits 0 as the agent’s last call
+x {f:│}             {dim:$} {b:make check}
+x {f:│}  {dim:bound      }300 model requests in all, however many turns it takes
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}      enter{dim: approve and start}   r{dim: another number}
+
+~ words and a command: the words are for you and the agent, the command decides
+=
+x {ac:❯} /goal the build is fixed until "make check"█
+=
+
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }the build is fixed
+x {f:│}  {dim:reached    }when this exits 0 as the agent’s last call
+x {f:│}             {dim:$} {b:make check}
+x {f:│}  {dim:bound      }300 model requests in all, however many turns it takes
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}      enter{dim: approve and start}   r{dim: another number}
+
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   ctrl+o{dim: the whole request}                                                          {dim:Using ChatGPT plan}
+
+## step0 | What the first step shows | planned | #1600, for v0.6.0-dev.91.7. | 117 | paper
+Step 0 has no allowance of its own and no word for the state. So the box names today’s bound of early ends, the row of the goal has no number, and the third row keeps all its keys. Nothing moves when the later steps fill those places.
+x {f:╭─ }{here:  goal  }
+x {f:│}
+x {f:│}  {b:Hold this session to a goal?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:reached    }when you say so: the agent can only ask you
+x {f:│}  {dim:bound      }a turn goes on past 2 early ends, then it stands and tells you
+x {f:│}
+x {f:│}  {dim:What the agent may do does not change.}
+x {f:│}
+x {f:╰─} esc{dim: no goal}      enter{dim: approve and start}
+
+~ at work
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+~ a turn that ended with the goal open: one notice, and the bell
+x {dim:✻ }{warn:Ended with the goal open}{dim: after 12m 40s · 31 calls · ↓ 18.2k tokens · a prompt goes on}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+## line | At work, A: a row for the goal (chosen) | planned | The row of the goal: #1600. What is left: #1602. The word: #1604. The title is built with #1589. | 117 | paper
+The goal stands over the three rows of today, right under the prompt, and only while it is open. Its words have the room of two columns; what is left stands in the column where the plan and the context say theirs, with the same meter and the same thresholds. The word `working` stands where the [waiting page](waiting.md) puts it. The title says whose move it is and no more, as today.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a rebase, so that comes first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  212{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}          {am:working}                                  {dim:Using ChatGPT plan}
+
+## line80 | At work, A: a row for the goal, at eighty columns | planned | The row of the goal: #1600. What is left: #1602. The word: #1604. The title is built with #1589. | 80 | paper
+The meters go, as for the other two shares. The numbers keep their column.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a rebase, so that comes
+x   first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                       {dim:requests }  212{dim: left}
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}    shift+tab{dim: mode}  {am:working}                 {dim:Using ChatGPT plan}
+
+## line60 | At work, A: a row for the goal, at sixty columns | planned | The row of the goal: #1600. What is left: #1602. The word: #1604. The title is built with #1589. | 60 | paper
+The words have 28 cells and end in `…` after that. The word takes the place of the second key.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a
+x   rebase, so that comes first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests   {dim:requests }  212{dim: left}
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}     {am:working}            {dim:Using ChatGPT plan}
+
+## lineb | At work, B, not chosen: no row for it | planned | Not chosen, kept for comparison. | 117 | paper
+The transcript keeps its row. But the line says only that there is a goal and not which one, and after an hour that is the question. The number is in a place where no other number stands.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a rebase, so that comes first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}          {am:working}  {dim:goal, 212 of 300 left}           {dim:Using ChatGPT plan}
+
+## lineb80 | At work, B, not chosen: no row for it, at eighty columns | planned | Not chosen, kept for comparison. | 80
+The unit of the number has no room any more.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a rebase, so that comes
+x   first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}    shift+tab{dim: mode}  {am:working}  {dim:goal, 212}      {dim:Using ChatGPT plan}
+
+## lineb60 | At work, B, not chosen: no row for it, at sixty columns | planned | Not chosen, kept for comparison. | 60
+Nor has the number.
+~ the terminal’s title
+x {leaf:  harbor · working  }
+
+~ the screen
+x {ho:◆} {b:Goal set}: merge all four pull requests
+x   {f:⎿} {dim:approved by you · 300 model requests}
+
+x {ac:●} These are PR 41 to 44. 41 and 42 are merged. 43 needs a
+x   rebase, so that comes first.
+
+x {ok:●} {b:Run}(git rebase origin/main)
+x   {f:⎿} {dim:exit 0 · #38}
+
+x {am:●} {b:Run}(cargo test -p harbor retry)
+
+x {ac:✶ Working…} {dim:(6m 40s · ↓ 9.3k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   esc{dim: interrupt}     {am:working}  {dim:goal}      {dim:Using ChatGPT plan}
+
+## side | A question in between | planned | #1600. | 117 | paper
+You ask, it answers, and it goes back to the work by itself. The answer ends as any answer; one quiet row of the harness says why the turn did not. The question spent from the goal’s requests: 212 were left, now 205.
+x {band}{dim:❯} Which of them touches the docs?
+
+x {ac:●} PR 43 only: it changes docs/retry.md and one row of the table in docs/limits.md.
+
+x {ho:◆} Goal still open: the agent goes on{dim: · early end 1 of 8}
+x   {f:⎿} {dim:it ended its turn and did not ask you whether the goal is reached}
+
+x {ac:●} Back to PR 43: the rebase is pushed. Its checks run again.
+
+x {am:●} {b:Run}(gh pr checks 43 --watch)
+
+x {ac:✶ Working…} {dim:(9m 05s · ↓ 12.6k tokens)}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  205{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}          {am:working}                                  {dim:Using ChatGPT plan}
+
+## early | An early end, refused | planned | #1600. The count to 8: #1602; until then it is 2. | 117 | paper
+The first row says what happens, the second why. It is a row of the harness (`◆`) and not a red refusal, because nothing went wrong and you have nothing to do. The note that the agent gets with it is under `ctrl+o`. The last case is the one refusal that is an owed step of the project, so it keeps its red sign and its `next:`.
+~ a goal in words
+x {ac:●} Three of the four are merged. PR 44 waits for a review.
+
+x {ho:◆} Goal still open: the agent goes on{dim: · early end 2 of 8}
+x   {f:⎿} {dim:it ended its turn and did not ask you whether the goal is reached}
+
+~ a goal with a command: it was not run, it did not pass, or something came after it
+x {ho:◆} Goal still open: the agent goes on{dim: · early end 1 of 8}
+x   {f:⎿} {dim:make check has not been run since the goal was set}
+
+x {ho:◆} Goal still open: the agent goes on{dim: · early end 2 of 8}
+x   {f:⎿} {dim:make check ended with exit 2 · #41}
+
+x {ho:◆} Goal still open: the agent goes on{dim: · early end 3 of 8}
+x   {f:⎿} {dim:make check passed in #44, but #45 came after it: it has to be the last call}
+
+~ a rule of the project refuses too: its refusal stays as it is today, with one row for the goal
+x {err:✗ refused at stop}
+x   writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 8 times, then ends with
+x   this owed
+x   {dim:the goal is open too: merge all four pull requests}
+x   {warn:next: writfold kb gate run unit}
+
+## claim | The agent says it is reached, A: the box of every question (chosen) | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 117 | paper
+The question, the goal as you stated it, and the agent’s reason in its own words and marked so. The three rows stand where Yes, No and Other stand in every box, with the same keys. It opens on No: Enter alone never ends the goal. The third row begins with `No`, so nothing you type there can be taken for a yes. No request is spent while it waits.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:why        }"I think it is reached, because all four are merged and the checks on main pass."  {dim:the agent’s words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes, it is reached}    {dim:the goal ends}
+x {focus}{f:│}  {ac:❯} {dim:2}  {b:No, go on}             the work continues
+x {f:│}    {dim:3}  {b:No, because}           {dim:type what is missing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}      enter{dim: sends this answer}   ↑↓{dim: move}   3{dim: type}
+
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  112{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   ctrl+o{dim: the whole request}                 {warn:asking}                                   {dim:Using ChatGPT plan}
+
+## claim80 | The claim, A, at eighty columns | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 80 | paper
+The same rows.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:why        }"I think it is reached, because all four are merged and the
+x {f:│}             checks on main pass."  {dim:the agent’s words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes, it is reached}    {dim:the goal ends}
+x {focus}{f:│}  {ac:❯} {dim:2}  {b:No, go on}             the work continues
+x {f:│}    {dim:3}  {b:No, because}           {dim:type what is missing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}      enter{dim: sends this answer}   ↑↓{dim: move}   3{dim: type}
+
+x   {dim:goal}  merge all four pull requests                       {dim:requests }  112{dim: left}
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}         {warn:asking}                  {dim:Using ChatGPT plan}
+
+## claim60 | The claim, A, at sixty columns | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 60 | paper
+The reason goes on under itself.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached?}
+x {f:│}
+x {f:│}  {dim:goal       }merge all four pull requests
+x {f:│}  {dim:why        }"I think it is reached, because all four are
+x {f:│}             merged and the checks on main pass."
+x {f:│}             {dim:the agent’s words}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes, it is reached}    {dim:the goal ends}
+x {focus}{f:│}  {ac:❯} {dim:2}  {b:No, go on}             the work continues
+x {f:│}    {dim:3}  {b:No, because}           {dim:type what is missing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}   enter{dim: sends this}   ↑↓{dim: move}   3{dim: type}
+
+x   {dim:goal}  merge all four pull requests   {dim:requests }  112{dim: left}
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}             {warn:asking}
+
+## claimb | The agent says it is reached, B, not chosen: two answers | planned | Not chosen, kept for comparison. | 117 | paper
+Two rows, and the line to type is on the No itself, as the design says it in words. It is shorter. But letters and digits are text as soon as it opens, so no key answers at once, and it is one more kind of box to learn and to build.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached: merge all four pull requests?}
+x {f:│}
+x {f:│}  {f:▎} "I think it is reached, because all four are merged and the checks on main pass."
+x {f:│}
+x {f:│}    {ok:Yes, it is reached}
+x {focus}{f:│}  {ac:❯} {b:No, go on}   {ac:█}{dim:type what is missing, or nothing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}      enter{dim: sends this answer}   ↑↓{dim: move}
+
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  112{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   ctrl+o{dim: the whole request}                 {warn:asking}                                   {dim:Using ChatGPT plan}
+
+## claimb80 | The claim, B, not chosen, at eighty columns | planned | Not chosen, kept for comparison. | 80
+The same rows.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached: merge all four pull requests?}
+x {f:│}
+x {f:│}  {f:▎} "I think it is reached, because all four are merged and the checks on main
+x {f:│}  {f:▎} pass."
+x {f:│}
+x {f:│}    {ok:Yes, it is reached}
+x {focus}{f:│}  {ac:❯} {b:No, go on}   {ac:█}{dim:type what is missing, or nothing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}      enter{dim: sends this answer}   ↑↓{dim: move}
+
+x   {dim:goal}  merge all four pull requests                       {dim:requests }  112{dim: left}
+x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim:weekly   }  38%{dim: left}
+x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}         {warn:asking}                  {dim:Using ChatGPT plan}
+
+## claimb60 | The claim, B, not chosen, at sixty columns | planned | Not chosen, kept for comparison. | 60
+The same rows.
+~ the terminal’s title
+x {leaf:  harbor · asking  }
+
+~ the screen
+x {ac:●} PR 44 is merged too, and main is green.
+
+x {am:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ? main · goal  }{>}{dim:1 request} 
+x {f:│}
+x {f:│}  {b:Is the goal reached: merge all four pull requests?}
+x {f:│}
+x {f:│}  {f:▎} "I think it is reached, because all four are merged
+x {f:│}  {f:▎} and the checks on main pass."
+x {f:│}
+x {f:│}    {ok:Yes, it is reached}
+x {focus}{f:│}  {ac:❯} {b:No, go on}   {ac:█}{dim:type what is missing, or nothing}
+x {f:│}
+x {f:╰─} esc{dim: dismiss}   enter{dim: sends this}   ↑↓{dim: move}
+
+x   {dim:goal}  merge all four pull requests   {dim:requests }  112{dim: left}
+x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: left}
+x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
+x   ctrl+o{dim: the whole request}             {warn:asking}
+
+## answered | After your answer | planned | #1600. | 117 | paper
+The answer is the result of the call, as for any question. After a no the turn goes on with it; after a yes one row of the harness closes the goal. Esc gives no answer: the goal stays and the turn goes on.
+~ no, with a line
+x {ok:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} the operator wrote: no, 44 went into the release branch and not into main
+x   {f:⎿} {dim:answered by you, typed · #61}
+
+x {ac:●} Right: 44 has to go to main as well. I open a pull request for it.
+
+~ no
+x {ok:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} no, go on
+x   {f:⎿} {dim:answered by you · #61}
+
+~ yes
+x {ok:●} {b:Ask}(is the goal reached?)
+x   {f:⎿} yes, it is reached
+x   {f:⎿} {dim:answered by you · #61}
+
+x {ho:◆} {b:Goal reached}: merge all four pull requests
+x   {f:⎿} {dim:you said so · 188 of 300 model requests}
+
+## waits | Waiting for an outside job | planned | The word and the wake: #1604, after #989 and #950. | 117 | paper
+The turn has ended, the prompt is free, and nothing is spent. `waiting` is said only when the end of the task starts a turn by itself. The word and the row of the task are those of the [waiting page](waiting.md); only the row of the goal is new.
+~ the terminal’s title
+x {leaf:  harbor · waiting  }
+
+~ the screen
+x {ac:●} 43 is rebased and approved. Its checks take about ten minutes; I merge it when they pass.
+
+x {dim:✻ }{dim:Worked for 14m 02s · 26 calls · ↓ 15.1k tokens · task 3 still runs}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  189{dim: left}   {am:▰▰▰▰▰▰}{f:▱▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   ↓{dim: list}                  {ho:waiting}  {dim:for task 3}                      {dim:Using ChatGPT plan}
+x     {f:○} {am:task 3}      {dim:running}         {dim:gh pr checks 43 --watch}                                              {dim:4m}{f: · }{dim:38 lines}
+
+## spent | Out of requests | planned | The allowance and `/goal more`: #1602. The word: #1604. The closing row is that of #1581. | 117 | paper
+The goal stays open; it just has nothing left to spend. The closing row and the row of the goal both name the one command that takes it up again. A prompt alone does not, so the words `a prompt goes on` of a plain turn are not said here.
+~ the terminal’s title
+x {leaf:  harbor · held  }
+
+~ the screen
+x {ac:●} 43 is merged. 44 has a conflict in src/retry.rs; I have resolved two of its three places.
+
+x {dim:✻ }{warn:ended: out of requests}{dim: (300) · /goal more 100 goes on · after 48m 10s}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }{err:!   0}{err: /goal more 100}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:out of requests}                 {dim:Using ChatGPT plan}
+
+## held | Held, with the reason | planned | #1604. | 117 | paper
+With a goal open the session never says `idle`. When it stands still it says `held` and why, in a few words, in the place where the word always is. The terminal rings once, as for a question.
+~ it ended early eight times: the turn ends, the goal stays
+x {ac:●} I cannot merge 44 without a review, and nobody has reviewed it.
+
+x {dim:✻ }{warn:Ended with the goal open}{dim: after 12m 40s · 31 calls · ↓ 18.2k tokens · a prompt goes on}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  140{dim: left}   {am:▰▰▰▰▰}{f:▱▱▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:ended early, 8 times}            {dim:Using ChatGPT plan}
+
+~ the other reasons: only the third row differs
+~ you pressed esc
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:stopped by you}                  {dim:Using ChatGPT plan}
+~ the provider refused, or its limit is reached
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:a request failed}                {dim:Using ChatGPT plan}
+~ a rule refused the prompt
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:prompt refused}                  {dim:Using ChatGPT plan}
+~ a result could not be written down
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:a result was not recorded}       {dim:Using ChatGPT plan}
+~ the session was opened again: nothing starts by itself
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:opened again}                    {dim:Using ChatGPT plan}
+~ what it waited for has ended, and waking is off
+x   esc esc{dim: rewind}   shift+tab{dim: mode}          {warn:held}     {dim:nothing wakes it}                {dim:Using ChatGPT plan}
+
+## reached | Reached | planned | #1600; the numbers: #1602. | 117 | paper
+One row says that it is over, one says by whom or by which call. The row of the goal is gone from the status line and the three rows under it stand where they stood. Nothing starts by itself after this until you type.
+~ you said so: yes in the box, or /goal done
+x {ho:◆} {b:Goal reached}: merge all four pull requests
+x   {f:⎿} {dim:you said so · 188 of 300 model requests}
+
+x {ac:●} All four are merged: 41, 42, 43 and 44. The branch of 43 is deleted; the others were kept.
+
+x {dim:✻ }{dim:Worked for 21m 33s · 40 calls · 3 files edited · ↓ 22.7k tokens}
+
+=
+x {ac:❯} █
+=
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  clean}                    {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                                   {dim:Using ChatGPT plan}
+
+~ the command passed
+x {ok:●} {b:Run}(make check)
+x   {f:⎿} {dim:exit 0 · #57}
+
+x {ho:◆} {b:Goal reached}: the build is fixed
+x   {f:⎿} {dim:make check passed as the last call · #57 · 96 of 300 model requests}
+
+~ dropped: /goal drop
+x {ho:◆} {b:Goal dropped}: merge all four pull requests
+x   {f:⎿} {dim:by you · 61 of 300 model requests}
+
+~ the terminal’s title
+x {leaf:  harbor · idle  }
+
+## show | /goal alone | planned | #1600; `/goal more`: #1602. | 117 | paper
+What stands, in the words of the box, then every way to end or extend it. It opens no screen, costs no request, and the agent does not see it.
+~ a goal is open
+d · this session is held to a goal
+x   {dim:goal            }merge all four pull requests
+x   {dim:reached         }when you say so: the agent can only ask you
+x   {dim:bound           }212 of 300 model requests left
+x   {dim:now             }working · early end 1 of 8 in this turn
+
+x   /goal done      {dim:it is reached}
+x   /goal drop      {dim:stop holding to it; what runs now goes on as a plain turn}
+x   /goal more 100  {dim:add model requests}
+
+=
+x {ac:❯} █
+=
+x   {dim:goal}  merge all four pull requests                                                {dim:requests }  212{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks beyond the work tree}       {dim:weekly   }  38%{dim: left}   {am:▰▰▰▰}{f:▱▱▱▱▱▱}
+x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
+x   esc{dim: interrupt}    shift+tab{dim: mode}          {am:working}                                  {dim:Using ChatGPT plan}
+
+~ no goal is open
+d · goal: none
+x   /goal WORDS        {dim: hold the session to a goal in your words}
+x   /goal until "CMD"  {dim: until a command passes}
+
+~ a second one, while one is open
+x {dim:· a goal is open: merge all four pull requests}
+x   {warn:next: /goal done or /goal drop, then state the new one}

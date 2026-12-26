@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="454" viewBox="0 0 1019 454" role="img" aria-label="After your answer: The answer is the result of the call, as for any question. After a no the turn goes on with it; after a yes one row of the harness closes the goal. Esc gives no answer: the goal stays and the turn goes on.">
+<title>After your answer: The answer is the result of the call, as for any question. After a no the turn goes on with it; after a yes one row of the harness closes the goal. Esc gives no answer: the goal stays and the turn goes on.</title>
+<rect width="1019" height="454" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M169 29.0H1001" stroke="#3B3935"/>
+<path d="M18 183.0h17M60 183.0H1001" stroke="#3B3935"/>
+<path d="M18 293.0h17M68 293.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">no, with a line</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E8E4DA">(is the goal reached?)</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> the operator wrote: no, 44 went into the release branch and not into main</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">answered by you, typed · #61</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Right: 44 has to go to main as well. I open a pull request for it.</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">no</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E8E4DA">(is the goal reached?)</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> no, go on</tspan></text>
+<path d="M38.2 240v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#918D84">answered by you · #61</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">yes</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E8E4DA">(is the goal reached?)</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> yes, it is reached</tspan></text>
+<path d="M38.2 350v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">answered by you · #61</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Goal reached</tspan><tspan x="135.6" fill="#E8E4DA">: merge all four pull requests</tspan></text>
+<path d="M38.2 416v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#918D84">you said so · 188 of 300 model requests</tspan></text>
+</g>
+</svg>

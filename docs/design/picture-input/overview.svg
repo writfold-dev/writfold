@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2158" height="2584" viewBox="0 0 2158 2584" role="img" aria-label="Pictures: the agent sees what you see">
+<title>Pictures: the agent sees what you see</title>
+<rect width="2158" height="2584" fill="#0F0E0D"/>
+<text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">Pictures: the agent sees what you see</text>
+<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Proposed, not built. In reading order. The transcript names a picture and never draws it. All texts and figures are examples.</text>
+<text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
+<text x="78" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">You pick one, and the agent looks at its own</text>
+<text x="78" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">One row says what was sent: kind, pixels, size, digest, the number of the read.</text>
+<text x="40" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A picked picture · 117 columns</text>
+<svg x="40" y="214" xmlns="http://www.w3.org/2000/svg" width="1019" height="762" viewBox="0 0 1019 762" role="img" aria-label="A picked picture">
+<title>A picked picture</title>
+<rect width="1019" height="762" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M497 29.0H1001" stroke="#3B3935"/>
+<path d="M18 51.0h983" stroke="#3B3935"/>
+<path d="M18 95.0h983" stroke="#3B3935"/>
+<rect x="12.0" y="128" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 293.0h17M94 293.0H1001" stroke="#3B3935"/>
+<path d="M18 315.0h983" stroke="#3B3935"/>
+<path d="M18 359.0h983" stroke="#3B3935"/>
+<path d="M18 469.0h17M77 469.0H1001" stroke="#3B3935"/>
+<rect x="12.0" y="480" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 623.0h983" stroke="#3B3935"/>
+<path d="M18 667.0h983" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">typing: a picture is a file like any other in the list</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Does the settings page look like @mock█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  files · enter picks · esc closes</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> docs/</tspan><tspan x="76.8" fill="#D97757">mock</tspan><tspan x="110.4" fill="#FAF8F2">.png</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  docs/</tspan><tspan x="76.8" fill="#D97757">mock</tspan><tspan x="110.4" fill="#E8E4DA">.svg</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  src/</tspan><tspan x="68.4" fill="#D97757">mock</tspan><tspan x="102.0" fill="#E8E4DA">_server.rs</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> close</tspan><tspan x="110.4" fill="#E8E4DA">        enter</tspan><tspan x="219.6" fill="#918D84"> pick</tspan><tspan x="261.6" fill="#E8E4DA">   ↑↓</tspan><tspan x="303.6" fill="#918D84"> move</tspan><tspan x="345.6" fill="#E8E4DA">   tab</tspan><tspan x="396.0" fill="#918D84"> complete</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">picked</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Does the settings page look like </tspan><tspan x="312.0" fill="#A9B4F4">@docs/mock.png</tspan><tspan x="429.6" fill="#E8E4DA"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   alt+enter</tspan><tspan x="253.2" fill="#918D84"> a new line</tspan><tspan x="345.6" fill="#E8E4DA">   ctrl+c</tspan><tspan x="421.2" fill="#918D84"> clear</tspan><tspan x="723.6" fill="#A9B4F4">1 path goes with it</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">sent</text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Does the settings page look like </tspan><tspan x="312.0" fill="#A9B4F4">@docs/mock.png</tspan><tspan x="429.6" fill="#FAF8F2">?</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(docs/mock.png)</tspan></text>
+<path d="M38.2 526v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="539" xml:space="preserve"><tspan x="51.6" fill="#918D84">picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Not yet. In the mock the Save button stands at the right edge, and the page has it under the last field.</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="1099" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">It looks at what it has drawn · 117 columns</text>
+<svg x="1099" y="214" xmlns="http://www.w3.org/2000/svg" width="1019" height="630" viewBox="0 0 1019 630" role="img" aria-label="It looks at what it has drawn">
+<title>It looks at what it has drawn</title>
+<rect width="1019" height="630" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 491.0h983" stroke="#3B3935"/>
+<path d="M18 535.0h983" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Draw the flow of a retry as a diagram and make sure that it can be read.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(dot -Tpng docs/retry.dot -o target/retry.png)</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #11</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(target/retry.png)</tspan></text>
+<path d="M38.2 152v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#918D84">picture · PNG 960×540 · 48 KB · sha256:b81e07f2c95a · #12</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The label “budget spent” runs over the edge of its box, and two arrows cross. I widen the box and turn the order.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(docs/retry.dot)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">edited · L14-L19 · #13</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(dot -Tpng docs/retry.dot -o target/retry.png)</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#918D84">exit 0 · #14</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(target/retry.png)</tspan></text>
+<path d="M38.2 394v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#918D84">picture · PNG 1080×540 · 51 KB · sha256:5c02d9ae7714 · #15</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Now every label is inside its box and no arrow crosses another.</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+<text x="40" y="1056" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">2</text>
+<text x="78" y="1044" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">One that was taken out, and one that does not go</text>
+<text x="78" y="1068" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Which picture, why, and what follows. The prompt is always sent.</text>
+<text x="40" y="1102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A picture that was taken out · 117 columns</text>
+<svg x="40" y="1112" xmlns="http://www.w3.org/2000/svg" width="1019" height="520" viewBox="0 0 1019 520" role="img" aria-label="A picture that was taken out">
+<title>A picture that was taken out</title>
+<rect width="1019" height="520" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M606 29.0H1001" stroke="#3B3935"/>
+<path d="M18 183.0h17M698 183.0H1001" stroke="#3B3935"/>
+<path d="M18 315.0h17M472 315.0H1001" stroke="#3B3935"/>
+<path d="M18 403.0h17M438 403.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the provider refused them: the request goes once more, without them</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 2 pictures taken out: the provider refused the request that carried them (400)</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · docs/old.png</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">the request was sent once more without them</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I can’t see the two pictures any more. I write a smaller copy of the mock and look at that.</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">the request failed in another way: the turn ends, the next one goes without it</text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the request that carried it failed</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · the agent can read it again</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ </tspan><tspan x="34.8" fill="#FF6B80">Failed</tspan><tspan x="85.2" fill="#918D84"> after 2m 10s · 4 calls · ↓ 1.9k tokens</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">no room: only pictures that the agent has had leave</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 5 pictures taken out for room: a request carries at most 8</tspan></text>
+<path d="M38.2 350v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">the 5 oldest; the 4 newest stay · the agent can read them again</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">after a crash, when the session is opened again</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the session stopped while a request carried it</tspan></text>
+<path d="M38.2 438v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/mock.png · the agent can read it again</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> 1 picture taken out: the session’s copy of it is gone</tspan></text>
+<path d="M38.2 482v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#918D84">docs/old.png · the agent can read it again</tspan></text>
+</g>
+</svg>
+<text x="1099" y="1102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A picture that does not go · 117 columns</text>
+<svg x="1099" y="1112" xmlns="http://www.w3.org/2000/svg" width="1019" height="498" viewBox="0 0 1019 498" role="img" aria-label="A picture that does not go">
+<title>A picture that does not go</title>
+<rect width="1019" height="498" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M421 29.0H1001" stroke="#3B3935"/>
+<rect x="12.0" y="40" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 205.0h17M295 205.0H1001" stroke="#3B3935"/>
+<rect x="12.0" y="216" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 315.0h17M665 315.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">picked with @, on a model that takes pictures</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Compare </tspan><tspan x="102.0" fill="#A9B4F4">@docs/mock.png</tspan><tspan x="219.6" fill="#FAF8F2">, </tspan><tspan x="236.4" fill="#A9B4F4">@docs/photo.jpg</tspan><tspan x="362.4" fill="#FAF8F2">, </tspan><tspan x="379.2" fill="#A9B4F4">@docs/big.png</tspan><tspan x="488.4" fill="#FAF8F2"> and </tspan><tspan x="530.4" fill="#A9B4F4">@docs/tall.png</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(1 of 4 paths)</tspan><tspan x="219.6" fill="#918D84"> · read when the prompt was sent</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> docs/mock.png     </tspan><tspan x="202.8" fill="#918D84">picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> docs/photo.jpg    </tspan><tspan x="202.8" fill="#918D84">path only · an image, 640 KB: only PNG is sent</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> docs/big.png      </tspan><tspan x="202.8" fill="#FF6B80">✗ not attached: 5.2 MiB, and a picture is at most 1 MiB</tspan></text>
+<path d="M38.2 152v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="165" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> docs/tall.png     </tspan><tspan x="202.8" fill="#FF6B80">✗ not attached: 1280×9000, and a side is at most 4096</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">a model that takes no pictures</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Does the settings page look like </tspan><tspan x="312.0" fill="#A9B4F4">@docs/mock.png</tspan><tspan x="429.6" fill="#FAF8F2">?</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(docs/mock.png)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">path only · an image, 212 KB: this model takes no pictures</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">the agent reads one that is too large, and then one that was refused twice</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(docs/big.png)</tspan></text>
+<path d="M38.2 350v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗ 5.2 MiB, and a picture is at most 1 MiB</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: write a smaller copy with a command, then read that</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(docs/mock.png)</tspan></text>
+<path d="M38.2 438v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗ two requests that carried it failed; it is not sent to this model again in this session</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: a different copy, written with a command</tspan></text>
+</g>
+</svg>
+<text x="40" y="1712" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">3</text>
+<text x="78" y="1700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Later: from the clipboard. And on a light terminal</text>
+<text x="78" y="1724" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The paste is drawn only to see that it fits; its behaviour is still to be written.</text>
+<text x="40" y="1758" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Later: a pasted picture · 117 columns</text>
+<svg x="40" y="1768" xmlns="http://www.w3.org/2000/svg" width="1019" height="762" viewBox="0 0 1019 762" role="img" aria-label="Later: a pasted picture">
+<title>Later: a pasted picture</title>
+<rect width="1019" height="762" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M94 29.0H1001" stroke="#3B3935"/>
+<path d="M18 51.0h983" stroke="#3B3935"/>
+<rect x="295.2" y="62" width="218.4" height="22" fill="#3B3832"/>
+<path d="M18 95.0h983" stroke="#3B3935"/>
+<path d="M18 205.0h17M178 205.0H1001" stroke="#3B3935"/>
+<path d="M18 227.0h983" stroke="#3B3935"/>
+<rect x="295.2" y="238" width="218.4" height="22" fill="#D97757"/>
+<path d="M18 271.0h983" stroke="#3B3935"/>
+<path d="M18 403.0h17M77 403.0H1001" stroke="#3B3935"/>
+<rect x="12.0" y="414" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<rect x="295.2" y="414" width="218.4" height="22" fill="#3B3832"/>
+<path d="M18 513.0h17M413 513.0H1001" stroke="#3B3935"/>
+<path d="M18 535.0h983" stroke="#3B3935"/>
+<path d="M18 579.0h983" stroke="#3B3935"/>
+<path d="M18 711.0h17M430 711.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">pasted</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> This is what I see after Save: </tspan><tspan x="295.2" fill="#E8E4DA"> paste 1 · PNG · 1280×800 </tspan><tspan x="513.6" fill="#E8E4DA">█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="723.6" fill="#5DBB74">✓ pasted a picture</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">the cursor on it</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> This is what I see after Save: </tspan><tspan x="295.2" fill="#1A1917" font-weight="700"> paste 1 · PNG · 1280×800 </tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">paste 1</tspan><tspan x="93.6" fill="#918D84">  picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> leave it</tspan><tspan x="135.6" fill="#E8E4DA">     backspace</tspan><tspan x="253.2" fill="#918D84"> remove</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">sent</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> This is what I see after Save: </tspan><tspan x="295.2" fill="#E8E4DA"> paste 1 · PNG · 1280×800 </tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(paste 1)</tspan></text>
+<path d="M38.2 460v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#918D84">picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">no way to read a picture from this clipboard</text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> This is what I see after Save: █</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#E5B454">! no picture can be read from this clipboard</tspan><tspan x="404.4" fill="#918D84"> · save it as a file and pick it with @</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  feat/settings-page</tspan><tspan x="186.0" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="715" fill="#918D84" font-style="italic">a model that takes no pictures: the same place</text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#E5B454">! this model takes no pictures</tspan><tspan x="286.8" fill="#918D84"> · nothing was pasted</tspan></text>
+</g>
+</svg>
+<text x="1099" y="1758" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A picked picture · 117 columns</text>
+<svg x="1099" y="1768" xmlns="http://www.w3.org/2000/svg" width="1019" height="762" viewBox="0 0 1019 762" role="img" aria-label="A picked picture">
+<title>A picked picture</title>
+<rect width="1019" height="762" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M497 29.0H1001" stroke="#D8D3C7"/>
+<path d="M18 51.0h983" stroke="#D8D3C7"/>
+<path d="M18 95.0h983" stroke="#D8D3C7"/>
+<rect x="12.0" y="128" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 293.0h17M94 293.0H1001" stroke="#D8D3C7"/>
+<path d="M18 315.0h983" stroke="#D8D3C7"/>
+<path d="M18 359.0h983" stroke="#D8D3C7"/>
+<path d="M18 469.0h17M77 469.0H1001" stroke="#D8D3C7"/>
+<rect x="12.0" y="480" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 623.0h983" stroke="#D8D3C7"/>
+<path d="M18 667.0h983" stroke="#D8D3C7"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">typing: a picture is a file like any other in the list</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> Does the settings page look like @mock█</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#77736B">  files · enter picks · esc closes</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> docs/</tspan><tspan x="76.8" fill="#D97757">mock</tspan><tspan x="110.4" fill="#FAF8F2">.png</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  docs/</tspan><tspan x="76.8" fill="#C2512C">mock</tspan><tspan x="110.4" fill="#1D2320">.svg</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  src/</tspan><tspan x="68.4" fill="#C2512C">mock</tspan><tspan x="102.0" fill="#1D2320">_server.rs</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> close</tspan><tspan x="110.4" fill="#1D2320">        enter</tspan><tspan x="219.6" fill="#77736B"> pick</tspan><tspan x="261.6" fill="#1D2320">   ↑↓</tspan><tspan x="303.6" fill="#77736B"> move</tspan><tspan x="345.6" fill="#1D2320">   tab</tspan><tspan x="396.0" fill="#77736B"> complete</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="297" fill="#77736B" font-style="italic">picked</text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> Does the settings page look like </tspan><tspan x="312.0" fill="#5369E9">@docs/mock.png</tspan><tspan x="429.6" fill="#1D2320"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#77736B"> rewind</tspan><tspan x="152.4" fill="#1D2320">   alt+enter</tspan><tspan x="253.2" fill="#77736B"> a new line</tspan><tspan x="345.6" fill="#1D2320">   ctrl+c</tspan><tspan x="421.2" fill="#77736B"> clear</tspan><tspan x="723.6" fill="#5369E9">1 path goes with it</tspan></text>
+<text x="43.2" y="473" fill="#77736B" font-style="italic">sent</text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Does the settings page look like </tspan><tspan x="312.0" fill="#A9B4F4">@docs/mock.png</tspan><tspan x="429.6" fill="#FAF8F2">?</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Attached</tspan><tspan x="102.0" fill="#1D2320">(docs/mock.png)</tspan></text>
+<path d="M38.2 526v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="539" xml:space="preserve"><tspan x="51.6" fill="#77736B">picture · PNG 1280×800 · 212 KB · sha256:3f9a2c41d07e · #4</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> Not yet. In the mock the Save button stands at the right edge, and the page has it under the last field.</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> █</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#77736B"> rewind</tspan><tspan x="152.4" fill="#1D2320">   shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="295.2" fill="#1D2320">   ctrl+o</tspan><tspan x="370.8" fill="#77736B"> output</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
+</svg>
