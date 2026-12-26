@@ -171,7 +171,8 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
                 path: path.to_owned(),
                 origin: origin.transpose()?,
                 mode: Some(
-                    u32::from_str_radix(mode, 8).map_err(|_| GitError::Malformed("status mode"))?,
+                    u32::from_str_radix(mode, 8)
+                        .map_err(|_not_octal| GitError::Malformed("status mode"))?,
                 ),
             });
         }
