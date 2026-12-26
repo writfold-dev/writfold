@@ -406,7 +406,7 @@ Owner questions, each with the recommendation taken until answered:
 - 2026-12-25: step 2 (#1390) built. `bounded.toml` declares every model
   with its configurations, every Kani harness and the loom test, each with
   what it must say; `scripts/bounded run` runs what is stale and writes
-  `proofs/bounded.json`; `scripts/bounded check` starts no tool and is in
+  `bounded.json`; `scripts/bounded check` starts no tool and is in
   the quality gate. The 25 runs that `spec/check_native_read.py` generated
   are configuration files. The counts in the table above are those of the
   day it was drafted; [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md)
