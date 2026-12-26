@@ -242,6 +242,12 @@ pub trait Tools: Sync {
         false
     }
 
+    /// What the host has to tell the operator since the last time this was
+    /// asked.
+    fn notices(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// A child that was not given every right is about to begin.
     fn held_in(&self) {}
 

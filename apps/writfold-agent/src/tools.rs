@@ -166,6 +166,10 @@ impl Tools for CoreTools {
         }
     }
 
+    fn notices(&self) -> Vec<String> {
+        self.trees.take_notices()
+    }
+
     fn held_in(&self) {
         writfold_runtime::git::host::child_held_in();
     }

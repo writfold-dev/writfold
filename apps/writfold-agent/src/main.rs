@@ -199,10 +199,20 @@ fn main() -> ExitCode {
     if let Some(code) = count::main_with(&args) {
         return code;
     }
+    if let Some(code) = trees::cli::main_with(&args) {
+        return code;
+    }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
-    match launch::start(Options::parse()) {
+    let played = launch::start(Options::parse());
+    for (line, named) in trees::left::said_at_exit() {
+        // Marked only where it was written: the terminal may be gone.
+        if writeln!(std::io::stderr(), "writfold: {line}").is_ok() {
+            trees::left::named(&named);
+        }
+    }
+    match played {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!(

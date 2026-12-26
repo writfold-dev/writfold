@@ -8,6 +8,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.6
+
+**In the harness**
+
+- **A child's own tree that holds work is kept when its session ends** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). The way out names it, and `writfold trees list`, `show ID`, `rm ID` and `prune` look after what is kept: a tree goes when it loses nothing, or when you say so.
+  - **What you can notice:** the trees are kept under `<git-dir>/writfold/child-trees/`; those an earlier release listed are still found.
+
 ## v0.6.0-dev.91.5
 
 Long pastes fold, `/mode` shows what is asked, `flow` and `auto` ask less, and there is a light theme. **This release also closes gaps in the sandbox. Update if commands run in it on a repository with submodules or with other repositories inside.**

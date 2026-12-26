@@ -13,7 +13,10 @@ fn trees_are_kept_under_the_projects_shared_git_directory() -> TestResult {
     )?;
     for tree in [&main, &linked] {
         let trees = Trees::of(tree, "s-1");
-        assert_eq!(trees.kept_under(), Some(main.join(".git/writfold/trees")));
+        assert_eq!(
+            trees.kept_under(),
+            Some(main.join(".git/writfold/child-trees"))
+        );
     }
     let trees = Trees::of(&linked, "s-1");
     trees.grow(KID, 1);
