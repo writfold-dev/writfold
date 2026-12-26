@@ -33,8 +33,12 @@ row is taken, unless the word names it already: then Enter sends. With
 no row and a source that has finished there is no list, and Enter
 sends. A list that is drawn and shows nothing to take is not sent past.
 
-The box. It takes no key until it is armed: drawn, and a moment after
-the last key. Until then the keys are the list's.
+The box. Who gets a key is decided by `keyboard::Keyboard::press` of
+the view, which owns the rule; the model has what the list needs of it.
+A box takes the keyboard by itself only when the prompt is empty, no
+list is open and a full second has passed since its first frame and
+since the last key. Otherwise only ctrl+g gives it the keyboard. Until
+it has the keyboard every key is the prompt's and its list's.
 
 Mutants (the constant `Mutant`): TakesFirst (Enter takes the first row
 of the newest rows), StaleRows (rows for another word will do),
@@ -43,12 +47,16 @@ FocusFollowsFirst (a frame's focus is the first row unless a key
 moved), SendsWhileLooking (no row yet is no list), RowsReopen (rows that
 arrive open a list Esc closed), KeysDuringWait (keys are read while a
 pick waits), TurnClosesList (a turn's end closes the list),
-BoxTakesAtOnce (a box takes Enter as soon as it arrives).
+BoxByTime (a box takes the keyboard after its quiet second whatever the
+prompt holds), BoxOverADraft (it takes it over a draft when no list is
+open).
 
 Trusted: what the loop paints is what it was given; a key is one step.
 Not modelled: several words, the cursor leaving the word, the bound of
 200 rows (the order is Words.lean's), the draft's text (a pick's edit
-is Words.lean's), what the box decides.
+is Words.lean's), what the box decides, the keyboard given back, and a
+prompt that held something and is empty again (there `Keyboard` is
+stricter than the model: only ctrl+g).
 ***************************************************************************)
 CONSTANTS Mutant, MaxVer
 
@@ -71,8 +79,11 @@ VARIABLES
   moved,     \* the row a key moved to, 0 for none (FocusByNumber: its number)
   waiting,   \* Enter waits for rows
   keyFrame,  \* the last frame when that Enter was pressed
-  box,       \* a decision box: "none", "arrived", "armed"
+  draft,     \* the prompt holds something: the word
+  box,       \* a decision box: "none", or "front" from its first frame
   boxes,     \* how many arrived
+  bquiet,    \* a full second passed since its first frame and the last key
+  bheld,     \* ctrl+g gave it the keyboard
   known,     \* the candidates the scan has found
   asked,     \* the word the names thread last heard of: its change and letters
   rows,      \* the rows it published, for which word, and whether it had found all
@@ -93,14 +104,14 @@ VARIABLES
   tookSeen,  \*   it was the row moved to, or the row shown, or the best of all,
   tookOpen,  \*   and the list was open
   sentRight, \* ghost, at the send: the word was named to its end, or no list was open
-  boxRight   \* ghost, at the box's answer: it was armed
+  answered   \* ghost, at a box's answer: what stood in the prompt, and how it had the keyboard
 
 input == <<ver, len, open, shut, moved, waiting, keyFrame>>
 names == <<known, asked, rows>>
-boxed == <<box, boxes>>
+around == <<draft, box, boxes, bquiet, bheld>>
 taken == <<took, sent, tookHit, tookSeen, tookOpen, sentRight>>
-ghosts == <<movedId, shownFor, lastShown, movedSince, keyFor, keyShown, typedInWait, wasShut, focusKept, boxRight>>
-vars == <<input, names, boxed, painted, turn, taken, ghosts>>
+ghosts == <<movedId, shownFor, lastShown, movedSince, keyFor, keyShown, typedInWait, wasShut, focusKept, answered>>
+vars == <<input, names, around, painted, turn, taken, ghosts>>
 
 Range(s) == {s[i] : i \in 1..Len(s)}
 \* Best first.
@@ -162,17 +173,24 @@ Send(r, f) ==
   /\ UNCHANGED <<open, took, tookHit, tookSeen, tookOpen>>
 
 Live == took = 0 /\ ~sent
-\* The keys are the list's: no pick waits and no box is armed.
-Keys == Live /\ (~waiting \/ Mutant = "KeysDuringWait") /\ box # "armed"
+\* The box has the keyboard: by ctrl+g, or by itself.
+ByItself ==
+  CASE Mutant = "BoxByTime" -> bquiet
+    [] Mutant = "BoxOverADraft" -> bquiet /\ ~open
+    [] OTHER -> bquiet /\ ~open /\ ~draft
+Holds == box = "front" /\ (bheld \/ ByItself)
+\* The keys are the prompt's and its list's: no pick waits and no box has
+\* the keyboard.
+Keys == Live /\ (~waiting \/ Mutant = "KeysDuringWait") /\ ~Holds
 
 \* ---- the input thread
 
 Change(l) ==
-  /\ Keys /\ ver < MaxVer
+  /\ Keys /\ draft /\ ver < MaxVer
   /\ ver' = ver + 1 /\ len' = l /\ open' = TRUE /\ shut' = FALSE /\ moved' = 0 /\ movedId' = 0
   /\ typedInWait' = (typedInWait \/ waiting)
-  /\ UNCHANGED <<waiting, keyFrame, names, boxed, painted, turn, taken, shownFor, lastShown,
-                 movedSince, keyFor, keyShown, wasShut, focusKept, boxRight>>
+  /\ UNCHANGED <<waiting, keyFrame, names, around, painted, turn, taken, shownFor, lastShown,
+                 movedSince, keyFor, keyShown, wasShut, focusKept, answered>>
 
 Type == len < MaxLen /\ Change(len + 1)
 Back == len > 0 /\ Change(len - 1)
@@ -182,14 +200,14 @@ Move(id) ==
   /\ rows.ver = ver /\ id \in Range(rows.ids)
   /\ moved' = IF Mutant = "FocusByNumber" THEN Place(id, rows.ids) ELSE id
   /\ movedId' = id /\ movedSince' = TRUE
-  /\ UNCHANGED <<ver, len, open, shut, waiting, keyFrame, names, boxed, painted, turn, taken,
-                 shownFor, lastShown, keyFor, keyShown, typedInWait, wasShut, focusKept, boxRight>>
+  /\ UNCHANGED <<ver, len, open, shut, waiting, keyFrame, names, around, painted, turn, taken,
+                 shownFor, lastShown, keyFor, keyShown, typedInWait, wasShut, focusKept, answered>>
 
 Esc ==
   /\ Keys /\ ~waiting /\ open
   /\ open' = FALSE /\ shut' = TRUE /\ moved' = 0 /\ movedId' = 0 /\ wasShut' = TRUE
-  /\ UNCHANGED <<ver, len, waiting, keyFrame, names, boxed, painted, turn, taken, shownFor,
-                 lastShown, movedSince, keyFor, keyShown, typedInWait, focusKept, boxRight>>
+  /\ UNCHANGED <<ver, len, waiting, keyFrame, names, around, painted, turn, taken, shownFor,
+                 lastShown, movedSince, keyFor, keyShown, typedInWait, focusKept, answered>>
 
 \* Enter under an open list.
 Enter ==
@@ -201,14 +219,21 @@ Enter ==
           [] d.k = "wait" -> /\ waiting' = TRUE /\ keyFrame' = painted
                              /\ keyFor' = shownFor /\ keyShown' = lastShown
                              /\ UNCHANGED <<open, taken>>
-  /\ UNCHANGED <<ver, len, shut, moved, names, boxed, painted, turn, movedId, shownFor, lastShown,
-                 movedSince, typedInWait, wasShut, focusKept, boxRight>>
+  /\ UNCHANGED <<ver, len, shut, moved, names, around, painted, turn, movedId, shownFor, lastShown,
+                 movedSince, typedInWait, wasShut, focusKept, answered>>
 
 \* Enter with no list open: it is the prompt's.
 EnterPrompt ==
-  /\ Keys /\ ~waiting /\ ~open
+  /\ Keys /\ ~waiting /\ ~open /\ draft
   /\ sent' = TRUE /\ sentRight' = TRUE
-  /\ UNCHANGED <<input, names, boxed, painted, turn, took, tookHit, tookSeen, tookOpen, ghosts>>
+  /\ UNCHANGED <<input, names, around, painted, turn, took, tookHit, tookSeen, tookOpen, ghosts>>
+
+\* The word is removed: the prompt is empty.
+Clear ==
+  /\ Keys /\ ~waiting /\ draft
+  /\ draft' = FALSE /\ open' = FALSE /\ shut' = FALSE /\ moved' = 0 /\ movedId' = 0
+  /\ UNCHANGED <<ver, len, waiting, keyFrame, names, box, boxes, bquiet, bheld, painted, turn, taken,
+                 shownFor, lastShown, movedSince, keyFor, keyShown, typedInWait, wasShut, focusKept, answered>>
 
 \* The rows changed: the pick that waited is looked at again.
 Answer ==
@@ -217,28 +242,28 @@ Answer ==
      /\ d.k \in {"take", "send"}
      /\ IF d.k = "take" THEN Take(d.id, keyFor, keyShown) ELSE Send(rows, keyFrame)
   /\ waiting' = FALSE
-  /\ UNCHANGED <<ver, len, shut, moved, keyFrame, names, boxed, painted, turn, ghosts>>
+  /\ UNCHANGED <<ver, len, shut, moved, keyFrame, names, around, painted, turn, ghosts>>
 
 \* The wait's bound is over: nothing is taken and nothing is sent.
 GiveUp ==
   /\ Live /\ waiting /\ waiting' = FALSE
-  /\ UNCHANGED <<ver, len, open, shut, moved, keyFrame, names, boxed, painted, turn, taken, ghosts>>
+  /\ UNCHANGED <<ver, len, open, shut, moved, keyFrame, names, around, painted, turn, taken, ghosts>>
 
 \* ---- the names thread
 
 Scan(c) ==
   /\ c \notin known /\ known' = known \cup {c}
-  /\ UNCHANGED <<input, asked, rows, boxed, painted, turn, taken, ghosts>>
+  /\ UNCHANGED <<input, asked, rows, around, painted, turn, taken, ghosts>>
 
 Hear ==
   /\ asked # <<ver, len>> /\ asked' = <<ver, len>>
-  /\ UNCHANGED <<input, known, rows, boxed, painted, turn, taken, ghosts>>
+  /\ UNCHANGED <<input, known, rows, around, painted, turn, taken, ghosts>>
 
 Publish ==
   LET next == [ver |-> asked[1], ids |-> Sorted(HitsAt(asked[2]) \cap known), complete |-> known = Cands] IN
   /\ rows # next /\ rows' = next
-  /\ open' = IF Mutant = "RowsReopen" /\ Live THEN TRUE ELSE open
-  /\ UNCHANGED <<ver, len, shut, moved, waiting, keyFrame, known, asked, boxed, painted, turn, taken, ghosts>>
+  /\ open' = IF Mutant = "RowsReopen" /\ Live /\ draft THEN TRUE ELSE open
+  /\ UNCHANGED <<ver, len, shut, moved, waiting, keyFrame, known, asked, around, painted, turn, taken, ghosts>>
 
 \* ---- the loop
 
@@ -250,44 +275,54 @@ Paint ==
             /\ focusKept' = (focusKept /\ ((shownFor = ver /\ lastShown \in Range(rows.ids) /\ ~movedSince)
                                              => frame.focus = lastShown))
        ELSE UNCHANGED <<shownFor, lastShown, movedSince, focusKept>>
-  /\ UNCHANGED <<input, names, boxed, turn, taken, movedId, keyFor, keyShown, typedInWait, wasShut, boxRight>>
+  /\ UNCHANGED <<input, names, around, turn, taken, movedId, keyFor, keyShown, typedInWait, wasShut, answered>>
 
 \* ---- the agent
 
 TurnEnds ==
   /\ turn = "running" /\ turn' = "idle"
   /\ open' = IF Mutant = "TurnClosesList" THEN FALSE ELSE open
-  /\ UNCHANGED <<ver, len, shut, moved, waiting, keyFrame, names, boxed, painted, taken, ghosts>>
+  /\ UNCHANGED <<ver, len, shut, moved, waiting, keyFrame, names, around, painted, taken, ghosts>>
 
 BoxArrives ==
   /\ turn = "running" /\ box = "none" /\ boxes < 1
-  /\ box' = "arrived" /\ boxes' = boxes + 1
-  /\ UNCHANGED <<input, names, painted, turn, taken, ghosts>>
+  /\ box' = "front" /\ boxes' = boxes + 1
+  /\ UNCHANGED <<input, names, draft, bquiet, bheld, painted, turn, taken, ghosts>>
 
-\* The box was drawn, and a moment passed with no key.
-BoxArms ==
-  /\ box = "arrived" /\ ~waiting /\ box' = "armed"
-  /\ UNCHANGED <<input, names, boxes, painted, turn, taken, ghosts>>
+\* A full second passed since its first frame and since the last key.
+BoxQuiet ==
+  /\ box = "front" /\ ~bquiet /\ bquiet' = TRUE
+  /\ UNCHANGED <<input, names, draft, box, boxes, bheld, painted, turn, taken, ghosts>>
+
+\* ctrl+g gives the box the keyboard.
+CtrlG ==
+  /\ Live /\ ~waiting /\ box = "front" /\ ~bheld /\ bheld' = TRUE
+  /\ UNCHANGED <<input, names, draft, box, boxes, bquiet, painted, turn, taken, ghosts>>
 
 \* Enter answers the box.
 BoxEnter ==
-  /\ Live /\ (box = "armed" \/ (box = "arrived" /\ Mutant = "BoxTakesAtOnce"))
-  /\ boxRight' = (boxRight /\ box = "armed") /\ box' = "none"
-  /\ UNCHANGED <<input, names, boxes, painted, turn, taken, movedId, shownFor, lastShown, movedSince,
+  /\ Live /\ Holds
+  /\ answered' = [list |-> answered.list /\ (bheld \/ ~open),
+                  draft |-> answered.draft /\ (bheld \/ ~draft),
+                  self |-> answered.self \/ ~bheld,
+                  over |-> answered.over \/ (bheld /\ open)]
+  /\ box' = "none" /\ bquiet' = FALSE /\ bheld' = FALSE
+  /\ UNCHANGED <<input, names, draft, boxes, painted, turn, taken, movedId, shownFor, lastShown, movedSince,
                  keyFor, keyShown, typedInWait, wasShut, focusKept>>
 
 Init ==
   /\ ver = 0 /\ len = 0 /\ open = TRUE /\ shut = FALSE /\ moved = 0 /\ waiting = FALSE
-  /\ keyFrame = NoFrame /\ box = "none" /\ boxes = 0
+  /\ keyFrame = NoFrame /\ draft = TRUE /\ box = "none" /\ boxes = 0 /\ bquiet = FALSE /\ bheld = FALSE
   /\ known = {} /\ asked = <<0, 0>> /\ rows = NoRows /\ painted = NoFrame /\ turn = "running"
   /\ movedId = 0 /\ shownFor = -1 /\ lastShown = 0 /\ movedSince = FALSE
   /\ keyFor = -1 /\ keyShown = 0 /\ typedInWait = FALSE /\ wasShut = FALSE /\ focusKept = TRUE
   /\ took = 0 /\ sent = FALSE /\ tookHit = TRUE /\ tookSeen = TRUE /\ tookOpen = TRUE
-  /\ sentRight = TRUE /\ boxRight = TRUE
+  /\ sentRight = TRUE
+  /\ answered = [list |-> TRUE, draft |-> TRUE, self |-> FALSE, over |-> FALSE]
 
 Next ==
-  \/ Type \/ Back \/ Esc \/ Enter \/ EnterPrompt \/ Answer \/ GiveUp \/ Hear \/ Publish \/ Paint
-  \/ TurnEnds \/ BoxArrives \/ BoxArms \/ BoxEnter
+  \/ Type \/ Back \/ Clear \/ Esc \/ Enter \/ EnterPrompt \/ Answer \/ GiveUp \/ Hear \/ Publish \/ Paint
+  \/ TurnEnds \/ BoxArrives \/ BoxQuiet \/ CtrlG \/ BoxEnter
   \/ \E id \in Cands : Move(id) \/ Scan(id)
 
 Spec == Init /\ [][Next]_vars
@@ -296,7 +331,8 @@ TypeOK ==
   /\ ver \in 0..MaxVer /\ len \in 0..MaxLen /\ open \in BOOLEAN /\ shut \in BOOLEAN
   /\ moved \in 0..3 /\ waiting \in BOOLEAN
   /\ keyFrame.ver \in -1..MaxVer /\ keyFrame.focus \in 0..3
-  /\ box \in {"none", "arrived", "armed"} /\ boxes \in 0..1
+  /\ draft \in BOOLEAN /\ box \in {"none", "front"} /\ boxes \in 0..1
+  /\ bquiet \in BOOLEAN /\ bheld \in BOOLEAN
   /\ known \subseteq Cands /\ asked \in (0..MaxVer) \X (0..MaxLen)
   /\ rows.ver \in -1..MaxVer /\ Range(rows.ids) \subseteq Cands /\ rows.complete \in BOOLEAN
   /\ painted.ver \in -1..MaxVer /\ painted.focus \in 0..3
@@ -305,7 +341,8 @@ TypeOK ==
   /\ keyFor \in -1..MaxVer /\ keyShown \in 0..3
   /\ typedInWait \in BOOLEAN /\ wasShut \in BOOLEAN /\ focusKept \in BOOLEAN /\ took \in 0..3 /\ sent \in BOOLEAN
   /\ tookHit \in BOOLEAN /\ tookSeen \in BOOLEAN /\ tookOpen \in BOOLEAN
-  /\ sentRight \in BOOLEAN /\ boxRight \in BOOLEAN
+  /\ sentRight \in BOOLEAN
+  /\ answered \in [list : BOOLEAN, draft : BOOLEAN, self : BOOLEAN, over : BOOLEAN]
 
 \* Enter takes only what matches the word as it stands.
 TakenMatches == took # 0 => tookHit
@@ -326,8 +363,10 @@ ShutStaysShut == shut => ~open
 QuietWhileWaiting == ~typedInWait
 \* The rows published are for a word that was typed, and match its letters.
 RowsMatch == rows # NoRows => \E l \in 0..MaxLen : Range(rows.ids) \subseteq HitsAt(l)
-\* A box is answered only when it was armed.
-BoxSeenFirst == boxRight
+\* With a list open no key reaches the box but after ctrl+g.
+BoxSeenFirst == answered.list
+\* With a draft in the prompt no key reaches the box but after ctrl+g.
+BoxLeavesADraft == answered.draft
 
 \* Probes: states the design must be able to reach.
 NeverTook == took = 0
@@ -341,7 +380,9 @@ NeverShut == ~shut
 NeverTookWhileIdle == ~(took # 0 /\ turn = "idle")
 NeverSentNamed == ~(sent /\ open /\ Named(len) # 0)
 NeverSentNoList == ~(sent /\ open /\ HitsAt(len) = {})
-NeverTookBesideABox == ~(took # 0 /\ box = "arrived")
+NeverTookBesideABox == ~(took # 0 /\ box = "front")
 NeverBoxAnswered == ~(boxes = 1 /\ box = "none")
+NeverAnsweredByItself == ~answered.self
+NeverAnsweredOverAList == ~answered.over
 NeverOpenedAgain == ~(wasShut /\ open)
 =============================================================================

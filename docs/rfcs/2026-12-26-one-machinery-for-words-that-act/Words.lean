@@ -1635,11 +1635,12 @@ theorem enter_takes_from_rows (now : Query) (named moved : Option Nat) (painted 
 /-- **Enter sends only when no list is open for the word, or the word
 is named to its end:** the rows for the word as it stands are there,
 and either the source has finished with none, or the word already names
-one of them. -/
+the very row in focus, the one Enter is for. -/
 theorem enter_sends_only_when (now : Query) (named moved : Option Nat) (painted : Option Frame)
     (rows : Option Rows) (h : enter now named moved painted rows = .send) :
     ∃ r, rows = some r ∧ r.word = now ∧
-      ((r.ids = [] ∧ r.complete = true) ∨ ∃ id, id ∈ r.ids ∧ named = some id) := by
+      ((r.ids = [] ∧ r.complete = true) ∨
+        ∃ id, named = some id ∧ focus now moved painted r = some id) := by
   unfold enter at h
   split at h
   · cases h
@@ -1650,8 +1651,35 @@ theorem enter_sends_only_when (now : Query) (named moved : Option Nat) (painted 
       refine ⟨r, rfl, Classical.not_not.mp e, ?_⟩
       split at h
       · rename_i to hm
-        exact Or.inr ⟨to, (movedTo_mem moved r to hm).1, pickOr_send named to h⟩
-      · exact unmoved_send now named painted r h
+        exact Or.inr ⟨to, pickOr_send named to h, by simp [focus, hm]⟩
+      · rename_i hm
+        unfold unmoved at h
+        split at h
+        · rename_i hs
+          unfold ahead at h
+          split at h
+          · rename_i hc
+            split at h
+            · rename_i id hd
+              exact Or.inr ⟨id, pickOr_send named id h, by simp [focus, hm, hs, hd]⟩
+            · rename_i hd
+              refine Or.inl ⟨?_, hc⟩
+              cases hl : r.ids with
+              | nil => rfl
+              | cons a as => rw [hl] at hd; cases hd
+          · cases h
+        · split at h
+          · rename_i he
+            split at h
+            · rename_i hc
+              exact Or.inl ⟨List.isEmpty_iff.mp he, hc⟩
+            · cases h
+          · cases h
+        · rename_i id hs
+          split at h
+          · rename_i hin
+            exact Or.inr ⟨id, pickOr_send named id h, by simp [focus, hm, hs, hin]⟩
+          · cases h
 
 /-- **A half-typed prompt is never sent because rows are late.** A word
 that names nothing is sent only when its source has finished and has no
@@ -1662,7 +1690,7 @@ theorem half_typed_is_never_sent (now : Query) (moved : Option Nat) (painted : O
   obtain ⟨r, e1, e2, e3⟩ := enter_sends_only_when now none moved painted rows h
   cases e3 with
   | inl e => exact ⟨r, e1, e2, e.1, e.2⟩
-  | inr e => obtain ⟨_, _, e⟩ := e; cases e
+  | inr e => obtain ⟨_, e, _⟩ := e; cases e
 
 /-- **After a key moved the focus, Enter is for the row moved to.** -/
 theorem enter_is_the_row_moved_to (now : Query) (named : Option Nat) (to : Nat)

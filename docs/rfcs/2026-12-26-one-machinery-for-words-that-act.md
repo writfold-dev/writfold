@@ -73,7 +73,7 @@ modules. This RFC makes them one machinery with stated laws.
 The drafts in [the folder beside this text](2026-12-26-one-machinery-for-words-that-act/)
 check alone: `Words.lean` (103 laws, 114 ground cases, 47 planted
 mistakes, each refused at the law it names), the draft of the planned
-model `HarnessList.tla` (nine invariants, nine mutants, twelve probes)
+model `HarnessList.tla` (ten invariants, ten mutants, fourteen probes)
 and `match_draft.rs` (the matcher over bytes on 725,459 small cases, and
 its timing on 100,000 paths). `sh check-words.sh lean|tlc|bytes` runs
 them.
@@ -288,10 +288,14 @@ open for it. "The same keys take the same row" is a law over what was
 shown: after a frame, the row it showed; before any frame, the first row
 of a finished source.
 
-**A decision box** that arrives while a list is open, or just after a
-key, takes no key until it is armed: it has been drawn and 300 ms have
-passed with no key (decision 10). Until then the keys go where they
-went, so an Enter under way is the list's by the rule above.
+**A decision box** in front never takes a key meant for the list. Who
+gets a key is decided by `keyboard::Keyboard::press` of the view
+(`crates/writfold-harness-view/src/keyboard.rs`, built for
+v0.6.0-dev.91.7.2). That function owns the rule and its figures, and
+this text does not state them again. What the list needs of it is one
+thing: while a list is open or the prompt holds a draft, no key reaches
+a box but after ctrl+g. So an Enter under an open list is the list's by
+the rule above, however long the pause before it.
 
 Esc closes the list for the word until the word is changed or left; rows
 that arrive do not open it again. A turn that ends changes nothing of
@@ -299,7 +303,7 @@ the list.
 
 ## The laws
 
-`Words.lean` is core Lean, 1,971 lines. Each law below is a theorem
+`Words.lean` is core Lean, 1,999 lines. Each law below is a theorem
 there; each planted mistake of `words_mutants.py` changes one definition
 and must be refused at the law named and at a ground case.
 
@@ -325,7 +329,7 @@ and must be refused at the law named and at a ground case.
 | The focus is a row of the rows; once shown it is held while its row is there; a key moves it; a word that was changed starts at the first row. | `focus_in_rows`, `focus_held`, `focus_follows_a_move`, `focus_starts_first` | the focus follows the first row; an old frame counts |
 | Enter takes a row only from the rows for the word as it stands, and never the row the word names already. | `enter_takes_from_rows`, `pickOr_take`, `unmoved_take` | rows for another word; a row that is gone; a named row is taken again |
 | Enter is for the row moved to; else for the row the frame showed, whatever rows came after; what the next frame draws in focus is what Enter is for. | `enter_is_the_row_moved_to`, `enter_is_the_focus_shown`, `late_rows_change_nothing`, `enter_is_the_focus_drawn`, `movedTo_mem` | Enter takes the first row; a move forgotten; a move to a row that is gone |
-| Enter sends only when the word is named to its end or its source has finished with no row. A half-typed prompt is never sent because rows are late. A list that is drawn and shows nothing to take is not sent past. | `enter_sends_only_when`, `half_typed_is_never_sent`, `shown_none_stays`, `ahead_send`, `unmoved_send` | sent while the source looks; sent typed ahead while the source looks; Enter past a list that showed none |
+| Enter sends only when the word names the very row in focus, the one Enter is for, or its source has finished with no row. A half-typed prompt is never sent because rows are late. A list that is drawn and shows nothing to take is not sent past. | `enter_sends_only_when`, `half_typed_is_never_sent`, `shown_none_stays`, `ahead_send`, `unmoved_send` | sent while the source looks; sent typed ahead while the source looks; Enter past a list that showed none |
 | With no rows for the word Enter waits; typed ahead it takes the first row of a finished source and waits for an unfinished one. | `enter_waits_for_rows`, `enter_waits_for_its_rows`, `typed_ahead_takes_first`, `typed_ahead_waits_unfinished` | typed ahead takes the first so far |
 
 Checked here with Lean 4.35: no error, no warning; 103 theorems, 114
@@ -372,7 +376,8 @@ has one word, the input thread with its keys (a letter typed or removed,
 a move, Esc, Enter), the names thread that finds three candidates one at
 a time in any order and publishes rows for the word it last heard of and
 whether it has found all, the loop that paints at any moment, a turn
-that ends at any moment, and a decision box that arrives at any moment.
+that ends at any moment, and a decision box that arrives at any moment,
+with its quiet second, ctrl+g, and a word that can be removed whole.
 A smaller number is a better row, so a candidate found late can come to
 stand first.
 
@@ -385,17 +390,24 @@ stand first.
 | `TakenWhileOpen` | a pick is applied only to an open list | a turn's end closes the list |
 | `ShutStaysShut` | a list Esc closed stays closed until the word is changed | rows that arrive open it |
 | `QuietWhileWaiting` | no key is read while a pick waits | keys are read |
-| `BoxSeenFirst` | a box is answered only when it was armed | a box takes Enter as soon as it arrives |
+| `BoxSeenFirst` | with a list open no key reaches the box but after ctrl+g | a box takes the keyboard by its quiet second alone |
+| `BoxLeavesADraft` | with a draft in the prompt no key reaches the box but after ctrl+g | a box takes the keyboard over a draft when no list is open |
 | `RowsMatch` | the rows published match a word that was typed | (none) |
 
-TLC 2.19: the design holds over 5,841,352 states; each of nine mutants
-violates the invariant named; twelve probes are reached, among them a
+TLC 2.19: the design holds over 13,633,984 states; each of ten mutants
+violates the invariant named; fourteen probes are reached, among them a
 candidate found after the frame that stands first while the focus stays,
 Enter that still takes the row shown, a word sent because it is named to
 its end, a list that opens again when its word is changed, and Enter
-that takes a row of the list while a box has arrived and is not armed.
+that takes a row of the list while a box stands in front, a box that
+takes the keyboard by itself over an empty prompt, and one answered
+over an open list after ctrl+g. The two invariants of the box state
+what the list needs; the rule itself is `Keyboard::press`'s, and its
+own tests hold it.
 Not modelled: several words, the cursor leaving the word, the bound of
-200, the draft's text, what the box decides.
+200, the draft's text, what the box decides, the keyboard given back,
+and a prompt that held something and is empty again (there `Keyboard`
+is stricter than the model).
 
 "The focus is a row's number" is how a list goes wrong when rows arrive
 late: the number stays and the row under it changes. `list::List` holds
@@ -587,7 +599,7 @@ their borders. A plugin cannot promise what the frame showed.
 | a word Esc closed that neither lists nor acts (#1682 as first built) | Esc closes the list and changes nothing that acts | W1, in #1682 |
 | `edge/at.rs` `Held`, `Said::Take`, `take_answer`; the focus as the first row unless moved | `words::enter` and `words::focus` over `Rows` and the last frame | W4 |
 | `List::at`: the row moved to, else the first | `focus`: the row moved to, else the row last shown for the word, else the first | W4 |
-| a box that takes the next key | a box that takes no key until it is armed | W4 |
+| a box that takes the next key | `keyboard::Keyboard::press` says who gets a key (v0.6.0-dev.91.7.2, not a step of this RFC); the list relies on it | owned elsewhere |
 | `effort.rs:120` | stays. A slider has stops, not rows that filter: what is typed moves the handle to a stop and removes none | not moved |
 | going back (`present/rewind.rs`) | stays. Nothing is typed into it | not moved |
 | the agent picker (`picker.rs`) | stays. Nothing is typed into it; its focus is by identity already | not moved |
@@ -637,8 +649,8 @@ Each is an issue. None needs Core. W1 and W2 touch the view only.
 |---|---|---|---|---|
 | W1 | [#1669](https://github.com/writfold-dev/writfold/issues/1669) | `words`: `spans`, `acts`, `listed`, `rank` with six classes; skills under `/` anywhere; marks from `acts`; Esc closes a list only | as #1669 says (in #1682) | v0.6.0-dev.91.7.3; no core, no proof run |
 | W2 | [#1685](https://github.com/writfold-dev/writfold/issues/1685) | every list after a command takes its rows from `rank` and shows the matched letters; the row `words-that-act` enters `owners.toml` | the rows of the table above; each list's tests state the order; with no letters every list stands in its source's order | v0.6.0-dev.91.7.3, a rider beside W1; view only |
-| W3 | [#1686](https://github.com/writfold-dev/writfold/issues/1686) | `@` moves onto `words`: its word from `spans`, a pick as one word, one edge module, all seven classes for files | no second tokenizer, matcher or list state is left (a test greps); the `@` tests pass unchanged but for decisions 1 and 11; a picked path with a blank is brought whole | after W1 |
-| W4 | [#1687](https://github.com/writfold-dev/writfold/issues/1687) | `focus` and `enter`, the wait, the box's guard; `spec/HarnessList.tla` (planned), declared | the model in the gate with its mutants; terminal tests: a candidate arrives after the frame and Enter takes the row shown; a box arrives under an Enter and does not take it | with W3 |
+| W3 | [#1686](https://github.com/writfold-dev/writfold/issues/1686) | `@` moves onto `words`: its word from `spans`, a pick as one word, one edge module, all seven classes for files | no second tokenizer, matcher or list state is left (a test greps); the `@` tests pass unchanged but for decisions 1 and 10; a picked path with a blank is brought whole | after W1 |
+| W4 | [#1687](https://github.com/writfold-dev/writfold/issues/1687) | `focus` and `enter`, the wait; `spec/HarnessList.tla` (planned), declared | the model in the gate with its mutants; terminal tests: a candidate arrives after the frame and Enter takes the row shown; a box stands in front of an open list and Enter takes the row | with W3 |
 | W5 | [#1688](https://github.com/writfold-dev/writfold/issues/1688) | the store and the matcher over bytes: lower case once, the set of letters, a key that goes on, slices; K1 to K6 in the gate, T1 to T3 said | the counts fail the gate when broken (each shown once by a planted mistake); the table of this RFC measured on the built binary | after W3 |
 | W6 | [#1689](https://github.com/writfold-dev/writfold/issues/1689) | `crates/writfold-words` with `proofs/words`: the laws of this RFC over the shipped functions, the mutants, Kani over bytes, the arithmetic of ranges | every law of the table holds of extracted code; no law of Core's run is added to; no behaviour changes | a proof run of its own |
 | W7 | [#1690](https://github.com/writfold-dev/writfold/issues/1690) | the lists laid by `table::columns`, `window::follow`, `cut::keep`; frames at 60 to 160 columns in the checker | the frames of every list at five widths; no two rows in view look the same | after C4 of the layout kernel |
@@ -651,7 +663,7 @@ be, so Core's run is not lengthened.
 ## Decided
 
 Under the standing approval, on 2026-12-26. One to six were proposed with
-the draft; seven to twelve came with the review.
+the draft; seven to eleven came with the review.
 
 1. **Files get every class when `@` moves (W3).** Today a file named
    `main.rs` and `domain.rs` are one group for `main.rs`, and the shorter
@@ -677,13 +689,13 @@ the draft; seven to twelve came with the review.
 9. **A focus once shown is held.** A letter typed or removed starts it
    anew at the first row. "The same keys take the same row" is said of
    what was shown.
-10. **A decision box takes no key until it is armed:** drawn, and 300 ms
-    with no key. The 300 ms is this text's figure and may be changed with
-    W4.
-11. **A seventh class, PathPrefix,** between NameRun and PathRun. With no
+10. **A seventh class, PathPrefix,** between NameRun and PathRun. With no
     letters every list stands in its source's own order.
-12. **Esc closes the list for the word until it is changed or left, and
+11. **Esc closes the list for the word until it is changed or left, and
     changes nothing that acts.** #1682 follows this.
+
+Not decided here: when a decision box takes the keyboard. That is
+`keyboard::Keyboard::press`'s rule, and this RFC only relies on it.
 
 Dropped from the draft: `floor`, by which a source counted the better
 classes as one. It served files' four groups, which end with decision 1;
