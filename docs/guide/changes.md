@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.6
+
+**In the harness**
+
+- **fix: a context cut keeps the calls of one response together with their results.** A response may make several calls at once. A cut that would start inside them now starts before them, so it can keep more than the newest 20,000 tokens. A session that a provider refused after such a cut sends those calls with their results again when it is resumed.
+
 ## v0.6.0-dev.91.5
 
 Long pastes fold, `/mode` shows what is asked, `flow` and `auto` ask less, and there is a light theme. **This release also closes gaps in the sandbox. Update if commands run in it on a repository with submodules or with other repositories inside.**

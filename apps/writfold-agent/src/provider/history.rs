@@ -344,8 +344,9 @@ impl History {
         let Some(one) = self.agents.get_mut(&agent) else {
             return Cut::Unsupported;
         };
-        let kinds: Vec<compact::Item> = one.items.iter().map(Item::kind).collect();
+        let kinds = one.kinds();
         let open = !one.awaiting.is_empty();
+        let keep = whole(&kinds, keep);
         // The cut is planned with the room left after the kept part.
         let at = compact::cut_at(&kinds, keep);
         let (dropped, kept) = one.items.split_at(at);
@@ -399,10 +400,35 @@ fn left_by(dropped: &[Item], summary: Option<&str>) -> Vec<Item> {
     left
 }
 
+/// How many of the newest items a cut must keep, at least `keep`, so that
+/// it parts no result from its call. The calls of one response stand before
+/// all their results, so the kernel's cut, which brings along only the one
+/// item before a result, can fall inside such a group: the cut then moves
+/// back to the last place where every call before it has its result.
+fn whole(kinds: &[compact::Item], keep: usize) -> usize {
+    let at = compact::cut_at(kinds, keep);
+    let (mut open, mut last) = (0_usize, 0);
+    for place in 0..=at {
+        if open == 0 {
+            last = place;
+        }
+        match kinds.get(place) {
+            Some(compact::Item::Call) => open += 1,
+            Some(compact::Item::Output) => open = open.saturating_sub(1),
+            _ => {}
+        }
+    }
+    keep.max(kinds.len() - last)
+}
+
 impl One {
+    fn kinds(&self) -> Vec<compact::Item> {
+        self.items.iter().map(Item::kind).collect()
+    }
+
     fn dropped(&self, keep: usize) -> &[Item] {
-        let kinds: Vec<compact::Item> = self.items.iter().map(Item::kind).collect();
-        let at = compact::cut_at(&kinds, keep);
+        let kinds = self.kinds();
+        let at = compact::cut_at(&kinds, whole(&kinds, keep));
         self.items.get(..at).unwrap_or_default()
     }
 
