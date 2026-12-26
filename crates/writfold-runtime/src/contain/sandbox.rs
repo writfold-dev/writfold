@@ -117,13 +117,30 @@ impl Held {
     /// says. It is the folder that was judged, resolved then, or the command
     /// does not run: the path is not resolved again by bubblewrap.
     fn bind(&mut self, cmd: &mut Command, flag: &str, folder: &Path) {
+        self.bind_at(cmd, flag, folder, folder);
+    }
+
+    /// `from`, a real path, bound at `at`, as [`Held::bind`] binds.
+    fn bind_at(&mut self, cmd: &mut Command, flag: &str, from: &Path, at: &Path) {
         if !by_descriptor() {
-            cmd.arg(flag).arg(folder).arg(folder);
+            cmd.arg(flag).arg(from).arg(at);
             return;
         }
         let number = FIRST.saturating_add(self.0.len()).to_string();
-        cmd.arg(format!("{flag}-fd")).arg(number).arg(folder);
-        self.0.push(folder.to_owned());
+        cmd.arg(format!("{flag}-fd")).arg(number).arg(at);
+        self.0.push(from.to_owned());
+    }
+
+    /// A tool root, read-only at its own path. A link to the file beside
+    /// it, as a library's name is (#1112), is that file under the link's
+    /// name; a path that goes anywhere else through a link is refused as
+    /// any other is.
+    fn root(&mut self, cmd: &mut Command, root: &Path) {
+        let beside = std::fs::read_link(root)
+            .ok()
+            .and_then(|_| std::fs::canonicalize(root).ok())
+            .filter(|file| file.parent() == root.parent() && file.is_file());
+        self.bind_at(cmd, "--ro-bind", beside.as_deref().unwrap_or(root), root);
     }
 
     /// `place` kept read-only, if it exists. One that is itself a link is
@@ -379,7 +396,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     }
     let mut held = Held::default();
     for root in &tools.bind {
-        held.bind(&mut cmd, "--ro-bind", root);
+        held.root(&mut cmd, root);
     }
     for (link, leads) in links(spec, &hidden) {
         cmd.arg("--symlink").arg(leads).arg(link);

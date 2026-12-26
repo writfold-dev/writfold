@@ -155,17 +155,18 @@ fn a_bind_below_a_link_costs_the_link_and_not_the_command() -> TestResult {
     let through = at.home.join("current/bin");
     let work = at.home.join("current/work");
     let one = std::slice::from_ref(&through);
+    // A folder bound through a link is not the one that was judged, so
+    // the command does not run (#1002); no session holds such a path, as
+    // every root and folder is resolved.
     assert!(
-        starts(&links, (tree, tree), (one, &[], &[]))?,
+        !starts(&links, (tree, tree), (one, &[], &[]))?,
         "a tool root"
     );
     assert!(starts(&links, (&work, &work), (&[], &[], &[]))?, "the tree");
     assert!(starts(&links, (tree, &work), (&[], &[], &[]))?, "the KB");
-    assert!(starts(&links, (tree, tree), (&[], one, &[]))?, "a folder");
+    assert!(!starts(&links, (tree, tree), (&[], one, &[]))?, "a folder");
     assert!(starts(&links, (tree, tree), (&[], &[], one))?, "an output");
-    // The link itself bound, and a link inside a bound folder.
-    let itself = [at.home.join("current")];
-    assert!(starts(&links, (tree, tree), (&itself, &[], &[]))?);
+    // A link inside a bound folder.
     let around = std::slice::from_ref(&at.home);
     assert!(starts(&links, (tree, tree), (around, &[], &[]))?);
     Ok(())
@@ -258,5 +259,41 @@ fn a_kept_look_follows_a_link_that_moved_and_a_program_that_was_added() -> TestR
     symlink(at.home.join("other/bin/node"), at.near.join("node24"))?;
     let added = (at.home.join("other"), at.home.join("gen24"));
     assert_eq!(folder_links(&path, &bound, &at.home), [moved, added]);
+    Ok(())
+}
+
+/// A named library that is a link to the file beside it is bound as that
+/// file, under the link's name (#1112, #1002).
+#[test]
+fn a_librarys_link_beside_its_file_is_bound_under_its_own_name() -> TestResult {
+    let at = machine("library")?;
+    let lib = at.home.join("gen24/lib");
+    std::fs::create_dir_all(&lib)?;
+    std::fs::write(lib.join("libx.so.1.2"), "the library")?;
+    symlink("libx.so.1.2", lib.join("libx.so.1"))?;
+    let named = [lib.join("libx.so.1")];
+    let tools = Tools {
+        bind: named.to_vec(),
+        ..Tools::default()
+    };
+    let argv = ["/bin/cat".to_owned(), named[0].display().to_string()];
+    let out = sandboxed(&Spec {
+        tree: &at.tree,
+        kb: &at.tree,
+        write: false,
+        network: false,
+        more: &Folders::default(),
+        outputs: &[],
+        tools: &tools,
+        cwd: &at.tree,
+        env: &[],
+        argv: &argv,
+    })
+    .output()?;
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "the library",
+        "{out:?}"
+    );
     Ok(())
 }
