@@ -81,15 +81,7 @@ pub fn near<'a>(written: &str, known: &[&'a str]) -> Vec<&'a str> {
         .collect()
 }
 
-/// A subdirectory name that opens a namespace: a slug.
-pub fn is_namespace(word: &str) -> bool {
-    crate::write::is_slug(word)
-}
-
-/// A name a file writes: slugs joined with `/` (`infra/service`).
-pub fn is_qname(word: &str) -> bool {
-    word.split('/').all(is_namespace)
-}
+pub use crate::parse::vref::{is_namespace, is_qname};
 
 #[cfg(test)]
 mod tests {
