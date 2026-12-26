@@ -3,8 +3,8 @@
 //! to the prompt, and nothing typed there is an answer.
 use super::Stated;
 use crate::{
+    cells::{self, Room},
     decide::{Key, Painted},
-    layout::{self, Room},
     line::{Line, Tone},
 };
 
@@ -79,10 +79,10 @@ impl GoalBox {
     pub fn paint(&self, room: Room) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
-        let push = |out: &mut Painted, line: Line| out.lines.push(layout::fit_line(line, room));
+        let push = |out: &mut Painted, line: Line| out.lines.push(cells::fit_line(line, room));
         let row = |out: &mut Painted, name: &str, tone: Tone, text: &str| {
             let room_left = width.saturating_sub(NAME).max(1);
-            for (at, part) in layout::wrap(text, room_left, room.measure)
+            for (at, part) in cells::wrap(text, room_left, room.measure)
                 .iter()
                 .enumerate()
             {

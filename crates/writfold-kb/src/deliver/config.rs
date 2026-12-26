@@ -141,7 +141,7 @@ impl Obligation {
 fn sha(text: &str) -> String {
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(text.as_bytes()))
+        crate::hex::hex(&Sha256::digest(text.as_bytes()))
     )
 }
 

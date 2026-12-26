@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## v0.6.0-dev.91.9.1
+## v0.6.0-dev.91.7.2
 
 **In the harness**
 
@@ -33,6 +33,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
 
 - **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
+## v0.6.0-dev.91.7.1
+
+Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).
 
 ## v0.6.0-dev.91.7
 

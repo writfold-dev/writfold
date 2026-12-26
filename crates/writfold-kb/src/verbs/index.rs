@@ -1,5 +1,6 @@
 //! `index status|rebuild|verify`: what the index holds, every unreadable
 //! file, and whether the index equals a rebuild.
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::{

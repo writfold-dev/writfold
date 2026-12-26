@@ -106,8 +106,8 @@ fn a_fence_keeps_its_rows_whatever_it_holds() {
             .filter_map(|_| PIECES.get(next(PIECES.len())).copied())
             .collect();
         let text = crate::drawn::reply(&format!("```rust\n{code}\n```"));
-        let room = crate::layout::Room {
-            draw: crate::markdown::Draw::Full,
+        let room = crate::cells::Room {
+            draw: crate::cells::Draw::Full,
             width: 8 + next(60),
             measure: |_| 1,
         };
@@ -159,8 +159,8 @@ fn rows_that_hold_no_known_code_cost_no_search_of_it() {
         "```text\n{}```\n```rust\n{code}```",
         "a log line\n".repeat(20_000)
     );
-    let room = crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+    let room = crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width: 100,
         measure: |_| 1,
     };
@@ -183,8 +183,8 @@ fn rows_that_hold_no_known_code_cost_no_search_of_it() {
 fn a_grown_text_is_coloured_as_a_whole_one() {
     use crate::{cache::LineCache, scene::Scene};
     use writfold_harness::{event::View, id::AgentId};
-    let room = crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+    let room = crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width: 30,
         measure: |_| 1,
     };
@@ -221,8 +221,8 @@ fn a_grown_text_is_coloured_as_a_whole_one() {
 fn a_token_costs_no_more_in_a_long_answer() {
     use crate::{cache::LineCache, colour::work::taken, scene::Scene};
     use writfold_harness::{event::View, id::AgentId};
-    let room = crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+    let room = crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width: 100,
         measure: |_| 1,
     };

@@ -1,5 +1,6 @@
 //! `propose ticket|decision|link …` and `proposals list|show|accept|drop`.
 use super::{CAP, Pending, Proposal, Saved, Store, Stores, codec, inbox};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output};
 use crate::error::{KbError, Result};
 use crate::parse::cite::{locator, tokens};
@@ -235,7 +236,7 @@ fn not_fresh(session: &Session<'_>, proposal: &Proposal) -> Result<Vec<String>> 
                 Verdict::Unverifiable(why) => format!("unverifiable ({why})"),
                 other => other.name().to_owned(),
             };
-            format!("{why} {}", crate::verbs::stale::target(&cite.raw))
+            format!("{why} {}", crate::stale::cites::target(&cite.raw))
         })
         .collect())
 }

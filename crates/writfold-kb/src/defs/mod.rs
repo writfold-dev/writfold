@@ -32,6 +32,7 @@ pub mod lint_site;
 pub mod lint_unreferenced;
 pub mod lint_vocab;
 pub mod md_refs;
+pub(crate) mod queries;
 pub mod records;
 mod records_vocab;
 pub mod text_lint;
@@ -87,16 +88,7 @@ pub fn read_text(path: &std::path::Path, shown: &str) -> Result<String, Problem>
         .map_err(|_| Problem::whole(shown, shown, "file.unreadable", "is not UTF-8 text".into()))
 }
 
-/// The `diagnostics` array of a JSON reply: one object per diagnostic;
-/// `line`, `col` and `len` are null together for a file-level one.
-pub fn json(report: &Report) -> serde_json::Value {
-    let all = report.diagnostics.iter().map(|d| {
-        serde_json::json!({"severity": d.severity.name(), "code": d.code, "file": d.file,
-            "line": d.at.map(|a| a.line), "col": d.at.map(|a| a.col), "len": d.at.map(|a| a.len),
-            "message": d.message, "label": d.label, "help": d.help, "notes": d.notes})
-    });
-    serde_json::Value::Array(all.collect())
-}
+pub use crate::emit_json::json;
 
 /// The row of a definition file that does not parse: its text is the
 /// first fault, its source that fault's line; `help:` and `next:

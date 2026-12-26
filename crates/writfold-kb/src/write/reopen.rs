@@ -4,7 +4,7 @@
 //! law L, it needs its reason: `--note TEXT [--by WHO]`. A run that is
 //! open is no change. A run with a key is reopened only when no other open
 //! run carries the key (#244); the same check runs again under the write
-//! lock (`Op::KeyFree`). `close_requires` (#245) is not asked.
+//! lock ([`crate::runs::key::free`]). `close_requires` (#245) is not asked.
 use super::close::Verdict;
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;

@@ -2,7 +2,8 @@
 //! break of the command's own is a new row; a row that only goes on from
 //! the one above says so, so the two are never confused and a written
 //! `\n` stays what it is.
-use crate::{inert, layout, line::Fill, scene::AskRow};
+use crate::cells::Measure;
+use crate::{inert, line::Fill, scene::AskRow};
 
 /// Escape what a terminal would act on or draw as nothing: such a character
 /// is shown as text, so what is read is what runs.
@@ -22,7 +23,7 @@ pub struct CommandRow {
 
 /// `subject` as rows of at most `width` cells: a new row at each of its
 /// line breaks, and a wrapped one where a line is longer than the row.
-pub fn command_lines(subject: &str, width: usize, measure: layout::Measure) -> Vec<CommandRow> {
+pub fn command_lines(subject: &str, width: usize, measure: Measure) -> Vec<CommandRow> {
     let width = width.max(1);
     let row = |wrapped| CommandRow {
         wrapped,
@@ -48,7 +49,7 @@ pub fn command_lines(subject: &str, width: usize, measure: layout::Measure) -> V
 }
 
 /// The rows' texts alone.
-pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Vec<String> {
+pub fn command_rows(subject: &str, width: usize, measure: Measure) -> Vec<String> {
     (command_lines(subject, width, measure).into_iter())
         .map(|row| row.text)
         .collect()
@@ -56,7 +57,7 @@ pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Ve
 
 /// What the box is about, as rows: the command, or an edit's file and then
 /// its rows, each keeping its sign's background where it wraps.
-pub(super) fn asked_rows(ask: &AskRow, width: usize, measure: layout::Measure) -> Vec<CommandRow> {
+pub(super) fn asked_rows(ask: &AskRow, width: usize, measure: Measure) -> Vec<CommandRow> {
     let mut out = command_lines(&ask.subject, width, measure);
     for change in &ask.detail.change {
         // A commit's message is not a change to a file.

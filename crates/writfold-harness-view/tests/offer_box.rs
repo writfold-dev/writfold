@@ -1,8 +1,7 @@
 //! The box of the first start, at 80 and 60 columns and in ASCII.
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
     decide::Key,
-    layout::Room,
-    markdown::Draw,
     offer_box::{Choice, Group, Offer, Part},
 };
 

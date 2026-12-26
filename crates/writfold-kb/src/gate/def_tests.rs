@@ -69,10 +69,7 @@ fn a_plain_definition_keeps_its_g1_digest() -> Result<(), String> {
     use sha2::{Digest, Sha256};
     let d = read(UNIT, "unit", Path::new(NOWHERE))?;
     let g1 = "writfold-gate/1\nid=unit\nversion=1\nclass=mechanical\nargv=[\"scripts/gate\",\"unit\",\"--receipt\",\"{artifacts}/unit.json\"]\nworkdir=.\ntimeout_seconds=60\nscope=[\"**\",\"!docs/**\"]\n";
-    let expected = format!(
-        "sha256:{}",
-        crate::index::hex(&Sha256::digest(g1.as_bytes()))
-    );
+    let expected = format!("sha256:{}", crate::hex::hex(&Sha256::digest(g1.as_bytes())));
     assert_eq!(d.digest, expected);
     Ok(())
 }

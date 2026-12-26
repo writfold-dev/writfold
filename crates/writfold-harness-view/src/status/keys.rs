@@ -4,9 +4,11 @@
 use super::{
     Hint, Pressed,
     cells::{self, Columns},
-    row::{Row, cells as wide, cut},
+    row::{Row, cut},
 };
-use crate::{layout::Room, line::Tone, picker::Key};
+use crate::cells::Room;
+use crate::cells::cells as wide;
+use crate::{line::Tone, picker::Key};
 
 /// The keys that go first at the prompt, in this order, where they do not
 /// all fit: `ctrl+o output`, then `↓ agents`, then `shift+tab mode`.

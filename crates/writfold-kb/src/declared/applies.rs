@@ -5,7 +5,7 @@
 //! project, or an asset of its project names the repository. A pointer of
 //! the work tree or of the session was set here on purpose and is followed
 //! as it is.
-use crate::seat::Seat;
+use crate::workspace::seat::Seat;
 use crate::workspace::{Workspace, find_repo};
 use serde_json::Value;
 use std::path::Path;
@@ -16,14 +16,14 @@ use writfold_runtime::fs::read_file_to_string;
 /// reads [`crate::runs::current_in`], which does not ask.
 pub fn current_in(ws: &Workspace) -> Option<String> {
     let seat = &ws.seat;
-    let found = crate::seat::current_following(ws, seat, &|id| about(ws, seat, id));
+    let found = crate::workspace::seat::current_following(ws, seat, &|id| about(ws, seat, id));
     found.map(|(found, _)| found.id)
 }
 
 /// One line saying which run the seat did not take, why, and how to take
 /// it on purpose; none when no run was passed over.
 pub fn not_taken(ws: &Workspace, seat: &Seat) -> Option<String> {
-    let (found, _) = crate::seat::current_following(ws, seat, &|_| true)?;
+    let (found, _) = crate::workspace::seat::current_following(ws, seat, &|_| true)?;
     (found.level == "shared" && !about(ws, seat, &found.id)).then(|| passed(ws, &found.id))
 }
 
@@ -50,7 +50,7 @@ pub fn about(ws: &Workspace, seat: &Seat, id: &str) -> bool {
 /// project's. A repository no asset names is not known to be anyone's.
 pub fn another_project(ws: &Workspace) -> Option<String> {
     let seat = &ws.seat;
-    let (found, _) = crate::seat::current(ws, seat)?;
+    let (found, _) = crate::workspace::seat::current(ws, seat)?;
     let project = project(ws, &found.id).filter(|_| found.level == "shared")?;
     let owners = owners(ws, seat)?;
     let other = owners.first().filter(|_| !owners.contains(&project))?;

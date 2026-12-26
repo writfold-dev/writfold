@@ -154,11 +154,11 @@ fn cached(conn: &Connection, cite: &Cite) -> Result<Option<Shown>> {
 pub fn cites(conn: &Connection, path: &str) -> Result<Vec<Cite>> {
     let sql = format!(
         "SELECT {} FROM citations WHERE path = ?1 AND illustrative = 0 ORDER BY ord",
-        crate::verbs::stale::CITE_COLUMNS
+        crate::stale::cites::CITE_COLUMNS
     );
     let found = conn
         .prepare_cached(&sql)?
-        .query_map([path], crate::verbs::stale::read_cite)?
+        .query_map([path], crate::stale::cites::read_cite)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(found)
 }
@@ -180,7 +180,7 @@ pub(crate) fn visit_prefix(
         }
         *room = room.saturating_sub(1);
         if !row.get::<_, bool>("illustrative")? {
-            take(crate::verbs::stale::read_cite(row)?);
+            take(crate::stale::cites::read_cite(row)?);
         }
     }
     Ok(false)
@@ -189,7 +189,7 @@ pub(crate) fn visit_prefix(
 fn prefix_sql() -> String {
     format!(
         "SELECT {}, illustrative FROM citations WHERE path = ?1 ORDER BY ord LIMIT ?2",
-        crate::verbs::stale::CITE_COLUMNS
+        crate::stale::cites::CITE_COLUMNS
     )
 }
 

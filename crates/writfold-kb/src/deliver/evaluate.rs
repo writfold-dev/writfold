@@ -175,7 +175,7 @@ fn write_payload(
         Ok(old) if old == payload => return Ok(path),
         Ok(old) => Op::Replace {
             path: path.clone(),
-            expected: crate::index::hex(&sha2::Sha256::digest(&old)),
+            expected: crate::hex::hex(&sha2::Sha256::digest(&old)),
             bytes: payload.to_vec(),
         },
         Err(_) => Op::Create {

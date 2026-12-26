@@ -10,9 +10,9 @@ use writfold_harness::{
     id::{AgentId, CallId, RequestId},
     tool::Status,
 };
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::{self, Room},
-    markdown::Draw,
+    layout::{self},
     scene::Scene,
     working::Turn,
 };

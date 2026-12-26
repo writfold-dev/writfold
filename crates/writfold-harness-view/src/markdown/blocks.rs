@@ -1,10 +1,8 @@
 //! What a line that is no fence and no table is: a heading, a rule, a
 //! quote, a list's item or prose.
-use super::{Draw, Laying, Resume, inline};
-use crate::{
-    layout::Room,
-    line::{Join, Line, Tone},
-};
+use super::{Laying, Resume, inline};
+use crate::cells::{Draw, Room, cells};
+use crate::line::{Join, Line, Tone};
 
 /// A heading's level, and where its text starts.
 pub(super) fn heading(line: &str) -> Option<(usize, usize)> {
@@ -80,7 +78,7 @@ impl Laying<'_> {
         let laid = inline::lay(self.slice((from, end)), tone, self.room.draw);
         let mut widest = 0_usize;
         for (index, (_, row)) in laid.wrap(self.room).into_iter().enumerate() {
-            widest = widest.max(row.text.chars().map(self.room.measure).sum());
+            widest = widest.max(cells(&row.text, self.room.measure));
             self.push(at, row, resume.filter(|_| index == 0));
         }
         if level == 1 {
@@ -174,7 +172,7 @@ impl Laying<'_> {
             Some(_) => mark.replacen('*', "-", 1),
             None => mark,
         };
-        let cells: usize = mark.chars().map(self.room.measure).sum();
+        let cells: usize = cells(&mark, self.room.measure);
         let hang = self.lead(cells);
         let mark = if hang < cells {
             mark.trim_start()
@@ -204,7 +202,7 @@ impl Laying<'_> {
     ) {
         let text = self.slice((from, to)).to_owned();
         let laid = inline::lay(&text, flow.tone, self.room.draw);
-        let hang: usize = flow.rest.text.chars().map(self.room.measure).sum();
+        let hang: usize = cells(&flow.rest.text, self.room.measure);
         let inner = Room {
             width: self.room.width.saturating_sub(hang).max(1),
             ..self.room

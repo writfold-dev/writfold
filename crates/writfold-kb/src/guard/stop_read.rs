@@ -168,7 +168,7 @@ fn one(
             .collect();
         let by = calls
             .filter(|calls| doubt.is_none() && !calls.is_empty())
-            .map(|calls| crate::index::hex(&Sha256::digest(calls.join("\n"))));
+            .map(|calls| crate::hex::hex(&Sha256::digest(calls.join("\n"))));
         return Standing::Judged { brought, doubt, by };
     }
     Standing::Left(format!(

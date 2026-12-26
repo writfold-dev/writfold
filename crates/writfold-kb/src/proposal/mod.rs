@@ -87,7 +87,7 @@ pub fn digest(kind: &str, args: &Map<String, Value>) -> String {
     keys.sort();
     let pairs: Vec<Value> = keys.iter().map(|k| json!([k, args[k.as_str()]])).collect();
     let material = format!("{SCHEMA}\n{kind}\n{}", Value::Array(pairs));
-    let hex = crate::index::hex(&Sha256::digest(material.as_bytes()));
+    let hex = crate::hex::hex(&Sha256::digest(material.as_bytes()));
     hex.get(..ID_LEN).unwrap_or(&hex).to_owned()
 }
 

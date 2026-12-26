@@ -2,10 +2,8 @@
 //! links, a masked row and rows to choose, and the key line at the bottom.
 //! The host says what stands on it, names included, and which row is in
 //! focus; this crate lays it out and says which screen rows choose what.
-use crate::{
-    layout::{self, Room},
-    line::{Fill, Join, Line, Tone},
-};
+use crate::cells::{Room, cells, fit_line};
+use crate::line::{Fill, Join, Line, Tone};
 
 mod items;
 
@@ -136,13 +134,9 @@ pub fn screen(page: &Page, focus: usize, room: Room, height: usize) -> Laid {
     laid.rows.truncate(height);
     laid.hits.truncate(height);
     laid.rows = (laid.rows.into_iter())
-        .map(|line| layout::fit_line(line, room))
+        .map(|line| fit_line(line, room))
         .collect();
     laid
-}
-
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
 }
 
 fn crumbs(crumbs: &[String], room: Room) -> Line {
@@ -153,7 +147,7 @@ fn crumbs(crumbs: &[String], room: Room) -> Line {
         }
         line.push(Tone::Strong, crumb);
     }
-    layout::fit_line(line, room)
+    fit_line(line, room)
 }
 
 fn rule(room: Room) -> Line {
@@ -163,7 +157,7 @@ fn rule(room: Room) -> Line {
 }
 
 fn key_line(keys: &[String], room: Room) -> Line {
-    let fits = |text: &&String| cells(text, room) <= room.width;
+    let fits = |text: &&String| cells(text, room.measure) <= room.width;
     let text = keys.iter().find(fits).or_else(|| keys.last());
     Line::new(Tone::Dim, text.cloned().unwrap_or_default())
 }

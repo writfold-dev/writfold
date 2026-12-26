@@ -6,6 +6,7 @@ use super::revision::{self, Proposal, Revision};
 use super::{Loaded, PlanVerb, drift, event, inventory, pin, required, write};
 use crate::Request;
 use crate::catalog::source::duplicate_key;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -57,7 +58,7 @@ fn open(dir: &Path, run: &str) -> Option<bool> {
     ))
 }
 
-/// Also called by the `Op::Plan` guard on a fresh fold. Never adopt a new
+/// Also called by the `Op::Check` guard on a fresh fold. Never adopt a new
 /// parent or policy for the caller. Premise or gate verdicts are not pins.
 pub(super) fn recheck(
     root: &Path,

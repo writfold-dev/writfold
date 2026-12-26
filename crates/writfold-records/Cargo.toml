@@ -1,0 +1,24 @@
+[package]
+name = "writfold-records"
+description = "What one KB file's bytes mean: a path's kind and the facts of a file, with no IO"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Strictness tier for `cargo tauten check` (docs/writfold/tauten-adoption.md).
+# `edge` as in the crate it came from; `core` once its findings are fixed
+# (#104, second part).
+[package.metadata.tauten]
+tier = "edge"
+layer = "records"
+
+[dependencies]
+writfold-sources = { path = "../writfold-sources" }
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

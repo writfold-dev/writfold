@@ -7,6 +7,7 @@ mod classify;
 pub mod mark;
 
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::gate::subject::{self, Snapshot, Subject};

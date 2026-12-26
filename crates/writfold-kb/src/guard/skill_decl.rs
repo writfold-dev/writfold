@@ -27,7 +27,7 @@ pub enum Decl {
 
 /// `sha256:<hex>` of some bytes.
 pub fn digest_of(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// What declares the skill `id`, looked up from `cwd` (`kb`, the KB root, and the

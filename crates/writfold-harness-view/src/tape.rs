@@ -6,10 +6,10 @@
 //! as text with their tones and fills, so a golden file shows a changed
 //! glyph, tone or gutter as a row diff. Nothing here reads a clock, the
 //! environment or a terminal.
+use crate::cells::Room;
 use crate::{
     decide::{self, Reply},
     glyph,
-    layout::Room,
     line::{Fill, Line, Tone},
     live::Composer,
     openview,

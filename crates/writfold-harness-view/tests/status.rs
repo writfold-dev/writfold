@@ -11,9 +11,8 @@ mod listed;
 mod states;
 
 use std::path::PathBuf;
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     status,
     tape::{ascii_cells, cells, render_lines},
 };
@@ -99,7 +98,7 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
     let mut got = String::new();
     for (width, ascii) in [(100, false), (60, false), (100, true)] {
         let room = Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
             width,
             measure: if ascii { ascii_cells } else { cells },
         };

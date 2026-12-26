@@ -4,7 +4,7 @@ use writfold_harness::event::{Compacted, Spent, View};
 
 fn room(width: usize) -> Room {
     Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width,
         measure: cells,
     }

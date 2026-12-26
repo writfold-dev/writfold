@@ -12,8 +12,8 @@ use crate::{
     theme::Theme,
 };
 use std::ops::Range;
+use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
-    layout::Measure,
     line::{Line, Tone},
     live::Frame,
 };

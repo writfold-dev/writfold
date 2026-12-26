@@ -8,26 +8,13 @@
 //! starts ([`Resume`]): not inside a mark that is still open, not inside a
 //! table. The cache keeps every row before the last such row and lays out
 //! the rest, and gets the rows of laying the whole text out.
-use crate::{
-    layout::{self, Room},
-    line::{Join, Line, Tone},
-};
+use crate::cells::{Draw, Measure, Room, fit_line};
+use crate::line::{Join, Line, Tone};
 
 mod blocks;
 mod inline;
 mod marks;
 mod table;
-
-/// How much of markdown the terminal can show.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Draw {
-    Full,
-    /// No attributes (`NO_COLOR`, a dumb terminal): the marks that a
-    /// tone would replace stay.
-    Marks,
-    /// The text as it was written.
-    Written,
-}
 
 /// An open fence: its mark, how many of them, and its indent.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -178,7 +165,7 @@ impl Laying<'_> {
             if !language.is_empty() {
                 let row = format!("{}{language}", " ".repeat(self.lead(fence.indent)));
                 let row = Line::new(Tone::Dim, row).laid(self.lead(fence.indent), Join::Break);
-                let row = layout::fit_line(row, self.room);
+                let row = fit_line(row, self.room);
                 self.push(at, row, self.here());
             }
             self.fence = Some(fence);
@@ -218,7 +205,7 @@ impl Laying<'_> {
         let used = lead.len().saturating_add(2);
         let width = self.room.width.saturating_sub(used).max(1);
         let mut resume = self.here();
-        for (index, row) in cells(&text, width, self.room.measure).iter().enumerate() {
+        for (index, row) in pieces(&text, width, self.room.measure).iter().enumerate() {
             let gutter = if index == 0 { "│ " } else { "┆ " };
             let joins = if index == 0 { Join::Break } else { Join::Cut };
             let chrome = lead.len().saturating_add(gutter.len());
@@ -271,7 +258,7 @@ impl Laying<'_> {
 }
 
 /// `text` cut into rows of at most `width` cells; one empty row for none.
-fn cells(text: &str, width: usize, measure: layout::Measure) -> Vec<String> {
+fn pieces(text: &str, width: usize, measure: Measure) -> Vec<String> {
     let mut rows = vec![String::new()];
     let mut used = 0_usize;
     for letter in text.chars() {

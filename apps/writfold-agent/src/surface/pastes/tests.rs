@@ -1,7 +1,8 @@
 //! The word of a folded paste on the prompt's rows (#1464), and P9: it is on
 //! one row and within the width at every width.
 use crate::{edge::Input, editor::Draft, surface::Surface, theme::cells};
-use writfold_harness_view::{layout::Room, line::Line, markdown::Draw};
+use writfold_harness_view::cells::{Draw, Room, cells as text_cells};
+use writfold_harness_view::line::Line;
 
 fn room(width: usize) -> Room {
     Room {
@@ -81,7 +82,7 @@ fn the_word_is_on_one_row_and_within_every_width() {
         let one = surface("ask about ", &log(lines), " now", fill);
         for width in 8..=200 {
             let rows = rows(&one, width);
-            let within = (rows.iter()).all(|row| row.chars().map(cells).sum::<usize>() <= width);
+            let within = (rows.iter()).all(|row| text_cells(row, cells) <= width);
             assert!(within, "{width}: {rows:?}");
             // Its two ends, on one row: the number is the last thing to go.
             let whole = rows.iter().filter(|row| row.contains('1')).count();

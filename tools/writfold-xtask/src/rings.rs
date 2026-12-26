@@ -8,6 +8,9 @@ enum Ring {
     Kernel,
     Domain,
     Adapter,
+    /// What a file's bytes mean (#104): above the codecs it reads with,
+    /// below the KB that indexes what it says.
+    Records,
     Composition,
     Presentation,
     Application,
@@ -16,10 +19,11 @@ enum Ring {
 
 // The positions are the discriminants of Ring. TAU-T004 alone cannot
 // detect removal of the workspace opt-in or a move to another legal layer.
-pub const LAYERS: [&str; 7] = [
+pub const LAYERS: [&str; 8] = [
     "kernel",
     "domain",
     "adapter",
+    "records",
     "composition",
     "presentation",
     "application",
@@ -38,9 +42,11 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-domain" => (Domain, &[]),
         "writfold-runtime" => (Adapter, &["writfold-domain"]),
         "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
+        "writfold-records" => (Records, &["writfold-sources"]),
         "writfold-kb" => (
             Composition,
             &[
+                "writfold-records",
                 "writfold-domain",
                 "writfold-sources",
                 "writfold-runtime",

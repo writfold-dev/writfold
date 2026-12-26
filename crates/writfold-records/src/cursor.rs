@@ -24,7 +24,7 @@ use std::fmt;
 
 /// SHA-256 of `bytes` as lowercase hexadecimal.
 fn digest_hex(bytes: &[u8]) -> String {
-    crate::index::hex(&Sha256::digest(bytes))
+    crate::hex::hex(&Sha256::digest(bytes))
 }
 
 const VERSION: &str = "v2";

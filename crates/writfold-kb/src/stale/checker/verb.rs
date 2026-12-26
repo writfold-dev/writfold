@@ -5,6 +5,7 @@
 use super::kinds::{self, DIR, Kind};
 use super::{exchange, proto, spawn};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -140,7 +141,7 @@ fn made(token: String, note: &str) -> Answer {
     Answer {
         rows: vec![Row {
             kind: "cite",
-            id: crate::verbs::stale::target(&token),
+            id: crate::stale::cites::target(&token),
             text: token,
             ..Row::default()
         }],
@@ -183,7 +184,7 @@ fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Re
     Ok(Answer {
         rows: vec![Row {
             kind: "cite",
-            id: crate::verbs::stale::target(&token),
+            id: crate::stale::cites::target(&token),
             text: token,
             ..Row::default()
         }],

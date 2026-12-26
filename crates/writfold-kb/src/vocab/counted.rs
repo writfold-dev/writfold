@@ -143,7 +143,7 @@ pub fn row(session: &Session<'_>, rec: &Rec) -> Row {
         let snap = (rec.kind == "asset" && needed(v)).then(|| session.snapshot());
         super::places::judge_with(v, &session.conn, rec, snap)
     });
-    crate::verbs::record_row_with(session, rec, judged.as_ref())
+    super::row::record_row_with(session, rec, judged.as_ref())
 }
 
 /// Why `record link TYPE --from F --to T` would make an excess, or `None`.

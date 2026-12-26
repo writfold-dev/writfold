@@ -15,8 +15,8 @@ pub(super) fn id(bytes: &[u8], sha256: bool) -> String {
     let mut object = format!("blob {}\0", bytes.len()).into_bytes();
     object.extend_from_slice(bytes);
     match sha256 {
-        true => crate::index::hex(&Sha256::digest(&object)),
-        false => crate::index::hex(&Sha1::digest(&object)),
+        true => crate::hex::hex(&Sha256::digest(&object)),
+        false => crate::hex::hex(&Sha1::digest(&object)),
     }
 }
 

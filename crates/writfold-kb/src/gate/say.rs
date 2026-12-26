@@ -8,6 +8,7 @@ use super::statement::{self, Kind, Statement};
 use super::status::Filings;
 use super::{def, run, status, subject};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;

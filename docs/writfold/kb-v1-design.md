@@ -45,7 +45,7 @@ All IDs are compared byte-exactly.
 
 Reserved top-level names, never treated as projects: `inventory`, `runs`, `proposals`, `tools`, `ktlo`, `investigations`, `signatures`, `runbooks`, `queries`.
 
-> **As built (December 2026).** The table is the historical record. The code now classifies fifteen kinds (`crates/writfold-kb/src/layout.rs`: also checkpoint, log and doc), keeps a run's `state` in `manifest.json` and its sidecar `writfold-run.json`, indexes a relationship under `rel:<stem>`, and keys a project's state as `phase`. What each kind is, how it is kept and what it may name is in [`entities.md`](entities.md), with a glossary of the words that name more than one thing.
+> **As built (December 2026).** The table is the historical record. The code now classifies fifteen kinds (`crates/writfold-records/src/layout.rs`: also checkpoint, log and doc), keeps a run's `state` in `manifest.json` and its sidecar `writfold-run.json`, indexes a relationship under `rel:<stem>`, and keys a project's state as `phase`. What each kind is, how it is kept and what it may name is in [`entities.md`](entities.md), with a glossary of the words that name more than one thing.
 
 ### 1.3 Markdown dialect
 
@@ -2546,13 +2546,13 @@ In each case the merged fold is still a function of the files (`FoldOrderIndepen
 
 ## 28. Plan write re-check and merge-disorder flags (v0.4.0-dev.1)
 
-The two gaps the run-graph model found (`spec/RunGraph.tla`, "What the model found"): within one clone, a plan write's decision was not re-checked under the KB write lock; across clones, a merge could leave open steps before a done one, unflagged. Both are fixed in `writfold-kb`; the proved kernel `crates/writfold-core/src/plan.rs` is unchanged. New code: `crates/writfold-kb/src/plan/{recheck,disorder,place}.rs` (`place.rs` holds `plan use`'s placement, moved out of `splice.rs` unchanged but for the decision it returns); the guard `Op::Plan` in `src/write/mod.rs`, checked in `src/write/atomic.rs`; the `again` key in `plan/event.rs`; the flags in `plan/mod.rs` (`plan status`, `resume`'s plan line) and `src/check.rs`; the tests below. The event schema stays `writfold-plan-event/1`.
+The two gaps the run-graph model found (`spec/RunGraph.tla`, "What the model found"): within one clone, a plan write's decision was not re-checked under the KB write lock; across clones, a merge could leave open steps before a done one, unflagged. Both are fixed in `writfold-kb`; the proved kernel `crates/writfold-core/src/plan.rs` is unchanged. New code: `crates/writfold-kb/src/plan/{recheck,disorder,place}.rs` (`place.rs` holds `plan use`'s placement, moved out of `splice.rs` unchanged but for the decision it returns); the guard, an `Op::Check` of `src/write/mod.rs`, checked in `src/write/atomic.rs`; the `again` key in `plan/event.rs`; the flags in `plan/mod.rs` (`plan status`, `resume`'s plan line) and `src/check.rs`; the tests below. The event schema stays `writfold-plan-event/1`.
 
 ### Re-check under the lock
 
 Every plan write folds the run, decides, and only then takes the KB write lock (13.2). Under the lock it used to check only that its file names were new (`Op::Create`), so two sessions in one clone (two agents, or an agent and its subagent) could interleave: a splice under step `k` decided by one, `done-k` by the other, both published, leaving `k` done with open children before it.
 
-Each plan write now carries one more operation, `Op::Plan { run_dir, run, decided }`. It publishes nothing; like `Op::AbsentPrefix` and `Op::Replace`'s digest, it is a guard, checked under the lock with every other guard before any byte is written (`atomic::apply_held`'s check phase), so the existing protocol is reused rather than a second one added. The guard folds the run's events again and requires the decision (`plan::recheck::Decided`) to still stand:
+Each plan write now carries one more operation, `Op::Check` (built from `run_dir`, `run` and `decided` by `plan::recheck`). It publishes nothing; like `Op::AbsentPrefix` and `Op::Replace`'s digest, it is a guard, checked under the lock with every other guard before any byte is written (`atomic::apply_held`'s check phase), so the existing protocol is reused rather than a second one added. The guard folds the run's events again and requires the decision (`plan::recheck::Decided`) to still stand:
 
 | Write | Decided | Still stands when |
 |---|---|---|

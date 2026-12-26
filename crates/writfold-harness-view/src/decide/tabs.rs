@@ -1,8 +1,8 @@
 //! The box's first row: a filled tab for each request and, for answers that
 //! are kept, Review; then how many there are.
 use super::{Box, Draft, Tab};
+use crate::cells::{Room, cells};
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     scene::AskRow,
 };
@@ -129,9 +129,12 @@ fn laid(chips: &[Chip], shown: (usize, usize), short: bool, bare: bool) -> Vec<(
 }
 
 fn width(parts: &[(Tone, String)], room: Room) -> usize {
-    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
     let spaces = parts.len().saturating_sub(1);
-    (parts.iter().map(|(_, text)| cells(text)).sum::<usize>()).saturating_add(spaces)
+    (parts
+        .iter()
+        .map(|(_, text)| cells(text, room.measure))
+        .sum::<usize>())
+    .saturating_add(spaces)
 }
 
 /// The tabs that fit `most` cells: whole; then the closed ones without
@@ -177,9 +180,8 @@ pub(super) fn row(
     name: &dyn Fn(AgentId) -> String,
     room: Room,
 ) -> Line {
-    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
     let mut line = Line::new(Tone::Faint, "╭─ ");
-    let most = room.width.saturating_sub(cells(&line.text));
+    let most = room.width.saturating_sub(cells(&line.text, room.measure));
     let parts = fitted(&chips(boxed, asks, name), most, boxed.bare, room);
     for (index, (tone, text)) in parts.iter().enumerate() {
         if index > 0 {
@@ -188,7 +190,7 @@ pub(super) fn row(
         line.push(*tone, text);
     }
     let count = counted(boxed);
-    let used = cells(&line.text).saturating_add(cells(&count));
+    let used = cells(&line.text, room.measure).saturating_add(cells(&count, room.measure));
     if let Some(space) = room.width.checked_sub(used).filter(|space| *space >= 2) {
         line.push(Tone::Plain, &" ".repeat(space));
         line.push(Tone::Dim, &count);

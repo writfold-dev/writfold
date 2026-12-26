@@ -16,9 +16,9 @@ use std::{
     io::{self, Write},
     sync::mpsc::{self, Receiver, TryRecvError},
 };
+use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Measure,
     scene::Scene,
     slash::Command,
     usage::{self, About, Cells, Key, Reading, SignIn},

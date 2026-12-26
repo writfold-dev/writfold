@@ -16,7 +16,6 @@ against = [
   { from = "at", to = "request", sites = 2 },
   { from = "catalog", to = "gate", sites = 6 },
   { from = "catalog", to = "request", sites = 1 },
-  { from = "cursor", to = "index", sites = 1 },
   { from = "declared", to = "gate", sites = 2 },
   { from = "defs", to = "agents", sites = 26 },
   { from = "defs", to = "deliver", sites = 13 },
@@ -31,7 +30,6 @@ against = [
   { from = "deliver", to = "request", sites = 7 },
   { from = "delta", to = "gate", sites = 3 },
   { from = "delta", to = "request", sites = 1 },
-  { from = "error", to = "defs", sites = 1 },
   { from = "gate", to = "request", sites = 10 },
   { from = "guard", to = "request", sites = 2 },
   { from = "handoff", to = "request", sites = 3 },
@@ -39,21 +37,12 @@ against = [
   { from = "hook", to = "crate", sites = 1 },
   { from = "hook", to = "request", sites = 4 },
   { from = "observe", to = "gate", sites = 3 },
-  { from = "parse", to = "vocab", sites = 1 },
   { from = "plan", to = "guard", sites = 2 },
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
   { from = "proposal", to = "runs", sites = 1 },
-  { from = "recover", to = "crate", sites = 2 },
-  { from = "recover", to = "emit", sites = 1 },
-  { from = "recover", to = "guard", sites = 1 },
-  { from = "recover", to = "request", sites = 2 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
-  { from = "seat", to = "runs", sites = 1 },
-  { from = "session", to = "emit", sites = 5 },
-  { from = "session", to = "stale", sites = 4 },
-  { from = "session", to = "vocab", sites = 6 },
   { from = "stale", to = "gate", sites = 5 },
   { from = "stale", to = "request", sites = 2 },
   { from = "store", to = "gate", sites = 2 },
@@ -68,23 +57,22 @@ against = [
   { from = "vocab", to = "gate", sites = 12 },
   { from = "write", to = "gate", sites = 12 },
   { from = "write", to = "guard", sites = 1 },
-  { from = "write", to = "plan", sites = 6 },
+  { from = "write", to = "plan", sites = 4 },
   { from = "write", to = "request", sites = 3 },
   { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
-records = ["layout", "model", "parse", "cursor", "time", "shell", "files"]
+records = ["time", "shell", "files"]
 index = [
-  "index", "workspace", "look", "seat", "error", "session", "published", "recover", "tmpdir",
-  "draft",
+  "index", "workspace", "error", "published", "tmpdir", "draft",
 ]
 kb = [
   "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
-  "declared", "store", "delta", "observe", "at", "emit", "emit_json", "defs",
+  "declared", "store", "delta", "observe", "at", "emit", "emit_json", "defs", "session",
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["request", "check", "init", "report", "crate"]
+surface = ["request", "check", "init", "report", "recover", "crate"]
 
 [crate.writfold-agent]
 order = [
@@ -113,7 +101,7 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "closing", "damage", "layout", "inert", "decide", "goal", "list", "declared", "drafts", "login",
+  "clock", "glyph", "line", "cells", "closing", "damage", "layout", "inert", "decide", "goal", "list", "declared", "drafts", "login",
   "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "presence",
@@ -125,7 +113,6 @@ against = [
   { from = "decide", to = "status", sites = 2 },
   { from = "layout", to = "cache", sites = 1 },
   { from = "layout", to = "decide", sites = 1 },
-  { from = "layout", to = "markdown", sites = 1 },
   { from = "layout", to = "refusal", sites = 1 },
   { from = "layout", to = "report", sites = 1 },
   { from = "layout", to = "result", sites = 1 },
@@ -179,6 +166,10 @@ against = []
 
 [crate.writfold-runtime]
 order = ["contain", "fs", "own_home", "process", "git", "testdir", "crate"]
+against = []
+
+[crate.writfold-records]
+order = ["hex", "cursor", "layout", "model", "parse", "crate"]
 against = []
 
 [crate.writfold-sources]

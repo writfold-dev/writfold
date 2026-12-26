@@ -3,6 +3,7 @@
 mod checkout;
 use super::{origins, policy};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::gate;
@@ -154,7 +155,7 @@ fn open_run(
         .current
         .ok_or_else(|| std::io::Error::other("checkpoint planner returned no run"))?;
     atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
-    crate::seat::make_current(&state, &ws.seat, &id)?;
+    crate::workspace::seat::make_current(&state, &ws.seat, &id)?;
     Ok(id)
 }
 

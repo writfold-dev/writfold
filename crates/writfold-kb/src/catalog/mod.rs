@@ -12,6 +12,7 @@ pub mod render;
 pub mod slots;
 pub mod source;
 
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
