@@ -122,7 +122,7 @@ One goal is open at a time. The words and the command are at most 300 characters
 
 **Saying it is reached.** For a goal in words the model asks you, with `ask` and `"goal": true`. The box shows the goal and the model's reason, marked as its words, and opens on **No**. A yes takes two keys: `1` (or `y`) moves to it and `enter` gives it. `3` takes a typed line, which is always a no that the model reads. A plain question of the model's ends no goal, whatever you pick.
 
-**A command.** A run that passed and was followed by any other call that returns does not reach the goal, and neither does another line that passes; the row under the early end says which. The command runs like every `run`: in the sandbox, and asked about when your mode asks.
+**A command.** It passes when it exits 0: a run that ran to its end with another exit is a result like any other, and reaches nothing. A run that passed and was followed by any other call that returns, a child's too, does not reach the goal, and neither does another line that passes or the line run in another folder; the row under the early end says which, with the number the call's own row shows. A child works only while the main agent's `spawn` call is open, so none is at work when the main turn ends. The command runs like every `run`: in the sandbox, and asked about when your mode asks.
 
 The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
 

@@ -47,8 +47,10 @@ fn returned(policy: &mut CorePolicy, call: &Call, done: &Outcome) {
 }
 
 fn run(policy: &mut CorePolicy, id: u64, line: &str, exit: i32) {
-    let status = if exit == 0 { Status::Ok } else { Status::Error };
-    let done = outcome(status, &format!("out\nexit {exit}\n"), None);
+    // As `run` answers: a command that ran to its end is `Ok` whatever it
+    // exited with. Its words say it passed.
+    let mut done = outcome(Status::Ok, "out\nexit 0\n", None);
+    done.did = vec![Did::Exit(Some(exit))];
     returned(policy, &call(id, "run", Kind::Shell, line), &done);
 }
 
@@ -147,9 +149,25 @@ fn a_command_reaches_the_goal_only_as_the_last_call() -> TestResult {
     run(&mut policy, 5, "make check", 0);
     policy.goal.prompted();
     assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
+    // A child's call after it is a call after it too.
     run(&mut policy, 6, "make check", 0);
+    let child = call(7, "read", Kind::Read, "README.md");
+    let done = outcome(Status::Ok, "text", None);
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId(1),
+        call: Some(&child),
+        outcome: Some(&done),
+        said: None,
+    });
+    assert!(why(&stop(&mut policy, 0)).contains("came after it"));
+    run(&mut policy, 8, "make check", 0);
     assert_eq!(stop(&mut policy, 0).decision, Decision::Pass);
-    assert_eq!(policy.goal.happened(), [Happened::Ended(How::Passed(6))]);
+    // The number is the call's row's, as the ledger counts the calls.
+    assert!(matches!(
+        policy.goal.happened()[..],
+        [Happened::Ended(How::Passed(number))] if usize::try_from(number) == Ok(policy.recorded)
+    ));
     Ok(())
 }
 

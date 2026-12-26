@@ -204,3 +204,41 @@ fn the_model_is_told_of_the_claim_only_while_a_goal_is_open() -> TestResult {
     assert_eq!(model.body(AgentId::MAIN), before);
     Ok(())
 }
+
+/// A turn that ended owing a rule ends the next one with the same debt at
+/// once (#916), unless a goal is open: the goal was never carried.
+#[test]
+fn a_rule_refused_in_the_turn_after_one_that_owed_it_goes_on_under_a_goal() -> TestResult {
+    let (_dir, at) = kb("goal-carried")?;
+    let rule = "schema = \"writfold-guard-rule/1\"\nid = \"ask-first\"\nevent = \"stop\"\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"block\"\nlimit = 1\n";
+    std::fs::write(at.join(".writfold/guards/ask-first.toml"), rule)?;
+    let script = ["a", "b", "c", "d", "e", "f"].map(says).to_vec();
+    let mut session = Session::open(&at, script)?;
+    let refusals = |views: &[View]| {
+        (views.iter())
+            .filter_map(|view| match view {
+                View::Refused { reason, .. } => Some(reason.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let owed = session.prompt("go");
+    assert_eq!(ended(&owed), Some(Ended::Unsettled), "{owed:?}");
+    let stated = Stated {
+        words: "these are merged".into(),
+        until: None,
+    };
+    let set = session.policy.goal.set(stated, false);
+    session.journal.goal(&set.ok_or("not set")?)?;
+    let views = session.prompt("go on");
+    assert_eq!(ended(&views), Some(Ended::Unsettled), "{views:?}");
+    let refused = refusals(&views);
+    assert_eq!(refused.len(), 3, "{refused:?}");
+    assert!(
+        refused
+            .iter()
+            .all(|reason| reason.ends_with("\nthe goal is open too: these are merged")),
+        "{refused:?}"
+    );
+    Ok(())
+}

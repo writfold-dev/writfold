@@ -107,8 +107,8 @@ pub fn typed(rest: &str) -> Result<Typed, String> {
         .filter(|(words, tail)| (words.is_empty() || words.ends_with(' ')) && tail.ends_with('"'));
     let (words, until) = match quoted {
         Some((words, tail)) => {
-            let command = tail.strip_suffix('"').unwrap_or(tail);
-            if command.trim().is_empty() {
+            let command = tail.strip_suffix('"').unwrap_or(tail).trim();
+            if command.is_empty() {
                 return Err("`until` names no command: nothing was opened".to_owned());
             }
             (words.trim(), Some(command.to_owned()))
@@ -189,6 +189,7 @@ mod tests {
             typed("ci is green until \"gh pr checks 7\""),
             set("ci is green", Some("gh pr checks 7"))
         );
+        assert_eq!(typed("until \" make check \""), set("", Some("make check")));
         assert_eq!(typed("wait until merged"), set("wait until merged", None));
         for refused in [
             "more 100",

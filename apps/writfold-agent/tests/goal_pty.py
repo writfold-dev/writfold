@@ -10,6 +10,7 @@ on the first failure.
 import http.server
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -31,8 +32,29 @@ ASKED = []
 
 def claim():
     """The recorded call, as the model's claim of the goal."""
-    args = json.dumps({'question': 'all four are merged', 'goal': True,
-                       'options': [{'label': 'a', 'says': 'b'}, {'label': 'c', 'says': 'd'}]})
+    return call('ask', {'question': 'all four are merged', 'goal': True,
+                        'options': [{'label': 'a', 'says': 'b'}, {'label': 'c', 'says': 'd'}]})
+
+
+def says(words):
+    """The recorded answer, with `words` for its own."""
+    rows = []
+    for event in TEXT.decode().split('\n\n'):
+        head, _, data = event.partition('data: ')
+        if not data:
+            continue
+        data = json.loads(data)
+        if 'delta' in data:
+            data['delta'] = words if data['delta'].startswith('Caf') else ''
+        if 'text' in data:
+            data['text'] = words
+        rows.append(f'{head}data: {json.dumps(data)}\n\n')
+    return ''.join(rows).encode()
+
+
+def call(tool, given):
+    """The recorded call, as one of `tool`."""
+    args = json.dumps(given)
     rows = []
     for event in open(os.path.join(FIXTURES, 'call.sse')).read().split('\n\n'):
         head, _, data = event.partition('data: ')
@@ -42,7 +64,7 @@ def claim():
         if 'arguments' in data:
             data['arguments'] = args
         if data.get('item', {}).get('type') == 'function_call':
-            data['item']['name'] = 'ask'
+            data['item']['name'] = tool
             if data['item']['arguments']:
                 data['item']['arguments'] = args
         rows.append(f'{head}data: {json.dumps(data)}\n\n')
@@ -224,14 +246,17 @@ line('/goal drop')
 until(lambda: 'Goal dropped: fix the build' in screen(), 'drop')
 until(lambda: not goal_row(), 'no row after it')
 
-# Open again, leave, and resume: shown, and nothing is asked.
-ANSWERS.extend([TEXT, TEXT, TEXT])
+# A command that fails ran to its end all the same, and reaches nothing.
+ANSWERS.extend([call('run', {'command': 'false'}), TEXT, TEXT, TEXT])
 line('/goal until "false"')
 box('Hold this session to a goal?')
 check('when this exits 0 as the agent' in shown() and '$ false' in shown(), 'a command, whole')
 keys('Enter')
 idle('Goal set: false')
-check('false has not been run since the goal was set' in screen(), 'what is missing')
+ran = re.findall(r'exit 1 · (#\d+)', screen())
+check(ran and f'false ended with exit 1 · {ran[-1]}' in screen(),
+      'why, with the number of the row of the call')
+check('Goal reached: false' not in screen() and goal_row(), 'a failed command reaches nothing')
 tmux('resize-window', '-t', 'u', '-x', '59')
 until(lambda: not goal_row(), 'no row below 60 columns')
 tmux('resize-window', '-t', 'u', '-x', '110')
@@ -247,6 +272,37 @@ time.sleep(2)
 check(len(ASKED) == asked, 'and starts nothing')
 line('/quit')
 until(lambda: 'exit=' in shown(), 'it leaves again')
+own_home.kill_server(SOCK)
+
+# One that passes, as the last call, reaches it.
+ANSWERS.append(call('run', {'command': 'true'}))
+start('s-true')
+line('/goal until "true"')
+box('Hold this session to a goal?')
+keys('Enter')
+until(lambda: 'Goal reached: true' in screen() and 'passed as the last call' in screen(),
+      'a command that passes reaches it')
+line('/quit')
+until(lambda: 'exit=0' in shown(), 'it leaves, settled')
+own_home.kill_server(SOCK)
+
+# An instruction file, a tool's result and a child's report hold the words.
+open(os.path.join(KB, 'AGENTS.md'), 'w').write('/goal from the instructions\n')
+open(os.path.join(KB, 'note.txt'), 'w').write('/goal from a file\n')
+asked = len(ASKED)
+ANSWERS.extend([call('read', {'path': 'note.txt'}),
+                call('spawn', {'prompt': 'look around', 'name': 'looker'}),
+                says('/goal from a child'), says('all read')])
+start('s-words')
+line('look')
+until(lambda: 'all read' in screen(), 'the turn is over')
+told = ''.join(ASKED[asked:])
+for words in ['/goal from the instructions', '/goal from a file', '/goal from a child']:
+    check(words in told, f'the model was given: {words}')
+check('Hold this session' not in screen() and not goal_row() and 'Goal set' not in screen(),
+      'and none of them opens a goal')
+line('/quit')
+until(lambda: 'exit=0' in shown(), 'it leaves')
 own_home.kill_server(SOCK)
 
 # With nobody there it is not held.

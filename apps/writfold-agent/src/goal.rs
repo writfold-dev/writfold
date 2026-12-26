@@ -11,6 +11,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use writfold_harness::{
+    did::Did,
     event::{Event, View},
     id::AgentId,
     question::{Choice, Question},
@@ -87,6 +88,17 @@ struct Witness {
     ran: Option<(u64, Option<i32>, bool)>,
     /// The first call that came after it.
     after: Option<u64>,
+    /// The command ran, in a folder that is not the session's.
+    elsewhere: Option<u64>,
+}
+
+impl Witness {
+    /// Another call returned: a pass before it is not the last call.
+    fn came(&mut self, record: u64) {
+        if self.ran.is_some() {
+            self.after.get_or_insert(record);
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -177,13 +189,14 @@ impl Shared {
     /// An event the engine applied: the operator's pick, read here and from
     /// no text.
     pub fn applied(&self, event: &Event) {
-        if let Event::OperatorChose {
-            request,
-            choice: Choice::Picks(picks),
-        } = event
-            && picks.as_slice() == [1]
-        {
-            self.state().yes = Some(request.0);
+        // Every choice decides: the last one for a request is its answer.
+        if let Event::OperatorChose { request, choice } = event {
+            let mut state = self.state();
+            if matches!(choice, Choice::Picks(picks) if picks.as_slice() == [1]) {
+                state.yes = Some(request.0);
+            } else if state.yes == Some(request.0) {
+                state.yes = None;
+            }
         }
     }
 
@@ -193,11 +206,11 @@ impl Shared {
         self.state().witness = Witness::default();
     }
 
-    /// A call of the main agent returned. `home`: it ran in the session's
-    /// folder. The command's line, byte for byte, is the check; the yes of
-    /// the operator on this claim's box ends the goal.
-    pub fn returned(&self, call: &Call, outcome: Option<&Outcome>, home: bool) {
-        let ok = outcome.is_some_and(|done| done.status == Status::Ok);
+    /// A call of the main agent returned, recorded as `#record` as its own
+    /// row says. `home`: it ran in the session's folder. The command's
+    /// line, byte for byte, is the check; the yes of the operator on this
+    /// claim's box ends the goal.
+    pub fn returned(&self, record: u64, call: &Call, outcome: Option<&Outcome>, home: bool) {
         let request = outcome
             .and_then(|done| done.receipt.source.as_deref())
             .and_then(|source| source.strip_prefix("operator:ask#"))
@@ -207,23 +220,34 @@ impl Shared {
             let Some(stated) = &state.open else {
                 return;
             };
-            let checks = call.kind == Kind::Shell
-                && stated.until.as_deref() == Some(call.subject.as_str())
-                && home;
-            if checks {
-                let exit = outcome.and_then(|done| exit_of(&done.text));
+            let line =
+                call.kind == Kind::Shell && stated.until.as_deref() == Some(call.subject.as_str());
+            if line && home {
+                // A command that ran to its end is `Ok` whatever it exited
+                // with, and what it printed says nothing: its exit is what
+                // the host saw it do.
+                let exit = outcome.and_then(exit);
+                let ok = exit == Some(0) && outcome.is_some_and(|done| done.status == Status::Ok);
                 state.witness = Witness {
-                    ran: Some((call.id.0, exit, ok)),
-                    after: None,
+                    ran: Some((record, exit, ok)),
+                    ..Witness::default()
                 };
-            } else if state.witness.ran.is_some() {
-                state.witness.after.get_or_insert(call.id.0);
+            } else {
+                state.witness.came(record);
+                if line {
+                    state.witness.elsewhere = Some(record);
+                }
             }
             claims(call) && request.is_some() && request == state.yes.take()
         };
         if said && let Some(ended) = self.end(How::Said) {
             self.keep(ended);
         }
+    }
+
+    /// A child's call returned: what passed before it says nothing now.
+    pub fn child_returned(&self, record: u64) {
+        self.state().witness.came(record);
     }
 
     /// The main agent wants to end its turn. A command that passed as its
@@ -243,9 +267,12 @@ impl Shared {
             (None, ..) => {
                 "it ended its turn and did not ask you whether the goal is reached".into()
             }
-            (Some(command), None, _) => {
-                format!("{command} has not been run since the goal was set")
-            }
+            (Some(command), None, _) => match witness.elsewhere {
+                Some(call) => format!(
+                    "{command} ran in another folder than the session's · #{call}: run it there"
+                ),
+                None => format!("{command} has not been run since the goal was set"),
+            },
             (Some(command), Some((call, _, true)), Some(after)) => format!(
                 "{command} passed in #{call}, but #{after} came after it: it has to be the last call"
             ),
@@ -273,11 +300,12 @@ impl Shared {
     }
 }
 
-/// The exit a `run` said.
-fn exit_of(text: &str) -> Option<i32> {
-    (text.lines().rev())
-        .find_map(|line| line.strip_prefix("exit "))
-        .and_then(|number| number.trim().parse().ok())
+/// The exit code of the command a `run` ran; none when it did not exit.
+fn exit(done: &Outcome) -> Option<i32> {
+    done.did.iter().find_map(|did| match did {
+        Did::Exit(code) => *code,
+        _ => None,
+    })
 }
 
 /// What the model is told it can do.

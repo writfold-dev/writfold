@@ -244,9 +244,12 @@ impl CorePolicy {
                 self.recorded = self.recorded.saturating_add(1);
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
+                let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
                 if agent == 0 {
                     let home = self.cwd_of(agent) == self.cwd;
-                    self.goal.returned(call, outcome, home);
+                    self.goal.returned(record, call, outcome, home);
+                } else {
+                    self.goal.child_returned(record);
                 }
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)

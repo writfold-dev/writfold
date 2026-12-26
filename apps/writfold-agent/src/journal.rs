@@ -265,8 +265,8 @@ impl FileJournal {
 
 impl Journal for FileJournal {
     fn applied(&mut self, event: &Event) -> Result<(), String> {
-        self.goal.applied(event);
         self.write(&codec::applied(event), false)?;
+        self.goal.applied(event);
         if let Event::ToolReturned { call, outcome } = event {
             self.returned.insert(*call, outcome.clone());
         }
