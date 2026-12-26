@@ -34,7 +34,7 @@ fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
 /// A file that cannot be read says nothing: the start has refused it. The
 /// models it lists for children are named in full.
 fn read(file: &Path) -> Option<Declared> {
-    let text = std::fs::read_to_string(file).ok()?;
+    let text = writfold_runtime::fs::read_file_to_string(file).ok()?;
     let mut said = crate::roots::parse(&text).ok()?;
     for one in said.children.iter_mut().flatten() {
         one.id = providers::full(&one.id);
@@ -173,7 +173,7 @@ pub fn rewrite(
     // A linked file is written where it lives, so the link stays.
     let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let said = |why: std::io::Error| format!("{}: {why}", file.display());
-    let held = match std::fs::read_to_string(&file) {
+    let held = match writfold_runtime::fs::read_file_to_string(&file) {
         Ok(text) => Some(text),
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
         Err(why) => return Err(said(why)),

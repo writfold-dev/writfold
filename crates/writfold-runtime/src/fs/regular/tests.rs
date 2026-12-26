@@ -59,6 +59,13 @@ fn a_pipe_and_a_device_are_refused_and_a_link_to_a_file_is_read() -> TestResult 
         said(&at("to-file"), open_regular_file_unlinked)?,
         "not a regular file"
     );
+    assert_eq!(read_file_to_string(&at("to-file"))?, "held\n");
+    let refused = read_file(&at("to-pipe")).map_err(|why| why.to_string());
+    assert_eq!(refused, Err("not a regular file".to_owned()));
+    let big = std::fs::File::create(at("big"))?;
+    big.set_len(MOST + 1)?;
+    let refused = read_file(&at("big")).map_err(|why| why.kind());
+    assert_eq!(refused, Err(io::ErrorKind::FileTooLarge));
     let folder = said(dir.path(), open_regular_file)?;
     assert!(folder.starts_with("Is a directory"), "{folder}");
     Ok(())

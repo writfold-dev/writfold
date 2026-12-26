@@ -14,6 +14,10 @@ Every gate runs once more after the update: a gate now records what kind of file
 
 **In core**
 
+- **fix: `plan set --from`, a session's start and the flow check end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A file of `.writfold/` that is no regular file is refused by name, and a record that leads to one counts as unreadable. `--from` takes a regular file of at most 16 MiB, so no longer a pipe such as `/dev/stdin`.
+
+- **Before this release, a link to a device or a pipe in the tree could make Git wait or read without end**, at a gate run that hashed it ([#1559](https://github.com/writfold-dev/writfold/issues/1559)).
+
 - **fix: a gate sees a change in a file that is hidden from `git status`** ([#1562](https://github.com/writfold-dev/writfold/issues/1562)), by `assume-unchanged`, by `skip-worktree` or by a sparse checkout. Its receipt goes stale, and a run on such a tree is `unknown` until the file is shown again or put back. A file hidden on purpose that lies outside every gate's scope is left alone. `plan status`, `gate status` and the session start run one `git` command more for it.
 
 - **fix: a `find` of common words no longer takes seconds on a KB with very large files** ([#1533](https://github.com/writfold-dev/writfold/issues/1533)). The line shown under a text match was marked in the whole body at once, which for a body of 5 MB that holds the word took about 2 s. A long body is marked part by part, up to the first match. Same answers: 5.3 s before, 0.5 s after, for two common words on a field-shaped generated KB. A `find` of one word that names tens of thousands of headings asks for the name and line of the rows it shows only, where it asked for every one.
@@ -28,8 +32,6 @@ Every gate runs once more after the update: a gate now records what kind of file
 **In the harness**
 
 - **fix: `read` and `commit` end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). `read`, `edit` and `search` take a regular file only, and `commit` shows a link as the path it holds.
-
-- **Before this release, a link to a device or a pipe in the tree could make Git wait or read without end** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)).
 
 - **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.
 - **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.

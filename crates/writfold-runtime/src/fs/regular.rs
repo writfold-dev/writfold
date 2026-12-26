@@ -3,10 +3,47 @@
 //! looked at before it is opened, opened without waiting, and looked at
 //! again, since another may have taken the name between the two.
 
-use rustix::fs::{Mode, OFlags};
+use super::{PinnedFile, ReadExtent};
+use rustix::fs::{CWD, Mode, OFlags};
 use std::fs::{File, Metadata};
 use std::io;
 use std::path::Path;
+use writfold_domain::ByteCount;
+
+/// The most a definition, a harness file or an instructions file is read.
+const MOST: u64 = 16 << 20;
+
+/// The bytes of the regular file `path` leads to: the links are followed
+/// first, and the file they lead to is read by the bounded reader, whole or
+/// not at all.
+pub fn read_file(path: &Path) -> io::Result<Vec<u8>> {
+    let real = std::fs::canonicalize(path)?;
+    looked(&std::fs::metadata(&real)?)?;
+    let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
+        return Err(rustix::io::Errno::ISDIR.into());
+    };
+    // Only named, not listed: a folder that may be passed through is enough.
+    let flags = OFlags::PATH | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let pinned = PinnedFile {
+        parent: rustix::fs::openat(CWD, parent, flags, Mode::empty())?,
+        name: name.to_owned(),
+    };
+    let limit = ByteCount::new(MOST).map_err(io::Error::other)?;
+    let read = pinned.read(limit).map_err(io::Error::other)?;
+    match read.extent() {
+        ReadExtent::Complete => Ok(read.into_bytes()),
+        ReadExtent::Truncated { .. } => Err(io::Error::new(
+            io::ErrorKind::FileTooLarge,
+            "larger than 16 MiB",
+        )),
+    }
+}
+
+/// [`read_file`] as text.
+pub fn read_file_to_string(path: &Path) -> io::Result<String> {
+    String::from_utf8(read_file(path)?)
+        .map_err(|why| io::Error::new(io::ErrorKind::InvalidData, why.utf8_error()))
+}
 
 /// Open the regular file `path` leads to, links followed. What is no
 /// regular file is refused unopened.

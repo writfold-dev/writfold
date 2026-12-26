@@ -177,3 +177,35 @@ fn commit_takes_a_link_as_the_link_it_is() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn a_session_says_which_of_its_files_is_no_file() -> TestResult {
+    for (at, name) in ["harness.toml", "agents/x.toml", "agents/x.md"]
+        .iter()
+        .enumerate()
+    {
+        let (_dir, kb, run) = world(&format!("irr-start-{at}"))?;
+        let file = kb.join(".writfold").join(name);
+        std::fs::create_dir_all(file.parent().ok_or("no folder")?)?;
+        pipe(&file)?;
+        let (said, code) = session(&kb, &run, r#"[["done"]]"#, None)?;
+        assert_ne!(code, 0, "{name}: {said}");
+        assert!(said.contains(name), "{name}: {said}");
+        assert!(said.contains("not a regular file"), "{name}: {said}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_harness_file_that_is_a_link_to_a_file_is_read() -> TestResult {
+    let (_dir, kb, run) = world("irr-linked")?;
+    put(
+        &kb.join("narrowed.toml"),
+        "schema = \"writfold-harness/1\"\n[effects]\nnetwork = \"held\"\n",
+    )?;
+    std::os::unix::fs::symlink("../narrowed.toml", kb.join(".writfold/harness.toml"))?;
+    let (said, code) = session(&kb, &run, r#"[["done"]]"#, None)?;
+    assert_ne!(code, 0, "{said}");
+    assert!(said.contains("can only narrow"), "{said}");
+    Ok(())
+}

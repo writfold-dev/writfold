@@ -56,7 +56,7 @@ fn chosen(loaded: &Loaded, ws: &Workspace, request: &Request, verb: &PlanVerb) -
     let (t, source) = match (template, from) {
         (Some(name), None) => template::find(&ws.root, repo, name)?,
         (None, Some(file)) => {
-            let bytes = std::fs::read(request.cwd.join(file))?;
+            let bytes = writfold_runtime::fs::read_file(&request.cwd.join(file))?;
             let shown = file
                 .file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
