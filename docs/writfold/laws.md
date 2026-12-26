@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=421 declared_out=316 remainder=0 of 737`
+`LAW_COVERAGE judged=422 declared_out=318 remainder=0 of 740`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -6946,7 +6946,7 @@ guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀
 ```
 
 - Implemented by: `native.authority.answer.answer`, `native.authority.far`
-- Caught by: `authority-law-project-holds`, `authority-law-confirm-skips-beyond`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
+- Caught by: `authority-law-project-holds`, `authority-law-confirm-skips-beyond`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-whole-guarded`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
 
 ### `Calculus.Authority.prefix_take`
 
@@ -6975,7 +6975,7 @@ answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) : (∀ s, answer r e w =
 ```
 
 - Implemented by: `native.authority.answer.answer`
-- Caught by: `authority-law-under-no-words`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
+- Caught by: `authority-law-under-no-words`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-empty-beginning`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
 
 ### `Calculus.Authority.no_operator_never_asks`
 
@@ -7433,6 +7433,28 @@ session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said) (h : answer 
 
 - Implemented by: `native.authority.answer.answer`
 - Caught by: `authority-law-answer-session-guarded`
+
+### `Calculus.Authority.empty_covers_nothing`
+
+A beginning with no word gives no answer: a session yes is never wider than words that were shown.
+
+```lean
+empty_covers_nothing (r : Nat) (e : Effect) (n : Nat) (h : e.name.take n = []) : answer r e (some n) = none
+```
+
+- Implemented by: `native.authority.answer.answer`
+- Caught by: `authority-law-answer-empty-beginning`
+
+### `Calculus.Authority.whole_never_guarded`
+
+The whole act is its own answer: it covers no guarded effect, it is for the session and about that act at that rung, and none is made above beyond.
+
+```lean
+whole_never_guarded (r : Nat) (e x : Effect) (s : Said) (h : answerWhole r e = some s) (hx : x.far = .guarded) : covers s.scope x = false
+```
+
+- Implemented by: `native.authority.answer.answer_whole`
+- Caught by: `authority-law-whole-guarded`
 
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 
@@ -12185,6 +12207,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.authority.again.again` | `Calculus.Authority.again` | `Writfold.Core.Conform.authority_again_implements` |
 | `native.authority.again.same_run` | `Calculus.Authority.sameRun` | `Writfold.Core.Conform.authority_same_run_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
+| `native.authority.answer.answer_whole` | `Calculus.Authority.answerWhole` | `Writfold.Core.Conform.authority_answer_whole_implements` |
 | `native.authority.child.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
 | `native.authority.decide.covers` | `Calculus.Authority.covers` | `Writfold.Core.Conform.authority_covers_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
@@ -12596,6 +12619,8 @@ and the theorem that says what the absent key does.
 | `native.authority.again.same_words` | whether two lists of numbers are one, used inside same_run; authority_same_words_spec proves it |
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
+| `native.authority.answer.never_kept` | whether nothing is kept for the session, used inside answer and answer_whole; authority_never_kept_spec proves it is the rung above beyond |
+| `native.authority.answer.yes` | the statement an answer is, used inside answer and answer_whole; authority_yes_spec proves what it says |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
 | `native.authority.child.fits_twice` | whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |

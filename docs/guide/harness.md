@@ -234,7 +234,9 @@ desktop, a program of another system. The `run` description says so, and
 says to name folders in `read` or `write`, or to use the `commit` or
 `worktree` tool, instead. The box of an `outside` call says how often it
 asks (`asked each time, unless you answer for this exact command` for one plain
-command, else `asked every time`), and has a row `instead` where something
+command, else `asked every time`; that yes is to the command line and not to
+the files it runs, so the same line passes with no box afterwards, whatever
+those files then do, and its result names the approval), and has a row `instead` where something
 smaller would do: a work folder when the call names one folder to write, a
 read when it names one to read, a tool when the line begins with a Git verb
 the host does. A refused `outside` call that named folders is answered with a

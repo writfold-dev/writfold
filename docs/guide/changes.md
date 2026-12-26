@@ -12,7 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **What behaves differently**
 
-- **A yes for the session to an `outside` command is for that command only** ([#1351](https://github.com/writfold-dev/writfold/issues/1351)). It no longer covers other commands that begin with the same words: the words, the folder, the network and the folders shown must all be the same. A push to a default or protected branch, or a publish that is guarded, is asked every time and offers no session yes. A yes for the network by leading words is as before.
+- **A yes for the session to an `outside` command is for that command only** ([#1351](https://github.com/writfold-dev/writfold/issues/1351)). It no longer covers other commands that begin with the same words: the words, the folder, the network and the folders shown must all be the same. A push to a default or protected branch, or a publish that is guarded, offers no session yes of its own. The yes is to the command line and not to the files it runs: the same line run after a script or a Makefile changed passes too, with no box, and what it does there is not asked about. The result then begins with the approval that let it run. A yes for the network by leading words is as before.
 
 ## v0.6.0-dev.91.7
 

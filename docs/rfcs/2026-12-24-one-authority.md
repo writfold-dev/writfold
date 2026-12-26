@@ -865,6 +865,27 @@ nothing), `compound_never_covered`, `session_never_guarded`.
 
 `/approvals` lists such a yes like any other and revokes it.
 
+**What "equal" does not cover.** The yes is to the command line, not to the
+files it runs: the same line after a script or a build file changed is the
+same run. A run past the sandbox, guarded acts included, may then pass with no
+box at that call. What the box, the guide and this amendment promise is the
+line, the folder, the network and the folders shown.
+
+"The folder" in the kernel is the agent the call is of. That is sound only
+while an agent's folder cannot change within a session, which is an invariant:
+a command takes no folder to start in, and an agent's own tree is made once
+and never moved. A test breaks if either changes.
+
+**Equal means equal.** The kernel compares numbers. Each session keeps a table
+that gives every word a number of its own, so two numbers are equal exactly
+when the words are, for commands, leading words, folders, origins and bind
+paths alike. A resume fills the table again from the journal's words.
+
+**The whole act** is an answer of its own, `authority::answer_whole`. A width
+with no word gives no answer (`empty_covers_nothing`). What `again` returns is
+the statement the decision reads, and it names the approval that said yes; the
+result of that run begins with it.
+
 ## Sources
 
 1. Birgisson and others, "Macaroons: Cookies with Contextual Caveats for
