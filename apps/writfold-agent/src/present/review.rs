@@ -55,6 +55,8 @@ impl Present {
         }
         self.shared.return_terminal();
         screen.resized()?;
+        // The program that had the terminal may have titled it.
+        self.presence.retitle();
         self.clock.mark(Cause::Input);
         done
     }

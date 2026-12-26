@@ -17,6 +17,7 @@ impl Present {
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();
+        self.tell(now_ms, screen, scene)?;
         if !self.clock.due(now_ms) {
             return Ok(None);
         }

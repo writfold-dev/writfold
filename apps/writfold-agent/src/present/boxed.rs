@@ -1,5 +1,5 @@
 //! The decision box in the live session (#551, #966): when it has the
-//! keys, what it paints, and the bell when one opens.
+//! keys and what it paints.
 use super::{Present, Size, Step};
 use crate::inline::Inline;
 use std::io::{self, Write};
@@ -13,9 +13,6 @@ use writfold_harness_view::{
 /// The longest that keys dropped under a box keep it from taking any: a key
 /// held down does not lock it for ever.
 const HUSH_CAP_MS: u64 = 5_000;
-
-/// How long without a key makes a terminal idle for the bell.
-const IDLE_MS: u64 = 5_000;
 
 /// What the live session knows of the decision box.
 #[derive(Default)]
@@ -104,7 +101,7 @@ impl Present {
         if self.typed_for_the_box() {
             self.ask.typed = Some(self.ask.now);
         }
-        let Some(front) = scene.front() else {
+        if scene.front().is_none() {
             self.shared.unhush();
             self.ask.boxed = None;
             self.ask.drawn = None;
@@ -123,9 +120,6 @@ impl Present {
                 self.paint_review(room, size)
             });
         };
-        if self.ask.boxed.is_none() {
-            self.ring(scene, front, screen)?;
-        }
         let held = !self.surface.draft_empty();
         let typed = self.ask.typed;
         let boxed = self.ask.boxed.get_or_insert_with(|| {
@@ -170,23 +164,6 @@ impl Present {
         if self.ask.boxed.as_ref().is_some_and(|boxed| !boxed.live()) {
             self.clock.mark(Cause::Stream);
         }
-    }
-
-    /// The bell and the terminal's title when a box opens on a terminal
-    /// the operator has not touched for a while (`WRITFOLD_BELL=0` turns
-    /// it off).
-    fn ring<W: Write>(
-        &mut self,
-        scene: &Scene,
-        ask: &writfold_harness_view::scene::AskRow,
-        screen: &mut Inline<W>,
-    ) -> io::Result<()> {
-        let idle = self.ask.idle(IDLE_MS);
-        if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
-            return Ok(());
-        }
-        let who = writfold_harness_view::decide::escape(&scene.name(ask.agent));
-        screen.raw(&format!("\x07\x1b]0;writfold: {who} asks\x07"))
     }
 
     /// A press on one of the box's rows: it focuses, and a second press

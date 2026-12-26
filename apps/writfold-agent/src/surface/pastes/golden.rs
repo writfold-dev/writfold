@@ -70,6 +70,7 @@ fn shown(acts: &[Act], width: usize, ascii: bool) -> String {
         label: label.to_owned(),
         left,
         instead: None,
+        alone: false,
     };
     let fields = Fields {
         place: Place {

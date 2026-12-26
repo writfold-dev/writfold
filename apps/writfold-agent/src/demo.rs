@@ -43,6 +43,7 @@ fn place() -> Fields {
             label: "context".to_owned(),
             left: 66,
             instead: None,
+            alone: false,
         }),
         plan: left(),
         news: News {
@@ -67,6 +68,7 @@ fn left() -> Option<Share> {
         label: standing.label,
         left: standing.left,
         instead: None,
+        alone: false,
     })
 }
 
