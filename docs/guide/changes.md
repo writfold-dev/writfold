@@ -39,6 +39,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 **In the KB**
 
 - **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
+  - **What you can notice:** if you have a gate whose command is `writfold kb find --where … --expect …` (a query gate) and a definition file under `.writfold/vocabulary/` did not read at some time, it may hold a pass it should not: the pass stays `satisfied` after the repair when the gate's scope does not cover that file, and while the file is still broken. You can see it: `writfold kb vocab check` names a file that does not read, and the gate's receipt in the run is older than your repair. Run the gate again: `writfold kb gate run NAME`.
 
 ## v0.6.0-dev.91.7.1
 
