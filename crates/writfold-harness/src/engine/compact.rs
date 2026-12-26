@@ -216,7 +216,9 @@ impl Engine {
                 out.push(Command::Show(View::Compacted { agent, cut }));
                 return;
             }
-            Cut::Open => "a call is open: nothing was cut",
+            Cut::Open => {
+                "a call is open: nothing was cut; your next message closes it, then /compact"
+            }
             Cut::Parted => "a result has no call before it: nothing was cut",
             Cut::Tiny => {
                 "the rows that must be put back do not fit the room left: nothing was cut and nothing was dropped"
