@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.9.1
+
+- **`/settle` answers whatever holds a session, and `/status clear` is gone** ([#1555](https://github.com/writfold-dev/writfold/issues/1555)). An open gate attempt has its box without waiting for a refused call, in every mode; an uncertain call has one that says which call and what clearing means. One box at a time, the oldest first. A cleared call gets a journal line of its own and stays cleared over a resume; a binary from before this line refuses a journal that holds it.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

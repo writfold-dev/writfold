@@ -31,6 +31,7 @@ fn scene() -> Scene {
 
 fn stands() -> Stands {
     Stands {
+        held: Vec::new(),
         signed_in: "Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage".into(),
         effort_from: None,
         own: None,
