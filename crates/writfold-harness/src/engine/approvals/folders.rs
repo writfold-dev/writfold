@@ -3,7 +3,10 @@
 //! session. Every cover is decided in `native::approval`; this only interns
 //! the paths.
 use super::super::{Engine, questions::argv};
-use super::web_cover::session_words;
+use super::{
+    held::{Form, asked},
+    web_cover::session_words,
+};
 use crate::wants::numbers;
 use crate::{
     event::{Command, Shown},
@@ -13,17 +16,8 @@ use crate::{
 use writfold_core::native::{
     absent::{self, Giver},
     approval::{self, Folder, Standing},
-    authority::{self, By},
+    authority::{self, Act, At, By, Effect, Said},
 };
-
-/// Folders the operator let calls read until the session ends.
-#[derive(Debug)]
-pub(crate) struct Kept {
-    pub id: u64,
-    /// Canonical paths, exactly the ones the box showed.
-    pub paths: Vec<String>,
-    pub digest: String,
-}
 
 /// A path as the proved kernel reads it: its components, interned.
 pub(super) fn components(path: &str) -> Vec<u64> {
@@ -32,6 +26,25 @@ pub(super) fn components(path: &str) -> Vec<u64> {
         .map(str::to_owned)
         .collect();
     numbers(&parts)
+}
+
+/// Reading `path` as an answer for it would be asked, with how many words.
+fn read(path: &str) -> (Effect, usize) {
+    let name = components(path);
+    let wide = name.len();
+    (asked(Act::Read, At::Beyond, name), wide)
+}
+
+/// The effect of showing `shown`: a write is another act, and a folder that
+/// may hold a sign-in is guarded, so no answer for the session is about it.
+fn wanted(shown: &Shown) -> Effect {
+    let act = if shown.write { Act::Write } else { Act::Read };
+    let at = if shown.signin {
+        At::Guarded
+    } else {
+        At::Beyond
+    };
+    asked(act, at, components(&shown.path))
 }
 
 pub(super) fn folder(shown: &Shown) -> Folder {
@@ -51,21 +64,28 @@ impl Engine {
     }
 
     /// Whether a session approval covers every folder the call asks for,
-    /// and the calling agent may read them.
+    /// and the calling agent may read them. A work folder is read as an
+    /// answer for it would be.
     pub(in crate::engine) fn folders_covered(&self, call: &Call) -> bool {
-        let granted: Vec<Vec<u64>> = (self.kept.iter())
-            .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
-            .chain(self.work.iter().map(|work| components(&work.path)))
-            .collect();
         // A work folder covers reading and writing; what is left is read.
-        let asked: Vec<Folder> = (call.shows.iter())
+        let mut left = (call.shows.iter())
             .filter(|shown| !(shown.write && self.in_work(&[shown])))
-            .map(folder)
-            .collect();
-        if asked.is_empty() {
+            .peekable();
+        if left.peek().is_none() {
             return !call.shows.is_empty();
         }
-        let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
+        let work: Vec<Said> = (self.work.iter())
+            .filter_map(|work| {
+                let (effect, wide) = read(&work.path);
+                authority::answer(0, &effect, Some(wide)).filter(|_| wide > 0)
+            })
+            .collect();
+        let all = left.all(|shown| {
+            let effect = wanted(shown);
+            self.answered(|form| matches!(form, Form::Folders(_)), &effect)
+                || (work.iter()).any(|said| authority::covers(said.scope(), &effect))
+        });
+        let cleared = approval::session_rungs(all, false);
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
         self.approvals_count()
             && grants.is_some_and(|grants| approval::child_rungs(grants, cleared).folders)
@@ -132,20 +152,12 @@ impl Engine {
         if paths.is_empty() {
             return;
         }
-        self.next_approval = self.next_approval.saturating_add(1);
-        self.kept.push(Kept {
-            id: self.next_approval,
-            paths,
-            digest: self.digest.of(call),
-        });
-        self.show_approvals(out);
-    }
-
-    /// The folders kept for the session, for a resume to say.
-    pub fn kept_folders(&self) -> Vec<String> {
-        (self.kept.iter())
-            .flat_map(|kept| kept.paths.iter().cloned())
-            .collect()
+        // The root has no words, and no words would be every folder.
+        let asked: Vec<_> = (paths.iter().map(|path| read(path)))
+            .filter(|(_, wide)| *wide > 0)
+            .collect();
+        let digest = self.digest.of(call);
+        self.hold(Form::Folders(paths), &asked, digest, out);
     }
 
     /// Why each thing the call reaches for is asked, a row each.

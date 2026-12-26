@@ -311,15 +311,10 @@ pub struct Engine {
     pub(crate) asks: Vec<ask::Open>,
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
-    pub(crate) approvals: Vec<ask::Approval>,
-    /// Commits approved for one branch until the session ends (#853).
-    pub(crate) commits: Vec<approvals::commits::Branch>,
-    /// The network, allowed for the session (#1297).
-    pub(crate) network: Option<approvals::network::Network>,
+    /// The answers for the session, in one list (#1351).
+    pub(crate) answers: Vec<approvals::held::Session>,
     /// What each mode held without asking (#1297).
     unasked: Vec<approvals::unasked::Tally>,
-    /// Folders kept shown for the session (#981).
-    pub(crate) kept: Vec<approvals::folders::Kept>,
     /// The work folders (#1293).
     pub(crate) work: Vec<approvals::work::Folder>,
     /// What was approved once, for the record (`/approvals`).

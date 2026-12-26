@@ -475,12 +475,6 @@ theorem = "Writfold.Core.Conform.approval_settle_implements"
 laws = ["Calculus.Approval.approval_never_lifts_deny", "Calculus.Approval.pass_needs_answer", "Calculus.Approval.settle_only_asks"]
 
 [[link]]
-function = "native.approval.covers"
-implements = "Calculus.Approval.covers"
-theorem = "Writfold.Core.Conform.approval_covers_implements"
-laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing"]
-
-[[link]]
 function = "native.approval.met_after"
 implements = "Calculus.Approval.metAfter"
 theorem = "Writfold.Core.Conform.approval_met_after_implements"
@@ -508,13 +502,7 @@ laws = ["Calculus.Approval.passed_owed_not_settled"]
 function = "native.approval.grantable"
 implements = "Calculus.Approval.grantable"
 theorem = "Writfold.Core.Conform.approval_grantable_implements"
-laws = ["Calculus.Approval.secret_never_covered"]
-
-[[link]]
-function = "native.approval.covers_folders"
-implements = "Calculus.Approval.coversFolders"
-theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
-laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
+laws = ["Calculus.Approval.grantable_reads_no_secret"]
 
 [[link]]
 function = "native.approval.work.workable"
@@ -537,18 +525,6 @@ laws = ["Calculus.Approval.work_cover_subset", "Calculus.Approval.work_never_sec
 [[out]]
 function = "native.approval.work.in_work"
 why = "one folder of covers_work; proved by approval_in_work_implements"
-
-[[link]]
-function = "native.approval.covers_hosts"
-implements = "Calculus.Approval.coversHosts"
-theorem = "Writfold.Core.Conform.approval_covers_hosts_implements"
-laws = ["Calculus.Approval.hosts_cover_subset"]
-
-[[link]]
-function = "native.approval.declared"
-implements = "Calculus.Approval.declared"
-theorem = "Writfold.Core.Conform.approval_declared_implements"
-laws = ["Calculus.Approval.declared_prefix_plain_only"]
 
 [[link]]
 function = "native.approval.session_rungs"
@@ -654,19 +630,11 @@ why = "whether a mode is under a ceiling; proved inside next, switch and start (
 
 [[out]]
 function = "native.approval.within"
-why = "whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec)"
-
-[[out]]
-function = "native.approval.covered"
-why = "one folder of covers_folders; proved by approval_covered_implements"
-
-[[out]]
-function = "native.approval.named"
-why = "host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec)"
+why = "whether a path is a granted folder or lies under one by whole components; proved inside covers_work (approval_within_loop_spec)"
 
 [[out]]
 function = "native.approval.prefix"
-why = "whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements)"
+why = "whether words begin a path, within's comparison; approval_prefix_implements proves it"
 
 [[local]]
 type = "native.approval.Mode"
@@ -1656,7 +1624,7 @@ why = "the act's match, used inside covers; authority_about_implements proves it
 function = "native.authority.decide.covers"
 implements = "Calculus.Authority.covers"
 theorem = "Writfold.Core.Conform.authority_covers_implements"
-laws = ["Calculus.Authority.cover_is_prefix", "Calculus.Authority.compound_never_covered"]
+laws = ["Calculus.Authority.cover_is_prefix", "Calculus.Authority.compound_never_covered", "Calculus.Authority.one_word_names_one"]
 
 [[out]]
 function = "native.authority.decide.strength"
@@ -1696,12 +1664,6 @@ laws = [
   "Calculus.Web.allowed_iff", "Calculus.Web.allowed_never_widens",
   "Calculus.Web.project_only_narrows", "Calculus.Web.no_operator_no_web",
 ]
-
-[[link]]
-function = "native.web.covers"
-implements = "Calculus.Web.covers"
-theorem = "Writfold.Core.Conform.web_covers_implements"
-laws = ["Calculus.Web.covers_iff", "Calculus.Web.covers_other_origin"]
 
 [[link]]
 function = "native.web.saw"

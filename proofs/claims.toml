@@ -785,36 +785,6 @@ before = "let begins = prefix(folder, path);"
 after = "let begins = prefix(&folder[..folder.len().saturating_sub(1)], path);"
 
 [[mutant]]
-name = "approval-covered-anywhere"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "if open { held } else { false }"
-after = "open"
-
-[[mutant]]
-name = "approval-folders-any"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "if !covered(granted, &asked[index]) {\n            all = false;"
-after = "if covered(granted, &asked[index]) {\n            all = true;"
-
-[[mutant]]
-name = "approval-hosts-any"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "        if granted[index] == host {"
-after = "        if granted[index] <= host {"
-
-[[mutant]]
-name = "approval-hosts-none-asked"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "    if asked.is_empty() {\n        return false;\n    }\n    let mut all = true;\n    let mut index = 0;\n    while index < asked.len() {\n        if !named"
-after = "    let mut all = true;\n    let mut index = 0;\n    while index < asked.len() {\n        if !named"
-
-[[mutant]]
-name = "approval-declared-compound"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "    let Some(argv) = argv else {\n        return false;\n    };\n    !words.is_empty() && prefix(words, argv)"
-after = "    let Some(argv) = argv else {\n        return true;\n    };\n    !words.is_empty() && prefix(words, argv)"
-
-[[mutant]]
 name = "approval-session-outside"
 file = "crates/writfold-core/src/native/approval.rs"
 before = "        folders,\n        outside: false,"
@@ -1403,12 +1373,6 @@ before = "None => in_operator,"
 after = "None => true,"
 
 [[mutant]]
-name = "web-cover-any-origin"
-file = "crates/writfold-core/src/native/web.rs"
-before = "    held == call\n"
-after = "    held != call\n"
-
-[[mutant]]
 name = "web-saw"
 file = "crates/writfold-core/src/native/web.rs"
 before = "pub fn saw(_recorded: bool, _whole: bool) -> bool {\n    false"
@@ -1947,18 +1911,6 @@ name = "approval-covers-fewer-words"
 file = "crates/writfold-core/src/native/approval.rs"
 before = "    while index < words.len() {\n        if words[index] != argv[index] {"
 after = "    while index + 1 < words.len() {\n        if words[index] != argv[index] {"
-
-[[mutant]]
-name = "approval-covers-ignores-reach"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "same && prefix(words, argv)"
-after = "prefix(words, argv)"
-
-[[mutant]]
-name = "approval-covers-no-argv"
-file = "crates/writfold-core/src/native/approval.rs"
-before = "let Some(argv) = argv else {\n        return false;\n    };\n    if words"
-after = "let Some(argv) = argv else {\n        return true;\n    };\n    if words"
 
 [[mutant]]
 name = "approval-answer-records-witness"
@@ -8233,56 +8185,6 @@ mutants = ["approval-within-sibling"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "covered"
-lean = "writfold_core.native.approval.covered"
-theorems = ["Writfold.Core.Conform.approval_covered_implements"]
-total = "Writfold.Core.Conform.approval_covered_implements"
-mutants = ["approval-covered-anywhere"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "covers_folders"
-lean = "writfold_core.native.approval.covers_folders"
-theorems = ["Writfold.Core.Conform.approval_covers_folders_implements",
-  "Writfold.Core.Conform.approval_covers_folders_loop_spec"]
-total = "Writfold.Core.Conform.approval_covers_folders_implements"
-subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["approval-folders-any"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "named"
-lean = "writfold_core.native.approval.named"
-theorems = ["Writfold.Core.Conform.approval_named_implements", "Writfold.Core.Conform.approval_named_loop_spec"]
-total = "Writfold.Core.Conform.approval_named_implements"
-subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["approval-hosts-any"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "covers_hosts"
-lean = "writfold_core.native.approval.covers_hosts"
-theorems = ["Writfold.Core.Conform.approval_covers_hosts_implements",
-  "Writfold.Core.Conform.approval_covers_hosts_loop_spec"]
-total = "Writfold.Core.Conform.approval_covers_hosts_implements"
-subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["approval-hosts-none-asked"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "declared"
-lean = "writfold_core.native.approval.declared"
-theorems = ["Writfold.Core.Conform.approval_declared_implements"]
-total = "Writfold.Core.Conform.approval_declared_implements"
-mutants = ["approval-declared-compound"]
-
-[[claim]]
-crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval/work.rs"
 function = "workable"
 lean = "writfold_core.native.approval.work.workable"
@@ -8852,15 +8754,6 @@ mutants = ["web-project-widens", "web-no-operator-passes"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/web.rs"
-function = "covers"
-lean = "writfold_core.native.web.covers"
-theorems = ["Writfold.Core.Conform.web_covers_implements"]
-total = "Writfold.Core.Conform.web_covers_implements"
-mutants = ["web-cover-any-origin"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/web.rs"
 function = "saw"
 lean = "writfold_core.native.web.saw"
 theorems = ["Writfold.Core.Conform.web_saw_implements"]
@@ -8979,15 +8872,6 @@ theorems = ["Writfold.Core.Conform.approval_prefix_implements", "Writfold.Core.C
 total = "Writfold.Core.Conform.approval_prefix_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["approval-covers-fewer-words"]
-
-[[claim]]
-crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
-function = "covers"
-lean = "writfold_core.native.approval.covers"
-theorems = ["Writfold.Core.Conform.approval_covers_implements", "Writfold.Core.Conform.approval_covers_total"]
-total = "Writfold.Core.Conform.approval_covers_total"
-mutants = ["approval-covers-ignores-reach", "approval-covers-no-argv"]
 
 [[claim]]
 crate = "writfold-core"
@@ -17641,6 +17525,139 @@ lean = "writfold_core.native.mode.child_mode"
 theorems = ["Writfold.Core.Conform.mode_child_mode_implements"]
 total = "Writfold.Core.Conform.mode_child_mode_implements"
 mutants = ["mode-child-looser"]
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covered"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covered_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covered"
+kind = "mutant"
+name = "approval-covered-anywhere"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_folders"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_folders_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_folders"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_folders_loop_spec"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_folders"
+kind = "mutant"
+name = "approval-folders-any"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "named"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_named_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "named"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_named_loop_spec"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "named"
+kind = "mutant"
+name = "approval-hosts-any"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_hosts"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_hosts_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_hosts"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_hosts_loop_spec"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_hosts"
+kind = "mutant"
+name = "approval-hosts-none-asked"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "declared"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_declared_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "declared"
+kind = "mutant"
+name = "approval-declared-compound"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/web.rs"
+function = "covers"
+kind = "theorem"
+name = "Writfold.Core.Conform.web_covers_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/web.rs"
+function = "covers"
+kind = "mutant"
+name = "web-cover-any-origin"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_implements"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers"
+kind = "theorem"
+name = "Writfold.Core.Conform.approval_covers_total"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers"
+kind = "mutant"
+name = "approval-covers-ignores-reach"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
+
+[[amend]]
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers"
+kind = "mutant"
+name = "approval-covers-no-argv"
+reason = "the function is gone: what a session answer covers is authority::covers over one list of answers (#1351)"
 
 [[amend]]
 file = "crates/writfold-core/src/native/compact.rs"

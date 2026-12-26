@@ -2,32 +2,14 @@
 //! statement over a command's network and nothing else, and it counts only
 //! where nobody but the mode speaks of it: a file's `ask` or `no`, a rule,
 //! the mode itself and a right a child was not given all stand over it.
+use super::held::{Form, asked};
 use crate::{
     engine::Engine,
-    event::{Command, Granted},
+    event::Command,
     tool::{Call, Kind},
 };
 use writfold_core::native::approval::Mode;
-use writfold_core::native::authority::Act;
-
-/// The yes to the network. A resume keeps it, as it keeps folders.
-#[derive(Debug)]
-pub(crate) struct Network {
-    pub id: u64,
-    pub digest: String,
-}
-
-impl Network {
-    pub(super) fn row(&self) -> Granted {
-        Granted {
-            id: self.id,
-            once: false,
-            reach: "the network".to_owned(),
-            words: "every contained command".to_owned(),
-            digest: self.digest.clone(),
-        }
-    }
-}
+use writfold_core::native::authority::{Act, At};
 
 impl Engine {
     /// Whether a box about `call` asks for the network of the session: the
@@ -45,20 +27,23 @@ impl Engine {
     /// Whether the yes to the network is in force: it was given, and the
     /// mode is `flow`. A switch to another mode leaves it unread.
     pub(in crate::engine) fn network_kept(&self) -> bool {
-        self.network.is_some() && self.mode() == Mode::Flow && self.approvals_count()
+        self.network_given() && self.mode() == Mode::Flow && self.approvals_count()
     }
 
-    /// The operator said yes to the network for the session.
+    /// Whether the yes to the network was given.
+    pub(in crate::engine) fn network_given(&self) -> bool {
+        (self.answers.iter()).any(|held| matches!(held.form, Form::Network))
+    }
+
+    /// The operator said yes to the network for the session. A resume
+    /// keeps it, as it keeps folders.
     pub(in crate::engine) fn remember_network(&mut self, call: &Call, out: &mut Vec<Command>) {
-        if self.network.is_some() {
+        if self.network_given() {
             return;
         }
-        self.next_approval = self.next_approval.saturating_add(1);
-        self.network = Some(Network {
-            id: self.next_approval,
-            digest: self.digest.of(call),
-        });
-        self.show_approvals(out);
+        let every = asked(Act::Reach, At::Beyond, Vec::new());
+        let digest = self.digest.of(call);
+        self.hold(Form::Network, &[(every, 0)], digest, out);
         out.push(Command::Show(crate::event::View::Mode(self.mode_shown())));
     }
 }

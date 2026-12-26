@@ -2,6 +2,7 @@
 //! (#1435): the same statements and the same `decide` that judge a call.
 //! What one call adds, a rule of the policy or an answer about that call, is
 //! no part of it.
+use super::approvals::held::Form;
 use super::{Engine, approvals::lasts};
 use crate::event::{Command, Lasts, ModesShown, Now, Row, Says, View};
 use crate::standings::Reach;
@@ -76,7 +77,7 @@ impl Engine {
         };
         let own = authority::decide(&said, &effect, !self.no_operator, true);
         // The yes to the network is in force in flow, and `/mode` says so.
-        if row == Row::Network && mode == Mode::Flow && self.network.is_some() {
+        if row == Row::Network && mode == Mode::Flow && self.network_given() {
             said.extend(authority::answer(0, &effect, Some(0)));
         }
         let decided = authority::decide(&said, &effect, !self.no_operator, true);
@@ -112,23 +113,18 @@ impl Engine {
         if !self.approvals_count() {
             return Vec::new();
         }
-        let web = |words: &[String]| {
-            words
-                .first()
-                .is_some_and(|word| word == super::approvals::web_cover::WEB_WORD)
-        };
-        let by_words = |reach: approval::Reach, site: bool| {
-            let held = self.approvals.iter();
-            held.filter(|held| held.reach == reach && web(&held.words) == site)
-                .count()
-        };
-        let folders = self.kept.iter().map(|kept| kept.paths.len()).sum();
+        let held =
+            |of: fn(&Form) -> bool| (self.answers.iter()).filter(|held| of(&held.form)).count();
+        let folders = self.kept_folders().len();
         let all = [
-            (Row::Commit, self.commits.len()),
-            (Row::Network, by_words(approval::Reach::Network, false)),
-            (Row::Web, by_words(approval::Reach::Network, true)),
+            (
+                Row::Commit,
+                held(|form| matches!(form, Form::Branch { .. })),
+            ),
+            (Row::Network, held(|form| matches!(form, Form::Words(_)))),
+            (Row::Web, held(|form| matches!(form, Form::Origin(_)))),
             (Row::ReadOutside, folders),
-            (Row::Outside, by_words(approval::Reach::Outside, false)),
+            (Row::Outside, held(|form| matches!(form, Form::Run { .. }))),
         ];
         all.into_iter().filter(|(_, count)| *count > 0).collect()
     }

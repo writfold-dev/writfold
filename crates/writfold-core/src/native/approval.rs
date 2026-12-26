@@ -27,15 +27,9 @@
 //! - `no_operator_never_asks`: with no operator a question is a deny.
 //! - `approval_never_lifts_deny`, `pass_needs_answer`: an answer passes only
 //!   an `ask`, and only when it is `once` or `session`.
-//! - `compound_never_covered`, `cover_is_prefix`, `cover_same_reach`,
-//!   `cover_includes_its_call`, `empty_covers_nothing`: what a session
-//!   approval covers.
-//! - `folders_cover_subset`, `folders_cover_read_only`,
-//!   `secret_never_covered`: what a session approval of folders covers; a
-//!   folder lies under another by whole path components, never by letters.
-//! - `hosts_cover_subset`: hosts are covered by equality, with no wildcard.
-//! - `declared_prefix_plain_only`: a prefix the operator declared passes
-//!   one plain argv and nothing else.
+//! - `grantable_reads_no_secret`: only a folder read, and one that holds no
+//!   sign-in, may have an answer for the session. What an answer covers is
+//!   [`super::authority::covers`].
 //! - `session_clears_no_write_or_outside`, `child_cover_narrows`: the rungs
 //!   a session's approvals clear, and what of them a child gets.
 //! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
@@ -217,23 +211,6 @@ fn prefix(words: &[u64], argv: &[u64]) -> bool {
     same
 }
 
-/// Whether a session approval (held for the reach `granted` and these `words`)
-/// covers a call of reach `call` whose command is `argv`, or is not one
-/// plain argv (`None`).
-pub fn covers(granted: Reach, words: &[u64], call: Reach, argv: Option<&[u64]>) -> bool {
-    let Some(argv) = argv else {
-        return false;
-    };
-    if words.is_empty() {
-        return false;
-    }
-    let same = match (granted, call) {
-        (Reach::Network, Reach::Network) | (Reach::Outside, Reach::Outside) => true,
-        (Reach::Network, Reach::Outside) | (Reach::Outside, Reach::Network) => false,
-    };
-    same && prefix(words, argv)
-}
-
 /// A folder a call asks to be shown, as the host read it: its path as
 /// interned components of the path with every link resolved, whether it is
 /// asked for writing, and whether it may hold a sign-in.
@@ -264,69 +241,6 @@ fn within(granted: &[Vec<u64>], path: &[u64]) -> bool {
         index += 1;
     }
     found
-}
-
-/// Whether the approved folders cover this one.
-fn covered(granted: &[Vec<u64>], folder: &Folder) -> bool {
-    let open = grantable(folder);
-    let held = within(granted, &folder.path);
-    if open { held } else { false }
-}
-
-/// Whether the folders approved for the session cover every folder a call
-/// asks for. A call that asks for none is not covered.
-pub fn covers_folders(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
-    if asked.is_empty() {
-        return false;
-    }
-    let mut all = true;
-    let mut index = 0;
-    while index < asked.len() {
-        if !covered(granted, &asked[index]) {
-            all = false;
-        }
-        index += 1;
-    }
-    all
-}
-
-/// Whether `host` is one of the granted hosts.
-fn named(granted: &[u64], host: u64) -> bool {
-    let mut found = false;
-    let mut index = 0;
-    while index < granted.len() {
-        if granted[index] == host {
-            found = true;
-        }
-        index += 1;
-    }
-    found
-}
-
-/// Whether the hosts approved for the session cover every host a call
-/// asks for, each by equality. A call that asks for none is not covered.
-pub fn covers_hosts(granted: &[u64], asked: &[u64]) -> bool {
-    if asked.is_empty() {
-        return false;
-    }
-    let mut all = true;
-    let mut index = 0;
-    while index < asked.len() {
-        if !named(granted, asked[index]) {
-            all = false;
-        }
-        index += 1;
-    }
-    all
-}
-
-/// Whether a prefix the operator declared passes this command without a
-/// question: only one plain argv that begins with its words.
-pub fn declared(words: &[u64], argv: Option<&[u64]>) -> bool {
-    let Some(argv) = argv else {
-        return false;
-    };
-    !words.is_empty() && prefix(words, argv)
 }
 
 /// The rungs the session's approvals of folders and hosts clear for a call:

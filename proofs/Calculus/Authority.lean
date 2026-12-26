@@ -2001,6 +2001,15 @@ theorem compound_never_covered (sc : Scope) (e : Effect) (w : List Nat) (hn : sc
     (he : e.name = []) : covers sc e = false := by
   cases w <;> simp [covers, hn, named, under, he, Approval.isPrefix]
 
+/-- Under one word, a name of one word is that word: an answer for an origin
+is about no other. -/
+theorem one_word_names_one (sc : Scope) (e : Effect) (h o : Nat) (hn : sc.name = .under [h])
+    (he : e.name = [o]) (hc : covers sc e = true) : o = h := by
+  obtain ⟨_, rest, hr⟩ := cover_is_prefix sc e [h] hn hc
+  rw [he] at hr
+  simp at hr
+  exact hr.1
+
 /-- No session answer by words, folders or origins covers anything guarded:
 neither a folder that may hold a sign-in, nor a run past the sandbox. -/
 theorem session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said)

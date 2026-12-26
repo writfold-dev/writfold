@@ -1,8 +1,10 @@
 //! A session approval for a web origin (#677): what it is held for, and
 //! whether it covers a later web call. Kept apart from `ask.rs` so each file
 //! stays inside its budget.
+use super::held::{Form, asked};
 use crate::engine::{Engine, questions::argv};
 use crate::tool::{Call, Kind};
+use writfold_core::native::authority::{Act, At};
 
 /// The first word of a web call's session words: not a word a shell command
 /// can start with, so a web approval never covers a command or the reverse.
@@ -65,9 +67,9 @@ impl Engine {
         }
     }
 
-    /// Whether a held approval is for the origin of this web call: Core's
-    /// proved `native::web::covers`, over ids equal exactly when the origins
-    /// are (the held origin is 0, the call's is 0 or 1).
+    /// Whether a held approval is for the origin of this web call. The
+    /// origin alone is compared, at the rung of an origin: what rung the
+    /// call is at is [`Engine::every_time`]'s word and `permit`'s.
     fn web_covered(&self, call: &Call) -> bool {
         let Some(origin) = crate::web::origin_of(&call.subject) else {
             return false;
@@ -75,11 +77,7 @@ impl Engine {
         if self.every_time(call) {
             return false;
         }
-        self.approvals.iter().any(|held| {
-            let [word, named] = held.words.as_slice() else {
-                return false;
-            };
-            word == WEB_WORD && writfold_core::native::web::covers(0, u64::from(*named != origin))
-        })
+        let page = asked(Act::Fetch, At::Beyond, Self::one_name(&origin));
+        self.answered(|form| matches!(form, Form::Origin(_)), &page)
     }
 }
