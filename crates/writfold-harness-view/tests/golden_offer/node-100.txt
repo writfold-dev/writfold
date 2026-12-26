@@ -1,0 +1,21 @@
+● First start in this project
+│  Let commands in this project read these folders and library files?
+│  They can run and read what is there, and change nothing. The rest of your home folder stays
+│  hidden.
+│
+│  programs    node, npm   ~/.local/bin
+│  folders     ~/.local/bin
+│              ~/.local/share/tools/generations/54/bin
+│              ~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890
+│                bin
+│                lib: only these 14 files  libcares.so.2  libcrypto.so.3  libgcc_s.so.1
+│                   libicudata.so.79  libicui18n.so.79  libicuuc.so.79  libnghttp2.so.14
+│                   libnode.so.137  libsqlite3.so.0  libssl.so.3  libstdc++.so.6  libuv.so.1
+│                   libz.so.1  libzstd.so.1
+│                lib/node_modules/npm: only  bin  index.js  lib  node_modules  package.json
+│  to undo     delete the path's line in ~/.config/writfold/added-tool-roots
+│
+│    1. Yes, show these 6 folders and 16 files
+│  ❯ 2. No, show nothing
+╰─
+   enter answers · esc asks again next time

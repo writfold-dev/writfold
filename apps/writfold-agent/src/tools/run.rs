@@ -403,6 +403,7 @@ impl Run {
             }
             own::notes(failed, (tree, written), text);
             repos::note(failed, tree, kept, text);
+            self.other_note(words, tree, text);
         }
         self.roots_note(open, text);
         self.lost_note(text);
@@ -427,6 +428,24 @@ impl Run {
         if let Some(unloaded) = barred::unloaded(text) {
             let note = barred::library(call.id, unloaded, &self.roots);
             text.push_str(&note);
+        }
+    }
+
+    /// A name a command starts that is not the file the operator's shell
+    /// starts (#1112): the program it named, and those a project's files
+    /// call for, which its own programs start by name.
+    fn other_note(&self, words: Option<&[String]>, tree: &std::path::Path, text: &mut String) {
+        let mut names = crate::roots::wanted(tree);
+        let named = words.and_then(<[String]>::first);
+        names.extend(named.map(String::as_str).filter(|name| !name.contains('/')));
+        names.sort_unstable();
+        names.dedup();
+        for (name, theirs, got) in self.roots.now().others(&names) {
+            text.push_str(&format!(
+                "\nnote: in a command `{name}` is {}, not {} as in your shell, which commands are not shown\nnext: tell the operator; the next start asks to show it\n",
+                got.display(),
+                theirs.display()
+            ));
         }
     }
 
