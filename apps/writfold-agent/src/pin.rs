@@ -174,4 +174,25 @@ mod tests {
         );
         Ok(())
     }
+
+    /// Why the `kb` tool withholds `propose --tracked` (#1713): the tracked
+    /// queue lies under `.writfold/`, so a proposal there moves the pin.
+    #[test]
+    fn a_tracked_proposal_would_move_the_pin() -> Result<(), String> {
+        let at = scratch("proposals")?;
+        let root = at.join(".writfold");
+        std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+        let pin = Pin::take(vec![root])?;
+        let queue = at.join(writfold_kb::proposal::TRACKED_DIR);
+        std::fs::create_dir_all(&queue).map_err(|e| e.to_string())?;
+        std::fs::write(queue.join("p1-session1.json"), "{}").map_err(|e| e.to_string())?;
+        let moved = pin.check();
+        assert_eq!(moved.fact, Fact::Unmet);
+        assert!(
+            moved
+                .why
+                .is_some_and(|w| w.contains("p1-session1.json was added"))
+        );
+        Ok(())
+    }
 }
