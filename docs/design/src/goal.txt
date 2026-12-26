@@ -7,7 +7,7 @@ Mocks of 26 December 2026, not built: what `/goal` shows, from the command to th
 **Decided on 26 December 2026**
 
 - **[At work](#line): A, a row for the goal.** It is there only while a goal is open. It names the goal, and what is left stands under the same roof as the plan and the context. It costs the transcript one row; [B](#lineb), not chosen, saves that row and loses which goal it is.
-- **[The claim](#claim): A, the box of every question**, opened on No, so Enter alone never ends the goal. The same places and keys as today, and no new kind of box to build. [B](#claimb), not chosen, is shorter, but no single key answers it.
+- **[The claim](#claim): A, the box of every question**, opened on No, so Enter alone never ends the goal, and `1` only moves to Yes, as at the question for a folder: no single key ends it. The same places as today, and no new kind of box to build. [B](#claimb), not chosen, is shorter, but no single key answers it.
 
 **Where things stand**
 
@@ -23,7 +23,7 @@ Mocks of 26 December 2026, not built: what `/goal` shows, from the command to th
 
 **The title and the bell** are those of #1589: `harbor · working`, now also `waiting` and `held`. The goal’s words are not in the title: a title is short, and other programs show it.
 
-**Other words than the RFC’s.** The RFC’s words are right for a builder; some read badly for a person. The pictures have the words on the right. Nothing else about the behaviour changes, and the RFC and its issues have to take the words over before they are built.
+**Other words than the RFC’s.** The RFC’s words are right for a builder; some read badly for a person. The pictures have the words on the right. Nothing else about the behaviour changes. The RFC and its issues have taken these words over, and what the second table assumes.
 
 | The RFC | Drawn here | Why |
 |---|---|---|
@@ -149,7 +149,7 @@ x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: l
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   ctrl+o{dim: the whole request}             {dim:Using ChatGPT plan}
 
-## until | /goal until a command passes | planned | #1600. | 117 | paper
+## until | /goal until a command passes | planned | The command as the check: #1600. The bound in requests: #1602, step 2; step 0 has [another line there](#step0). | 117 | paper
 The command is shown whole, as in every box, because its exit is what ends the goal. The agent runs it as any other command, so your rules and your mode hold for it. With a command nobody has to be there at the end.
 ~ the command alone
 =
@@ -381,7 +381,7 @@ x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: l
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   esc{dim: interrupt}     {am:working}  {dim:goal}      {dim:Using ChatGPT plan}
 
-## side | A question in between | planned | #1600. | 117 | paper
+## side | A question in between | planned | The answer and the quiet row: #1600. What is left, and the count to 8: #1602; until then it is 2. The word: #1604. | 117 | paper
 You ask, it answers, and it goes back to the work by itself. The answer ends as any answer; one quiet row of the harness says why the turn did not. The question spent from the goal’s requests: 212 were left, now 205.
 x {band}{dim:❯} Which of them touches the docs?
 
@@ -429,8 +429,8 @@ x   this owed
 x   {dim:the goal is open too: merge all four pull requests}
 x   {warn:next: writfold kb gate run unit}
 
-## claim | The agent says it is reached, A: the box of every question (chosen) | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 117 | paper
-The question, the goal as you stated it, and the agent’s reason in its own words and marked so. The three rows stand where Yes, No and Other stand in every box, with the same keys. It opens on No: Enter alone never ends the goal. The third row begins with `No`, so nothing you type there can be taken for a yes. No request is spent while it waits.
+## claim | The agent says it is reached, A: the box of every question (chosen) | planned | The box: #1600. What is left and the count of claims: #1602. The word: #1604. | 117 | paper
+The question, the goal as you stated it, and the agent’s reason in its own words and marked so. The three rows stand where Yes, No and Other stand in every box. It opens on No: Enter alone never ends the goal. `1` only moves to Yes, as at the question for a folder, and Enter there gives the yes; `2` and `3` are the keys of every box. The third row begins with `No`, so nothing you type there can be taken for a yes. No request is spent while it waits.
 ~ the terminal’s title
 x {leaf:  harbor · asking  }
 
@@ -458,7 +458,7 @@ x   {dim:~/src/}{b:harbor}                             {ok:auto}     {dim:asks b
 x   chore/open-prs{dim:  2 changed}                {b:gpt-6.3-astra}  medium                    {dim:context  }  74%{dim: left}   {am:▰▰▰▰▰▰▰}{f:▱▱▱}
 x   ctrl+o{dim: the whole request}                 {warn:asking}                                   {dim:Using ChatGPT plan}
 
-## claim80 | The claim, A, at eighty columns | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 80 | paper
+## claim80 | The claim, A, at eighty columns | planned | The box: #1600. What is left and the count of claims: #1602. The word: #1604. | 80 | paper
 The same rows.
 ~ the terminal’s title
 x {leaf:  harbor · asking  }
@@ -488,7 +488,7 @@ x   {dim:~/src/}{b:harbor}                     {ok:auto}                    {dim
 x   chore/open-prs{dim:  2 changed}        {b:gpt-6.3-astra}  medium   {dim:context  }  74%{dim: left}
 x   ctrl+o{dim: the whole request}         {warn:asking}                  {dim:Using ChatGPT plan}
 
-## claim60 | The claim, A, at sixty columns | planned | The box: #1600. The count of claims: #1602. The word: #1604. | 60 | paper
+## claim60 | The claim, A, at sixty columns | planned | The box: #1600. What is left and the count of claims: #1602. The word: #1604. | 60 | paper
 The reason goes on under itself.
 ~ the terminal’s title
 x {leaf:  harbor · asking  }
@@ -602,7 +602,7 @@ x   {b:harbor}  chore/open-p…{dim:  2 changed}     {dim:weekly   }  38%{dim: l
 x   {ok:auto}     {b:gpt-6.3-astra}  medium       {dim:context  }  74%{dim: left}
 x   ctrl+o{dim: the whole request}             {warn:asking}
 
-## answered | After your answer | planned | #1600. | 117 | paper
+## answered | After your answer | planned | #1600; the numbers: #1602. | 117 | paper
 The answer is the result of the call, as for any question. After a no the turn goes on with it; after a yes one row of the harness closes the goal. Esc gives no answer: the goal stays and the turn goes on.
 ~ no, with a line
 x {ok:●} {b:Ask}(is the goal reached?)
@@ -721,7 +721,7 @@ x   {f:⎿} {dim:by you · 61 of 300 model requests}
 ~ the terminal’s title
 x {leaf:  harbor · idle  }
 
-## show | /goal alone | planned | #1600; `/goal more`: #1602. | 117 | paper
+## show | /goal alone | planned | #1600. What is left, the count to 8 and `/goal more`: #1602. The word: #1604. | 117 | paper
 What stands, in the words of the box, then every way to end or extend it. It opens no screen, costs no request, and the agent does not see it.
 ~ a goal is open
 d · this session is held to a goal
