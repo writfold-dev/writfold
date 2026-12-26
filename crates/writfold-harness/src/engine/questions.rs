@@ -165,6 +165,11 @@ impl Engine {
     pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
         match event {
             Event::WayOut { question } => self.way_out(question, out),
+            Event::Uncertain(Count::Filed {
+                call,
+                what,
+                receipt,
+            }) => self.told_filed(call, &what, &receipt),
             Event::Uncertain(count) => counted(count, out),
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
@@ -362,8 +367,9 @@ impl Engine {
 
 /// The count of uncertain calls was carried or ended (#972).
 fn counted(count: Count, out: &mut Vec<Command>) {
+    let dismissed = count == Count::Dismissed;
     out.push(Command::Show(View::Uncertain(count)));
-    if count == Count::Dismissed {
+    if dismissed {
         out.push(Command::Show(View::Notice {
             agent: crate::id::AgentId::MAIN,
             text: "the count of uncertain calls is cleared".to_owned(),

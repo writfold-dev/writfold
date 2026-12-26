@@ -5,7 +5,12 @@ use crate::{absent, core_policy::CorePolicy, journal};
 use std::io::{self, Write};
 use std::path::Path;
 use writfold_core::native::absent::Sat;
-use writfold_harness::{drive::Driver, engine::Engine, event::Command, port::Model};
+use writfold_harness::{
+    drive::Driver,
+    engine::Engine,
+    event::{Command, Count, Event, View},
+    port::Model,
+};
 use writfold_harness_view::scene::Scene;
 use writfold_kb::guard::ledger;
 
@@ -125,9 +130,8 @@ fn settle(
         )?;
         given_up.push(call);
     }
-    let filed = (settled.into_iter())
-        .map(|(call, receipt)| writfold_harness::event::View::Reconciled { call, receipt });
-    let failed = (given_up.into_iter()).map(writfold_harness::event::View::Abandoned);
+    let filed = (settled.into_iter()).map(|(call, receipt)| View::Reconciled { call, receipt });
+    let failed = (given_up.into_iter()).map(View::Abandoned);
     Ok(filed.chain(failed).map(Command::Show).collect())
 }
 
@@ -145,6 +149,13 @@ fn resume(
     // A call an earlier resume reconciled is not asked about again (#1539).
     let open = read.uncertain();
     let (settled, given_up) = (read.settled(), read.given_up());
+    // What the model has been told already, once for each call (#1541).
+    let told: Vec<_> = (read.events.iter())
+        .filter_map(|event| match event {
+            Event::Uncertain(Count::Filed { call, .. }) => Some(*call),
+            _ => None,
+        })
+        .collect();
     // Configured as the live session was: the digest is the host's, and
     // everything else it said is in the journal as `Configure` events.
     let (fresh, first) = Engine::new();
@@ -192,14 +203,31 @@ fn resume(
             call.0
         )?;
     }
-    commands.extend(settle((at, ws, session), &open, (settled, given_up), out)?);
+    let settled = settle((at, ws, session), &open, (settled, given_up), out)?;
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }
+    // After the rows that close the calls as interrupted: what was found
+    // about one is new, and follows them.
+    for command in &settled {
+        if let Command::Show(View::Reconciled { call, receipt }) = command
+            && !told.contains(call)
+        {
+            let what = (read.intents.iter())
+                .find(|(made, ..)| made == call)
+                .map_or_else(String::new, |(_, tool, subject)| {
+                    format!("{tool} {subject}")
+                });
+            driver.push(Event::Uncertain(Count::Filed {
+                call: *call,
+                what,
+                receipt: receipt.clone(),
+            }));
+        }
+    }
+    commands.extend(settled);
     // What is counted as uncertain now is from an earlier sitting (#972).
-    driver.push(writfold_harness::event::Event::Uncertain(
-        writfold_harness::event::Count::Carried,
-    ));
+    driver.push(Event::Uncertain(Count::Carried));
     Ok((engine, commands))
 }
 

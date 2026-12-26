@@ -751,7 +751,12 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   one tagged attempt filed a receipt that exists, with every ledger line
   readable, prints `reconciled: call N filed RECEIPT; it is not run
   again`, closes the attempt in the ledger and adds a `reconciled` line to
-  the journal. Any other uncertain call stays uncertain (`found` and
+  the journal. The model is told with its next request, in a row of its own
+  after the conversation: the call that was told as interrupted did take
+  effect, and which receipt it filed
+  ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). It is told
+  once, and what was sent before is sent again unchanged; a child's report
+  manifest keeps its count. Any other uncertain call stays uncertain (`found` and
   `close` in `native::attempt`, `spec/HarnessGate.tla`).
 - **What a resume reconciled stays reconciled** (#1539). Every reader of
   the journal takes the `reconciled` line as the end of that call's
