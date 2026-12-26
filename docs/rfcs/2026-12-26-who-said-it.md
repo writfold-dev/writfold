@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-26-who-said-it"
 title: "Who said it: the author of a statement, waiver, skip or adoption is a fact, and no witness is never the operator"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -331,3 +331,5 @@ Lean proofs. `kb policy` golden rows.
   aside and its statement on an attested gate counts unless the gate says
   whose it takes; the kernel rides v0.6.0-dev.91.8 late and the wiring is a
   release of its own.
+- 2026-12-26: Accepted by the owner. A second reading of the law comes before
+  its kernel is built.
