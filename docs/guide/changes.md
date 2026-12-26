@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.6
+
+**In core**
+
+- **fix: the session-start hook gives up in time when Git hangs, and leaves nothing running** ([#1550](https://github.com/writfold-dev/writfold/issues/1550)). It says that the brief was not read, and names `writfold kb brief`. Before, the plugin ended it after 30 seconds, and the `git` it was waiting for stayed. The other hooks end their reads of Git in time too, the prompt lookup among them, which left its `git` behind the same way.
+
 ## v0.6.0-dev.91.5
 
 - **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.

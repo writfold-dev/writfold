@@ -212,7 +212,7 @@ fn admit_held(path: &Path) -> Result<&'static GitExecutable<'static>> {
 /// Git (#1550), so that a Git that does not answer ends the read and not
 /// the hook.
 pub fn budgets() -> Result<GitBudgets> {
-    let ends = crate::index::wait::reads::end();
+    let ends = writfold_runtime::git::reads::end();
     let left = [
         crate::index::wait::work_left(),
         ends.map(|end| end.saturating_duration_since(std::time::Instant::now())),

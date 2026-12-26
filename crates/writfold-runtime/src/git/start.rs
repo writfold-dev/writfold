@@ -26,6 +26,7 @@ use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
 use thiserror::Error;
 
 static BUILT: AtomicU64 = AtomicU64::new(0);
@@ -136,10 +137,32 @@ pub fn start(
     does: Does,
     subcommand: &str,
 ) -> Result<GitCommand, Refused> {
+    start_within(git, env, (at, None), does, subcommand)
+}
+
+/// [`start`] for a call that has until `by`: the configuration listed
+/// before it has no longer than that either (#1550).
+pub(super) fn start_by(
+    git: Git<'_>,
+    env: Env<'_>,
+    (at, by): (At<'_>, Instant),
+    does: Does,
+    subcommand: &str,
+) -> Result<GitCommand, Refused> {
+    start_within(git, env, (at, Some(by)), does, subcommand)
+}
+
+fn start_within(
+    git: Git<'_>,
+    env: Env<'_>,
+    (at, by): (At<'_>, Option<Instant>),
+    does: Does,
+    subcommand: &str,
+) -> Result<GitCommand, Refused> {
     table::allowed(does, subcommand)?;
     let mut built = base(git, env, at, true)?;
     if let Some(programs) = does.programs() {
-        programs::deal(git, env, at, programs, &mut built.command)?;
+        programs::deal(git, env, (at, by), programs, &mut built.command)?;
     }
     if !matches!(does, Does::Writes(_) | Does::Refresh(_)) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
