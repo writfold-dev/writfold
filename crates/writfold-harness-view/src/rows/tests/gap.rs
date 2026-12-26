@@ -1,5 +1,6 @@
 //! The blank cells between a row's words and its numbers (#1130).
 use super::*;
+use crate::cells::cells;
 
 /// A terminal where the cut's mark takes three cells.
 fn dots(letter: char) -> usize {
@@ -23,7 +24,7 @@ fn the_words_never_run_into_the_numbers() {
             scene.held.take();
             let lines = agent_rows(&scene, room(width, measure), None);
             for line in &lines {
-                let cells: usize = line.text.chars().map(measure).sum();
+                let cells: usize = cells(&line.text, measure);
                 assert!(cells <= width, "{seed} at {width}: {}", line.text);
                 let Some((at, words)) = (scene.agents.iter()).find_map(|row| {
                     let head: String = row.status.chars().take(3).collect();

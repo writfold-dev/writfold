@@ -5,8 +5,9 @@
 //! digest an answer names. A question shows its text and each option with
 //! its line.
 use super::text::{command_lines, command_rows};
+use crate::cells::{Room, fit_line};
 use crate::{
-    layout::{self, Room},
+    layout::{self},
     line::{Line, Tone},
     scene::AskRow,
 };
@@ -15,10 +16,7 @@ fn titled(title: &str, rows: &[String], out: &mut Vec<Line>, room: Room) {
     out.push(Line::new(Tone::Faint, ""));
     out.push(Line::new(Tone::Dim, title));
     for row in rows {
-        out.push(layout::fit_line(
-            Line::new(Tone::Plain, format!("  {row}")),
-            room,
-        ));
+        out.push(fit_line(Line::new(Tone::Plain, format!("  {row}")), room));
     }
 }
 

@@ -2,11 +2,7 @@
 //! than the row (#917). Every byte but a line break stays on a row, so the
 //! cursor's place is a byte of one of them.
 use unicode_segmentation::UnicodeSegmentation;
-use writfold_harness_view::layout::Measure;
-
-fn cells(text: &str, measure: Measure) -> usize {
-    text.chars().map(measure).sum()
-}
+use writfold_harness_view::cells::{Measure, cells};
 
 /// Where each row of `text` begins and ends, no wider than `width` cells but
 /// for the spaces a row may end with. A range of `words` is one word, with

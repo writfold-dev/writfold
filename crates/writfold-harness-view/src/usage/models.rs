@@ -1,16 +1,13 @@
 //! The record by model (#884): the Models tab, and the short list the
 //! Overview has. A share is of the tokens summed over the whole record.
 use super::{
-    MARGIN, WIDE, cells, date,
+    MARGIN, WIDE, date,
     days::grouped,
     past::{ByModel, Past, Record, nothing},
     session::{heading, lit, said, short},
-    spaces,
 };
-use crate::{
-    layout::{self, Room},
-    line::{Line, Tone},
-};
+use crate::cells::{Room, cells, fit, joined, pad};
+use crate::line::{Line, Tone};
 
 /// The cells of a share's meter, and under [`WIDE`] columns.
 const METER: (usize, usize) = (16, 8);
@@ -52,14 +49,14 @@ pub(super) fn shares(tokens: &[u64]) -> Vec<u64> {
 
 /// `text` cut with `…` to `width` cells and filled to them.
 pub(super) fn padded(text: &str, width: usize, room: Room) -> String {
-    let mut out = layout::fit(text, Room { width, ..room });
-    let blank = width.saturating_sub(cells(&out, room));
-    out.push_str(&spaces(blank));
-    out
+    pad(&fit(text, Room { width, ..room }), width, room.measure)
 }
 
 fn right(text: &str, width: usize, room: Room) -> String {
-    format!("{}{text}", spaces(width.saturating_sub(cells(text, room))))
+    format!(
+        "{}{text}",
+        " ".repeat(width.saturating_sub(cells(text, room.measure)))
+    )
 }
 
 /// A column of the table: its heading and each row's number.
@@ -95,8 +92,8 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
     let mut columns = columns(room.width);
     let width = |column: &Column| {
         (models.iter())
-            .map(|m| cells(&(column.of)(m), room))
-            .fold(cells(column.head, room), usize::max)
+            .map(|m| cells(&(column.of)(m), room.measure))
+            .fold(cells(column.head, room.measure), usize::max)
     };
     // The cells of one table's row: no sum below saturates.
     let numbers = |columns: &[Column]| -> usize {
@@ -108,8 +105,8 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
         .saturating_add(MARGIN.saturating_mul(3))
         .saturating_add(4);
     let longest = (models.iter())
-        .map(|m| cells(&crate::decide::escape(&m.name), room))
-        .fold(cells("model", room), usize::max)
+        .map(|m| cells(&crate::decide::escape(&m.name), room.measure))
+        .fold(cells("model", room.measure), usize::max)
         .min(NAME);
     while columns.len() > 1
         && (fixed.saturating_add(numbers(&columns))).saturating_add(longest.min(12)) > room.width
@@ -156,9 +153,9 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
 fn fact(out: &mut Vec<Line>, label: &str, text: &str, room: Room) {
     const LABEL: usize = 14;
     let width = room.width.saturating_sub(MARGIN * 2 + LABEL).max(10);
-    for (at, (joins, row)) in layout::joined(text, width, room.measure).iter().enumerate() {
+    for (at, (joins, row)) in joined(text, width, room.measure).iter().enumerate() {
         let label = if at == 0 { label } else { "" };
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         line.push(Tone::Dim, &format!("{label:<LABEL$}{row}"));
         // A row that goes on is under its text, not under the label.
         let chrome = if at == 0 { MARGIN } else { MARGIN + LABEL };
@@ -206,7 +203,7 @@ pub(super) fn rows(record: &Record, room: Room) -> Vec<Line> {
         ..room
     };
     for row in table(past, inner) {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         row.runs().for_each(|(tone, text)| line.push(tone, text));
         out.push(line);
     }

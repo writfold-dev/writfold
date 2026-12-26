@@ -1,10 +1,9 @@
 //! The report draft's box and result blocks (#890) as rows, at 100 and 60 columns and in
 //! ASCII. `BLESS=1` writes the frames.
 use std::path::PathBuf;
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
     line::Line,
-    markdown::Draw,
     review_box::Review,
     scene::Scene,
     tape::{ascii_cells, cells, render_lines},

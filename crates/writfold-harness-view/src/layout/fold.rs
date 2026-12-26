@@ -1,7 +1,8 @@
 //! A call's head (#1310). In the transcript it is its first line, on two
 //! rows at most, and one row says how many lines follow. In the pager it is
 //! the whole command, a row to a line, as the box draws it.
-use super::{Room, fit_line, head};
+use super::head;
+use crate::cells::{Room, cells, fit_line};
 use crate::{
     decide::command_lines,
     line::{Join, Line, Tone},
@@ -69,7 +70,7 @@ fn folded(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room, key:
 /// End a row with `…`, within the width.
 fn cut(line: &mut Line, room: Room) {
     let mark = (room.measure)('\u{2026}');
-    let mut used: usize = line.text.chars().map(room.measure).sum();
+    let mut used: usize = cells(&line.text, room.measure);
     let mut end = line.text.len();
     for (at, letter) in line.text.char_indices().rev() {
         if used.saturating_add(mark) <= room.width {
@@ -85,7 +86,7 @@ fn cut(line: &mut Line, room: Room) {
 /// Every line of the command on a row of its own, `┆` before a row that
 /// only goes on from the one above.
 fn whole(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
-    let gutter: usize = glyph.0.chars().map(room.measure).sum();
+    let gutter: usize = cells(glyph.0, room.measure);
     let width = room.width.saturating_sub(gutter);
     let rows = command_lines(text, width, room.measure);
     let name = text.find('(').unwrap_or_default();

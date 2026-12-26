@@ -1,9 +1,9 @@
 //! The slider under the list of models: its height, what another model
 //! does to it, and what a short terminal keeps.
 use super::*;
+use crate::cells::Draw;
 use crate::{
     list,
-    markdown::Draw,
     models::{Efforts, Known},
 };
 use writfold_harness::event::ModelChoice;

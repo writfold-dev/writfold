@@ -1,10 +1,8 @@
 //! The counts as rows for a person: what one acts on first. The tables are
 //! written as Markdown and laid by the harness's own layout.
 use super::tally::{Request, Tally, Tool};
-use writfold_harness_view::{
-    layout::Room,
-    markdown::{self, Draw, Resume},
-};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::markdown::{self, Resume};
 
 pub const UNRECORDED: &str = "not recorded";
 

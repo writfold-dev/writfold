@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-records"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "serde_json",
  "writfold-sources",

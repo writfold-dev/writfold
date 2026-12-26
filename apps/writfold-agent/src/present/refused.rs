@@ -1,9 +1,7 @@
 //! What is said of a paste that did not go in (#1461, #1462): under the
 //! prompt, where the lists stand, wrapped and never cut.
-use writfold_harness_view::{
-    layout::Room,
-    line::{Line, Tone},
-};
+use writfold_harness_view::cells::{Room, cells as text_cells};
+use writfold_harness_view::line::{Line, Tone};
 
 pub(super) const NOT_TEXT: &str = "not pasted: it is not text";
 
@@ -37,11 +35,13 @@ pub(super) fn over(bytes: usize) -> String {
 
 /// `words` on as many rows as they take: a row breaks between words.
 pub(super) fn rows(words: &str, room: Room) -> Vec<Line> {
-    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
     let mut rows = vec![String::from("  ✗")];
     for word in words.split(' ') {
         match rows.last_mut() {
-            Some(row) if cells(row) + 1 + cells(word) <= room.width => {
+            Some(row)
+                if text_cells(row, room.measure) + 1 + text_cells(word, room.measure)
+                    <= room.width =>
+            {
                 row.push(' ');
                 row.push_str(word);
             }
@@ -59,7 +59,7 @@ mod tests {
 
     fn at(width: usize) -> Vec<String> {
         let room = Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
             width,
             measure: crate::theme::cells,
         };

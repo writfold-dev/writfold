@@ -1,9 +1,9 @@
 //! The box of the first start in a project (#1062): the programs found, every
 //! folder a yes would show, and three ways on. It starts on No, and Yes
 //! waits until the last row was on the screen. Every name is in full.
+use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
-    layout::{self, Room},
     line::{Fill, Line, Tone},
 };
 
@@ -170,7 +170,7 @@ impl Offer {
                     .map(|row| (row.wrapped, row.text))
                     .collect()
             } else {
-                let wrapped = layout::wrap(&decide::escape(value), named, room.measure);
+                let wrapped = wrap(&decide::escape(value), named, room.measure);
                 wrapped.into_iter().map(|row| (false, row)).collect()
             };
             for (index, (wrapped, text)) in parts.into_iter().enumerate() {
@@ -226,7 +226,7 @@ impl Offer {
             ),
         ];
         for (tone, text) in asked {
-            for row in layout::wrap(text, width, room.measure) {
+            for row in wrap(text, width, room.measure) {
                 push(&mut out, room, gutter(&[(tone, &row)]));
             }
         }
@@ -248,7 +248,7 @@ impl Offer {
                 false => ": PgDn shows the rest before you can say yes",
             };
             let more = format!("rows {from}-{end} of {total}{rest}");
-            for row in layout::wrap(&more, width, room.measure) {
+            for row in wrap(&more, width, room.measure) {
                 push(&mut out, room, gutter(&[(Tone::Dim, &row)]));
             }
         }
@@ -274,7 +274,7 @@ impl Offer {
             true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
             false => "enter answers · esc asks again next time",
         };
-        for row in layout::wrap(hint, width, room.measure) {
+        for row in wrap(hint, width, room.measure) {
             push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
         }
         out
@@ -290,7 +290,7 @@ fn gutter(parts: &[(Tone, &str)]) -> Line {
 }
 
 fn push(out: &mut Painted, room: Room, line: Line) {
-    out.lines.push(layout::fit_line(line, room));
+    out.lines.push(fit_line(line, room));
 }
 
 #[cfg(test)]

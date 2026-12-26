@@ -1,7 +1,6 @@
 //! The rows of each thing on the `/login` screen.
-use super::{
-    Fill, Item, Join, Line, MARGIN, Page, Provider, Room, State, Tone, cells, layout, plain,
-};
+use super::{Fill, Item, Join, Line, MARGIN, Page, Provider, State, Tone, plain};
+use crate::cells::{Room, cells, pad, wrap};
 
 /// Below this width whose sign-in it is moves to the second row, and below
 /// the next the kind of sign-in too.
@@ -11,19 +10,10 @@ const KIND: usize = 70;
 const METER: usize = 24;
 const SHORT_METER: usize = 14;
 
-fn spaces(count: usize) -> String {
-    " ".repeat(count)
-}
-
-/// `text` and blanks up to `width` cells.
-fn padded(text: &str, width: usize, room: Room) -> String {
-    format!("{text}{}", spaces(width.saturating_sub(cells(text, room))))
-}
-
 /// The widest of `words` and three cells after it.
 fn column<'a>(words: impl Iterator<Item = &'a str>, room: Room) -> usize {
     words
-        .map(|word| cells(word, room))
+        .map(|word| cells(word, room.measure))
         .max()
         .unwrap_or(0)
         .saturating_add(3)
@@ -90,7 +80,7 @@ pub(super) fn rows(page: &Page, focus: usize, room: Room) -> Vec<(Line, Option<u
                 left,
                 resets,
             } => out.push(plain(window(
-                &padded(label, widths.2, room),
+                &pad(label, widths.2, room.measure),
                 *left,
                 resets.as_deref(),
                 room,
@@ -112,16 +102,16 @@ fn focus_on(line: Line, focused: bool) -> Line {
 }
 
 fn marker(focused: bool) -> Line {
-    let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
     line.push(Tone::Accent, if focused { "❯ " } else { "  " });
     line
 }
 
 fn text(tone: Tone, words: &str, room: Room) -> impl Iterator<Item = Line> {
     let width = room.width.saturating_sub(MARGIN);
-    let rows = layout::wrap(words, width, room.measure);
+    let rows = wrap(words, width, room.measure);
     rows.into_iter().enumerate().map(move |(at, row)| {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         line.push(tone, &row);
         line.laid(MARGIN, if at == 0 { Join::Break } else { Join::Space })
     })
@@ -144,7 +134,7 @@ fn link(address: &str, room: Room) -> impl Iterator<Item = Line> {
         used = used.saturating_add(wide);
     }
     rows.into_iter().enumerate().map(|(at, row)| {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+        let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
         line.push(Tone::Host, &row);
         line.laid(MARGIN, if at == 0 { Join::Break } else { Join::Cut })
     })
@@ -152,14 +142,14 @@ fn link(address: &str, room: Room) -> impl Iterator<Item = Line> {
 
 /// Dots for what is typed: never a character of it.
 fn masked(label: &str, typed: usize, room: Room) -> Line {
-    let mut line = Line::new(Tone::Plain, format!("{}{label}  ", spaces(MARGIN)));
+    let mut line = Line::new(Tone::Plain, format!("{}{label}  ", " ".repeat(MARGIN)));
     let counted = match typed {
         0 => String::new(),
         1 => "  1 character".to_owned(),
         many => format!("  {many} characters"),
     };
-    let taken = cells(&line.text, room)
-        .saturating_add(cells(&counted, room))
+    let taken = cells(&line.text, room.measure)
+        .saturating_add(cells(&counted, room.measure))
         .saturating_add(1);
     let fit = (room.width.saturating_sub(taken))
         .checked_div((room.measure)('•').max(1))
@@ -179,12 +169,12 @@ fn numbered(
     let mut line = marker(focused);
     line.push(Tone::Dim, &format!("{}  ", at.saturating_add(1)));
     line.push(Tone::Strong, label);
-    let gap = column.saturating_sub(cells(label, room));
-    let whole = cells(&line.text, room)
+    let gap = column.saturating_sub(cells(label, room.measure));
+    let whole = cells(&line.text, room.measure)
         .saturating_add(gap)
-        .saturating_add(cells(note, room));
+        .saturating_add(cells(note, room.measure));
     if !note.is_empty() && whole <= room.width {
-        line.push(Tone::Plain, &spaces(gap));
+        line.push(Tone::Plain, &" ".repeat(gap));
         line.push(Tone::Dim, note);
     }
     line
@@ -202,13 +192,13 @@ fn state(state: State) -> (Tone, &'static str, Tone, &'static str) {
 
 fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2] {
     let mut top = marker(focused);
-    top.push(Tone::Strong, &padded(&one.name, name, room));
+    top.push(Tone::Strong, &pad(&one.name, name, room.measure));
     let (mark_tone, mark, tone, words) = state(one.state);
     top.push(mark_tone, mark);
-    top.push(tone, &format!(" {}", padded(words, 16, room)));
+    top.push(tone, &format!(" {}", pad(words, 16, room.measure)));
     let mut under: Vec<&str> = Vec::new();
     if room.width >= KIND {
-        top.push(Tone::Dim, &padded(&one.kind, 14, room));
+        top.push(Tone::Dim, &pad(&one.kind, 14, room.measure));
     } else {
         under.push(&one.kind);
     }
@@ -219,12 +209,12 @@ fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2]
     }
     if let Some((window, left)) = &one.left {
         let said = format!("{window} {left}% left");
-        let taken = cells(&top.text, room)
-            .saturating_add(cells(&said, room))
+        let taken = cells(&top.text, room.measure)
+            .saturating_add(cells(&said, room.measure))
             .saturating_add(MARGIN);
         if taken < room.width {
             // `taken` is below the width here: nothing saturates.
-            top.push(Tone::Plain, &spaces(room.width.saturating_sub(taken)));
+            top.push(Tone::Plain, &" ".repeat(room.width.saturating_sub(taken)));
             top.push(Tone::Dim, &format!("{window} "));
             top.push(share_tone(*left), &format!("{left}% left"));
         }
@@ -240,12 +230,12 @@ fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2]
             false => format!("{said} · {part}"),
         };
         // What does not fit is dropped from the end.
-        if !said.is_empty() && cells(&next, room) > width {
+        if !said.is_empty() && cells(&next, room.measure) > width {
             break;
         }
         said = next;
     }
-    let mut second = Line::new(Tone::Plain, spaces(indent));
+    let mut second = Line::new(Tone::Plain, " ".repeat(indent));
     second.push(Tone::Dim, &said);
     [top, second]
 }
@@ -259,9 +249,9 @@ fn share_tone(left: u8) -> Tone {
 }
 
 fn models(first: &[String], all: usize, label: usize, room: Room) -> Line {
-    let mut line = Line::new(Tone::Plain, spaces(MARGIN));
-    line.push(Tone::Dim, &padded("models", label, room));
-    let width = room.width.saturating_sub(cells(&line.text, room));
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
+    line.push(Tone::Dim, &pad("models", label, room.measure));
+    let width = room.width.saturating_sub(cells(&line.text, room.measure));
     let said = (0..=first.len())
         .rev()
         .map(|shown| {
@@ -272,7 +262,7 @@ fn models(first: &[String], all: usize, label: usize, room: Room) -> Line {
             }
             parts.join(" · ")
         })
-        .find(|said| cells(said, room) <= width)
+        .find(|said| cells(said, room.measure) <= width)
         .unwrap_or_else(|| format!("{all} models"));
     line.push(Tone::Plain, &said);
     line
@@ -280,10 +270,10 @@ fn models(first: &[String], all: usize, label: usize, room: Room) -> Line {
 
 /// A meter of a limit shows what is left, and empties.
 fn window(label: &str, left: u8, resets: Option<&str>, room: Room) -> Line {
-    let mut line = Line::new(Tone::Plain, spaces(MARGIN));
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
     line.push(Tone::Dim, label);
     let share = format!("{left}% left");
-    line.push(share_tone(left), &padded(&share, 11, room));
+    line.push(share_tone(left), &pad(&share, 11, room.measure));
     let size = if room.width >= KIND {
         METER
     } else {
@@ -297,7 +287,8 @@ fn window(label: &str, left: u8, resets: Option<&str>, room: Room) -> Line {
     line.push(Tone::Faint, &"▱".repeat(size.saturating_sub(full)));
     if let Some(at) = resets {
         let said = format!("  resets {at}");
-        if cells(&line.text, room).saturating_add(cells(&said, room)) <= room.width {
+        if cells(&line.text, room.measure).saturating_add(cells(&said, room.measure)) <= room.width
+        {
             line.push(Tone::Dim, &said);
         }
     }

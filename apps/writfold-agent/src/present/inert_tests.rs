@@ -3,12 +3,11 @@
 use super::sent::Sent;
 use crate::{edge::Input, surface::Surface, theme::cells};
 use writfold_harness::{event::View, id::AgentId};
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
     decide::escape,
     inert,
-    layout::Room,
     line::Line,
-    markdown::Draw,
     scene::Scene,
     sessions::{self, Session, Sessions},
     transcript::transcript,

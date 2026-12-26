@@ -1,7 +1,7 @@
 //! Splitting the scene into what is committed and what is still live.
+use crate::cells::Room;
 use crate::{
     cache::LineCache,
-    layout::Room,
     line::{Line, Tone},
     scene::Scene,
 };

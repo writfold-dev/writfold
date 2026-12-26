@@ -1,5 +1,6 @@
 use super::*;
-use crate::{glyph, markdown::Draw, models::Efforts};
+use crate::cells::{Draw, cells};
+use crate::{glyph, models::Efforts};
 
 const SCALES: [&[&str]; 6] = [
     &["high"],
@@ -54,7 +55,7 @@ fn used(effort: Option<&str>) -> ModelChoice {
 }
 
 /// The cells of `text` where `glyph` stands.
-fn cells(line: &Line, glyph: char) -> Vec<usize> {
+fn columns_of(line: &Line, glyph: char) -> Vec<usize> {
     let at = line.text.chars().enumerate();
     at.filter_map(|(at, one)| (one == glyph).then_some(at))
         .collect()
@@ -80,7 +81,7 @@ fn every_stop_is_under_its_mark_and_every_name_is_centred() {
                     room(width),
                 );
                 assert_eq!(lines.len(), 8);
-                let marker = cells(&lines[3], '▼');
+                let marker = columns_of(&lines[3], '▼');
                 assert_eq!(marker.len(), 1, "{words:?} {width} {name}");
                 let stop = marker[0];
                 stops.push(stop);
@@ -121,7 +122,7 @@ fn the_slider_matches_its_golden_frames() -> std::io::Result<()> {
                     got.push_str(&format!("{}\n", line.text));
                     got.push_str(&format!("  tones {}\n", runs.join("|")));
                     got.push_str(&format!("  ascii {}\n", glyph::plain_text(&line.text)));
-                    let wide: usize = line.text.chars().map(mapped).sum();
+                    let wide: usize = cells(&line.text, mapped);
                     assert!(wide < width, "{:?}", line.text);
                 }
             }

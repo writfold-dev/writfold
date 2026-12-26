@@ -3,10 +3,10 @@ use writfold_harness::{
     event::View,
     id::{AgentId, CallId},
 };
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::{self, Room},
+    layout::{self},
     line::Tone,
-    markdown::Draw,
     result,
     scene::{Block, BlockKind},
     tab::{self, shown},
