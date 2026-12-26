@@ -8,9 +8,9 @@ use super::super::kinds::{self, Kinds};
 use super::super::{Checked, Cite, Verdict};
 use super::receipt::{self, DIR, Entry, Moved, Receipt};
 use super::{Answered, Answers, proto};
-use crate::Request;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, Probe, atomic};
@@ -208,7 +208,14 @@ fn publish(
 }
 
 /// `kb stale [<scope>] --record`: `stale`'s answer, then the receipts.
-pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    checkers: &crate::stale::checker::Checkers,
+    scope: Option<&str>,
+    now: i64,
+) -> Result<Output> {
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
             "--record writes check receipts, which needs a KB under Git".into(),
@@ -218,10 +225,10 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     let state = repo.git_dir.join("writfold");
     let session = Session::open(ws, Some(&tool), false, now)?;
     let (mut answer, cites, judged) =
-        crate::verbs::stale::report(&session, scope, false, (false, &request.contain.checkers))?;
+        crate::verbs::stale::report(&session, scope, false, (false, checkers))?;
     let declared = kinds::read(&ws.root)?;
     // Nothing a checker said in the sandbox is shared either.
-    let own = matches!(request.contain.checkers, super::Checkers::Free);
+    let own = matches!(checkers, super::Checkers::Free);
     let plan = match own {
         true => plan(&declared, &cites, &judged.answers, now),
         false => Plan::default(),
@@ -247,7 +254,7 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     for new in plan.receipts.iter().chain(&pinned) {
         let (c, r) = compare(&ws.root, new);
         (changed, renewed) = (changed + c, renewed + r);
-        match publish(&ws.root, &state, max_age(new), new, now, request.probe) {
+        match publish(&ws.root, &state, max_age(new), new, now, probe) {
             Ok(note) => {
                 verdicts += new.verdicts.len();
                 files += 1;

@@ -56,7 +56,7 @@ use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, runs};
+use crate::{place::Place, runs};
 use serde_json::Value;
 use status::Filings;
 use std::path::{Path, PathBuf};
@@ -101,7 +101,14 @@ pub enum GateVerb {
 }
 
 /// Answer one gate verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    contain: &crate::gate::contain::Contain,
+    verb: &GateVerb,
+    now: i64,
+) -> Result<Output> {
     if ws.repo.is_none() {
         return Err(KbError::Refused(
             "gates need a KB under Git (receipts are tracked files)".into(),
@@ -129,14 +136,14 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
         } => {
             let named = (run.as_deref(), id.as_str());
             let at = (repo.as_deref(), (record.as_deref(), base.as_deref()));
-            run::run(ws, &tool, request, named, at, now)
+            run::run(ws, &tool, request, (probe, contain), named, at, now)
         }
-        GateVerb::Say(say) => say::record(ws, &tool, request, say, now),
-        GateVerb::Cover(cover) => checklist::write::record(ws, &tool, request, cover, now),
-        GateVerb::CoverBatch(b) => checklist::batch::record(ws, &tool, request, b, now),
-        GateVerb::SetAside(a) => set_aside_verb::record(ws, &tool, request, a, now),
+        GateVerb::Say(say) => say::record(ws, &tool, request, probe, say, now),
+        GateVerb::Cover(cover) => checklist::write::record(ws, &tool, request, probe, cover, now),
+        GateVerb::CoverBatch(b) => checklist::batch::record(ws, &tool, request, probe, b, now),
+        GateVerb::SetAside(a) => set_aside_verb::record(ws, &tool, request, probe, a, now),
         GateVerb::Verify { receipt, repo } => {
-            verify::verify(ws, &tool, request, receipt, repo.as_deref(), now)
+            verify::verify(ws, &tool, request, contain, receipt, repo.as_deref(), now)
         }
         GateVerb::Status { run, repo } => {
             let session = Session::open(ws, Some(&tool), false, now)?;
@@ -153,7 +160,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
     }
 }
 
-pub(crate) fn frame(request: &Request, verb: &str, args: Vec<String>) -> Frame {
+pub(crate) fn frame(request: &Place, verb: &str, args: Vec<String>) -> Frame {
     Frame {
         verb: verb.to_owned(),
         args,

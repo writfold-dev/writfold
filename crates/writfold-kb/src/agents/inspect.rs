@@ -225,7 +225,12 @@ pub fn instructions(t: &Table, p: &Def) -> std::result::Result<Vec<u8>, String> 
 }
 
 /// `agent inspect` for profile `id`.
-pub fn run(kb: &Path, request: &crate::Request, id: &str, repo: Option<&Path>) -> Result<Output> {
+pub fn run(
+    kb: &Path,
+    request: &crate::place::Place,
+    id: &str,
+    repo: Option<&Path>,
+) -> Result<Output> {
     let t = table(kb, &request.cwd, repo)?;
     let (found, decided) = decide(&t, id);
     let extra = found

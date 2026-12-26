@@ -8,7 +8,7 @@ use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, time};
+use crate::{place::Place, time};
 use writfold_core::native::report::State;
 
 /// The most new drafts one session label may make.
@@ -69,7 +69,7 @@ pub enum ReportVerb {
 }
 
 /// Answers one report verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &ReportVerb, now: i64) -> Result<Output> {
+pub fn execute(ws: &Workspace, request: &Place, verb: &ReportVerb, now: i64) -> Result<Output> {
     let drafts = drafts_of(ws)?;
     let tool = GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
@@ -362,7 +362,7 @@ pub(super) fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
 /// Stores a new fault, or counts a sighting of one that has a draft.
 fn drafting(
     session: &Session<'_>,
-    request: &Request,
+    request: &Place,
     drafts: &Drafts,
     draft: &Draft,
     now: i64,

@@ -16,7 +16,7 @@ use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::Workspace;
-use crate::{Request, gate::frame};
+use crate::{gate::frame, place::Place};
 use slots::{ASSETS, Planned, World};
 
 /// Where declarations live.
@@ -165,7 +165,7 @@ fn planned_all(world: &World, only: Option<&str>) -> Result<Vec<Planned>> {
 }
 
 /// `catalog diff` and `catalog check`.
-pub fn execute(ws: &Workspace, request: &Request, verb: &CatalogVerb, now: i64) -> Result<Output> {
+pub fn execute(ws: &Workspace, request: &Place, verb: &CatalogVerb, now: i64) -> Result<Output> {
     let tool = crate::workspace::GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
     let world = world(&session)?;
@@ -207,7 +207,7 @@ fn misfits(session: &Session<'_>, world: &World, plans: &mut [Planned]) {
     }
 }
 
-fn diff(session: &Session<'_>, request: &Request, plans: Vec<Planned>) -> Result<Output> {
+fn diff(session: &Session<'_>, request: &Place, plans: Vec<Planned>) -> Result<Output> {
     let Some(p) = plans.into_iter().next() else {
         return Err(KbError::Refused("no catalog to diff".into()));
     };
@@ -253,7 +253,7 @@ fn diff(session: &Session<'_>, request: &Request, plans: Vec<Planned>) -> Result
 
 fn check(
     session: &Session<'_>,
-    request: &Request,
+    request: &Place,
     world: &World,
     plans: Vec<Planned>,
     name: Option<&str>,

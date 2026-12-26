@@ -69,7 +69,7 @@ use crate::gate::subject::Subject;
 use crate::index::query::Rec;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, runs};
+use crate::{place::Place, runs};
 use fold::Graph;
 use records::Records;
 use std::path::{Path, PathBuf};
@@ -146,7 +146,13 @@ pub struct Selection {
 }
 
 /// Answer one plan verb.
-pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    verb: &PlanVerb,
+    now: i64,
+) -> Result<Output> {
     if ws.repo.is_none() {
         return Err(KbError::Refused(
             "plans need a KB under Git (their events are tracked files)".into(),
@@ -166,20 +172,30 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> 
             let frame = crate::gate::frame(request, "plan-status", args);
             session.emit(&answer, &frame)
         }
-        PlanVerb::Revise { .. } => revise::revise(ws, &tool, request, verb, now),
-        PlanVerb::Set { .. } => splice::set(ws, &tool, request, verb, now),
-        PlanVerb::Use { .. } => splice::use_template(ws, &tool, request, verb, now),
-        PlanVerb::Again { run, repo } => {
-            again::again(ws, &tool, request, (run.as_deref(), repo.as_deref()), now)
-        }
-        PlanVerb::Advance { run, repo } => {
-            write::advance(ws, &tool, request, (run.as_deref(), repo.as_deref()), now)
-        }
-        PlanVerb::Skip { .. } => write::skip(ws, &tool, request, verb, now),
+        PlanVerb::Revise { .. } => revise::revise(ws, &tool, request, probe, verb, now),
+        PlanVerb::Set { .. } => splice::set(ws, &tool, request, probe, verb, now),
+        PlanVerb::Use { .. } => splice::use_template(ws, &tool, request, probe, verb, now),
+        PlanVerb::Again { run, repo } => again::again(
+            ws,
+            &tool,
+            request,
+            probe,
+            (run.as_deref(), repo.as_deref()),
+            now,
+        ),
+        PlanVerb::Advance { run, repo } => write::advance(
+            ws,
+            &tool,
+            request,
+            probe,
+            (run.as_deref(), repo.as_deref()),
+            now,
+        ),
+        PlanVerb::Skip { .. } => write::skip(ws, &tool, request, probe, verb, now),
         PlanVerb::Repin {
             premise: Some(_), ..
-        } => adopt::adopt(ws, &tool, request, verb, now),
-        PlanVerb::Repin { .. } => repin::repin(ws, &tool, request, verb, now),
+        } => adopt::adopt(ws, &tool, request, probe, verb, now),
+        PlanVerb::Repin { .. } => repin::repin(ws, &tool, request, probe, verb, now),
     }
 }
 

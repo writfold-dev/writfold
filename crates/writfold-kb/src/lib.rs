@@ -39,6 +39,7 @@ pub mod matching;
 pub mod model;
 pub mod observe;
 pub mod parse;
+pub mod place;
 pub mod plan;
 pub mod proposal;
 mod request;
@@ -47,6 +48,7 @@ pub mod published;
 mod recover;
 pub mod report;
 pub mod revision;
+mod route;
 pub mod runs;
 pub use workspace::seat;
 pub mod session;
@@ -143,7 +145,7 @@ fn seated(
     ws.hook = hook;
     ws.look = look;
     let now = request.now.unwrap_or_else(time::now);
-    let (first, reads) = match routed(&ws, request, now) {
+    let (first, reads) = match route::routed(&ws, request, now) {
         Some(done) => (done, false),
         None => (read(&ws, request, now, None), true),
     };
@@ -153,36 +155,6 @@ fn seated(
         }
         done => done,
     }
-}
-
-/// The verbs with a runner of their own; `None` for the reading verbs
-/// that [`read`] answers.
-fn routed(ws: &workspace::Workspace, request: &Request, now: i64) -> Option<Result<Output>> {
-    Some(match &request.verb {
-        Verb::At { commit, verb } => at::run(ws, request, commit, verb, now),
-        Verb::Write(v) => write::execute(ws, request, v, now),
-        Verb::Gate(v) => gate::execute(ws, request, v, now),
-        Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, request, now),
-        Verb::Guard(guard::GuardVerb::Ways) => Ok(guard::status::ways(request.json)),
-        Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
-            guard::log_report(ws, request, (rule.as_deref(), *since), now)
-        }
-        Verb::Deliver(v) => deliver::execute(ws, request, v, now),
-        Verb::Plan(v) => plan::execute(ws, request, v, now),
-        Verb::Proposal(v) => proposal::execute(ws, request, v, now),
-        Verb::Report(v) => report::execute(ws, request, v, now),
-        Verb::Checker(v) => stale::checker::verb::execute(ws, request, v, now),
-        Verb::StaleRecord { scope } => {
-            stale::checker::record::execute(ws, request, scope.as_deref(), now)
-        }
-        Verb::Delta(v) => delta::execute(ws, request, v, now),
-        Verb::Agent(v) => agents::execute(ws, request, v, now),
-        Verb::Lint { .. } => defs::lint::run(&ws.root, request),
-        Verb::Catalog(v) => catalog::execute(ws, request, v, now),
-        Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
-        Verb::HandoffReceive(r) => handoff::receive::execute(ws, request, r, now),
-        _ => return None,
-    })
 }
 
 /// Open the index and answer a reading verb. With `recovered` (why the

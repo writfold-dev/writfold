@@ -15,9 +15,9 @@ use super::adoption::{self, Adoption};
 use super::premise::{self, JudgedPremise, Now};
 use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, write};
-use crate::Request;
 use crate::emit::{More, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -162,7 +162,8 @@ fn facts<'a>(session: &Session<'_>, loaded: &'a Loaded, path: &str, id: &str) ->
 pub(super) fn adopt(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -227,7 +228,7 @@ pub(super) fn adopt(
             bytes,
         },
     ];
-    write::apply(ws, request, &ops)?;
+    write::apply(ws, probe, &ops)?;
     let notes = vec![format!(
         "recorded {path} ({id} on {}: adopted {} in place of {}, by {}; a statement on the record, not a check: the done event and every receipt are unchanged, and a gate that no longer holds still needs gate run)",
         new.node,

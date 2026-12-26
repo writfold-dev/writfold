@@ -6,11 +6,11 @@
 mod classify;
 pub mod mark;
 
-use crate::Request;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::gate::subject::{self, Snapshot, Subject};
 use crate::matching;
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use mark::Mark;
@@ -202,7 +202,7 @@ fn not_local(error: &KbError) -> bool {
 }
 
 /// A narrowed delta whose history is not here: unknown, never "none".
-fn history_missing(session: &Session<'_>, request: &Request, name: &str) -> Result<Output> {
+fn history_missing(session: &Session<'_>, request: &Place, name: &str) -> Result<Output> {
     let mut answer = matching::listing::answer(Vec::new(), 0, false);
     answer.unknown = Some("history-not-local");
     answer.notes = vec![format!(
@@ -212,16 +212,23 @@ fn history_missing(session: &Session<'_>, request: &Request, name: &str) -> Resu
 }
 
 /// Answer one `delta` form.
-pub fn execute(ws: &Workspace, request: &Request, verb: &DeltaVerb, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    verb: &DeltaVerb,
+    now: i64,
+) -> Result<Output> {
     if let DeltaVerb::Narrowed(inner, text) = verb {
-        return narrowed(ws, request, (inner, text), now);
+        return narrowed(ws, request, probe, (inner, text), now);
     }
-    plain(ws, request, verb, now, None)
+    plain(ws, request, probe, verb, now, None)
 }
 
 fn narrowed(
     ws: &Workspace,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     (inner, text): (&DeltaVerb, &str),
     now: i64,
 ) -> Result<Output> {
@@ -229,12 +236,20 @@ fn narrowed(
     let session = Session::open(ws, Some(&tool), false, now)?;
     let expr = matching::listing::read(&session, text)?;
     drop(session);
-    plain(ws, request, inner, now, Some((expr, text.to_owned())))
+    plain(
+        ws,
+        request,
+        probe,
+        inner,
+        now,
+        Some((expr, text.to_owned())),
+    )
 }
 
 fn plain(
     ws: &Workspace,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &DeltaVerb,
     now: i64,
     narrow: Option<(matching::expr::Expr, String)>,
@@ -249,7 +264,7 @@ fn plain(
     let state = subject.git_dir.join("writfold");
     if let DeltaVerb::Mark(name) = verb {
         let taken = take(ws, git, name, now)?;
-        mark::write(&state, &taken, now, request.probe)?;
+        mark::write(&state, &taken, now, probe)?;
         let mut answer = Answer::default();
         answer.notes.push(format!(
             "marked {name}: HEAD {} and {} dirty files; local, never committed",
@@ -322,7 +337,7 @@ fn short(id: &str) -> &str {
     id.get(..12).unwrap_or(id)
 }
 
-fn frame(request: &Request, verb: &str, arg: &str) -> Frame {
+fn frame(request: &Place, verb: &str, arg: &str) -> Frame {
     Frame {
         verb: verb.into(),
         args: vec![arg.to_owned()],

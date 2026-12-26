@@ -7,9 +7,9 @@ use super::rounds::bounds;
 use super::splice::{Planned, checked_write, recorded};
 use super::write::{answer, open_run};
 use super::{Loaded, judge, template};
-use crate::Request;
 use crate::emit::Output;
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use writfold_core::plan::met_all;
@@ -62,7 +62,8 @@ fn refused(why: AgainRefusal, step: &str, rounds: usize, b: &Bounds) -> KbError 
 pub(super) fn again(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     (run, repo): (Option<&str>, Option<&std::path::Path>),
     now: i64,
 ) -> Result<Output> {
@@ -102,7 +103,7 @@ pub(super) fn again(
     let run_id = loaded.rec.id.clone();
     let planned = [planned];
     drop(session);
-    let paths = checked_write(ws, request, &loaded, (&planned, decision), now)?;
+    let paths = checked_write(ws, probe, &loaded, (&planned, decision), now)?;
     notes.extend(recorded(paths));
     answer(ws, tool, request, ("plan-again", &run_id, repo), notes, now)
 }

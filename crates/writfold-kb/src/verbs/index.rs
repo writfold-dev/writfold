@@ -408,7 +408,7 @@ pub fn index_verify_with(
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
     let answer = verify(&session, (meanwhile, after_build))?;
-    framed(&session, request, "index-verify", &answer)
+    framed(&session, &request.place(), "index-verify", &answer)
 }
 
 /// [`index_verify_with`] for `index check`: `meanwhile` runs once the
@@ -425,12 +425,12 @@ pub fn index_check_with(
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
     let answer = check(&session, meanwhile)?;
-    framed(&session, request, "index-check", &answer)
+    framed(&session, &request.place(), "index-check", &answer)
 }
 
 fn framed(
     session: &Session<'_>,
-    request: &crate::Request,
+    request: &crate::place::Place,
     verb: &str,
     answer: &Answer,
 ) -> Result<crate::emit::Output> {

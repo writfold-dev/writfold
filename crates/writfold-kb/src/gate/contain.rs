@@ -23,7 +23,6 @@
 //! containment, not proof.
 use crate::defs::{Check, Field};
 use crate::error::{KbError, Result};
-use crate::request::Request;
 use crate::stale::checker::Checkers;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{
@@ -209,23 +208,17 @@ pub enum How {
 
 /// The kernel's decision for this request and gate; a refusal is an error
 /// before anything is recorded.
-pub fn decide(request: &Request, cover: Option<&Cover>, gate: &str) -> Result<How> {
-    let door = request.contain.door;
+pub fn decide(contain: &Contain, cover: Option<&Cover>, gate: &str) -> Result<How> {
+    let door = contain.door;
     let needs_probe = cover.is_some() || door == Door::Agent;
     let available = needs_probe && contain::available();
     let network = cover.is_some_and(|c| c.network);
-    match gate_plan(
-        door,
-        available,
-        cover.is_some(),
-        network,
-        request.contain.approved,
-    ) {
+    match gate_plan(door, available, cover.is_some(), network, contain.approved) {
         Plan::Contained { network } => Ok(How::Contained { network }),
         Plan::Open => Ok(How::Open),
         Plan::Refused(why) => {
             if why == Shut::Undeclared {
-                request.contain.undeclared.store(true, Ordering::SeqCst);
+                contain.undeclared.store(true, Ordering::SeqCst);
             }
             Err(KbError::Refused(refusal(why, gate)))
         }
@@ -361,17 +354,17 @@ pub fn receipt_declares_network(kb: &Path, cwd: &Path, given: &str) -> bool {
 
 /// The decision and, when the command runs contained, its guard.
 pub fn guard<'a>(
-    request: &'a Request,
+    contain: &'a Contain,
     cover: Option<&'a Cover>,
     (gate, kb): (&str, &'a Path),
 ) -> Result<Option<Guard<'a>>> {
-    Ok(match (decide(request, cover, gate)?, cover) {
+    Ok(match (decide(contain, cover, gate)?, cover) {
         (How::Contained { network }, Some(cover)) => Some(Guard {
             kb,
-            tools: &request.contain.tools,
+            tools: &contain.tools,
             cover,
             network,
-            stop: request.contain.stop.as_deref(),
+            stop: contain.stop.as_deref(),
         }),
         _ => None,
     })

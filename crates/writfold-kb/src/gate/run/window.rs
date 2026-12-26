@@ -10,7 +10,7 @@ use crate::plan::{self, recheck, records};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
-use crate::{Request, runs, time};
+use crate::{place::Place, runs, time};
 use writfold_core::gate::outcome;
 
 pub(in crate::gate) struct Window {
@@ -47,7 +47,8 @@ impl Window {
 pub(super) fn record(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     t: &Target<'_>,
     window: Window,
     now: i64,
@@ -100,7 +101,7 @@ pub(super) fn record(
         premises: t.premises,
         base: None,
     });
-    publish(ws, request, (&path, bytes), vec![window.guard])?;
+    publish(ws, probe, (&path, bytes), vec![window.guard])?;
     let mut notes: Vec<String> = verdict.findings.clone();
     notes.push(format!(
         "judged over the run's own records ({} counted); the receipt goes stale when they change",

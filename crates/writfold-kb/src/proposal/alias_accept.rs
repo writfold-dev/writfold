@@ -9,11 +9,11 @@
 //! the answer are tested IO.
 use super::alias::{self, Looked};
 use super::{Pending, Stores};
-use crate::Request;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec, Resolved};
 use crate::parse::list;
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, atomic};
@@ -120,7 +120,8 @@ fn op(c: &Checked, phrase: &str, expected: String) -> Result<Op> {
 pub(super) fn accept(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     stores: &Stores,
     found: &Pending,
     now: i64,
@@ -148,7 +149,7 @@ pub(super) fn accept(
         }
         Accept::Apply => {
             let op = op(&checked, &phrase, arg(found, "digest")?)?;
-            atomic::apply(&ws.root, &stores.state, &[op], request.probe)?;
+            atomic::apply(&ws.root, &stores.state, &[op], probe)?;
             stores.remove(found)?;
             answer.notes.push(format!(
                 "alias {phrase:?} added to {}; proposal {id} accepted and removed from the queue. Written to the work tree; commit it to share it",
