@@ -331,3 +331,41 @@ fn status_counts_the_requests_by_reach() {
         Some("3 requests · folders 2 · no sandbox 1 · the network 1")
     );
 }
+
+/// A request the provider refuses for what it holds says the way out that
+/// works, once, and only where there is one.
+#[test]
+fn a_refused_request_says_once_that_a_rewind_takes_it_back() {
+    let failed = |agent: AgentId, reason: &str| View::RequestFailed {
+        agent,
+        request: 1,
+        reason: reason.into(),
+    };
+    let rows = |views: &[View]| {
+        let mut scene = Scene::default();
+        for view in views {
+            scene.apply(view);
+        }
+        let text = format!("{:?}", scene.blocks);
+        text.matches("esc esc").count()
+    };
+    for code in ["400", "413", "422"] {
+        let why = format!("the provider answered {code}: no");
+        assert_eq!(rows(&[failed(AgentId::MAIN, &why)]), 1, "{code}");
+        let twice = [failed(AgentId::MAIN, &why), failed(AgentId::MAIN, &why)];
+        assert_eq!(rows(&twice), 1, "{code}");
+        // A child cannot be rewound, and does not use up the one time.
+        let child = [failed(AgentId(1), &why), failed(AgentId::MAIN, &why)];
+        assert_eq!(rows(&child), 1, "{code}");
+        assert_eq!(rows(&[failed(AgentId(1), &why)]), 0, "{code}");
+    }
+    for why in [
+        "the provider answered 401: no",
+        "the provider answered 429: no",
+        "the provider answered 500: no",
+        "interrupted",
+        "the stream stopped inside a frame",
+    ] {
+        assert_eq!(rows(&[failed(AgentId::MAIN, why)]), 0, "{why}");
+    }
+}

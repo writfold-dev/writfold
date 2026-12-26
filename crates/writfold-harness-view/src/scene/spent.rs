@@ -121,10 +121,27 @@ impl Scene {
             reason.to_owned()
         } else {
             self.broke.insert(agent);
-            format!("the model's response failed: {reason}")
+            let way = self.way_back(agent, reason);
+            format!("the model's response failed: {reason}{way}")
         };
         self.push(block(agent, BlockKind::Notice, drawn(&text), false));
         self.failed.push((agent, request, reason.to_owned()));
+    }
+
+    /// What the row of a refused request adds, the first time in a
+    /// session: the request is refused again while it holds the same, and
+    /// a rewind takes that out. Only the main agent can be rewound.
+    fn way_back(&self, agent: AgentId, reason: &str) -> &'static str {
+        let refused = |why: &str| {
+            ["400", "413", "422"]
+                .iter()
+                .any(|code| why.starts_with(&format!("the provider answered {code}:")))
+        };
+        let said = (self.failed.iter()).any(|(who, _, why)| *who == agent && refused(why));
+        if agent != AgentId::MAIN || !refused(reason) || said {
+            return "";
+        }
+        "\nif it stays refused: esc esc on an empty prompt goes back to before an earlier message"
     }
 
     /// The main agent holds `skill` from now on.
