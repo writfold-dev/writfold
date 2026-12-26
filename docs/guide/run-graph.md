@@ -30,7 +30,7 @@ steps = [
 Every gate a template names must be defined (`.writfold/gates/<id>.toml`) when the plan is set; an unknown gate is refused, never read as "not applicable". A delivery-candidate gate (`subject = "candidate"`) is not named directly: a step owes a delivery by its mode, `deliver:<mode>` ([below](#a-delivery-as-a-steps-gate)).
 
 ```text
-writfold kb plan set <template> | --from FILE    splice the template's steps at the run's root
+writfold kb plan set <template> | --from FILE|-  splice the template's steps at the run's root
 writfold kb plan use <template> [--again]        splice its steps before the current step, as its children
 writfold kb plan status [--gates]                each step; --gates adds gate and checklist item standings
 writfold kb plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO
@@ -222,7 +222,7 @@ step fix#1/reproduce [current] no gates @runs/run-…/plan/splice-fix.1.json:1 !
 # note: template fix moved since it was spliced (snapshot @94d8a4f70bc4, now @e0f21d29f071); the run keeps its snapshot, nothing migrates: …
 ```
 
-A template given with `plan set --from FILE` has no file to compare and is never flagged.
+A template given with `plan set --from FILE` has no file to compare and is never flagged. `FILE` is a regular file of at most 16 MiB; `--from -` reads the template from standard input, with the same limit (a pipe given by name, such as `<(…)`, is refused). The agent's `kb` tool has no standard input, so it takes a file only.
 
 ### Two sessions and two clones
 

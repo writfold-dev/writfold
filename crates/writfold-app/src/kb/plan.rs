@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::plan::{PlanVerb, Selection};
 
-pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: plan set <template>|--from FILE|- [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
 
 /// The plan verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {

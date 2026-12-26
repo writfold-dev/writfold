@@ -209,3 +209,15 @@ fn a_harness_file_that_is_a_link_to_a_file_is_read() -> TestResult {
     assert!(said.contains("can only narrow"), "{said}");
     Ok(())
 }
+
+#[test]
+fn the_kb_tool_has_no_standard_input_to_read() -> TestResult {
+    for (at, line) in ["plan set --from -", "gate cover g --from - --by me"]
+        .iter()
+        .enumerate()
+    {
+        let said = called(&format!("irr-stdin-{at}"), ("kb", "kb", line, ""))?;
+        assert!(said.contains("the kb tool has none"), "{line}: {said}");
+    }
+    Ok(())
+}

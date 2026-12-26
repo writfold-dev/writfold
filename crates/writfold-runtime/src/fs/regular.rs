@@ -17,6 +17,9 @@ const MOST: u64 = 16 << 20;
 /// first, and the file they lead to is read by the bounded reader, whole or
 /// not at all.
 pub fn read_file(path: &Path) -> io::Result<Vec<u8>> {
+    // Looked at through the name as given: what a link into `/proc` leads
+    // to, a pipe, has no name to resolve.
+    looked(&std::fs::metadata(path)?)?;
     let real = std::fs::canonicalize(path)?;
     looked(&std::fs::metadata(&real)?)?;
     let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
