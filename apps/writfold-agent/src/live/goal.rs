@@ -119,8 +119,9 @@ impl Held {
     /// that did it, or before the turn's end.
     pub fn follow(&mut self, views: &mut Vec<View>) {
         for happened in self.goal.happened() {
-            write(&self.log, &happened);
+            let lost = write(&self.log, &happened);
             self.waiting.push(happened.view());
+            self.waiting.extend(lost);
         }
         self.running |= (views.iter())
             .any(|view| matches!(view, View::Prompt { agent, .. } if *agent == AgentId::MAIN));
@@ -140,7 +141,8 @@ impl Held {
 }
 
 /// Take it: it is on the disk, then its row is shown, so nothing that was
-/// shown is lost to a kill. `running`: a turn is.
+/// shown is lost to a kill; where the journal takes no line, a row after it
+/// says so. `running`: a turn is.
 fn take(
     op: Op,
     (goal, log): (&Shared, &Log),
@@ -151,15 +153,40 @@ fn take(
         Op::Set(stated) => goal.set(stated, !running),
         Op::End(how) => goal.end(how),
     }?;
-    write(log, &happened);
-    drop(seen.send(vec![happened.view()]));
+    let lost = write(log, &happened);
+    drop(seen.send([happened.view()].into_iter().chain(lost).collect()));
     Some(happened)
 }
 
-#[expect(
-    clippy::let_underscore_must_use,
-    reason = "the journal keeps its own failure and refuses what follows it"
-)]
-fn write(log: &Log, happened: &Happened) {
-    let _ = log.goal(happened);
+/// Write it; the row that says it was not written, when it was not.
+fn write(log: &Log, happened: &Happened) -> Option<View> {
+    let why = log.goal(happened).err()?;
+    Some(View::Notice {
+        agent: AgentId::MAIN,
+        text: format!(
+            "the session journal is incomplete: {why}: what was just said of the goal is not \
+             recorded and will not hold after a resume"
+        ),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::journal::FileJournal;
+
+    #[test]
+    fn a_goal_the_journal_does_not_take_is_said_to_be_unrecorded()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let journal = FileJournal::full()?;
+        let goal = Shared::default();
+        goal.restore(Some(Stated::default()));
+        let (seen, shown) = std::sync::mpsc::channel();
+        take(Op::End(How::Dropped), (&goal, &journal.log()), &seen, false);
+        let views = shown.try_recv()?;
+        let said = matches!(views.last(), Some(View::Notice { text, .. })
+            if text.contains("not recorded") && text.contains("after a resume"));
+        assert!(said && views.len() == 2, "{views:?}");
+        Ok(())
+    }
 }

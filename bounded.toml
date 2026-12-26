@@ -46,7 +46,7 @@ other = ["Invocation.probe-MergeAfterDone.trace.txt"]
 # Models that documents name and nobody has written. A document says
 # "planned" where it cites one.
 planned = [
-  "AgentInvocation.tla", "HarnessCutInTurn.tla", "HarnessGoal.tla", "HarnessInbox.tla",
+  "AgentInvocation.tla", "HarnessCutInTurn.tla", "HarnessGoal.tla", "HarnessGoalPlan.tla", "HarnessInbox.tla",
   "HarnessPicture.tla", "HarnessTask.tla", "NativeEffect.tla",
 ]
 
