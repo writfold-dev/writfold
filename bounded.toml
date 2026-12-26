@@ -619,6 +619,8 @@ never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minute
 "RunGraph.probe-RecheckCurrentOnly.cfg" = "SplicePreserves"
 "RunGraph.probe-SameCloneAsBuilt.cfg" = "DonePrefix"
 "RunGraph.probe-SameCloneAsBuiltPreserves.cfg" = "SplicePreserves"
+[model.premise]
+"Repeats: local => Home[fl[i].w] = Home[fl[j].w]" = "the premise is the operator's parameter local, TRUE where SpliceIdempotentLocal reads it, so the consequent is looked at wherever this line is reached; TLC prints the implication as one row, so the coverage cannot show it by its parts. RunGraph.cfg reaches the line (its coverage has the row): two splices of one template on one ancestor chain, not asked for again, which a merge brought together from two clones. RunGraph.same.cfg and RunGraph.narrow.cfg never reach it: there every such second splice was asked for again"
 
 [[model]]
 name = "RunGraphRevision"
