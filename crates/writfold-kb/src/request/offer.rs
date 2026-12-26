@@ -161,51 +161,10 @@ impl Verb {
     pub fn author(&mut self) -> Option<Author<'_>> {
         match self {
             Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => verb.author(),
-            Verb::Write(write) => match write {
-                Write::SetStatus(set) => Some(Author::Optional(&mut set.by)),
-                Write::Checkpoint(_)
-                | Write::FromDraft(_)
-                | Write::Ticket(_)
-                | Write::Decision(_)
-                | Write::Link(_)
-                | Write::Asset(_)
-                | Write::Investigation(_)
-                | Write::CiteMake(_)
-                | Write::Observe(_)
-                | Write::CloseIdle(_) => None,
-            },
-            Verb::Gate(gate) => match gate {
-                GateVerb::Say(say) => Some(Author::Required(&mut say.by)),
-                GateVerb::Cover(cover) => Some(Author::Required(&mut cover.by)),
-                GateVerb::CoverBatch(batch) => Some(Author::Required(&mut batch.by)),
-                GateVerb::SetAside(aside) => Some(Author::Required(&mut aside.by)),
-                GateVerb::Run { .. }
-                | GateVerb::Status { .. }
-                | GateVerb::Verify { .. }
-                | GateVerb::Lines { .. } => None,
-            },
-            Verb::Plan(plan) => match plan {
-                PlanVerb::Revise { by, .. }
-                | PlanVerb::Skip { by, .. }
-                | PlanVerb::Repin { by, .. } => Some(Author::Required(by)),
-                PlanVerb::Compare(_)
-                | PlanVerb::Set { .. }
-                | PlanVerb::Use { .. }
-                | PlanVerb::Status { .. }
-                | PlanVerb::Again { .. }
-                | PlanVerb::Advance { .. } => None,
-            },
-            Verb::Deliver(deliver) => match deliver {
-                DeliverVerb::Say { by, .. }
-                | DeliverVerb::Withdraw { by, .. }
-                | DeliverVerb::Posted { by, .. } => Some(Author::Required(by)),
-                DeliverVerb::Prepare(_)
-                | DeliverVerb::Check { .. }
-                | DeliverVerb::Status { .. }
-                | DeliverVerb::Payload { .. }
-                | DeliverVerb::Match { .. }
-                | DeliverVerb::Modes { .. } => None,
-            },
+            Verb::Write(write) => written_by(write),
+            Verb::Gate(gate) => gated_by(gate),
+            Verb::Plan(plan) => planned_by(plan),
+            Verb::Deliver(deliver) => delivered_by(deliver),
             // `agent prepare` and `report` take a `--by` and are withheld.
             Verb::Agent(AgentVerb::Inspect(_) | AgentVerb::Prepare(_))
             | Verb::Report(_)
@@ -250,6 +209,63 @@ impl Verb {
             | Verb::Vocab { .. }
             | Verb::VocabSince { .. } => None,
         }
+    }
+}
+
+fn written_by(write: &mut Write) -> Option<Author<'_>> {
+    match write {
+        Write::SetStatus(set) => Some(Author::Optional(&mut set.by)),
+        Write::Checkpoint(_)
+        | Write::FromDraft(_)
+        | Write::Ticket(_)
+        | Write::Decision(_)
+        | Write::Link(_)
+        | Write::Asset(_)
+        | Write::Investigation(_)
+        | Write::CiteMake(_)
+        | Write::Observe(_)
+        | Write::CloseIdle(_) => None,
+    }
+}
+
+fn gated_by(gate: &mut GateVerb) -> Option<Author<'_>> {
+    match gate {
+        GateVerb::Say(say) => Some(Author::Required(&mut say.by)),
+        GateVerb::Cover(cover) => Some(Author::Required(&mut cover.by)),
+        GateVerb::CoverBatch(batch) => Some(Author::Required(&mut batch.by)),
+        GateVerb::SetAside(aside) => Some(Author::Required(&mut aside.by)),
+        GateVerb::Run { .. }
+        | GateVerb::Status { .. }
+        | GateVerb::Verify { .. }
+        | GateVerb::Lines { .. } => None,
+    }
+}
+
+fn planned_by(plan: &mut PlanVerb) -> Option<Author<'_>> {
+    match plan {
+        PlanVerb::Revise { by, .. } | PlanVerb::Skip { by, .. } | PlanVerb::Repin { by, .. } => {
+            Some(Author::Required(by))
+        }
+        PlanVerb::Compare(_)
+        | PlanVerb::Set { .. }
+        | PlanVerb::Use { .. }
+        | PlanVerb::Status { .. }
+        | PlanVerb::Again { .. }
+        | PlanVerb::Advance { .. } => None,
+    }
+}
+
+fn delivered_by(deliver: &mut DeliverVerb) -> Option<Author<'_>> {
+    match deliver {
+        DeliverVerb::Say { by, .. }
+        | DeliverVerb::Withdraw { by, .. }
+        | DeliverVerb::Posted { by, .. } => Some(Author::Required(by)),
+        DeliverVerb::Prepare(_)
+        | DeliverVerb::Check { .. }
+        | DeliverVerb::Status { .. }
+        | DeliverVerb::Payload { .. }
+        | DeliverVerb::Match { .. }
+        | DeliverVerb::Modes { .. } => None,
     }
 }
 
