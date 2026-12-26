@@ -65,9 +65,9 @@ pub(super) fn meant(key: Key) -> Key {
 
 /// Whether `key` says which answer is meant, so Enter may follow (#1608).
 pub(super) fn chooses(key: &Key) -> bool {
-    use Key::{Click, Digit, Down, Left, Next, No, Other, Prev, Right, Up, Yes};
+    use Key::{Click, Digit, Down, Esc, Left, Next, No, Other, Prev, Right, Up, Yes};
     matches!(
         key,
-        Up | Down | Left | Right | Next | Prev | Yes | No | Other | Digit(_) | Click(_)
+        Up | Down | Left | Right | Next | Prev | Yes | No | Other | Esc | Digit(_) | Click(_)
     )
 }
