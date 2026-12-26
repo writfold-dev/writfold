@@ -10,6 +10,7 @@
 use super::Engine;
 use crate::event::{Command, Event, ModeShown, Released, View};
 use crate::id::AgentId;
+use crate::site::{Origin, Ruling, Verdict};
 use crate::standings::Reach;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
@@ -61,6 +62,16 @@ impl Engine {
             network: self.mode() == Mode::Flow
                 && (self.network_kept() || self.stands(Reach::Network) == Standing::Held),
         }
+    }
+
+    /// Open asks nobody, and lets a rule's question through. What is owed
+    /// and was put to the operator as a question stays refused (#1692).
+    pub(super) fn owed_in_open(&self, verdict: &Verdict) -> Option<Verdict> {
+        let asked = verdict.decision == Ruling::Ask(Origin::Owed);
+        (asked && self.mode() == Mode::Open).then(|| Verdict {
+            decision: Ruling::Deny,
+            ..verdict.clone()
+        })
     }
 
     fn open_unlocked(&self) -> bool {

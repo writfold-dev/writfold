@@ -379,5 +379,7 @@ mod skills;
 mod attempts;
 #[path = "scripted/start.rs"]
 mod start;
+#[path = "scripted/transcripts.rs"]
+mod transcripts;
 #[path = "scripted/trees.rs"]
 mod trees;

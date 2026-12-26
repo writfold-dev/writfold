@@ -280,7 +280,7 @@ fn a_rule_that_asks_is_said_on_a_lent_box() {
         calls: vec![network()],
     });
     let mut rule = Verdict::deny("a rule asks", "");
-    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.decision = writfold_core::guard::Decision::Ask.into();
     rule.fix = None;
     for (agent, site, consult, call) in waits(&out) {
         out.extend(engine.step(Event::Verdict {

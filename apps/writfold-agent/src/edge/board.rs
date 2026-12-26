@@ -1,0 +1,223 @@
+//! Who has the keyboard, between the two threads (`keyboard` of the view
+//! crate decides). The loop says which box it drew and when; the reader asks
+//! at each key, for it alone knows the prompt and the last key as they are.
+use super::{Input, Reader, ctrl, pick::Shared};
+use crossterm::event::{Event, KeyEvent, KeyEventKind};
+use std::time::{Duration, Instant};
+use writfold_harness_view::keyboard::{Front, Goes, Keyboard, Press};
+
+/// The longest that keys dropped under a box keep a screen's keys from being
+/// taken for what they are: a key held down does not lock it for ever.
+const HUSH_CAP_MS: u64 = 5_000;
+
+/// The keyboard and the clock it is read by: the loop's last time, and when
+/// that was.
+#[derive(Debug, Default)]
+pub struct Board {
+    keys: Keyboard,
+    clock: Option<(u64, Instant)>,
+}
+
+impl Board {
+    fn at(&self, when: Instant) -> u64 {
+        let Some((ms, base)) = self.clock else {
+            return 0;
+        };
+        let since = |a: Instant, b: Instant| {
+            u64::try_from(a.saturating_duration_since(b).as_millis()).unwrap_or(u64::MAX)
+        };
+        ms.saturating_add(since(when, base))
+            .saturating_sub(since(base, when))
+    }
+}
+
+impl Shared {
+    /// The keyboard and the time now. A panic elsewhere leaves it as it was.
+    fn board<T>(&self, work: impl FnOnce(&mut Keyboard, u64) -> T) -> T {
+        self.board_at(Instant::now(), work)
+    }
+
+    fn board_at<T>(&self, when: Instant, work: impl FnOnce(&mut Keyboard, u64) -> T) -> T {
+        let mut board = match self.board.lock() {
+            Ok(board) => board,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let now = board.at(when);
+        work(&mut board.keys, now)
+    }
+
+    /// The loop's clock, at the start of a pass.
+    pub fn clock(&self, now_ms: u64) {
+        if let Ok(mut board) = self.board.lock() {
+            board.clock = Some((now_ms, Instant::now()));
+        }
+    }
+
+    /// Another session in the same terminal: no box, and no key counted.
+    pub fn restart(&self) {
+        if let Ok(mut board) = self.board.lock() {
+            *board = Board::default();
+        }
+    }
+
+    /// The time now, by the loop's clock.
+    pub fn now(&self) -> u64 {
+        self.board(|_, now| now)
+    }
+
+    /// A frame with this box is on the screen, or one with no box.
+    pub fn stands(&self, front: Option<Front>, asked: Option<u64>) {
+        self.board(|keys, now| match front {
+            Some(front) => keys.shows(front, asked, now),
+            None => keys.clears(),
+        });
+    }
+
+    /// A screen covers whatever box there is.
+    pub fn hide_box(&self) {
+        self.board(|keys, _| keys.hides());
+    }
+
+    /// The box that has the keyboard now, or had it at `when`.
+    pub fn holder(&self) -> Option<Front> {
+        self.board(|keys, now| keys.holder(now))
+    }
+
+    pub fn holder_at(&self, when: Instant) -> Option<Front> {
+        self.board_at(when, |keys, now| keys.holder(now))
+    }
+
+    #[cfg(test)]
+    pub fn boxed(&self) -> bool {
+        self.holder().is_some()
+    }
+
+    /// A box in front to which `ctrl+g` gave the keyboard, or none.
+    #[cfg(test)]
+    pub fn give_box(&self, given: bool) {
+        self.stands(None, None);
+        if given {
+            self.stands(Some(Front::default()), None);
+            let toggles = true;
+            self.board(|keys, _| {
+                keys.press(Press {
+                    toggles,
+                    ..Press::default()
+                })
+            });
+        }
+    }
+
+    /// Whether the box in front takes the keyboard by itself in a moment.
+    pub fn soon(&self) -> bool {
+        self.board(|keys, now| keys.soon(now))
+    }
+
+    /// The keys counted so far: what a command that asks for a box was.
+    pub fn counted(&self) -> u64 {
+        self.board(|keys, _| keys.keys())
+    }
+
+    /// Something was put in the prompt that no key typed.
+    pub fn put(&self) {
+        self.board(|keys, now| keys.puts(now));
+    }
+
+    /// A key typed for a screen that gave way was dropped (#1120).
+    pub(super) fn drop_key(&self) {
+        self.board(|keys, now| keys.dropped(now, HUSH_CAP_MS));
+    }
+
+    /// Whether a second has passed with the box on the screen and no key.
+    pub fn quiet(&self) -> bool {
+        self.board(|keys, now| keys.quiet(now))
+    }
+}
+
+/// The time a key was pressed is not known, only when it was read. One that
+/// lay ready when the reader came back was pressed since it last looked.
+#[derive(Debug, Default)]
+pub(super) struct Looked(Option<Instant>);
+
+impl Looked {
+    /// The earliest a key read at `at` can have been pressed.
+    fn from(&self, at: Instant, ready: bool) -> Instant {
+        self.0.filter(|_| ready).unwrap_or(at).min(at)
+    }
+}
+
+/// Whether a key lies ready to be read.
+pub(super) fn ready() -> bool {
+    crossterm::event::poll(Duration::ZERO).unwrap_or(false)
+}
+
+impl Reader {
+    /// Whether a screen over the session has the keys, or a selection has
+    /// this one.
+    fn covered(&self, key: &KeyEvent) -> bool {
+        let screens = self.paging || self.shared.login() != 0 || self.shared.screen();
+        screens || (ctrl(key, 'c') && self.shared.picked())
+    }
+
+    /// The event for the box, when the box has the keyboard; and `ctrl+g`,
+    /// which gives it one way or the other. None: it goes on.
+    pub(super) fn for_the_box(&mut self, event: &Event, at: Instant) -> Option<Vec<Input>> {
+        let key = match event {
+            Event::Key(key) if key.kind != KeyEventKind::Release => *key,
+            Event::Paste(_) => {
+                let screens = self.paging || self.shared.login() != 0 || self.shared.screen();
+                if !screens {
+                    self.shared.put();
+                }
+                return None;
+            }
+            _ => return None,
+        };
+        if self.shared.take_paged() {
+            self.paging = true;
+        }
+        let from = self.looked.from(at, self.ready);
+        self.looked = Looked(Some(at));
+        let (toggles, over) = (ctrl(&key, 'g'), self.covered(&key));
+        let from = self.shared.board_at(from, |_, now| now);
+        let goes = self.shared.board_at(at, |keys, to| {
+            keys.press(Press {
+                from,
+                to,
+                toggles,
+                over,
+            })
+        });
+        match goes {
+            Goes::Prompt => None,
+            Goes::Taken | Goes::Given => Some(vec![Input::Keyboard]),
+            // The whole request, in the pager.
+            Goes::Box(_) if ctrl(&key, 'o') => {
+                self.paging = true;
+                Some(vec![Input::Page(super::Page::Open)])
+            }
+            Goes::Box(front) => {
+                let key = super::pick::decide(&key, self.shared.typing());
+                Some(key.map(|key| Input::Box(front, key)).into_iter().collect())
+            }
+        }
+    }
+
+    /// Tell the keyboard how the prompt stands after an event.
+    pub(super) fn tell_prompt(&self) {
+        use writfold_harness_view::picker::Mode;
+        let list = self.mailing || self.pick.mode != Mode::Off || self.shared.rewinding();
+        let text = !self.draft.text().is_empty();
+        self.shared.board(|keys, _| keys.prompt(text, list));
+    }
+}
+
+/// Whether the reader waits for the loop after this input: it answers a box,
+/// or it may ask for one, and the next key is judged by what then stands.
+pub(crate) fn waited(input: &Input) -> bool {
+    match input {
+        Input::Box(..) | Input::Mode | Input::Screen(super::ScreenKey::Take) => true,
+        Input::Submit(line) => line.starts_with('/'),
+        _ => false,
+    }
+}

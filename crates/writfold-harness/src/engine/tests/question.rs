@@ -235,7 +235,7 @@ fn a_rule_that_denies_ask_keeps_the_question_from_the_operator() {
             consult,
             call,
             verdict: Verdict {
-                decision: Decision::Deny,
+                decision: Decision::Deny.into(),
                 reason: "no questions".into(),
                 ..Verdict::pass()
             },

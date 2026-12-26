@@ -15,7 +15,7 @@ use writfold_harness::{event::Mode, question::Choice};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
-    site::{Injection, Parts, Site, Verdict},
+    site::{Injection, Origin, Parts, Ruling, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
 };
 
@@ -128,6 +128,19 @@ fn way_out() -> Vec<Event> {
     ]
 }
 
+/// A question, which a resume must read back as the kind it was.
+fn asking(agent: AgentId, origin: Origin) -> Event {
+    let mut verdict = Verdict::deny("owes a read", "read it");
+    verdict.decision = Ruling::Ask(origin);
+    Event::Verdict {
+        agent,
+        site: Site::PreTool,
+        consult: Consult(10),
+        call: Some(CallId(4)),
+        verdict,
+    }
+}
+
 fn parts() -> Parts {
     Parts {
         rule: Some("guidelines-first".into()),
@@ -155,7 +168,7 @@ fn every_kind() -> Vec<Event> {
             consult: Consult(9),
             call: Some(CallId(4)),
             verdict: Verdict {
-                decision: Decision::Deny,
+                decision: Decision::Deny.into(),
                 reason: "owes a read".into(),
                 fix: Some("read docs/rust.md".into()),
                 injected: vec![Injection {
@@ -167,6 +180,8 @@ fn every_kind() -> Vec<Event> {
                 parts: Some(Box::new(parts())),
             },
         },
+        asking(agent, Origin::Written),
+        asking(agent, Origin::Owed),
         Event::ModelText {
             agent,
             text: "ok".into(),

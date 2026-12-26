@@ -95,7 +95,10 @@ impl Engine {
         }
         let passed = verdict.decision == Decision::Pass;
         let (input, refused) = match state.turn.phase {
-            Phase::Opening(wait) => (Input::Prompted(wait, verdict.decision), Refused::Other),
+            Phase::Opening(wait) => (
+                Input::Prompted(wait, verdict.decision.word()),
+                Refused::Other,
+            ),
             Phase::Stopping(wait) => (
                 super::carried::stop_input(state, wait, &mut verdict),
                 Refused::Stop,

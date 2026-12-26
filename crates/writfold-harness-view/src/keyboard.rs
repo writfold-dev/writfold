@@ -1,0 +1,233 @@
+//! Who gets the next key: the prompt, or the box that stands in front.
+//!
+//! A pure machine, with no clock of its own. A box takes the keyboard in one
+//! of two ways. By itself: only while the prompt has been empty since the
+//! box's first frame, no list is open, and [`QUIET_MS`] have passed since
+//! that frame and since the last key. Or with `ctrl+g`, which also gives it
+//! back. Until then every key goes on to the prompt as if there were no box.
+//!
+//! Once the prompt has held anything, or the keyboard was given back, only
+//! `ctrl+g` gives it to the box: a pause in typing never does.
+//!
+//! The law: a box is answered only by a key pressed after it had the
+//! keyboard. The next question of a queue is a box of its own ([`Front`]),
+//! so it never has the keyboard from the one before.
+use crate::{
+    cells::{Room, fit_line},
+    line::{Line, Tone},
+};
+
+/// How long after its first frame, and after the last key, a box that came
+/// by itself takes the keyboard.
+pub const QUIET_MS: u64 = 1_000;
+/// The same for a box the operator asked for, while no key was pressed since:
+/// long enough that a key held down does not answer it.
+pub const ASKED_MS: u64 = 300;
+
+/// The one question that stands in front: which box, and which of the
+/// questions it opened by itself.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Front {
+    pub nth: u64,
+    pub turn: u64,
+}
+
+/// A key as it was read.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Press {
+    /// The earliest it can have been pressed, and when it was read.
+    pub from: u64,
+    pub to: u64,
+    /// It is `ctrl+g`.
+    pub toggles: bool,
+    /// A screen over the session has the keys: the pager, `/usage`.
+    pub over: bool,
+}
+
+/// Where a key goes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Goes {
+    /// To the prompt and its lists, or the screen that is open.
+    Prompt,
+    Box(Front),
+    /// `ctrl+g` gave the box the keyboard.
+    Taken,
+    /// `ctrl+g` gave it back to the prompt.
+    Given,
+}
+
+/// The box in front, from its first frame.
+#[derive(Clone, Copy, Debug)]
+struct Standing {
+    front: Front,
+    shown: u64,
+    /// The operator asked for it, when this many keys had been counted.
+    asked: Option<u64>,
+    /// `ctrl+g` gave it the keyboard.
+    held: bool,
+    /// Only `ctrl+g` gives it the keyboard.
+    waits: bool,
+}
+
+/// Who has the keyboard.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Keyboard {
+    front: Option<Standing>,
+    /// A screen hides the box: nothing answers what is not seen.
+    hidden: bool,
+    /// The last key that did not go to a box, and how many there were.
+    typed: Option<u64>,
+    keys: u64,
+    /// The prompt holds something; a list is open.
+    text: bool,
+    list: bool,
+}
+
+impl Keyboard {
+    /// A frame with this box was drawn. `asked`: [`Self::keys`] as the
+    /// operator's command for it was read; none for a box that came by itself.
+    pub fn shows(&mut self, front: Front, asked: Option<u64>, now: u64) {
+        self.hidden = false;
+        if self.front.is_none_or(|standing| standing.front != front) {
+            self.front = Some(Standing {
+                front,
+                shown: now,
+                asked,
+                held: false,
+                waits: self.text,
+            });
+        }
+    }
+
+    /// The box was answered, or is gone.
+    pub fn clears(&mut self) {
+        (self.front, self.hidden) = (None, false);
+    }
+
+    /// A screen covers the box.
+    pub fn hides(&mut self) {
+        self.hidden = true;
+    }
+
+    /// How many keys did not go to a box.
+    pub fn keys(&self) -> u64 {
+        self.keys
+    }
+
+    fn count(&mut self, at: u64) {
+        self.typed = self.typed.max(Some(at));
+        self.keys = self.keys.saturating_add(1);
+    }
+
+    /// Whether the box has had [`QUIET_MS`] with no key, whatever the prompt
+    /// holds. Without a box, no.
+    pub fn quiet(&self, now: u64) -> bool {
+        self.front.is_some_and(|front| {
+            let past = |at: u64, wait: u64| now >= at.saturating_add(wait);
+            let asked = front.asked == Some(self.keys) && past(front.shown, ASKED_MS);
+            let typed = self.typed.is_none_or(|at| past(at, QUIET_MS));
+            asked || (past(front.shown, QUIET_MS) && typed)
+        })
+    }
+
+    fn has(&self, now: u64) -> bool {
+        self.front.is_some_and(|front| {
+            let empty = !front.waits && !self.text && !self.list;
+            front.held || (empty && self.quiet(now))
+        })
+    }
+
+    /// Whether the box has the keyboard at `now`.
+    pub fn holds(&self, now: u64) -> bool {
+        !self.hidden && self.has(now)
+    }
+
+    /// The box in front, while it has the keyboard.
+    pub fn holder(&self, now: u64) -> Option<Front> {
+        (self.front.map(|front| front.front)).filter(|_| self.holds(now))
+    }
+
+    /// Whether the box takes the keyboard by itself if no key comes: its row
+    /// then changes with nothing else to ask for a frame.
+    pub fn soon(&self, now: u64) -> bool {
+        let could = |front: Standing| !front.waits && !self.text && !self.list;
+        !self.hidden && self.front.is_some_and(could) && !self.has(now)
+    }
+
+    /// Where this key goes, and what follows from it.
+    pub fn press(&mut self, press: Press) -> Goes {
+        if press.over {
+            // A box read in the pager has the keyboard when that is closed.
+            if !self.has(press.from) {
+                self.count(press.to);
+            }
+            return Goes::Prompt;
+        }
+        let holds = self.holds(press.from);
+        let shown = !self.hidden;
+        if let Some(front) = self.front.as_mut().filter(|_| shown) {
+            if press.toggles {
+                (front.held, front.waits) = (!holds, true);
+                self.count(press.to);
+                return if holds { Goes::Given } else { Goes::Taken };
+            }
+            if holds {
+                return Goes::Box(front.front);
+            }
+        }
+        self.count(press.to);
+        Goes::Prompt
+    }
+
+    /// The prompt as it stands after a key: whether it holds anything, and
+    /// whether a list is open.
+    pub fn prompt(&mut self, text: bool, list: bool) {
+        (self.text, self.list) = (text, list);
+        if let Some(front) = self.front.as_mut() {
+            front.waits |= text;
+        }
+    }
+
+    /// Something was put in the prompt, by a paste or by the session: the
+    /// keyboard is the prompt's.
+    pub fn puts(&mut self, at: u64) {
+        self.count(at);
+        self.text = true;
+        if let Some(front) = self.front.as_mut() {
+            (front.held, front.waits) = (false, true);
+        }
+    }
+
+    /// A key that was dropped and reached nothing: it counts as one, but for
+    /// no longer than `cap` after the box was shown.
+    pub fn dropped(&mut self, at: u64, cap: u64) {
+        let front = self.front;
+        if front.is_none_or(|front| at < front.shown.saturating_add(cap)) {
+            self.count(at);
+        }
+    }
+}
+
+/// The last row of a box that does not have the keyboard.
+pub fn row(room: Room) -> Line {
+    let mut line = Line::new(Tone::Faint, "╰─ ");
+    line.push(Tone::Warn, "ctrl+g to answer");
+    line.push(Tone::Dim, " · keys go to the prompt");
+    fit_line(line, room)
+}
+
+/// The rows of a waiting box that fit `most`: its first ones and its last,
+/// which says how to answer.
+pub fn cut(mut rows: Vec<Line>, most: usize) -> Vec<Line> {
+    let most = most.max(2);
+    if rows.len() > most
+        && let Some(last) = rows.pop()
+    {
+        rows.truncate(most.saturating_sub(1));
+        rows.push(last);
+    }
+    rows
+}
+
+#[cfg(test)]
+mod tests;

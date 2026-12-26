@@ -62,11 +62,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "list_approvals" => Event::ListApprovals,
         "show_modes" => Event::ShowModes,
         "work" => Event::Work(super::work::decode(v)?),
-        "uncertain" => Event::Uncertain(match v.as_bool() {
-            Some(true) => Count::Dismissed,
-            Some(false) => Count::Carried,
-            None => return Err("an uncertain count without its word".to_owned()),
-        }),
+        "uncertain" => Event::Uncertain(uncertain(v)?),
         "model" => Event::Model(ModelChoice {
             id: text(v, "id")?,
             effort: v["effort"].as_str().map(str::to_owned),
@@ -109,4 +105,22 @@ fn choice(v: &Value) -> Result<writfold_harness::question::Choice, String> {
         return Ok(Choice::Dismissed);
     }
     Err("a choice that is neither picks, typed nor dismissed".to_owned())
+}
+
+/// What became of the count of uncertain calls: a word, or the receipt a
+/// resume found for one of them (#1541).
+fn uncertain(v: &Value) -> Result<Count, String> {
+    Ok(match v.as_bool() {
+        Some(true) => Count::Dismissed,
+        Some(false) => Count::Carried,
+        None => Count::Filed {
+            call: writfold_harness::id::CallId(
+                v["call"]
+                    .as_u64()
+                    .ok_or("an uncertain count without its word")?,
+            ),
+            what: text(v, "what")?,
+            receipt: text(v, "receipt")?,
+        },
+    })
 }

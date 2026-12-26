@@ -157,8 +157,6 @@ impl Present {
 
     /// A key, a count of typed letters, or the finished key.
     pub(super) fn login_input(&mut self, outcome: &Outcome, scene: &Scene) -> Step {
-        // Typed here as into the prompt: a box that opens waits it out (#970).
-        self.ask.typing = true;
         let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
             return Step::Continue;
         };
@@ -181,7 +179,6 @@ impl Present {
 
     /// A press on the screen: the row it names is chosen.
     pub(super) fn click_login(&mut self, row: u16) -> Step {
-        self.ask.typing = true;
         let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
             return Step::Continue;
         };

@@ -5,8 +5,8 @@
 //! something owed, from Core's judged rows. Tested-only: no decision is
 //! made here; `native::policy::escalate` decides what a repeat becomes.
 use serde_json::Value;
-use writfold_core::native::policy::Refusal;
-use writfold_harness::site::{Parts, Verdict};
+use writfold_core::{guard::Decision, native::policy::Refusal};
+use writfold_harness::site::{Origin, Parts, Ruling, Verdict};
 use writfold_kb::guard::{site::Sited, stop::Stopped};
 
 /// Whether the refusal is something owed or a rule's own deny. Owed: a
@@ -30,6 +30,15 @@ pub fn kind(sited: &Sited) -> Refusal {
                 .is_some_and(|ways| !ways.is_empty())
         });
     if owed { Refusal::Owed } else { Refusal::Rule }
+}
+
+/// The ruling the harness is given: a question that stands in for a
+/// refusal of something owed says so.
+pub fn ruling(decided: Decision, shown: Decision) -> Ruling {
+    match (decided, shown) {
+        (Decision::Deny, Decision::Ask) => Ruling::Ask(Origin::Owed),
+        _ => shown.into(),
+    }
 }
 
 /// The refusal's parts, as fields of the refusing rules' judged rows: ids,

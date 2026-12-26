@@ -1,6 +1,6 @@
 //! What the operator answered or typed, as the event the engine takes.
 use super::super::models::model_event;
-use writfold_harness::event::{Count, Event};
+use writfold_harness::event::Event;
 use writfold_harness_view::{decide::Reply, slash::Command};
 
 /// What the operator answered, as the engine takes it: a choice for a
@@ -26,7 +26,6 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
 pub(super) fn command_event(command: Command) -> Option<Event> {
     match command {
         Command::Approvals => Some(Event::ListApprovals),
-        Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
         Command::Model(choice, _) => Some(model_event(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
@@ -37,6 +36,7 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Login
         | Command::Logout
         | Command::Status
+        | Command::Settle
         | Command::Usage
         | Command::Diff
         | Command::Mode(_)

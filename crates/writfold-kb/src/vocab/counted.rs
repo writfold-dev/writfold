@@ -12,6 +12,7 @@
 //! on an excess. Since #357 the ends, `out:R` and the counted place are
 //! [`writfold_core::instance::interpret`]'s answer over the one snapshot
 //! ([`super::snapshot`]), which `find --where` reads too.
+use super::RELATIONS;
 use super::link_end::{self, From};
 use super::live::Closes;
 use super::places::{Owner, Place, end_kind, owner};
@@ -24,9 +25,25 @@ use crate::session::Session;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Ask, counted};
 
-/// Whether any relation of the vocabulary asks for a count.
+/// Whether any relation of the vocabulary asks for a count, or may: one
+/// whose file did not read is not known to ask nothing.
 pub fn needed(v: &Vocabulary) -> bool {
-    v.relations.read().any(|r| r.each_from.is_some())
+    !v.relations.whole() || v.relations.read().any(|r| r.each_from.is_some())
+}
+
+/// The place of the relations that did not read: what they count, and of
+/// which kinds, cannot be told, so no asset is told to fit (#1659).
+fn unread(v: &Vocabulary) -> Option<Place> {
+    (!v.relations.whole()).then(|| Place {
+        name: "counted",
+        word: String::new(),
+        fit: writfold_core::vocab::Fit::Untyped,
+        why: format!(
+            "what is counted cannot be told: {} did not read",
+            v.relations.unread_files(RELATIONS).join(", ")
+        ),
+        at: super::places::dir(RELATIONS),
+    })
 }
 
 /// The relation declaration a count is read from: the vocabulary, the
@@ -76,15 +93,15 @@ pub fn live(
     let seen = (facts.ends.into_iter())
         .map(|(to, at)| (to, at.into_iter().map(|(path, _)| path).collect()))
         .collect();
-    (seen, facts.whole || !applies(here, kind))
+    (seen, facts.whole || applies(here, kind) == Fact::Unmet)
 }
 
 /// Whether an asset of kind `kind` is one the relation's `from` takes.
-fn applies((v, rel, ns): Rel<'_>, kind: Option<&str>) -> bool {
+fn applies((v, rel, ns): Rel<'_>, kind: Option<&str>) -> Fact {
     match (rel.left(), kind) {
-        (None, _) => true,
-        (Some(words), Some(k)) => listed_end(v, ns, &words.words, k) == Fact::Met,
-        (Some(_), None) => false,
+        (None, _) => Fact::Met,
+        (Some(words), Some(k)) => listed_end(v, ns, &words.words, k),
+        (Some(_), None) => Fact::Unmet,
     }
 }
 
@@ -103,15 +120,28 @@ fn interned(names: &[String]) -> Vec<usize> {
 pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
     let kind = super::places::kind_word(rec).text();
     let per = kind.as_deref().unwrap_or("asset");
-    let mut out = Vec::new();
+    let mut out: Vec<Place> = unread(v).into_iter().collect();
     for file in &v.relations.files {
         let Ok(rel) = &file.value else { continue };
         let Some(each) = &rel.each_from else { continue };
         let here: Rel<'_> = (v, rel, &file.ns);
-        if !applies(here, kind.as_deref()) {
+        let ty = file.qname();
+        let takes = applies(here, kind.as_deref());
+        if takes == Fact::Unknown && !v.kinds.whole() {
+            out.push(Place {
+                name: "counted",
+                word: ty.clone(),
+                fit: writfold_core::vocab::Fit::Untyped,
+                why: format!(
+                    "whether {ty} counts {} cannot be told: a kind did not read",
+                    rec.id
+                ),
+                at: rel.at.clone(),
+            });
+        }
+        if takes != Fact::Met {
             continue;
         }
-        let ty = file.qname();
         let facts = snap.facts(&rec.id, &ty, Some(ask_of(each.value)), &closes(here));
         let seen: Vec<&str> = facts.ends.iter().map(|(to, _)| to.as_str()).collect();
         let takes = format!("{ty} takes {} per {per}; {}", phrase(each.value), rec.id);
@@ -170,7 +200,7 @@ pub fn refusal(
     };
     let from = from.as_str();
     let kind = end_kind(&session.conn, from).ok();
-    if !applies(here, kind.as_deref()) {
+    if applies(here, kind.as_deref()) != Fact::Met {
         return None;
     }
     if closes(here).live(status) != Fact::Met {

@@ -18,7 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  … 12 more · type to filter
+ |  … 13 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -140,7 +140,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, …
  :aaaaaaa                                                    f
- |  … 12 more · type to filter
+ |  … 13 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -262,7 +262,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  ~ 12 more - type to filter
+ |  ~ 13 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

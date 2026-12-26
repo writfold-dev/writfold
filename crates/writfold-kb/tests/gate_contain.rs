@@ -3,6 +3,8 @@
 //! command line a gate is contained when it declares `outputs` and the
 //! machine can, and otherwise runs as before with `contained = false` on
 //! its receipt; through the agent's door it is contained or refused.
+#[path = "gate_contain/held.rs"]
+mod held;
 mod support;
 
 use std::path::{Path, PathBuf};

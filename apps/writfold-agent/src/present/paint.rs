@@ -15,17 +15,15 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
+        self.shared.clock(now_ms);
         self.follow_size(screen, size);
         self.hear_record();
         self.tell(now_ms, screen, scene)?;
-        if let Some(boxed) = self.goal_box.as_mut() {
-            boxed.clock(now_ms);
-        }
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
-        self.ask.now = now_ms;
         if let Some(bytes) = self.paint_screens(screen, scene, size)? {
+            self.shared.hide_box();
             self.clock.painted(now_ms);
             return Ok(Some(bytes));
         }
@@ -62,14 +60,22 @@ impl Present {
             height: size.height.saturating_sub(agents.len()),
             ..size
         };
-        let boxed = self.decide(scene, room, over, screen)?;
-        let working = self.working(scene, now_ms, room);
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
         let goal = status::goal_rows(scene.goal().is_some(), room, size.height);
+        let to = self.addressee(scene);
+        let to = (!self.hits.is_empty()).then_some(to.as_str());
+        let place = boxed::Place {
+            room,
+            size: over,
+            under: under.saturating_add(goal),
+            band: self.surface.band(room, to),
+        };
+        let boxed = self.decide(scene, place, screen);
+        let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
-            boxed.saturating_add(under).saturating_add(goal)
+            boxed.saturating_add(place.beneath(self.surface.waits()))
         } else {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
@@ -88,11 +94,9 @@ impl Present {
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
         let bar = self.status(scene, None, roster.len(), (room, size.height));
-        let to = self.addressee(scene);
-        let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
-        self.draw_again();
+        self.drawn(scene);
         Ok(Some(screen.last_bytes))
     }
 

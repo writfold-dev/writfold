@@ -155,8 +155,17 @@ pub struct Snapshot {
     /// sparse checkout leaves them: in the digest as the index holds them,
     /// and not there for a command to see.
     left_out: Vec<String>,
+    /// The submodules the last commit or the index registers.
+    registered: Vec<String>,
     /// The stores `repo:` scope entries name ([`super::repos`]).
     others: super::repos::Trees,
+}
+
+impl Snapshot {
+    /// The submodules of the subject, from its top.
+    pub(super) fn submodules(&self) -> Vec<String> {
+        self.registered.clone()
+    }
 }
 
 /// One gate's view of a snapshot.
@@ -213,6 +222,7 @@ pub fn at_commit(
 ) -> Result<Snapshot> {
     let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
     let (tree, kinds) = entries(listed);
+    let registered = state::submodules(&kinds);
     Ok(Snapshot {
         commit,
         tree,
@@ -220,6 +230,7 @@ pub fn at_commit(
         kinds,
         hidden: Vec::new(),
         left_out: Vec::new(),
+        registered,
         others: super::repos::Trees::new(),
     })
 }

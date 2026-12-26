@@ -35,8 +35,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ keys go to the prompt until you pause
- :fffddddddddddddddddddddddddddddddddddddd
+ |╰─ ctrl+g to answer · keys go to the prompt
+ :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -83,8 +83,8 @@ F|│  ❯ 2  No      do not run it
  :fffddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ keys go to the prompt until you pause
- :fffddddddddddddddddddddddddddddddddddddd
+ |╰─ ctrl+g to answer · keys go to the prompt
+ :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -127,8 +127,8 @@ F||  > 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- keys go to the prompt until you pause
- :fffddddddddddddddddddddddddddddddddddddd
+ |+- ctrl+g to answer - keys go to the prompt
+ :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

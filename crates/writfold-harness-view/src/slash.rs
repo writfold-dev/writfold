@@ -30,8 +30,9 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
-    /// `/status clear`: the uncertain calls were looked at (#972).
-    Dismiss,
+    /// `/settle`: the box for what holds the session, or for the oldest
+    /// uncertain call (#1555).
+    Settle,
     /// What the session used, as the provider reported it.
     Usage,
     /// Cut the context now, with words for the summary.
@@ -88,7 +89,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 20] = [
+const COMMANDS: [(&str, &str); 21] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -106,6 +107,7 @@ const COMMANDS: [(&str, &str); 20] = [
         "/effort",
         "how hard the model thinks: a slider, or /effort WORD",
     ),
+    ("/settle", "answer what holds the session, the oldest first"),
     (
         "/work",
         "work folders: /work DIR adds one, /work drop N ends one",
@@ -186,7 +188,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
-        ["/status", "clear"] => Ok(Command::Dismiss),
+        ["/settle"] => Ok(Command::Settle),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
         ["/work", ..] => Ok(Command::Work(rest(line, "/work"))),

@@ -1,6 +1,6 @@
 # The approval box
 
-When an agent needs you, the box takes the prompt's place: a permission, a commit, a question. The boxes for a permission and a question are built as drawn here (22 December 2026, #966); a commit's own box and the wider grants for the network and a folder are not. The rules are in the [operator decisions RFC](../rfcs/2026-12-18-operator-decisions.md).
+When an agent needs you, a box opens over the prompt and takes its place once it has the keyboard: a permission, a commit, a question. The boxes for a permission and a question are built as drawn here (22 December 2026, #966); a commit's own box and the wider grants for the network and a folder are not. The rules are in the [operator decisions RFC](../rfcs/2026-12-18-operator-decisions.md).
 
 **The idea.** One filled tab for each waiting request. Yes, No and Other in the same place every time. A checkbox only where you can pick several things. A Review tab when there is more than one answer.
 
@@ -11,7 +11,8 @@ When an agent needs you, the box takes the prompt's place: a permission, a commi
 - The command is always whole. The box names who asks, what it reaches, and why.
 - A wider grant is a separate checkbox, starts empty, is written in yellow, and is sent only with Yes.
 - A request that arrives never moves the focus and never changes what Enter does. The box opened with one request: Enter sends that answer at once. It opened with several: Enter keeps the answer and Submit sends the kept ones.
-- A tab takes keys 300 ms after it is first drawn, as a box does today, so a key meant for one request cannot answer the next.
+- A box takes no key that was meant for the prompt. It has the keyboard by itself only over a prompt that stayed empty for a second; else it [waits for `ctrl+g`](#waits). The next request begins its second anew, so a key meant for one cannot answer the next.
+- A tab you open yourself takes keys 300 ms after it is first drawn.
 
 **Keys** (the last row of the box shows the ones that act now)
 
@@ -30,10 +31,30 @@ When an agent needs you, the box takes the prompt's place: a permission, a commi
 | `[` `]` | On "This command": cover fewer or more words |
 | `Esc` | The safe answer: No on a permission, dismiss on a question. On Review: go back, and send nothing |
 | `Ctrl+O` | The whole request in the pager |
+| `Ctrl+G` | The box takes the keyboard, or gives it back to the prompt |
 
 Two keys change from today: `Tab` moves between requests and no longer goes to the typed row; `o` does that.
 
 **The tabs** are the filled chips drawn in all frames but the last. Only the open tab has a strong colour, so the eye finds it at once, and the rest of the box keeps the terminal's own background. The other direction is the [last frame](#folder). The fills and their contrast are in [palette.md](palette.md#planned-four-fills-for-tabs).
+
+## waits | The box waits | built | Every box, by one rule: a second over an empty prompt, or `ctrl+g`.
+You were typing as the request came. The prompt and its lists stay under the box and your keys go there, whatever they are and however long you pause. The box's last row says how to answer: `ctrl+g` gives the box the prompt's place, and again gives it back with the draft as it was.
+x {f:╭─ }{here:  ! main · change  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to change the work tree}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo fmt}
+x {f:│}
+x {f:│}  {dim:because  changing the work tree: confirm mode is on}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:╰─ }{warn:ctrl+g to answer}{dim: · keys go to the prompt}
+=
+x {ac:❯ }I would say yes, but first look at the tests
+=
 
 ## one | One request | built | The tab, the choices and the keys: #966. What the box knows today: #551, #547.
 One tab, filled, says who asks and for what. Then the whole command, what it reaches, why, and what happens without it. The box opens on No. The last row says what Enter does now.

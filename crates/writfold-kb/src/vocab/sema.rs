@@ -212,7 +212,18 @@ fn input_of(v: &super::Vocabulary) -> Input<'_> {
 /// Every fault among the declarations of a loaded vocabulary (`kb vocab
 /// check`); the faults of files that did not parse are the readers'.
 pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
-    check(&input_of(v))
+    let mut report = check(&input_of(v));
+    // While a directory cannot be listed, a name it may declare is not
+    // known to be undefined (#1659).
+    let unlisted = [
+        (v.kinds.unlisted.is_some(), "kind "),
+        (v.lifecycles.unlisted.is_some(), "lifecycle "),
+    ];
+    report.diagnostics.retain(|d| {
+        d.code != "ref.undefined"
+            || (unlisted.iter()).all(|(hidden, what)| !hidden || !d.message.starts_with(what))
+    });
+    report
 }
 
 /// What the proved checker (`writfold_core::ontology::check`) finds in

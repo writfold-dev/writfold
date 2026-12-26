@@ -12,6 +12,7 @@ use super::{Decl, Vocabulary};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::session::Session;
+use crate::vocab::chain::Taken;
 use rusqlite::Connection;
 use writfold_core::vocab::{Fit, admits, all};
 
@@ -157,7 +158,9 @@ pub fn kind_states(session: &Session<'_>, kind: &str) -> Option<Vec<String>> {
     let Owner::Read(k) = owner(&v.kinds, "", kind) else {
         return None;
     };
-    let (name, ns) = v.lifecycle_of(k.index)?;
+    let Taken::Named(name, ns) = v.lifecycle_of(k.index) else {
+        return None;
+    };
     declared(v, ns, Some(name))
 }
 

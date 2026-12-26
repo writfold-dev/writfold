@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="498" viewBox="0 0 876 498" role="img" aria-label="The first start in a project: Every folder a yes would show is listed, and nothing is left for later: this box is the only place that names everything. A folder is written once. Under it stands what of it is shown, when that is not all of it, each name faint. A long path wraps and is never cut. The box starts on No, and Yes waits until the last row was on the screen.">
+<title>The first start in a project: Every folder a yes would show is listed, and nothing is left for later: this box is the only place that names everything. A folder is written once. Under it stands what of it is shown, when that is not all of it, each name faint. A long path wraps and is never cut. The box starts on No, and Yes waits until the last row was on the screen.</title>
+<rect width="876" height="498" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">● First start in this project</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Let commands in this project read these folders and library files?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">They can run and read what is there, and change nothing. The rest of your home folder stays</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">hidden.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">programs    </tspan><tspan x="144.0" fill="#E8E4DA">node, npm   ~/.local/bin</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">folders     </tspan><tspan x="144.0" fill="#E8E4DA">~/.local/bin</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="26.4" fill="#E8E4DA">              ~/.local/share/tools/generations/54/bin</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="26.4" fill="#E8E4DA">              ~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="26.4" fill="#E8E4DA">                bin</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="26.4" fill="#E8E4DA">                lib: only these 14 files</tspan><tspan x="362.4" fill="#66625B">  libcares.so.2  libcrypto.so.3  libgcc_s.so.1</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="186.0" fill="#66625B">libicudata.so.79  libicui18n.so.79  libicuuc.so.79  libnghttp2.so.14</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="186.0" fill="#66625B">libnode.so.137  libsqlite3.so.0  libssl.so.3  libstdc++.so.6  libuv.so.1</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="186.0" fill="#66625B">libz.so.1  libzstd.so.1</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="26.4" fill="#E8E4DA">                lib/node_modules/npm: only</tspan><tspan x="379.2" fill="#66625B">  bin  index.js  lib  node_modules  package.json</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">to undo     </tspan><tspan x="144.0" fill="#E8E4DA">delete the path&#x27;s line in ~/.config/writfold/added-tool-roots</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">1. Yes, show these 6 folders and 16 files</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯ </tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">2. No, show nothing</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="43.2" fill="#918D84">enter answers · esc asks again next time</tspan></text>
+</g>
+</svg>

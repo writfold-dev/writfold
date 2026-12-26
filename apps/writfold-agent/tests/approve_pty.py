@@ -156,7 +156,7 @@ def given(count):
 
 def allow(word):
     wait_for(word)
-    time.sleep(0.8)  # a box takes no key at first
+    own_home.box_takes_keys(screen)
     tmux('send-keys', 'y')
 
 
@@ -201,9 +201,11 @@ if 'return 1' not in results[-1]:
 wait_for('echo second')
 tmux('send-keys', 'BSpace')
 time.sleep(1.5)
-# The `y` went to the prompt, so Enter waits for a choice (#1608).
-if len(REQUESTS) != 4 or not any('enter waits' in line for line in screen()):
+# The `y` went to the prompt: from there on only ctrl+g gives the box a key.
+if len(REQUESTS) != 4 or not any(own_home.WAITS in line for line in screen()):
     fail('a key pressed after one answer answered the next box')
+tmux('send-keys', 'C-g')
+time.sleep(0.6)
 if not any('n no   o other' in line for line in screen()):
     fail('the hints are not the keys of this box')
 print('ok   a key after an answer never reaches the next box')

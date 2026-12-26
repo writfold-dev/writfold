@@ -44,6 +44,8 @@ pub enum Msg {
     Work(String),
     /// The goal's box approved, or `/goal done` and `drop` (#1600).
     Goal(goal::Op),
+    /// `/settle`, with the calls the view holds as uncertain (#1555).
+    Settle(Vec<(writfold_harness::id::CallId, String)>),
     /// Send or settle a report draft, and say what came of it (#890).
     Report(Asked),
     /// The session is over: close it through its own site.
@@ -132,7 +134,7 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
-/// What the host does about what happened: a rewind is told to the policy,
+/// What the host does about what happened: the policy follows it,
 /// the branch is said again after a call that may have moved it, and a
 /// journal that failed, which is Writfold's fault, is drafted (#891).
 fn follow(
@@ -148,9 +150,7 @@ fn follow(
     // What an answer of the operator's ended, and what open went on over,
     // is shown at once (#1542).
     views.append(&mut policy.attempts.shown);
-    if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
-        policy.rewound();
-    }
+    policy.saw(views);
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
         views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
@@ -198,7 +198,7 @@ fn work(
             return Ok(None);
         }
     };
-    let mut held = goal::Held::new(policy.goal.clone());
+    let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let _ = seen.send(held.opening(first));
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
@@ -214,6 +214,7 @@ fn work(
         while let Ok(msg) = from.try_recv() {
             held.hear(msg, &seen, (&mut driver, &cancel, &mut later));
         }
+        held.outlived(&engine, &mut driver);
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
@@ -231,7 +232,7 @@ fn work(
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
-            held.follow(&mut views, &mut file);
+            held.follow(&mut views);
             tree.follow(&views);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
@@ -253,7 +254,7 @@ fn work(
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
-            Next::Goal(op) => held.between(op, (&cancel, &mut file), (&mut driver, &seen)),
+            Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
             Next::Tick => driver.beat(millis(began), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
@@ -293,6 +294,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
         Ok(Msg::Goal(op)) => Next::Goal(op),
@@ -369,8 +371,12 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let mut found = Vec::new();
-    let (engine, mut first, file) =
-        session::journaled(&policy, &at.session, &mut driver, (model, &mut found, true))?;
+    let (engine, mut first, file) = session::journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (model, &mut found, true),
+    )?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
     let start = session::refreshed(at).into_iter();

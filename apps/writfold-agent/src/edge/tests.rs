@@ -17,7 +17,7 @@ fn typed(reader: &mut Reader, text: &str) {
 #[test]
 fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
     let mut reader = Reader::default();
-    reader.shared.set_box(true, false);
+    reader.shared.give_box(true);
     assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Open)]);
     // The pager has the keys now: a digit is not an answer.
     assert!(reader.read(key(KeyCode::Char('1'))).is_empty());
@@ -288,34 +288,41 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
 /// and on the typed row they are text.
 #[test]
 fn the_box_takes_the_keys_while_it_is_armed() {
-    use writfold_harness_view::decide::Key as Box;
+    use writfold_harness_view::{decide::Key as Box, keyboard::Front};
     let shared = Arc::new(Shared::default());
     let mut reader = Reader::new(shared.clone());
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
     ));
-    shared.set_box(true, false);
+    shared.give_box(true);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
-        vec![Input::Box(Box::Char('y'))]
+        vec![Input::Box(Front::default(), Box::Char('y'))]
     );
     assert_eq!(
         reader.read(key(KeyCode::Char('3'))),
-        vec![Input::Box(Box::Digit(3))]
+        vec![Input::Box(Front::default(), Box::Digit(3))]
     );
-    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Box(Box::Esc)]);
-    assert_eq!(reader.read(ctrl_key('c')), vec![Input::Box(Box::Esc)]);
-    shared.set_box(true, true);
+    assert_eq!(
+        reader.read(key(KeyCode::Esc)),
+        vec![Input::Box(Front::default(), Box::Esc)]
+    );
+    assert_eq!(
+        reader.read(ctrl_key('c')),
+        vec![Input::Box(Front::default(), Box::Esc)]
+    );
+    shared.give_box(true);
+    shared.set_typing(true);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
-        vec![Input::Box(Box::Char('y'))]
+        vec![Input::Box(Front::default(), Box::Char('y'))]
     );
     assert_eq!(
         reader.read(key(KeyCode::Char('3'))),
-        vec![Input::Box(Box::Char('3'))]
+        vec![Input::Box(Front::default(), Box::Char('3'))]
     );
-    shared.set_box(false, false);
+    shared.give_box(false);
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
