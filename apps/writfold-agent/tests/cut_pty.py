@@ -247,10 +247,11 @@ def in_open():
     check('open: the second edit runs', session.until(lambda: notes(kb) == 'three\n', 30),
           session.text()[-1500:])
     session.until(lambda: False, 1)
-    # The screen is drawn again from its start now and then: what is
-    # counted is the last drawing, and the verdicts the journal holds.
+    # The screen is drawn again now and then, the rows on it only: what is
+    # counted is the last drawing, from the first prompt on, and the
+    # verdicts the journal holds.
     text = session.text()
-    last = text.rsplit('Session (start)', 1)[-1]
+    last = text.rsplit('❯ go ●', 1)[-1]
     check('open: it was said once, not at every edit',
           last.count('open went on') == 1 and '+ three' in last, last[-2500:])
     judged = [row for row in open(journal).read().splitlines()

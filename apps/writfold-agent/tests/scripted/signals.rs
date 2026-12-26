@@ -289,6 +289,7 @@ fn an_end_that_cannot_finish_leaves_after_its_limit_and_at_once_at_a_second_sign
         assert!(until(reading, 60), "{name}: the read never began");
         // The call is answered at once; the next request is the one held.
         std::thread::sleep(Duration::from_millis(500));
+        let first = Instant::now();
         signal(&child, "TERM")?;
         if let Some((again, after)) = second {
             std::thread::sleep(Duration::from_millis(after));
@@ -299,8 +300,10 @@ fn an_end_that_cannot_finish_leaves_after_its_limit_and_at_once_at_a_second_sign
         if at_once {
             assert!(took < Duration::from_secs(3), "{name}: {took:?}");
         } else {
-            // Not at once: the end was given its time first.
-            assert!(took >= Duration::from_secs(4), "{name}: {took:?}");
+            // Not at once: the end was given its time first, counted from
+            // the first signal and not from the one sent after it.
+            let given = first.elapsed();
+            assert!(given >= Duration::from_secs(5), "{name}: {given:?}");
         }
     }
     Ok(())
