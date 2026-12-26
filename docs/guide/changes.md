@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.7
 
+- **A spawn says where its child ran and what it was granted** ([#1585](https://github.com/writfold-dev/writfold/issues/1585)). The report and the child's row hold one line more. The description of `spawn` says what a child does not see. A child's refusals name no command of the operator's screen, and one that cannot write is told to end at its second refused write.
 - **The model is told of a switch of mode, and a `run` result repeats less** ([#1583](https://github.com/writfold-dev/writfold/issues/1583)). One note with the next request says the new mode. The two `not observed` lines are in the first result and again after a change of mode or folders or a cut, not in each one. Paths under `.git/` are counted, except refs, `HEAD` and what steers Git (config, hooks, attributes, excludes) ([running a command](harness.md#running-a-command)).
 - **A turn that runs out of model requests says so** ([#1581](https://github.com/writfold-dev/writfold/issues/1581)). A prompt may now spend 300, not 100. The model is told at 10 left, the turn closes with `ended: out of requests (300) · a prompt goes on`, and `sessions count` does not call it answered. `[turn] requests` in your harness file sets the number ([what a turn may spend](harness.md#spawning-by-profile)). A `spawn` that names more `requests` than can be granted starts no child; it was started with fewer. A journal of this version that holds the new line or setting is refused by an older binary.
 

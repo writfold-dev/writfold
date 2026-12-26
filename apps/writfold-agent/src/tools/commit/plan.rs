@@ -130,6 +130,19 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<Plann
     })
 }
 
+/// The step of a plan's refusal as a child can take it: only the operator
+/// adds a work folder (#1585).
+pub(super) fn for_a_child(barred: &mut Option<String>) {
+    if let Some(why) = barred
+        && let Some((head, rest)) = why.split_once("; next: the operator types /work ")
+        && let Some((repository, _)) = rest.split_once(", then ")
+    {
+        *why = format!(
+            "{head}; next: say in your report that {repository} has to be a work folder: only the operator can add one"
+        );
+    }
+}
+
 /// Why a commit that names a repository of its own inside this one, or a
 /// file of one, is not made here: it is committed there, and the step is named
 /// (#1337).

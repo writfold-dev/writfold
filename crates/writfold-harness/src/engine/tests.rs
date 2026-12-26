@@ -34,6 +34,7 @@ mod mail;
 mod mode_told;
 mod modes;
 mod modes_left;
+mod placed;
 mod profiles;
 mod provider;
 mod publish_reach;
