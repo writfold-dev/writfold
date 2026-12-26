@@ -3,9 +3,9 @@
 use super::{Present, Step};
 use crate::providers;
 use writfold_harness::event::ModelChoice;
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     effort,
-    layout::Room,
     line::{Line, Tone},
     scene::Scene,
     slash::Command,

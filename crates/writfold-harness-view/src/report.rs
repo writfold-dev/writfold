@@ -6,8 +6,9 @@
 //! Narrow: a row that does not fit says its short form, then an agent's
 //! name is cut, then the text wraps by word under itself. A number is never
 //! cut.
+use crate::cells::{Look, rows};
+use crate::cells::{Room, cells};
 use crate::{
-    layout::{self, Look, Room},
     line::{Line, Tone},
     models::{Known, tokens},
     scene::{Block, Fact, Scene},
@@ -24,34 +25,30 @@ const LABEL: usize = 12;
 /// How much of an agent's name a row keeps where there is room.
 const NAME: usize = 20;
 
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
 /// `label`, cut with `…` and filled to `width` cells.
 fn column(label: &str, width: usize, room: Room) -> String {
     let mut text = label.to_owned();
-    while cells(&text, room) > width {
+    while cells(&text, room.measure) > width {
         let kept = text.trim_end_matches('…').chars().count();
         text = text.chars().take(kept.saturating_sub(1)).collect();
         text.push('…');
     }
-    let blank = width.saturating_sub(cells(&text, room));
+    let blank = width.saturating_sub(cells(&text, room.measure));
     format!("  {text}{}  ", " ".repeat(blank))
 }
 
 pub(crate) fn lines(out: &mut Vec<Line>, block: &Block, room: Room) {
     let title = Look::new("· ", "  ", Tone::Dim, Tone::Dim);
-    layout::rows(out, title, &block.head, room);
+    rows(out, title, &block.head, room);
     let longest = (block.facts.iter())
-        .map(|fact| cells(&fact.label, room))
+        .map(|fact| cells(&fact.label, room.measure))
         .max()
         .unwrap_or(0);
     let left = |width: usize| room.width.saturating_sub(width.saturating_add(4));
     let fits = |width: usize| {
         (block.facts.iter()).all(|fact| {
             let short = fact.short.as_ref().unwrap_or(&fact.text);
-            cells(short, room) <= left(width)
+            cells(short, room.measure) <= left(width)
         })
     };
     let wide = longest.min(NAME);
@@ -59,14 +56,14 @@ pub(crate) fn lines(out: &mut Vec<Line>, block: &Block, room: Room) {
     let rest = " ".repeat(width.saturating_add(4));
     for fact in &block.facts {
         let short = fact.short.as_ref().unwrap_or(&fact.text);
-        let text = match cells(&fact.text, room) <= left(width) {
+        let text = match cells(&fact.text, room.measure) <= left(width) {
             true => &fact.text,
             false => short,
         };
         let label = column(&fact.label, width, room);
         let mut look = Look::new(&label, &rest, Tone::Dim, Tone::Dim);
         look.chrome = 2;
-        layout::rows(out, look, text, room);
+        rows(out, look, text, room);
     }
 }
 

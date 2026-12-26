@@ -1,5 +1,6 @@
 //! The head row of a call or a message, and where its tones change.
-use super::{Look, Room, rows, spans};
+use crate::cells::{Look, rows};
+use crate::cells::{Room, cells, spans};
 use crate::line::{Line, Tone};
 
 /// A head row `● Tool(subject) rest`: the glyph in `glyph`, the tool's
@@ -17,7 +18,7 @@ pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: R
     let close =
         (text.rfind(')').filter(|at| *at > open)).map_or(text.len(), |at| at.saturating_add(1));
     // The rows again, as `rows` wrapped them, for where each one starts.
-    let inner = (room.width).saturating_sub(glyph.0.chars().map(room.measure).sum());
+    let inner = (room.width).saturating_sub(cells(glyph.0, room.measure));
     let wrapped = spans(text, inner, room.measure);
     if wrapped.first().is_none_or(|(_, row)| open >= row.len()) {
         return;
@@ -58,7 +59,7 @@ pub(crate) fn chosen(out: &mut Vec<Line>, text: &str, room: Room) {
     );
     let value = text.find(' ').map_or(0, |at| at.saturating_add(1));
     let rest = text.find(" ·").unwrap_or(text.len());
-    let inner = (room.width).saturating_sub(GLYPH.chars().map(room.measure).sum());
+    let inner = (room.width).saturating_sub(cells(GLYPH, room.measure));
     let wrapped = spans(text, inner, room.measure);
     for (index, ((start, row), line)) in (wrapped.into_iter())
         .zip(out.iter_mut().skip(top))
@@ -84,7 +85,7 @@ pub(crate) fn chosen(out: &mut Vec<Line>, text: &str, room: Room) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::markdown::Draw;
+    use crate::cells::Draw;
 
     fn one(_: char) -> usize {
         1

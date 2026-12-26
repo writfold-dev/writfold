@@ -2,10 +2,12 @@
 //! model and its effort.
 use super::{
     cells::{self, Columns},
-    row::{Row, cells as wide, cut},
+    row::{Row, cut},
 };
+use crate::cells::cells as wide;
+use crate::cells::{Draw, Room};
+use crate::line::Tone;
 use crate::scene::mode::open_head;
-use crate::{layout::Room, line::Tone, markdown::Draw};
 use writfold_harness::event::Mode;
 
 /// Open where only a few cells are free.

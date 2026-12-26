@@ -3,11 +3,10 @@
 //! rewrites them; read the frames against docs/design/providers.md before
 //! committing.
 use std::path::PathBuf;
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
     line::{Fill, Join, Tone},
     login::{self, Item, Page, Provider, State},
-    markdown::Draw,
     tape::{ascii_cells, cells},
 };
 

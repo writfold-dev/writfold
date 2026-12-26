@@ -10,9 +10,9 @@ use crate::{
 };
 use std::io::{self, Write};
 use writfold_harness::event::ModesShown;
+use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Measure,
     modes::{self, Choosing, Here},
     scene::Scene,
     slash::Command,

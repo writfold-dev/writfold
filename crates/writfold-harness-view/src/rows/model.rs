@@ -1,6 +1,7 @@
 //! The model cell of a row (#1130): what differs from the main agent's model,
 //! and how it gives way where the row is narrow.
-use crate::{layout::Room, scene::Scene};
+use crate::cells::{Room, cells};
+use crate::scene::Scene;
 use writfold_harness::{event::ModelChoice, id::AgentId};
 
 /// The most cells the model column takes.
@@ -26,10 +27,6 @@ fn provider(choice: &ModelChoice) -> &str {
         .id
         .split_once('/')
         .map_or("", |(provider, _)| provider)
-}
-
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
 }
 
 /// The first of `text` that `width` cells hold.
@@ -95,12 +92,12 @@ impl Named {
         };
         let mut effort = (self.effort.as_ref()).map_or_else(String::new, |one| format!("·{one}"));
         let whole = format!("{prefix}{}{effort}", self.id);
-        if cells(&whole, room) <= width {
+        if cells(&whole, room.measure) <= width {
             return whole;
         }
         let over = |effort: &str| {
-            (cells(&prefix, room).saturating_add(cells(effort, room)))
-                .saturating_add(cells("…", room))
+            (cells(&prefix, room.measure).saturating_add(cells(effort, room.measure)))
+                .saturating_add(cells("…", room.measure))
         };
         if width.saturating_sub(over(&effort)) < KEPT {
             effort = String::new();

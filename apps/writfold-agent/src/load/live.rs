@@ -8,10 +8,10 @@ use crate::edge::{self, PASS_TIME};
 use crate::inline::Inline;
 use crate::present::{Present, Size, Step};
 use crate::terminal::Terminal;
+use crate::theme::cells as letter_cells;
 use std::io::{self, Stdout, Write};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use unicode_width::UnicodeWidthChar;
 use writfold_harness::detail::Detail;
 use writfold_harness::event::Granted;
 use writfold_harness::{
@@ -26,10 +26,6 @@ fn place() -> Fields {
         model: Some("load test".into()),
         ..Fields::default()
     }
-}
-
-fn cells(letter: char) -> usize {
-    letter.width().unwrap_or(0)
 }
 
 /// The load due since `applied` (in ms), up to `now` or [`PASS_TIME`] of
@@ -226,7 +222,7 @@ fn drive(
     (mix, decide): (Mix, Option<PathBuf>),
 ) -> io::Result<()> {
     let mut scene = super::agents();
-    let mut present = Present::new(place(), cells);
+    let mut present = Present::new(place(), letter_cells);
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }

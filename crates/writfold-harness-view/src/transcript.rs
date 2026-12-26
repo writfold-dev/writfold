@@ -1,6 +1,7 @@
 //! The whole retained transcript, for the pager and an opened agent.
+use crate::cells::{Room, cells};
 use crate::{
-    layout::{self, Room},
+    layout::{self},
     line::{Line, Tone},
     scene::Scene,
 };
@@ -30,10 +31,8 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
             .map_or("agent", |row| row.name.as_str());
         let mark = format!("{name} │ ");
         let narrower = Room {
-            draw: crate::markdown::Draw::Full,
-            width: room
-                .width
-                .saturating_sub(mark.chars().map(room.measure).sum()),
+            draw: crate::cells::Draw::Full,
+            width: room.width.saturating_sub(cells(&mark, room.measure)),
             measure: room.measure,
         };
         out.extend((layout::expanded(block, narrower).into_iter()).map(|line| {

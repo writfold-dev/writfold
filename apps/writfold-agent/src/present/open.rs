@@ -1,7 +1,8 @@
 //! The box of open on the loop's side (#1298): it takes the prompt's place
 //! while no request waits, and its keys are the box's.
 use super::{Present, Step};
-use writfold_harness_view::{decide::Key, layout::Room, open_box::OpenBox, scene::Scene};
+use writfold_harness_view::cells::Room;
+use writfold_harness_view::{decide::Key, open_box::OpenBox, scene::Scene};
 
 impl Present {
     pub fn show_open_box(&mut self, kept: bool) {

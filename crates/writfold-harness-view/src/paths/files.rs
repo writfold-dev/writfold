@@ -3,8 +3,8 @@
 //! name is whole; in ASCII what stands for the lost part is `...`, since `…`
 //! is written there as `~`.
 use super::{Word, rank};
+use crate::cells::{Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Fill, Line, Tone},
     list::{self, List, Row},
 };
@@ -102,7 +102,7 @@ impl Files {
         if self.found.listing {
             header.push_str(" · listing…");
         }
-        let mut out = vec![layout::fit_line(Line::new(Tone::Dim, header), room)];
+        let mut out = vec![fit_line(Line::new(Tone::Dim, header), room)];
         let rows = self.rows();
         let more = self.found.all.saturating_sub(list::SHOWN);
         match self.list.at(&rows) {
@@ -114,7 +114,7 @@ impl Files {
             }
             None if self.ready() && !self.found.listing => {
                 let none = format!("  no file holds `{}` · enter sends", word.letters);
-                out.push(layout::fit_line(Line::new(Tone::Dim, none), room));
+                out.push(fit_line(Line::new(Tone::Dim, none), room));
             }
             None => {}
         }
@@ -122,14 +122,10 @@ impl Files {
     }
 }
 
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
 /// The rows around the focus, each path marked where it matched, its right
 /// cell after it, and how many files are not shown.
 fn draw(rows: &[Row], at: usize, letters: &str, more: usize, room: Room) -> Vec<Line> {
-    let right = (rows.iter().map(|row| cells(&row.right, room)).max()).unwrap_or(0);
+    let right = (rows.iter().map(|row| cells(&row.right, room.measure)).max()).unwrap_or(0);
     let right_shown = right > 0 && room.width > NARROW;
     // The lane, and the gap before a right cell.
     // A right cell is a few cells wide: nothing saturates.
@@ -141,7 +137,7 @@ fn draw(rows: &[Row], at: usize, letters: &str, more: usize, room: Room) -> Vec<
     let budget = room.width.saturating_sub(taken);
     // The right cells stand in one column, after the paths of up to half
     // the width; a longer path pushes only its own.
-    let column = (rows.iter().map(|row| cells(&row.label, room)))
+    let column = (rows.iter().map(|row| cells(&row.label, room.measure)))
         .filter(|&wide| wide.saturating_mul(2) <= room.width)
         .max()
         .unwrap_or(0);
@@ -153,7 +149,7 @@ fn draw(rows: &[Row], at: usize, letters: &str, more: usize, room: Room) -> Vec<
             let mut line = Line::new(Tone::Accent, if index == at { "❯ " } else { "  " });
             marked(&mut line, &path, &marks);
             if right_shown && !row.right.is_empty() {
-                let wide = cells(&path, room);
+                let wide = cells(&path, room.measure);
                 let pad = column.saturating_sub(wide).saturating_add(2);
                 line.push(Tone::Plain, &" ".repeat(pad));
                 line.push(Tone::Dim, &row.right);
@@ -161,13 +157,13 @@ fn draw(rows: &[Row], at: usize, letters: &str, more: usize, room: Room) -> Vec<
             if index == at {
                 line = line.filled(Fill::Focus);
             }
-            layout::fit_line(line, room)
+            fit_line(line, room)
         })
         .collect();
     if more > 0 {
         let dots = if list::ascii(room) { "..." } else { "…" };
         let text = format!("  {dots} {more} more · type to filter");
-        out.push(layout::fit_line(Line::new(Tone::Dim, text), room));
+        out.push(fit_line(Line::new(Tone::Dim, text), room));
     }
     out
 }
@@ -190,13 +186,13 @@ fn cut(
     width: usize,
     room: Room,
 ) -> (String, Vec<(usize, usize)>) {
-    if cells(path, room) <= width {
+    if cells(path, room.measure) <= width {
         return (path.to_owned(), marks.to_vec());
     }
     let dots = if list::ascii(room) { "..." } else { "…" };
     let fits = |from: &usize| {
         let rest = path.get(*from..).unwrap_or_default();
-        cells(dots, room).saturating_add(cells(rest, room)) <= width
+        cells(dots, room.measure).saturating_add(cells(rest, room.measure)) <= width
     };
     let from = (path.match_indices('/').map(|(at, _)| at).find(&fits))
         .or_else(|| path.char_indices().map(|(at, _)| at).find(&fits))

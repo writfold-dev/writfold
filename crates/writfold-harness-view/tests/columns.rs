@@ -7,9 +7,8 @@ use writfold_harness::{
     id::AgentId,
     turn::Ended,
 };
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     rows::agent_rows,
     scene::Scene,
     tape::{ascii_cells, cells},

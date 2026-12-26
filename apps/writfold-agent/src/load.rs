@@ -13,17 +13,17 @@
 //! painted cell: a terminal emulator's own time and the PTY are not in it
 //! (the PTY test in `tests/inline.py` measures those).
 use crate::inline::Inline;
+use crate::theme::cells as letter_cells;
 use std::io;
 use std::time::Instant;
-use unicode_width::UnicodeWidthChar;
 use writfold_harness::{
     event::View,
     id::{AgentId, CallId},
     tool::Status,
 };
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
-    layout::Room,
     live::Composer,
     scene::Scene,
 };
@@ -40,10 +40,6 @@ pub(crate) const CALL_MS: u64 = 10_000;
 const KEY_MS: u64 = 97;
 /// Rows of the live region.
 const LIVE_ROWS: usize = 12;
-
-fn cells(letter: char) -> usize {
-    letter.width().unwrap_or(0)
-}
 
 /// What the main agent does under load.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -132,9 +128,9 @@ pub fn run(width: usize, seconds: u64, mix: Mix) -> io::Result<Report> {
     let mut screen = Inline::new(io::sink());
     let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
     let room = Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width,
-        measure: cells,
+        measure: letter_cells,
     };
     let (mut builds, mut applies, mut keys) = (Vec::new(), Vec::new(), Vec::new());
     let mut report = Report {

@@ -2,14 +2,13 @@
 //! calendar, this session and the models. From 96 columns the calendar stands
 //! at the right and the last two at the left; below, all stand in one column.
 use super::{
-    About, MARGIN, cells, days, ended, limits,
+    About, MARGIN, days, ended, limits,
     models::{largest, padded, shares},
     past::{Record, nothing},
     session::short,
-    spaces,
 };
+use crate::cells::{Room, cells};
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     models::tokens,
     scene::{AgentRow, Scene},
@@ -29,7 +28,7 @@ fn titled(title: &str, right: &[String], room: Room) -> Line {
 
 /// `text` wrapped under no margin: a column sets its own.
 fn sentence(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
-    let rows = crate::layout::joined(text, room.width, room.measure);
+    let rows = crate::cells::joined(text, room.width, room.measure);
     out.extend((rows.into_iter()).map(|(joins, row)| Line::new(tone, row).laid(0, joins)));
 }
 
@@ -63,7 +62,7 @@ fn activity(about: &About, width: usize, room: Room) -> Vec<Line> {
 /// A name in its column and what is said of it; on a narrow row, under it.
 fn named(out: &mut Vec<Line>, name: &str, tone: Tone, text: &str, room: Room) {
     let mut line = Line::new(tone, padded(name, NAME, room));
-    if cells(text, room).saturating_add(NAME) <= room.width {
+    if cells(text, room.measure).saturating_add(NAME) <= room.width {
         line.push(Tone::Plain, text);
         out.push(line);
     } else {
@@ -142,8 +141,8 @@ fn by_model(record: &Record, room: Room) -> Vec<Line> {
     let name = room.width.min(LEFT).saturating_sub(15);
     for (model, share) in models.iter().zip(shares) {
         let tokens = short(model.tokens());
-        let blank = 7_usize.saturating_sub(cells(&tokens, room));
-        let text = format!(" {}{tokens}  {share:>3}%", spaces(blank));
+        let blank = 7_usize.saturating_sub(cells(&tokens, room.measure));
+        let text = format!(" {}{tokens}  {share:>3}%", " ".repeat(blank));
         let mut line = Line::new(
             Tone::Plain,
             padded(&crate::decide::escape(&model.name), name, room),
@@ -158,7 +157,7 @@ fn by_model(record: &Record, room: Room) -> Vec<Line> {
 fn placed(line: &mut Line, at: usize, row: &Line, room: Room) {
     line.push(
         Tone::Plain,
-        &spaces(at.saturating_sub(cells(&line.text, room))),
+        &" ".repeat(at.saturating_sub(cells(&line.text, room.measure))),
     );
     row.runs().for_each(|(tone, text)| line.push(tone, text));
 }

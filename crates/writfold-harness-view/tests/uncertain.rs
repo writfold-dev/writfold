@@ -54,10 +54,10 @@ fn row(scene: &Scene, call: u64) -> String {
     let block = blocks.rev().find(|block| block.call == Some(CallId(call)));
     let mut out = Vec::new();
     if let Some(block) = block {
-        let room = writfold_harness_view::layout::Room {
+        let room = writfold_harness_view::cells::Room {
             width: 100,
             measure: writfold_harness_view::tape::cells,
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
         };
         writfold_harness_view::result::closing(block, room, false, &mut out);
     }

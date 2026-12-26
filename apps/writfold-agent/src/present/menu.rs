@@ -6,10 +6,10 @@ use crate::inline::Inline;
 use crate::pager::Pager;
 use std::io::{self, Write};
 use writfold_harness::event::ModelChoice;
+use writfold_harness_view::cells::{Room, fit_line};
 use writfold_harness_view::{
     declared::{self, Def},
     effort,
-    layout::{self, Room},
     line::{Line, Tone},
     list::{self, Row},
     models,
@@ -335,7 +335,7 @@ impl Present {
             let note = self
                 .note
                 .as_ref()
-                .map(|note| layout::fit_line(Line::new(Tone::Dim, format!("  {note}")), room));
+                .map(|note| fit_line(Line::new(Tone::Dim, format!("  {note}")), room));
             return self
                 .files
                 .list
@@ -347,7 +347,7 @@ impl Present {
         let typed = self.surface.typed();
         let dim = |words: &str| {
             let line = Line::new(Tone::Dim, format!("  {words}"));
-            layout::fit_line(line, room)
+            fit_line(line, room)
         };
         let shows = self.menu.shows(typed) && !self.surface.begins_with_paste();
         let listing = shows && effort::listed(typed);

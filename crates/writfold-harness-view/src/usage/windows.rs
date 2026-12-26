@@ -1,11 +1,9 @@
 //! A limit's window as it is drawn (#1115): what is left of it, said as
 //! `38% left` beside a meter that empties, and when it starts again. A part
 //! that was not stated is not drawn.
-use super::{cells, date, models::padded, spaces};
-use crate::{
-    layout::{self, Room},
-    line::{Line, Tone},
-};
+use super::{date, models::padded};
+use crate::cells::{Room, cells, joined};
+use crate::line::{Line, Tone};
 use writfold_harness::event::{Resets, Window};
 
 /// The cells a row is indented under its provider.
@@ -205,13 +203,13 @@ impl Row {
 
 /// The column of the labels of `rows`.
 pub(super) fn column(rows: &[Row], room: Room) -> usize {
-    let widest = rows.iter().map(|row| cells(&row.label, room)).max();
+    let widest = rows.iter().map(|row| cells(&row.label, room.measure)).max();
     LABEL.max(widest.unwrap_or(0).saturating_add(2))
 }
 
 /// The label of a row, indented, in its column.
 pub(super) fn named(label: &str, column: usize, room: Room) -> Line {
-    let mut line = Line::new(Tone::Plain, spaces(INDENT));
+    let mut line = Line::new(Tone::Plain, " ".repeat(INDENT));
     line.push(Tone::Dim, &padded(label, column, room));
     line
 }
@@ -235,9 +233,9 @@ fn line(row: &Row, shape: Shape, column: usize, room: Room) -> Line {
             _ => (Tone::Strong, Tone::Amber),
         };
         let text = format!("{percent}% left");
-        let blank = 9_usize.saturating_sub(cells(&text, room));
+        let blank = 9_usize.saturating_sub(cells(&text, room.measure));
         line.push(share, &text);
-        line.push(Tone::Plain, &spaces(blank.saturating_add(1)));
+        line.push(Tone::Plain, &" ".repeat(blank.saturating_add(1)));
         if shape.meter > 0 {
             let full = filled(part, of, shape.meter);
             line.push(meter, &"▰".repeat(full));
@@ -259,8 +257,8 @@ fn line(row: &Row, shape: Shape, column: usize, room: Room) -> Line {
 
 pub(super) fn dim(out: &mut Vec<Line>, indent: usize, tone: Tone, text: &str, room: Room) {
     let width = room.width.saturating_sub(indent);
-    for (joins, part) in layout::joined(text, width, room.measure) {
-        let mut line = Line::new(Tone::Plain, spaces(indent));
+    for (joins, part) in joined(text, width, room.measure) {
+        let mut line = Line::new(Tone::Plain, " ".repeat(indent));
         line.push(tone, &part);
         out.push(line.laid(indent, joins));
     }
@@ -290,14 +288,16 @@ pub(super) fn table(out: &mut Vec<Line>, rows: &[Row], screen: usize, room: Room
     let none = Shape { meter: 0, ..bare };
     let fits = |shape: &Shape| {
         (rows.iter().filter(|row| row.over.is_none()))
-            .all(|row| cells(&line(row, *shape, column, room).text, room) <= room.width)
+            .all(|row| cells(&line(row, *shape, column, room).text, room.measure) <= room.width)
     };
     let shape = [all, less, bare, small, none].into_iter().find(fits);
     for row in rows {
         match (&row.over, shape) {
             (Some(text), _) => {
                 let mut line = named(&row.label, column, room);
-                if cells(&line.text, room).saturating_add(cells(text, room)) <= room.width {
+                if cells(&line.text, room.measure).saturating_add(cells(text, room.measure))
+                    <= room.width
+                {
                     line.push(Tone::Dim, text);
                     out.push(line);
                 } else {

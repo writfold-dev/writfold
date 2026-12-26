@@ -2,9 +2,9 @@
 //! and the body exactly as they would be posted, what happens, and four
 //! answers. It starts on keeping the draft, and posting waits until the last
 //! row of the body was on the screen.
+use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
-    layout::{self, Room},
     line::{Fill, Line, Tone},
 };
 
@@ -139,7 +139,7 @@ impl Review {
         let width = room.width.saturating_sub(3).max(1);
         push(&mut out, room, head(&self.id));
         push(&mut out, room, Line::new(Tone::Faint, "╭─ you asked"));
-        for row in layout::wrap(&self.question, width, room.measure) {
+        for row in wrap(&self.question, width, room.measure) {
             push(&mut out, room, gutter(&[(Tone::Strong, &row)]));
         }
         let named = width.saturating_sub(NAME);
@@ -159,7 +159,7 @@ impl Review {
         self.paint_body(&mut out, room, (width, height));
         push(&mut out, room, Line::new(Tone::Faint, "│"));
         for (name, says) in &self.notes {
-            let rows = layout::wrap(&decide::escape(says), named, room.measure);
+            let rows = wrap(&decide::escape(says), named, room.measure);
             for (index, row) in rows.iter().enumerate() {
                 let name = if index == 0 { name.as_str() } else { "" };
                 let name = format!("{name:<NAME$}");
@@ -211,7 +211,7 @@ impl Review {
                 false => ": PgDn shows the rest before you can post it".to_owned(),
             };
             let more = format!("rows {from}-{end} of {}{rest}", rows.len());
-            for row in layout::wrap(&more, width, room.measure) {
+            for row in wrap(&more, width, room.measure) {
                 push(out, room, gutter(&[(Tone::Dim, &row)]));
             }
         }
@@ -234,7 +234,7 @@ fn gutter(parts: &[(Tone, &str)]) -> Line {
 }
 
 fn push(out: &mut Painted, room: Room, line: Line) {
-    out.lines.push(layout::fit_line(line, room));
+    out.lines.push(fit_line(line, room));
 }
 
 #[cfg(test)]

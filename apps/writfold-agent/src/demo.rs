@@ -22,9 +22,9 @@ use writfold_harness::{
     id::AgentId,
     mock::{MockPolicy, MockTools, ScriptedModel, demo},
 };
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::{Cause, FrameClock},
-    layout::Room,
     live::Composer,
     scene::Scene,
     status::{Fields, News, Pay, Place, Share},
@@ -175,7 +175,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
     let mut composer = Composer::default();
     let theme = Theme::detect();
     let room = Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width: 80,
         measure: theme.measure(),
     };

@@ -5,11 +5,11 @@
 use super::{
     About, MARGIN, SignIn,
     asked::{Answer, Asked, Credits},
-    cells, ended,
+    ended,
     windows::{Clock, Row, column, dim, expiry, named, stamp, table},
 };
+use crate::cells::{Room, cells, fit_line, joined};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     scene::Scene,
 };
@@ -51,8 +51,8 @@ fn stated<'a>(scene: &'a Scene, about: &'a About) -> Option<From<'a>> {
 /// fits, dim, at the right.
 fn provider(name: &str, plan: Option<&str>, signed: &str, right: &[String], room: Room) -> Line {
     let mut line = Line::new(Tone::Strong, name);
-    let blank = PROVIDER.saturating_sub(cells(&line.text, room));
-    line.push(Tone::Plain, &super::spaces(blank));
+    let blank = PROVIDER.saturating_sub(cells(&line.text, room.measure));
+    line.push(Tone::Plain, &" ".repeat(blank));
     line.push(Tone::Dim, signed);
     if let Some(plan) = plan {
         line.push(Tone::Dim, &format!(" · {plan}"));
@@ -72,14 +72,16 @@ fn refusal(out: &mut Vec<Line>, about: &About, room: Room) {
     };
     let head = crate::decide::escape(&format!("✗ request {request} of {name} refused:"));
     let words = crate::decide::escape(words);
-    if (cells(&head, room).saturating_add(cells(&words, room))).saturating_add(1) <= room.width {
+    if (cells(&head, room.measure).saturating_add(cells(&words, room.measure))).saturating_add(1)
+        <= room.width
+    {
         let mut line = Line::new(Tone::Bad, head);
         line.push(Tone::Plain, &format!(" {words}"));
         out.push(line);
         return;
     }
     for text in [(Tone::Bad, head), (Tone::Plain, words)] {
-        let rows = layout::joined(&text.1, room.width, room.measure);
+        let rows = joined(&text.1, room.width, room.measure);
         out.extend((rows.into_iter()).map(|(joins, row)| Line::new(text.0, row).laid(0, joins)));
     }
 }
@@ -151,7 +153,7 @@ fn extras(out: &mut Vec<Line>, said: &Asked, column: usize, clock: Clock, room: 
             let first = if saved.count == 1 { "" } else { "the first " };
             line.push(Tone::Dim, &format!("  {first}expires {when}"));
         }
-        out.push(layout::fit_line(line, room));
+        out.push(fit_line(line, room));
     }
     if let Some(credits) = &said.credits {
         let mut line = named("credits", column, room);
@@ -160,7 +162,7 @@ fn extras(out: &mut Vec<Line>, said: &Asked, column: usize, clock: Clock, room: 
             Credits::Balance(balance) => format!("{} left", crate::decide::escape(balance)),
         };
         line.push(Tone::Strong, &text);
-        out.push(layout::fit_line(line, room));
+        out.push(fit_line(line, room));
     }
 }
 
@@ -306,14 +308,14 @@ fn today(about: &About, room: Room) -> Option<Line> {
     };
     let day = past.days.get(&past.today)?;
     let mut line = Line::new(Tone::Strong, "Today");
-    let blank = PROVIDER.saturating_sub(cells(&line.text, room));
-    line.push(Tone::Plain, &super::spaces(blank));
+    let blank = PROVIDER.saturating_sub(cells(&line.text, room.measure));
+    line.push(Tone::Plain, &" ".repeat(blank));
     line.push(Tone::Strong, &day.requests.to_string());
     let s = if day.requests == 1 { "" } else { "s" };
     line.push(Tone::Dim, &format!(" request{s}  "));
     line.push(Tone::Strong, &super::session::short(day.tokens));
     line.push(Tone::Dim, " tokens");
-    Some(layout::fit_line(line, room))
+    Some(fit_line(line, room))
 }
 
 /// The section and today's row, `room` wide, on a screen `screen` wide.

@@ -10,7 +10,7 @@
 //! stays with the exhaustive tests below.
 //! "Checked up to this", not proved for all sizes.
 
-use super::wrap;
+use crate::cells::{cells, wrap};
 
 /// The longest text the tests wrap, in characters.
 pub const CHARS: usize = 4;
@@ -38,9 +38,9 @@ pub fn holds(codes: &[u8], width: usize) {
     let rows = wrap(&text, width, measure);
     // A row is no wider than the width, unless one letter alone is wider.
     for row in &rows {
-        let cells: usize = row.chars().map(measure).sum();
+        let used = cells(row, measure);
         let letters = row.chars().fold(0_usize, |n, _| n + 1);
-        assert!(cells <= width || letters == 1);
+        assert!(used <= width || letters == 1);
     }
     // No letter is lost or made up, and they come out in order.
     let mut want = text.chars().filter(is_letter);

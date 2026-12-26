@@ -3,10 +3,10 @@
 use super::{Present, Size, Step};
 use crate::inline::Inline;
 use std::io::{self, Write};
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::Cause,
     decide::{self, Tab},
-    layout::Room,
     scene::Scene,
 };
 

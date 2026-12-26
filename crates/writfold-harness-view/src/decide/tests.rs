@@ -54,9 +54,9 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
     }
 }
 
-pub(super) fn room(width: usize) -> crate::layout::Room {
-    crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+pub(super) fn room(width: usize) -> crate::cells::Room {
+    crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width,
         measure: |_| 1,
     }

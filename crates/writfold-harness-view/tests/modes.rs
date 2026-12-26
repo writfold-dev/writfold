@@ -7,9 +7,8 @@ use writfold_harness::{
     event::{Mode, ModesShown, Row},
     standings::{Reach, Standing, Standings, Words},
 };
+use writfold_harness_view::cells::{Draw, Room, cells as text_cells};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     modes::{self, Choosing, Here},
     status::{self, Fields, Held},
     tape::{ascii_cells, cells},
@@ -71,7 +70,7 @@ fn frame(
                 true => writfold_harness_view::glyph::plain_text(&line.text),
                 false => line.text.clone(),
             };
-            let wide: usize = text.chars().map(room.measure).sum();
+            let wide: usize = text_cells(&text, room.measure);
             assert!(wide <= width, "{wide} > {width}: {text}");
             format!("{}\n", text.trim_end())
         })

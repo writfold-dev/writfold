@@ -1,10 +1,8 @@
 //! The table of `/mode`: what each kind of call does in one mode, and who
 //! says so.
-use super::{Here, MARGIN, cells, name, set};
-use crate::{
-    layout::{self, Room},
-    line::{Line, Tone},
-};
+use super::{Here, MARGIN, name, set};
+use crate::cells::{Room, cells, fit_line, wrap};
+use crate::line::{Line, Tone};
 use writfold_harness::event::{By, Lasts, Mode, ModesShown, Now, Row, Says, mode_within};
 
 /// The cell the column `now` starts at.
@@ -109,14 +107,14 @@ fn row(label: &str, (tone, mark, forms): (Tone, &str, Vec<String>), by: &str, ro
     line.push(Tone::Plain, " ");
     let at = by_at(room);
     let end = at.saturating_sub(1);
-    let used = cells(&line.text, room);
-    let fits = |words: &&String| used.saturating_add(cells(words, room)) <= end;
+    let used = cells(&line.text, room.measure);
+    let fits = |words: &&String| used.saturating_add(cells(words, room.measure)) <= end;
     if let Some(words) = forms.iter().find(fits).or(forms.last()) {
         line.push(Tone::Plain, words);
     }
-    let at = at.max(cells(&line.text, room).saturating_add(MARGIN));
+    let at = at.max(cells(&line.text, room.measure).saturating_add(MARGIN));
     set(&mut line, at, (Tone::Dim, by), room);
-    layout::fit_line(line, room)
+    fit_line(line, room)
 }
 
 /// The table's head.
@@ -126,12 +124,12 @@ pub(super) fn header(mode: Mode, room: Room) -> Line {
     line.push(Tone::Strong, name(mode));
     set(&mut line, NOW, (Tone::Dim, "now"), room);
     set(&mut line, by_at(room), (Tone::Dim, "set by"), room);
-    layout::fit_line(line, room)
+    fit_line(line, room)
 }
 
 fn prose(tone: Tone, text: &str, room: Room) -> impl Iterator<Item = Line> {
     let wide = room.width.saturating_sub(MARGIN.saturating_mul(2));
-    let rows = layout::wrap(text, wide, room.measure);
+    let rows = wrap(text, wide, room.measure);
     rows.into_iter()
         .map(move |row| Line::new(tone, format!("  {row}")))
 }

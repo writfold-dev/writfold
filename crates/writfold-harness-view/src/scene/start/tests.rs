@@ -25,7 +25,7 @@ fn one(_: char) -> usize {
 
 fn room() -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width: 100,
         measure: one,
     }
@@ -109,8 +109,8 @@ fn the_instructions_block_shows_every_file_and_its_receipt() {
         text,
     });
     for width in [100, 60] {
-        let room = crate::layout::Room {
-            draw: crate::markdown::Draw::Full,
+        let room = crate::cells::Room {
+            draw: crate::cells::Draw::Full,
             width,
             measure: |_| 1,
         };

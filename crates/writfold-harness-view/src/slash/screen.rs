@@ -2,9 +2,9 @@
 //! level under it, and Enter takes both. The slider has its rows first and
 //! the list what is left, so both are on the screen when Enter takes them.
 use super::{Did, Key, Menu};
+use crate::cells::{Room, fit_line};
 use crate::{
     effort,
-    layout::{self, Room},
     line::{Line, Tone},
     list::{self, Around, List, Row},
     models::{self, Models},
@@ -101,7 +101,7 @@ impl Menu {
     ) -> Screen {
         let dim = |words: &str| {
             let line = Line::new(Tone::Dim, format!("  {words}"));
-            layout::fit_line(line, room)
+            fit_line(line, room)
         };
         let Some(line) = self.on(rows) else {
             return Screen {

@@ -5,9 +5,10 @@
 //! again: from the row its last word starts on, or the last one before it
 //! where markdown can be taken up again ([`markdown::Resume`]). The cost of a token is
 //! the last rows, not the whole answer.
+use crate::cells::Room;
 use crate::{
     colour::Cursor,
-    layout::{self, Room},
+    layout::{self},
     line::{Line, Tone},
     markdown::{self, Resume, Row},
     scene::{Block, BlockKind},

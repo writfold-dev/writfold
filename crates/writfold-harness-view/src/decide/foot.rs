@@ -1,7 +1,7 @@
 //! The box's last row: the keys that act now, and what Enter does.
 use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::wider};
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     scene::AskRow,
     status::{self, Held},
@@ -183,7 +183,7 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
     if !boxed.armed() {
         let mut line = Line::new(Tone::Faint, "╰─ ");
         line.push(Tone::Dim, "keys go to the prompt until you pause");
-        return crate::layout::fit_line(line, room);
+        return crate::cells::fit_line(line, room);
     }
     if boxed.dropped > 0 {
         let letters = match boxed.dropped {
@@ -193,7 +193,7 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
         let mut line = Line::new(Tone::Faint, "╰─ ");
         line.push(Tone::Warn, "ctrl+g to the prompt");
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
-        return crate::layout::fit_line(line, room);
+        return crate::cells::fit_line(line, room);
     }
     status::box_row(&status::hints(Held::Decide(boxed.deciding(asks))), room)
 }
