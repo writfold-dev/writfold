@@ -1352,6 +1352,149 @@ class TryNamesCoreMutants(unittest.TestCase):
         self.assertEqual(len(seen), 1)
 
 
+def ship_plan_text(stale: int, run: int, why: str = "input `proofs:proofs/bounded.json` moved",
+                   own: str = "its claim is stale") -> str:
+    """What `cargo tauten proofs --level ship --plan` prints (cargo-tauten 0.9.1), in its own words."""
+    lines = ["ship plan for /repo (working tree; nothing is started or written)", "",
+             f"claims: {stale} stale, 2 fresh",
+             "  fresh  crates/writfold-core/src/a.rs `kept`", "  fresh  crates/writfold-core/src/a.rs `held`"]
+    lines += [f"  stale  crates/writfold-core/src/native/read.rs `claim{n}`: {why}" for n in range(stale)]
+    lines += ["", f"mutants: {run} to run, 1 reused"]
+    lines += [f"  run    mutant-{n} ({own})" for n in range(run)]
+    lines += ["  reuse  mutant-kept", "", "refusals: none", ""]
+    return "\n".join(lines)
+
+
+class ShipPlanLimit(unittest.TestCase):
+    """A ship run that would calibrate more mutants than the limit stops at its
+    plan, before the gate, and names the input that moved, unless the run is
+    said to be meant (v0.6.0-dev.91.6: a record of another tool lay under
+    proofs/, every one of the 673 claims had it as an input, and the release
+    calibrated 1,253 mutants)."""
+
+    def test_a_plan_of_too_many_mutants_is_refused_and_names_the_input_that_moved(self):
+        release = load_release()
+        self.assertEqual(release.SHIP_MUTANTS, 200)
+        refused = release.too_many(ship_plan_text(673, 1253), meant=False)
+        self.assertIn("1253 mutants", refused)
+        self.assertIn("more than 200", refused)
+        self.assertIn("673 claims: input `proofs:proofs/bounded.json` moved", refused)
+        self.assertIn("--many-mutants", refused)
+        self.assertNotIn("its claim is stale", refused, "that is no cause; the claim's own line names it")
+
+    def test_the_limit_itself_and_a_run_that_is_meant_go_on(self):
+        release = load_release()
+        self.assertIsNone(release.too_many(ship_plan_text(3, 200), meant=False))
+        self.assertIsNotNone(release.too_many(ship_plan_text(3, 201), meant=False))
+        self.assertIsNone(release.too_many(ship_plan_text(673, 1253), meant=True))
+        self.assertEqual(release.ship_plan(ship_plan_text(0, 0))[0], 0)
+
+    def test_causes_are_counted_most_frequent_first_and_a_long_list_is_cut(self):
+        release = load_release()
+        text = ship_plan_text(3, 0)
+        for n in (1, 2):
+            text = text.replace(f"`claim{n}`: input `proofs:proofs/bounded.json` moved",
+                                f"`claim{n}`: the claim's declaration changed")
+        text = text.replace("mutants: 0 to run", "mutants: 208 to run").replace(
+            "  reuse  mutant-kept",
+            "\n".join([f"  run    m{n} (input `mutant:m{n}:definition` moved)" for n in range(7)]
+                      + [f"  run    c{n} (its claim is stale)" for n in range(200)]
+                      + ["  run    late (no recorded result)", "  reuse  mutant-kept"]))
+        count, why = release.ship_plan(text)
+        self.assertEqual(count, 208)
+        self.assertEqual(why[:2], ["2 claims: the claim's declaration changed",
+                                   "1 claim: input `proofs:proofs/bounded.json` moved"])
+        self.assertIn("1 mutant: no recorded result", why)
+        refused = release.too_many(text, meant=False)
+        self.assertIn("1 mutant: input `mutant:m0:definition` moved", refused)
+        self.assertIn("and 5 more", refused, "ten causes in all, five are printed")
+        self.assertNotIn("mutant:m6:definition", refused)
+
+    def test_a_plan_that_is_the_full_gate_says_why(self):
+        release = load_release()
+        text = ("ship plan for /repo (working tree; nothing is started or written)\n\n"
+                "a real ship run would run the full gate (no recorded proofs/claims.json with inputs): "
+                "673 claim(s), 1253 mutant(s)\n"
+                + "".join(f"  run    m{n} (full gate)\n" for n in range(1253)) + "\nrefusals: none\n")
+        refused = release.too_many(text, meant=False)
+        self.assertIn("1253 mutants", refused)
+        self.assertIn("the full gate: no recorded proofs/claims.json with inputs", refused)
+
+    def claims(self, release, plan: str, many: bool) -> list[str]:
+        """Run `claims` at the ship level on stand-ins; what it said, up to the moment the gate's own
+        steps would begin."""
+        said: list[str] = []
+        release.sh = lambda *args, **_: "" if args[:2] == ("git", "status") else "12 sites"
+        release.spent = lambda: []
+        release.room = lambda step: None
+        release.tauten_binary = lambda: "cargo-tauten"
+        release.core_mutants = lambda level: "none"
+        release.say = said.append
+
+        def begun():
+            raise RuntimeError("the gate's own steps began")
+        release.at_risk = begun
+        answer = subprocess.CompletedProcess([], 0, stdout=plan, stderr="")
+        with mock.patch.object(release.subprocess, "run", return_value=answer):
+            release.claims("ship", checked=False, many=many)
+        return said
+
+    def test_the_claims_step_stops_at_the_plan_before_the_gate(self):
+        release = load_release()
+        with self.assertRaises(SystemExit) as raised:
+            self.claims(release, ship_plan_text(673, 1253), many=False)
+        self.assertIn("673 claims: input `proofs:proofs/bounded.json` moved", str(raised.exception))
+        self.assertIn("the gate was not started", str(raised.exception))
+        # A plan under the limit, and one over it that is meant, go on to the gate's steps.
+        for plan, many in ((ship_plan_text(3, 12), False), (ship_plan_text(673, 1253), True)):
+            with self.assertRaises(RuntimeError) as went_on:
+                self.claims(load_release(), plan, many=many)
+            self.assertIn("the gate's own steps began", str(went_on.exception))
+
+    def test_a_full_run_has_no_limit(self):
+        release = load_release()
+        release.sh = lambda *args, **_: "" if args[:2] == ("git", "status") else "1253 sites"
+        release.spent = lambda: []
+        release.room = lambda step: None
+        release.tauten_binary = lambda: "cargo-tauten"
+        release.core_mutants = lambda level: "all"
+        release.say = lambda text: None
+
+        def begun():
+            raise RuntimeError("the gate's own steps began")
+        release.at_risk = begun
+        with self.assertRaises(RuntimeError):
+            release.claims("full", checked=False)
+
+    def test_the_flag_is_read_by_claims_and_passed_on_by_the_cut(self):
+        release = load_release()
+        seen = []
+        release.claims = lambda level, checked=True, many=False: seen.append((level, checked, many))
+        release.main(["claims", "--many-mutants"])
+        release.main(["claims", "--no-preflight"])
+        self.assertEqual(seen, [("ship", True, True), ("ship", False, False)])
+        with self.assertRaises(SystemExit):
+            release.main(["claims", "--many-mutants", "--many-mutants"])
+        with tempfile.TemporaryDirectory() as tmp:
+            def cut(**more):
+                return cut_mod.Cut(root=Path(tmp), version="1.0.0-dev.2", out=Path(tmp) / "out", asset="a",
+                                   site=Path(tmp) / "site", **more)
+            self.assertEqual(cut_mod.claims_args(cut()), ["claims", "--no-preflight"])
+            self.assertEqual(cut_mod.claims_args(cut(many_mutants=True)),
+                             ["claims", "--no-preflight", "--many-mutants"])
+            self.assertEqual(cut_mod.claims_args(cut(level="full")), ["claims", "--no-preflight", "--full"])
+            made = []
+            release.OUT = Path(tmp) / "out"
+            with mock.patch.object(release.release_cut, "full_owed", return_value=None), \
+                    mock.patch.object(release.release_cut, "full_note", return_value=None), \
+                    mock.patch.object(release.release_cut, "default_refs", return_value=""), \
+                    mock.patch.object(release.release_cut.Cut, "run", lambda self, plan: made.append(self) or 0):
+                release.say = lambda text: None
+                self.assertEqual(release.cut(["1.0.0-dev.2", "--many-mutants"]), 0)
+                self.assertEqual(release.cut(["1.0.0-dev.2"]), 0)
+            self.assertEqual([one.many_mutants for one in made], [True, False])
+
+
 class Modules(unittest.TestCase):
     """A script that is only imported must not exit 0 when run (#1141)."""
 
