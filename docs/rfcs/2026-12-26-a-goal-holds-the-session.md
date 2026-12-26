@@ -155,7 +155,20 @@ it and Esc goes back to the one before.
 - One goal at a time. `/goal` on an open goal shows it; a new one is
   stated after the open one is ended.
 - Approving it with no turn running starts a turn, as a prompt does.
-  Approving it while a turn runs holds that turn from then on.
+  Its prompt is one fixed line of the host around the operator's own
+  words, `Work until the goal is reached: WORDS` (with no words, the
+  command stands where the words stand). It is the operator's prompt in
+  everything: the prompt site judges it, the journal has it as theirs
+  with `/goal` as where it came from, and it is shown as a prompt's row.
+  Approving it while a turn runs holds that turn from then on and adds
+  no prompt.
+- The approval is two rows of the harness in the transcript, as the end
+  is: `◆ Goal set: WORDS`, and under it `approved by you · 300 model
+  requests`.
+- The words are at most 300 characters and hold no control character,
+  and so is the command. Otherwise no box opens, and one line says why.
+  The words `more`, `gates` and those that begin with `gate:` are the
+  goal's own and never a goal in words.
 
 Other words: `/goal` (show: what stands, in the words of the box, and
 every way to end or extend it; it costs no request and the agent does
@@ -239,7 +252,10 @@ with one more row: `the goal is open too: …`.
   first answer, and a digit answers them at once; here that answer is
   the one that ends the goal.
 - **Yes** ends the goal as `said`, by the operator. **No** and a typed
-  line are the answer the model gets, and the turn goes on. The typed
+  line are the answer the model gets, and the turn goes on. The host
+  puts the no before what was typed (`answered by the operator: no, and
+  wrote: …`), so the model too reads a typed line as a no. `y` only
+  moves to the yes, as `1` does, and `n` answers as `2`. The typed
   row begins with No, so nothing typed there is a yes: whatever the
   words, a typed answer is a no. Esc on the box gives no answer: the
   goal stays and the turn goes on.
@@ -666,8 +682,10 @@ frame "What the first step shows"):
 - The goal's row has the word and the goal's words and no number. The
   third row keeps all its keys: no `working`, `asking` or `held` there
   before step 4.
-- The row of an early end counts `of 2`. The rows that close a goal
-  carry no count of requests. `/goal` shows the box's three rows and
+- The row of an early end counts `of 2`. The rows that open and close
+  a goal carry no count of requests (`approved by you`, `you said so`).
+  `/goal more`, `/goal gates` and `/goal gate:…` open nothing and say
+  that they come later. `/goal` shows the box's three rows and
   `early end 1 of 2 in this turn`, with `/goal done` and `/goal drop`
   and no `/goal more`.
 - A turn that ends with the goal open closes with `Ended with the goal
