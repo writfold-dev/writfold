@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+**In the harness**
+
+- **fix: `enter` after a paste or after typed text no longer answers a question by its default** ([#1608](https://github.com/writfold-dev/writfold/issues/1608)). At the first-start question, a paste and then `enter` answered No, and that answer was kept. Now the question stands, what you pasted stays in the prompt, and you answer with an arrow and `enter`, a key of the box or a click; `esc` sets it aside. The same holds for a permission box, the model's question, the box of open and a report's review, also where the prompt already held text when the box opened.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

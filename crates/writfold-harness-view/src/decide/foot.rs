@@ -195,5 +195,11 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
         return crate::layout::fit_line(line, room);
     }
+    if boxed.stray {
+        let mut line = Line::new(Tone::Faint, "╰─ ");
+        line.push(Tone::Warn, "↑ or ↓ first, then enter");
+        line.push(Tone::Dim, " · typing does not answer · esc no");
+        return crate::layout::fit_line(line, room);
+    }
     status::box_row(&status::hints(Held::Decide(boxed.deciding(asks))), room)
 }

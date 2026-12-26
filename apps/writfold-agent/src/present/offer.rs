@@ -9,6 +9,7 @@ const QUIET_MS: u64 = 500;
 impl Present {
     pub fn show_offer(&mut self, offer: Offer) {
         self.offer = Some(offer);
+        self.typed_before();
     }
 
     /// Whether the box may take the prompt's place now: no request, draft,

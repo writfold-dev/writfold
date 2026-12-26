@@ -15,6 +15,7 @@ use writfold_harness_view::{
 impl Present {
     pub fn show_review(&mut self, review: Review) {
         self.review = Some(review);
+        self.typed_before();
     }
 
     /// The box, taken away: it was answered.
