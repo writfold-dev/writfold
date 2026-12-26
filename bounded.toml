@@ -134,6 +134,25 @@ slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 "HarnessAsk.probe-SessionApproved.cfg" = "NoSessionApproval"
 "HarnessAsk.probe-StopWhileOpen.cfg" = "NoStopWhileOpen"
 "HarnessAsk.probe-SwitchWhileOpen.cfg" = "NoSwitchWhileOpen"
+[model.idle]
+"HarnessAsk.live.cfg" = { actions = ["Replay"], because = "MaxReplays = 0: the liveness run leaves the late duplicate of an answer out; HarnessAsk.cfg takes it" }
+[model.unreached]
+"only the mutant KeepOnStop leaves a stopped agent's requests where they are; KeepOnStop is FALSE in both configurations that must pass, and HarnessAsk.mutant-KeepOnStop.cfg has it" = [
+  "Stop: queue' = queue",
+  "Stop: rstate' = rstate",
+  "Stop: withdrewOpen' = withdrewOpen",
+]
+"only the mutant ReopenOnResume keeps the queue over a resume; ReopenOnResume is FALSE in both configurations that must pass, and HarnessAsk.mutant-ReopenOnResume.cfg has it" = [
+  "Resume: closedByResume' = closedByResume",
+  "Resume: queue' = queue",
+  "Resume: rstate' = rstate",
+]
+"only the mutant SwitchAnswers lets a switch to open answer what waits; SwitchAnswers is FALSE in both configurations that must pass, and HarnessAsk.mutant-SwitchAnswers.cfg has it" = [
+  "Switch: approval' = [a \\in Agents |-> approval[a] \\/ cstate[a] = \"waiting\"]",
+  "Switch: cstate' = [a \\in Agents |-> IF cstate[a] = \"waiting\" THEN \"approved\" ELSE cstate[a]]",
+  "Switch: queue' = <<>>",
+  "Switch: rstate' = [r \\in Reqs |-> IF rstate[r] = \"queued\" THEN \"answered\" ELSE rstate[r]]",
+]
 
 [[model]]
 name = "HarnessBatch"
@@ -286,6 +305,24 @@ slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
 "HarnessSite.mutant-RedispatchLate.cfg" = "AtMostOnce"
 "HarnessSite.mutant-ReleaseFirst.cfg" = "ReleaseNeedsRecord"
 "HarnessSite.probe-LateAfterInterrupt.cfg" = "NoLateResult"
+[model.unreached]
+"only the mutant ReleaseFirst releases a call's result before the post-tool site was asked; ReleaseFirst is FALSE in all four configurations that must pass, and HarnessSite.mutant-ReleaseFirst.cfg has it" = [
+  "Return: UNCHANGED <<cancelled, blocked, dispatches, recorded, kept>>",
+  "Return: UNCHANGED <<tok, asks>>",
+  "Return: asked' = FALSE",
+  "Return: cur' = 0",
+  "Return: effects' = effects \\cup {Effect(\"release\", tok, c)}",
+  "Return: late' = FALSE",
+  "Return: phase' = \"Model\"",
+  "Return: released' = released \\cup {c}",
+  "Return: site' = \"none\"",
+]
+"only the mutant RedispatchLate dispatches a call again when its result comes late; RedispatchLate is FALSE in all four configurations that must pass, and HarnessSite.mutant-RedispatchLate.cfg has it" = [
+  "Return: UNCHANGED <<cancelled, running, phase, cur, blocked, site, tok, asked, late, asks, recorded, released, kept...",
+  "Return: dispatches' = [dispatches EXCEPT ![c] = @ + 1]",
+]
+[model.premise]
+"QuietAfterCancel: ObeyCancel => (cancelled \\cap running = {})" = "the premise is the constant ObeyCancel alone: TRUE in HarnessSite.cfg, where the consequent is then looked at in every state, and FALSE in HarnessSite.late.cfg, where the property says nothing. TLC prints this implication as one row in both, so the coverage cannot show it; HarnessSite.mutant-NoCancel.cfg, with ObeyCancel TRUE, breaks the consequent"
 
 [[model]]
 name = "HarnessSteer"
@@ -336,6 +373,12 @@ slow = ["Invocation.cfg"]
 "Invocation.mutant-NoClosureRecheck.cfg" = "DoneOnlyWhenReady"
 "Invocation.mutant-NoSingle.cfg" = "ConflictNeverReady"
 "Invocation.probe-MergeAfterDone.cfg" = "NoStaleDone"
+[model.unreached]
+"only the mutant AdvanceOnDeliver writes a done record at a delivery; AdvanceOnDeliver is FALSE in Invocation.cfg, and Invocation.mutant-AdvanceOnDeliver.cfg has it" = [
+  "Deliver: done' = [done EXCEPT ![c] = @ \\union {y \\in Live(c) : y.inv = x.inv /\\ Ready(c, y)}]",
+]
+[model.premise]
+"Bound: SameStep => prep[c][x.inv].step = Judged(c, x)" = "the premise is the constant SameStep alone, TRUE in Invocation.cfg, so the consequent is looked at wherever Bound is. TLC prints this implication as one row under each invariant, so the coverage of the invariants cannot show it; under the actions Check and Decide the same run's coverage has the consequent's own rows. Invocation.mutant-BindAcrossSteps.cfg has SameStep FALSE"
 
 [[model]]
 name = "KbCopy"
@@ -382,6 +425,9 @@ tests = [
 "KbHookRead.mutant-OneChange.cfg" = "AfterBegin"
 "KbHookRead.mutant-PutBeforeTxn.cfg" = "OneState"
 "KbHookRead.mutant-StoredRows.cfg" = "AfterBegin"
+[model.idle]
+"KbHookRead.cfg" = { actions = ["VBase", "VPut", "VRead", "VTxn"], because = "View is FALSE: the hook takes the stored index as before #1285 and none of the view's four steps exists; KbHookRead.view.cfg takes VBase, VRead and VTxn" }
+"KbHookRead.view.cfg" = { actions = ["VPut"], because = "PutInTxn is TRUE: the view is put in place inside the read transaction (VTxn); putting it in place before, as a step of its own, is the mutant KbHookRead.mutant-PutBeforeTxn.cfg" }
 
 [[model]]
 name = "KbRefresh"
@@ -464,6 +510,10 @@ tests = [
 "KbWrite.mutant-NoRecheck.cfg" = "AckedSurvive"
 "KbWrite.mutant-PublishBeforeSync.cfg" = "PublishedComplete"
 "KbWrite.mutant-SkipPhaseB.cfg" = "IndexIsDerivation"
+[model.unreached]
+"only the mutant NoLock lets a writer go on without the lock; Lock is TRUE in KbWrite.cfg, and KbWrite.mutant-NoLock.cfg has it FALSE" = [
+  "TakeLock: UNCHANGED lock",
+]
 
 [[model]]
 name = "KbWriteGated"
@@ -498,6 +548,16 @@ slow = ["Loop.adopt.cfg"]
 "Loop.mutant-EraseOldPin.cfg" = "HistoryKept"
 "Loop.mutant-StatusAdopts.cfg" = "ReadsHonest"
 "Loop.probe-EditAfterRead.cfg" = "InForceIsPresent"
+[model.idle]
+"Loop.adopt-same.cfg" = { actions = ["Decide", "Merge", "Publish"], because = "Max = 1 and round 1 comes with the plan, so the kernel's rounds < Max lets no session decide: the loop is inert here by design, and rounds and adoptions are never active in one run; Topology is \"same\", one clone, so nothing merges" }
+"Loop.adopt.cfg" = { actions = ["Decide", "Publish"], because = "Max = 1 and round 1 comes with the plan, so the kernel's rounds < Max lets no session decide: the loop is inert here by design, and rounds and adoptions are never active in one run" }
+"Loop.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five" }
+"Loop.probe-NoRecheck.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five" }
+"Loop.same.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Merge", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five. Topology is \"same\", one clone, so nothing merges" }
+[model.unreached]
+"only the mutant AdoptAppends = FALSE rewrites the done event's revision instead of adding a file; it is TRUE in every configuration that must pass, and Loop.mutant-EraseOldPin.cfg has it" = [
+  "AdoptPublish: doneRev' = [doneRev EXCEPT ![c] = hashed[o]]",
+]
 
 [[model]]
 name = "NativePacket"
@@ -608,3 +668,5 @@ slow = ["SessionLedger.cfg"]
 "SessionLedger.mutant-AdmitAfterCall.cfg" = "LeftOutIsTrue"
 "SessionLedger.mutant-IgnoreCut.cfg" = "MetIsTrue"
 "SessionLedger.mutant-TornIsWhole.cfg" = "UnmetIsTrue"
+[model.idle]
+"SessionLedger.cfg" = { actions = ["CrashBeforeLine", "RunFirst", "WriteLate"], because = "AdmitAfterCall is FALSE: a call that runs before its line is written, the line written late and a crash between the two are the mutant AdmitAfterCall, which SessionLedger.mutant-AdmitAfterCall.cfg has" }
