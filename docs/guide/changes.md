@@ -8,6 +8,15 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+**In the harness**
+
+- **The `kb` tool writes the KB** ([#1713](https://github.com/writfold-dev/writfold/issues/1713), [the `kb` tool](harness.md#the-kb-tool)): `record`, `cite make`, `propose`, `observe`, `deliver prepare` and the reads beside them run without a shell outside the sandbox. A file a line names is asked for as `read` asks for it. `find --eval` through the tool, and `/kb`, is refused now.
+- **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
+- **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
+- **`kb init --example strict` asks before a waiver, an attestation, a skipped step or a re-pin** (`no-self-waiver`).
+
 ## v0.6.0-dev.91.7.2
 
 **In the harness**

@@ -1,0 +1,10 @@
+# An example to edit (writfold kb init --example strict): a statement about
+# the work is a person's to allow. It asks before a waiver, an attestation,
+# a skipped step or a re-pinned plan, on Claude Code and in the harness.
+schema = "writfold-guard-rule/1"
+id = "no-self-waiver"
+event = "pre-tool-use"
+commands = ["writfold kb gate attest", "writfold kb gate waive", "writfold kb plan skip", "writfold kb plan repin"]
+require = ["never"]
+action = "ask"
+description = "ask before anyone records a waiver, an attestation or a skipped step"

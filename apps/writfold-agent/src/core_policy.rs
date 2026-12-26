@@ -82,6 +82,8 @@ pub struct CorePolicy {
     /// The profile each child was spawned with, by agent number (#725): a
     /// stop rule that names agent types judges a child's stop by it.
     children: BTreeMap<u32, String>,
+    /// The same names, shared with the `kb` tool (#1714).
+    pub names: crate::tools::Names,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
     /// What the session read and wrote, shared with `read` and `edit`;
@@ -160,6 +162,7 @@ impl CorePolicy {
             satisfied: BTreeSet::new(),
             invocations: BTreeMap::new(),
             children: BTreeMap::new(),
+            names: Default::default(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
             attempts: Default::default(),
@@ -414,6 +417,7 @@ impl Policy for CorePolicy {
 
     fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
+        self.names.started(agent, kind);
         self.credit_given(agent.0);
         self.leave_site("subagent-start");
     }
