@@ -12,6 +12,7 @@
 //! on an excess. Since #357 the ends, `out:R` and the counted place are
 //! [`writfold_core::instance::interpret`]'s answer over the one snapshot
 //! ([`super::snapshot`]), which `find --where` reads too.
+use super::RELATIONS;
 use super::link_end::{self, From};
 use super::live::Closes;
 use super::places::{Owner, Place, end_kind, owner};
@@ -24,9 +25,25 @@ use crate::session::Session;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Ask, counted};
 
-/// Whether any relation of the vocabulary asks for a count.
+/// Whether any relation of the vocabulary asks for a count, or may: one
+/// whose file did not read is not known to ask nothing.
 pub fn needed(v: &Vocabulary) -> bool {
-    v.relations.read().any(|r| r.each_from.is_some())
+    !v.relations.whole() || v.relations.read().any(|r| r.each_from.is_some())
+}
+
+/// The place of the relations that did not read: what they count, and of
+/// which kinds, cannot be told, so no asset is told to fit (#1659).
+fn unread(v: &Vocabulary) -> Option<Place> {
+    (!v.relations.whole()).then(|| Place {
+        name: "counted",
+        word: String::new(),
+        fit: writfold_core::vocab::Fit::Untyped,
+        why: format!(
+            "what is counted cannot be told: {} did not read",
+            v.relations.unread_files(RELATIONS).join(", ")
+        ),
+        at: super::places::dir(RELATIONS),
+    })
 }
 
 /// The relation declaration a count is read from: the vocabulary, the
@@ -103,7 +120,7 @@ fn interned(names: &[String]) -> Vec<usize> {
 pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
     let kind = super::places::kind_word(rec).text();
     let per = kind.as_deref().unwrap_or("asset");
-    let mut out = Vec::new();
+    let mut out: Vec<Place> = unread(v).into_iter().collect();
     for file in &v.relations.files {
         let Ok(rel) = &file.value else { continue };
         let Some(each) = &rel.each_from else { continue };
