@@ -18,7 +18,7 @@ mod calls;
 mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
-pub use calls::{ABANDONED, RECONCILED};
+pub use calls::{ABANDONED, CLEARED, RECONCILED};
 use heads::{called, host_head};
 mod mail;
 pub mod mode;
@@ -451,6 +451,7 @@ impl Scene {
             View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::Abandoned(call) => self.settle(*call, calls::ABANDONED.to_owned()),
+            View::Cleared(call) => self.settle(*call, calls::CLEARED.to_owned()),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }

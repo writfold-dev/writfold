@@ -230,6 +230,74 @@ def answered():
     check('auto: the line is there once', open(journal).read().count(ABANDONED) == 1)
 
 
+def settled():
+    """`/settle` raises the box nobody was refused into (#1555)."""
+    kb, journal = cut_world()
+    session = Session(kb, [])
+    check('settle: the session opens', session.shows('auto'), session.text()[-600:])
+    session.until(lambda: False, 1)
+    session.says('/status')
+    check('settle: /status says what holds and the one word',
+          session.shows('/settle answers them') and 'holds' in session.text(), session.text()[-1500:])
+    session.until(lambda: False, 1)
+    session.says('/settle')
+    check('settle: the attempt has its box', session.shows('abandon the attempt'), session.text()[-1500:])
+    session.until(lambda: False, 1)
+    os.write(session.fd, b'\r')
+    check('settle: the answer is carried out', session.shows('recorded as failed and closed'),
+          session.text()[-1500:])
+    session.until(lambda: False, 1.5)
+    session.says('/settle')
+    check('settle: then there is nothing', session.shows('nothing holds the session, and no call'),
+          session.text()[-1500:])
+    check('settle: the session leaves', session.end())
+
+
+def cleared():
+    """An uncertain call that no attempt holds: cleared once, and for good."""
+    kb = own_home.folder()
+    with open(os.path.join(kb, 'notes.txt'), 'w') as out:
+        out.write('one\n')
+    os.makedirs(os.path.join(kb, 'inventory', 'assets'))
+    git = ['git', '-C', kb, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+    subprocess.run([*git, 'init', '-q'], check=True)
+    script = os.path.join(own_home.folder(), 'script.json')
+    with open(script, 'w') as out:
+        json.dump({'prompt': 'Edit.', 'turns': [
+            [{'call': {'tool': 'edit', 'kind': 'write', 'subject': 'notes.txt',
+                       'args': json.dumps({'before': 'one', 'after': 'two'})}}], ['done']]}, out)
+    ran = subprocess.run([AGENT, '--kb', kb, '--session', 's-cut', '--script', script],
+                         cwd=kb, capture_output=True, text=True)
+    check('the edit ran in the first sitting', ran.returncode == 0, ran.stdout + ran.stderr)
+    [journal] = glob.glob(os.path.join(kb, '.git', 'writfold', 'journal', '*s-cut.jsonl'))
+    rows = open(journal).read().splitlines()
+    intent = next(at for at, row in enumerate(rows) if '"intent"' in row)
+    with open(journal, 'w') as out:
+        out.write('\n'.join(rows[:intent + 1]) + '\n')
+    session = Session(kb, [])
+    check('clear: the call is uncertain', session.shows('1 uncertain call'), session.text()[-900:])
+    session.until(lambda: False, 1)
+    session.says('/settle')
+    check('clear: the box names the call and what clearing means',
+          session.shows('uncertain call #') and session.shows('nothing is run'), session.text()[-1500:])
+    session.until(lambda: False, 1)
+    os.write(session.fd, b'\r')
+    check('clear: the answer is carried out', session.shows('cleared; nothing was run'),
+          session.text()[-1500:])
+    check('clear: the journal says who and which call',
+          session.until(lambda: '"cleared":{' in open(journal).read(), 5)
+          and '"by":"operator"' in open(journal).read(), open(journal).read()[-600:])
+    check('clear: the session leaves', session.end())
+    again = Session(kb, [])
+    check('clear: a resume opens', again.shows('auto'), again.text()[-600:])
+    again.until(lambda: False, 1.5)
+    check('clear: and does not count it again', 'uncertain' not in again.text().rsplit('shift+tab', 1)[-1],
+          again.text()[-900:])
+    again.says('/settle')
+    check('clear: nothing is left', again.shows('no call is uncertain'), again.text()[-900:])
+    check('clear: the second session leaves', again.end())
+
+
 def in_open():
     kb, journal = cut_world()
     QUEUE[:] = change('one', 'two')
@@ -239,7 +307,7 @@ def in_open():
     session.says('go')
     check('open: the edit runs', session.until(lambda: notes(kb) == 'two\n', 30), session.text()[-1500:])
     check('open: one quiet line says what happened',
-          session.shows('call 1 (gate quick) was cut off and nobody knows how it ended; open went on'),
+          session.shows('call 1 (gate quick) was cut off and nobody knows how it ended; open went on; /settle answers it'),
           session.text()[-1500:])
     session.until(lambda: False, 1)
     QUEUE[:] = change('two', 'three')
@@ -280,5 +348,7 @@ if '--no-commands' in sys.argv:
     print('skip: no gate runs without a sandbox')
 else:
     answered()
+    settled()
+    cleared()
     in_open()
 print('cut: ok')

@@ -42,6 +42,8 @@ pub enum Msg {
     Load(String),
     /// The words after `/work` (#1293).
     Work(String),
+    /// `/settle`, with the calls the view holds as uncertain (#1555).
+    Settle(Vec<(writfold_harness::id::CallId, String)>),
     /// Send or settle a report draft, and say what came of it (#890).
     Report(Asked),
     /// The session is over: close it through its own site.
@@ -298,6 +300,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,

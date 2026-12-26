@@ -587,6 +587,9 @@ pub enum View {
     /// The operator recorded this call's attempt as failed (#1542): it is
     /// not uncertain either. A host-side view only.
     Abandoned(CallId),
+    /// The operator looked at what this uncertain call may have changed and
+    /// cleared it: it is not uncertain any more. A host-side view only.
+    Cleared(CallId),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

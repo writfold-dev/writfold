@@ -107,6 +107,31 @@ fn children(at: &Where, model: &ModelChoice) -> Vec<String> {
         .collect()
 }
 
+/// What holds the session now, for `/status`: read from the ledger and the
+/// journal, and nothing is written.
+fn held(at: &Where) -> Vec<String> {
+    let Ok(ws) = writfold_kb::workspace::discover(Some(&at.kb), &at.cwd) else {
+        return Vec::new();
+    };
+    let Some(repo) = ws.repo.as_ref() else {
+        return Vec::new();
+    };
+    let journal = crate::journal::path(&repo.git_dir, &at.session);
+    let read = crate::journal::read(&journal)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let now = crate::attempts::standing(&ws, &at.session, &read);
+    match now.may_continue() {
+        true => Vec::new(),
+        false => now
+            .held
+            .iter()
+            .map(crate::attempts::Held::happened)
+            .collect(),
+    }
+}
+
 /// `/status`.
 pub(super) fn status(
     scene: &mut Scene,
@@ -140,6 +165,7 @@ pub(super) fn status(
         own: present.reported.of(&model.id),
         step: step(at),
         children: children(at, model),
+        held: held(at),
         ..facts.stands.clone()
     };
     let (title, facts) = report::status(scene, &stands);

@@ -423,7 +423,7 @@ impl Policy for CorePolicy {
     }
 
     fn settle(&mut self, about: &str, label: &str) -> String {
-        (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(label))
+        (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(about, label))
     }
 
     fn loaded(&mut self, agent: AgentId, skill: &str) -> Result<(), String> {

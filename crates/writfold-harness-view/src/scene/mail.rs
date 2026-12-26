@@ -132,6 +132,7 @@ impl Scene {
             | View::Tree(_)
             | View::Reconciled { .. }
             | View::Abandoned(_)
+            | View::Cleared(_)
             | View::Model(_)
             | View::Uncertain(_)
             | View::Injected { .. }

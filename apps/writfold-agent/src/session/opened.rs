@@ -131,6 +131,7 @@ fn resume(
     // A call an earlier resume reconciled is not asked about again (#1539).
     let open = read.uncertain();
     let (settled, given_up) = (read.settled(), read.given_up());
+    let cleared = read.cleared.clone();
     // Configured as the live session was: the digest is the host's, and
     // everything else it said is in the journal as `Configure` events.
     let (fresh, first) = Engine::new();
@@ -166,7 +167,8 @@ fn resume(
             "network still on for this session, as approved · /forget N drops an approval (/status lists them)"
         )?;
     }
-    for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
+    let left_open = |(call, ..): &&(_, _, _)| open.contains(call) && !cleared.contains(call);
+    for (call, tool, subject) in read.intents.iter().filter(left_open) {
         let (word, left) = if engine.may_have_changed(*call) {
             ("uncertain", "may have taken effect")
         } else {
@@ -179,6 +181,10 @@ fn resume(
         )?;
     }
     commands.extend(settle((at, ws, session), &open, (settled, given_up), out)?);
+    let looked = cleared
+        .into_iter()
+        .map(writfold_harness::event::View::Cleared);
+    commands.extend(looked.map(Command::Show));
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }
