@@ -47,11 +47,10 @@ pub fn title(folder: Option<&str>, word: Word) -> String {
 }
 
 /// `[screen] bell`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Bell {
     /// When the session comes to ask, when a turn ends without the model's
     /// answer, and when a long one ends.
-    #[default]
     All,
     /// Only when the session comes to ask.
     Asking,

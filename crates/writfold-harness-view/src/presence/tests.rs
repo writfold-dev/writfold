@@ -7,8 +7,9 @@ fn at(ms: u64) -> Now {
     }
 }
 
-/// A turn at work from 0 to `end`, then ended `how`.
-fn turn(end: u64, how: Ended, bell: Bell) -> bool {
+/// A turn at work from 0 to `end`, then ended `how`: whether it rang, and
+/// whether it rang again.
+fn twice(end: u64, how: Ended, bell: Bell) -> (bool, bool) {
     let mut presence = Presence::default();
     presence.tell(
         Now {
@@ -22,8 +23,7 @@ fn turn(end: u64, how: Ended, bell: Bell) -> bool {
         ..at(end)
     };
     let rang = presence.tell(ended, bell).ring;
-    assert!(!presence.tell(ended, bell).ring, "a second time");
-    rang
+    (rang, presence.tell(ended, bell).ring)
 }
 
 #[test]
@@ -55,16 +55,16 @@ fn a_box_rings_once_and_only_after_a_minute_without_a_key() {
 #[test]
 fn a_long_turn_and_an_unanswered_one_ring_at_their_end() {
     let (six, two) = (360_000, 120_000);
-    assert!(turn(six, Ended::Settled, Bell::All));
-    assert!(!turn(two, Ended::Settled, Bell::All));
+    assert_eq!(twice(six, Ended::Settled, Bell::All), (true, false));
+    assert_eq!(twice(two, Ended::Settled, Bell::All), (false, false));
     for how in [Ended::Interrupted, Ended::Unsettled, Ended::Held] {
-        assert!(turn(two, how, Bell::All), "{how:?}");
+        assert_eq!(twice(two, how, Bell::All), (true, false), "{how:?}");
         // Not with a key in the last minute.
-        assert!(!turn(30_000, how, Bell::All), "{how:?}");
+        assert_eq!(twice(30_000, how, Bell::All), (false, false), "{how:?}");
     }
     for bell in [Bell::Asking, Bell::Off] {
-        assert!(!turn(six, Ended::Settled, bell));
-        assert!(!turn(six, Ended::Held, bell));
+        assert_eq!(twice(six, Ended::Settled, bell), (false, false));
+        assert_eq!(twice(six, Ended::Held, bell), (false, false));
     }
     let asks = Now {
         asking: true,
