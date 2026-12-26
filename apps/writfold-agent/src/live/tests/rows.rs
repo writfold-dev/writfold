@@ -13,7 +13,11 @@ use writfold_harness::{
 
 pub(super) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
-/// The sources of the notes the main agent was released, in order.
+/// The prompt whose request takes a while.
+pub(super) const SLOW: &str = "take your time";
+
+/// The sources of the notes the main agent was released, its prompts and
+/// where each request ends, in order.
 type Notes = Arc<Mutex<Vec<String>>>;
 
 struct Cuttable(ScriptedModel, Notes);
@@ -23,8 +27,16 @@ impl Model for Cuttable {
         if let Ok(mut notes) = self.1.lock() {
             notes.extend(released.iter().filter_map(|row| match row {
                 Released::Note { source, .. } if agent == AgentId::MAIN => Some(source.clone()),
+                Released::Prompt { text } if agent == AgentId::MAIN => {
+                    Some(format!("prompt:{text}"))
+                }
                 _ => None,
             }));
+            notes.push("request".to_owned());
+        }
+        let slow = |row: &Released| matches!(row, Released::Prompt { text } if text == SLOW);
+        if released.last().is_some_and(slow) {
+            std::thread::sleep(Duration::from_millis(600));
         }
         self.0.next(agent, released)
     }
@@ -222,7 +234,7 @@ fn said(text: &str) -> Vec<ModelStep> {
     vec![ModelStep::Text(text.into()), ModelStep::Done]
 }
 
-fn skill(id: &str) -> Vec<ModelStep> {
+pub(super) fn skill(id: &str) -> Vec<ModelStep> {
     call("skill", Kind::Skill, id, "")
 }
 

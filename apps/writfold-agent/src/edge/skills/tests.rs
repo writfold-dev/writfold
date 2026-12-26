@@ -204,3 +204,27 @@ fn moving_opens_no_list_and_the_command_lists_row_names_a_skill() {
     typed(&mut r, "!");
     assert_eq!(marked(&r), Vec::<String>::new());
 }
+
+/// The row was taken by a key, so it acts, also where a paste made a part of
+/// the word it replaced. What was pasted beside it stays text.
+#[test]
+fn a_row_taken_over_a_pasted_part_acts() {
+    for (typing, pasted) in [("do /", "review"), ("do /re", "view"), ("do /re", "v")] {
+        let mut r = reader();
+        typed(&mut r, typing);
+        paste(&mut r, pasted);
+        assert_eq!(marked(&r), Vec::<String>::new());
+        key(&mut r, KeyCode::Enter);
+        assert_eq!(r.draft.text(), "do /review ");
+        assert_eq!(marked(&r), ["/review"], "{typing} {pasted}");
+        assert_eq!(sent(&mut r).0, ["review"]);
+    }
+    let mut r = reader();
+    paste(&mut r, "see /notes ");
+    typed(&mut r, "/");
+    paste(&mut r, "rev");
+    key(&mut r, KeyCode::Tab);
+    paste(&mut r, "/notes");
+    assert_eq!(r.draft.text(), "see /notes /review /notes");
+    assert_eq!(marked(&r), ["/review"]);
+}
