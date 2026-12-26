@@ -12,7 +12,9 @@ use super::decode::Line;
 use std::collections::HashMap;
 use writfold_core::guard::Decision;
 use writfold_harness::{
-    event::Event,
+    bus::Sender,
+    engine::Engine,
+    event::{Command, Event, View},
     id::{AgentId, CallId},
     tool::Status,
 };
@@ -58,6 +60,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
         .collect();
     let mut out: Vec<String> = Vec::new();
     let mut said = String::new();
+    let mut parents = Parents::new(lines, agent);
     for line in lines {
         if let Line::Applied(Event::ModelText { agent: who, text }) = line {
             if *who == agent {
@@ -65,7 +68,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             }
             continue;
         }
-        let mut mine = Vec::new();
+        let mut mine = parents.gave(line);
         row(&mut mine, line, agent, &owners);
         if !mine.is_empty() {
             if !said.is_empty() {
@@ -86,6 +89,87 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     Some(text)
 }
 
+/// What a subagent's parent gave it: its task, the profile it named and its
+/// later messages (#1110, #1191). None of it is an event of the journal: the
+/// engine makes it from the parent's calls, so it is read from the commands
+/// of a replay, which also reads it from an older journal.
+struct Parents {
+    agent: AgentId,
+    engine: Engine,
+    profiles: Vec<String>,
+    parent: Option<AgentId>,
+    /// The profile it was spawned with, until its task is said.
+    profile: Option<String>,
+    tasked: bool,
+}
+
+impl Parents {
+    fn new(lines: &[Line], agent: AgentId) -> Self {
+        let profiles = lines.iter().filter_map(|line| {
+            let Line::Applied(Event::Profiles(list)) = line else {
+                return None;
+            };
+            Some(list.iter().map(|profile| profile.id.clone()))
+        });
+        Self {
+            agent,
+            engine: Engine::new().0.with_digest(crate::digest::of),
+            profiles: profiles.flatten().collect(),
+            parent: None,
+            profile: None,
+            tasked: false,
+        }
+    }
+
+    /// The rows the parent's side of `line` makes, the engine stepped by it.
+    fn gave(&mut self, line: &Line) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Line::Applied(event) = line {
+            for command in self.engine.step(event.clone()) {
+                if let Command::Show(view) = command {
+                    self.shown(&mut out, view);
+                }
+            }
+        }
+        out
+    }
+
+    fn shown(&mut self, out: &mut Vec<String>, view: View) {
+        if let View::AgentAdded {
+            agent,
+            parent,
+            name,
+        } = view
+        {
+            if agent == self.agent {
+                self.parent = parent;
+                self.profile = self.profiles.contains(&name).then_some(name);
+            }
+        } else if let View::Prompt { agent, text, .. } = view {
+            if agent == self.agent && self.parent.is_some() && !self.tasked {
+                self.tasked = true;
+                rows(out, "task from the parent: ", &text);
+                if let Some(profile) = self.profile.take() {
+                    out.push(format!("profile: {profile}"));
+                }
+            }
+        } else if let View::MailDelivered { from, to, text } = view
+            && to == self.agent
+            && self
+                .parent
+                .is_some_and(|parent| from == Sender::Agent(parent))
+        {
+            rows(out, "message from the parent: ", &text);
+        }
+    }
+}
+
+/// The rows of one call the model asked for.
+fn asked(out: &mut Vec<String>, tool: &str, subject: &str, args: &str) {
+    let call = format!("{tool} {subject} {args}");
+    rows(out, "asked: ", call.trim_end());
+}
+
 /// The rows one journal line makes for `agent`, if it is one of its own.
 fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<CallId, AgentId>) {
     match line {
@@ -98,12 +182,11 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
             subject,
             args,
             ..
-        }) if *who == agent => {
-            out.push(
-                format!("asked: {tool} {subject} {args}")
-                    .trim_end()
-                    .to_owned(),
-            );
+        }) if *who == agent => asked(out, tool, subject, args),
+        Line::Applied(Event::ModelCalls { agent: who, calls }) if *who == agent => {
+            for call in calls {
+                asked(out, &call.tool, &call.subject, &call.args);
+            }
         }
         Line::Applied(Event::Verdict {
             agent: who,
