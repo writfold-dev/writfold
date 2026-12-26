@@ -288,6 +288,7 @@ time.sleep(1.4)
 rows = [row for row in screen().splitlines() if row.startswith('❯')]
 check(rows[-1].startswith('❯ half a'), 'the second Enter sent the draft')
 check(not any('half a' in body for body in REQUESTS), 'the draft went to the model')
+check('that enter was taken for the box' in screen(), 'nothing says where the Enter went')
 press('Enter')
 until(lambda: any('half a' in body for body in REQUESTS), 'a later Enter sends it')
 over()

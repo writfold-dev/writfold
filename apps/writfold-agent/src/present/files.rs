@@ -12,6 +12,12 @@ use writfold_harness_view::paths::{self, Files};
 use writfold_harness_view::status::Size;
 use writfold_harness_view::words::Listing;
 
+/// What a pick says that found no row while the tree is walked.
+const STILL: &str = "the files are still being listed; try again in a moment";
+/// What an Enter says that was pressed for a box that is gone.
+const DOUBLED: &str =
+    "that enter was taken for the box that closed; press it again in a moment to send";
+
 /// The paths, the names not looked up, the places of what is named, and the
 /// skills.
 type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
@@ -104,6 +110,9 @@ impl Present {
             }
             Said::Rows(found) => {
                 self.files.list.found(found);
+                if !self.files.list.looking() && self.note.as_deref() == Some(STILL) {
+                    self.note = None;
+                }
                 self.answer_pick();
             }
             Said::Brought {
@@ -126,8 +135,10 @@ impl Present {
             Said::Off(why) => self.note = Some(why),
             Said::Still => {
                 self.files.taking = None;
-                self.note = Some("the files are still being listed; nothing was sent".to_owned());
+                self.note = Some(STILL.to_owned());
             }
+            Said::Lost => self.note = Some("that file is gone; nothing was taken".to_owned()),
+            Said::Doubled => self.note = Some(DOUBLED.to_owned()),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }
@@ -146,6 +157,7 @@ impl Present {
         let answer = match self.files.list.focused() {
             Some(path) => Answer::Row(path),
             None if self.files.names.is_some() && self.files.list.looking() => Answer::Listing,
+            None if self.files.list.lost() => Answer::Lost,
             None => Answer::Nothing,
         };
         if answer != Answer::Listing {
@@ -189,3 +201,6 @@ impl Present {
             })
     }
 }
+
+#[cfg(test)]
+mod tests;

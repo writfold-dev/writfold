@@ -62,7 +62,10 @@ fn frame(width: usize, measure: fn(char) -> usize) -> Vec<String> {
         }
         out
     };
-    draw(&rows, 0, "conf", 23, room).iter().map(shown).collect()
+    draw(&rows, Some(0), "conf", 23, room)
+        .iter()
+        .map(shown)
+        .collect()
 }
 
 fn framed(long: &str, right: [&str; 2], more: &str) -> Vec<String> {
@@ -302,4 +305,45 @@ fn a_late_row_takes_no_focus_and_a_letter_starts_anew() {
     files.drawn();
     files.found(found("a/", &["a", "old/a"], false));
     assert_eq!(files.focused().as_deref(), Some("a"));
+}
+
+/// The row in focus is gone from the rows: no other is drawn in focus or
+/// taken until a key moves there.
+#[test]
+fn a_row_that_is_gone_leaves_no_focus() {
+    let word = Word {
+        at: 0,
+        letters: "a".to_owned(),
+    };
+    let mut files = Files::default();
+    files.now(Some(word));
+    files.found(found("a", &["old/a"], false));
+    files.drawn();
+    files.found(found("a", &["a", "b/a"], false));
+    let room = Room {
+        draw: Draw::Full,
+        width: 80,
+        measure: one,
+    };
+    let rows = |files: &Files| -> Vec<String> {
+        (files.lines(room).into_iter())
+            .map(|line| line.text)
+            .collect()
+    };
+    for _ in 0..2 {
+        assert!(files.lost());
+        assert_eq!(files.focused(), None);
+        assert_eq!(
+            rows(&files),
+            [
+                "  files · that file is gone · ↑↓ to another · esc closes",
+                "  a",
+                "  b/a"
+            ]
+        );
+        files.drawn();
+    }
+    files.key(list::Key::Down);
+    assert!(!files.lost());
+    assert_eq!(rows(&files)[1], "❯ a");
 }

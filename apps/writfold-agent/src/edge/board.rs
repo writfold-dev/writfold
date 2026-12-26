@@ -191,7 +191,11 @@ impl Reader {
         });
         match goes {
             Goes::Prompt => None,
-            Goes::Dropped => Some(Vec::new()),
+            Goes::Dropped => {
+                let draft = !self.draft.text().is_empty();
+                let say = draft.then_some(Input::File(super::at::Said::Doubled));
+                Some(say.into_iter().collect())
+            }
             Goes::Taken | Goes::Given => Some(vec![Input::Keyboard]),
             // The whole request, in the pager.
             Goes::Box(_) if ctrl(&key, 'o') => {

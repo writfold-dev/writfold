@@ -1245,7 +1245,7 @@ With one request, Enter sends the answer. When several wait as the box opens, ea
 
 While a box waits, a click on it does nothing, `Esc` and `Ctrl+C` are the prompt's, and `Ctrl+O` shows the whole request. On a short screen a waiting box shows its first rows and its last one; a command that was cut that way does not count as read.
 
-Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)); an Enter after one waits for an arrow or a key of the box. An Enter in the second after you answered a box, with no other key between, is dropped, so that one pressed twice does not send your draft. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
+Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)); an Enter after one waits for an arrow or a key of the box. An Enter in the second after you answered a box, with no other key between, is dropped, so that one pressed twice does not send your draft; a line says so. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
@@ -1278,7 +1278,9 @@ A file found late goes in above the row in focus, and the focus stays on that
 row until you move it or type another letter. While the tree is still being
 listed and no file holds your letters yet, Enter and Tab wait up to 200 ms for
 one. Then they do nothing: the prompt stays, and a line says that the files
-are still being listed. Press the key again, or Esc to send the word as text.
+are still being listed. Press the key again, or Esc and then Enter to
+send the word as text. When the file in focus is gone, no row has the focus
+until you move to one.
 
 When the prompt goes to the model the harness reads each picked file with
 `read`, in the prompt's order, before the request. It is a call like any

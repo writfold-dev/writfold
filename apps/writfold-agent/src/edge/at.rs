@@ -39,6 +39,10 @@ pub enum Said {
     },
     /// A pick found no row in time while the tree is walked.
     Still,
+    /// The row that was in focus is gone: nothing was taken.
+    Lost,
+    /// Enter was pressed for a box that is gone, over a draft.
+    Doubled,
     /// A ninth path was asked for.
     Full,
     /// A paste of so many bytes did not fit in the prompt.
@@ -85,6 +89,8 @@ pub enum Answer {
     Row(String),
     /// The walk has ended, and nothing holds the letters.
     Nothing,
+    /// The row that was in focus is gone, and no other has it.
+    Lost,
     /// The walk has not ended and there is no row yet: another answer comes
     /// when there is (#1703).
     Listing,
@@ -155,6 +161,10 @@ pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
             Some(Answer::Listing) => (until, listing) = (began + ROWS, true),
             Some(Answer::Row(path)) => return state.answered(Some(path)),
             Some(Answer::Nothing) => return state.answered(None),
+            Some(Answer::Lost) => {
+                state.unanswered();
+                return vec![said(Said::Lost)];
+            }
             None => std::thread::sleep(Duration::from_millis(1)),
         }
     }

@@ -83,17 +83,24 @@ impl List {
 
     /// A frame with `rows` was drawn: its focus is held from here on.
     pub fn drawn(&mut self, rows: &[Row]) {
-        self.shown = (self.at(rows).and_then(|at| rows.get(at))).map(|row| row.id.clone());
+        if let Some(row) = self.at(rows).and_then(|at| rows.get(at)) {
+            self.shown = Some(row.id.clone());
+        }
     }
 
     /// Where the focus is among `rows`: the row moved to, else the row the
     /// last frame showed, else the first that can be picked, else the first.
+    /// None when the row it showed is gone: another one takes the focus by a
+    /// key, not by itself.
     pub fn at(&self, rows: &[Row]) -> Option<usize> {
         let of = |id: &Option<String>| {
             let id = id.as_ref()?;
             rows.iter().position(|row| row.id == *id)
         };
         let own = of(&self.focus).or_else(|| of(&self.shown));
+        if own.is_none() && self.shown.is_some() {
+            return None;
+        }
         own.or_else(|| rows.iter().position(|row| row.off.is_none()))
             .or((!rows.is_empty()).then_some(0))
     }
@@ -109,7 +116,13 @@ impl List {
 
     /// One key. Only Enter gives something back.
     pub fn key(&mut self, key: Key, rows: &[Row]) -> Option<Pick> {
-        let at = self.at(rows)?;
+        let Some(at) = self.at(rows) else {
+            // No row has the focus: a move gives it to the first.
+            if key != Key::Enter {
+                self.focus = rows.first().map(|row| row.id.clone());
+            }
+            return None;
+        };
         let last = rows.len().saturating_sub(1);
         let to = match key {
             Key::Up => at.saturating_sub(1),

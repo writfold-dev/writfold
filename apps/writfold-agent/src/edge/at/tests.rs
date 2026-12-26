@@ -232,10 +232,21 @@ fn enter_while_the_tree_is_walked_sends_nothing() {
     answer(&mut r);
     assert!(walk.join().is_ok());
     assert_eq!(r.draft.text(), "see @src/net/retry.rs ");
+    // Tab is told the same.
+    typed(&mut r, "@old");
+    key(&mut r, KeyCode::Tab);
+    r.shared.at.answer(3, Answer::Listing);
+    assert_eq!(answer(&mut r), [said(Said::Still)]);
+    // The row in focus is gone: neither it nor its neighbour is taken.
+    key(&mut r, KeyCode::Enter);
+    r.shared.at.answer(4, Answer::Lost);
+    assert_eq!(answer(&mut r), [said(Said::Lost)]);
+    assert_eq!(r.draft.text(), "see @src/net/retry.rs @old");
+    typed(&mut r, " ");
     // The walk ended with nothing: Enter sends what is typed.
     typed(&mut r, "@zz");
     key(&mut r, KeyCode::Enter);
-    r.shared.at.answer(3, Answer::Nothing);
+    r.shared.at.answer(5, Answer::Nothing);
     let out = answer(&mut r);
     assert!(
         out.iter()

@@ -353,3 +353,22 @@ fn a_command_carries_the_keys_counted_when_it_was_read() {
     assert!(!letter.iter().any(|one| matches!(one, Input::Commanded(_))));
     assert_eq!(shared.counted(), at + 1);
 }
+
+/// An Enter pressed twice on a box that is gone: over a draft it is said
+/// where it went; with nothing to send there is nothing to say.
+#[test]
+fn an_enter_taken_for_the_box_that_went_is_said_over_a_draft() {
+    for (draft, says) in [("half a", true), ("", false)] {
+        let mut reader = Reader::default();
+        typed(&mut reader, draft);
+        reader.shared.give_box(true);
+        let first = reader.read(key(KeyCode::Enter));
+        assert!(matches!(first.first(), Some(Input::Box(..))), "{first:?}");
+        reader.shared.give_box(false);
+        let second = reader.read(key(KeyCode::Enter));
+        let said = second.contains(&Input::File(at::Said::Doubled));
+        assert_eq!(said, says, "{second:?}");
+        assert!(!second.iter().any(|one| matches!(one, Input::Submit(_))));
+        assert_eq!(reader.draft.text(), draft);
+    }
+}

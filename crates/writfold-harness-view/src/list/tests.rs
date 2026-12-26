@@ -74,6 +74,12 @@ fn a_focus_once_shown_is_held_until_a_key_moves_it() {
         Some(0),
         "the row moved to is gone: the one shown"
     );
+    all.remove(0);
+    list.drawn(&all);
+    assert_eq!(list.at(&all), None, "both are gone: no row takes the focus");
+    assert_eq!(list.key(Key::Enter, &all), None);
+    list.key(Key::Down, &all);
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("r1".into())));
 }
 
 #[test]
