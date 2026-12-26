@@ -242,6 +242,7 @@ def settled():
     session.until(lambda: False, 1)
     session.says('/settle')
     check('settle: the attempt has its box', session.shows('abandon the attempt'), session.text()[-1500:])
+    check('settle: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
     session.until(lambda: False, 1)
     os.write(session.fd, b'\r')
     check('settle: the answer is carried out', session.shows('recorded as failed and closed'),
@@ -280,6 +281,7 @@ def cleared():
     session.says('/settle')
     check('clear: the box names the call and what clearing means',
           session.shows('uncertain call #') and session.shows('nothing is run'), session.text()[-1500:])
+    check('clear: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
     session.until(lambda: False, 1)
     os.write(session.fd, b'\r')
     check('clear: the answer is carried out', session.shows('cleared; nothing was run'),
