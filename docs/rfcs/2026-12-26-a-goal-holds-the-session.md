@@ -440,7 +440,7 @@ nothing before it.
 | | |
 |---|---|
 | **A side question** | It is a prompt. The model answers it; at the turn's end the stop site owes the goal, the turn continues, and the next request is about the goal again. It spends from the goal's allowance, and it gives the model its claims back |
-| **A woken task** | The wake's turn draws on the goal's allowance, is not started at zero, while a claim is unanswered or after the goal's end, and acts under the answers the operator gave (the task amendment, part 6). A wake and the operator's prompt in one moment: the prompt wins, and the task's end is told with it (`spec/HarnessTask.tla`) |
+| **A woken task** | The wake's turn draws on the goal's allowance, is not started at zero, while a claim is unanswered or after the goal's end, and acts under the answers the operator gave (the task amendment, part 6). A wake and the operator's prompt in one moment: the prompt wins, and the task's end is told with it (`spec/HarnessTask.tla`, planned) |
 | **The operator's stop (Esc)** | The turn ends `Interrupted`; a claim's box is closed unanswered. Nothing is started by the host after it (`no_wake_after_stop`). The goal stays open and `held`, `stopped by you`; the next prompt takes it up, `/goal drop` drops it |
 | **A cut of the context** | A goal makes turns long. [#1588](https://github.com/writfold-dev/writfold/issues/1588) cuts inside a turn; its summary is a request and is charged. The goal is not in the context: it is the session's state, and its note is a required row, put back after any cut |
 | **A resume** | Starts nothing (`held`, `opened again`). The goal, its allowance and its approval time are read from the journal. Tasks and an unanswered claim do not outlive the process |
@@ -519,9 +519,9 @@ unanswered. The events: `set`, `more`, `finish`, `prompt`, `answer`
 gives. The limit is read at each stop, so a turn in which a goal is
 opened or ended continues at most the larger of the two numbers.
 
-### Model: `spec/HarnessGoal.tla`
+### Model: `spec/HarnessGoal.tla` (planned)
 
-The draft is
+The draft of the planned model is
 [`HarnessGoal.tla`](2026-12-26-a-goal-holds-the-session/HarnessGoal.tla):
 one main agent, one goal with a check or in words, one marked task; the
 check's outcome changes with the world and the model's work; the model
@@ -664,7 +664,7 @@ check; a question that is not a claim.
 | Step | What | Depends on | Release |
 |---|---|---|---|
 | 0. **The smallest first step**, [#1600](https://github.com/writfold-dev/writfold/issues/1600) | `/goal WORDS`, `/goal [WORDS] until "CMD"`, `/goal`, `/goal done`, `/goal drop` in an attended session: the box, the goal's requirement at `core_policy::stop`, the quiet row of an early end, the claim (`ask` with `"goal": true`) and its box that opens on No, the command's witness at the post-tool site, the goal's note with each prompt, its line in the journal, the goal's row over the status line, the closing rows, a closing row and the bell when a turn ends with it open. Today's stop bound and the turn's own allowance (#1581); no wake; claims not counted (each needs the operator's answer) | #1581 and #1589 for the closing row and the bell | v0.6.0-dev.91.7; no kernel and no law changes, so no proof run |
-| 1. Laws, [#1601](https://github.com/writfold-dev/writfold/issues/1601) | `native/goal.rs`, `proofs/Calculus/Goal.lean`, `spec/HarnessGoal.tla`, the mutants; called by nothing | | the proof run of v0.6.0-dev.91.8 |
+| 1. Laws, [#1601](https://github.com/writfold-dev/writfold/issues/1601) | `native/goal.rs`, `proofs/Calculus/Goal.lean`, `spec/HarnessGoal.tla` (planned), the mutants; called by nothing | | the proof run of v0.6.0-dev.91.8 |
 | 2. One allowance, [#1602](https://github.com/writfold-dev/writfold/issues/1602) | `step`, `fuel` and `stops` in the engine: the allowance, the charge written before the request, `/goal more`, `[goal] stops`, counted claims, the resume | 1, #1581 | v0.6.0-dev.92 |
 | 3. A gate as the check, [#1603](https://github.com/writfold-dev/writfold/issues/1603) | `/goal gate:<id>`, `/goal gates`: the stop consult takes a moment; `fresh` | 1 | v0.6.0-dev.92 |
 | 4. The wake and the word, [#1604](https://github.com/writfold-dev/writfold/issues/1604) | `may_start` in the wake, the count of wakes standing still under a goal, `waiting` and `held` with the reason, the list of sessions | 1, #989, #950 | v0.6.0-dev.92, after #989 |
@@ -753,7 +753,7 @@ drafts:
   `propext` and `Quot.sound` at most. `mutants.py`: 38 mutants of the
   definitions, each refused at the laws it names and at a ground
   instance.
-- `check.sh tlc`: `HarnessGoal.tla` with TLC. The design: 32,582,779
+- `check.sh tlc`: the draft of the planned `HarnessGoal.tla` with TLC. The design: 32,582,779
   distinct states, no error, eighteen invariants. `Live`, on a smaller
   instance: 540,460 distinct states, no error. Eighteen mutants in
   nineteen configurations, each with the violation its first line
