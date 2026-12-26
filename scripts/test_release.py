@@ -1204,6 +1204,44 @@ class Assets(unittest.TestCase):
         self.assertEqual(checked, [f"{a}.sha256" for a in release.PRODUCTS.values()])
 
 
+class TautenStep(unittest.TestCase):
+    """scripts/tauten_step.py: the binary it runs, and a stale proof record."""
+
+    def test_cargo_tauten_names_the_binary(self):
+        import tauten_step
+        self.assertEqual(tauten_step.tauten({"CARGO_TAUTEN": "/pinned/cargo-tauten"}),
+                         ["/pinned/cargo-tauten", "tauten"])
+        self.assertEqual(tauten_step.tauten({}), ["cargo", "tauten"])
+
+    def test_a_stale_record_is_said_and_nothing_else(self):
+        import tauten_step
+        records = {}
+
+        class Producer:
+            root, env = Path("."), {}
+
+            def record(self, name, passed, **details):
+                records[name] = (passed, details)
+
+        stale = "tauten-check: proofs/claims.json was recorded at abc; ..."
+        ran = []
+
+        def calibrations(root, env, timeout, named=None):
+            ran.append(named)
+            return [("stale-record-named", True, "")]
+
+        with mock.patch.object(tauten_step, "version", return_value="cargo-tauten 1"), \
+                mock.patch.object(tauten_step, "pinned", return_value="1"), \
+                mock.patch.object(tauten_step, "stale_record", return_value=stale), \
+                mock.patch.object(tauten_step, "calibrations", calibrations):
+            tauten_step.run(Producer())
+        self.assertEqual(ran, [["stale-record-named"]])
+        self.assertEqual(records.pop("tauten-calibration-stale-record-named"), (True, {}))
+        self.assertEqual(records.pop("tauten-check"), (False, {"reason": stale, "tool": "cargo-tauten 1"}))
+        self.assertEqual(records, {f"tauten-calibration-{name}": (False, {"reason": stale})
+                                   for name in ("committed-passes", "outward-layer-named", "unchecked-add-named")})
+
+
 class CoreMutants(unittest.TestCase):
     """`claims` calibrates the core mutants laws/core_mutants.py --stale names
     against the record's commit (#390); a full run, or a record without a
