@@ -4,6 +4,9 @@
 use super::*;
 use writfold_runtime::testdir::Dir;
 
+mod kept;
+mod place;
+
 type TestResult = Result<(), String>;
 
 fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
@@ -334,7 +337,39 @@ fn a_snapshot_and_a_seal_look_into_no_submodule_and_say_what_they_left() -> Test
     let line = trees.seal(KID);
     assert!(!mark.exists());
     assert!(line.contains("changed=1: c"), "{line}");
-    assert!(line.ends_with("\n# submodules left out: sub"), "{line}");
+    let made = "\n# left out when the tree was made: \"sub\"";
+    assert!(line.contains(made), "{line}");
+    assert!(line.contains("out of the commit: \"sub\""), "{line}");
+    Ok(())
+}
+
+/// A repository at `at` with a file `work`, committed when asked.
+fn inner(at: &Path, committed: bool) -> TestResult {
+    let why = |e: std::io::Error| e.to_string();
+    std::fs::create_dir_all(at).map_err(why)?;
+    sh(at, &["init", "-q"])?;
+    std::fs::write(at.join("work"), "kept\n").map_err(why)?;
+    if committed {
+        sh(at, &["add", "work"])?;
+        sh(at, &["commit", "-qm", "w"])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_new_repository_of_the_parent_is_said_as_the_tree_is_made() -> TestResult {
+    let (_dir, main) = repo("new-above")?;
+    inner(&main.join("held"), true)?;
+    inner(&main.join("bare"), false)?;
+    let trees = trees_for(&main);
+    let said = trees.grow(KID, 1).operator.unwrap_or_default();
+    assert!(said.ends_with(": \"bare\", \"held\""), "{said}");
+    let root = trees.root(KID, &main)?;
+    assert!(!root.join("held").exists() && !root.join("bare").exists());
+    let line = trees.seal(KID);
+    assert!(line.contains("commit=none"), "{line}");
+    assert!(line.ends_with("made: \"bare\", \"held\""), "{line}");
+    assert!(main.join("held/work").is_file() && main.join("bare/work").is_file());
     Ok(())
 }
 

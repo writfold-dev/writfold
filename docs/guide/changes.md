@@ -52,23 +52,45 @@ Every gate runs once more after the update: a gate now records what kind of file
 
 ## v0.6.0-dev.91.5
 
-- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
-  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree now refuses the call.
-  - A session says in one line which keys of a repository's configuration name programs.
-  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+Long pastes fold, `/mode` shows what is asked, `flow` and `auto` ask less, and there is a light theme. **This release also closes gaps in the sandbox. Update if commands run in it on a repository with submodules or with other repositories inside.**
 
-- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
+**What you type**
 
-**In the harness**
-
-- **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
-- **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
+- **A long paste is one word in the prompt** ([#1464](https://github.com/writfold-dev/writfold/issues/1464)): more than 6 lines or 480 characters folds to `paste 1 · 180 lines`. `tab` on it unfolds it, Backspace removes it in two presses and `ctrl+y` puts it back ([the keys](harness.md#the-terminal)). The message sent holds every byte, as before.
+- **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
+- Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
 - **fix: what you type while a session is starting is read as you typed it** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). An `enter` pressed before the prompt was drawn became a new line in the prompt and sent nothing. It now sends; several lines typed then still stand in the prompt to be sent.
 - **fix: letters typed into a box no longer vanish without a sign** ([#1504](https://github.com/writfold-dev/writfold/issues/1504), [the decision box](harness.md#the-decision-box)). The box's last row counts the letters that were none of its keys, and `ctrl+g` gives the keyboard back to your draft. They still never answer the box.
-- **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
+- **fix: what you type or paste right after a command key goes after what it wrote** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). Typed fast after `tab` or `enter` in the command list, or pasted after any text put back in the prompt, it could vanish, a second `enter` could do nothing, and a command that had run could come back into the prompt.
+- **fix: a pasted prompt that you recall or take back is still no command** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A paste that began with `/quit` and was sent as a prompt ran as the command when recalled with `↑` and sent again. The history file marks such a prompt; an older version skips the marked lines.
+- **fix: `ctrl+y` gives a paste that was already sent a new number, and `up` and `down` keep the column past a folded paste** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A folded paste counted by the bytes it holds, not by the cells of its word.
+- **fix: two messages taken back that are together more than a prompt holds both come back**; Enter says so and sends nothing until some is removed.
+
+**Modes and questions**
+
+- **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
 - **A commit is asked once a branch in `auto`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). The box of a commit has "This branch" ticked, so a yes holds later commits on that branch until the session ends; `space` unticks it. `confirm` asks every commit and no longer reads an earlier yes for the branch, and a file's `commit = "ask"` is asked every time, with no tick offered.
 - **The network is asked once a session in `flow`** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). A box of its own says what the yes gives a contained command; the status line reads `network on`, a resume keeps it and `/forget` ends it. `flow` used to ask for the network as `auto` does.
-- **`writfold sessions count`** ([#1419](https://github.com/writfold-dev/writfold/issues/1419), [counting sessions](harness.md#counting-sessions)): wasted requests, failed calls by tool and class, questions by right, requests and tokens, result sizes and how turns ended, counted from the journals. It writes nothing and prints no prompt, path, command or answer.
+- **`/approvals` counts what a mode did not ask** ([#1297](https://github.com/writfold-dev/writfold/issues/1297)). Under the approvals, a line a mode: `held by auto: change 3`. The journal's line for such a call gains `held_by` and `held`; an older journal reads as before.
+- **The effort you set for a model is remembered for new sessions** ([#1382](https://github.com/writfold-dev/writfold/issues/1382)). `/effort` and `/model` keep the word for each model in `~/.config/writfold/efforts`, and `/status` says `(remembered)`.
+  - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
+  - An effort you name is remembered also when it is the one in use. `/model ID` without a word changes this session's model and remembers nothing, and its row says so.
+  - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
+
+**The sandbox and Git**
+
+- **Every Git that Writfold starts passes the same settings** ([#1440](https://github.com/writfold-dev/writfold/issues/1440); [the list](harness.md#writfolds-own-git-calls)). No hook and no file system monitor runs in any of them, and of your `GIT_` variables only the listed ones are kept.
+  - **What you can notice:** a KB file under a Git filter is compared as it lies on disk, and can show as changed ([KB layout](kb-layout.md#git-filters-and-line-ends)). Where code is hashed or read for a gate or by the harness, a filter whose program is a file inside the work tree refuses the call, with the next step; in `open` with no sandbox it runs.
+  - **fix:** none of them starts anything inside a submodule.
+  - A session says in one line which keys of a repository's configuration name programs.
+  - A KB that is a linked work tree keeps its repository's Git directory read-only for commands, wherever it lies.
+- **fix: a child with a tree of its own can work in it with the KB outside the project** ([#1553](https://github.com/writfold-dev/writfold/issues/1553)). Every edit there was refused as a reserved place, and in any layout a command could write nothing in the tree. What the child committed itself is now part of what `adopt` applies.
+- **fix: a session's end removes only the work trees Writfold made** ([#1563](https://github.com/writfold-dev/writfold/issues/1563)). In 0.6.0-dev.91.4 and earlier it could make Git forget a work tree of yours whose folder was away at that moment, on a disk that was not mounted for one.
+  - Its files were not touched. To bring one back, move the old folder aside, run `git worktree add PATH BRANCH`, and copy your uncommitted files over from the old folder.
+- **A child's own tree says what it leaves out** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)), a repository new in the tree for one. A tree that holds files no commit of it has is kept, and its path is said.
+- **fix: a branch from a child's own tree starts at your commit and holds only what the child changed** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). A file that you and the child both changed is not committed, and is named.
+  - **Check this if a child with a tree of its own made a branch in 0.6.0-dev.91.4 or earlier while you had uncommitted or untracked files:** the branch can carry those files in its history. In that repository run `git log --all --oneline --fixed-strings --grep="writfold: the parent's tree when its child began"`. If it lists a commit, `git for-each-ref --contains COMMIT` names the branches and tags that hold it: do not push them, and make them again on a commit of your own. If one was pushed, remove it from the server and change any secret in those files.
+  - In `open`, a child that holds every right can still commit or push from its tree by a Git command it types. It is told not to; nothing stops it.
 - **A repository nested in the work tree is read-only to a sandboxed command** ([#1337](https://github.com/writfold-dev/writfold/issues/1337)): its `.git`, or the whole of a bare one, as the tree's own `.git` already was.
   - **What you see:** `git commit` there, or `rm -rf` of a folder that holds it, fails in the sandbox with a line that says why. To commit there, type `/work DIR` and the commit tool commits in it, also where the KB is the work tree. A repository under a folder Git ignores stays writable, and a changed hook or configuration in one is told as `violation`.
 - **A folder that holds Writfold's own folder deeper than one level may be written** ([#1477](https://github.com/writfold-dev/writfold/issues/1477)). The command finds Writfold's folder empty and read-only there, and the folders above it stay in place.
@@ -77,18 +99,13 @@ Every gate runs once more after the update: a gate now records what kind of file
   - In the code, the helpers that write a file or start a process take the claim, and the quality check refuses a write or a start in a tool in a function that takes none.
 - **fix: `worktree` works outside open for a repository directly under your home folder or with its parent in a work folder.** The call declared a folder beyond the tree whatever lay there, and the claim did not match.
 - **fix: a child with the network and no right to write no longer files a fetched page in the KB's attached store.** It gets the page, and the result says `not filed`.
-- **`/mode` is a screen** ([#1435](https://github.com/writfold-dev/writfold/issues/1435)). Typed with no name it used to add one line saying the mode and the ceiling. It now lists the four modes and, for the one the cursor is on, what each kind of call gets now and who says so: the mode, your file, the project's file or a reserved place, with the yeses given in this session counted. `enter` switches, `esc` leaves. `/mode NAME` does what it did.
-- **fix: a pasted prompt that you recall or take back is still no command** ([#1511](https://github.com/writfold-dev/writfold/issues/1511)). A paste that began with `/quit` and was sent as a prompt ran as the command when recalled with `↑` and sent again. The history file marks such a prompt; an older version skips the marked lines.
-- **A long paste is one word in the prompt** ([#1464](https://github.com/writfold-dev/writfold/issues/1464)): more than 6 lines or 480 characters folds to `paste 1 · 180 lines`. `tab` on it unfolds it, Backspace removes it in two presses and `ctrl+y` puts it back ([the keys](harness.md#the-terminal)). The message sent holds every byte, as before.
-- **fix: what you paste reaches the model as you pasted it** ([#1461](https://github.com/writfold-dev/writfold/issues/1461)). A tab became a space, and a control character or a direction mark became `�`, in the text that was sent. Now only the drawing is changed: such a character stands as text on the screen. A paste that holds a NUL is refused.
-- Blank space that a paste begins or ends with is sent with it; what you typed around your words is still left off. A prompt recalled with Up keeps that space too.
 - A permission box, and every other place that shows a command, a name or a path, names zero-width, tag and other characters that draw as nothing, which were drawn as nothing before. A reply and a program's output are drawn as before.
-- **fix: two messages taken back that are together more than a prompt holds both come back**; Enter says so and sends nothing until some is removed.
-- **The effort you set for a model is remembered for new sessions** ([#1382](https://github.com/writfold-dev/writfold/issues/1382)). `/effort` and `/model` keep the word for each model in `~/.config/writfold/efforts`, and `/status` says `(remembered)`.
-  - **What you see:** a new session starts on that effort. `[model] effort` of your `harness.toml` still wins for its own model, and that file is never written.
-  - An effort you name is remembered also when it is the one in use. `/model ID` without a word changes this session's model and remembers nothing, and its row says so.
-  - **fix:** a `[model] effort` that the model does not take is no longer sent, to fail on the first request; the start says so and goes on at the model's own.
-- **fix: what you type or paste right after a command key goes after what it wrote** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). Typed fast after `tab` or `enter` in the command list, or pasted after any text put back in the prompt, it could vanish, a second `enter` could do nothing, and a command that had run could come back into the prompt.
+
+**The screen and the tools**
+
+- **A light theme for a white terminal** ([#1433](https://github.com/writfold-dev/writfold/issues/1433), [a light terminal](harness.md#a-light-terminal)): `[screen] theme = "light"`, or `WRITFOLD_THEME=light`. The colours of a dark terminal had between 1.8:1 and 3.3:1 on white; each tone that is words now has at least 4.5:1. `dark` stays the default.
+- **`writfold sessions count`** ([#1419](https://github.com/writfold-dev/writfold/issues/1419), [counting sessions](harness.md#counting-sessions)): wasted requests, failed calls by tool and class, questions by right, requests and tokens, result sizes and how turns ended, counted from the journals. It writes nothing and prints no prompt, path, command or answer.
+- **A copied or restored repository is said, and a session refreshes its index** ([#1475](https://github.com/writfold-dev/writfold/issues/1475)). `writfold kb index status` says `git-stat: stale` and names the one command; the harness runs it at a session's start, waits two seconds at most, and says so ([KB layout](kb-layout.md#a-copied-or-restored-kb)).
 
 ## v0.6.0-dev.91.4
 

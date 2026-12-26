@@ -154,7 +154,7 @@ impl Worktree {
                 asked.base
             ));
         }
-        let base = base.line();
+        let base = super::apart::base(&git, base.line(), &self.trees.snapshots())?;
         let path = beside(top, &asked.path)?;
         from_the_new_folder(&git, &base, &entries)?;
         let hooks_at = git.hooks_dir()?;

@@ -125,9 +125,9 @@ impl CorePolicy {
                 files.join(", ")
             ));
         }
-        let trees = (ws.repo.as_ref())
-            .map(|repo| crate::trees::Trees::new(cwd, &repo.git_dir, &id))
-            .unwrap_or_default();
+        // The children's trees are the project's, never the KB's: a tree
+        // inside the KB is one no tool writes.
+        let trees = crate::trees::Trees::of(cwd, &id);
         let skill = tools::Skill::of(&ws.root, cwd, &id, &trees);
         Ok(CorePolicy {
             ws,

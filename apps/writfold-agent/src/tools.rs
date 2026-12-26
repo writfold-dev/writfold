@@ -43,7 +43,7 @@ use std::path::Path;
 pub use web::Web;
 use writfold_core::native::run::Landed;
 use writfold_harness::{
-    port::Tools,
+    port::{Grown, Tools},
     tool::{Allowed, Call, Coverage, Outcome, Receipt, Status, Tool},
     wants::{Act, Unread, Want},
 };
@@ -199,8 +199,8 @@ impl Tools for CoreTools {
         self.run.work.lost()
     }
 
-    fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {
-        self.trees.grow(agent, number);
+    fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) -> Grown {
+        self.trees.grow(agent, number)
     }
 
     fn needs_network(

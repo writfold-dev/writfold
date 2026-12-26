@@ -188,8 +188,8 @@ impl Tools for OwnTrees {
         self.reads.find(name)
     }
 
-    fn grow(&self, agent: AgentId, number: u64) {
-        self.trees.grow(agent, number);
+    fn grow(&self, agent: AgentId, number: u64) -> writfold_harness::port::Grown {
+        self.trees.grow(agent, number)
     }
 
     fn seal(&self, agent: AgentId) -> String {

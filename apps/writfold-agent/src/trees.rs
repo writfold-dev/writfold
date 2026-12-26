@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
+use writfold_harness::port::Grown;
 use writfold_runtime::git::start::{self, Does, GitCommand};
 
 /// What a child's tree came to when its turn ended.
@@ -31,8 +32,10 @@ struct Kid {
     /// The commit the parent's tree was on when the snapshot was taken.
     head: String,
     sealed: Option<Sealed>,
-    /// The submodules the snapshot did not record.
+    /// What the snapshot did not record.
     left_out: Vec<String>,
+    /// The tree holds files that are in no commit of it: it stays.
+    keep: bool,
     /// Why the tree could not be made: every call of the child refuses.
     problem: Option<String>,
 }
@@ -126,7 +129,9 @@ fn snapshot(main: &Path) -> Result<(String, String, Vec<String>), String> {
                 "-p",
                 &head,
                 "-m",
-                "writfold: the parent's tree when its child began",
+                snapshot::SUBJECT,
+                "-m",
+                snapshot::BODY,
             ],
         )?;
         Ok((made, left_out))
@@ -179,6 +184,16 @@ impl Trees {
         trees
     }
 
+    /// Trees of the session `session` of the work tree `main` is in, kept
+    /// under the private directory its repository's work trees share; none
+    /// where it is in no repository.
+    pub fn of(main: &Path, session: &str) -> Self {
+        let asked = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+        read(main, &asked)
+            .map(|git_dir| Self::new(main, Path::new(&git_dir), session))
+            .unwrap_or_default()
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.0
             .lock()
@@ -221,9 +236,9 @@ impl Trees {
 
     /// Make tree `number` for `agent`: a detached worktree at the session
     /// tree's present commit.
-    pub fn grow(&self, agent: AgentId, number: u64) {
+    pub fn grow(&self, agent: AgentId, number: u64) -> Grown {
         let Some((main, git_dir, session)) = self.lock().home.clone() else {
-            return;
+            return Grown::default();
         };
         let path = git_dir
             .join("writfold/trees")
@@ -242,6 +257,7 @@ impl Trees {
                 base,
                 head,
                 left_out,
+                keep: false,
                 sealed: None,
                 problem: None,
             },
@@ -250,32 +266,53 @@ impl Trees {
                 base: String::new(),
                 head: String::new(),
                 left_out: Vec::new(),
+                keep: false,
                 sealed: None,
                 problem: Some(format!(
                     "this agent's tree of its own could not be made: {why}"
                 )),
             },
         };
+        let made = kid.problem.is_none();
+        let left_out = said::not_in_the_snapshot(&kid.left_out);
         self.lock().kids.insert(agent, kid);
+        Grown {
+            child: made.then(|| match &left_out {
+                Some(line) => format!("{}\n{line}", snapshot::NOTE),
+                None => snapshot::NOTE.to_owned(),
+            }),
+            operator: left_out,
+        }
     }
 
     /// Seal what `agent` wrote in its tree as one commit, and say what it
     /// came to for its report.
     pub fn seal(&self, agent: AgentId) -> String {
-        let (path, base, mut left_out) = match self.lock().kids.get(&agent) {
+        let (path, base, snapshot_left) = match self.lock().kids.get(&agent) {
             Some(kid) if kid.problem.is_none() => {
                 (kid.path.clone(), kid.base.clone(), kid.left_out.clone())
             }
             _ => return String::new(),
         };
+        let mut still = Vec::new();
         let sealed = (|| {
-            left_out.extend(add_all(&path, None)?);
-            if read(&path, &["diff", "--cached", "--quiet"]).is_ok() {
+            // A branch of the child's holds what was approved for it and
+            // nothing more: what is sealed goes on a detached HEAD.
+            if read(&path, &["symbolic-ref", "-q", "HEAD"]).is_ok() {
+                write(&path, &["switch", "-q", "--detach"])?;
+            }
+            still = add_all(&path, None)?;
+            let changed = read(&path, &["diff", "--cached", "--quiet"]).is_err();
+            if changed {
+                let message = format!("writfold: the work of agent {}", agent.0);
+                write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
+            }
+            // What the child committed itself is its work too.
+            let at = read(&path, &["rev-parse", "HEAD"])?;
+            let own = read(&path, &["merge-base", "--is-ancestor", &base, &at]).is_ok();
+            if !changed && (at == base || !own) {
                 return Ok::<Sealed, String>(Sealed::default());
             }
-            let message = format!("writfold: the work of agent {}", agent.0);
-            write(&path, &["commit", "-q", "--no-verify", "-m", &message])?;
-            let at = read(&path, &["rev-parse", "HEAD"])?;
             let paths = read(&path, &["diff", "--name-only", &base, &at])?;
             Ok(Sealed {
                 commit: Some(at),
@@ -296,13 +333,9 @@ impl Trees {
             Ok(_) => format!("# tree=own base={} commit=none changed=0", short(&base)),
             Err(why) => format!("# tree=own base={} commit=failed: {why}", short(&base)),
         };
-        left_out.sort();
-        left_out.dedup();
-        let line = match left_out.is_empty() {
-            true => line,
-            false => format!("{line}\n# submodules left out: {}", left_out.join(", ")),
-        };
+        let line = said::sealed(line, &snapshot_left, &still, &path);
         if let Some(kid) = self.lock().kids.get_mut(&agent) {
+            kid.keep = !still.is_empty();
             kid.sealed = Some(sealed.unwrap_or_default());
         }
         line
@@ -392,7 +425,7 @@ impl Trees {
         let (main, path) = {
             let inner = self.lock();
             match (inner.home.as_ref(), inner.kids.get(&agent)) {
-                (Some((main, ..)), Some(kid)) => (main.clone(), kid.path.clone()),
+                (Some((main, ..)), Some(kid)) if !kid.keep => (main.clone(), kid.path.clone()),
                 _ => return,
             }
         };
@@ -421,12 +454,15 @@ impl Drop for Inner {
         };
         for (agent, kid) in &self.kids {
             // An adopted one went as it was taken.
-            if kid.problem.is_none() && !self.adopted.contains(agent) {
+            if kid.problem.is_none() && !kid.keep && !self.adopted.contains(agent) {
                 remove(&main, &kid.path);
             }
         }
     }
 }
 
+mod said;
+mod snapshot;
+pub use snapshot::{EARLIER, SUBJECT, Snapshot};
 #[cfg(test)]
 mod tests;

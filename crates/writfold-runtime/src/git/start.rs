@@ -51,7 +51,7 @@ pub enum Refused {
     #[error("Writfold does not run this Git command: {0}")]
     Call(String),
     /// An `add` named a submodule.
-    #[error("{0} is a submodule, which Writfold does not add; next: add it with your own git")]
+    #[error("{0:?} is a submodule, which Writfold does not add; next: add it with your own git")]
     Submodule(String),
     #[error("git could not be run: {0}")]
     Io(#[from] io::Error),
@@ -109,8 +109,10 @@ pub struct GitCommand {
     refused: Option<String>,
     /// Whether the environment starts from none.
     cleared: bool,
-    /// The submodules an `add` left out.
+    /// The submodules and repositories an `add` left out.
     left_out: Vec<String>,
+    /// What an `add` of the whole tree started from, until it has run.
+    before: Option<submodules::Before>,
 }
 
 /// `search` as a program is looked up in it for Git's starts: the folders by
@@ -231,6 +233,7 @@ pub fn init(git: &Path, dir: &Path) -> GitCommand {
         refused: None,
         cleared: false,
         left_out: Vec::new(),
+        before: None,
     }
 }
 
@@ -296,6 +299,7 @@ fn base(git: Git<'_>, env: Env<'_>, at: At<'_>, no_hooks: bool) -> Result<GitCom
         refused: None,
         cleared: !matches!(env, Env::Operator),
         left_out: Vec::new(),
+        before: None,
     })
 }
 
@@ -382,13 +386,17 @@ impl GitCommand {
         Ok(&mut self.command)
     }
 
-    /// The submodules an `add` that was started did not record.
+    /// What an `add` of the whole tree did not record.
     pub fn left_out(&self) -> &[String] {
         &self.left_out
     }
 
     pub fn output(&mut self) -> Result<Output, Refused> {
-        Ok(self.native()?.output()?)
+        let out = self.native()?.output()?;
+        if out.status.success() {
+            submodules::take_back(self)?;
+        }
+        Ok(out)
     }
 
     pub fn spawn(&mut self) -> Result<Child, Refused> {

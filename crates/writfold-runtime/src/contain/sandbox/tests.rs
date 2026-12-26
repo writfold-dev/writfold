@@ -212,3 +212,57 @@ fn a_linked_kbs_repository_stays_read_only_where_it_lies() -> Result<(), Box<dyn
     assert!(written.is_some() && kept > written, "{args:?}");
     Ok(())
 }
+
+/// A work tree that lies in its repository's Git directory, as a child's own
+/// tree does, is writable to a command that may write; the Git directory
+/// around it, another tree beside it and its own `.git` file are not.
+#[test]
+fn a_tree_inside_its_git_directory_is_written_and_nothing_around_it()
+-> Result<(), Box<dyn std::error::Error>> {
+    if !available() {
+        return Ok(());
+    }
+    let held = crate::testdir::Dir::new("sandbox-own-tree")?;
+    let top = std::fs::canonicalize(&held)?;
+    let common = top.join("project/.git");
+    let trees = common.join("writfold/trees");
+    let (tree, other) = (trees.join("s-1"), trees.join("s-2"));
+    for folder in [
+        &tree,
+        &other,
+        &common.join("objects"),
+        &common.join("refs"),
+        &common.join("worktrees/s-1"),
+    ] {
+        std::fs::create_dir_all(folder)?;
+    }
+    let own = common.join("worktrees/s-1");
+    std::fs::write(common.join("HEAD"), "ref: refs/heads/main\n")?;
+    std::fs::write(common.join("config"), "")?;
+    std::fs::write(own.join("HEAD"), "ref: refs/heads/main\n")?;
+    std::fs::write(own.join("commondir"), "../..\n")?;
+    std::fs::write(
+        own.join("gitdir"),
+        format!("{}\n", tree.join(".git").display()),
+    )?;
+    std::fs::write(tree.join(".git"), format!("gitdir: {}\n", own.display()))?;
+    let script = format!(
+        "for at in new .git {common}/config {common}/new {other}/new {own}/HEAD; \
+         do (echo x >> $at) 2>/dev/null && echo wrote $at || echo kept $at; done",
+        common = common.display(),
+        other = other.display(),
+        own = own.display(),
+    );
+    let argv = ["/bin/sh".to_owned(), "-c".to_owned(), script];
+    let (more, tools) = (Folders::default(), Tools::default());
+    let ran = command(&Spec {
+        write: true,
+        ..spec_of(&tree, &more, &tools, &argv)
+    })
+    .output()?;
+    let said = String::from_utf8_lossy(&ran.stdout);
+    let wrote: Vec<&str> = said.lines().filter(|l| l.starts_with("wrote")).collect();
+    assert_eq!(wrote, ["wrote new"], "{said} {ran:?}");
+    assert_eq!(said.lines().count(), 6, "{said}");
+    Ok(())
+}
