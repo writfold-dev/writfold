@@ -119,7 +119,7 @@ fn a_commit_nobody_adopted_keeps_its_tree_and_nothing_carries_it() -> TestResult
         trees.seal(agent);
         kids.push(kid);
     }
-    let [adopted, kept] = <[PathBuf; 2]>::try_from(kids).map_err(|_| "two trees")?;
+    let [adopted, kept] = <[PathBuf; 2]>::try_from(kids).map_err(|_other_count| "two trees")?;
     let commit = read(&kept, &["rev-parse", "HEAD"])?;
     let snapshot = read(&kept, &["rev-parse", "HEAD^"])?;
     assert_ne!(snapshot, read(&main, &["rev-parse", "HEAD"])?);

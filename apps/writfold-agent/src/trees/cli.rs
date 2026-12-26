@@ -151,7 +151,7 @@ impl Here {
         let ask = |what: &str| {
             read(&cwd, &["rev-parse", "--path-format=absolute", what])
                 .map(PathBuf::from)
-                .map_err(|_| "this is not in a Git work tree".to_owned())
+                .map_err(|_no_repository| "this is not in a Git work tree".to_owned())
         };
         Ok(Self {
             main: ask("--show-toplevel")?,
