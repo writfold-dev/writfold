@@ -45,7 +45,7 @@ Writfold ignores a key it does not know. Keep your own data in one key, `tool`, 
 - `file` is the bare name of the file the record stands beside.
 - The record and the file are regular files. No symbolic link is taken.
 - `sha256` is that of the file's bytes (of the committed bytes, for `kb cite make`).
-- `taken` is at most 5 minutes after the reader's clock. A record dated later is left out, and the answer says so.
+- `taken` is not after the reader's clock. A record dated later is left out, and the answer says that the record's time is after this machine's clock.
 
 A record that fails one of these is not an error: the file is then a file with no record.
 
