@@ -28,11 +28,16 @@ fn named(source: &Source) -> bool {
 
 /// The descriptor of the file at `path`, opened at the first call.
 pub(super) fn source(path: &Path) -> std::io::Result<Source> {
-    let at = std::fs::symlink_metadata(path)?;
-    let node = (at.dev(), at.ino());
     let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    // A file with no name is opened by nobody, and its room is wanted back.
+    // A file with no name is opened by nobody, and its room is wanted back:
+    // first, so that a path that is gone frees it too.
     held.retain(|(_, source)| named(source));
+    let at = std::fs::symlink_metadata(path)?;
+    // A link's file has other users, and is not opened.
+    if at.is_symlink() {
+        return Err(std::io::Error::other("a link is no index"));
+    }
+    let node = (at.dev(), at.ino());
     if let Some((_, source)) = held.iter().find(|(of, _)| *of == node) {
         return Ok(Arc::clone(source));
     }
