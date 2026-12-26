@@ -6,13 +6,14 @@ use std::io::{self, Write};
 use std::path::Path;
 use writfold_core::native::absent::Sat;
 use writfold_harness::{drive::Driver, engine::Engine, event::Command, port::Model};
+use writfold_harness_view::scene::Scene;
 use writfold_kb::guard::ledger;
 
 /// The session's journal, opened and locked, and its engine resumed from
 /// it. What moved while the session was closed is said, and the journal
 /// says where it stands now.
 pub(crate) fn journaled(
-    policy: &CorePolicy,
+    policy: &mut CorePolicy,
     session: &str,
     driver: &mut Driver,
     (model, out, operator): (&mut dyn Model, &mut impl Write, bool),
@@ -66,7 +67,11 @@ pub(crate) fn journaled(
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
     let (engine, first) = match read {
-        Some(read) => resume((&at, read), (&policy.ws, session), driver, (model, out))?,
+        Some(read) => {
+            let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
+            policy.recall(&first);
+            (engine, first)
+        }
         None => {
             let (engine, first) = Engine::new();
             (engine.with_digest(crate::digest::of), first)
@@ -196,4 +201,15 @@ fn resume(
         writfold_harness::event::Count::Carried,
     ));
     Ok((engine, commands))
+}
+
+/// The scene of what a resume shows again.
+pub(super) fn shown(first: Vec<Command>) -> Scene {
+    let mut scene = Scene::default();
+    for command in first {
+        if let Command::Show(view) = command {
+            scene.apply(&view);
+        }
+    }
+    scene
 }
