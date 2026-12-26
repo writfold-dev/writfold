@@ -82,6 +82,18 @@ fn top(tally: &Tally) -> String {
     )
 }
 
+/// Which builds wrote what is counted: with several, how many sessions each.
+fn versions(tally: &Tally) -> Option<String> {
+    let several = tally.versions.len() > 1 && tally.sessions > 1;
+    let each: Vec<String> = (tally.versions.iter())
+        .map(|(version, sessions)| match several {
+            true => format!("{version}: {}", many(*sessions, "session")),
+            false => version.clone(),
+        })
+        .collect();
+    (!each.is_empty()).then(|| format!("written by: {}", each.join(" · ")))
+}
+
 fn table(out: &mut Vec<String>, heads: &[&str], rows: &[Vec<String>]) {
     let line = |cells: &[String]| format!("| {} |", cells.join(" | "));
     let heads: Vec<String> = heads.iter().map(|head| (*head).to_owned()).collect();
@@ -267,11 +279,13 @@ fn sizes(out: &mut Vec<String>, tally: &Tally) {
 fn ends(out: &mut Vec<String>, tally: &Tally) {
     section(out, "How turns ended");
     out.push(format!(
-        "answered {} · interrupted {} · failed {} · end not recorded {}",
-        tally.answered, tally.interrupted, tally.failed, tally.unrecorded
+        "answered {} · out of requests {} · interrupted {} · failed {} · end not recorded {}",
+        tally.answered, tally.out_of_requests, tally.interrupted, tally.failed, tally.unrecorded
     ));
+    if tally.at_allowance > 0 {
+        out.push(format!("answered, at the allowance {}", tally.at_allowance));
+    }
     out.push(format!("ends a stop rule held back: {}", tally.held_back));
-    out.push("out of model requests: not recorded".to_owned());
     out.push(format!("cuts: {}", tally.cuts.len()));
     for (dropped, kept, size) in &tally.cuts {
         out.push(format!(
@@ -282,7 +296,15 @@ fn ends(out: &mut Vec<String>, tally: &Tally) {
 }
 
 fn text(tally: &Tally) -> String {
-    let mut out = vec![top(tally)];
+    let mut out: Vec<String> = (tally.refused.iter())
+        .map(|(name, why)| format!("not read: {name}: {why}"))
+        .collect();
+    out.push(top(tally));
+    if !tally.refused.is_empty() {
+        let all = tally.sessions.saturating_add(tally.refused.len());
+        out.push(format!("totals of {} of {all} journals", tally.sessions));
+    }
+    out.extend(versions(tally));
     section(&mut out, "Wasted requests");
     out.push(format!(
         "every call failed: {} of {} requests that had calls",
@@ -302,7 +324,6 @@ fn text(tally: &Tally) -> String {
     sizes(&mut out, tally);
     ends(&mut out, tally);
     let left = [
-        (tally.unread, "journals not read"),
         (tally.unmatched_calls, "calls that no line says the end of"),
         (tally.strays, "released lines with no call line"),
     ];

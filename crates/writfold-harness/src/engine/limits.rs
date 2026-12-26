@@ -7,6 +7,9 @@ use writfold_core::native::budget;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Limits {
     pub root_fuel: u64,
+    /// The one the session was made with: what a setup that names none
+    /// goes back to.
+    pub given_fuel: u64,
     pub child_fuel: u64,
     pub live: u8,
 }
@@ -15,6 +18,7 @@ impl Default for Limits {
     fn default() -> Self {
         Limits {
             root_fuel: ROOT_FUEL,
+            given_fuel: ROOT_FUEL,
             child_fuel: budget::DEFAULT_FUEL,
             live: budget::DEFAULT_LIVE,
         }
@@ -33,6 +37,7 @@ impl Engine {
         let mut engine = Engine {
             limits: Limits {
                 root_fuel,
+                given_fuel: root_fuel,
                 child_fuel,
                 live,
             },

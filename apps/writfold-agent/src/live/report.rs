@@ -54,9 +54,12 @@ pub(super) fn facts(
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let reports = super::reports::Rules::read(standings.report, home.as_deref())?;
     let pin = policy.pin_digest();
+    let (requests, from) = session::turn(at);
+    let requests = requests.unwrap_or(writfold_harness::engine::ROOT_FUEL);
     let stands = Stands {
         session: at.session.clone(),
         resumed,
+        turn: format!("{requests} model requests, children's included · {from}"),
         run: at.run.clone(),
         kb: instructions::shown(&at.kb, home.as_deref()),
         pin: pin.map(|pin| pin.trim_start_matches("sha256:").chars().take(7).collect()),

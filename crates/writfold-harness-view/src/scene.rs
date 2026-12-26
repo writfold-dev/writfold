@@ -208,6 +208,8 @@ pub struct Scene {
     pub loaded: BTreeSet<String>,
     /// The agents whose last request failed, until their turn ends.
     broke: BTreeSet<AgentId>,
+    /// The allowance the main turn that ended last had used up (#1581).
+    pub(crate) out_of_requests: Option<u64>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls running when a stop or a resume ended them: intent, no outcome.
@@ -401,8 +403,10 @@ impl Scene {
         // A request the provider refused ends a turn as a stop does, and
         // nobody stopped it.
         let broke = self.broke.remove(&agent) && how == Ended::Interrupted;
+        let out = (self.out_of_requests).filter(|_| agent == AgentId::MAIN);
         let status = match (how, owed) {
             _ if broke => "failed".to_owned(),
+            _ if out.is_some() => crate::closing::out_of_requests(out.unwrap_or_default()),
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
             _ => ended(how).to_owned(),
         };
@@ -448,6 +452,7 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
+            View::OutOfRequests(allowance) => self.out_of_requests = Some(*allowance),
             View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::Reconciled { call, receipt } => self.reconciled(*call, receipt),
             View::Abandoned(call) => self.settle(*call, calls::ABANDONED.to_owned()),

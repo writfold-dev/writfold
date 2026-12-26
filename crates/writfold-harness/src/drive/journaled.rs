@@ -24,6 +24,23 @@ impl Driver {
         }
     }
 
+    /// A request is to be made: what it gives the model is written first.
+    pub(super) fn request(
+        &mut self,
+        agent: crate::id::AgentId,
+        released: Vec<crate::event::Released>,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        if let Some(journal) = ports.journal.as_deref_mut()
+            && let Err(why) = journal.given(agent, &released)
+        {
+            let text = format!("the session journal is incomplete: {why}");
+            shown.push(View::Notice { agent, text });
+        }
+        self.requests.push((agent, released));
+    }
+
     /// A skill was put in a child's context: the policy records it as the
     /// child's own load.
     pub(super) fn loaded(

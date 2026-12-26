@@ -1,0 +1,95 @@
+//! The version on a start and a resume (#1587), and what the model was given.
+use super::*;
+use writfold_harness::event::Released;
+
+pub(super) fn partial_outcome() -> Outcome {
+    Outcome {
+        did: Vec::new(),
+        status: Status::Ok,
+        text: "fn main() {}\n".into(),
+        receipt: Receipt {
+            record: Some("ledger:read src/main.rs".into()),
+            source: Some("src/main.rs@4f2a91c#L1-L1".into()),
+            coverage: Coverage::Partial { left: 3 },
+            lines: Some(Lines {
+                first: 1,
+                returned: 1,
+                total: 4,
+            }),
+        },
+    }
+}
+
+/// This build's lines for `events`, the version written as `version`.
+fn written(events: &[Event], version: &str) -> String {
+    let own = format!("\"{}\"", env!("CARGO_PKG_VERSION"));
+    let other = format!("\"{version}\"");
+    (events.iter())
+        .map(|event| codec::applied(event).to_string().replace(&own, &other) + "\n")
+        .collect()
+}
+
+#[test]
+fn a_start_and_a_resume_say_their_builds_and_the_engine_reads_neither() -> Result<(), String> {
+    let events = [Event::SessionStart, Event::Resumed];
+    let lines = |first, then| written(&events[..1], first) + &written(&events[1..], then);
+    let read = |text: String| judged(text.as_bytes(), false).map_err(|why| why.to_string());
+    let (one, _) = read(lines("1.0.0", "2.0.0"))?;
+    let (other, _) = read(lines("2.0.0", "1.0.0"))?;
+    assert_eq!(one.events, events);
+    assert_eq!(other.events, events);
+    assert_eq!(stamp::said(&one.builds), ["1.0.0", "2.0.0"]);
+    assert_eq!(stamp::said(&other.builds), ["2.0.0", "1.0.0"]);
+    // A release says its commit too.
+    let line = r#"{"applied":{"session_start":{"version":"3","commit":"0123456789abcdef"}}}"#;
+    let (released, _) = read(format!("{line}\n"))?;
+    assert_eq!(stamp::said(&released.builds), ["3 (012345678)"]);
+    // A journal from before this.
+    let (old, _) = read(
+        "{\"applied\":{\"session_start\":true}}\n{\"applied\":{\"resumed\":true}}\n".to_owned(),
+    )?;
+    assert_eq!(old.events, events);
+    assert_eq!(stamp::said(&old.builds), [stamp::NOT_RECORDED]);
+    Ok(())
+}
+
+#[test]
+fn what_was_given_is_written_once() -> Result<(), String> {
+    let (_dir, at) = scratch("given")?;
+    let (mut journal, _) = opened(&at)?;
+    let outcome = partial_outcome();
+    let result = |call| Released::Result {
+        call: CallId(call),
+        outcome: outcome.clone(),
+    };
+    let returned = Event::ToolReturned {
+        call: CallId(1),
+        outcome: outcome.clone(),
+    };
+    journal.applied(&returned)?;
+    let refusal = Released::Refusal {
+        call: CallId(3),
+        reason: "not here".to_owned(),
+        fix: None,
+    };
+    let prompt = Released::Prompt {
+        text: "go".to_owned(),
+    };
+    // Call 1 has its `returned` line; call 2 came from the harness alone.
+    journal.given(AgentId(4), &[result(1), result(2), refusal, prompt])?;
+    drop(journal);
+    let read = read(&at)?.ok_or("no journal")?;
+    let given: Vec<_> = (read.rows.iter())
+        .filter_map(|row| match row {
+            Line::Given(given) => Some((given.agent.0, given.call, given.said.clone())),
+            _ => None,
+        })
+        .collect();
+    let words = outcome.text.clone();
+    let wanted = [
+        (4, Some(CallId(2)), words),
+        (4, Some(CallId(3)), "not here".to_owned()),
+    ];
+    assert_eq!(given, wanted);
+    Ok(())
+}

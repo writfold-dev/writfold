@@ -11,11 +11,14 @@ fn text(about: &str) -> Value {
 }
 
 /// `spawn`, `mail` and `adopt` as the provider is told of them.
-pub(super) fn definitions() -> Vec<Value> {
+pub(super) fn definitions(allowance: u64) -> Vec<Value> {
+    let spawn = format!(
+        "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. A turn may spend {allowance} model requests, children's included: the children of one response share those you have left, and you keep at least one. Give `profile` for one of the project's declared agent profiles, or `name` for a plain child you name yourself, and only one of them; give each child a different name. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`."
+    );
     vec![
         super::function(
             "spawn",
-            "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. The children of one response share the model requests you have left, and you keep at least one. Give `profile` for one of the project's declared agent profiles, or `name` for a plain child you name yourself, and only one of them; give each child a different name. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`.",
+            &spawn,
             &json!({"profile": text("the ID of a declared agent profile"),
                     "name": text("a short name for a child with no profile"),
                     "model": text("the model the child runs on: one of those you were told a child may have, or your own; omit to use the session's"),

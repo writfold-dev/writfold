@@ -482,6 +482,8 @@ def build(commit: str) -> Path:
                "-v", f"{tree}:/work/writfold:ro",
                "-v", f"{release_preflight.REGISTRY}:/opt/cargo/registry:ro",
                "-v", f"{target}:/cache/target", "-e", "CARGO_TARGET_DIR=/cache/target",
+               # The journal names the commit its writer was built from (#1587).
+               "-e", f"WRITFOLD_BUILD_COMMIT={full}",
                "-w", "/work/writfold", TOOLS, "cargo", "build", *(arg for package in PRODUCTS for arg in ("-p", package)),
                "--release", "--target", "x86_64-unknown-linux-musl", "--locked", "--offline", capture=False)
             for package, asset in PRODUCTS.items():

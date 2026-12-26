@@ -14,7 +14,7 @@ fn standing_word(standing: writfold_core::native::approval::Standing) -> &'stati
 /// The host's configuration, as a session journals it.
 pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
     let s = &setup.standings;
-    json!({
+    let mut line = json!({
         "operator": words(&s.operator),
         "project": words(&s.project),
         "report": standing_word(s.report),
@@ -25,7 +25,12 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "confirm": false, "ask_wait_s": s.ask_wait_s,
         "modes": modes(&s.modes),
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
-    })
+    });
+    // Only where a file sets it: a journal without it reads as before.
+    if let Some(requests) = setup.requests {
+        line["requests"] = Value::from(requests);
+    }
+    line
 }
 
 /// One file's words, by their names; a reach it does not name is absent.
@@ -135,6 +140,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             modes: modes_of(&v["modes"]),
             ask_wait_s: v["ask_wait_s"].as_u64(),
         },
+        requests: v["requests"].as_u64(),
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,
         no_operator: v["no_operator"]
             .as_bool()

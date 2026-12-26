@@ -21,6 +21,7 @@ use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants}
 
 mod adopt;
 mod agents;
+mod allowance;
 mod approvals;
 mod ask;
 mod attach;
@@ -171,6 +172,8 @@ pub(crate) struct Agent {
     pub tree: Tree,
     /// The turn was ended for want of requests.
     pub spent: bool,
+    /// The model was told this turn that few requests are left.
+    pub warned: bool,
     /// What the next model request will carry.
     pub released: Vec<Released>,
     /// The calls a released prompt still owes before its request (#1043).
@@ -325,6 +328,8 @@ pub struct Engine {
     mode: Option<writfold_core::native::approval::Mode>,
     /// The operator allowed open in this sitting, by the flag or the box.
     open_allowed: bool,
+    /// The main turn that ended last had no model request left.
+    ran_out: bool,
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,
