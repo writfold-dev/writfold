@@ -17,9 +17,10 @@ Stale, skipped, failed, and a loop with its rounds.
 @ loop failed
 
 ## Around it
-The goal above the plan, no plan yet, a turn that runs, and the way out.
+The goal above the plan, no plan yet, the first moment, a turn that runs, a plan that is over, and the way out.
 @ goals noplan
-@ running leaving
+@ first running
+@ words leaving
 
 ## The small sibling
 One row over the status line, shared with the goal.

@@ -10,7 +10,7 @@
 <rect x="43.2" y="348" width="84.0" height="22" fill="#D97757"/>
 <rect x="12.0" y="436" width="1020.0" height="22" rx="4" fill="#302E2A"/>
 <text x="43.2" y="33" fill="#918D84" font-style="italic">the last row of the screen</text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">   enter</tspan><tspan x="169.2" fill="#918D84"> close</tspan><tspan x="219.6" fill="#E8E4DA">   ↑↓</tspan><tspan x="261.6" fill="#918D84"> move</tspan><tspan x="303.6" fill="#E8E4DA">   c</tspan><tspan x="337.2" fill="#918D84"> current step</tspan><tspan x="916.8" fill="#918D84">step 4 of 7</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">   enter</tspan><tspan x="169.2" fill="#918D84"> open</tspan><tspan x="211.2" fill="#E8E4DA">   ↑↓</tspan><tspan x="253.2" fill="#918D84"> move</tspan><tspan x="295.2" fill="#E8E4DA">   c</tspan><tspan x="328.8" fill="#918D84"> current</tspan><tspan x="396.0" fill="#E8E4DA">   r</tspan><tspan x="429.6" fill="#918D84"> judge again</tspan><tspan x="883.2" fill="#918D84">judged 14:02:07</tspan></text>
 <text x="43.2" y="99" fill="#918D84" font-style="italic">esc or q: the session as you left it, with your draft</text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The budget is spent in one place now, and the test covers the third try.</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> and please say in the docs that█</tspan></text>

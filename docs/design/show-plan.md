@@ -2,7 +2,7 @@
 
 Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn over the whole screen. What a plan is stands in the [run graph guide](../guide/run-graph.md); how a goal and a plan belong together is [#1646](https://github.com/writfold-dev/writfold/issues/1646), not decided. Where a picture and one of those differ in what happens, they win. [One picture](show-plan/overview.svg) shows all of it. The content is invented.
 
-**The idea.** One look answers three questions: how far is it, what does the current step still owe, and does what is done still hold. The screen only reads: it closes no step, runs no gate and asks the agent nothing.
+**The idea.** One look answers three questions: how far is it, what does the current step still owe, and does what is done still hold. The screen draws what `kb plan status --gates` says and only reads: it closes no step, runs no gate, costs no request, and the agent is not told.
 
 **Three ideas for the main picture**
 
@@ -10,7 +10,7 @@ Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn ov
 |---|---|---|
 | **[A, the spine](#spine)**: top to bottom, the gates beside each step | Every state and every gate in one look; 25 steps; 60 columns; it is the order in which `plan status` lists the steps | A short plan leaves the right half empty |
 | [B, the track](#track): left to right, the current step open below | How far it is, at once | Seven steps are the most at 80 columns; the gates of the other steps are not on the screen; rounds have no place |
-| [C, the map and one step](#map) | One step in full, with what a gate asks | What the other steps owe is not on the screen; below 80 columns it needs a second layout |
+| [C, the map and one step](#map) | One step in full, with its receipts | What the other steps owe is not on the screen; below 80 columns it needs a second layout |
 
 **The one to take: A.** A plan is an ordered list, and a terminal is good at lists: A needs no new layout for a long plan, a loop or a narrow window. From 140 columns it takes C's right half beside it, so C's gain is kept where there is room.
 
@@ -18,22 +18,26 @@ Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn ov
 
 | Step | | Gate | |
 |---|---|---|---|
-| `✓` | done | `✓` | satisfied, attested or waived; the word says which |
-| `!` | done, stale | `!` | stale |
+| `✓` | done; the word says how: passed, attested or waived | `✓` | satisfied, attested or waived; the word says which |
+| `!` | done, and stale | `!` | stale |
 | `–` | skipped, never a tick | `✗` | failed |
-| `●` | current | `○` | owed |
+| `●` | current | `○` | open: no receipt yet |
 | `○` | later | `·` | not judged yet |
-| `✗` | no round left | `?` | unknown: it ran and gave no verdict |
+| `✗` | spent: no round is left | `?` | unknown: it ran and gave no verdict |
 
 The line is whole as far as the work has come and broken after it.
 
-**The goal stands above the plan and has no number**, because it is not a step: a goal in words ends only by your yes, also when every step is closed.
+**The goal stands above the plan and has no number**, because it is not a step: a goal in words ends only by your yes. Today no sentence joins the two; what `/goal plan` would say is drawn as a proposal.
 
 **Folding.** With too many steps for the window, closed steps and steps far ahead are one row each group, with their numbers. The current step, its neighbours and every stale step are never folded.
 
-**Keys.** `esc` or `q` back; `↑↓` from step to step; `enter` opens and closes a step or a fold; `c` goes to the current step; `o` opens a gate's whole output in the pager. No key changes the plan. Where something is to be done the screen names the command.
+**Keys.** `esc` or `q` back; `↑↓` from step to step; `enter` opens a step or a fold, and on a gate its receipt in the pager; `c` goes to the current step; `r` judges again. No key changes the plan. Where something is to be done the screen names the command.
 
-**The count.** `step 4 of 7` counts the plan's own steps; the steps of a round or of a template spliced under a step stand under it without a number. `plan status` and `resume` count every row today, so for such a plan the two would differ: one count has to be chosen before this is built.
+**The count.** `step 4 of 7` is the current step's place in the whole list, as `kb resume` prints it: steps of a round, of a spliced template and skipped ones count too, and the 7 grows when a template is spliced. It is a place, not a share of the work.
+
+**When it is judged.** On opening, off the keys, when the plan's files change, and on `r`; never on a clock. A word can be older than your last edit, so the last row says `judged 14:02:07`.
+
+**Not drawn: who works on a step.** No record binds an agent, a task or a session to a step.
 
 **The small sibling** is [a row over the status line](#line): the row a goal has, with the step in its middle column, or a row of the same form when there is a plan and no goal. The three rows below it do not change.
 
@@ -59,6 +63,8 @@ Generated by [`render.py`](render.py) from [`src/show-plan.txt`](src/show-plan.t
 | [Without a goal](#nogoal) | planned |
 | [What the goal says over a plan](#goals) | planned |
 | [No plan](#noplan) | planned |
+| [The first moment](#first) | planned |
+| [A plan that is over, and one that cannot be read](#words) | planned |
 | [While a turn runs](#running) | planned |
 | [How one leaves](#leaving) | planned |
 | [The small sibling, in the status line](#line) | planned |
@@ -225,7 +231,7 @@ On a light terminal with the light table of tones:
 
 **Planned.** The screen: to be filed with the design of `/show-plan`. The goal over the plan: [#1646](https://github.com/writfold-dev/writfold/issues/1646). Drawn at 120 columns.
 
-The gate says what ran, how it ended and when, and under it the last lines of its own output. `o` opens all of it in the pager that exists.
+The gate says what ran, how it ended, how long it took and when. The reason in full is its receipt: Enter on the gate opens it in the pager.
 
 ![A failed gate and its reason](show-plan/failed.svg)
 
@@ -251,7 +257,7 @@ On a light terminal with the light table of tones:
 
 **Planned.** `/goal plan`: [#1646](https://github.com/writfold-dev/writfold/issues/1646), not decided. Drawn at 120 columns.
 
-The goal frames the plan and has no number. Only a goal that is the plan speaks of steps.
+The goal frames the plan and has no number. Today nothing joins the two. A skip closes a step too, so the page never says that a goal is reached when every step is closed.
 
 ![What the goal says over a plan](show-plan/goals.svg)
 
@@ -264,7 +270,7 @@ On a light terminal with the light table of tones:
 
 **Planned.** The templates are those of the KB and of the repository. Drawn at 120 columns.
 
-It says what follows from having none, and offers the plans that exist here. The screen itself writes nothing: Enter puts a sentence into your prompt, and you send it or not.
+It says what follows from having none, and names the plans that are defined here with the command that sets one. The screen sets nothing; Enter opens the template in the pager.
 
 ![No plan](show-plan/noplan.svg)
 
@@ -272,12 +278,38 @@ On a light terminal with the light table of tones:
 
 ![No plan, on a light terminal with the light table](show-plan/noplan-paper.svg)
 
+<a id="first"></a>
+## The first moment
+
+**Planned.** The screen: to be filed with the design of `/show-plan`. The goal over the plan: [#1646](https://github.com/writfold-dev/writfold/issues/1646). Drawn at 120 columns.
+
+What is recorded is there at once: the steps, how each was closed, the reasons. The gates say `judging` until they are read; nothing else moves when the words arrive.
+
+![The first moment](show-plan/first.svg)
+
+On a light terminal with the light table of tones:
+
+![The first moment, on a light terminal with the light table](show-plan/first-paper.svg)
+
+<a id="words"></a>
+## A plan that is over, and one that cannot be read
+
+**Planned.** The screen: to be filed with the design of `/show-plan`. The goal over the plan: [#1646](https://github.com/writfold-dev/writfold/issues/1646). Drawn at 120 columns.
+
+The word stands at the right of the first row. A plan with a skipped step is never called complete without the addition.
+
+![A plan that is over, and one that cannot be read](show-plan/words.svg)
+
+On a light terminal with the light table of tones:
+
+![A plan that is over, and one that cannot be read, on a light terminal with the light table](show-plan/words-paper.svg)
+
 <a id="running"></a>
 ## While a turn runs
 
 **Planned.** The screen: to be filed with the design of `/show-plan`. The goal over the plan: [#1646](https://github.com/writfold-dev/writfold/issues/1646). Drawn at 120 columns.
 
-The agent works on; the screen follows it. When a step closes, the picture moves on by itself and the first row says what changed. If you had moved to another step, your place stays. The last row says that the agent works.
+A step that the agent closes appears within a second, and the first row says so. If you had moved to another step, your place stays. The gates are judged again when the plan’s files change and on `r`, never on a clock: the last row says when.
 
 ![While a turn runs](show-plan/running.svg)
 

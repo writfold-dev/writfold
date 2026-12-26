@@ -2,7 +2,7 @@
 
 Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn over the whole screen. What a plan is stands in the [run graph guide](../guide/run-graph.md); how a goal and a plan belong together is #1646, not decided. Where a picture and one of those differ in what happens, they win. [One picture](show-plan/overview.svg) shows all of it. The content is invented.
 
-**The idea.** One look answers three questions: how far is it, what does the current step still owe, and does what is done still hold. The screen only reads: it closes no step, runs no gate and asks the agent nothing.
+**The idea.** One look answers three questions: how far is it, what does the current step still owe, and does what is done still hold. The screen draws what `kb plan status --gates` says and only reads: it closes no step, runs no gate, costs no request, and the agent is not told.
 
 **Three ideas for the main picture**
 
@@ -10,7 +10,7 @@ Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn ov
 |---|---|---|
 | **[A, the spine](#spine)**: top to bottom, the gates beside each step | Every state and every gate in one look; 25 steps; 60 columns; it is the order in which `plan status` lists the steps | A short plan leaves the right half empty |
 | [B, the track](#track): left to right, the current step open below | How far it is, at once | Seven steps are the most at 80 columns; the gates of the other steps are not on the screen; rounds have no place |
-| [C, the map and one step](#map) | One step in full, with what a gate asks | What the other steps owe is not on the screen; below 80 columns it needs a second layout |
+| [C, the map and one step](#map) | One step in full, with its receipts | What the other steps owe is not on the screen; below 80 columns it needs a second layout |
 
 **The one to take: A.** A plan is an ordered list, and a terminal is good at lists: A needs no new layout for a long plan, a loop or a narrow window. From 140 columns it takes C's right half beside it, so C's gain is kept where there is room.
 
@@ -18,22 +18,26 @@ Mocks of 26 December 2026, not built: `/show-plan`, the plan of the run drawn ov
 
 | Step | | Gate | |
 |---|---|---|---|
-| `✓` | done | `✓` | satisfied, attested or waived; the word says which |
-| `!` | done, stale | `!` | stale |
+| `✓` | done; the word says how: passed, attested or waived | `✓` | satisfied, attested or waived; the word says which |
+| `!` | done, and stale | `!` | stale |
 | `–` | skipped, never a tick | `✗` | failed |
-| `●` | current | `○` | owed |
+| `●` | current | `○` | open: no receipt yet |
 | `○` | later | `·` | not judged yet |
-| `✗` | no round left | `?` | unknown: it ran and gave no verdict |
+| `✗` | spent: no round is left | `?` | unknown: it ran and gave no verdict |
 
 The line is whole as far as the work has come and broken after it.
 
-**The goal stands above the plan and has no number**, because it is not a step: a goal in words ends only by your yes, also when every step is closed.
+**The goal stands above the plan and has no number**, because it is not a step: a goal in words ends only by your yes. Today no sentence joins the two; what `/goal plan` would say is drawn as a proposal.
 
 **Folding.** With too many steps for the window, closed steps and steps far ahead are one row each group, with their numbers. The current step, its neighbours and every stale step are never folded.
 
-**Keys.** `esc` or `q` back; `↑↓` from step to step; `enter` opens and closes a step or a fold; `c` goes to the current step; `o` opens a gate's whole output in the pager. No key changes the plan. Where something is to be done the screen names the command.
+**Keys.** `esc` or `q` back; `↑↓` from step to step; `enter` opens a step or a fold, and on a gate its receipt in the pager; `c` goes to the current step; `r` judges again. No key changes the plan. Where something is to be done the screen names the command.
 
-**The count.** `step 4 of 7` counts the plan's own steps; the steps of a round or of a template spliced under a step stand under it without a number. `plan status` and `resume` count every row today, so for such a plan the two would differ: one count has to be chosen before this is built.
+**The count.** `step 4 of 7` is the current step's place in the whole list, as `kb resume` prints it: steps of a round, of a spliced template and skipped ones count too, and the 7 grows when a template is spliced. It is a place, not a share of the work.
+
+**When it is judged.** On opening, off the keys, when the plan's files change, and on `r`; never on a clock. A word can be older than your last edit, so the last row says `judged 14:02:07`.
+
+**Not drawn: who works on a step.** No record binds an agent, a task or a session to a step.
 
 **The small sibling** is [a row over the status line](#line): the row a goal has, with the step in its middle column, or a row of the same form when there is a plan and no goal. The three rows below it do not change.
 
@@ -45,17 +49,16 @@ x   {b:Plan}  {dim:change}                                                      
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
-x   {ok:✓} {dim: 1}  research              {dim:done}          {ok:✓} backfilled
+x   {ok:✓} {dim: 1}  research              {dim:passed}        {ok:✓} backfilled
 x   {f:│}
 x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“no interface changes” · by you}
 x   {f:│}
-x   {ok:✓} {dim: 3}  implement             {dim:done}          {ok:✓} unit   {ok:✓} quality
+x   {ok:✓} {dim: 3}  implement             {dim:passed}        {ok:✓} unit   {ok:✓} quality
 x   {f:│}
 x {focus}{ac:❯} {am:●} {dim: 4}  {b:review}                {am:current}       owes 1 of 2 gates
 x   {am:│}     {ok:✓} unit        satisfied             {dim:make check · exit 0 · 13:48}
-x   {am:│}     {warn:○} review      {warn:owed}                  {dim:nobody has said yet that the diff was read}
+x   {am:│}     {warn:○} review      {warn:open}                  {dim:no statement yet}
 x   {am:│}     {warn:next:} writfold kb gate attest review --statement TEXT --by WHO
 x   {f:┆}
 x   {f:○} {dim: 5}  {dim:docs}                  {dim:later}         {f:·} {dim:prose}
@@ -65,7 +68,7 @@ x   {f:┆}
 x   {f:○} {dim: 7}  {dim:reflect}               {dim:later}         {f:·} {dim:reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                                                        {dim:all 7 shown}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                          {dim:judged 14:02:07}
 
 ## spine80 | A, at eighty columns | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 80 | paper
 The same places, closer together.
@@ -73,17 +76,16 @@ x   {b:Plan}  {dim:change}                                                     s
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}         {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
-x   {ok:✓} {dim: 1}  research         {dim:done}        {ok:✓} backfilled
+x   {ok:✓} {dim: 1}  research         {dim:passed}      {ok:✓} backfilled
 x   {f:│}
 x   {dim:–} {dim: 2}  {dim:design}           {dim:skipped}     {dim:“no interface changes” · by you}
 x   {f:│}
-x   {ok:✓} {dim: 3}  implement        {dim:done}        {ok:✓} unit   {ok:✓} quality
+x   {ok:✓} {dim: 3}  implement        {dim:passed}      {ok:✓} unit   {ok:✓} quality
 x   {f:│}
 x {focus}{ac:❯} {am:●} {dim: 4}  {b:review}           {am:current}     owes 1 of 2 gates
 x   {am:│}     {ok:✓} unit        satisfied      {dim:make check · exit 0 · 13:48}
-x   {am:│}     {warn:○} review      {warn:owed}           {dim:nobody has said it yet}
+x   {am:│}     {warn:○} review      {warn:open}           {dim:no statement yet}
 x   {am:│}     {warn:next:} writfold kb gate attest review --statement TEXT --by WHO
 x   {f:┆}
 x   {f:○} {dim: 5}  {dim:docs}             {dim:later}       {f:·} {dim:prose}
@@ -93,7 +95,7 @@ x   {f:┆}
 x   {f:○} {dim: 7}  {dim:reflect}          {dim:later}       {f:·} {dim:reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                {dim:all 7 shown}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}  {dim:judged 14:02:07}
 
 ## spine60 | A, at sixty columns | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 60 | paper
 The empty rows between the steps go and a reason goes behind Enter. The state is always written out.
@@ -101,14 +103,13 @@ x   {b:Plan}  {dim:change}                                 step 4 of 7
 =
 
 x   {dim:goal}  {b:retry gives up after a bud…}      {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
-x   {ok:✓} {dim: 1}  research        {dim:done}      {ok:✓} backfilled
+x   {ok:✓} {dim: 1}  research        {dim:passed}    {ok:✓} backfilled
 x   {dim:–} {dim: 2}  {dim:design}          {dim:skipped}   {dim:by you}
-x   {ok:✓} {dim: 3}  implement       {dim:done}      {ok:✓} unit   {ok:✓} quality
+x   {ok:✓} {dim: 3}  implement       {dim:passed}    {ok:✓} unit   {ok:✓} quality
 x {focus}{ac:❯} {am:●} {dim: 4}  {b:review}          {am:current}   owes 1 of 2 gates
 x   {am:│}     {ok:✓} unit     satisfied  {dim:exit 0 · 13:48}
-x   {am:│}     {warn:○} review   {warn:owed}       {dim:nobody yet}
+x   {am:│}     {warn:○} review   {warn:open}       {dim:no statement yet}
 x   {am:│}     {warn:next:} writfold kb gate attest review
 x   {am:│}           --statement TEXT --by WHO
 x   {f:┆}
@@ -117,7 +118,7 @@ x   {f:○} {dim: 6}  {dim:deliver}         {dim:later}     {f:·} {dim:ci-green
 x   {f:○} {dim: 7}  {dim:reflect}         {dim:later}     {f:·} {dim:reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}               {dim:all shown}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}                 {dim:14:02:07}
 
 ## spine160 | A, at a hundred and sixty columns | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 160 | paper
 From 140 columns the open step stands beside the spine instead of inside it, so nothing moves when you go from step to step.
@@ -125,28 +126,23 @@ x   {b:Plan}  {dim:change}                                                      
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                                                         {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
-x   {ok:✓} {dim: 1}  research          {dim:done}        {ok:✓} backfilled                        {f:│}   {b:review}   {am:current}   step 4 of 7
-x   {f:│}                                                                       {f:│}   {dim:began 13:41, when implement was closed}
+x   {ok:✓} {dim: 1}  research          {dim:passed}      {ok:✓} backfilled                        {f:│}   {b:review}   {am:current}   step 4 of 7
+x   {f:│}                                                                       {f:│}   {dim:after implement, closed 13:41}
 x   {dim:–} {dim: 2}  {dim:design}            {dim:skipped}     {dim:by you}                              {f:│}   
-x   {f:│}                                                                       {f:│}   {ok:✓} unit        satisfied   {dim:make check · exit 0 · 13:48}
-x   {ok:✓} {dim: 3}  implement         {dim:done}        {ok:✓} unit   {ok:✓} quality                  {f:│}   {warn:○} review      {warn:owed}        {dim:nobody has said yet that the diff was read}
-x   {f:│}                                                                       {f:│}   
-x {ac:❯} {am:●} {dim: 4}  {b:review}            {am:current}     {ok:✓} unit   {warn:○} review                   {f:│}   {dim:what review asks}
-x   {f:┆}                                                                       {f:│}   the diff was read whole, by someone who did not write it
-x   {f:○} {dim: 5}  {dim:docs}              {dim:later}       {f:·} {dim:prose}                             {f:│}   {dim:.writfold/gates/review.toml}
+x   {f:│}                                                                       {f:│}   {ok:✓} unit        satisfied   {dim:make check · exit 0 · 41 s · 13:48}
+x   {ok:✓} {dim: 3}  implement         {dim:passed}      {ok:✓} unit   {ok:✓} quality                  {f:│}                 {dim:runs/run-…/gates/unit-3.json}
+x   {f:│}                                                                       {f:│}   {warn:○} review      {warn:open}        {dim:no statement yet}
+x {ac:❯} {am:●} {dim: 4}  {b:review}            {am:current}     {ok:✓} unit   {warn:○} review                   {f:│}   
+x   {f:┆}                                                                       {f:│}   {warn:next:} writfold kb gate attest review --statement TEXT --by WHO
+x   {f:○} {dim: 5}  {dim:docs}              {dim:later}       {f:·} {dim:prose}                             {f:│}   
+x   {f:┆}                                                                       {f:│}   {dim:from}        {dim:the plan change, set 11:02}
+x   {f:○} {dim: 6}  {dim:deliver}           {dim:later}       {f:·} {dim:ci-green}                          {f:│}   {dim:after it}    {dim:docs, deliver, reflect}
 x   {f:┆}                                                                       {f:│}   
-x   {f:○} {dim: 6}  {dim:deliver}           {dim:later}       {f:·} {dim:ci-green}                          {f:│}   {warn:next:} writfold kb gate attest review --statement TEXT --by WHO
-x   {f:┆}                                                                       {f:│}   
-x   {f:○} {dim: 7}  {dim:reflect}           {dim:later}       {f:·} {dim:reflected}                         {f:│}   {dim:after it}
-x                                                                           {f:│}   {dim:docs, then deliver and reflect}
-x                                                                           {f:│}   
-x                                                                           {f:│}   
-x                                                                           {f:│}   
+x   {f:○} {dim: 7}  {dim:reflect}           {dim:later}       {f:·} {dim:reflected}                         {f:│}   
 
 =
-x   esc{dim: back}   ↑↓{dim: step}   c{dim: current step}                                                                                                              {dim:all 7 shown}
+x   esc{dim: back}   ↑↓{dim: step}   c{dim: current}   r{dim: judge again}                                                                                               {dim:judged 14:02:07}
 
 ## track | B, the track | planned | Not chosen. | 120 | paper
 The plan runs from left to right and the step under the cursor is open below it. It is the picture of progress people know, and a short plan looks best this way.
@@ -154,27 +150,25 @@ x   {b:Plan}  {dim:change}                                                      
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
 
 x   {dim:1}               {dim:2}               {dim:3}               {dim:4}               {dim:5}               {dim:6}               {dim:7}
 x   {ok:✓} {f:─────────────} {dim:–} {f:─────────────} {ok:✓} {f:─────────────} {am:●} {f:┄┄┄┄┄┄┄┄┄┄┄┄┄} {f:○} {f:┄┄┄┄┄┄┄┄┄┄┄┄┄} {f:○} {f:┄┄┄┄┄┄┄┄┄┄┄┄┄} {f:○}
 x   research        {dim:design}          implement       {b:review}          {dim:docs}            {dim:deliver}         {dim:reflect}
-x   {dim:done}            {dim:skipped}         {dim:done}            {am:current}         {dim:later}           {dim:later}           {dim:later}
+x   {dim:passed}          {dim:skipped}         {dim:passed}          {am:current}         {dim:later}           {dim:later}           {dim:later}
 x                                                   {am:│}
 x   {am:────────────────────────────────────────────────┴───────────────────────────────────────────────────────────────────}
 
 x   {b:review}   {am:current}   owes 1 of 2 gates
 
 x   {ok:✓} unit        satisfied   {dim:make check · exit 0 · 13:48}
-x   {warn:○} review      {warn:owed}        {dim:nobody has said yet that the diff was read}
+x   {warn:○} review      {warn:open}        {dim:no statement yet}
 
-x   {dim:asks}          the diff was read whole, by someone who did not write it
 x   {warn:next:}         writfold kb gate attest review --statement TEXT --by WHO
 
 
 =
-x   esc{dim: back}   ←→{dim: step}   c{dim: current step}                                                                      {dim:all 7 shown}
+x   esc{dim: back}   ←→{dim: step}   c{dim: current}   r{dim: judge again}                                                       {dim:judged 14:02:07}
 
 ## track80 | B, at eighty columns | planned | Not chosen. | 80 | paper
 Seven steps are the most that fit with their names. A gate has no place on the track, so a stale one is seen only on its own step.
@@ -182,27 +176,25 @@ x   {b:Plan}  {dim:change}                                                     s
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}         {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
 
 x   {dim:1}         {dim:2}         {dim:3}         {dim:4}         {dim:5}         {dim:6}         {dim:7}
 x   {ok:✓} {f:───────} {dim:–} {f:───────} {ok:✓} {f:───────} {am:●} {f:┄┄┄┄┄┄┄} {f:○} {f:┄┄┄┄┄┄┄} {f:○} {f:┄┄┄┄┄┄┄} {f:○}
 x   research  {dim:design}    implement {b:review}    {dim:docs}      {dim:deliver}   {dim:reflect}
-x   {dim:done}      {dim:skipped}   {dim:done}      {am:current}   {dim:later}     {dim:later}     {dim:later}
+x   {dim:passed}    {dim:skipped}   {dim:passed}    {am:current}   {dim:later}     {dim:later}     {dim:later}
 x                                 {am:│}
 x   {am:──────────────────────────────┴─────────────────────────────────────────────}
 
 x   {b:review}   {am:current}   owes 1 of 2 gates
 
 x   {ok:✓} unit        satisfied   {dim:make check · exit 0 · 13:48}
-x   {warn:○} review      {warn:owed}        {dim:nobody has said yet that the diff was read}
+x   {warn:○} review      {warn:open}        {dim:no statement yet}
 
-x   {dim:asks}          the diff was read whole, by someone who did not write it
 x   {warn:next:}         writfold kb gate attest review --statement TEXT --by WHO
 
 
 =
-x   esc{dim: back}   ←→{dim: step}   c{dim: current step}                              {dim:all 7 shown}
+x   esc{dim: back}   ←→{dim: step}   c{dim: current}   r{dim: judge again}               {dim:judged 14:02:07}
 
 ## map | C, the map and one step | planned | Not chosen; A takes its right half from 140 columns. | 120 | paper
 The whole plan small at the left, one step in full at the right. The most room for one step. What the other steps owe is not on the screen.
@@ -210,24 +202,23 @@ x   {b:Plan}  {dim:change}                                                      
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
 x   {ok:✓} {dim:1}  research                   {f:│}  {b:review}   {am:current}
-x   {dim:–} {dim:2}  {dim:design}                     {f:│}  {dim:began 13:41, when implement was closed}
+x   {dim:–} {dim:2}  {dim:design}                     {f:│}  {dim:after implement, closed 13:41}
 x   {ok:✓} {dim:3}  implement                  {f:│}  
 x {ac:❯} {am:●} {dim:4}  {b:review}                     {f:│}  {dim:gates}
 x   {f:○} {dim:5}  {dim:docs}                       {f:│}    {ok:✓} unit      satisfied   {dim:exit 0 · 13:48}
-x   {f:○} {dim:6}  {dim:deliver}                    {f:│}    {warn:○} review    {warn:owed}        {dim:nobody has said yet that the diff was read}
+x   {f:○} {dim:6}  {dim:deliver}                    {f:│}    {warn:○} review    {warn:open}        {dim:no statement yet}
 x   {f:○} {dim:7}  {dim:reflect}                    {f:│}  
-x                                   {f:│}  {dim:what review asks}
-x                                   {f:│}    the diff was read whole, by someone who did not write it
+x                                   {f:│}  {dim:receipt of unit}
+x                                   {f:│}    {dim:runs/run-…/gates/unit-3.json}
 x                                   {f:│}  
 x                                   {f:│}  {dim:next}
 x                                   {f:│}    writfold kb gate attest review --statement TEXT --by WHO
 x                                   {f:│}  
 
 =
-x   esc{dim: back}   ↑↓{dim: step}   c{dim: current step}                                                                      {dim:all 7 shown}
+x   esc{dim: back}   ↑↓{dim: step}   c{dim: current}   r{dim: judge again}                                                       {dim:judged 14:02:07}
 
 ## map80 | C, at eighty columns | planned | Not chosen. | 80 | paper
 Below 80 columns the two halves no longer fit side by side, so it would need a second layout.
@@ -235,25 +226,23 @@ x   {b:Plan}  {dim:change}                                                     s
 =
 
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}         {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
 x   {ok:✓} {dim:1}  research           {f:│}  {b:review}   {am:current}
-x   {dim:–} {dim:2}  {dim:design}             {f:│}  {dim:began 13:41, when implement was closed}
+x   {dim:–} {dim:2}  {dim:design}             {f:│}  {dim:after implement, closed 13:41}
 x   {ok:✓} {dim:3}  implement          {f:│}  
 x {ac:❯} {am:●} {dim:4}  {b:review}             {f:│}  {dim:gates}
 x   {f:○} {dim:5}  {dim:docs}               {f:│}    {ok:✓} unit      satisfied   {dim:exit 0 · 13:48}
-x   {f:○} {dim:6}  {dim:deliver}            {f:│}    {warn:○} review    {warn:owed}        {dim:nobody has said it yet}
+x   {f:○} {dim:6}  {dim:deliver}            {f:│}    {warn:○} review    {warn:open}        {dim:no statement yet}
 x   {f:○} {dim:7}  {dim:reflect}            {f:│}  
-x                           {f:│}  {dim:what review asks}
-x                           {f:│}    the diff was read whole, by someone who
-x                           {f:│}    did not write it
+x                           {f:│}  {dim:receipt of unit}
+x                           {f:│}    {dim:runs/run-…/gates/unit-3.json}
 x                           {f:│}  
 x                           {f:│}  {dim:next}
 x                           {f:│}    writfold kb gate attest review
 x                           {f:│}      --statement TEXT --by WHO
 
 =
-x   esc{dim: back}   ↑↓{dim: step}   c{dim: current step}                              {dim:all 7 shown}
+x   esc{dim: back}   ↑↓{dim: step}   c{dim: current}   r{dim: judge again}               {dim:judged 14:02:07}
 
 ## long | A long plan, 25 steps | planned | The fold: part of the same change. | 120 | paper
 Steps that lie behind and far ahead are one row each, with their numbers and how many are done. The current step, its neighbours and every stale step always stay in sight. Enter on a fold opens it.
@@ -261,18 +250,17 @@ x   {b:Plan}  {dim:migrate}                                                     
 =
 
 x   {dim:goal}  {b:every caller uses the new store, and the old one is gone}                                     {dim:requests} 640{dim: left}
-x         {dim:reached when the plan is closed and its gates hold}
 
-x   {ok:✓} {dim:1–8}   inventory … auth    {dim:8 closed}      {dim:7 done, 1 skipped}
+x   {ok:✓} {dim:1–8}   inventory … auth    {dim:8 closed}      {dim:7 passed, 1 skipped}
 x   {f:│}
-x   {warn:!} {dim: 9}  billing               {warn:done, stale}   {warn:!} unit {dim:· the code it covers has changed since}
+x   {warn:!} {dim: 9}  billing               {warn:passed, stale} no longer holds: unit
 x   {f:│}
-x   {ok:✓} {dim:10–14} search … mail       {dim:5 closed}      {dim:5 done}
-x   {ok:✓} {dim:15}  reports               {dim:done}          {ok:✓} unit
+x   {ok:✓} {dim:10–14} search … mail       {dim:5 closed}      {dim:5 passed}
+x   {ok:✓} {dim:15}  reports               {dim:passed}        {ok:✓} unit
 x   {f:│}
 x {focus}{ac:❯} {am:●} {dim:16}  {b:export}                {am:current}       owes 2 of 2 gates
-x   {am:│}     {warn:○} unit        {warn:owed}                  {dim:not run since this step began}
-x   {am:│}     {warn:○} parity      {warn:owed}                  {dim:not run since this step began}
+x   {am:│}     {warn:○} unit        {warn:open}                  {dim:no receipt yet}
+x   {am:│}     {warn:○} parity      {warn:open}                  {dim:no receipt yet}
 x   {am:│}     {warn:next:} writfold kb gate run unit
 x   {f:┆}
 x   {f:○} {dim:17}  {dim:import}                {dim:later}         {f:·} {dim:unit}   {f:·} {dim:parity}
@@ -280,21 +268,20 @@ x   {f:○} {dim:18}  {dim:admin}                 {dim:later}         {f:·} {di
 x   {f:○} {dim:19–25} {dim:cron … reflect}      {dim:7 later}       {f:·} {dim:unit, parity, no-old-store, ci-green, reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                                                    {dim:20 of 25 folded}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                              {dim:20 folded · judged 14:02:07}
 
 ## stale | A stale step | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
 A step that was done and rests on something that has changed. It keeps its place and its number and gets `!` and the word, and it is never folded away.
 ~ a gate that met a done step no longer holds
-x {focus}{ac:❯} {warn:!} {dim: 3}  implement             {warn:done, stale}   no longer holds: unit
-x   {f:│}     {warn:!} unit        {warn:stale}                 {dim:passed 13:02 · src/retry.rs has changed since}
-x   {f:│}     {ok:✓} quality     satisfied             {dim:exit 0 · 13:04}
-x   {f:│}     {dim:Done stays done, and the current step does not move back. Before delivery the gate has to hold again.}
-x   {f:│}     {warn:next:} writfold kb gate run unit
+x {focus}{ac:❯} {warn:!} {dim: 3}  implement             {warn:passed, stale} no longer holds: unit
+x   {f:│}     {warn:!} unit        {warn:stale}                 {dim:it was satisfied when the step was closed, 13:02}
+x   {f:│}     {ok:✓} quality     satisfied             {dim:exit 0 · 13:01}
+x   {f:│}     {dim:Done stays done, and the current step does not move back. The time below says when this was judged.}
 x   {f:│}
 
 ~ a record the step relied on has changed
-x {focus}{ac:❯} {warn:!} {dim: 1}  research              {warn:done, stale}   relies on HBR-101, which has changed
-x   {f:│}     {warn:!} HBR-101     {warn:changed}     {dim:was 3f2a1b0c when the step was closed, is 77d0e9a4}
+x {focus}{ac:❯} {warn:!} {dim: 1}  research              {warn:passed, stale} no longer holds: record HBR-101
+x   {f:│}     {warn:!} HBR-101     {warn:moved}       {dim:recorded 3f2a1b0c, now 77d0e9a4}
 x   {f:│}     {dim:Whether the step still stands on it is for a person to say.}
 x   {f:│}
 
@@ -307,58 +294,56 @@ x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“
 x {focus}{ac:❯} {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       not done
 x   {f:│}     {dim:why}         no interface changes, so there is nothing to decide
 x   {f:│}     {dim:by}          you · 11:20
-x   {f:│}     {dim:gates}       {f:·} {dim:design-review · never judged}
+x   {f:│}     {dim:gates}       {f:·} {dim:design-review · not judged}
 x   {f:│}
 
 ## loop | A loop, round 2 of 4 | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
 The rounds stand before the step they belong to, because the step closes after them. A round that is over is one quiet row, with the reason why another one began.
 ~ inside the second round
-x   {ok:✓} {dim: 1}  reproduce             {dim:done}          {ok:✓} repro
+x   {ok:✓} {dim: 1}  reproduce             {dim:passed}        {ok:✓} repro
 x   {f:│}
-x   {f:│}     {dim:round 1}               {dim:over}          {ok:✓} {dim:change}   {ok:✓} {dim:read-diff}   {dim:then}   {err:✗} {dim:unit, so round 2 began}
+x   {f:│} {dim:2–3 round 1}               {dim:earlier}       {dim:change, read-diff · round 2 began after unit failed}
 x   {f:│}     round 2               {dim:of at most 4}
-x   {ok:✓}     {dim:  }  change            {dim:done}          {dim:no gates}
-x {focus}{ac:❯} {am:●}     {dim:  }  {b:read-diff}         {am:current}       owes 1 of 1 gates
-x   {am:│}         {warn:○} diff-read   {warn:owed}              {dim:nobody has said yet that the diff was read}
-x   {am:│}         {warn:next:} writfold kb gate attest diff-read --statement TEXT --by WHO
+x   {ok:✓}   {dim: 4}  change              {dim:passed}        {dim:no gates}
+x {focus}{ac:❯} {am:●}   {dim: 5}  {b:read-diff}           {am:current}       owes 1 of 1 gates
+x   {am:│}       {warn:○} diff-read   {warn:open}                {dim:no statement yet}
+x   {am:│}       {warn:next:} writfold kb gate attest diff-read --statement TEXT --by WHO
 x   {f:┆}
-x   {f:○} {dim: 2}  {dim:converge}              {dim:later}         {f:·} {dim:unit}   {f:·} {dim:review}   {dim:ends the loop}
+x   {f:○} {dim: 6}  {dim:converge}              {dim:later}         {f:·} {dim:unit}   {f:·} {dim:review}   {dim:ends the loop}
 x   {f:┆}
-x   {f:○} {dim: 3}  {dim:deliver}               {dim:later}         {f:·} {dim:ci-green}
+x   {f:○} {dim: 7}  {dim:deliver}               {dim:later}         {f:·} {dim:ci-green}
 
 ~ the round is over and its gate did not hold
-x {focus}{ac:❯} {am:●} {dim: 2}  {b:converge}              {am:current}       round 2 of at most 4 · owes 2 of 2 gates
+x {focus}{ac:❯} {am:●} {dim: 6}  {b:converge}              {am:current}       round 2 of at most 4 · owes 2 of 2 gates
 x   {am:│}     {err:✗} unit        {err:failed}                {dim:make check · exit 2 · 14:06}
-x   {am:│}     {warn:○} review      {warn:owed}
+x   {am:│}     {warn:○} review      {warn:open}                  {dim:no statement yet}
 x   {am:│}     {warn:next:} writfold kb plan again{dim:   begins round 3}
 x   {f:┆}
 
 ~ no round is left
-x {focus}{ac:❯} {err:✗} {dim: 2}  converge              {err:no round left} round 4 of at most 4 · owes 2 of 2 gates
+x {focus}{ac:❯} {err:✗} {dim:10}  converge              {err:spent}         round 4 of at most 4 · no round is left
 x   {am:│}     {err:✗} unit        {err:failed}                {dim:make check · exit 2 · 15:31}
-x   {am:│}     {warn:○} review      {warn:owed}
+x   {am:│}     {warn:○} review      {warn:open}                  {dim:no statement yet}
 x   {am:│}     {dim:It closes only if a person skips it or accepts the exception.}
 x   {f:┆}
 
 ## failed | A failed gate and its reason | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
-The gate says what ran, how it ended and when, and under it the last lines of its own output. `o` opens all of it in the pager that exists.
-x   {ok:✓} {dim: 2}  plan                  {dim:done}          {dim:no gates}
+The gate says what ran, how it ended, how long it took and when. The reason in full is its receipt: Enter on the gate opens it in the pager.
+x   {ok:✓} {dim: 2}  plan                  {dim:passed}        {dim:no gates}
 x   {f:│}
 x {focus}{ac:❯} {am:●} {dim: 3}  {b:implement}             {am:current}       owes 1 of 2 gates
-x   {am:│}     {err:✗} unit        {err:failed}                {dim:make check · exit 2 · 14:06}
-x   {am:│}                   test retry::gives_up_after_budget ... FAILED
-x   {am:│}                   left: 4, right: 3   {dim:src/retry.rs:88}
-x   {am:│}                   {dim:the last 2 of 214 lines · o opens the whole output}
+x   {am:│}     {err:✗} unit        {err:failed}                {dim:make check · exit 2 · 38 s · 14:06}
+x   {am:│}                   {dim:runs/run-…/gates/unit-7.json · enter opens it}
 x   {am:│}     {ok:✓} quality     satisfied             {dim:exit 0 · 14:05}
 x   {am:│}     {warn:next:} writfold kb gate run unit{dim:   after the repair}
 x   {f:┆}
 x   {f:○} {dim: 4}  {dim:review}                {dim:later}         {f:·} {dim:review}
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   o{dim: output}   c{dim: current step}                                             {dim:all 7 shown}
+x   esc{dim: back}   enter{dim: receipt}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                       {dim:judged 14:06:41}
 
-~ a gate that ran and gave no verdict is owed too, and is not called failed
+~ a gate that ran and gave no verdict is not called failed
 x {focus}{ac:❯} {am:●} {dim: 3}  {b:implement}             {am:current}       owes 1 of 2 gates
-x   {am:│}     {warn:?} unit        {warn:unknown}               {dim:make check · stopped at its limit of 10 minutes · 14:20}
+x   {am:│}     {warn:?} unit        {warn:unknown}               {dim:make check · timeout after 600 s · 14:20}
 x   {am:│}     {ok:✓} quality     satisfied             {dim:exit 0 · 14:05}
 x   {am:│}     {warn:next:} writfold kb gate run unit
 
@@ -367,15 +352,15 @@ The plan moves up; nothing else changes. No line says that there is no goal.
 x   {b:Plan}  {dim:change}                                                                                             step 4 of 7
 =
 
-x   {ok:✓} {dim: 1}  research              {dim:done}          {ok:✓} backfilled
+x   {ok:✓} {dim: 1}  research              {dim:passed}        {ok:✓} backfilled
 x   {f:│}
 x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“no interface changes” · by you}
 x   {f:│}
-x   {ok:✓} {dim: 3}  implement             {dim:done}          {ok:✓} unit   {ok:✓} quality
+x   {ok:✓} {dim: 3}  implement             {dim:passed}        {ok:✓} unit   {ok:✓} quality
 x   {f:│}
 x {focus}{ac:❯} {am:●} {dim: 4}  {b:review}                {am:current}       owes 1 of 2 gates
 x   {am:│}     {ok:✓} unit        satisfied             {dim:make check · exit 0 · 13:48}
-x   {am:│}     {warn:○} review      {warn:owed}                  {dim:nobody has said yet that the diff was read}
+x   {am:│}     {warn:○} review      {warn:open}                  {dim:no statement yet}
 x   {am:│}     {warn:next:} writfold kb gate attest review --statement TEXT --by WHO
 x   {f:┆}
 x   {f:○} {dim: 5}  {dim:docs}                  {dim:later}         {f:·} {dim:prose}
@@ -385,82 +370,131 @@ x   {f:┆}
 x   {f:○} {dim: 7}  {dim:reflect}               {dim:later}         {f:·} {dim:reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                                                        {dim:all 7 shown}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                          {dim:judged 14:02:07}
 
 ## goals | What the goal says over a plan | planned | `/goal plan`: #1646, not decided. | 120 | paper
-The goal frames the plan and has no number. Only a goal that is the plan speaks of steps.
-~ a goal in words: the plan does not end it
+The goal frames the plan and has no number. Today nothing joins the two. A skip closes a step too, so the page never says that a goal is reached when every step is closed.
+~ a goal in words: its row, as over the status line, and nothing that joins it to the plan
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
-x         {dim:reached when you say so}
 
-~ a goal that is the plan
+~ /goal gates
 x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
-x         {dim:reached when every step is closed and its gates hold   3 of 7 closed}
+x         {dim:reads this plan’s gates, not its steps}
 
-~ the plan is closed and the goal is still open
-x   {dim:goal}  {b:retry gives up after a budget, with its docs}{>}{dim:requests} 96{dim: left}  
-x         {dim:reached when you say so}   {warn:every step is closed; the agent has not asked you yet}
+~ proposed, /goal plan
+x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
+x         {dim:reached when every step is done by a passing check and none is skipped}
+
+~ proposed, /goal plan with a step that was skipped, attested or waived
+x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
+x         {dim:the agent asks you when every step is closed}
+x   {f:│}
+x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“no interface changes” · by you}   {warn:so you are asked}
 
 ## noplan | No plan | planned | The templates are those of the KB and of the repository. | 120 | paper
-It says what follows from having none, and offers the plans that exist here. The screen itself writes nothing: Enter puts a sentence into your prompt, and you send it or not.
+It says what follows from having none, and names the plans that are defined here with the command that sets one. The screen sets nothing; Enter opens the template in the pager.
 x   {b:Plan}                                                                                                         {dim:no plan}
 =
 
-x   {b:This run has no plan.}
-x   {dim:So it owes every gate of this repository:} backfilled, design-review, unit, quality, review, prose, ci-green, reflected
+x   {b:This run has no plan:} it owes every gate defined for the repository.
 
-x   {dim:Plans you can take}
+x   {dim:Plans defined here}
 
 x {focus}{ac:❯} {b:change}       7 steps    a change of the code, from the question to the lesson
+x               {dim:research, design, implement, review, docs, deliver, reflect}
 x   fix          3 steps    {dim:reproduce, repair in rounds, deliver}
 x   migrate     25 steps    {dim:move every caller, then remove the old store}
 
-x   {dim:change}      research {f:─} design {f:─} implement {f:─} review {f:─} docs {f:─} deliver {f:─} reflect
-x   {dim:gates}       {f:·} {dim:backfilled, design-review, unit, quality, review, prose, ci-green, reflected}
-
-x   {dim:Enter writes a request into your prompt; nothing is set until you send it.}
+x   {warn:next:} writfold kb plan set change{dim:   in a shell, or ask the agent for it}
 
 =
-x   esc{dim: back}   enter{dim: into the prompt}   ↑↓{dim: move}                                                              {dim:3 plans here}
+x   esc{dim: back}   enter{dim: template}   ↑↓{dim: move}                                                                  {dim:3 plans defined}
 
-~ enter: back in the session
-=
-x {ac:❯} Set the plan “change” for this run, and begin with its first step.█
-=
 ~ no plan and no template
-x   {b:This run has no plan,} and there is no template here to take one from.
-x   {dim:A plan is a file in} .writfold/plans/{dim:. The guide:} writfold.dev/guide/run-graph
+x   {b:This run has no plan:} it owes every gate defined for the repository. No plan is defined here.
 
-## running | While a turn runs | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
-The agent works on; the screen follows it. When a step closes, the picture moves on by itself and the first row says what changed. If you had moved to another step, your place stays. The last row says that the agent works.
-x   {b:Plan}  {dim:change}                                                                   {ho:◆} review closed, docs is next · 14:12
+~ no run
+x   {b:This session has no run.}
+
+## first | The first moment | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
+What is recorded is there at once: the steps, how each was closed, the reasons. The gates say `judging` until they are read; nothing else moves when the words arrive.
+x   {b:Plan}  {dim:change}                                                                                             step 4 of 7
 =
 
-x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 187{dim: left}
-x         {dim:reached when you say so}
+x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 212{dim: left}
 
-x   {ok:✓} {dim: 1}  research              {dim:done}          {ok:✓} backfilled
+x   {ok:✓} {dim: 1}  research              {dim:passed}
 x   {f:│}
 x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“no interface changes” · by you}
 x   {f:│}
-x   {ok:✓} {dim: 3}  implement             {dim:done}          {ok:✓} unit   {ok:✓} quality
+x   {ok:✓} {dim: 3}  implement             {dim:passed}
 x   {f:│}
-x   {ok:✓} {dim: 4}  review                {dim:done}          {ok:✓} unit   {ok:✓} review
-x   {f:│}
-x {focus}{ac:❯} {am:●} {dim: 5}  {b:docs}                  {am:current}       owes 1 of 1 gates
-x   {am:│}     {warn:○} prose       {warn:owed}                  {dim:its run is going on now}
+x {focus}{ac:❯} {am:●} {dim: 4}  {b:review}                {am:current}
+x   {am:│}     {f:·} unit        {dim:judging}
+x   {am:│}     {f:·} review      {dim:judging}
+x   {f:┆}
+x   {f:○} {dim: 5}  {dim:docs}                  {dim:later}         {f:·} {dim:prose}
 x   {f:┆}
 x   {f:○} {dim: 6}  {dim:deliver}               {dim:later}         {f:·} {dim:ci-green}
 x   {f:┆}
 x   {f:○} {dim: 7}  {dim:reflect}               {dim:later}         {f:·} {dim:reflected}
 
 =
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                                              {am:working}{dim: · step 5 of 7}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                                  {dim:judging}
+
+## words | A plan that is over, and one that cannot be read | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
+The word stands at the right of the first row. A plan with a skipped step is never called complete without the addition.
+~ every step passed
+x   {b:Plan}  {dim:change}                                                                                              {ok:✓ complete}
+
+~ a step was skipped, or a gate was waived
+x   {b:Plan}  {dim:change}                              {dim:1 skipped, 1 waived}                              complete, with exceptions
+
+~ a done step no longer holds
+x   {b:Plan}  {dim:change}                              {dim:implement: unit}                                      {warn:! complete, but stale}
+
+~ the run was closed first
+x   {b:Plan}  {dim:change}                              {dim:step 5 of 7 open}                                      {warn:! closed, incomplete}
+
+~ a template that changed after the plan was set, and a step that cannot be skipped
+x   {f:○} {dim: 6}  {dim:deliver}               {dim:later}         {f:·} {dim:ci-green}{warn:   ! template moved}
+x   {f:○} {dim: 7}  {dim:reflect}               {dim:later}         {f:·} {dim:reflected}   locked: it cannot be skipped
+
+~ two orders were merged and neither follows from the other: no list is drawn
+x   {b:Plan}  {dim:change}                                                                                              {err:✗ no order}
+=
+x   {err:✗} The plan was put in two different orders, and no single one follows from the records.
+x   {dim:Nothing is drawn, because each order would be a guess.}   {warn:next:} writfold kb plan status
+
+## running | While a turn runs | planned | The screen: to be filed with the design of `/show-plan`. The goal over the plan: #1646. | 120 | paper
+A step that the agent closes appears within a second, and the first row says so. If you had moved to another step, your place stays. The gates are judged again when the plan’s files change and on `r`, never on a clock: the last row says when.
+x   {b:Plan}  {dim:change}                                                                   {ho:◆} review closed, docs is next · 14:12
+=
+
+x   {dim:goal}  {b:retry gives up after a budget, with its docs}                                                 {dim:requests} 187{dim: left}
+
+x   {ok:✓} {dim: 1}  research              {dim:passed}        {ok:✓} backfilled
+x   {f:│}
+x   {dim:–} {dim: 2}  {dim:design}                {dim:skipped}       {dim:“no interface changes” · by you}
+x   {f:│}
+x   {ok:✓} {dim: 3}  implement             {dim:passed}        {ok:✓} unit   {ok:✓} quality
+x   {f:│}
+x   {ok:✓} {dim: 4}  review                {dim:attested}      {ok:✓} unit   {ok:✓} review {dim:attested}
+x   {f:│}
+x {focus}{ac:❯} {am:●} {dim: 5}  {b:docs}                  {am:current}       owes 1 of 1 gates
+x   {am:│}     {warn:○} prose       {warn:open}                  {dim:no receipt yet}
+x   {f:┆}
+x   {f:○} {dim: 6}  {dim:deliver}               {dim:later}         {f:·} {dim:ci-green}
+x   {f:┆}
+x   {f:○} {dim: 7}  {dim:reflect}               {dim:later}         {f:·} {dim:reflected}
+
+=
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                {am:working}{dim: · judged 14:12:31}
 
 ## leaving | How one leaves | planned | As every screen: `esc` or `q`. | 120 | paper
 The session stands where it stood: the scroll, the draft, the cursor. A question is never hidden behind the plan. `/show-plan` typed again opens it at the current step.
 ~ the last row of the screen
-x   esc{dim: back}   enter{dim: close}   ↑↓{dim: move}   c{dim: current step}                                                        {dim:step 4 of 7}
+x   esc{dim: back}   enter{dim: open}   ↑↓{dim: move}   c{dim: current}   r{dim: judge again}                                          {dim:judged 14:02:07}
 
 ~ esc or q: the session as you left it, with your draft
 x {ac:●} The budget is spent in one place now, and the test covers the third try.

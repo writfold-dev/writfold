@@ -1,27 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="454" viewBox="0 0 1044 454" role="img" aria-label="A failed gate and its reason: The gate says what ran, how it ended and when, and under it the last lines of its own output. `o` opens all of it in the pager that exists.">
-<title>A failed gate and its reason: The gate says what ran, how it ended and when, and under it the last lines of its own output. `o` opens all of it in the pager that exists.</title>
-<rect width="1044" height="454" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="410" viewBox="0 0 1044 410" role="img" aria-label="A failed gate and its reason: The gate says what ran, how it ended, how long it took and when. The reason in full is its receipt: Enter on the gate opens it in the pager.">
+<title>A failed gate and its reason: The gate says what ran, how it ended, how long it took and when. The reason in full is its receipt: Enter on the gate opens it in the pager.</title>
+<rect width="1044" height="410" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="62" width="1020.0" height="22" rx="4" fill="#302E2A"/>
-<path d="M18 271.0h1008" stroke="#3B3935"/>
-<path d="M18 337.0h17M656 337.0H1026" stroke="#3B3935"/>
-<rect x="12.0" y="348" width="1020.0" height="22" rx="4" fill="#302E2A"/>
-<text y="33" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="68.4" fill="#E8E4DA">  plan                  </tspan><tspan x="270.0" fill="#918D84">done</tspan><tspan x="387.6" fill="#918D84">no gates</tspan></text>
+<path d="M18 227.0h1008" stroke="#3B3935"/>
+<path d="M18 293.0h17M514 293.0H1026" stroke="#3B3935"/>
+<rect x="12.0" y="304" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="68.4" fill="#E8E4DA">  plan                  </tspan><tspan x="270.0" fill="#918D84">passed</tspan><tspan x="387.6" fill="#918D84">no gates</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">implement</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 1 of 2 gates</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#FF6B80">✗</tspan><tspan x="93.6" fill="#E8E4DA"> unit        </tspan><tspan x="202.8" fill="#FF6B80">failed</tspan><tspan x="387.6" fill="#918D84">make check · exit 2 · 14:06</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="43.2" fill="#E8E4DA">                   test retry::gives_up_after_budget ... FAILED</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="43.2" fill="#E8E4DA">                   left: 4, right: 3   </tspan><tspan x="370.8" fill="#918D84">src/retry.rs:88</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="202.8" fill="#918D84">the last 2 of 214 lines · o opens the whole output</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#5DBB74">✓</tspan><tspan x="93.6" fill="#E8E4DA"> quality     satisfied             </tspan><tspan x="387.6" fill="#918D84">exit 0 · 14:05</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">next:</tspan><tspan x="127.2" fill="#E8E4DA"> writfold kb gate run unit</tspan><tspan x="345.6" fill="#918D84">   after the repair</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">┆</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="51.6" fill="#918D84"> 4</tspan><tspan x="85.2" fill="#918D84">review</tspan><tspan x="270.0" fill="#918D84">later</tspan><tspan x="387.6" fill="#66625B">·</tspan><tspan x="404.4" fill="#918D84">review</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">   enter</tspan><tspan x="169.2" fill="#918D84"> close</tspan><tspan x="219.6" fill="#E8E4DA">   ↑↓</tspan><tspan x="261.6" fill="#918D84"> move</tspan><tspan x="303.6" fill="#E8E4DA">   o</tspan><tspan x="337.2" fill="#918D84"> output</tspan><tspan x="396.0" fill="#E8E4DA">   c</tspan><tspan x="429.6" fill="#918D84"> current step</tspan><tspan x="916.8" fill="#918D84">all 7 shown</tspan></text>
-<text x="43.2" y="341" fill="#918D84" font-style="italic">a gate that ran and gave no verdict is owed too, and is not called failed</text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">implement</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 1 of 2 gates</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">?</tspan><tspan x="93.6" fill="#E8E4DA"> unit        </tspan><tspan x="202.8" fill="#E5B454">unknown</tspan><tspan x="387.6" fill="#918D84">make check · stopped at its limit of 10 minutes · 14:20</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#5DBB74">✓</tspan><tspan x="93.6" fill="#E8E4DA"> quality     satisfied             </tspan><tspan x="387.6" fill="#918D84">exit 0 · 14:05</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">next:</tspan><tspan x="127.2" fill="#E8E4DA"> writfold kb gate run unit</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#FF6B80">✗</tspan><tspan x="93.6" fill="#E8E4DA"> unit        </tspan><tspan x="202.8" fill="#FF6B80">failed</tspan><tspan x="387.6" fill="#918D84">make check · exit 2 · 38 s · 14:06</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="202.8" fill="#918D84">runs/run-…/gates/unit-7.json · enter opens it</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#5DBB74">✓</tspan><tspan x="93.6" fill="#E8E4DA"> quality     satisfied             </tspan><tspan x="387.6" fill="#918D84">exit 0 · 14:05</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">next:</tspan><tspan x="127.2" fill="#E8E4DA"> writfold kb gate run unit</tspan><tspan x="345.6" fill="#918D84">   after the repair</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">┆</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">○</tspan><tspan x="51.6" fill="#918D84"> 4</tspan><tspan x="85.2" fill="#918D84">review</tspan><tspan x="270.0" fill="#918D84">later</tspan><tspan x="387.6" fill="#66625B">·</tspan><tspan x="404.4" fill="#918D84">review</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc</tspan><tspan x="60.0" fill="#918D84"> back</tspan><tspan x="102.0" fill="#E8E4DA">   enter</tspan><tspan x="169.2" fill="#918D84"> receipt</tspan><tspan x="236.4" fill="#E8E4DA">   ↑↓</tspan><tspan x="278.4" fill="#918D84"> move</tspan><tspan x="320.4" fill="#E8E4DA">   c</tspan><tspan x="354.0" fill="#918D84"> current</tspan><tspan x="421.2" fill="#E8E4DA">   r</tspan><tspan x="454.8" fill="#918D84"> judge again</tspan><tspan x="883.2" fill="#918D84">judged 14:06:41</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">a gate that ran and gave no verdict is not called failed</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84"> 3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">implement</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 1 of 2 gates</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">?</tspan><tspan x="93.6" fill="#E8E4DA"> unit        </tspan><tspan x="202.8" fill="#E5B454">unknown</tspan><tspan x="387.6" fill="#918D84">make check · timeout after 600 s · 14:20</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#5DBB74">✓</tspan><tspan x="93.6" fill="#E8E4DA"> quality     satisfied             </tspan><tspan x="387.6" fill="#918D84">exit 0 · 14:05</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">│</tspan><tspan x="85.2" fill="#E5B454">next:</tspan><tspan x="127.2" fill="#E8E4DA"> writfold kb gate run unit</tspan></text>
 </g>
 </svg>
