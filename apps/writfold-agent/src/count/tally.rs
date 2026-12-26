@@ -69,6 +69,8 @@ pub struct Right {
 pub struct Tally {
     pub sessions: usize,
     pub unread: usize,
+    /// The sessions each build wrote in (#1587).
+    pub versions: BTreeMap<String, usize>,
     pub turns: usize,
     /// Seconds between the main agent's requests, where any was recorded.
     pub seconds: Option<u64>,
@@ -173,6 +175,10 @@ impl Refusals {
 impl Tally {
     pub fn add(&mut self, read: &Read) {
         self.sessions = self.sessions.saturating_add(1);
+        for version in crate::journal::stamp::said(&read.builds) {
+            let sessions = self.versions.entry(version).or_default();
+            *sessions = sessions.saturating_add(1);
+        }
         let asked = questions::of(read);
         let mut refusals = Refusals {
             lost: asked.lost,

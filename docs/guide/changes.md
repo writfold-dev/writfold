@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7
+
+- **new: the journal says which version wrote it, and keeps what the model was told** ([#1587](https://github.com/writfold-dev/writfold/issues/1587)). Each start and resume names its version, and a released build its commit; the list of sessions and `writfold sessions count` show it, and say `version not recorded` for an older journal. A refusal's words, a stop and a child's report are now on a `given` line. A journal written by an earlier version is read as before. An earlier version does not read a new journal that holds a `given` line: it says `the journal is damaged at line N`, opens nothing and changes nothing; a new journal with no such line it reads.
+
 ## v0.6.0-dev.91.6
 
 Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.

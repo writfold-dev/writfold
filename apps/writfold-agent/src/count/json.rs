@@ -59,6 +59,7 @@ pub fn of(tally: &Tally) -> Value {
     let mut first = tally.first.clone();
     first.sort_unstable();
     json!({
+        "versions": tally.versions,
         "sessions": tally.sessions, "turns": tally.turns,
         "seconds_between_requests": tally.seconds,
         "total": requests(&all), "agents": agents,

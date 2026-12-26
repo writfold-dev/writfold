@@ -123,6 +123,7 @@ fn no_place_that_draws_a_prompt_holds_what_a_terminal_acts_on() {
                 first: Some(text.clone()),
                 end: "settled".into(),
                 program: false,
+                version: String::new(),
                 off: None,
             }],
         };

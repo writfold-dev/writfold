@@ -194,6 +194,10 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
     Some(Session {
         prompts,
         program: crate::absent::sat(&read.rows) == Sat::Program,
+        version: (read.builds.last().and_then(Option::as_ref)).map_or_else(
+            || journal::stamp::NOT_RECORDED.to_owned(),
+            |build| build.version.clone(),
+        ),
         first: Some(if crate::recall::secret_like(first) {
             "(hidden: looks like a secret)".to_owned()
         } else {

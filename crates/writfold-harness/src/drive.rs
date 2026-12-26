@@ -297,7 +297,7 @@ impl Driver {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });
             }
-            Command::Request { agent, released } => self.requests.push((agent, released)),
+            Command::Request { agent, released } => self.request(agent, released, ports, shown),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
             Command::Settle { about, label } => {

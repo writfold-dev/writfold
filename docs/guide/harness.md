@@ -683,6 +683,15 @@ every tracked root, and is never shared. With one KB for several projects,
 their sessions are in that one folder; each journal's first line names its
 work tree, and `/resume` lists only the sessions of the tree it is run in.
 
+The `session_start` line, written each time a session is opened, and each
+`resumed` line name the build that wrote them: `version`, and for a released build `commit`
+([#1587](https://github.com/writfold-dev/writfold/issues/1587)). Nothing in a
+session depends on them. The list of sessions shows the version that wrote a
+session last, `writfold sessions count` every version it finds, and both say
+`version not recorded` for a journal from before. A `given` line holds what
+the model was told for a call where no other line does: why a call was
+refused, that it was stopped, the report a child returned.
+
 - A call runs only after its intent is durable. If any journal write
   fails, the journal is incomplete for the rest of the session and no
   further call runs; each one returns `not run: its intent could not be
@@ -1334,7 +1343,7 @@ What you can act on comes first:
 - **Calls by tool.** Failures by class. A command that ran and ended non-zero, such as a failing test, is counted apart: it is what the command said, not a failure of the call. So are calls you stopped.
 - **Questions**, by right: how often asked and how each was answered, beside the calls a mode held that right for without asking. The two together show what a mode saves.
 
-Then requests and tokens for each agent, result sizes by tool, and how turns ended. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, that a turn ran out of model requests, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
+`written by` names the versions that wrote the journals counted, with the number of sessions each where there are several. Then requests and tokens for each agent, result sizes by tool, and how turns ended. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, that a turn ran out of model requests, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
 
 ## A refusal
 

@@ -82,6 +82,18 @@ fn top(tally: &Tally) -> String {
     )
 }
 
+/// Which builds wrote what is counted: with several, how many sessions each.
+fn versions(tally: &Tally) -> Option<String> {
+    let several = tally.versions.len() > 1 && tally.sessions > 1;
+    let each: Vec<String> = (tally.versions.iter())
+        .map(|(version, sessions)| match several {
+            true => format!("{version}: {}", many(*sessions, "session")),
+            false => version.clone(),
+        })
+        .collect();
+    (!each.is_empty()).then(|| format!("written by: {}", each.join(" · ")))
+}
+
 fn table(out: &mut Vec<String>, heads: &[&str], rows: &[Vec<String>]) {
     let line = |cells: &[String]| format!("| {} |", cells.join(" | "));
     let heads: Vec<String> = heads.iter().map(|head| (*head).to_owned()).collect();
@@ -283,6 +295,7 @@ fn ends(out: &mut Vec<String>, tally: &Tally) {
 
 fn text(tally: &Tally) -> String {
     let mut out = vec![top(tally)];
+    out.extend(versions(tally));
     section(&mut out, "Wasted requests");
     out.push(format!(
         "every call failed: {} of {} requests that had calls",

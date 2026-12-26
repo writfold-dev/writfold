@@ -74,6 +74,46 @@ fn journal(kb: &Path) -> TestResult<Vec<u8>> {
     Ok(std::fs::read(path)?)
 }
 
+/// Which build wrote the journal is printed, and that a journal from before
+/// does not say (#1587).
+fn says_who_wrote_it(dir: &Dir, kb: &Path, rows: &str, journal: &[u8]) -> TestResult {
+    let version = env!("CARGO_PKG_VERSION");
+    let written = format!("written by: {version}");
+    assert!(rows.contains(&written), "{rows}");
+    let stamped = format!("{{\"version\":\"{version}\"}}");
+    let old = std::str::from_utf8(journal)?.replace(&stamped, "true");
+    let file = dir.join("old.jsonl");
+    std::fs::write(&file, old)?;
+    let of_old = agent(kb, &["sessions", "count", &file.display().to_string()])?;
+    let unsaid = "written by: version not recorded";
+    assert!(of_old.contains(unsaid), "{of_old}");
+    Ok(())
+}
+
+/// Each call the model was answered for has a line with what it was told: a
+/// `returned` line, or a `given` one (#1587).
+fn every_release_has_its_words(journal: &[u8]) -> TestResult {
+    let lines: Vec<Value> = (std::str::from_utf8(journal)?.lines())
+        .map(serde_json::from_str)
+        .collect::<Result<_, _>>()?;
+    let calls = |of: fn(&Value) -> &Value| -> Vec<u64> {
+        lines.iter().filter_map(|line| of(line).as_u64()).collect()
+    };
+    let released = calls(|line| &line["released"]["call"]);
+    let mut told = calls(|line| &line["applied"]["returned"]["call"]);
+    told.extend(calls(|line| &line["given"]["call"]));
+    assert!(!released.is_empty());
+    for call in released {
+        assert!(told.contains(&call), "call {call}: {lines:#?}");
+    }
+    assert!(
+        lines
+            .iter()
+            .any(|line| line["given"]["refused"].is_string())
+    );
+    Ok(())
+}
+
 /// The failures of `run`, its commands that ended non-zero, and the requests
 /// of which every call failed. Without a sandbox, as in the unit gate's
 /// container, `run` starts no command: request 5, `exit 3` and the one that
@@ -106,8 +146,10 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
     agent(&kb, &flags)?;
     let before = journal(&kb)?;
 
+    every_release_has_its_words(&before)?;
     let count = ["sessions", "count", "--kb", "."];
     let rows = agent(&kb, &count)?;
+    says_who_wrote_it(&dir, &kb, &rows, &before)?;
     let told = agent(&kb, &[count.as_slice(), &["--json"]].concat())?;
     let counted: Value = serde_json::from_str(&told)?;
     assert_eq!(rows, agent(&kb, &count)?, "two counts differ");

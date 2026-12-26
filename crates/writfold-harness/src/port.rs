@@ -300,6 +300,9 @@ pub trait Journal {
     /// A call was released (#527): one line for it, with its call id. The
     /// manifest of a child's report counts these lines and nothing else.
     fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String>;
+    /// The next request of `agent`'s model carries `released` (#1587): the
+    /// words it is given are kept, where no other line holds them.
+    fn given(&mut self, agent: AgentId, released: &[crate::event::Released]) -> Result<(), String>;
     /// What the released lines written so far say about `agent`.
     fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }

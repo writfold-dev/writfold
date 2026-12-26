@@ -17,12 +17,14 @@ mod children;
 mod codec;
 mod compaction;
 mod decode;
+pub mod given;
 mod operator;
 mod planned;
 mod released;
 mod reporting;
 mod setup;
 mod shows;
+pub mod stamp;
 pub(crate) mod stated;
 mod stood;
 #[cfg(test)]
@@ -41,10 +43,10 @@ use std::path::{Path, PathBuf};
 pub use stood::Stood;
 use writfold_core::native::session::{Opening, opening};
 use writfold_harness::{
-    event::Event,
-    id::CallId,
+    event::{Event, Released},
+    id::{AgentId, CallId},
     port::Journal,
-    tool::{Allowed, Call},
+    tool::{Allowed, Call, Outcome},
 };
 
 /// Where the journal of `session` lives, given the private Git directory.
@@ -93,6 +95,8 @@ pub struct FileJournal {
     released: Vec<writfold_harness::engine::report::Release>,
     /// Where the session last said it stood.
     stood: Option<Stood>,
+    /// What this process wrote on `returned` lines and has not yet given.
+    returned: std::collections::BTreeMap<CallId, Outcome>,
 }
 
 /// Why a journal was not opened.
@@ -197,6 +201,7 @@ impl FileJournal {
             failed: None,
             released: Vec::new(),
             stood: None,
+            returned: std::collections::BTreeMap::new(),
         }
     }
 
@@ -246,7 +251,24 @@ impl FileJournal {
 
 impl Journal for FileJournal {
     fn applied(&mut self, event: &Event) -> Result<(), String> {
-        self.write(&codec::applied(event), false)
+        self.write(&codec::applied(event), false)?;
+        if let Event::ToolReturned { call, outcome } = event {
+            self.returned.insert(*call, outcome.clone());
+        }
+        Ok(())
+    }
+
+    fn given(&mut self, agent: AgentId, released: &[Released]) -> Result<(), String> {
+        for one in released {
+            let line = given::encode(agent, one, |call| self.returned.get(&call).cloned());
+            if let Some(line) = line {
+                self.write(&line, false)?;
+            }
+            if let Released::Result { call, .. } | Released::Attached { call, .. } = one {
+                self.returned.remove(call);
+            }
+        }
+        Ok(())
     }
 
     fn intent(&mut self, call: &Call, held: &Allowed) -> Result<(), String> {
@@ -263,10 +285,7 @@ impl Journal for FileJournal {
         Ok(())
     }
 
-    fn counts(
-        &self,
-        agent: writfold_harness::id::AgentId,
-    ) -> writfold_harness::engine::report::Tally {
+    fn counts(&self, agent: AgentId) -> writfold_harness::engine::report::Tally {
         writfold_harness::engine::report::fold(&self.released, agent)
     }
 }
@@ -292,6 +311,9 @@ pub struct Read {
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
+    /// The build each start and resume was written by (#1587); none for a
+    /// line from before it was said.
+    pub builds: Vec<Option<stamp::Build>>,
     /// The last line was cut short by a crash and was left out.
     pub torn: bool,
 }
@@ -322,8 +344,12 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             ));
         }
     };
+    let builds = (ended.split_inclusive(|byte| *byte == b'\n'))
+        .filter_map(stamp::on_line)
+        .collect();
     let mut read = Read {
         torn,
+        builds,
         ..Read::default()
     };
     for line in rows.into_iter().flatten() {
@@ -331,7 +357,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             Line::Applied(event) => read.events.push(event.clone()),
             Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
             Line::Abandoned { call } => read.abandoned.push(*call),
-            Line::Released(_) | Line::Report(_) | Line::Stood(_) => {}
+            Line::Released(_) | Line::Report(_) | Line::Stood(_) | Line::Given(_) => {}
             Line::Intent {
                 call,
                 tool,

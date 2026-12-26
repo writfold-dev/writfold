@@ -50,7 +50,8 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::Reconciled { .. }
             | Line::Abandoned { .. }
             | Line::Report(_)
-            | Line::Stood(_) => None,
+            | Line::Stood(_)
+            | Line::Given(_) => None,
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
@@ -139,7 +140,8 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         | Line::Reconciled { .. }
         | Line::Abandoned { .. }
         | Line::Report(_)
-        | Line::Stood(_) => {}
+        | Line::Stood(_)
+        | Line::Given(_) => {}
     }
 }
 

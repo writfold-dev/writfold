@@ -24,6 +24,9 @@ pub struct Session {
     pub off: Option<String>,
     /// Only programs sat at it (#1072).
     pub program: bool,
+    /// The version of the build that last wrote it (#1587), or that it is
+    /// not recorded.
+    pub version: String,
 }
 
 /// The mark of a session only programs had.
@@ -61,17 +64,18 @@ pub fn rows(sessions: &Sessions, typed: &str) -> Option<(String, Vec<Row>)> {
     };
     let digits = widest(&|session| session.prompts.to_string().len());
     let end = widest(&|session| session.end.chars().count());
+    let version = widest(&|session| session.version.chars().count());
     let rows = (sessions.all.iter())
         .filter(|session| {
             let first = session.first.as_deref().unwrap_or_default();
             session.id.contains(&wanted) || first.to_lowercase().contains(&wanted)
         })
-        .map(|session| row(session, (digits, end)))
+        .map(|session| row(session, (digits, end, version)))
         .collect();
     Some((sessions.header.clone(), rows))
 }
 
-fn row(session: &Session, (digits, ends): (usize, usize)) -> Row {
+fn row(session: &Session, (digits, ends, versions): (usize, usize, usize)) -> Row {
     let prompts = match &session.first {
         Some(first) => {
             let s = if session.prompts == 1 { " " } else { "s" };
@@ -79,7 +83,11 @@ fn row(session: &Session, (digits, ends): (usize, usize)) -> Row {
             let (count, end) = (session.prompts, &session.end);
             // Before the prompt, so it takes no width from the other rows.
             let mark = if session.program { PROGRAM } else { "" };
-            format!("  {count:>digits$} prompt{s}  {end:<ends$}  {mark}{text}")
+            let version = match versions {
+                0 => String::new(),
+                wide => format!("{:<wide$}  ", session.version),
+            };
+            format!("  {count:>digits$} prompt{s}  {end:<ends$}  {version}{mark}{text}")
         }
         None => String::new(),
     };
@@ -105,6 +113,7 @@ mod tests {
             end: "settled".into(),
             off: None,
             program: false,
+            version: String::new(),
         }
     }
 

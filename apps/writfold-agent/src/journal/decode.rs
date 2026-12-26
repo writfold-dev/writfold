@@ -30,6 +30,8 @@ pub enum Line {
     Report(super::reporting::Sending),
     /// Where the session stood (#849).
     Stood(super::Stood),
+    /// What the model was given that no other line holds (#1587).
+    Given(super::given::Given),
     /// A call the journal left uncertain was reconciled to the receipt its
     /// gate filed (#456). No event changes: the call stays closed uncertain.
     Reconciled {
@@ -293,6 +295,9 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(stood) = value.get("stood") {
         return super::Stood::decode(stood).map(Line::Stood);
+    }
+    if let Some(given) = value.get("given") {
+        return super::given::decode(given).map(Line::Given);
     }
     event(&value["applied"]).map(Line::Applied)
 }
