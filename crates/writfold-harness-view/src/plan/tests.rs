@@ -152,13 +152,16 @@ fn the_spine_at_120_columns() {
         row(&rows, "design"),
         "  –  2  design                 skipped       “no interface changes” · by you"
     );
+    // The band of the current row runs as far as the rules do.
+    let current = row(&rows, "review  ");
+    assert_eq!(current.chars().count(), rows[1].chars().count());
     assert_eq!(
-        row(&rows, "review  "),
+        current.trim_end(),
         "❯ ●  4  review                 current       owes 1 of 2 gates"
     );
     assert_eq!(
         row(&rows, "✓ unit         "),
-        "  │     ✓ unit         satisfied              make check · exit 0 · 41 s · 13:48"
+        "  │     ✓ unit         satisfied             make check · exit 0 · 41 s · 13:48"
     );
     assert!(row(&rows, "○ review").ends_with("no statement yet"));
     assert!(
@@ -171,7 +174,10 @@ fn the_spine_at_120_columns() {
     assert_eq!(rows[at(" 5  docs") + 1], "  ┆");
     let last = rows.last().map(String::as_str).unwrap_or_default();
     assert!(
-        last.contains("esc back") && last.ends_with("judged 14:02:07"),
+        last.contains("esc back")
+            && last.ends_with("judged 14:02:07")
+            // It ends where `step 4 of 7` does.
+            && last.chars().count() == rows[0].chars().count(),
         "{last}"
     );
 }

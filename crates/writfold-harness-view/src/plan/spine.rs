@@ -167,10 +167,11 @@ impl Seen<'_> {
     }
 
     fn gate_rows(&self, at: usize, step: &Step, out: &mut Vec<Row>) {
+        // A gate's detail starts where a step's words after its own do.
         let (pad_name, pad_word) = match self.room.width {
-            100.. => (12, 22),
-            70.. => (12, 15),
-            _ => (9, 11),
+            100.. => (12, 21),
+            70.. => (12, 14),
+            _ => (9, 14),
         };
         for (n, gate) in step.gates.iter().enumerate() {
             let (sign, sign_tone) = words::gate_sign(gate.state);

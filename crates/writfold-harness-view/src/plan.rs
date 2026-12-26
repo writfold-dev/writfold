@@ -2,7 +2,7 @@
 //! spine from the first step to the last with each step's gates beside it.
 //! It draws what `kb plan status --gates` says, from typed facts
 //! ([`writfold_domain::plan_view`]); it judges nothing and changes nothing.
-use crate::cells::{Room, fit_line};
+use crate::cells::{Room, cells, fit_line, pad};
 use crate::line::{Fill, Line, Tone};
 use crate::status::{self, Held, Pressed};
 use writfold_domain::plan_view::{PlanView, Shape};
@@ -122,7 +122,7 @@ pub fn screen(
     let filled = body.rows.len();
     lines.extend(body.rows.into_iter().map(|(item, line)| {
         match item.is_some() && item == cursor {
-            true => line.filled(Fill::Focus),
+            true => band(line, room),
             false => line,
         }
     }));
@@ -138,7 +138,16 @@ pub fn screen(
     }
 }
 
-/// The last row: the keys and when it was judged.
+/// The row the cursor is on: its band runs as far as the rules do.
+fn band(line: Line, room: Room) -> Line {
+    let mut line = fit_line(line, room);
+    let gap = room.width.saturating_sub(cells(&line.text, room.measure));
+    line.push(Tone::Plain, &pad("", gap, room.measure));
+    line.filled(Fill::Focus)
+}
+
+/// The last row: the keys and, ending where the title does, when it was
+/// judged.
 fn keys(view: &PlanView, about: &About, folded: usize, room: Room) -> Line {
     let all = status::hints(Held::Plan);
     let plan = matches!(view.shape, Shape::Plan(_));
@@ -146,10 +155,20 @@ fn keys(view: &PlanView, about: &About, folded: usize, room: Room) -> Line {
         .filter(|hint| plan || !matches!(hint.keys, "c" | "r"))
         .collect();
     let leave = [Pressed::Ends, Pressed::Page];
-    status::screen_row(
-        (&shown, &leave),
-        &words::footer(view, about, folded),
-        None,
-        room,
-    )
+    let said = words::footer(view, about, folded);
+    let row = status::screen_row((&shown, &leave), &said, None, room);
+    let text = row.text.trim_end();
+    let Some(said) = said.iter().find(|form| text.ends_with(form.as_str())) else {
+        return row;
+    };
+    let keys = text.len().saturating_sub(said.len());
+    let mut out = Line::new(Tone::Plain, "");
+    let mut at = 0_usize;
+    for (tone, run) in row.runs() {
+        let left = keys.saturating_sub(at).min(run.len());
+        out.push(tone, run.get(..left).unwrap_or_default());
+        at = at.saturating_add(run.len());
+    }
+    out.truncate(out.text.trim_end().len());
+    head::ended(out, &[(Tone::Dim, said.clone())], room)
 }
