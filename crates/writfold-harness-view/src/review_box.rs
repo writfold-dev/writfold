@@ -116,7 +116,22 @@ impl Review {
             }
             Key::Char(letter) if !matches!(letter, ' ' | 'y' | 'n') => self.reading.typing = true,
             Key::Backspace => self.reading.typing = true,
-            _ => {}
+            // These neither choose nor are words for the prompt.
+            Key::Char(_)
+            | Key::Enter
+            | Key::Esc
+            | Key::No
+            | Key::Other
+            | Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::PageDown
+            | Key::PageUp
+            | Key::Wheel(_)
+            | Key::Shorter
+            | Key::Longer
+            | Key::Back => {}
         }
         match key {
             Key::Enter if self.reading.typing => {}
