@@ -361,3 +361,32 @@ fn a_state_no_report_removed_is_unknown_and_an_old_one_is_removed() -> TestResul
     assert!(!state.exists(), "past the retained window it is removed");
     Ok(())
 }
+
+#[test]
+fn kb_check_leaves_a_childs_own_tree_alone() -> TestResult {
+    let w = ruled(RULE)?;
+    let trees = w.kb.join(".git/writfold/trees");
+    let kept = [
+        "s1-1/.git",
+        "s1-1/package.json",
+        "s1-1/README.md",
+        "s1/notes",
+    ];
+    for file in kept {
+        put(&trees.join(file), "kept\n")?;
+    }
+    let real = i64::try_from(std::time::UNIX_EPOCH.elapsed()?.as_secs())?;
+    for days in [0, 1, 15] {
+        let said: Vec<String> = writfold_kb::check::census(&current(&w)?, real + days * 86_400)
+            .into_iter()
+            .filter_map(|p| p.outcome)
+            .map(|(text, _)| text)
+            .filter(|text| text.contains("tree state"))
+            .collect();
+        assert!(said.is_empty(), "{days}: {said:?}");
+    }
+    for file in kept {
+        assert!(trees.join(file).is_file(), "{file} was removed");
+    }
+    Ok(())
+}
