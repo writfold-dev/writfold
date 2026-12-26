@@ -135,7 +135,8 @@ def declared(root: Path) -> list[Run]:
     runs: list[Run] = []
     for model in data.get("model", []):
         name = model["name"]
-        unknown = set(model) - {"name", "pass", "violates", "slow", "never_ended", "code", "tests", "no_code"}
+        unknown = set(model) - {"name", "pass", "violates", "slow", "never_ended", "code", "tests", "no_code",
+                                "idle", "unreached", "premise"}
         if unknown:
             raise Refused(f"{DECLARED}: model {name} has the unknown key {sorted(unknown)[0]}")
         slow = set(model.get("slow", []))
