@@ -1007,7 +1007,9 @@ run run-20261226T090000Z-ab12cd (alpha) was not taken: no asset of alpha names t
 
 A pointer of the work tree or of the session was set there on purpose, and is followed whatever the project. A repository with no remote has no locator, so it takes only those. The KB's own work tree and a folder that is no repository read the shared pointer as before. The harness holds its choice of "the only open run" to the same rule.
 
-Guards, gate verbs and `checkpoint` without `--run` read the shared pointer as before ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Where a session was told that a run was not taken, start its own with `checkpoint --new-run`, which sets the pointers that all of them read first, or pass `--run`. The harness does this at its start.
+`checkpoint` without `--run` refuses, and writes nothing, where the repository is **known** to be another project's: an asset names it, and none of those assets lists the run's project. It names both ways, `--new-run` and `--run`. A repository no asset names is written from as before.
+
+Guards and gate verbs read the shared pointer as before ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Where a session was told that a run was not taken, start its own with `checkpoint --new-run`, which sets the pointers that all of them read first, or pass `--run`. The harness does this at its start.
 
 **The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so a verb run in the KB follows the run made current last.
 

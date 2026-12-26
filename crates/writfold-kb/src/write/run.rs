@@ -91,6 +91,13 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     if let Some(new) = &request.new_run {
         return keyed(session, request, new, (note, &stamp), cwd);
     }
+    // A run another project's session made current is not written into from
+    // a repository known to be another's (#1582).
+    if request.run.is_none()
+        && let Some(refusal) = runs::applies::another_project(session.ws)
+    {
+        return Err(KbError::Refused(refusal));
+    }
     let rec = target(session, request.run.as_deref())?;
     if runs::state(session, &rec) == "closed" {
         return Err(KbError::Refused(format!(

@@ -253,3 +253,31 @@ fn a_run_taken_on_purpose_is_the_current_run_there() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_checkpoint_naming_no_run_does_not_write_into_another_projects() -> Result {
+    let w = World::new("write")?;
+    let entries = w.kb.join("runs").join(&w.run).join("checkpoint.md");
+    let before = fs::read_to_string(&entries)?;
+    // `b` is known to be beta's: refused, nothing written, both ways named.
+    let out = w.output("b", &["checkpoint", "--note", "from-beta"], &[], "")?;
+    let said = String::from_utf8(out.stderr)?;
+    assert_eq!(out.status.code(), Some(3), "{said}");
+    assert!(said.contains("--new-run --project beta"), "{said}");
+    assert!(said.contains(&format!("--run {}", w.run)), "{said}");
+    assert_eq!(fs::read_to_string(&entries)?, before);
+    // A repository no asset names is nobody's: as before.
+    for place in ["c", "bare-of-remote", "a", "plain"] {
+        let note = format!("from-{place}");
+        w.ok(place, &["checkpoint", "--note", &note], &[])?;
+        assert!(fs::read_to_string(&entries)?.contains(&note), "{place}");
+    }
+    // Named, the run is written from there.
+    w.ok(
+        "b",
+        &["checkpoint", "--note", "on-purpose", "--run", &w.run],
+        &[],
+    )?;
+    assert!(fs::read_to_string(&entries)?.contains("on-purpose"));
+    Ok(())
+}
