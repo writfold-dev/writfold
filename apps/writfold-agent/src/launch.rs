@@ -156,7 +156,7 @@ fn announce(kb: &start::Kb, run: &start::Run, both_given: bool) {
         say(&start::line(kb, run));
     }
     if let Some(line) = &run.passed {
-        let _ = start::PASSED.set(line.clone());
+        start::PASSED.get_or_init(|| line.clone());
     }
 }
 
