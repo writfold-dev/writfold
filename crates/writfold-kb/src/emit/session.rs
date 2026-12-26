@@ -3,6 +3,7 @@
 //! the session is given the two methods here.
 use super::{Answer, Frame, Output, Scope};
 use crate::error::Result;
+use crate::index::IndexState;
 use crate::index::{self, query};
 use crate::session::Session;
 
@@ -63,6 +64,23 @@ impl Answers for Session<'_> {
                 copy.notes.extend(faults.iter().cloned());
                 faulted = copy;
                 &faulted
+            }
+        };
+        let written = self.ws.written();
+        let made;
+        let answer = match written.is_empty() {
+            true => answer,
+            false => {
+                let mut copy = answer.clone();
+                copy.made = true;
+                if matches!(self.index, IndexState::Behind(_)) {
+                    copy.notes.push(format!(
+                        "the write was made ({}); the index is behind and a later command brings it up to date",
+                        written.join(", ")
+                    ));
+                }
+                made = copy;
+                &made
             }
         };
         let (examined, total, unreadable) = match answer.pinned_scope {

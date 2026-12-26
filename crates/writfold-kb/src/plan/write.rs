@@ -13,7 +13,7 @@ use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic};
+use crate::write::Op;
 use crate::{runs, time};
 use writfold_core::plan::{GateFact, Refusal, advance as advance_kernel};
 
@@ -45,7 +45,7 @@ pub(super) fn apply(ws: &Workspace, request: &Request, ops: &[Op]) -> Result<()>
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("plans need a KB under Git".into()))?;
-    atomic::apply(&ws.root, &state, ops, request.probe)
+    ws.apply(&state, ops, request.probe)
 }
 
 /// Answer after a write: the plan as it now stands.

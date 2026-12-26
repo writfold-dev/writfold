@@ -69,6 +69,19 @@ pub struct Workspace {
     /// What this command has seen of the tree (#1228); shares nothing
     /// unless the command only reads.
     pub look: look::SharedLook,
+    /// The files this command wrote (`Workspace::apply`, in [`crate::write`]), by clones too.
+    pub made: Made,
+}
+
+/// The paths of the writes a command made, relative to the KB's root.
+pub type Made = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
+
+impl Workspace {
+    /// The files this command wrote so far.
+    pub fn written(&self) -> Vec<String> {
+        let made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
+        made.clone()
+    }
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -107,6 +120,7 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
         seat: seat::Seat::default(),
         hook: false,
         look: look::SharedLook::default(),
+        made: Made::default(),
     };
     ws.seat = seat::Seat::at(&ws, None, cwd);
     Ok(ws)

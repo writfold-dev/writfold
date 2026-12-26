@@ -1,0 +1,119 @@
+"""A write that was made is exit 0 whatever the index can say of it (#1720).
+
+    python3 kb_made_write.py path/to/writfold
+
+With the index's write lock held by another process each write verb exits 0,
+names what it wrote and says the index is behind; a gate that does not pass
+still exits 2; ten writers at once count no exit 2. Exits 1 on the first
+failure.
+"""
+import glob
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+
+WRITFOLD = os.path.abspath(sys.argv[1])
+ROOT = tempfile.mkdtemp(prefix='writfold-made-', dir=os.environ.get('TMPDIR'))
+KB = os.path.join(ROOT, 'kb')
+ENV = {'PATH': os.environ['PATH'], 'HOME': os.path.join(ROOT, 'home'), 'TMPDIR': ROOT,
+       'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_AUTHOR_NAME': 't',
+       'GIT_AUTHOR_EMAIL': 't@example.invalid', 'GIT_COMMITTER_NAME': 't',
+       'GIT_COMMITTER_EMAIL': 't@example.invalid'}
+
+
+def fail(what):
+    print('FAIL:', what)
+    sys.exit(1)
+
+
+def put(path, text):
+    full = os.path.join(KB, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'w') as out:
+        out.write(text)
+
+
+def git(*args):
+    subprocess.run(['git', *args], cwd=KB, env=ENV, check=True, capture_output=True)
+
+
+def kb(*args, session='one'):
+    ran = subprocess.run([WRITFOLD, 'kb', *args, '--kb', KB], cwd=KB,
+                         env=dict(ENV, WRITFOLD_SESSION=session), capture_output=True, text=True)
+    return ran.returncode, ran.stdout + ran.stderr
+
+
+def made(expected, *args):
+    code, said = kb(*args)
+    if code != expected:
+        fail(f'{args}: exit {code}, not {expected}\n{said}')
+    return said
+
+
+os.makedirs(KB)
+os.makedirs(ENV['HOME'])
+git('init', '-q', '-b', 'main')
+made(0, 'init')
+for gate, command in (('passes', 'true'), ('breaks', 'false')):
+    put(f'.writfold/gates/{gate}.toml',
+        f'schema = "writfold-gate/1"\nid = "{gate}"\nversion = 1\nclass = "mechanical"\ntimeout_seconds = 30\n'
+        f'scope = ["docs/**"]\nargv = ["{command}"]\naccept = ["satisfied"]\n')
+put('.writfold/plans/work.toml',
+    'schema = "writfold-plan/1"\nname = "work"\nsteps = ["one: passes", "two: breaks"]\n')
+put('docs/a.md', 'a\n')
+git('add', '-A')
+git('commit', '-qm', 'policy')
+made(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 't', '--note', 'start')
+made(0, 'record', 'ticket', 'T-0', '--title', 'before')
+
+# Another process holds the index, as a long refresh of another writer does.
+held = [sqlite3.connect(path) for path in glob.glob(f'{KB}/.git/writfold/*.sqlite')]
+if not held:
+    fail('no index file to hold')
+for conn in held:
+    conn.execute('BEGIN IMMEDIATE')
+for args in (('checkpoint', '--note', 'held'),
+             ('record', 'ticket', 'T-1', '--title', 'one'),
+             ('observe', '--source', 'web', '--locator', 'x', '--status', 'ok'),
+             ('plan', 'set', 'work'),
+             ('gate', 'run', 'passes'),
+             ('plan', 'advance'),
+             ('status', 'T-0', '--set', 'done')):
+    said = made(0, *args)
+    if 'index=behind' not in said or 'the write was made (' not in said:
+        fail(f'{args} does not say the index is behind and what it wrote\n{said}')
+# A judgment that is not met stays 2.
+made(2, 'gate', 'run', 'breaks')
+for conn in held:
+    conn.rollback()
+    conn.close()
+
+FAILED = []
+
+
+def writer(n):
+    # Each in a session and a run of its own.
+    code, said = kb('checkpoint', '--new-run', '--project', 'demo', '--task', f'w{n}',
+                    '--note', 'start', session=f'w{n}')
+    if code != 0:
+        FAILED.append(f'new run: exit {code}\n{said}')
+    for round_ in range(4):
+        for args in (('checkpoint', '--note', f'writer {n} round {round_}'),
+                     ('record', 'ticket', f'WR-{n}{round_}', '--title', 'x'),
+                     ('gate', 'run', 'passes')):
+            code, said = kb(*args, session=f'w{n}')
+            if code != 0:
+                FAILED.append(f'{args}: exit {code}\n{said}')
+
+
+writers = [threading.Thread(target=writer, args=(n,)) for n in range(10)]
+for one in writers:
+    one.start()
+for one in writers:
+    one.join()
+if FAILED:
+    fail(f'{len(FAILED)} of 120 writes did not exit 0\n{FAILED[0]}')
+print('made: ok')

@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+- **fix: a write that was made answers exit 0** ([exit codes](json.md#exit-codes)). With the index held by another process, or another record unreadable, a write verb answered exit 2, which reads as "not done". `gate run` on a gate that did not pass is still 2.
+
 ## v0.6.0-dev.91.7.2
 
 **In the harness**
