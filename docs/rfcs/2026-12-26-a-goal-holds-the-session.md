@@ -581,7 +581,9 @@ words.
   open after it.
 - **The command's witness.** The same line, the session's folder, exit 0,
   the last call: a test for each (another line that passes; a call
-  after it; a failure; an uncertain end).
+  after it; a failure; an uncertain end). The failure is tested through
+  the `run` tool itself, with a command that exits 1, and not with a
+  result made by hand.
 - **The charge before the request.** A crash test at the boundary: after
   a kill between the synced line and the send, the resumed goal has one
   less.
@@ -731,9 +733,12 @@ options are in lower case).
 - `crates/writfold-harness-view/src/slash.rs`, and the path of `/work`
   (`live/play.rs`, `Msg::Work`, the shared state of `roots.rs`) for how
   a command of the prompt line reaches the policy.
-- `apps/writfold-agent/src/tools/run.rs`: that exit 0 and nothing else is
-  `Status::Ok`, and where a call's folder is, so that the witness is the
-  same line in the session's folder.
+- `apps/writfold-agent/src/tools/run.rs` and `run/said.rs`: a `run` that
+  ended with any exit code has `Status::Ok`; the code is in what the call
+  did (`Did::Exit`). The witness is `Did::Exit(Some(0))` of a call whose
+  status is `Ok`, never the status alone and never the result's text; and
+  where a call's folder is, so that the witness is the same line in the
+  session's folder.
 - `apps/writfold-agent/src/journal/codec.rs`: one `goal` line (set,
   ended, how), read at a resume.
 - `apps/writfold-agent/tests/scripted.rs` for the acceptance scripts.
