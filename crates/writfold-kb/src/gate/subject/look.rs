@@ -1,0 +1,160 @@
+//! What a dirty path of the subject is, as Git would commit it: its kind
+//! and, for a link or a submodule, its object. Nothing here opens what a
+//! path leads to: a link is read with `readlink`, a folder is asked for
+//! the commit checked out in it, and only regular files are left for Git
+//! to hash.
+//!
+//! The kind follows Git's own rule (`ce_mode_from_stat`). For a tracked
+//! path it is the work-tree mode `status` reports, which already holds
+//! that rule: where Git does not trust the executable bit or cannot make
+//! links (`core.fileMode=false`, `core.symlinks=false`), the index's mode
+//! stands. For a path Git does not track yet, a file is executable only
+//! when its bit is set and Git trusts the bit.
+use super::Subject;
+use crate::error::Result;
+use crate::workspace::{CANCELLED, budgets, find_repo};
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::Path;
+use writfold_runtime::git::start::Programs;
+use writfold_runtime::git::{
+    GitExecutable, KbDirty, KbRepository, kb_blob_id, kb_commit, kb_config,
+};
+
+/// What a path is in a tree of Git.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Kind {
+    File,
+    Executable,
+    Link,
+    Submodule,
+}
+
+impl Kind {
+    /// The kind a tree entry's mode says. A mode Git no longer writes
+    /// (`100664`) is a regular file, as Git reads it.
+    pub(crate) fn of(mode: u32) -> Kind {
+        match mode {
+            0o100_755 => Kind::Executable,
+            0o120_000 => Kind::Link,
+            0o160_000 => Kind::Submodule,
+            _ => Kind::File,
+        }
+    }
+
+    /// The mode Git writes for it: the word a digest holds.
+    pub(crate) fn mode(self) -> &'static str {
+        match self {
+            Kind::File => "100644",
+            Kind::Executable => "100755",
+            Kind::Link => "120000",
+            Kind::Submodule => "160000",
+        }
+    }
+}
+
+/// One dirty path as the work tree holds it.
+pub(super) enum Seen {
+    /// Not there: a commit would hold no such path.
+    Gone,
+    /// A regular file of this kind: Git hashes its bytes.
+    Bytes(Kind),
+    /// A link or a submodule, with the object Git would store for it.
+    Object(Kind, String),
+    /// A pipe, a socket, a device: nothing Git can store.
+    Other,
+}
+
+/// The look at the dirty paths of one subject.
+pub(super) struct Look<'a> {
+    pub(super) git: &'a GitExecutable<'a>,
+    pub(super) subject: &'a Subject,
+    /// Whether Git trusts the executable bit here, once it was asked.
+    trusted: Option<bool>,
+}
+
+impl<'a> Look<'a> {
+    pub(super) fn new(git: &'a GitExecutable<'a>, subject: &'a Subject) -> Self {
+        Look {
+            git,
+            subject,
+            trusted: None,
+        }
+    }
+
+    /// What `entry` is now.
+    pub(super) fn at(&mut self, entry: &KbDirty) -> Result<Seen> {
+        let file = self.subject.top.join(&entry.path);
+        let Ok(meta) = std::fs::symlink_metadata(&file) else {
+            return Ok(Seen::Gone);
+        };
+        let kind = meta.file_type();
+        if kind.is_symlink() {
+            return Ok(Seen::Object(Kind::Link, self.link(&file)?));
+        }
+        if kind.is_dir() {
+            // A folder is a path of its own only as a repository; the
+            // files under any other are dirty paths themselves.
+            return Ok(match self.checked_out(&file)? {
+                Some(commit) => Seen::Object(Kind::Submodule, commit),
+                None => Seen::Gone,
+            });
+        }
+        if !kind.is_file() {
+            return Ok(Seen::Other);
+        }
+        let bit = meta.permissions().mode() & 0o100 != 0;
+        Ok(Seen::Bytes(match entry.mode.map(Kind::of) {
+            // Tracked: Git said what it would commit this file as.
+            Some(as_git @ (Kind::File | Kind::Executable | Kind::Link)) => as_git,
+            _ if bit && self.trusts_the_bit()? => Kind::Executable,
+            _ => Kind::File,
+        }))
+    }
+
+    /// The blob Git would store for the link at `file`: the text it
+    /// holds, unfiltered.
+    fn link(&self, file: &Path) -> Result<String> {
+        use std::os::unix::ffi::OsStrExt as _;
+        let text = std::fs::read_link(file)?;
+        let text = text.as_os_str().as_bytes();
+        let id = kb_blob_id(
+            self.git,
+            &self.subject.git_dir,
+            text,
+            budgets()?,
+            &CANCELLED,
+        )?;
+        Ok(id.as_str().to_owned())
+    }
+
+    /// The commit checked out in the repository at `folder`, which is
+    /// what Git records for a submodule; `None` when the folder is no
+    /// repository of its own or has no commit yet.
+    fn checked_out(&self, folder: &Path) -> Result<Option<String>> {
+        let Some(repo) = find_repo(folder)?.filter(|repo| repo.work_tree == folder) else {
+            return Ok(None);
+        };
+        let inner = KbRepository {
+            git_dir: &repo.git_dir,
+            work_tree: None,
+            programs: Programs::Checked,
+        };
+        let commit = kb_commit(self.git, inner, "HEAD", budgets()?, &CANCELLED)?;
+        Ok(commit.map(|id| id.as_str().to_owned()))
+    }
+
+    /// Whether Git trusts the executable bit in this repository
+    /// (`core.fileMode`, true when unset). Asked once, and only when an
+    /// untracked file shows the bit.
+    fn trusts_the_bit(&mut self) -> Result<bool> {
+        if let Some(known) = self.trusted {
+            return Ok(known);
+        }
+        let reads = self.subject.reads();
+        let said = kb_config(self.git, reads, "core.fileMode", budgets()?, &CANCELLED)?;
+        let no = ["false", "no", "off", "0"];
+        let trusted = !said.is_some_and(|value| no.contains(&value.to_ascii_lowercase().as_str()));
+        self.trusted = Some(trusted);
+        Ok(trusted)
+    }
+}

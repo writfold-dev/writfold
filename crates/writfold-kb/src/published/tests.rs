@@ -15,6 +15,7 @@ fn status(ab: Option<(u64, u64)>, dirty: &[&str]) -> KbStatus {
             .map(|p| KbDirty {
                 path: (*p).to_owned(),
                 origin: None,
+                mode: None,
             })
             .collect(),
     }

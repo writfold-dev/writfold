@@ -443,6 +443,9 @@ fn stale_why(
             "the run's records changed since this receipt, or it is about another step".into(),
         );
     }
+    if r.form != super::subject::FORM {
+        return Ok(super::subject::OLDER.into());
+    }
     if let Some(why) = super::premises::why(&judged.premises) {
         return Ok(why);
     }

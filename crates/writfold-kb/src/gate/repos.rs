@@ -78,7 +78,13 @@ fn tree(git: &GitExecutable<'_>, ws: &Workspace, name: &str) -> Option<Vec<(Stri
     let declared = stores.get(name)?;
     let commit = crate::declared::store_commit(git, &git_dir, declared).ok()??;
     let entries = gate_ls_tree(git, &git_dir, &commit, budgets().ok()?, &CANCELLED).ok()?;
-    Some(entries.into_iter().map(|e| (e.path, e.id)).collect())
+    // Each path as the store's tree holds it: its mode, which says what
+    // it is, and its object.
+    let held = |e: writfold_runtime::git::GateEntry| {
+        let kind = super::subject::Kind::of(e.mode);
+        (e.path, format!("{}\0{}", kind.mode(), e.id))
+    };
+    Some(entries.into_iter().map(held).collect())
 }
 
 /// Read every store in `names`.

@@ -16,6 +16,10 @@ use writfold_domain::GitObjectId;
 pub struct GateEntry {
     pub path: String,
     pub id: String,
+    /// The entry's mode, as the tree holds it: `0o100644` a regular file,
+    /// `0o100755` an executable one, `0o120000` a link (its blob is the
+    /// text it holds), `0o160000` a submodule (its ID is a commit).
+    pub mode: u32,
 }
 
 /// Every entry of `commit`'s tree, recursively (`ls-tree -r -z`), as
@@ -48,9 +52,11 @@ pub fn gate_ls_tree(
             .rsplit(' ')
             .next()
             .ok_or(GitError::Malformed("ls-tree entry"))?;
+        let mode = meta.split(' ').next().unwrap_or_default();
         entries.push(GateEntry {
             path: path.to_owned(),
             id: id.to_owned(),
+            mode: u32::from_str_radix(mode, 8).map_err(|_| GitError::Malformed("ls-tree mode"))?,
         });
     }
     Ok(entries)
