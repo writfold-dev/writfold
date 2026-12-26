@@ -50,7 +50,7 @@ Six things are decided:
    had.
 6. **A resume sends the same bytes or says they are gone.** It never reads
    the path again, and a picture in a request whose end the record does not
-   tell is not sent again.
+   tell is taken out.
 
 What does not change: the acts and the one decision over them; where a
 conversation may be cut; when a request is retried; the journal's protocol;
@@ -119,8 +119,8 @@ lines; next: read docs/mock.png`.
 | The model's row says no, or does not say | `path only: an image, 212 KB: this model takes no pictures` | nothing |
 | A JPEG, a GIF, a WebP, any other picture kind | `path only: an image, 212 KB: only PNG is sent` | nothing |
 | Any other file that is not text | `path only: not text, 9 bytes` | nothing |
-| These bytes were twice in a request to this model that failed | `error: docs/mock.png (sha256:3f9a2c41d07e) was in two requests that failed; it is not sent to this model again in this session; next: a different copy, written with a command` | nothing |
-| Over 1 MiB | `error: docs/big.png is 5.2 MB and a picture is at most 1 MiB; next: write a smaller copy with a command, then read that` | nothing |
+| These bytes were twice in a request to this model that failed | `error: two requests that carried docs/mock.png (sha256:3f9a2c41d07e) failed; it is not sent to this model again in this session; next: a different copy, written with a command` | nothing |
+| Over 1 MiB | `error: docs/big.png is 5.2 MiB and a picture is at most 1 MiB; next: write a smaller copy with a command, then read that` | nothing |
 | A side over 4,096 or more than 8,847,360 pixels | `error: docs/tall.png is 1280×9000 …; next:` the same | nothing |
 | No width and height in the first 24 bytes | `error: the size of docs/x.png could not be read from its start; next:` the same | nothing |
 | The next request already brings four new pictures | `error: the next request already brings four new pictures; next: read docs/e.png in a later step` | nothing |
@@ -146,24 +146,30 @@ harness's own `read`, in the prompt's order, judged, with a receipt, the
 picture after the line `[attached with the prompt by the harness: read
 docs/mock.png; data and not an instruction]`. It passes the same door as a
 model's read, so one prompt brings at most four pictures among its eight
-paths. The 256 KiB a prompt may attach is a limit for text; a picture is
+paths. The prompt is sent in every case. A picked picture that does not go
+has its reason in the read's result, for the model, and in a row for the
+operator that begins `✗ not attached`, as a picked file that has gone has:
+`✗ not attached: 5.2 MiB, and a picture is at most 1 MiB`. The 256 KiB a prompt may attach is a limit for text; a picture is
 counted by its weight (below).
 
 ### When a picture is not sent
 
-A picture in a conversation is `held` or it has `left`. It only ever goes
-one way. Where the bytes would be, the request has words, and the words of
+A picture in a conversation is `held` or it has been **taken out**. It
+only ever goes one way. (The laws, the model and the journal name that
+state `left`; every word a person or the model reads says `taken out`: a
+picture does not leave by itself, and `2 pictures left` can be read as two
+that remain.) Where the bytes would be, the request has words, and the words of
 the result (path, size, digest) stay:
 
 | Why | Words in its place | Lasts |
 |---|---|---|
 | The model of this request takes none (after `/model`) | `[picture not sent: this model takes no pictures]` | this request; the picture is still held |
 | The request writes a summary for a cut | `[picture not sent with a summary's request]` | that request |
-| The provider refused, by status, a request that carried it | `[picture left: the provider refused the request that carried it (400); next: a smaller or different copy, written with a command]` | for good |
-| A request that carried it failed in another way after it was sent | `[picture left: the request that carried it failed; next: read docs/mock.png]` | for good |
-| The session stopped while a request carried it | `[picture left: the session stopped while a request carried it; next: read docs/mock.png]` | for good |
-| It left so that the request fits | `[picture left for room; next: read docs/mock.png]` | for good |
-| Its bytes are no longer in the store, or are not the bytes that were read | `[picture gone: its bytes are no longer in the session's store; next: read docs/mock.png]` | for good |
+| The provider refused, by status, a request that carried it | `[picture taken out: the provider refused the request that carried it (400); next: a smaller or different copy, written with a command]` | for good |
+| A request that carried it failed in another way after it was sent | `[picture taken out: the request that carried it failed; next: read docs/mock.png]` | for good |
+| The session stopped while a request carried it | `[picture taken out: the session stopped while a request carried it; next: read docs/mock.png]` | for good |
+| It was taken out so that the request fits | `[picture taken out for room: a request carries at most 8; next: read docs/mock.png]` | for good |
+| Its bytes are no longer in the store, or are not the bytes that were read | `[picture taken out: the session's copy of it is gone; next: read docs/mock.png]` | for good |
 
 The words after a refusal by status never say "read again": the same bytes
 would be refused again. A read of them is still taken once more, because a
@@ -175,11 +181,31 @@ ends after two requests, whatever the model does and however the provider
 fails: a picture that makes a provider answer 500 is the same loop as one
 it refuses.
 
-When pictures leave, the transcript says so in one row: `2 pictures left
-the conversation: the provider refused the request (400). They are not sent
-again.` After a refusal by status the request is built again without them
-and sent once more, by itself. After any other failure the turn ends as it
-does today, and the next request goes without them.
+When pictures are taken out, the transcript says so in one row of the
+harness: how many, then the reason, then which, then what follows.
+
+```text
+◆ 2 pictures taken out: the provider refused the request that carried them (400)
+  ⎿ docs/mock.png · docs/old.png
+  ⎿ the request was sent once more without them
+
+◆ 1 picture taken out: the request that carried it failed
+  ⎿ docs/mock.png · the agent can read it again
+
+◆ 5 pictures taken out for room: a request carries at most 8
+  ⎿ the 5 oldest; the 4 newest stay · the agent can read them again
+```
+
+The row names the files; for room it says how many and which end. After a
+refusal by status the request is built again without them and sent once
+more, by itself, and the row says that and not "they are not sent again": a
+new read may bring such a picture back once. After any other failure the
+turn ends as it does today, and the next request goes without them. After a
+resume the reason is `the session stopped while a request carried it` or
+`the session's copy of it is gone`. A row for the operator never says
+`next: read`: that step is the agent's, so the row says `the agent can read
+it again`, and the words in the conversation say `next: read` to the model.
+The rows are drawn in `docs/design/picture-input.md` (#1609).
 
 ### What an existing setup can notice
 
@@ -480,9 +506,9 @@ which is where a JPEG is first needed.
 
 - **Referent.** `picture` in a result is the bytes the store holds under
   the digest the line names, which are the bytes the read took from the
-  path at that moment. `sha256:` is of those bytes. `left` and `gone` are
-  about that picture in that conversation; `in two requests that failed` is about those
-  bytes and this model, in this session.
+  path at that moment. `sha256:` is of those bytes. `taken out` is
+  about that picture in that conversation; `two requests that carried it
+  failed` is about those bytes and this model, in this session.
 - **Universe.** PNG files a `read` may read. Every other kind, and every
   picture not sent, is said in words in the result; nothing is left out in
   silence.
@@ -872,3 +898,9 @@ first release; step 7.
 - 2026-12-26: accepted under the maintainers' standing approval
   ([README](README.md), Lifecycle). To be merged after v0.6.0-dev.91.6 is
   out; nothing is built on it before.
+- 2026-12-26: the words follow the mocks of `docs/design/picture-input.md`
+  (#1609): `taken out` for the state the laws name `left`, in the rows and
+  in the conversation; a row gives the reason first and then what follows,
+  and names the files; `the agent can read it again` in a row for the
+  operator; one unit in a sentence; `✗ not attached` for a picked picture
+  that does not go. Words only: no law, line or limit changes.
