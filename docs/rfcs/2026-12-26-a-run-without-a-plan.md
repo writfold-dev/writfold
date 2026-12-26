@@ -83,14 +83,37 @@ stays as it is.
   `Looked::Failed` gives `Unknown`, `Looked::Read` gives `Met` only when
   `planned && named`. `named` is true when the word names no template, else
   when a root splice of the run is of that template.
-- **Theorems:** `plan_set_implements`; `no_plan_never_set`;
-  `unread_plan_never_set`; `planned_step_met` (where `plan_set` is met,
-  `step_fact` is met only when the plan has no current step or the step
-  owes nothing: beside `plan.set`, a step is never met for want of a
-  plan); `plan_set_monotone` (the fold of a run's create-only plan records
-  never takes `planned` from true to false).
-- **Mutants:** met when `planned` is false; met on `Failed`; `named`
-  ignored. Each is killed by the law of the same name in order.
+- **Theorems.** They are checked: the draft
+  [`PlanSet.lean`](2026-12-26-a-run-without-a-plan/PlanSet.lean) beside
+  this file holds `planSet`, with `step_fact` restated as it is, and proves
+  each of these with Lean 4.35, core only (`sh check.sh lean`; no `sorry`,
+  and no axiom beyond `propext` and `Quot.sound`). When the kernel lands
+  they join the guard's requirement laws with the link theorem
+  `plan_set_implements`.
+  - `plan_set_met_iff`: met exactly for a plan that read, exists and is of
+    the template asked for.
+  - `no_plan_never_set`, `no_run_never_set`.
+  - `unread_plan_never_set`: unknown exactly when the plan did not read;
+    `unread_never_admits`.
+  - `step_met_without_plan`: the fact this RFC starts from, stated.
+  - `planned_step_met`: where `plan.set` is met, `step.met` is met only
+    when the plan has no current step or the step owes nothing. Beside
+    `plan.set`, a step is never met for want of a plan.
+  - `pair_needs_a_plan`: a rule that requires both never passes a run
+    without a plan.
+  - `planned_iff`, `named_iff`: the two facts as folds of the run's plan
+    records. A template spliced under a step does not make the plan its
+    own.
+  - `plan_set_monotone`, `named_monotone`, `planned_any_order`,
+    `named_is_planned`, and `met_stays_met`: records are create-only, so a
+    met answer stays met while the plan reads, in whatever order two
+    clones' records are read.
+- **Mutants** ([`mutants.py`](2026-12-26-a-run-without-a-plan/mutants.py)):
+  nine planted mistakes, each refused by Lean at the laws it names and at a
+  ground case: a run without a plan is set; the template is ignored; an
+  unread plan is set; an unread plan is quietly unmet; no run is set; an
+  unknown admits; only an unbroken row of splices is a plan; a splice under
+  a step names the plan; a `done` record is a plan.
 - **Model:** none changes. `spec/RunGraph` already holds that splices are
   create-only and that the fold is independent of order; `plan_set_monotone`
   is its consequence, stated in Lean.
@@ -233,5 +256,7 @@ template it names that does not exist.
 
 ## Decision log
 
+- 2026-12-26: The laws are checked by Lean beside this file, with nine
+  mutants.
 - 2026-12-26: Drafted. Ruling so far: `plan.set` is Core's and rides
   v0.6.0-dev.91.8 with its law.
