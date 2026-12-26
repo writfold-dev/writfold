@@ -442,32 +442,53 @@ Reverting is deleting one verb and two outcomes.
 
 ## Prior art
 
+Each link was opened on 26 December 2026.
+
 - **WARC** (ISO 28500; [1.1](https://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/)).
-  Its `revisit` record is our confirmation, with the same two cases as
-  profiles: `identical-payload-digest` and `server-not-modified`. Its
-  `WARC-Payload-Digest` beside every body is our `sha256`. We do not take
-  the container: a store here is Git files a person can read and cite by
-  line.
-- **CDX and CDXJ**, the index Common Crawl publishes
-  ([index server](https://index.commoncrawl.org/)): one line per capture
-  with a URL key, a time, a status and a digest. `outcomes` is that line.
-  A canonical URL key is where two tools disagree first, so `url::key` is
-  written down in the guide (step 1).
+  Its [`revisit`](https://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/#revisit)
+  record, "the revisitation of content already archived", is our
+  confirmation, with the same two cases as profiles:
+  `identical-payload-digest` and `server-not-modified`. Its
+  `WARC-Payload-Digest` is our `sha256`, with one difference: there the
+  field is optional, here a record without the digest is no record. We do
+  not take the container: a store here is Git files a person can read and
+  cite by line.
+- **CDXJ**, the index Common Crawl publishes
+  ([its index server](https://index.commoncrawl.org/); the line is
+  described in [pywb's manual](https://pywb.readthedocs.io/en/latest/manual/indexing.html#cdxj-format)):
+  one line per capture, a URL key and a time, then a JSON object with the
+  URL, the status and a digest. `outcomes` is that line. A canonical URL
+  key is where two tools disagree first, so `url::key` is written down in
+  the guide (step 1).
 - **in-toto and SLSA**
   ([statement](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md),
-  [provenance](https://slsa.dev/spec/v1.0/provenance)): a subject named by
-  digest, and a predicate that says who made it from what. `by`, `config`
-  and each outcome's `sha256` are that shape. We take the idea that the
-  verifier recomputes digests and trusts no claim; not the envelope or
-  signatures, since Git history says who committed.
-- **OpenLineage** ([object model](https://openlineage.io/docs/spec/object-model)):
-  a run with a start and an end event, so a run that died is visible as a
-  start without an end. Here the receipt plays that part: no retained
-  report is `unknown`.
+  [build provenance](https://slsa.dev/spec/v1.2/build-provenance)): a
+  subject that must carry a digest and is "matched purely by digest", and
+  a predicate that says who made it from what. `by`, `config` and each
+  outcome's `sha256` are that shape. We take the step both give their
+  verifier, which hashes the artifact itself and compares it with the
+  subject ([in-toto's validation model](https://github.com/in-toto/attestation/blob/main/docs/validation.md),
+  [SLSA, verifying artifacts](https://slsa.dev/spec/v1.2/verifying-artifacts)).
+  We do not take the envelope or signatures, on which their trust in the
+  maker rests: here Git history says who committed, and the maker's word
+  is not what the verdict rests on.
+- **OpenLineage** ([object model](https://openlineage.io/docs/spec/object-model),
+  [run cycle](https://openlineage.io/docs/spec/run-cycle/)): a run has one
+  ID and a row of events, usually `START` first and one of the terminal
+  `COMPLETE`, `ABORT` or `FAIL` last. A reader can therefore see a run
+  that died as a start with no terminal event; that reading is ours, the
+  specification does not state it. Here the receipt plays that part: no
+  retained report is `unknown`.
 - **Sitemaps** ([protocol](https://www.sitemaps.org/protocol.html)) and
-  **HTTP validators** ([RFC 9110, section 13](https://www.rfc-editor.org/rfc/rfc9110#section-13)):
-  `lastmod` and `ETag` are the source's own word on change. A 304 counts
-  only for the validator we sent (`mismatch_confirms_nothing`).
+  **HTTP** ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110): validator
+  fields in [section 8.8](https://www.rfc-editor.org/rfc/rfc9110#section-8.8),
+  conditional requests in [section 13](https://www.rfc-editor.org/rfc/rfc9110#section-13),
+  304 in [section 15.4.5](https://www.rfc-editor.org/rfc/rfc9110#section-15.4.5)):
+  a sitemap's `lastmod` and HTTP's `ETag` and `Last-Modified` are the
+  source's own word on change. A 304 counts only for the validator we
+  sent (`mismatch_confirms_nothing`); the rule by which a cache picks the
+  stored response a 304 speaks of is
+  [RFC 9111, section 4.3.4](https://www.rfc-editor.org/rfc/rfc9111#section-4.3.4).
   `robots.txt` ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)) is
   obeyed already.
 
@@ -518,3 +539,10 @@ Steps 1 and 2 need no decision from this RFC and can go first.
 - 2026-12-26: Drafted from field experience adopting the crawler on an
   existing knowledge base, and from four runs against the released
   binaries. Proposed: not accepted, nothing built.
+- 2026-12-26: Prior art checked against its sources. Corrected: WARC's
+  payload digest is optional; Common Crawl's index is CDXJ and its server
+  page does not describe the line; SLSA 1.0 is retired, so the link is
+  1.2; the verifier's digest comparison is in two other pages than the
+  ones linked; OpenLineage does not state that a dead run shows as a
+  start without an end; HTTP validators are section 8.8 of RFC 9110, not
+  section 13.
