@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.6
 
+Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
+
 **In core**
 
 - **fix: a `find` of common words no longer takes seconds on a KB with very large files** ([#1533](https://github.com/writfold-dev/writfold/issues/1533)). The line shown under a text match was marked in the whole body at once, which for a body of 5 MB that holds the word took about 2 s. A long body is marked part by part, up to the first match. Same answers: 5.3 s before, 0.5 s after, for two common words on a field-shaped generated KB. A `find` of one word that names tens of thousands of headings asks for the name and line of the rows it shows only, where it asked for every one.
