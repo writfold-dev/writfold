@@ -208,8 +208,9 @@ pub struct Spec<'a> {
     pub network: bool,
     /// Approved folders beyond the tree.
     pub more: &'a Folders,
-    /// Writable places bound last, so they stay writable inside a read-only
-    /// `.writfold/` or KB: a gate's declared outputs and its artifacts.
+    /// Writable places bound over what is read-only, so they stay writable
+    /// inside a read-only `.writfold/` or KB: a gate's declared outputs and
+    /// its artifacts. What is kept and lies in one stays read-only.
     pub outputs: &'a [PathBuf],
     pub tools: &'a Tools,
     /// The working directory.
@@ -365,9 +366,7 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
         }
     }
     kept(&mut cmd, &mut held, spec, own);
-    for place in spec.outputs {
-        cmd.arg("--bind").arg(place).arg(place);
-    }
+    outputs::bind(&mut cmd, spec);
     // After every bind, so a socket in a folder bound back is covered too.
     for socket in super::sockets::listening(&hidden, &bound(spec)) {
         cmd.arg("--ro-bind").arg("/dev/null").arg(socket);
@@ -396,5 +395,6 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     cmd
 }
 
+mod outputs;
 #[cfg(test)]
 mod tests;
