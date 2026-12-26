@@ -44,18 +44,18 @@ fn a_range_never_claims_the_whole_file_and_a_gap_stays_a_gap() {
 
 #[test]
 fn a_range_that_is_not_one_or_starts_past_the_end_is_refused_with_a_next_step() {
-    assert_eq!(misfit("a.rs", "", 3), None);
-    assert_eq!(misfit("a.rs", "L2-L9", 3), None);
-    assert_eq!(misfit("a.rs", "L3", 3), None);
+    assert_eq!(misfit("a.rs", "", 3, None), None);
+    assert_eq!(misfit("a.rs", "L2-L9", 3, None), None);
+    assert_eq!(misfit("a.rs", "L3", 3, None), None);
     for bad in ["9-5", "L0", "lines 2 to 3", "-"] {
-        let why = misfit("a.rs", bad, 3).unwrap_or_default();
+        let why = misfit("a.rs", bad, 3, None).unwrap_or_default();
         assert!(why.contains("is not a line range"), "{bad}: {why}");
         assert!(why.ends_with("next: read a.rs L1-L3"), "{bad}: {why}");
     }
-    let past = misfit("a.rs", "L4-L8", 3).unwrap_or_default();
+    let past = misfit("a.rs", "L4-L8", 3, None).unwrap_or_default();
     assert!(past.contains("has 3 lines"), "{past}");
     assert!(past.ends_with("next: read a.rs L1-L3"), "{past}");
-    let empty = misfit("e.rs", "L1", 0).unwrap_or_default();
+    let empty = misfit("e.rs", "L1", 0, None).unwrap_or_default();
     assert!(empty.ends_with("next: read e.rs"), "{empty}");
 }
 

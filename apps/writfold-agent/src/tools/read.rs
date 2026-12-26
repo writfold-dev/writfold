@@ -115,11 +115,11 @@ struct Loaded {
 
 /// How much of one file a read takes in: of the trees, and beyond them,
 /// where what lies is nothing the session measured.
-const MOST: u64 = 16 * 1024 * 1024;
-const BEYOND_MOST: u64 = 4 * 1024 * 1024;
+pub(super) const MOST: u64 = 16 * 1024 * 1024;
+pub(super) const BEYOND_MOST: u64 = 4 * 1024 * 1024;
 
-const CUT: &str = "# cut: the file is larger than 16 MiB; only its start was read, and there is more\nnext: `run` with `sed -n 'A,Bp'` for the lines you need, or search it";
-const BEYOND_CUT: &str = "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need";
+const CUT: &str = "# cut: the file is larger than 16 MiB; only its start was read, and there is more\nnext: `run` with `sed -n 'A,Bp'` or `tail -n N` for the lines you need, or search it";
+const BEYOND_CUT: &str = "# cut: the file is beyond the work tree and larger than 4 MiB; only its start was read\nnext: `run` with `read` for its folder, and take the part you need with `sed -n 'A,Bp'` or `tail -n N`";
 
 impl Read {
     /// The judged file beyond the trees.
@@ -282,9 +282,7 @@ impl Tool for Read {
         }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
         let (range, plain) = bound::form(args);
-        if let Some(mut why) = bound::misfit(&call.subject, range, total) {
-            // The part taken in ends there; the file need not.
-            cut.inspect(|note| a_line_after(&mut why, note));
+        if let Some(why) = bound::misfit(&call.subject, range, total, cut) {
             return failed(why);
         }
         let selected = match left {

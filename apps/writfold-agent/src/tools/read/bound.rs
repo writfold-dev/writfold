@@ -79,7 +79,9 @@ pub fn starts(bytes: &[u8]) -> Vec<usize> {
 
 /// Why a range cannot be read from a file of `total` lines, with the step
 /// that would: a range that is not one, or one that starts after the end.
-pub fn misfit(path: &str, args: &str, total: u64) -> Option<String> {
+/// `cut` is said when only the file's first `total` lines were taken in:
+/// the file need not end there, and another tool reaches the rest.
+pub fn misfit(path: &str, args: &str, total: u64, cut: Option<&str>) -> Option<String> {
     if args.trim().is_empty() {
         return None;
     }
@@ -93,9 +95,14 @@ pub fn misfit(path: &str, args: &str, total: u64) -> Option<String> {
             "error: {:?} is not a line range (L5-L9, 5-9 or L5); next: {whole}",
             args.trim()
         )),
-        Some((first, _)) if first > total => Some(format!(
-            "error: {path} has {total} lines and the range starts at line {first}; next: {whole}"
-        )),
+        Some((first, _)) if first > total => Some(match cut {
+            Some(note) => format!(
+                "error: line {first} of {path} is past the part a read takes in, which ends at line {total}\n{note}"
+            ),
+            None => format!(
+                "error: {path} has {total} lines and the range starts at line {first}; next: {whole}"
+            ),
+        }),
         Some(_) => None,
     }
 }

@@ -28,7 +28,29 @@ fn a_file_longer_than_a_read_takes_in_says_that_there_is_more() -> Result<(), St
     }
     let out = crate::tools::done(&read, &call("long.txt", "L167773-L167774"));
     assert_eq!(out.status, Status::Error);
-    assert!(out.text.contains("there is more"), "{}", out.text);
+    for way in ["past the part", "sed -n", "tail -n"] {
+        assert!(out.text.contains(way), "{way}: {}", out.text);
+    }
+    assert!(!out.text.contains("next: read "), "{}", out.text);
+    let edit = crate::tools::edit::Edit {
+        work: Default::default(),
+        trees: Default::default(),
+        kb: tree.clone(),
+        tree: tree.clone(),
+        seen: read.seen.clone(),
+    };
+    let change = Call {
+        tool: "edit".into(),
+        kind: Kind::Write,
+        args: serde_json::json!({"before": "x", "after": "y"}).to_string(),
+        ..call("long.txt", "")
+    };
+    let out = crate::tools::done(&edit, &change);
+    assert_eq!(out.status, Status::Error, "{}", out.text);
+    for way in ["larger than the 16 MiB", "sed -i"] {
+        assert!(out.text.contains(way), "{way}: {}", out.text);
+    }
+    assert!(!out.text.contains("next: read "), "{}", out.text);
     let out = crate::tools::done(&read, &call("short.txt", ""));
     assert!(!out.text.contains("there is more"), "{}", out.text);
     assert_eq!(out.receipt.coverage, Coverage::Whole);
