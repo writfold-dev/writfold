@@ -1,4 +1,5 @@
 use super::bound::{self, DEFAULT_LINES, HARD_BYTES, HARD_LINES, misfit, range, select};
+mod long;
 use super::*;
 use std::process::Command;
 use writfold_harness::id::{AgentId, CallId};

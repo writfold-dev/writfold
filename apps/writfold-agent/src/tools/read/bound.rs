@@ -248,3 +248,18 @@ pub fn next(name: &str, lines: Lines) -> Option<String> {
         format!("next: read {name} L{after}-L{last}")
     })
 }
+
+/// The first `most` bytes of `file`, in whole lines when the part holds
+/// one, and whether the file goes on after them.
+pub(super) fn start_of(file: &mut std::fs::File, most: u64) -> std::io::Result<(Vec<u8>, bool)> {
+    let mut bytes = Vec::new();
+    let mut part = std::io::Read::take(file, most.saturating_add(1));
+    std::io::Read::read_to_end(&mut part, &mut bytes)?;
+    let most = usize::try_from(most).unwrap_or(usize::MAX);
+    let more = bytes.len() > most;
+    if more {
+        let end = (bytes.iter().take(most)).rposition(|byte| *byte == b'\n');
+        bytes.truncate(end.map_or(most, |end| end.saturating_add(1)));
+    }
+    Ok((bytes, more))
+}
