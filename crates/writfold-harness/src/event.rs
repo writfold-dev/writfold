@@ -577,6 +577,16 @@ pub enum View {
     Branch(Option<String>),
     /// How the work tree stands (#949). A host-side view only.
     Tree(Tree),
+    /// A resume reconciled this call to the receipt its gate filed (#456):
+    /// it is not uncertain, now or when it is closed (#1539). A host-side
+    /// view only.
+    Reconciled {
+        call: CallId,
+        receipt: String,
+    },
+    /// The operator recorded this call's attempt as failed (#1542): it is
+    /// not uncertain either. A host-side view only.
+    Abandoned(CallId),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

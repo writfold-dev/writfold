@@ -5,6 +5,9 @@ use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 use crossterm::terminal;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
 
 pub const PASTE_ON: &str = "\x1b[?2004h";
 pub const PASTE_OFF: &str = "\x1b[?2004l";
@@ -42,7 +45,42 @@ fn restore() {
     let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
     let _ = stdout.flush();
     let _ = terminal::disable_raw_mode();
+    HELD.store(false, Ordering::SeqCst);
 }
+
+/// Whether a [`Terminal`] is held.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// Give the terminal back from a thread that must not wait (#1545), for
+/// the process is about to die: what [`restore`] does, past the lock of
+/// standard output, which another thread may hold for good. A terminal
+/// that stopped reading holds up every write to it, this one too, so the
+/// write is left to a thread of its own for [`PATIENCE`], and the mode is
+/// set whether or not it was taken. Nothing when no terminal is held.
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "best-effort restore before the process leaves at once"
+)]
+pub fn give_back() {
+    if !HELD.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    let overlay = OVERLAY.swap(false, Ordering::SeqCst);
+    let leave = if overlay { LEAVE_OVERLAY } else { "" };
+    let text = format!("{leave}{MOUSE_OFF}{PASTE_OFF}{SHOW_CURSOR}");
+    let (wrote, written) = mpsc::channel();
+    let spawned = thread::Builder::new().spawn(move || {
+        let _ = rustix::io::write(rustix::stdio::stdout(), text.as_bytes());
+        let _ = wrote.send(());
+    });
+    if spawned.is_ok() {
+        let _ = written.recv_timeout(PATIENCE);
+    }
+    let _ = terminal::disable_raw_mode();
+}
+
+/// How long [`give_back`] waits for the terminal to take its last words.
+const PATIENCE: Duration = Duration::from_millis(200);
 
 /// The terminal in raw mode, given back when this is dropped, when the
 /// process panics on any thread, or by [`Terminal::leave`].
@@ -58,6 +96,7 @@ impl Terminal {
             previous(info);
         }));
         terminal::enable_raw_mode()?;
+        HELD.store(true, Ordering::SeqCst);
         let mut stdout = io::stdout();
         stdout.write_all(PASTE_ON.as_bytes())?;
         stdout.write_all(HIDE_CURSOR.as_bytes())?;

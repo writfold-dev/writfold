@@ -7,7 +7,12 @@ exists, mostly a step of the component boundaries epic
 ([#1384](https://github.com/writfold-dev/writfold/issues/1384)), whose
 order it does not change.
 
-Counted on `origin/main` at `f325a510d`, 25 December 2026. The commands
+Counted on `origin/main` at `f325a510d`, 25 December 2026; the three rows
+of bounded checks were counted again with #1390, which also made 25 runs
+that a script generated into configuration files, and again when the
+lexer's harness, the three of the pastes' ranges, one more mutant of
+`KbHookRead`, two small configurations of `HarnessSite` and one of
+`RunGraph` came in. The commands
 are at the end; count again before quoting a number.
 
 ## What exists
@@ -15,12 +20,30 @@ are at the end; count again before quoting a number.
 | Evidence | Count | About | Runs |
 |---|---|---|---|
 | Lean claims over extracted Rust | 673, all proved, with 1,253 mutants | `writfold-core` only; 206 of them the harness's decisions (`native`) | in a release whose core, `proofs/` or mutants changed, about five hours; reused otherwise |
-| TLA+ models | 25, with 205 configurations (127 mutants, 39 probes) | 13 protocols of the KB and its runs, 12 of the harness | by hand. In no gate and no release ([#1390](https://github.com/writfold-dev/writfold/issues/1390), open) |
-| Kani | 3 harness sites, 7 runs: `intake` one push; `damage` six pairs of frames of one row | `writfold-harness`, `writfold-harness-view` | by hand, `scripts/bounded` |
-| loom | 1 test, 4 scenarios | the queue between the input thread and the loop | by hand, `scripts/bounded` |
+| TLA+ models | 26, with 239 configurations (149 mutants, 48 probes); 238 are runs, and one has never ended and is declared so | 14 protocols of the KB and its runs, 12 of the harness | `scripts/bounded run`, recorded in `bounded.json`; the quality gate refuses a model, a configuration or a citation without a current record ([#1390](https://github.com/writfold-dev/writfold/issues/1390)). In no release |
+| Kani | 7 harness sites, 11 runs: `intake` one push; `damage` six pairs of frames of one row; one step of the lexer on a text of up to 6 bytes; three laws of the ranges under a prompt's pastes, every integer | `writfold-harness`, `writfold-harness-view`, `writfold-syntax`, `writfold-agent` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
+| loom | 1 test, 4 scenarios | the queue between the input thread and the loop | `scripts/bounded run --tool loom`, recorded with the models |
 | Module order inside a crate | 13 crates checked; 97 listed edges against the order, which may only fall | every crate | every quality gate ([#1389](https://github.com/writfold-dev/writfold/issues/1389), done) |
 | Wiring tests (a proved kernel is called with the right facts) | 0; `laws/wiring.toml` does not exist | — | — |
 | Tests | 805 in the agent, 337 in the harness, 263 in the view, 1,742 in `writfold-kb`, 482 in the core; 39 terminal scripts, 24 of them in a pseudo-terminal | | the unit gate |
+
+**A record says that a model was checked, not that the code is the
+model.** `bounded.json` shows that each configuration said what it
+must for the model and the configuration as they are in the tree. It does
+not show that the code takes its steps in the model's order:
+`KbHookRead.tla` found no error while the code made a hook's view before
+the read transaction the model had it in
+([#1479](https://github.com/writfold-dev/writfold/issues/1479)). Nor does the tie of
+[#1473](https://github.com/writfold-dev/writfold/issues/1473): ten models
+name the functions they stand for, and a named function that changes
+fails the gate until someone has read it against the model and recorded
+why the model still stands for it. That asks for a look at a change; the
+function of #1479 had not changed. A test
+that compares the order of named steps finds only an order somebody
+already suspected ([#1498](https://github.com/writfold-dev/writfold/issues/1498),
+a pilot); giving every statement on the hook's connection to a step of
+the model is not built
+([#1505](https://github.com/writfold-dev/writfold/issues/1505)).
 
 **Drawing has no proof.** The layout kernel is an accepted RFC
 ([#1397](https://github.com/writfold-dev/writfold/issues/1397)) whose
@@ -45,11 +68,18 @@ tests that no row is too wide, each for its own screen.
 
 ## What to do first
 
-1. **#1390, run what exists.** 25 models, 205 configurations, 7 Kani runs
-   and the loom test are written and nobody knows whether they pass today.
-   It is tooling, touches no product code, and every other row's bounded
-   evidence lands in its lanes. Two models were added since its title was
-   written (it says 23).
+1. **#1390, run what exists.** Done: every model, harness and loom test
+   is declared with what it must say, run by one command and recorded, and
+   the quality gate refuses a change of one without its run. It touched no
+   product code, and every other row's bounded evidence lands in its
+   lanes. The first full run found one mutant that had passed since
+   18 December (`HarnessSite.mutant-RedispatchLate`: with the cancel
+   obeyed no result is late, so it was the base model) and one
+   configuration no run of which has ever ended (`RunGraph.wide.cfg`,
+   which did not finish). Two passing configurations could not reach
+   what they were about, and have a small one beside them now; looking
+   for that in every run is #1530. What ties a model to its code is
+   #1473, #1498 and #1505.
 2. **#1399, the frame checker.** The cheapest evidence drawing can have,
    and the measurement that says whether the proofs of #1400 pay.
 3. **#1396, the first wiring tests.** Without them a claim says something
@@ -74,8 +104,9 @@ Then #1400. The rest follows the epic.
 ## What Tauten would have to offer
 
 So that a project gets these lanes with little setup. Today Writfold has
-`scripts/bounded`, 96 lines of shell that fetch Kani, check its digest
-and name seven harnesses by hand; TLC has no runner at all.
+`scripts/bounded` with its own declaration (`bounded.toml`) and record
+(`bounded.json`), about 900 lines of Python and their tests that
+a lane of Tauten would replace (#1390).
 
 | Need | Tauten today | Planned there | Still missing |
 |---|---|---|---|
@@ -94,6 +125,7 @@ Filed as tauten-dev/tauten#198.
 ```sh
 python3 -c "import json;print(len(json.load(open('proofs/claims.json'))['claims']))"
 ls spec/*.tla | wc -l; ls spec/*.cfg | wc -l; ls spec/*mutant*.cfg | wc -l; ls spec/*probe*.cfg | wc -l
+scripts/bounded check | tail -1; scripts/bounded plan --all --again | tail -1
 grep -rn "kani::proof" --include=*.rs crates apps | wc -l
 grep -rln "cfg(loom)" --include=*.rs crates apps
 python3 -c "import tomllib;print(sum(len(c.get('against',[])) for c in tomllib.load(open('boundaries.toml','rb'))['crate'].values()))"

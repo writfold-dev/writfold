@@ -13,6 +13,8 @@ struct Inner {
     flags: BTreeMap<u32, Arc<AtomicBool>>,
     /// What each stop set, by the agent it was asked for.
     groups: BTreeMap<u32, Vec<u32>>,
+    /// The session is ending (#1545): every flag is up and stays up.
+    ended: bool,
 }
 
 /// The cancel flags of a session, keyed by agent.
@@ -28,7 +30,23 @@ impl Cancels {
 
     /// The flag a request of `agent` watches.
     pub fn flag(&self, agent: AgentId) -> Arc<AtomicBool> {
-        self.locked().flags.entry(agent.0).or_default().clone()
+        let mut inner = self.locked();
+        let ended = inner.ended;
+        let flag = inner.flags.entry(agent.0).or_default();
+        if ended {
+            flag.store(true, Ordering::Relaxed);
+        }
+        flag.clone()
+    }
+
+    /// End every request in flight, and every later one as it starts: the
+    /// session is ending.
+    pub fn end(&self) {
+        let mut inner = self.locked();
+        inner.ended = true;
+        for flag in inner.flags.values() {
+            flag.store(true, Ordering::Relaxed);
+        }
     }
 
     /// End the requests in flight of `agents` (a stop for `root` and what
@@ -51,6 +69,9 @@ impl Cancels {
     /// flags its stop set, and its own, are down again.
     pub fn settle(&self, root: AgentId) {
         let mut inner = self.locked();
+        if inner.ended {
+            return;
+        }
         let mut down = inner.groups.remove(&root.0).unwrap_or_default();
         down.push(root.0);
         for agent in down {

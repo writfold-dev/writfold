@@ -357,7 +357,9 @@ impl Engine {
         let wants = self.wants(call).unwrap_or_default();
         // Nor what the agent was not given: that yes is for one call.
         let lacks = self.lacks(call.agent);
-        (wants.must.iter())
+        // And the network a call would use, as a checker's of `kb` (#1280).
+        let used = (wants.would.iter()).filter(|want| want.act == Act::Reach);
+        (wants.must.iter().chain(used))
             .filter(|want| lacks.iter().all(|(act, _)| *act != want.act))
             .map(|want| (reach_of(want), want.effect(call.id.0)))
             .filter(|(reach, made)| match reach {

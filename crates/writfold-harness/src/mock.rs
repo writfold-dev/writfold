@@ -12,7 +12,7 @@ use crate::{
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
     wants::{Act, Places, Wants},
 };
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub mod demo;
 
@@ -22,6 +22,8 @@ pub struct ScriptedModel {
     /// What a cut would do, for a test of one; none keeps no conversation.
     pub weight: Option<crate::event::Weight>,
     scripts: BTreeMap<AgentId, VecDeque<Vec<ModelStep>>>,
+    /// Agents whose request after the last scripted one is never answered.
+    held: BTreeSet<AgentId>,
     /// Everything released to the model, in order, for tests to inspect.
     pub seen: Vec<(AgentId, Released)>,
     /// Every rewind it was asked for: the agent and the prompts kept.
@@ -31,6 +33,12 @@ pub struct ScriptedModel {
 impl ScriptedModel {
     pub fn script(&mut self, agent: AgentId, batches: Vec<Vec<ModelStep>>) {
         self.scripts.insert(agent, batches.into());
+    }
+
+    /// Never answer `agent` once its script is used up, and let nothing
+    /// end the wait: what an end that cannot finish is tested against.
+    pub fn hold(&mut self, agent: AgentId) {
+        self.held.insert(agent);
     }
 }
 
@@ -48,10 +56,11 @@ impl Model for ScriptedModel {
         for row in released {
             self.seen.push((agent, row.clone()));
         }
-        self.scripts
-            .get_mut(&agent)
-            .and_then(VecDeque::pop_front)
-            .unwrap_or_else(|| vec![ModelStep::Done])
+        let scripted = self.scripts.get_mut(&agent).and_then(VecDeque::pop_front);
+        while scripted.is_none() && self.held.contains(&agent) {
+            std::thread::park();
+        }
+        scripted.unwrap_or_else(|| vec![ModelStep::Done])
     }
 }
 

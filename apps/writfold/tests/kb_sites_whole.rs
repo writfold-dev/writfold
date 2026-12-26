@@ -5,8 +5,10 @@
 //! refused; with no marker the word is met, with a line saying so, and the
 //! other requirements still hold; a session with a hole is refused.
 mod own_home;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::Output;
+use std::process::{Command, Output, Stdio};
+use std::time::Duration;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -41,7 +43,7 @@ fn kb(dir: &Path, rule: &str) -> Result {
     Ok(())
 }
 
-fn commit(dir: &Path, extra: &[&str], env: &[(&str, &str)]) -> Result<Output> {
+fn command(dir: &Path, extra: &[&str], env: &[(&str, &str)]) -> Command {
     let mut cmd = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"));
     cmd.args([
         "kb",
@@ -60,7 +62,11 @@ fn commit(dir: &Path, extra: &[&str], env: &[(&str, &str)]) -> Result<Output> {
     for (k, v) in env {
         cmd.env(k, v);
     }
-    Ok(cmd.output()?)
+    cmd
+}
+
+fn commit(dir: &Path, extra: &[&str], env: &[(&str, &str)]) -> Result<Output> {
+    Ok(command(dir, extra, env).output()?)
 }
 
 fn said(out: &Output) -> String {
@@ -136,5 +142,66 @@ fn a_session_with_a_hole_is_refused_and_a_whole_one_is_not() -> Result {
     // The environment names the session as `--session` does.
     let by_env = commit(&dir, &[], &[("WRITFOLD_SESSION", "hole1")])?;
     assert!(!by_env.status.success(), "{}", said(&by_env));
+    Ok(())
+}
+
+/// Runs the commit's check and ends it when it has not answered: a binding
+/// that is a pipe must hold up nothing.
+fn bounded(dir: &Path) -> Result<Output> {
+    let mut cmd = command(dir, &[], &[]);
+    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = cmd.spawn()?;
+    for _ in 0..600 {
+        if child.try_wait()?.is_some() {
+            return Ok(child.wait_with_output()?);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    child.kill()?;
+    child.wait()?;
+    Err("the check did not end".into())
+}
+
+#[test]
+fn a_binding_that_does_not_read_makes_the_shell_an_agents() -> Result {
+    for case in ["pipe", "no permission", "not UTF-8", "folder", "absent"] {
+        let scratch = Dir::new("whole-binding")?;
+        let dir = scratch.join("kb");
+        kb(&dir, WHOLE)?;
+        let at = dir.join(".writfold/harness/host.toml");
+        std::fs::create_dir_all(dir.join(".writfold/harness"))?;
+        match case {
+            "pipe" => {
+                let made = crate::own_home::command("mkfifo").arg(&at).status()?;
+                assert!(made.success(), "mkfifo");
+            }
+            "no permission" => {
+                std::fs::write(&at, "held")?;
+                std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o000))?;
+                // Root reads what no permission is given for.
+                if std::fs::read(&at).is_ok() {
+                    continue;
+                }
+            }
+            "not UTF-8" => std::fs::write(&at, [0xff, 0xfe])?,
+            "folder" => std::fs::create_dir(&at)?,
+            _ => {}
+        }
+        let out = bounded(&dir)?;
+        let text = said(&out);
+        if case == "absent" {
+            assert!(out.status.success(), "{text}");
+            assert!(text.contains("not asked"), "{text}");
+            continue;
+        }
+        assert!(!out.status.success(), "{case}: {text}");
+        assert!(text.contains("owes: no session"), "{case}: {text}");
+        let note = "this shell counts as an agent's";
+        assert_eq!(text.matches(note).count(), 1, "{case}: {text}");
+        assert!(
+            text.contains(".writfold/harness/host.toml"),
+            "{case}: {text}"
+        );
+    }
     Ok(())
 }

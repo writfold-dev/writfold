@@ -31,6 +31,7 @@ use std::path::{Path, PathBuf};
 use writfold_core::guard::Fact;
 use writfold_core::guard::after::{found, owed};
 use writfold_core::guard::require::Looked;
+use writfold_runtime::git::reads::{self, Reads};
 
 /// The default deadline for taking one state, in milliseconds
 /// (`WRITFOLD_HOOK_DEADLINE_MS` overrides it, as for the other sites).
@@ -43,17 +44,17 @@ fn text<'a>(input: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
 /// Run `f` in a thread the hook abandons at the deadline.
 fn within<T: Send + 'static>(f: impl FnOnce() -> Option<T> + Send + 'static) -> Option<T> {
     let (send, answer) = std::sync::mpsc::channel();
+    let limit = crate::hook::site::deadline(WITHIN_MS);
+    let ends = Some(reads::abandoned(limit));
     std::thread::spawn(move || {
+        let _reads = Reads::until(ends);
         #[expect(
             clippy::let_underscore_must_use,
             reason = "a send after the deadline has no reader, by design"
         )]
         let _ = send.send(f());
     });
-    answer
-        .recv_timeout(crate::hook::site::deadline(WITHIN_MS))
-        .ok()
-        .flatten()
+    answer.recv_timeout(limit).ok().flatten()
 }
 
 /// The distinct repositories the places are in, in order.

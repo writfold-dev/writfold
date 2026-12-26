@@ -68,25 +68,58 @@ fn strength(effort: &str) -> Tone {
     }
 }
 
+/// The effort as the line writes it (#1573). One that is sent stands in the
+/// colour of its strength. The model's own is quiet: in parentheses where the
+/// provider said which it is, else the word `default`.
+pub(super) struct Effort {
+    tone: Tone,
+    word: String,
+    own: bool,
+}
+
+impl Effort {
+    pub(super) fn of(sent: Option<&str>, own: Option<&str>) -> Self {
+        let (tone, word) = match (sent, own) {
+            (Some(word), _) => (strength(word), word.to_owned()),
+            (None, Some(word)) => (Tone::Dim, format!("({word})")),
+            (None, None) => (Tone::Dim, "default".to_owned()),
+        };
+        let own = sent.is_none();
+        Effort { tone, word, own }
+    }
+}
+
 /// The model and, two cells on, its effort. A model that does not fit
-/// beside it loses the end of its id.
-pub(super) fn model(
-    row: &mut Row,
-    (model, effort): (&str, Option<&str>),
-    columns: Columns,
-    room: Room,
-) {
+/// beside an effort that is sent loses the end of its id. The model's own
+/// effort goes first, and the name stays whole: it may take one cell of the
+/// space before the shares, and stands one cell from the name where only
+/// that fits.
+pub(super) fn model(row: &mut Row, (model, effort): (&str, Effort), columns: Columns, room: Room) {
     let (at, end) = columns.model();
     let cells_there = end.saturating_sub(at);
-    let beside = effort.map_or(0, |effort| {
-        wide(effort, room.measure).saturating_add(cells::PART)
-    });
-    let shown = cut(model, cells_there.saturating_sub(beside), room.measure);
+    let name = wide(model, room.measure);
+    let word = wide(&effort.word, room.measure);
+    let spare = usize::from(effort.own && columns.middle.is_some());
+    let fits = |gap: usize| {
+        name.saturating_add(gap).saturating_add(word) <= cells_there.saturating_add(spare)
+    };
+    let gap = match effort.own && !fits(cells::PART) {
+        true => 1,
+        false => cells::PART,
+    };
+    let said = !effort.own || fits(gap);
+    let kept = match (said, effort.own) {
+        // Whole, as it was found to be.
+        (true, true) => name,
+        (true, false) => cells_there.saturating_sub(word.saturating_add(gap)),
+        (false, _) => cells_there,
+    };
+    let shown = cut(model, kept, room.measure);
     row.to(at);
     row.push(Tone::Strong, &shown);
-    if let Some(effort) = effort {
-        let after = wide(&shown, room.measure).saturating_add(cells::PART);
+    if said {
+        let after = wide(&shown, room.measure).saturating_add(gap);
         row.to(at.saturating_add(after));
-        row.push(strength(effort), effort);
+        row.push(effort.tone, &effort.word);
     }
 }

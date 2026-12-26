@@ -7,7 +7,7 @@
 //! native reads. Work-tree commands (`status`, `ls-files`, `log`) run with the
 //! work tree as their directory, so pathspecs and paths are relative to the
 //! top of the work tree. Nothing here writes, fetches or grants authority.
-pub(super) use super::kb_spawn::{read, write};
+pub(super) use super::kb_spawn::{read, write, write_set};
 use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process;
@@ -42,6 +42,11 @@ pub struct KbDirty {
     pub path: String,
     /// The path a rename or copy came from, if any.
     pub origin: Option<String>,
+    /// The mode Git would commit the work tree's file under (`mW`), by
+    /// its own rule for a repository that does not trust the file
+    /// system's modes or links; 0 when the file is gone. `None` for a
+    /// path Git does not track.
+    pub mode: Option<u32>,
 }
 
 /// HEAD and the dirty paths, from one spawn.
@@ -146,21 +151,29 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
             status.dirty.push(KbDirty {
                 path: path.to_owned(),
                 origin: None,
+                mode: None,
             });
         } else {
-            let (fields, origin) = match line.as_bytes().first() {
-                Some(b'1') => (8, None),
-                Some(b'2') => (9, records.next().map(|o| utf8(o, "status origin"))),
-                Some(b'u') => (10, None),
+            // The work tree's mode is the last of the modes: `mH mI mW`,
+            // or `m1 m2 m3 mW` for a path that is not merged.
+            let (fields, mode, origin) = match line.as_bytes().first() {
+                Some(b'1') => (8, 5, None),
+                Some(b'2') => (9, 5, records.next().map(|o| utf8(o, "status origin"))),
+                Some(b'u') => (10, 6, None),
                 _ => return Err(GitError::Malformed("status entry")),
             };
             let path = line
                 .splitn(fields + 1, ' ')
                 .nth(fields)
                 .ok_or(GitError::Malformed("status entry"))?;
+            let mode = line.split(' ').nth(mode).unwrap_or_default();
             status.dirty.push(KbDirty {
                 path: path.to_owned(),
                 origin: origin.transpose()?,
+                mode: Some(
+                    u32::from_str_radix(mode, 8)
+                        .map_err(|_not_octal| GitError::Malformed("status mode"))?,
+                ),
             });
         }
     }

@@ -47,7 +47,9 @@ impl Present {
         if full {
             screen.raw(LEAVE_OVERLAY)?;
         }
+        let lent = crate::signals::lend();
         let done = as_the_shell_left_it(screen, work);
+        drop(lent);
         if full {
             screen.raw(ENTER_OVERLAY)?;
         }

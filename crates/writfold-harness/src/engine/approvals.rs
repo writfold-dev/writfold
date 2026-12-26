@@ -95,6 +95,10 @@ impl Engine {
     /// or no sandbox at all. A commit or a push beside either is covered
     /// only by words that name it ([`Self::shell_covered`]).
     pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
+        // Nor an address that is asked about every time (#1355).
+        if self.every_time(call) {
+            return None;
+        }
         let mut held = None;
         for reach in self.reaches_of(call) {
             match (reach, lasts(reach, self.mode(), false)) {

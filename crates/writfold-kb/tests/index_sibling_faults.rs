@@ -107,6 +107,44 @@ fn of_two_commands_at_once_one_takes_and_the_other_waits_for_it() -> TestResult 
     two.equal()
 }
 
+/// Where the file system keeps no lock, the read transaction is not to be
+/// trusted and the copy is checked.
+#[test]
+fn without_locks_the_copy_is_checked() -> TestResult {
+    let two = main_only()?;
+    support::index::disagreeing(&two.w.index()?)?;
+    two.add("HEAD")?;
+    let room = |_: &Path| Ok(u64::MAX);
+    let mut unlocked = bounds(&room);
+    unlocked.locks = false;
+    assert!(take_with(&two, &unlocked, &|_| {})?.is_none());
+    assert_eq!(two.leftovers(), Vec::<String>::new());
+    assert!(take_with(&two, &bounds(&room), &|_| {})?.is_some());
+    Ok(())
+}
+
+/// A sibling whose pointer moved during the takeover is not passed on.
+#[test]
+fn a_sibling_replaced_during_the_takeover_is_not_made_current() -> TestResult {
+    let two = main_only()?;
+    let file = two.w.index()?;
+    let pointer = index::place::Place::beside(&file)
+        .ok_or("an index file name")?
+        .pointer();
+    two.add("HEAD")?;
+    let room = |_: &Path| Ok(u64::MAX);
+    let opened = take_with(&two, &bounds(&room), &|step| {
+        if step == "compared" {
+            assert!(std::fs::write(&pointer, "replaced\n").is_ok());
+        }
+    })?;
+    assert!(opened.is_none());
+    let mut held = two.names();
+    held.retain(|n| !n.ends_with(".lock"));
+    assert_eq!(held, Vec::<String>::new());
+    Ok(())
+}
+
 #[test]
 fn a_disk_without_room_is_said_and_nothing_is_left() -> TestResult {
     let two = main_only()?;

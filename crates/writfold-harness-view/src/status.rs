@@ -60,6 +60,8 @@ pub struct Fields {
     pub model: Option<String>,
     /// The effort asked of the model, when it is not the model's own.
     pub effort: Option<String>,
+    /// The effort the model takes of itself, where the provider said it.
+    pub own: Option<String>,
     /// What is left of the session's provider (#1115).
     pub plan: Option<Share>,
     /// What is left before the context is cut.
@@ -76,6 +78,7 @@ impl Default for Fields {
             open_kept: false,
             model: None,
             effort: None,
+            own: None,
             plan: None,
             context: None,
             news: News::default(),
@@ -102,7 +105,8 @@ fn above(fields: &Fields, columns: Columns, room: Room) -> [Row; 2] {
         mode::words(&mut first, said, columns);
     }
     if let Some(model) = &fields.model {
-        let said = (model.as_str(), fields.effort.as_deref());
+        let effort = mode::Effort::of(fields.effort.as_deref(), fields.own.as_deref());
+        let said = (model.as_str(), effort);
         mode::model(&mut second, said, columns, room);
     }
     if columns.shares() {

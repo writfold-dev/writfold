@@ -1,3 +1,4 @@
+use super::reads;
 use super::start::{self, At, Does, Env, Git};
 use super::{GitBudgets, GitError, GitExecutable, GitRepository, traversal};
 use crate::fs::RelativePath;
@@ -164,6 +165,7 @@ impl<'a, 'file> Session<'a, 'file> {
     ) -> Result<Self, GitError> {
         let deadline = Instant::now()
             .checked_add(budgets.timeout)
+            .map(reads::by)
             .ok_or(GitError::Malformed("deadline overflow"))?;
         process::check_stop(deadline, cancelled)?;
         repository.check_profile()?;
@@ -274,7 +276,8 @@ impl<'a, 'file> Session<'a, 'file> {
             work_tree: None,
         };
         let from = Git::Admitted(self.executable);
-        let mut command = start::start(from, Env::Closed, at, Does::Reads, subcommand)?;
+        let at = (at, self.deadline);
+        let mut command = start::start_by(from, Env::Closed, at, Does::Reads, subcommand)?;
         command.args(rest);
         let output = process::run(
             command.native()?,

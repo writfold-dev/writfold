@@ -4,7 +4,9 @@
 
 The slider opens, moves, sets a level and closes with Esc. While a turn
 runs it opens and closes without interrupting, and the turn's next request,
-to the loopback provider, names the level set. On a short terminal the words
+to the loopback provider, names the level set. The model's own effort is
+`default` until a response reports it, and then stands in parentheses
+(#1573). On a short terminal the words
 stand in the track's place. `--show` prints the screens at 119x42 and at 60
 columns. A second session then starts on the effort last set (#1382).
 Exits 1 on the first failure.
@@ -44,7 +46,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         answered = 'function_call_output' in json.dumps(body)
         if not answered:
             CHOSEN.wait(timeout=60)
-        data = (TEXT if answered else CALL).encode()
+        data = TEXT if answered else CALL
+        # A response to a request with no effort says which the model took.
+        if not body.get('reasoning'):
+            data = data.replace('"status":"completed"',
+                                '"status":"completed","reasoning":{"effort":"medium"}')
+        data = data.encode()
         try:
             self.send_response(200)
             self.send_header('Content-Type', 'text/event-stream')
@@ -156,7 +163,8 @@ command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
 tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '42', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
 until('esc esc rewind')
-bar('name the mode and the model', 'auto asks beyond the work tree', 'gpt-6.3-astra')
+bar('name the mode and the model', 'auto asks beyond the work tree',
+    'gpt-6.3-astra default')
 
 # Open, move, and close with Esc: nothing is set.
 line('/effort')
@@ -289,6 +297,20 @@ if 'gpt-6.3-astra medium' not in facts():
     fail(f'a new session does not start on the remembered effort: {facts()}')
 line('/status')
 until('effort medium (remembered)')
+
+# The model's own: not known before a response, then named everywhere.
+line('/effort default')
+bar('say the default', 'gpt-6.3-astra default')
+line('look again')
+bar('name the effort the response reported', 'gpt-6.3-astra (medium)')
+until('esc esc rewind')
+line('/status')
+until("effort medium (the model's own, as a response reported)")
+line('/effort')
+until('● default in use: no effort is sent, so medium')
+until('low       (medium)      high')
+show('119x42, the level default stands for')
+keys('Escape', 'C-c')
 
 own_home.kill_server(SOCK)
 print('ok: /effort opens, moves, sets and closes; /model is one screen')

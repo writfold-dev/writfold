@@ -23,7 +23,7 @@ resolver = "3"
 layers = ["kernel", "domain", "adapter", "composition", "presentation", "application", "tool"]
 
 [workspace.package]
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 edition = "2024"
 rust-version = "1.98"
 repository = "https://github.com/writfold-dev/writfold"
@@ -34,6 +34,9 @@ publish = false
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
 sha2 = "=0.11.0"
+# Git names objects by SHA-1 in most repositories: the id of a link's text
+# is made in the process (#1559). The family of `sha2`, with no feature.
+sha1 = { version = "=0.11.0", default-features = false }
 # Checks the signature of a sign-in's id token; already the TLS stack's crypto.
 ring = "=0.17.14"
 thiserror = "=2.0.20"
@@ -46,7 +49,10 @@ regex = { version = "=1.11.1", default-features = false, features = ["std", "per
 rusqlite = { version = "=0.37.0", features = ["backup", "bundled"] }
 # The harness terminal's input and raw-mode backend (`writfold-agent`);
 # Core's `writfold` binary does not link it (#487).
-crossterm = "=0.28.1"
+# The level-triggered input source (`use-dev-tty`): the default one is
+# edge-triggered and leaves typed bytes unread after a resize or a burst over
+# 1,024 bytes, until another key (#1500).
+crossterm = { version = "=0.28.1", features = ["use-dev-tty"] }
 # `writfold` and `writfold kb` argument parsing (#55): pure Rust, no C,
 # no TLS; default features off, only what help, suggestions and colour need.
 clap = { version = "=4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color", "derive", "string"] }

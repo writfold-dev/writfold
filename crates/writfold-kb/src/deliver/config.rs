@@ -36,22 +36,18 @@ pub const DEFAULTS: [&str; 3] = [PARAGRAPHS, REFERENCES, CLAIMS];
 /// A delivery file's path and text; `None` when it does not exist.
 pub(super) fn open(root: &Path, name: &str) -> Result<Option<(String, String)>> {
     let path = format!("{DIR}/{name}");
-    let bytes = match std::fs::read(root.join(&path)) {
+    let unreadable = |why: String| {
+        let p = crate::defs::Problem::whole(&path, &path, "file.unreadable", why);
+        KbError::Definition(Box::new(p.report))
+    };
+    let bytes = match writfold_runtime::fs::read_file(&root.join(&path)) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(e.into()),
+        Err(e) => return Err(unreadable(format!("cannot be read: {e}"))),
     };
     match String::from_utf8(bytes) {
         Ok(text) => Ok(Some((path, text))),
-        Err(_) => {
-            let p = crate::defs::Problem::whole(
-                &path,
-                &path,
-                "file.unreadable",
-                "is not UTF-8 text".into(),
-            );
-            Err(KbError::Definition(Box::new(p.report)))
-        }
+        Err(_) => Err(unreadable("is not UTF-8 text".into())),
     }
 }
 

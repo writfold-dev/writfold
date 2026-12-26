@@ -10,7 +10,7 @@ fn a_path_is_placed_where_its_links_lead() -> TestResult {
     let guard = Dir::new("places").map_err(said)?;
     let root = std::fs::canonicalize(&guard).map_err(said)?;
     let (tree, home) = (root.join("tree"), root.join("home"));
-    let child = tree.join(".git/writfold/trees/s-1");
+    let child = tree.join(".git/writfold/child-trees/s-1");
     for folder in [
         &child,
         &tree.join("in"),

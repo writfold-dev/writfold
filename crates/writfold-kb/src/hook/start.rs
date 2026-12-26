@@ -44,6 +44,9 @@ use crate::workspace::Workspace;
 use crate::{Verb, runs};
 use serde_json::json;
 use std::path::Path;
+use writfold_runtime::git::GitError;
+use writfold_runtime::git::reads;
+use writfold_runtime::process::ProcessError;
 
 /// The most characters `session-start` injects.
 pub const CONTEXT_LIMIT: usize = 9000;
@@ -183,14 +186,20 @@ fn with_inbox(parts: Vec<(Part, String)>, root: &Path, local: &Path) -> Vec<(Par
 
 /// The plan position block of the current run, if it has a plan. Keep the
 /// trailer: the summary row need not fit within `PLAN_BUDGET`.
-fn plan_block(ws: &Workspace, cwd: &Path, now: i64, run: &str, header: &str) -> Option<String> {
+fn plan_block(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    run: &str,
+    header: &str,
+) -> Result<Option<String>, KbError> {
     let status = Verb::Plan(PlanVerb::Status {
         gates: false,
         run: Some(run.to_owned()),
         repo: None,
     });
-    let text = verb(ws, cwd, now, status, PLAN_BUDGET).ok()??;
-    position::block(&text, run, header)
+    let text = verb(ws, cwd, now, status, PLAN_BUDGET)?;
+    Ok(text.and_then(|text| position::block(&text, run, header)))
 }
 
 pub fn session_start(
@@ -204,8 +213,13 @@ pub fn session_start(
     let parts = if source == Some("compact") {
         let run = current.as_deref().ok_or("no current run to re-inject")?;
         let header = "Plan position after compaction (`writfold kb plan status`; `writfold kb resume` has the rest)";
-        let block = plan_block(ws, cwd, now, run, header).ok_or("no plan to re-inject")?;
-        vec![(Part::Plan, block.trim_start().to_owned())]
+        let block = match plan_block(ws, cwd, now, run, header) {
+            Ok(Some(block)) => block.trim_start().to_owned(),
+            // Not read is not the same as not there.
+            Err(error) if late(&error) => format!("{NO_PLAN}\n"),
+            Ok(None) | Err(_) => return Err("no plan to re-inject".into()),
+        };
+        vec![(Part::Plan, block)]
     } else {
         startup(ws, cwd, now, local.as_deref(), current.as_deref())
     };
@@ -251,18 +265,7 @@ fn startup_parts(
     current: Option<&str>,
 ) -> Vec<(Part, String)> {
     let mut parts = Vec::new();
-    if let Some(line) = ws.repo.as_ref().and_then(|r| remote::behind(r, now)) {
-        parts.push((Part::Behind, line));
-    }
-    // What this clone holds that is on no other machine (#243): one status
-    // spawn under the Git budget, read before the brief, so it is skipped
-    // rather than delaying anything when Git is slow.
-    if let Some(repo) = ws.repo.as_ref() {
-        let found = crate::published::read(repo, &ws.look);
-        if let Some(line) = crate::published::line(&found, crate::published::has_remote(repo)) {
-            parts.push((Part::Behind, line));
-        }
-    }
+    remote::clone_parts(&mut parts, ws, now);
     let flow = crate::guard::flow_text::show(ws, cwd, None);
     if !flow.is_empty() {
         parts.push((
@@ -276,8 +279,13 @@ fn startup_parts(
     };
     // The brief is the first read of the index and may refresh it: past
     // the deadline, only what needs no index is injected (#69).
-    let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), deadline()) else {
-        parts.push((Part::Stale, format!("\n{NOT_IN_TIME}\n")));
+    let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), brief_wait()) else {
+        // Which of Git and the index was slow is not known here: a Git that
+        // does not answer is ended before this wait is, and fails the brief.
+        say(&mut parts, Part::Stale, &format!("\n{NOT_IN_TIME}\n"));
+        if current.is_some() {
+            say(&mut parts, Part::Run, &format!("\n{NO_RUN}\n"));
+        }
         if let Some(local) = local {
             parts = with_inbox(parts, &ws.root, local);
         }
@@ -292,6 +300,7 @@ fn startup_parts(
         Err(error) if busy::unread(&error) => {
             parts.push((Part::Brief, unread_brief(&error, current)));
         }
+        Err(error) if late(&error) => say(&mut parts, Part::Brief, &format!("\n{NO_BRIEF}\n")),
         Ok(None) | Err(_) => {}
     }
     if let Some(block) = named::block(ws, cwd, current) {
@@ -317,24 +326,43 @@ fn startup_parts(
         parts.push((Part::Stale, lines.concat()));
     }
     if let Some(run) = current.filter(|_| !busy) {
-        let resume = Verb::Packet {
-            run: Some(run.to_owned()),
-        };
-        if let Ok(Some(found)) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
-            parts.push((
-                Part::Run,
-                format!("\nCurrent run (`writfold kb resume --packet`):\n{found}"),
-            ));
-        }
-        let header = "Plan position (`writfold kb plan status`)";
-        if let Some(block) = plan_block(ws, cwd, now, run, header) {
-            parts.push((Part::Plan, block));
-        }
+        run_parts(&mut parts, ws, cwd, now, run);
     }
     if let Some(local) = local {
         parts = with_inbox(parts, &ws.root, local);
     }
     trimmed(parts)
+}
+
+/// The current run and where its plan stands.
+fn run_parts(parts: &mut Vec<(Part, String)>, ws: &Workspace, cwd: &Path, now: i64, run: &str) {
+    // With no time left for Git the run is not asked: each of its reads
+    // would fail, and the lines would read as if there were nothing.
+    if reads::over() {
+        say(parts, Part::Run, &format!("\n{NO_RUN}\n"));
+        return;
+    }
+    let resume = Verb::Packet {
+        run: Some(run.to_owned()),
+    };
+    let packet = verb(ws, cwd, now, resume, RESUME_BUDGET);
+    // A read cut at the instant leaves a line, not a gap.
+    let mut cut = packet.as_ref().is_err_and(late);
+    if let Ok(Some(found)) = packet {
+        parts.push((
+            Part::Run,
+            format!("\nCurrent run (`writfold kb resume --packet`):\n{found}"),
+        ));
+    }
+    let header = "Plan position (`writfold kb plan status`)";
+    match plan_block(ws, cwd, now, run, header) {
+        Ok(Some(block)) => parts.push((Part::Plan, block)),
+        Ok(None) => {}
+        Err(error) => cut |= late(&error),
+    }
+    if cut {
+        say(parts, Part::Run, &format!("\n{NO_RUN}\n"));
+    }
 }
 
 /// The line in place of a brief that an index kept out: busy, being
@@ -368,6 +396,51 @@ pub const NOT_IN_TIME: &str = "the brief was not read in time: run writfold kb b
 /// 30 s hook timeout; `WRITFOLD_HOOK_DEADLINE_MS` overrides it.
 fn deadline() -> std::time::Duration {
     super::site::deadline(20_000)
+}
+
+/// By when every read of Git that session start made has ended: three
+/// quarters of its deadline, which leaves a slow KB most of it and the
+/// hook the rest to say what was not read.
+pub(super) fn git_time() -> std::time::Duration {
+    let whole = deadline();
+    let quarter = whole.checked_div(4);
+    (quarter.and_then(|quarter| quarter.checked_mul(3))).unwrap_or(whole)
+}
+
+/// What Git did not give in time, each as session start says it.
+const NO_BRIEF: &str =
+    "Git did not answer in time, so the brief was not read: run writfold kb brief";
+const NO_RUN: &str = "Time was up, so the current run and plan were not read: `writfold kb resume` and `writfold kb plan status` have them";
+const NO_PLAN: &str =
+    "Git did not answer in time, so the plan position was not read: run `writfold kb plan status`";
+
+/// Whether `error` is a read of Git that ran out of its time.
+pub(super) fn late(error: &KbError) -> bool {
+    matches!(
+        error,
+        KbError::Git(GitError::Process(ProcessError::Deadline))
+    )
+}
+
+/// How long the brief is waited for: what is left of the hook's own
+/// deadline, counted from its start, so that a slow KB does not pass the
+/// plugin's timeout and lose all of it. The reads of Git have their
+/// instant from the same start.
+fn brief_wait() -> std::time::Duration {
+    let whole = deadline();
+    reads::end()
+        .and_then(|end| end.checked_add(whole.saturating_sub(git_time())))
+        .map_or(whole, |end| {
+            end.saturating_duration_since(std::time::Instant::now())
+        })
+}
+
+/// Add `line` to the part of its kind: [`fit`] keeps one of each.
+pub(super) fn say(parts: &mut Vec<(Part, String)>, part: Part, line: &str) {
+    match parts.iter_mut().find(|(p, _)| *p == part) {
+        Some((_, text)) => text.push_str(line),
+        None => parts.push((part, line.to_owned())),
+    }
 }
 
 /// `Citations: 4 changed, 2 gone as of the last writfold kb stale; …`:

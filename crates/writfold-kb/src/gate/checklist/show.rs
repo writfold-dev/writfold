@@ -172,11 +172,8 @@ pub fn row(subject: &Subject, judged: &Judged<'_>, view: &View<'_>) -> Row {
         );
         row.more.push(more("why", why));
     }
-    if judged.statements.waiver_moved {
-        row.more.push(more(
-            "why",
-            "a waiver exists, but for other content or another definition".into(),
-        ));
+    if let Some(why) = judged.statements.moved_why() {
+        row.more.push(more("why", why));
     }
     if let Some(next) = next(view) {
         row.more.push(more("next", next));

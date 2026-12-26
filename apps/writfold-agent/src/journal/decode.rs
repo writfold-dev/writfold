@@ -36,6 +36,11 @@ pub enum Line {
         call: CallId,
         receipt: String,
     },
+    /// The operator recorded the attempt of a call the journal left
+    /// uncertain as failed (#1542): the call's uncertainty is over.
+    Abandoned {
+        call: CallId,
+    },
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -273,6 +278,11 @@ pub fn line(raw: &str) -> Result<Line, String> {
         return Ok(Line::Reconciled {
             call: CallId(number(done, "call")?),
             receipt: text(done, "receipt")?,
+        });
+    }
+    if let Some(done) = value.get("abandoned") {
+        return Ok(Line::Abandoned {
+            call: CallId(number(done, "call")?),
         });
     }
     if let Some(released) = value.get("released") {

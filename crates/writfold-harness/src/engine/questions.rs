@@ -50,7 +50,7 @@ impl Engine {
             let outcome = super::agents::report(Status::Error, format!("ask: {flaw}"));
             return self.returned(call.id, outcome, out);
         }
-        if !self.may_ask(call.agent, super::effect::of(call)) {
+        if !self.may_ask(call.agent, self.effect(call)) {
             let text = "ask: this agent may not ask the operator; no request was raised";
             return self.returned(
                 call.id,

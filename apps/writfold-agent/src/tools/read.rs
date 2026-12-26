@@ -220,7 +220,12 @@ impl Read {
             ));
         }
         claims.path(Act::Read, &file)?.of(Act::Read)?;
-        let bytes = std::fs::read(&file).map_err(|why| format!("{}: {why}", call.subject))?;
+        let bytes = super::bytes_of(&file).map_err(|why| match why.kind() {
+            std::io::ErrorKind::InvalidInput => {
+                format!("error: {} is not a regular file", call.subject)
+            }
+            _ => format!("{}: {why}", call.subject),
+        })?;
         Ok(Loaded {
             bytes,
             file: std::fs::canonicalize(&file).ok(),

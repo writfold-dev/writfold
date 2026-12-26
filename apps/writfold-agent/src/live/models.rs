@@ -55,8 +55,16 @@ impl Catalogue {
             all.iter().map(|id| crate::providers::models::known(id)),
             whole,
         );
-        present.marked(self.files.marks());
+        self.mark(present);
         present.clock.mark(Cause::Stream);
+    }
+
+    fn mark(&self, present: &mut Present) {
+        let marks = self.files.marks();
+        for why in &marks.unread {
+            present.say(why.clone());
+        }
+        present.marked(marks);
     }
 
     /// Allow or disallow `id` in the operator's file, and tell the session.
@@ -70,7 +78,7 @@ impl Catalogue {
             }
             Err(why) => present.say(format!("not changed: {why}")),
         }
-        present.marked(self.files.marks());
+        self.mark(present);
         present.clock.mark(Cause::Input);
     }
 
@@ -90,12 +98,13 @@ impl Catalogue {
                 );
                 let (to, from) = channel();
                 let source = self.source.clone();
+                let own = present.reported.clone();
                 std::thread::spawn(move || {
                     #[expect(
                         clippy::let_underscore_must_use,
                         reason = "a closed channel means the session has gone, and there is no one left to tell"
                     )]
-                    let _ = to.send(provider::offered(&source));
+                    let _ = to.send(provider::offered(&source, &own));
                 });
                 self.state = State::Reading(from);
             }

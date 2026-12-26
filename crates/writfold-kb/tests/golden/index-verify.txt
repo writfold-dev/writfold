@@ -15,7 +15,8 @@ table edges [equal] rows=40 sha256=e2496bf969f2
 table fts [equal] rows=28 sha256=ce2a3fbd5446
 table names [equal] rows=28 sha256=d9558dea0de7
 check fts-integrity [ok]
+check sqlite-integrity [ok]
 check trigram-index [equal] documents=28 entries=5894
 check substring-probes [equal] texts=32
-# coverage=complete records=28/28 shown=19 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
+# coverage=complete records=28/28 shown=20 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
 # exit=0

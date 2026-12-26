@@ -7,7 +7,7 @@ Mocks of 24 December 2026 for [#1375](https://github.com/writfold-dev/writfold/i
 **What it is made of**
 
 - **`●` is in use, `▼` is the cursor.** They differ in shape and stand on different rows, so they can be told apart without colour. The last row says both in words.
-- **`default` stands left of a divider**, off the line. No effort is sent there, and what the model then does is not known, so no level is shown for it.
+- **`default` stands left of a divider**, off the line. No effort is sent there, so it is not a level. Where the provider has said which level the model then uses, that level stands in parentheses on the track and the last row names it ([#1573](https://github.com/writfold-dev/writfold/issues/1573)).
 - **The two ends say what is traded**: faster and cheaper against more thorough. No numbers, because nobody measured any.
 - **The stops are evenly spaced**, 12 cells apart. With two or three levels they are further apart; on a narrow terminal closer, down to 7. The spacing says order, not amount.
 - **The keys stand once**, on the status line, as for the other lists.
@@ -138,7 +138,7 @@ The slider opens under the working line and stops nothing; Esc closes it and doe
 
 **Built.** The first form is what is built and the one recommended. Drawn at 119 columns.
 
-With `default` no effort is named in any form. The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.
+With `default` the line names the model's own effort, quietly ([statusline.md](statusline.md#effort)). The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.
 
 ![The effort on the status line](effort/status.svg)
 

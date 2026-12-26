@@ -134,11 +134,18 @@ fn dir_name(dir: &Path) -> String {
 
 /// `sha256:<hex>` of a file's bytes.
 pub fn digest_file(path: &Path) -> Result<String, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(format!(
-        "sha256:{}",
-        crate::index::hex(&Sha256::digest(&bytes))
-    ))
+    let said = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut file = writfold_runtime::fs::open_regular_file(path).map_err(said)?;
+    let mut hasher = Sha256::new();
+    let mut chunk = [0_u8; 64 * 1024];
+    loop {
+        let read = std::io::Read::read(&mut file, &mut chunk).map_err(said)?;
+        let Some(read) = chunk.get(..read).filter(|read| !read.is_empty()) else {
+            break;
+        };
+        hasher.update(read);
+    }
+    Ok(format!("sha256:{}", crate::index::hex(&hasher.finalize())))
 }
 
 /// Every file `argv` names through `{gate}/…`, with its digest, in order.

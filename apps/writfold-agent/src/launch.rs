@@ -232,7 +232,7 @@ fn scripted(
         mode: options.asked_mode(),
         work: options.work.clone(),
     };
-    let ran = session::run(&at, file, &mut io::stdout().lock());
+    let ran = session::run(&at, file, &mut crate::signals::Out(io::stdout().lock()));
     refused(ran.map(|(code, _)| code))
 }
 
@@ -355,11 +355,14 @@ fn one_prompt(
         mode: options.asked_mode(),
     };
     model.set_record(at.record());
+    let requests = model.canceller();
+    crate::signals::at_signal(move || requests.end());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {
         let out = &mut io::stdout().lock();
         session::usage::print(&at, &mut model, &about, out)?;
         return Ok(0);
     }
-    let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
+    let out = &mut crate::signals::Out(io::stdout().lock());
+    let (code, _) = session::run_with(&at, prompt, &mut model, out)?;
     Ok(code)
 }

@@ -7,7 +7,7 @@
 use super::binding::Binding;
 use super::event::{Kind, SiteEvent};
 use super::site::{self, Sited};
-use crate::hook::HookEnv;
+use crate::hook::{HookEnv, broken};
 use crate::workspace::{Workspace, discover};
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
@@ -346,19 +346,28 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     // The session `sites.whole` is read for: the event's, else the
     // environment's; with neither, whether an agent host's shell is here.
     event.session = event.session.or_else(|| args.env_session.clone());
-    event.agent_shell = super::binding::markers(&ws.root)
-        .iter()
-        .any(|m| args.environ.contains(m));
+    let (markers, unread) = super::binding::markers(&ws.root);
+    event.agent_shell = !unread.is_empty() || markers.iter().any(|m| args.environ.contains(m));
     let now = env.now.unwrap_or_else(crate::time::now);
     let input: Map<String, Value> = event.canonical();
     let sited = site::decide(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
     let mut out = report(&sited, &event, args.json);
+    out.stderr.push_str(&marker_note(&unread));
     if event.session.is_none() && !event.agent_shell && asks_whole(&ws, &cwd) {
         out.stderr.push_str(&format!(
             "{NAME}: sites.whole: no agent session here (no WRITFOLD_SESSION, no host marker); not asked\n"
         ));
     }
     out
+}
+
+/// What is said of bindings that do not read.
+fn marker_note(unread: &[crate::defs::Problem]) -> String {
+    let said = "Its shell marker is not known: this shell counts as an agent's.";
+    let lines: Vec<String> = (unread.iter())
+        .map(|problem| broken::entry(problem, said))
+        .collect();
+    broken::block(&lines)
 }
 
 /// Whether a rule that applies at `cwd` requires `sites.whole`.

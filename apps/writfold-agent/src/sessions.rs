@@ -185,8 +185,7 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
         }
     }
     let first = first?;
-    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
-    let end = match writfold_harness::replay::uncertain(&calls, &read.events).len() {
+    let end = match read.uncertain().len() {
         0 if ended.is_none() => "interrupted".to_owned(),
         0 => writfold_harness::engine::ended_word(ended).to_owned(),
         1 => "1 uncertain call".to_owned(),

@@ -34,6 +34,15 @@ impl Efforts {
     }
 }
 
+/// The effort a model takes when none is sent, as the provider said it
+/// (#1573).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Own {
+    pub word: String,
+    /// The plan's list of models said it; else a response reported it.
+    pub listed: bool,
+}
+
 /// What is known of a model.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Known {
@@ -61,6 +70,8 @@ pub struct Models {
     /// The effort a model starts on, for each that does not start on its
     /// own (#1382).
     pub starts: std::collections::BTreeMap<String, String>,
+    /// The effort each model takes of itself, where the provider said it.
+    pub own: std::collections::BTreeMap<String, Own>,
 }
 
 /// The command word and the space the list of models follows.

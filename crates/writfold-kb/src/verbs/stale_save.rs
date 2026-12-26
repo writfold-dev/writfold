@@ -8,7 +8,8 @@ use super::stale::detail;
 use crate::error::Result;
 use crate::index::busy::{BRIEF_WAIT, READ_WAIT, is_busy, moved};
 use crate::session::Session;
-use crate::stale::{Checked, Cite, Verdict};
+use crate::stale::checker::{Unkept, cache};
+use crate::stale::{Checked, Cite, Judged, Verdict, kinds};
 use crate::time;
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior};
 
@@ -17,13 +18,14 @@ use rusqlite::{OptionalExtension, Transaction, TransactionBehavior};
 /// another snapshot since, nothing is saved and the note says so.
 pub(super) fn save(
     session: &Session<'_>,
-    cites: &[Cite],
-    checked: &[Checked],
+    (cites, checked): (&[Cite], &[Checked]),
+    unkept: &dyn Fn(&str) -> bool,
 ) -> Result<Option<String>> {
     // A verdict read from a check receipt is never cached here: that would
     // stamp it with this machine's time and restart its lifetime.
     let ours: Vec<(&Cite, &Checked)> = (cites.iter().zip(checked))
         .filter(|(_, checked)| checked.recorded.is_none())
+        .filter(|(cite, _)| !cite.kind.as_deref().is_some_and(unkept))
         .collect();
     if ours.is_empty() {
         return Ok(None);
@@ -43,6 +45,38 @@ pub(super) fn save(
     Ok(Some(format!(
         "these verdicts were not saved: {why}; other commands show the earlier ones until `writfold kb stale` runs again"
     )))
+}
+
+/// What a run says of each kind it does not store, with how many of its
+/// verdicts are not what the readers have stored.
+pub(super) fn unkept_lines(
+    session: &Session<'_>,
+    cites: &[Cite],
+    judged: &Judged,
+) -> Result<Vec<String>> {
+    let kinds = kinds::read(&session.ws.root)?;
+    let lookup = cache::Lookup::default();
+    let at = (&session.conn, session.now);
+    let mut lines = Vec::new();
+    for one in &judged.stored {
+        let mut differ = 0;
+        let shown = (cites.iter().zip(&judged.checked))
+            .filter(|_| one.why == Unkept::Shown)
+            .filter(|(cite, _)| cite.kind.as_deref() == Some(one.kind.as_str()))
+            .filter(|(_, now)| !matches!(now.verdict, Verdict::Marked(_)));
+        for (cite, now) in shown {
+            let kept = cache::pick(&lookup, at, &kinds, &one.kind, cite, &judged.receipts)?;
+            differ += usize::from(kept.is_some_and(|kept| {
+                kept.verdict.name() != now.verdict.name() && !expired(&kept.verdict)
+            }));
+        }
+        lines.push(one.line(differ));
+    }
+    Ok(lines)
+}
+
+fn expired(verdict: &Verdict) -> bool {
+    matches!(verdict, Verdict::Unverifiable(why) if why.starts_with(cache::EXPIRED))
 }
 
 /// `false`: the stored index is no longer the one the citations were read

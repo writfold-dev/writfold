@@ -167,6 +167,7 @@ checksum = "829d955a0bb380ef178a640b91779e3987da38c9aea133b20614cfed8cdea9c6"
 dependencies = [
  "bitflags",
  "crossterm_winapi",
+ "filedescriptor",
  "mio",
  "parking_lot",
  "rustix 0.38.44",
@@ -236,6 +237,17 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "filedescriptor"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e40758ed24c9b2eeb76c35fb0aebc66c626084edd827e07e1552279814c6682d"
+dependencies = [
+ "libc",
+ "thiserror 1.0.69",
+ "winapi",
+]
 
 [[package]]
 name = "find-msvc-tools"
@@ -807,6 +819,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "sha2"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -922,11 +945,31 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
+dependencies = [
+ "thiserror-impl 1.0.69",
+]
+
+[[package]]
+name = "thiserror"
 version = "2.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec86235f5fcc2a73650310756d2ac5b138a5780bbbdfae3eeccec992c435ba4f"
 dependencies = [
- "thiserror-impl",
+ "thiserror-impl 2.0.20",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1277,7 +1320,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "writfold"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "clap",
  "rustix 1.1.4",
@@ -1289,7 +1332,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-agent"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "clap",
  "crossterm",
@@ -1315,7 +1358,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-app"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "clap",
  "serde",
@@ -1325,11 +1368,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-core"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 
 [[package]]
 name = "writfold-crawl"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "clap",
  "serde",
@@ -1341,11 +1384,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-domain"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 
 [[package]]
 name = "writfold-fetch"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "rustls",
  "ureq",
@@ -1370,13 +1413,14 @@ dependencies = [
 
 [[package]]
 name = "writfold-kb"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "regex",
  "rusqlite",
  "serde_json",
+ "sha1",
  "sha2",
- "thiserror",
+ "thiserror 2.0.20",
  "writfold-core",
  "writfold-domain",
  "writfold-runtime",
@@ -1385,22 +1429,22 @@ dependencies = [
 
 [[package]]
 name = "writfold-runtime"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "rustix 1.1.4",
  "sha2",
- "thiserror",
+ "thiserror 2.0.20",
  "writfold-domain",
 ]
 
 [[package]]
 name = "writfold-sources"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "thiserror",
+ "thiserror 2.0.20",
  "writfold-core",
  "writfold-domain",
 ]
@@ -1411,7 +1455,7 @@ version = "0.1.0-dev.0"
 
 [[package]]
 name = "writfold-xtask"
-version = "0.6.0-dev.91.5"
+version = "0.6.0-dev.91.6"
 dependencies = [
  "proc-macro2",
  "serde_json",

@@ -140,7 +140,7 @@ fn without(model: &Known, room: Room) -> Option<Line> {
 /// the track's `▼`; the words show the cursor in brackets.
 fn last(
     model: &Known,
-    used: Option<&ModelChoice>,
+    (used, own): (Option<&ModelChoice>, Option<&str>),
     (at, typed): (Option<&str>, &str),
     form: Form,
 ) -> Line {
@@ -157,13 +157,16 @@ fn last(
         None => line.push(Tone::Dim, &format!("{} is not in use", model.id)),
     }
     let means = |word| match word {
-        DEFAULT => Some(": no effort is sent"),
-        "none" => Some(": reasoning is turned off"),
+        DEFAULT => Some(match own {
+            Some(level) => format!(": no effort is sent, so {level}"),
+            None => ": no effort is sent".to_owned(),
+        }),
+        "none" => Some(": reasoning is turned off".to_owned()),
         _ => None,
     };
     match at {
         Some(word) if Some(word) == in_use => {
-            line.push(Tone::Dim, means(word).unwrap_or_default());
+            line.push(Tone::Dim, &means(word).unwrap_or_default());
         }
         Some(word) => {
             line.push(Tone::Faint, " · ");
@@ -175,7 +178,8 @@ fn last(
                 }
                 Form::Words => line.push(Tone::Strong, &format!("[{word}]")),
             }
-            line.push(Tone::Dim, means(word).unwrap_or(" from the next request"));
+            let means = means(word).unwrap_or_else(|| " from the next request".to_owned());
+            line.push(Tone::Dim, &means);
         }
         None => {
             line.push(Tone::Faint, " · ");

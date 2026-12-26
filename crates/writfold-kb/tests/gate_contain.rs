@@ -113,8 +113,12 @@ fn a_gate_without_outputs_runs_as_before_and_says_it_was_not_contained() -> Test
 fn the_agent_never_runs_a_gate_uncontained() -> TestResult {
     let w = world(&[])?;
     define(&w.kb, "open", "echo a > opened", "")?;
-    let text = refused(&w, "open", agent(false))?;
+    let contain = agent(false);
+    let undeclared = std::sync::Arc::clone(&contain.undeclared);
+    let text = refused(&w, "open", contain)?;
     assert!(text.contains("declares no `outputs`"), "{text}");
+    // The caller is told which refusal it was, not only in words (#1449).
+    assert!(undeclared.load(std::sync::atomic::Ordering::SeqCst));
     assert_eq!(receipts(&w), 0, "a refusal records nothing");
     assert!(!w.code.join("opened").exists());
     Ok(())

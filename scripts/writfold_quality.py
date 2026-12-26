@@ -462,6 +462,10 @@ class Producer:
         self.simple("mutant-cones-self-test", [sys.executable, "scripts/mutant_cones.py", "--self-test"])
         # The `lean:` binding replay it prints too (#400).
         self.simple("lean-bindings-self-test", [sys.executable, "scripts/lean_bindings.py", "--self-test"])
+        # Every model, Kani harness and loom test is declared and has a record
+        # of its current inputs; no tool runs here (#1390).
+        self.simple("bounded-tests", [sys.executable, "scripts/test_bounded.py"])
+        self.simple("bounded-record", [sys.executable, "scripts/bounded", "check"])
         self.flush()
 
 

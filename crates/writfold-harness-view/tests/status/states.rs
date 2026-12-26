@@ -133,6 +133,15 @@ fn shares() -> Vec<State> {
         ),
         state("unanswered", with(|f| f.context = None), IDLE),
         state(
+            "own_known",
+            with(|f| {
+                f.effort = None;
+                f.own = Some("medium".into());
+            }),
+            IDLE,
+        ),
+        state("own_unknown", with(|f| f.effort = None), IDLE),
+        state(
             "api_key",
             with(|f| {
                 f.plan = None;

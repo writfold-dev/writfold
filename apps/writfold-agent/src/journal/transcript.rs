@@ -48,6 +48,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             Line::Applied(_)
             | Line::Released(_)
             | Line::Reconciled { .. }
+            | Line::Abandoned { .. }
             | Line::Report(_)
             | Line::Stood(_) => None,
         })
@@ -136,6 +137,7 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         | Line::Released(_)
         | Line::Intent { .. }
         | Line::Reconciled { .. }
+        | Line::Abandoned { .. }
         | Line::Report(_)
         | Line::Stood(_) => {}
     }

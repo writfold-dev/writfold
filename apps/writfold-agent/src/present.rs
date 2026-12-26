@@ -109,6 +109,8 @@ pub struct Present {
     /// session has chosen one.
     pub kept: crate::efforts::Kept,
     set_here: bool,
+    /// What the provider said of the models' own efforts (#1573).
+    pub reported: crate::providers::reported::Reported,
     /// What the row of the last choice ends with: what was remembered.
     pub row_end: Option<String>,
     /// The choices of model and effort that were sent and not yet said to be
@@ -217,6 +219,7 @@ impl Present {
             short: Default::default(),
             chosen: Vec::new(),
             kept: crate::efforts::Kept::default(),
+            reported: Default::default(),
             set_here: false,
             row_end: None,
             listed_children: false,
@@ -261,6 +264,7 @@ impl Present {
             how: self.how,
             draw: self.draw,
             kept: self.kept.clone(),
+            reported: self.reported.clone(),
             ..Present::new(fields, self.measure)
         })
     }

@@ -127,7 +127,7 @@ impl Engine {
     pub(super) fn may_ask_for(&self, call: &Call) -> bool {
         let lacked = self.lacked_by(call);
         if lacked.is_empty() {
-            return self.may_ask(call.agent, super::effect::of(call));
+            return self.may_ask(call.agent, self.effect(call));
         }
         lacked.iter().all(|act| self.named(call.agent, *act))
     }
@@ -162,7 +162,7 @@ impl Engine {
             // Nothing is lacked: the question is about something the child
             // holds, and goes by the call's kind.
             None => {
-                let kind = format!("{:?}", super::effect::of(call)).to_lowercase();
+                let kind = format!("{:?}", self.effect(call)).to_lowercase();
                 (
                     "this agent may not ask the operator for that effect".into(),
                     format!("name `{kind}` in the spawn's `askable`"),
@@ -236,7 +236,9 @@ impl Engine {
             By::NoOperator => self.nobody_lends(call, want).unwrap_or_else(|| {
                 let why = format!("{words} needs the operator's approval and there is no operator");
                 let fix = match crate::web::origin_of(&call.subject) {
-                    Some(origin) if call.kind == crate::tool::Kind::Web => self.lists(&origin),
+                    Some(origin) if call.kind == crate::tool::Kind::Web => {
+                        self.web_unasked(call, &origin)
+                    }
                     _ => "none without an operator".into(),
                 };
                 (why, fix)

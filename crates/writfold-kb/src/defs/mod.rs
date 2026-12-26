@@ -75,7 +75,7 @@ impl Problem {
     reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
 )]
 pub fn read_text(path: &std::path::Path, shown: &str) -> Result<String, Problem> {
-    let bytes = std::fs::read(path).map_err(|e| {
+    let bytes = writfold_runtime::fs::read_file(path).map_err(|e| {
         Problem::whole(
             shown,
             shown,

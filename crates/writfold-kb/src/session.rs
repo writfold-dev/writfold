@@ -232,7 +232,7 @@ impl<'a> Session<'a> {
 
     /// The current text of a KB file (the snapshot the pin names).
     pub fn text(&self, path: &str) -> Option<String> {
-        std::fs::read_to_string(self.ws.root.join(path)).ok()
+        writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()
     }
 
     /// Lines `first..=last` (one-based) of a KB file.

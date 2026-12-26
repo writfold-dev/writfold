@@ -92,6 +92,28 @@ fn interrupted_between_gates_or_before_judgment_never_accepts_and_retry_starts_o
     Ok(())
 }
 
+/// A file error names the step it came from (#1305).
+#[test]
+fn a_file_error_says_which_step_met_it() -> TestResult {
+    let w = setup(&["unit"])?;
+    let update = update(&w)?;
+    let missing = w.base.join("missing");
+    let mut nowhere = update.clone();
+    nowhere.repo = Some(missing.clone());
+    let mut unstored = update;
+    unstored.objects = Some(missing);
+    for (r, step) in [
+        (nowhere, "finding the repository"),
+        (unstored, "finding the other object store"),
+    ] {
+        let err = writfold_kb::run(&request(&w, &r)).err().ok_or("ran")?;
+        assert_eq!(err.exit_code(), 1, "{err}");
+        let said = format!("filesystem: {step}: ");
+        assert!(err.to_string().starts_with(&said), "{err}");
+    }
+    Ok(())
+}
+
 #[test]
 fn operational_abort_is_not_a_judged_failure_and_cleans_the_checkout() -> TestResult {
     let w = setup(&["unit", "missing", "last"])?;

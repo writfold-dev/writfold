@@ -286,18 +286,31 @@ fn changed(
         return Err(format!("git ls-files failed: {}", new.err));
     }
     for path in new.fields() {
-        let lines = std::fs::read(git.at.join(&path)).map_or_else(
-            |_| "new".to_owned(),
-            |bytes| match std::str::from_utf8(&bytes) {
-                Ok(text) => format!("+{} -0", text.lines().count()),
-                Err(_) => "binary".to_owned(),
-            },
-        );
+        let lines = untracked(&git.at.join(&path));
         files.insert(path, lines);
     }
     // A repository inside the tree is its own: `git add` would look into it.
     files.retain(|path, _| !is_repository(&git.at.join(path)));
     Ok(files.into_iter().collect())
+}
+
+/// What a new file adds, as Git would take it: a link is the path it
+/// holds, and is not followed.
+fn untracked(at: &Path) -> String {
+    use std::os::unix::ffi::OsStringExt as _;
+    let held = match std::fs::read_link(at) {
+        Ok(to) => Ok(to.into_os_string().into_vec()),
+        Err(_) => {
+            writfold_runtime::fs::open_regular_file_unlinked(at).and_then(crate::tools::all_of)
+        }
+    };
+    held.map_or_else(
+        |_| "new".to_owned(),
+        |bytes| match std::str::from_utf8(&bytes) {
+            Ok(text) => format!("+{} -0", text.lines().count()),
+            Err(_) => "binary".to_owned(),
+        },
+    )
 }
 
 fn is_repository(at: &Path) -> bool {

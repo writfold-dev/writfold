@@ -132,6 +132,21 @@ def leave():
     os.waitpid(pid, 0)
 
 
+def back():
+    """`give_back` restores from a thread that cannot have standard output."""
+    # Not asked whether raw mode is on: the probe gives the terminal back
+    # as soon as it has said it is ready.
+    pid, fd, first = run('back', raw=False)
+    after = read_until(fd, RESTORE[-1], 5)
+    check('back: the terminal is given back past the lock of standard output',
+          all(seq in after for seq in RESTORE), after)
+    check('back: raw mode is off', cooked_by(fd), after)
+    check('back: the process is still alive, so nothing else restored it',
+          os.waitpid(pid, os.WNOHANG) == (0, 0), after)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+
+
 def faulted(mode):
     """A panic whose draft cannot be kept still ends the process promptly."""
     with tempfile.TemporaryDirectory() as kb:
@@ -160,6 +175,7 @@ def faulted(mode):
 the_wait()
 worker()
 leave()
+back()
 for mode in ('held', 'stuck', 'twice'):
     faulted(mode)
 print('panic restore: ok')

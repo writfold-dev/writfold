@@ -6,6 +6,7 @@
 //! command environment and process supervision as every other native Git
 //! read. Gitlinks are not blobs; callers can request their paths separately. This grants
 //! no authority and writes nothing.
+use super::reads;
 use super::start::{self, At, Does, Env, Git};
 use super::{GitBudgets, GitError, GitExecutable};
 use crate::process::{self, ProcessLimits};
@@ -45,7 +46,9 @@ fn git(
 ) -> Result<Vec<u8>, GitError> {
     let deadline = Instant::now()
         .checked_add(budgets.timeout)
+        .map(reads::by)
         .ok_or(GitError::Malformed("deadline overflow"))?;
+    process::check_stop(deadline, cancelled)?;
     let (subcommand, rest) = args
         .split_first()
         .ok_or(GitError::Malformed("no subcommand"))?;
@@ -54,7 +57,7 @@ fn git(
         work_tree: None,
     };
     let from = Git::Admitted(executable);
-    let mut native = start::start(from, Env::Closed, at, Does::Reads, subcommand)?;
+    let mut native = start::start_by(from, Env::Closed, (at, deadline), Does::Reads, subcommand)?;
     native.args(rest);
     let output = process::run(
         native.native()?,

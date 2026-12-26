@@ -72,10 +72,17 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    (source, record, replayed): (crate::auth::Source, crate::usage::Record, bool),
+    (source, record, replayed, reported): (
+        crate::auth::Source,
+        crate::usage::Record,
+        bool,
+        crate::providers::reported::Reported,
+    ),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
+    // Asked first: a signal must not find the terminal taken and no watch.
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
     let theme = Theme::detect().on_paper(light);
@@ -88,6 +95,7 @@ pub fn play(
         source,
         replayed,
         record,
+        reported,
         before: None,
         last: None,
         waits: None,
@@ -122,6 +130,8 @@ struct Table<'a> {
     replayed: bool,
     /// The record of use, for what `/usage` says of it.
     record: crate::usage::Record,
+    /// What the provider said of the models' own efforts.
+    reported: crate::providers::reported::Reported,
     /// The session `/new` just left, for the first rows of the next.
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
@@ -147,6 +157,7 @@ impl Table<'_> {
         present.kept = crate::efforts::Kept::open(std::env::home_dir().as_deref());
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
+        present.reported = self.reported.clone();
         present.asks_codex(at.codex());
         present.signed_in_as(self.source.address());
         present.draw = self.screen.theme().draw(how.markdown);

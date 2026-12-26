@@ -45,7 +45,7 @@ fn declarations(root: &std::path::Path, global: &mut Vec<String>) -> Vec<(String
     names.sort();
     let mut out = Vec::new();
     for name in names {
-        match std::fs::read_to_string(dir.join(&name)) {
+        match writfold_runtime::fs::read_file_to_string(&dir.join(&name)) {
             Ok(text) => out.push((name.trim_end_matches(".toml").to_owned(), text)),
             Err(e) => global.push(format!("{DIR}/{name}: unreadable ({e})")),
         }
@@ -64,7 +64,7 @@ fn assets(root: &std::path::Path, world: &mut World) {
     }
     for name in names.into_iter().filter(|n| n.ends_with(".json")) {
         let path = format!("{ASSETS}/{name}");
-        let Ok(bytes) = std::fs::read_to_string(root.join(&path)) else {
+        let Ok(bytes) = writfold_runtime::fs::read_file_to_string(&root.join(&path)) else {
             world.global.push(format!("{path}: unreadable"));
             continue;
         };
@@ -297,6 +297,7 @@ pub fn configured(root: &std::path::Path) -> bool {
         .flatten()
         .flatten();
     names.into_iter().any(|e| {
-        std::fs::read_to_string(e.path()).is_ok_and(|b| b.contains("\"writfold_catalog\""))
+        writfold_runtime::fs::read_file_to_string(&e.path())
+            .is_ok_and(|b| b.contains("\"writfold_catalog\""))
     })
 }

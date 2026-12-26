@@ -403,13 +403,10 @@ fn the_verdict_is_the_kernels_over_the_effective_lifetime() -> TestResult {
             } else {
                 Freshness::Ttl
             },
-            default_ttl: if immutable {
-                None
-            } else {
-                default.clone().map(|d| d.0)
-            },
+            default_ttl: default.clone().map(|d| d.0).filter(|_| !immutable),
             required: Vec::new(),
             description: None,
+            network: false,
             checker: None,
             fields: Vec::new(),
             max_age: None,

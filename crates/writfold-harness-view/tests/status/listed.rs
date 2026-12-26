@@ -11,6 +11,7 @@ pub(crate) fn two_models() -> Models {
         whole: false,
         allowed: Vec::new(),
         starts: Default::default(),
+        own: Default::default(),
         removed: Vec::new(),
         header: "models · enter chooses · esc closes".into(),
         all: vec![

@@ -56,7 +56,7 @@ The script is one model response per entry of `turns`:
            ["done"]]}
 ```
 
-The last line is the main agent's status. The exit code says how the turn ended: 0 settled, 3 a stop still owed something when its bound was spent, 4 a result was withheld or the prompt declined, 1 otherwise. Every released result has one line in the session ledger (`<KB git dir>/writfold/sessions/<session>.jsonl`, `via: harness:writfold-agent`), written before the model sees the result.
+The last line is the main agent's status. The exit code says how the turn ended: 0 settled, 3 a stop still owed something when its bound was spent, 4 a result was withheld or the prompt declined, 1 otherwise. A session that `SIGTERM`, `SIGINT` or `SIGHUP` ends, at a terminal or with none, ends in order ([#1545](https://github.com/writfold-dev/writfold/issues/1545)): what runs is stopped, the attempt of a gate that ran is closed with the receipt of the stopped run, the journal ends the session, and the process then dies of the signal, as it would have with nothing to end: a shell shows 143, 130 or 129, a loop in bash stops at ctrl+c, and a caller that asks sees the signal. That end may take 5 seconds; after them, or at a second `SIGTERM` or `SIGINT` more than half a second after the first, the process dies of the signal at once. A signal that was ignored when the process began stays ignored: under `nohup` a hangup ends nothing, and neither does an interrupt in a job a script started with `&`. While your editor holds the terminal, an interrupt is the editor's. `SIGKILL` and a crash give no time: the attempt of a gate that ran stays open, and the next resume says so. Every released result has one line in the session ledger (`<KB git dir>/writfold/sessions/<session>.jsonl`, `via: harness:writfold-agent`), written before the model sees the result.
 
 ## Session start and skills
 
@@ -553,21 +553,40 @@ before you answer. A yes is for this once. Two rows widen it:
 
 | | confirm, auto, flow | open |
 |---|---|---|
-| A site on your list | asked, or held with `web = "held"` | held |
+| A public site on your list | asked, or held with `web = "held"` | held |
 | A public site on no list | asked | held |
-| This machine or a private network, on no list | asked, and the box says so | held |
+| `localhost` or a private address, in your own file | held | held |
+| `localhost` or a private address, on no list | asked, and a yes can be for the session | held |
+| Another name that is or resolves to this machine or a private network; a link-local or metadata address | asked every time, listed or not | held |
 | Left out by the project's list | refused | refused |
 | `web = "off"`, or a rule that denies | refused | refused |
 
 `[effects] web = "held"` in your file does not hold a site that is on no list.
 A refusal ends with a `next:` line: the file and the lines to write, or the
 project's file when that is what refuses. A headless run cannot ask, so there
-only your list counts.
+only your own list counts: a local server it needs is listed there as
+`localhost` or as its private address, and the refusal says so.
 
 **This machine and private networks** are `localhost`, a name without a dot,
-`.local` and `.internal`, and the loopback, private and link-local addresses.
-The kind of an address is read from the URL as written, so a name that
-resolves to a private address is shown as a public one.
+`.local` and `.internal`, and the loopback, private and link-local addresses,
+the ones a NAT64 prefix (`64:ff9b::/96`, `64:ff9b:1::/48`) carries included.
+The kind of an address is read from the URL as written and from what its host
+resolves to when the call is judged. The box of such a name lists the
+addresses, and a yes is for those: the fetch connects to them and to no other.
+In every mode a private address is connected to only at the host the call
+named or at one your list holds, so outside open a name that answers
+differently by then is not fetched.
+
+Your list holds, and a yes for the session covers, only an address written as
+one: `localhost`, a name under `.localhost`, or a loopback or private address,
+for that scheme, host and port. A name that only resolves there, the
+link-local addresses (`169.254.0.0/16`, `fe80::/10`) and the addresses where
+a cloud machine reads its credentials are asked about every time. A project's
+file holds nothing here either. For a server of your own under such a name
+(`host.docker.internal`, `printer.local`), write its address itself in your
+own file and fetch that.
+This is the `web` tool alone: a command you give the network reaches what
+your machine reaches, these addresses too.
 
 **A project can only remove.** `.writfold/harness.toml` may hold its own
 `[web] allow`; the session then has no web but the origins it names. It adds
@@ -575,10 +594,10 @@ none to your list.
 
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
-redirect to a site on your list is followed, and so, in open, is one to a
-public site that the project does not leave out. A redirect to an address
-of this machine or of a private network that is on no list is never
-followed: there the page chose the address, not the model.
+redirect to a site your list holds is followed. In open, which asks
+nothing, so is one to a public site that the project does not leave out. In
+no mode is a redirect followed to an address of this machine or of a private
+network that is on no list: there the page chose the address, not the model.
 
 **Children** have no web unless their profile or spawn lists `web`, `fetch`
 or `network`. A child that may not ask you is refused an origin on no list,
@@ -603,6 +622,8 @@ except in open.
 A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
 The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. In `auto` the box has "This branch" ticked: a yes holds new commits on that branch until the session ends, and `space` unticks it for this commit alone. Another branch, a renamed one, a detached `HEAD` and a call that makes a branch are asked, and so is `git commit --amend` or a rebase typed into `run`, which no branch's yes reads. The tick is not offered where a file says `ask` of commits, where a rule asks, or in `confirm`, which asks every commit and reads no earlier yes. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
+
+**From a child's own tree** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). Such a tree stands on a commit of your uncommitted and untracked files, which is for the child to see and is not to be pushed. A `commit` there with a new branch is made on your own commit, with what the child changed and nothing else; a file that both of you changed is not committed. A tree whose commit was not adopted is kept, and `writfold trees list`, `show`, `rm` and `prune` look after what is kept.
 
 On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked, `git add` and `git commit` for the files shown, each with no hook, no file system monitor, no terminal prompt and a 60 second bound, and an environment that holds nothing of the session's. Hooks set in Git's configuration (`hook.NAME.command`, Git 2.54 and newer) are switched off by name and listed as not run. `git` is found on your `PATH` in a folder no command of the session can write: relative and empty entries and folders inside the repository are left out, also for the programs Git starts. A Git that runs too long is asked to end, so it removes its lock files, and killed five seconds later. A repository inside the work tree, a submodule too, is never looked into and never committed: move a submodule's pointer yourself. What you had staged for other paths stays staged. Nothing is committed when:
 
@@ -697,6 +718,17 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   again`, closes the attempt in the ledger and adds a `reconciled` line to
   the journal. Any other uncertain call stays uncertain (`found` and
   `close` in `native::attempt`, `spec/HarnessGate.tla`).
+- **What a resume reconciled stays reconciled** (#1539). Every reader of
+  the journal takes the `reconciled` line as the end of that call's
+  uncertainty: a later resume does not name the call again and does not ask
+  the ledger, the list of sessions and `/status` do not count it, and the
+  call's block reads `interrupted · its gate filed RECEIPT` with the
+  receipt the first reconciliation named. A call no resume could reconcile
+  is said as uncertain at every resume and stays counted in the list of
+  sessions; `/status clear` ends the count shown in a sitting, not that.
+  The model is still told that the call is uncertain, and the manifest of
+  a child's report (`uncertain=N`) counts what the model was told, so it
+  counts a reconciled call too.
 - **Continuation is off while attempts do not reconcile.** An attempt of
   this session that is open and whose call is not running, a ledger line
   that cannot be read, fewer attempts than the journal says filed, or no
@@ -705,13 +737,39 @@ receipt it filed or as failed; only a killed process leaves one open. The `writf
   (`may_continue`). Calls that write, run, gate, publish or spawn are then
   refused with `not run: attempts do not reconcile: ...; next: ...`;
   reads, searches, read-only `kb` verbs and `ask` still work.
+- **A call that a kill cut is cut, not running** (#1542). A gate call with
+  no return whose intent lies before the journal's last resume was running
+  in a process that is gone: its open attempt holds the session, and so
+  does a ledger that no longer holds it. A call with no return after the
+  last resume may still be running and holds nothing. Stopping a gate
+  with `esc`, and a session that a signal ends, close the attempt
+  themselves; only a process that died at once leaves one open.
 - **The operator's way out.** When there is an operator, the refusal also
-  raises a request in the decision box: the reason, the open attempt and
-  whether its receipt was found, with the answers `reconcile to FILE` (only
-  where exactly one receipt was found), `abandon the attempt` (recorded as
-  failed, closing the line), `forget the unreadable lines`, `accept the
-  gap` or `leave it open`. The answer is journaled; nothing is ever run
-  again for it.
+  raises a request in the decision box: the reason, the open attempt with
+  its call and whether its receipt was found, with the answers `reconcile
+  to FILE` (only where exactly one receipt was found), `abandon the
+  attempt` (recorded as failed, closing the line), `forget the unreadable
+  lines`, `accept the gap` or `leave it open`. Nothing is ever run again
+  for it. `reconcile to FILE` and `abandon the attempt` end the call's
+  uncertainty for good and at once: after Core's ledger the journal gets
+  its own line (`reconciled`, or `{"abandoned": {"call": N}}`), the call
+  leaves the count of uncertain calls, and no later resume names it. An
+  answer that reached the ledger and not the journal, before a kill, is
+  read from the ledger at the next resume (`abandoned: call N had its
+  attempt recorded as failed; it is not run again`). `forget the
+  unreadable lines` and `accept the gap` let the session go on and learn
+  nothing about a call: it stays uncertain.
+- **With no operator** the refusal names the one step: open the session
+  at a terminal and answer the request there, with the exact command
+  (`writfold --resume SESSION`). There is no verb for it: one that an
+  agent can type would let it answer for the person.
+- **In `open` it is said, not refused.** What one yes of yours would let
+  pass is not held there: the first call that would have been refused
+  runs, and one quiet line says what happened (`call 1 (gate quick) was
+  cut off and nobody knows how it ended; open went on`); the later ones
+  run without it. No box is drawn, the ledger and the journal
+  are as they were, and the call stays uncertain. The other modes refuse
+  as above.
 
 ## The trailer
 
@@ -1080,7 +1138,10 @@ load = false             # your file only: give the model no AGENTS.md
 ```
 
 - `.writfold/harness.toml` in the repository (under the policy pin) can set
-  an effect to `ask` or `off` and name prefixes that never run outside. It
+  an effect to `ask` or `off` and name prefixes that never run outside. A
+  prefix is matched against each command of a line, through `sh -c`, `eval`,
+  `env` and the like; a word that expands may be any word, so a line that
+  cannot be read counts as named. Such a command runs in the sandbox. It
   can never set `held`: a repository cannot widen what the operator allows.
 - `~/.config/writfold/harness.toml` is the operator's own and is never read
   from a repository. It may hold the network or publishing.
@@ -1412,13 +1473,15 @@ Code in a fenced block that names its language, and in the rows of a diff, is co
 
 ### The model
 
-`/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+`/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box always names the effort beside the model.
+
+One that is sent stands as its word (`high`). With none sent the model uses its own, and the box says so quietly: `(medium)`, in parentheses, where the provider has said which level that is, else `default`. Writfold learns it from what a response reports and from your plan's list of models once `/model` has read it; it is not guessed and not stored, so a new session says `default` until then. `/effort` puts the same parentheses on that level, and `/status` says who said it. On a narrow line the model's own effort gives way before the model's name is cut.
 
 In the `/model` list the slider under it is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and starts there again when you move to another model. Letters filter the list, and `Ctrl+S` allows the model for subagents. On a short terminal the slider keeps its rows and the list shows the models around the marked one, with how many are above and below. Where not even the marked model and its effort fit, the screen says so and Enter changes nothing.
 
 `/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
 
-`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. A word is never carried from one model to another: another model starts on its own remembered or declared effort, else on `default`, and `/model ID` without a word takes that too. `/model ID` for the model in use keeps its effort. `/model ID` without a word changes the model for this session only and remembers nothing: a new session starts on `--model-id`, else your `[model] id`, else the default. `/new` and `/resume` keep the session's choice. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
+`default` sends no effort, so the model's own applies (in parentheses on the slider where it is known); `none` is the provider's word for no reasoning. A word is never carried from one model to another: another model starts on its own remembered or declared effort, else on `default`, and `/model ID` without a word takes that too. `/model ID` for the model in use keeps its effort. `/model ID` without a word changes the model for this session only and remembers nothing: a new session starts on `--model-id`, else your `[model] id`, else the default. `/new` and `/resume` keep the session's choice. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
 
 The effort you set is remembered for each model, so a new session starts on it. Writfold keeps it in `~/.config/writfold/efforts`, one line for each model (`openai/gpt-6.3-astra high`); setting `default` takes the line out, and deleting the file forgets everything. The row of a choice says what was kept: `remembered for new sessions`, `not remembered:` and why, or `this session only: harness.toml sets medium`. An effort you name is remembered also when it is the one in use. A word sent with `--force` is not remembered. `/status` says where an effort is from: `(remembered)`, `(harness.toml)` or `(this session)`.
 
@@ -1490,7 +1553,7 @@ Three rows under the prompt, in three columns. On the left where the session is,
 
 **Where.** The folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`. The session's ID is in `/status` and `/resume`.
 
-**How.** The mode's name and what it asks, then the model and its effort. `flow` and `open` stand on a fill, `[flow]` and `[OPEN]` without colour. The effort is named only when it is not the model's own.
+**How.** The mode's name and what it asks, then the model and its effort. `flow` and `open` stand on a fill, `[flow]` and `[OPEN]` without colour. The effort is always named: the one that is sent, or the model's own, quietly (`(medium)` or `default`).
 
 **What is left.** Both numbers say what is left. `weekly 38% left` is the longest window of your limit, or a shorter one once less than 20% of it is left. On an API key it comes from the newest response; on a ChatGPT plan from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. `context 74% left` is what is left before the context is cut (`WRITFOLD_COMPACT_AT`), or of the model's window where no cut is set; the cut is made when the turn ends. From 20% left a `!` stands before the number and both are yellow, from 5% red. At 0%, where the meters are (from 117 columns), the line says in the meter's place when the limit starts again (`until Sat 14:00`) or `a cut is due`. A number that is not known is left out.
 
@@ -1522,7 +1585,7 @@ A real model reaches all of this through the provider's tool list: `spawn` (`pro
 
 **When a turn is stopped with children at work** ([#1064](https://github.com/writfold-dev/writfold/issues/1064)), they are stopped with it, and the next prompt tells the agent what became of them. A child that had reported gives its report as the spawn's result. One still working is named with its number, how many calls it had made and `read agent:N`, which returns what it was asked, said and did; a child with a tree of its own is also offered to `adopt`. One note lists the step's children. Mail to an ended child is returned with the same pointer.
 
-A child that should write while others work gets a tree of its own (#526): `{"task": "...", "tree": "own"}`, or `tree = "own"` in its profile. The harness makes a detached Git worktree of a snapshot of the session tree as it is now (tracked changes and untracked files that are not ignored, committed to an object in a temporary index so neither HEAD nor the index moves; HEAD itself when nothing is uncommitted) under the repository's private directory (`<git-dir>/writfold/trees/`, never in the operator's checkout), roots the child's `read`, `search`, `edit` and `run` in it (a `run` is contained to it), and keeps what the child reads and writes apart from every other agent's (the read witness is per agent). When the child's turn ends its tree is sealed as one commit, and its report names it: `# tree=own base=<sha> commit=<sha> changed=N: paths` (the base is the snapshot). The parent takes the work with `adopt AGENT` (for example `adopt main/alpha`), a write call judged at `pre-tool` like `edit`. The engine asks the proved `native::fleet::taking` first: only the child's parent may adopt, only a child that had a tree of its own, only once it ended and was sealed. The edge then asks `native::fleet::adopt`: the commit the snapshot was taken on must still be an ancestor of the parent's tree, no path the child's commit changes may differ from the snapshot in the parent's tree as it is now (a change made after the snapshot counts, committed or not; a file the child created must not exist there), and a commit is taken once. The patch is applied whole or not at all; a conflict is refused with nothing changed, and the harness never merges. A tree is removed after its adoption and every tree left goes with the session. A tree that cannot be made (no repository) refuses the child's calls with the reason. Tested, not proved: making and removing the worktree and the Git plumbing. The child's `kb` verbs run with its tree as their working directory against the session's KB, a skill's plan is spliced the same way (the skill definitions are the session's, pinned at start), and Core's policy judges and records the child's calls from its tree: a rule's paths are read against it and a read is recorded at the file in that tree. The work tree a child is given is a snapshot of the parent's tree, uncommitted changes and untracked files included.
+A child that should write while others work gets a tree of its own (#526): `{"task": "...", "tree": "own"}`, or `tree = "own"` in its profile. The harness makes a detached Git worktree of a snapshot of the session tree as it is now (tracked changes and untracked files that are not ignored, committed to an object in a temporary index so neither HEAD nor the index moves; HEAD itself when nothing is uncommitted) under the repository's private directory (`<git-dir>/writfold/child-trees/`, never in the operator's checkout), roots the child's `read`, `search`, `edit` and `run` in it (a `run` is contained to it), and keeps what the child reads and writes apart from every other agent's (the read witness is per agent). When the child's turn ends its tree is sealed as one commit, and its report names it: `# tree=own base=<sha> commit=<sha> changed=N: paths` (the base is the snapshot). The parent takes the work with `adopt AGENT` (for example `adopt main/alpha`), a write call judged at `pre-tool` like `edit`. The engine asks the proved `native::fleet::taking` first: only the child's parent may adopt, only a child that had a tree of its own, only once it ended and was sealed. The edge then asks `native::fleet::adopt`: the commit the snapshot was taken on must still be an ancestor of the parent's tree, no path the child's commit changes may differ from the snapshot in the parent's tree as it is now (a change made after the snapshot counts, committed or not; a file the child created must not exist there), and a commit is taken once. The patch is applied whole or not at all; a conflict is refused with nothing changed, and the harness never merges. A tree is removed after its adoption and every tree left goes with the session. A tree that cannot be made (no repository) refuses the child's calls with the reason. Tested, not proved: making and removing the worktree and the Git plumbing. The child's `kb` verbs run with its tree as their working directory against the session's KB, a skill's plan is spliced the same way (the skill definitions are the session's, pinned at start), and Core's policy judges and records the child's calls from its tree: a rule's paths are read against it and a read is recorded at the file in that tree. The work tree a child is given is a snapshot of the parent's tree, uncommitted changes and untracked files included.
 
 A child may ask the operator only for what its spawn names (#552). The spawn's arguments take an `askable` list of effect names (`{"task": "...", "askable": ["ask", "shell"]}`); the default is empty. A declared profile can name its own list (`askable = ["network"]` in `.writfold/agents/NAME.toml`): a child spawned from it takes the profile's list, and the spawn's list, when it has one, can only narrow it; a profile with no `askable` leaves it to the spawn, and `askable = []` names nothing. The set is the meet of that list and what the parent may ask for (`native::grants::askable_child`, Lean `askable_narrow` and `askable_narrow_trans`), at any depth, and the spawn's result line says what the child may ask for. A right the child was not given is asked for only when the set names that right: `askable = ["shell"]` does not lend the network to a command that needs it ([#1431](https://github.com/writfold-dev/writfold/issues/1431)). A permission request for an effect outside the set is refused at once with no box (`request_within_askable`), and an `ask` call by an agent whose set lacks `ask` is refused the same way (`ask_needs_ask`). A request that is raised carries its agent's address and joins the session's one queue; stopping or interrupting an agent withdraws its requests, at every depth. A session approval never enters a child's grants.
 

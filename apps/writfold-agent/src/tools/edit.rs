@@ -72,7 +72,7 @@ fn publish(claimed: &Claimed, file: &Path, bytes: &[u8], was: &[u8]) -> Result<(
         let _ = std::fs::remove_file(&temp);
         return Err(why.to_string());
     }
-    let now = std::fs::read(file).map_err(|why| why.to_string())?;
+    let now = super::bytes_of(file).map_err(|why| why.to_string())?;
     if digest(&now) != was {
         #[expect(
             clippy::let_underscore_must_use,

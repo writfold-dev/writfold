@@ -1,4 +1,4 @@
-gate lint [satisfied] mechanical pass exit=0 at demo-service@bcacd8cac84e scope=015933d018a9 paths=4 @runs/run-20261101T090000Z-a1b2c3/gates/lint-20261111T000000Z-XXXXXX.json:1
+gate lint [satisfied] mechanical pass exit=0 at demo-service@bcacd8cac84e scope=c1d87d6da278 paths=4 @runs/run-20261101T090000Z-a1b2c3/gates/lint-20261111T000000Z-XXXXXX.json:1
   read: instructions for lint @.writfold/gates/lint.md:1
 gate review [open] attested: statements only, no command, for demo-service @.writfold/gates/review.toml:1 !open
   read: instructions for review @.writfold/gates/review/checklist.md:1

@@ -6,6 +6,7 @@ use crate::index::query;
 use crate::layout::project_name;
 use crate::parse::cite::tokens;
 use crate::session::Session;
+use crate::stale::checker::Checkers;
 use crate::stale::{self, Checked, Cite, Verdict};
 use crate::time;
 
@@ -156,7 +157,17 @@ pub fn stale(
     offline: bool,
     cached: bool,
 ) -> Result<Answer> {
-    Ok(report(session, scope, offline, cached)?.0)
+    Ok(report(session, scope, offline, (cached, &Checkers::Free))?.0)
+}
+
+/// [`stale`] for a caller that says how its checkers start (#1280).
+pub fn asked(
+    (session, how): (&Session<'_>, &Checkers),
+    scope: Option<&str>,
+    offline: bool,
+    cached: bool,
+) -> Result<Answer> {
+    Ok(report(session, scope, offline, (cached, how))?.0)
 }
 
 /// [`stale`]'s answer with the citations it judged and the judgement
@@ -165,19 +176,25 @@ pub fn report(
     session: &Session<'_>,
     scope: Option<&str>,
     offline: bool,
-    cached: bool,
+    (cached, how): (bool, &Checkers),
 ) -> Result<(Answer, Vec<Cite>, stale::Judged)> {
     let cites = load(session, scope)?;
-    let judged = stale::judged(session, &cites, offline, !offline && !cached)?;
+    let ask = (!offline && !cached).then_some(how);
+    let judged = stale::judged(session, &cites, offline, ask)?;
     let checked = &judged.checked;
     let mut answer = Answer::default();
     let (mut flagged, mut unverifiable, mut absent) = (0, 0, 0);
     let mut rows = Vec::new();
     let mut recorded: Vec<&str> = Vec::new();
     if !offline && !cached {
-        answer
-            .notes
-            .extend(super::stale_save::save(session, &cites, checked)?);
+        let unkept = |kind: &str| judged.stored.iter().any(|one| one.kind == kind);
+        answer.notes.extend(super::stale_save::save(
+            session,
+            (&cites, checked),
+            &unkept,
+        )?);
+        let lines = super::stale_save::unkept_lines(session, &cites, &judged)?;
+        answer.notes.extend(lines);
     }
     for (cite, checked) in cites.iter().zip(checked) {
         let name = checked.verdict.name();
@@ -222,9 +239,9 @@ pub fn report(
     }
     if absent > 0 {
         answer.counts.push(("checker-absent", absent));
-        answer.notes.push(
-            "a checked kind's checker is not on PATH; `writfold kb checker list` names it".into(),
-        );
+        answer
+            .notes
+            .extend(stale::checker::absent_notes(&session.ws.root));
     }
     answer
         .notes

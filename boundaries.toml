@@ -92,7 +92,8 @@ order = [
   "quoted",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
-  "theme", "count", "inline", "full", "trees", "work", "tools", "instructions", "core_policy", "look",
+  "theme", "count", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
+  "look",
   "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage",
   "provider", "efforts", "session", "child_models", "present", "live", "demo", "load", "launch",
 ]
@@ -108,7 +109,6 @@ against = [
   { from = "session", to = "child_models", sites = 1 },
   { from = "site_event", to = "core_policy", sites = 2 },
   { from = "standings", to = "provider", sites = 1 },
-  { from = "tools", to = "look", sites = 1 },
   { from = "work", to = "tools", sites = 1 },
 ]
 

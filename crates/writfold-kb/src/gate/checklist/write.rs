@@ -238,6 +238,7 @@ fn rows(
                 repo: subject.name.clone(),
                 commit: commit.clone(),
                 content: content.clone(),
+                form: crate::gate::subject::FORM,
                 definition: match &unit {
                     Some(_) => d.digest.clone(),
                     None => super::generated::rows_digest(d),

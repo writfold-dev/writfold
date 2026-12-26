@@ -89,6 +89,8 @@ pub struct Stands {
     pub model: Option<ModelChoice>,
     /// Where the effort is from, when it is not the model's own (#1382).
     pub effort_from: Option<String>,
+    /// The model's own effort, where the provider said it (#1573).
+    pub own: Option<crate::models::Own>,
     pub known: Known,
     pub session: String,
     pub resumed: bool,
@@ -170,17 +172,32 @@ fn owes(scene: &Scene) -> impl Iterator<Item = Fact> + '_ {
         })
 }
 
+/// The effort of the model in use and where it is from.
+fn effort(sent: Option<&str>, stands: &Stands) -> String {
+    match (sent, &stands.effort_from, &stands.own) {
+        (Some(word), Some(from), _) => format!("effort {word} ({from})"),
+        (Some(word), None, _) => format!("effort {word}"),
+        (None, _, Some(own)) => {
+            let said = match own.listed {
+                true => "from the plan's list",
+                false => "as a response reported",
+            };
+            format!("effort {} (the model's own, {said})", own.word)
+        }
+        (None, _, None) => {
+            "effort default (the model's own; the provider has not said which)".to_owned()
+        }
+    }
+}
+
 /// The rows of `/status`.
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
     if let Some(model) = &stands.model {
-        let effort = (model.effort.iter()).map(|word| match &stands.effort_from {
-            Some(from) => format!("effort {word} ({from})"),
-            None => format!("effort {word}"),
-        });
+        let effort = effort(model.effort.as_deref(), stands);
         let window = (stands.known.window).map(|size| format!("{} window", tokens(size)));
         let parts: Vec<String> = (std::iter::once(model.id.clone()))
-            .chain(effort)
+            .chain(std::iter::once(effort))
             .chain(window)
             .collect();
         facts.push(fact("model", parts.join(" · ")));

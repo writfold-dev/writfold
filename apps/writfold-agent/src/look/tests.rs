@@ -1,4 +1,5 @@
 use super::*;
+use crate::tools::kb::reads::reads;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -178,6 +179,35 @@ fn only_verbs_that_read_are_run_however_they_are_typed() -> TestResult {
     ] {
         assert!(!read(line)?, "{line}");
     }
-    assert!(crate::core_policy::kb_changes("'gate' run unit"));
     Ok(())
+}
+
+/// What `/kb` alone lists is what reads.
+#[test]
+fn the_list_of_verbs_holds_no_form_that_writes() {
+    for (entry, writes) in [
+        ("status <id|project>  the state of one record", false),
+        ("status <id> --set STATE [--by WHO]", true),
+        (
+            "stale [<project>|<path>] [--offline|--cached|--record]",
+            false,
+        ),
+        ("gate status [--run ID]", false),
+        ("gate verify <receipt>", true),
+        ("gate run <id> [--run ID]", true),
+        ("checkpoint [--run ID | --new-run] --note TEXT", true),
+        ("plan status [--run ID]", false),
+        ("plan advance [--run ID]", true),
+        ("frobnicate <x>", true),
+    ] {
+        assert_eq!(writes_or_runs(entry), writes, "{entry}");
+    }
+    let shown = listed(writfold_app::kb::USAGE).join("\n");
+    assert!(shown.contains("gate status"), "{shown}");
+    for form in ["--set", "gate run", "plan advance", "checkpoint --"] {
+        // An entry starts two columns in; deeper lines only describe it.
+        let entries = shown.lines().filter(|l| !l.starts_with("   "));
+        let lines: Vec<&str> = entries.filter(|l| l.contains(form)).collect();
+        assert!(lines.is_empty(), "{form}: {lines:?}");
+    }
 }

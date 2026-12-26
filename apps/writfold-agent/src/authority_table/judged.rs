@@ -224,7 +224,7 @@ pub(super) fn again(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String
         Judged::Refused(_) => return Ok("refused".into()),
     };
     // The box of the network names no words; an ordinary one names two.
-    let network = at.0 == Said::Nothing && at.1 == Mode::Flow && row.name != "commit";
+    let network = at.0 == Said::Nothing && at.1 == Mode::Flow && row.name == "run with network";
     let first = engine.step(Event::OperatorAnswer {
         request: digest.0,
         answer: Answer::Session,
