@@ -131,6 +131,17 @@ theorem cut_keeps (l : List Item) (keep : Nat) :
   unfold cutAt
   omega
 
+/-- Nothing that was not yet sent is dropped: when the host asks to keep at
+least the items appended since the last request left (`unsent` of them),
+the cut is before all of them. Proved from the definition, as `cut_keeps`
+is. -/
+theorem cut_keeps_unsent (l : List Item) (keep unsent : Nat) (h : unsent ≤ keep)
+    (hl : unsent ≤ l.length) : cutAt l keep + unsent ≤ l.length := by
+  have h1 := latest_le l (want l keep)
+  have h2 := want_keeps l keep
+  unfold cutAt
+  omega
+
 /-- The cut is at a whole place: no call before it lacks its result. -/
 theorem cut_whole (l : List Item) (keep : Nat) : Whole l (cutAt l keep) :=
   latest_whole l (want l keep)
@@ -441,6 +452,10 @@ example : oldCutAt three (hostKeep three 5) = cutAt three 5 := by decide
 example : oldCutAt three (hostKeep three 2) = cutAt three 2 := by decide
 example : cutAt three 5 = 2 := by decide
 example : cutAt three 2 = 9 := by decide
+-- A large result and a typed prompt after it, neither sent yet: a room of
+-- one item would drop the result; a keep of the two unsent items does not.
+example : cutAt [prompt, said, call, output, prompt] 1 = 4 := by decide
+example : cutAt [prompt, said, call, output, prompt] 2 = 2 := by decide
 
 -- before reported added limit hard since gap left
 example : before 250 0 250 270 8 8 20 = .cut true := by decide
