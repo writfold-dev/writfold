@@ -10,7 +10,6 @@
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
 use crate::{pin::Pin, refusal, site_event, tools};
 use serde_json::{Map, Value};
-use skill_sites::skills_row;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{path::Path, path::PathBuf, time::Instant};
 use stop_input::stop_input;
@@ -260,11 +259,7 @@ impl CorePolicy {
                 {
                     // A cut is the main agent's: only its rows are kept.
                     if agent == 0 {
-                        let id = call.subject.trim();
-                        self.keep_row(skills_row(id, &done.text));
-                        if let Some(digest) = skill {
-                            self.held.insert(id.to_owned(), digest);
-                        }
+                        self.hold(call.subject.trim(), &done.text, skill);
                     }
                 }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))

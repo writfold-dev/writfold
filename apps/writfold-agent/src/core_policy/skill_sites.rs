@@ -49,6 +49,15 @@ fn hosted_load(skill: &tools::Skill, load: &Call) -> Outcome {
 }
 
 impl CorePolicy {
+    /// A skill the main agent was given: its row outlives a cut, and its
+    /// digest is what it holds (#851).
+    pub(super) fn hold(&mut self, id: &str, text: &str, digest: Option<String>) {
+        self.keep_row(skills_row(id, text));
+        if let Some(digest) = digest {
+            self.held.insert(id.to_owned(), digest);
+        }
+    }
+
     /// The first prompt of the session: Core's session-start packet, and
     /// the ledger opened. A ledger that cannot be opened starts no turn.
     pub(super) fn start(&mut self) -> Verdict {
