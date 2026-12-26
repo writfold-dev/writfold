@@ -329,10 +329,17 @@ fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::Jo
     })
 }
 
+/// Whether the group's leader has ended, without reaping it: its number is
+/// still its own.
+fn ended(group: Pid) -> std::io::Result<bool> {
+    let flags = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
+    Ok(waitid(WaitId::Pid(group), flags)?.is_some())
+}
+
 /// End a Git that ran too long, with every process of its group: asked
 /// first, so it removes its lock files, then killed. The leader is not
-/// reaped before the group is signalled, so the number is still its own.
-fn stop(child: &mut Child) -> std::io::Result<()> {
+/// reaped before the group is signalled and its watcher gone.
+fn stop(child: &mut Child, watched: Option<Watcher>) -> std::io::Result<()> {
     let group = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
     let signal = |what| {
         if let Some(group) = group {
@@ -342,14 +349,12 @@ fn stop(child: &mut Child) -> std::io::Result<()> {
     };
     signal(Signal::TERM);
     let asked = Instant::now();
-    let over = |group| {
-        let flags = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
-        waitid(WaitId::Pid(group), flags).is_ok_and(|status| status.is_some())
-    };
+    let over = |group| ended(group).unwrap_or(false);
     while asked.elapsed() <= GRACE && !group.is_some_and(over) {
         std::thread::sleep(Duration::from_millis(5));
     }
     signal(Signal::KILL);
+    drop(watched);
     child.wait().map(|_| ())
 }
 
@@ -361,31 +366,43 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = command.spawn()?;
-    // Hooks run in Git's group: they go with a session that is killed (#1546).
-    let group = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
-    let _watched = group.map(Watcher::over).transpose().map_err(failed)?;
+    // Hooks and filters run in Git's group: they go with a session that is
+    // killed (#1546). With no watcher Git does not run.
+    let group = (i32::try_from(child.id()).ok().and_then(Pid::from_raw))
+        .ok_or("git could not be run: it has no process group")?;
+    let watched = match Watcher::over(group) {
+        Ok(watched) => watched,
+        Err(why) => {
+            stop(&mut child, None).map_err(failed)?;
+            return Err(format!(
+                "git was stopped as it started: its watcher could not be started: {why}"
+            ));
+        }
+    };
     let out = drained(child.stdout.take());
     let err = drained(child.stderr.take());
     if let Some(mut stdin) = child.stdin.take() {
         stdin.write_all(input.as_bytes()).map_err(failed)?;
     }
     let began = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(failed)? {
-            break status;
-        }
+    while !ended(group).map_err(failed)? {
         if began.elapsed() > bound {
-            stop(&mut child).map_err(failed)?;
+            stop(&mut child, Some(watched)).map_err(failed)?;
             return Err(format!("git ran for {} s and was stopped", bound.as_secs()));
         }
         std::thread::sleep(Duration::from_millis(5));
-    };
+    }
+    // What Git started may still hold its pipes: the watcher stays over the
+    // group until they close, and goes before Git is reaped.
     let joined = |thread: std::thread::JoinHandle<Vec<u8>>| thread.join().unwrap_or_default();
+    let (out, err) = (joined(out), joined(err));
+    drop(watched);
+    let status = child.wait().map_err(failed)?;
     Ok(Said {
         ok: status.success(),
         code: status.code(),
-        out: joined(out),
-        err: String::from_utf8_lossy(&joined(err)).trim().to_owned(),
+        out,
+        err: String::from_utf8_lossy(&err).trim().to_owned(),
     })
 }
 

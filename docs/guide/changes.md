@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.9.1
 
-- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group is killed, inside the sandbox or not. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
+- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
 
 ## v0.6.0-dev.91.6
 

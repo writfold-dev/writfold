@@ -39,10 +39,10 @@ fn pid(file: &Path) -> Option<String> {
 }
 
 /// The session's part: run the command and wait for it.
-fn session(dir: &Path, input: &[u8]) -> Test {
+fn session(dir: &Path, script: &str, input: &[u8]) -> Test {
     let supervisor = ProcessSupervisor::enable()?;
     let mut command = Command::new("sh");
-    command.args(["-c", COMMAND, "sh"]).arg(dir);
+    command.args(["-c", script, "sh"]).arg(dir);
     let limits = TailLimits {
         tail: 1024,
         timeout: Duration::from_secs(60),
@@ -52,9 +52,10 @@ fn session(dir: &Path, input: &[u8]) -> Test {
     Ok(())
 }
 
-fn killed(name: &str, input: &str) -> Test {
+/// `then` sees what the command left once it is gone.
+fn killed(name: &str, (script, input): (&str, &str), then: impl FnOnce(&Path) -> Test) -> Test {
     if let Some(dir) = std::env::var_os(SESSION) {
-        return session(&PathBuf::from(dir), input.as_bytes());
+        return session(&PathBuf::from(dir), script, input.as_bytes());
     }
     let dir = std::env::temp_dir().join(format!("writfold-killed-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -67,9 +68,11 @@ fn killed(name: &str, input: &str) -> Test {
         pid(&dir.join("leader")).is_some()
     });
     let pids = [pid(&dir.join("leader")), pid(&dir.join("sleeper"))];
+    // The command can run before its watcher has started: the gap of one
+    // process start is not what these tests are about.
+    std::thread::sleep(Duration::from_millis(300));
     child.kill()?;
     child.wait()?;
-    let _ = std::fs::remove_dir_all(&dir);
     assert!(started, "the command did not start");
     for pid in pids.into_iter().flatten() {
         let gone = within(Duration::from_secs(5), || !running(&pid));
@@ -78,20 +81,40 @@ fn killed(name: &str, input: &str) -> Test {
         }
         assert!(gone, "process {pid} outlived its session");
     }
-    Ok(())
+    let said = then(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    said
 }
 
 #[test]
 fn a_gate_command_goes_with_a_killed_session() -> Test {
-    killed("a_gate_command_goes_with_a_killed_session", "")
+    let name = "a_gate_command_goes_with_a_killed_session";
+    killed(name, (COMMAND, ""), |_| Ok(()))
 }
 
 #[test]
 fn a_checker_fed_input_goes_with_a_killed_session() -> Test {
-    killed(
-        "a_checker_fed_input_goes_with_a_killed_session",
-        "one line\n",
-    )
+    let name = "a_checker_fed_input_goes_with_a_killed_session";
+    killed(name, (COMMAND, "one line\n"), |_| Ok(()))
+}
+
+#[test]
+fn a_command_is_asked_to_end_before_it_is_killed() -> Test {
+    const CLEANS: &str = "trap 'echo asked > \"$1/asked\"; exit' TERM; \
+         sleep 60 & echo $! > \"$1/sleeper\"; echo $$ > \"$1/leader\"; wait";
+    let name = "a_command_is_asked_to_end_before_it_is_killed";
+    killed(name, (CLEANS, ""), |dir| {
+        assert_eq!(std::fs::read_to_string(dir.join("asked"))?, "asked\n");
+        Ok(())
+    })
+}
+
+#[test]
+fn a_command_that_does_not_end_when_asked_is_killed() -> Test {
+    const STAYS: &str = "trap '' TERM; sleep 60 & echo $! > \"$1/sleeper\"; \
+         echo $$ > \"$1/leader\"; wait";
+    let name = "a_command_that_does_not_end_when_asked_is_killed";
+    killed(name, (STAYS, ""), |_| Ok(()))
 }
 
 /// The shape a sandbox is started in: a shell that stays between the

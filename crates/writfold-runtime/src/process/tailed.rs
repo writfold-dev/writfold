@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 const DRAIN: Duration = Duration::from_secs(2);
 
 /// Between TERM and KILL when the caller asked for the stop: someone waits.
-const STOPPING: Duration = Duration::from_secs(1);
+pub(crate) const STOPPING: Duration = Duration::from_secs(1);
 
 /// The last bytes of one stream and how many it wrote in all.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
