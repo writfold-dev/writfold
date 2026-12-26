@@ -49,6 +49,9 @@ inductive Kind where
   /-- A byte of a folded paste: it ends every word, is in none, and a
   word may begin after it. -/
   | fold
+  /-- A byte of a pick the editor holds, after its opener: a letter of
+  its word whatever it is, so a path with a blank is one word. -/
+  | held
   deriving DecidableEq, Repr
 
 structure Span where
@@ -70,6 +73,7 @@ def opener : Kind → Option Trigger
   | .letter => none
   | .mark => none
   | .fold => none
+  | .held => none
 
 /-- Whether a word may begin after this byte. -/
 def frees : Kind → Bool
@@ -82,6 +86,7 @@ def frees : Kind → Bool
   | .atsign => false
   | .letter => false
   | .mark => false
+  | .held => false
 
 /-- A byte that is in no word and ends every word. -/
 def sep : Kind → Bool
@@ -94,6 +99,7 @@ def sep : Kind → Bool
   | .atsign => false
   | .letter => false
   | .mark => false
+  | .held => false
 
 /-- Whether a byte goes on a word of this trigger. -/
 def letter : Trigger → Kind → Bool
@@ -106,6 +112,7 @@ def letter : Trigger → Kind → Bool
   | .slash, .atsign => false
   | .slash, .mark => false
   | .slash, .fold => false
+  | .slash, .held => true
   | .mention, .blank => false
   | .mention, .fold => false
   | .mention, .opens => true
@@ -115,6 +122,7 @@ def letter : Trigger → Kind → Bool
   | .mention, .atsign => true
   | .mention, .letter => true
   | .mention, .mark => true
+  | .mention, .held => true
 
 /-- The word that is open, closed at byte `i`. -/
 def close (cur : Option (Trigger × Nat)) (i : Nat) : List Span :=
@@ -416,6 +424,33 @@ theorem sep_in_no_word {k : Kind} (hk : sep k = true) (a b : List Kind) :
     simp only [shift]
     omega
 
+/-- A byte of a held pick goes on the word that is open. -/
+theorem held_goes_on (rest : List Kind) (i : Nat) (free : Bool) (t : Trigger) (a : Nat) :
+    scan (.held :: rest) i free (some (t, a)) = scan rest (i + 1) false (some (t, a)) := by
+  cases t <;> cases free <;> rfl
+
+theorem held_run (t : Trigger) (a : Nat) : ∀ (n i : Nat) (free : Bool),
+    scan (List.replicate n .held) i free (some (t, a)) = [⟨t, a, i + n⟩] := by
+  intro n
+  induction n with
+  | zero => intro i free; rfl
+  | succ n ih =>
+    intro i free
+    rw [List.replicate_succ, held_goes_on, ih]
+    have : i + 1 + n = i + (n + 1) := by omega
+    rw [this]
+
+/-- **A pick is one word, whatever its bytes:** its opener and every
+byte the editor holds after it, a blank or a bracket among them. -/
+theorem pick_is_one_word (n : Nat) :
+    spans (.atsign :: List.replicate n .held) = [⟨.mention, 0, n + 1⟩] := by
+  have h := held_run .mention 0 n 1 false
+  have e : 1 + n = n + 1 := by omega
+  rw [e] at h
+  show scan (.atsign :: List.replicate n .held) 0 true none = _
+  unfold scan
+  exact h
+
 /-! ## 2. The words that act -/
 
 /-- A word that acts, and what it names. -/
@@ -454,6 +489,7 @@ def stops : Kind → Bool
   | .atsign => false
   | .letter => false
   | .mark => false
+  | .held => false
 
 /-- What follows the word ends a word: `/review/x` names no skill. -/
 def ended (ks : List Kind) (s : Span) : Bool :=
@@ -471,22 +507,20 @@ structure Facts where
   ks : List Kind
   /-- The bytes no key typed. -/
   inert : List (Nat × Nat)
-  /-- The words whose list Esc closed. -/
-  shut : List (Nat × Nat)
   /-- The picks the editor holds: a range and what was picked. -/
   held : List ((Nat × Nat) × Nat)
   /-- What a word names by its letters: a skill, a command. -/
   byLetters : Span → Option Nat
 
 /-- Whether one word acts, and as what. A pick acts as picked. A word
-acts by its letters when keys typed all of it and it ends as a word. A
-word Esc closed does not act. -/
+acts by its letters when keys typed all of it and it ends as a word.
+Whether Esc closed its list is not among the facts: Esc changes nothing
+that acts. -/
 def act (f : Facts) (s : Span) : Option Act :=
-  if f.shut.any (fun r => touches r s) then none
-  else match taken f.held s with
-    | some id => some ⟨s, id⟩
-    | none =>
-      if typed f.inert s && ended f.ks s then (f.byLetters s).map (fun id => ⟨s, id⟩) else none
+  match taken f.held s with
+  | some id => some ⟨s, id⟩
+  | none =>
+    if typed f.inert s && ended f.ks s then (f.byLetters s).map (fun id => ⟨s, id⟩) else none
 
 /-- The words that act when the draft is sent. -/
 def acts (f : Facts) (ss : List Span) : List Act := ss.filterMap (act f)
@@ -499,73 +533,69 @@ def effects (as : List Act) : List Nat := as.map (·.id)
 
 theorem act_some (f : Facts) (s : Span) (a : Act) :
     act f s = some a ↔
-      a.span = s ∧ f.shut.any (fun r => touches r s) = false ∧
+      a.span = s ∧
         (taken f.held s = some a.id ∨
           (taken f.held s = none ∧ typed f.inert s = true ∧ ended f.ks s = true
             ∧ f.byLetters s = some a.id)) := by
   obtain ⟨sp, i⟩ := a
   unfold act
-  cases hs : f.shut.any (fun r => touches r s) with
-  | true => simp
-  | false =>
-    simp only [Bool.false_eq_true, ite_false, true_and]
-    cases ht : taken f.held s with
-    | some id =>
+  cases ht : taken f.held s with
+  | some id =>
+    constructor
+    · intro h
+      injection h with h
+      injection h with h1 h2
+      exact ⟨h1.symm, Or.inl (by rw [h2])⟩
+    · intro ⟨e1, e2⟩
+      cases e2 with
+      | inl e =>
+        injection e with e
+        have e1' : sp = s := e1
+        rw [e1', e]
+      | inr e => cases e.1
+  | none =>
+    cases hty : typed f.inert s with
+    | false =>
       constructor
-      · intro h
-        injection h with h
-        injection h with h1 h2
-        exact ⟨h1.symm, Or.inl (by rw [h2])⟩
-      · intro ⟨e1, e2⟩
+      · intro h; simp at h
+      · intro ⟨_, e2⟩
         cases e2 with
-        | inl e =>
-          injection e with e
-          have e1' : sp = s := e1
-          rw [e1', e]
-        | inr e => cases e.1
-    | none =>
-      cases hty : typed f.inert s with
+        | inl e => cases e
+        | inr e => cases e.2.1
+    | true =>
+      cases he : ended f.ks s with
       | false =>
         constructor
         · intro h; simp at h
         · intro ⟨_, e2⟩
           cases e2 with
           | inl e => cases e
-          | inr e => cases e.2.1
+          | inr e => cases e.2.2.1
       | true =>
-        cases he : ended f.ks s with
-        | false =>
+        cases hb : f.byLetters s with
+        | none =>
           constructor
           · intro h; simp at h
           · intro ⟨_, e2⟩
             cases e2 with
             | inl e => cases e
-            | inr e => cases e.2.2.1
-        | true =>
-          cases hb : f.byLetters s with
-          | none =>
-            constructor
-            · intro h; simp at h
-            · intro ⟨_, e2⟩
-              cases e2 with
-              | inl e => cases e
-              | inr e => cases e.2.2.2
-          | some id =>
-            constructor
-            · intro h
-              simp only [Bool.and_self, ite_true, Option.map_some] at h
-              injection h with h
-              injection h with h1 h2
-              exact ⟨h1.symm, Or.inr ⟨rfl, rfl, rfl, by rw [h2]⟩⟩
-            · intro ⟨e1, e2⟩
-              cases e2 with
-              | inl e => cases e
-              | inr e =>
-                have e3 := e.2.2.2
-                injection e3 with e3
-                have e1' : sp = s := e1
-                simp only [Bool.and_self, ite_true, Option.map_some]
-                rw [e1', e3]
+            | inr e => cases e.2.2.2
+        | some id =>
+          constructor
+          · intro h
+            simp only [Bool.and_self, ite_true, Option.map_some] at h
+            injection h with h
+            injection h with h1 h2
+            exact ⟨h1.symm, Or.inr ⟨rfl, rfl, rfl, by rw [h2]⟩⟩
+          · intro ⟨e1, e2⟩
+            cases e2 with
+            | inl e => cases e
+            | inr e =>
+              have e3 := e.2.2.2
+              injection e3 with e3
+              have e1' : sp = s := e1
+              simp only [Bool.and_self, ite_true, Option.map_some]
+              rw [e1', e3]
 
 theorem mem_acts (f : Facts) (ss : List Span) (a : Act) :
     a ∈ acts f ss ↔ a.span ∈ ss ∧ act f a.span = some a := by
@@ -579,8 +609,7 @@ theorem mem_acts (f : Facts) (ss : List Span) (a : Act) :
     exact ⟨a.span, hs, h⟩
 
 /-- **A word is marked if and only if it acts:** it is a word of the
-draft whose list is not closed, and it is a pick or names something by
-letters that keys typed. -/
+draft, and it is a pick or names something by letters that keys typed. -/
 theorem marked_iff_acts (f : Facts) (ss : List Span) (s : Span) :
     s ∈ marks (acts f ss) ↔ s ∈ ss ∧ (act f s).isSome = true := by
   unfold marks
@@ -611,7 +640,7 @@ theorem inert_acts_only_by_pick (f : Facts) (ss : List Span) (a : Act) (ha : a �
     (r : Nat × Nat) (hr : r ∈ f.inert) (reach : touches r a.span = true) :
     taken f.held a.span = some a.id := by
   have h := (act_some f a.span a).mp ((mem_acts f ss a).mp ha).2
-  cases h.2.2 with
+  cases h.2 with
   | inl p => exact p
   | inr q =>
     have ht := q.2.1
@@ -623,25 +652,15 @@ theorem inert_acts_only_by_pick (f : Facts) (ss : List Span) (a : Act) (ha : a �
 theorem unended_acts_only_by_pick (f : Facts) (ss : List Span) (a : Act) (ha : a ∈ acts f ss)
     (open_ : ended f.ks a.span = false) : taken f.held a.span = some a.id := by
   have h := (act_some f a.span a).mp ((mem_acts f ss a).mp ha).2
-  cases h.2.2 with
+  cases h.2 with
   | inl p => exact p
   | inr q => rw [open_] at q; cases q.2.2.1
-
-/-- **A word whose list Esc closed does not act.** -/
-theorem shut_never_acts (f : Facts) (ss : List Span) (a : Act) (ha : a ∈ acts f ss)
-    (r : Nat × Nat) (hr : r ∈ f.shut) : touches r a.span = false := by
-  have h := ((act_some f a.span a).mp ((mem_acts f ss a).mp ha).2).2.1
-  cases ht : touches r a.span with
-  | false => rfl
-  | true =>
-    have : f.shut.any (fun r => touches r a.span) = true := List.any_eq_true.mpr ⟨r, hr, ht⟩
-    rw [this] at h; cases h
 
 /-- **What acts names what the facts say it names.** -/
 theorem acts_as_named (f : Facts) (ss : List Span) (a : Act) (ha : a ∈ acts f ss) :
     taken f.held a.span = some a.id ∨ f.byLetters a.span = some a.id := by
   have h := (act_some f a.span a).mp ((mem_acts f ss a).mp ha).2
-  cases h.2.2 with
+  cases h.2 with
   | inl p => exact Or.inl p
   | inr q => exact Or.inr q.2.2.2
 
@@ -661,29 +680,36 @@ theorem taken_is_exact (held : List ((Nat × Nat) × Nat)) (s : Span) (id : Nat)
     rw [← hp, ← h]; exact hm
 
 /-- The word a list is for: the cursor stands in it or at its end, a key
-typed some of it, and Esc did not close its list. -/
-def listed (ss : List Span) (cursor : Nat) (inert shut : List (Nat × Nat)) : Option Span :=
+typed some of it, and it is not the word as it stood when Esc closed its
+list. `closed` is that word's bytes; the editor forgets it when the
+word is changed or the cursor leaves it. -/
+def listed (ss : List Span) (cursor : Nat) (inert : List (Nat × Nat)) (closed : Option (Nat × Nat)) :
+    Option Span :=
   ss.find? fun s =>
     decide (s.beg < cursor) && decide (cursor ≤ s.stop)
       && !inert.any (fun r => decide (r.1 ≤ s.beg) && decide (s.stop ≤ r.2))
-      && !shut.any (fun r => touches r s)
+      && !(closed == some (s.beg, s.stop))
 
-/-- **A word whose list Esc closed lists nothing,** wherever the cursor
-goes, until it is typed in again. -/
-theorem shut_never_lists (ss : List Span) (cursor : Nat) (inert shut : List (Nat × Nat))
-    (s : Span) (h : listed ss cursor inert shut = some s) (r : Nat × Nat) (hr : r ∈ shut) :
-    touches r s = false := by
+/-- **The word whose list Esc closed lists nothing while it stands as
+it stood.** -/
+theorem shut_never_lists (ss : List Span) (cursor : Nat) (inert : List (Nat × Nat))
+    (closed : Option (Nat × Nat)) (s : Span) (h : listed ss cursor inert closed = some s) :
+    closed ≠ some (s.beg, s.stop) := by
   unfold listed at h
   have hp := List.find?_some h
-  cases ht : touches r s with
-  | false => rfl
-  | true =>
-    have : shut.any (fun r => touches r s) = true := List.any_eq_true.mpr ⟨r, hr, ht⟩
-    simp [this] at hp
+  intro e
+  simp [e] at hp
+
+/-- **A word that was changed lists again:** the list is closed for the
+word as it stood, not for what is typed on. -/
+theorem changed_word_lists_again (s : Span) (cursor : Nat) (closed : Option (Nat × Nat))
+    (h1 : s.beg < cursor) (h2 : cursor ≤ s.stop) (hc : closed ≠ some (s.beg, s.stop)) :
+    listed [s] cursor [] closed = some s := by
+  simp [listed, h1, h2, hc]
 
 /-- **The word a list is for holds the cursor.** -/
-theorem listed_holds_cursor (ss : List Span) (cursor : Nat) (inert shut : List (Nat × Nat))
-    (s : Span) (h : listed ss cursor inert shut = some s) :
+theorem listed_holds_cursor (ss : List Span) (cursor : Nat) (inert : List (Nat × Nat))
+    (closed : Option (Nat × Nat)) (s : Span) (h : listed ss cursor inert closed = some s) :
     s ∈ ss ∧ s.beg < cursor ∧ cursor ≤ s.stop := by
   unfold listed at h
   have hp := List.find?_some h
@@ -899,7 +925,9 @@ inductive Class where
   | first
   /-- Its name holds them as one run. -/
   | nameRun
-  /-- Its path does. -/
+  /-- Its path begins with them. -/
+  | pathFirst
+  /-- Its path holds them as one run. -/
   | pathRun
   /-- Its name holds them in order. -/
   | nameOrder
@@ -911,9 +939,10 @@ def Class.rank : Class → Nat
   | .exact => 0
   | .first => 1
   | .nameRun => 2
-  | .pathRun => 3
-  | .nameOrder => 4
-  | .pathOrder => 5
+  | .pathFirst => 3
+  | .pathRun => 4
+  | .nameOrder => 5
+  | .pathOrder => 6
 
 /-- A candidate: the folder part of its path, its name, and its place in
 its source's own order. -/
@@ -933,6 +962,7 @@ def cls (mode : Mode) (n : List Nat) (c : Cand) : Option Class :=
   else if n == c.name then some .exact
   else if pre n c.name then some .first
   else if run n c.name then some .nameRun
+  else if pre n c.path then some .pathFirst
   else if run n c.path then some .pathRun
   else if sub n c.name then some .nameOrder
   else some .pathOrder
@@ -954,11 +984,13 @@ theorem hits_iff (mode : Mode) (n : List Nat) (c : Cand) :
       · simp [e1, e2]
       · by_cases e3 : run n c.name = true
         · simp [e1, e2, e3]
-        · by_cases e4 : run n c.path = true
-          · simp [e1, e2, e3, e4]
-          · by_cases e5 : sub n c.name = true
-            · simp [e1, e2, e3, e4, e5]
-            · simp [e1, e2, e3, e4, e5]
+        · by_cases e6 : pre n c.path = true
+          · simp [e1, e2, e3, e6]
+          · by_cases e4 : run n c.path = true
+            · simp [e1, e2, e3, e4, e6]
+            · by_cases e5 : sub n c.name = true
+              · simp [e1, e2, e3, e4, e5, e6]
+              · simp [e1, e2, e3, e4, e5, e6]
 
 /-- **A candidate that matches after a letter was typed matched before
 it.** -/
@@ -981,16 +1013,18 @@ theorem exact_iff (mode : Mode) (n : List Nat) (c : Cand) :
       · simp [e1, e2, ne]
       · by_cases e3 : run n c.name = true
         · simp [e1, e2, e3, ne]
-        · by_cases e4 : run n c.path = true
-          · simp [e1, e2, e3, e4, ne]
-          · by_cases e5 : sub n c.name = true
-            · simp [e1, e2, e3, e4, e5, ne]
-            · simp [e1, e2, e3, e4, e5, ne]
+        · by_cases e6 : pre n c.path = true
+          · simp [e1, e2, e3, e6, ne]
+          · by_cases e4 : run n c.path = true
+            · simp [e1, e2, e3, e4, e6, ne]
+            · by_cases e5 : sub n c.name = true
+              · simp [e1, e2, e3, e4, e5, e6, ne]
+              · simp [e1, e2, e3, e4, e5, e6, ne]
 
 /-- **A source that matches runs only has no class of letters that only
 stand in order:** `/tmp` does not name the skill `tidy-map`. -/
 theorem runs_have_no_order_class (n : List Nat) (c : Cand) (k : Class)
-    (h : cls .runs n c = some k) : k.rank ≤ 3 := by
+    (h : cls .runs n c = some k) : k.rank ≤ 4 := by
   unfold cls at h
   cases hh : holds .runs n c.path with
   | false => simp [hh] at h
@@ -1004,26 +1038,54 @@ theorem runs_have_no_order_class (n : List Nat) (c : Cand) (k : Class)
       · by_cases e3 : run n c.name = true
         · simp only [e1, e2, e3, ite_true, Bool.false_eq_true, ite_false, Option.some.injEq] at h
           rw [← h]; decide
-        · simp only [e1, e2, e3, hr, ite_true, Bool.false_eq_true, ite_false, Option.some.injEq] at h
-          rw [← h]; decide
+        · by_cases e6 : pre n c.path = true
+          · simp only [e1, e2, e3, e6, ite_true, Bool.false_eq_true, ite_false, Option.some.injEq] at h
+            rw [← h]; decide
+          · simp only [e1, e2, e3, e6, hr, ite_true, Bool.false_eq_true, ite_false, Option.some.injEq] at h
+            rw [← h]; decide
+
+/-- **A path that begins with the letters is of a class of its own,**
+before a path that only holds them: `crates/a` finds what is under
+`crates/a` before `vendor/crates/a`. -/
+theorem at_the_start_means_it (mode : Mode) (n : List Nat) (c : Cand)
+    (h : cls mode n c = some .pathFirst) : pre n c.path = true := by
+  unfold cls at h
+  cases hh : holds mode n c.path with
+  | false => simp [hh] at h
+  | true =>
+    simp only [hh, Bool.not_true, Bool.false_eq_true, ite_false] at h
+    by_cases e1 : (n == c.name) = true
+    · simp [e1] at h
+    · by_cases e2 : pre n c.name = true
+      · simp [e1, e2] at h
+      · by_cases e3 : run n c.name = true
+        · simp [e1, e2, e3] at h
+        · by_cases e6 : pre n c.path = true
+          · exact e6
+          · by_cases e4 : run n c.path = true
+            · simp [e1, e2, e3, e4, e6] at h
+            · by_cases e5 : sub n c.name = true
+              · simp [e1, e2, e3, e4, e5, e6] at h
+              · simp [e1, e2, e3, e4, e5, e6] at h
+
+theorem at_the_start_before_inside : Class.rank .pathFirst < Class.rank .pathRun := by decide
 
 /-! ## 5. The order, and the rows shown -/
 
-/-- A source of candidates: how it matches, the best class it tells
-apart (a better one counts as that), and whether in one class the
+/-- A source of candidates: how it matches, and whether in one class the
 shorter stands first. A source whose own order is the point, as the
 commands' is, says no. -/
 structure Source where
   mode : Mode
-  floor : Nat
   short : Bool
 
 /-- What the rows are ordered by: the class, the path's length, the
-place in the source's own order. -/
+place in the source's own order. With no letters the length does not
+count: the source's own order stands alone. -/
 def key (src : Source) (n : List Nat) (c : Cand) : Nat × Nat × Nat :=
   (match cls src.mode n c with
-    | some k => max src.floor k.rank
-    | none => 6, if src.short then c.path.length else 0, c.order)
+    | some k => k.rank
+    | none => 7, if src.short && !n.isEmpty then c.path.length else 0, c.order)
 
 /-- The order of two keys. -/
 def le (a b : Nat × Nat × Nat) : Bool :=
@@ -1084,6 +1146,25 @@ theorem own_order_alone (src : Source) (n : List Nat) (c : Cand) (h : src.short 
     (key src n c).2.1 = 0 := by
   simp [key, h]
 
+/-- **With no letters the source's own order stands alone,** whatever
+the source: `/` by itself lists what only shows something first. -/
+theorem no_letters_own_order (src : Source) (c : Cand) : (key src [] c).2.1 = 0 := by
+  simp [key]
+
+/-- With no letters every candidate that has a name is of one class. -/
+theorem no_letters_one_class (mode : Mode) (c : Cand) (h : c.name ≠ []) :
+    cls mode [] c = some .first := by
+  have hh : holds mode [] c.path = true := by
+    cases mode with
+    | inOrder => simp [holds, sub]
+    | runs => cases hp : c.path <;> simp [holds, run, pre]
+  have hn : (([] : List Nat) == c.name) = false := by
+    cases hc : c.name with
+    | nil => exact absurd hc h
+    | cons a as => rfl
+  unfold cls
+  simp [hh, hn, pre_nil]
+
 /-- **An exact name stands before a name that begins so, and that before
 every other class.** -/
 theorem exact_then_first :
@@ -1096,6 +1177,7 @@ theorem exact_then_first :
     | exact => exact absurd rfl h1
     | first => exact absurd rfl h2
     | nameRun => decide
+    | pathFirst => decide
     | pathRun => decide
     | nameOrder => decide
     | pathOrder => decide
@@ -1340,43 +1422,109 @@ theorem shown_whatever_the_arrival (src : Source) (kept : Nat) (n : List Nat) (c
       (List.mem_filter.mp ((mem_sorted src n b _).mp hb)).1 e
   rw [ordered_unique src n _ _ (sorted_ordered src n _) (sorted_ordered src n _) ps inj]
 
-/-! ## 6. Enter -/
+/-! ## 6. Enter, and the focus -/
 
-/-- The rows the matcher gave, and the letters they are for. -/
-structure Rows where
+/-- The word a list is for, as it stands: its trigger, where it begins,
+its letters, and how many times it was changed. A letter typed or
+removed makes it another word to the list: rows and frames for the word
+as it was count for nothing. -/
+structure Query where
+  trigger : Trigger
+  beg : Nat
   letters : List Nat
-  ids : List Nat
+  change : Nat
   deriving DecidableEq, Repr
 
-/-- What the last frame showed: the letters its list was for, and the
-row in focus. -/
+/-- The rows a source answered with: for which word, the rows that can
+be picked, best first, and whether the source has finished. -/
+structure Rows where
+  word : Query
+  ids : List Nat
+  complete : Bool
+  deriving DecidableEq, Repr
+
+/-- A frame that was drawn: for which word, and the row it showed in
+focus. -/
 structure Frame where
-  letters : List Nat
+  word : Query
   focus : Option Nat
   deriving DecidableEq, Repr
 
-/-- The row Enter takes. `now` is the word's letters as they are;
-`moved` is the row the operator moved to with a key since they changed. -/
-def enter (now : List Nat) (moved : Option Nat) (painted : Option Frame) (rows : Option Rows) :
-    Option Nat :=
-  match rows with
+/-- What the last frame showed for the word as it stands: nothing when
+it was drawn for another word or not at all; else its focus, which is
+none when it drew no row. -/
+def shownFocus (now : Query) (painted : Option Frame) : Option (Option Nat) :=
+  match painted with
+  | some f => if f.word = now then some f.focus else none
   | none => none
-  | some r =>
-    if r.letters ≠ now then none
-    else match moved with
-      | some to => if to ∈ r.ids then some to else none
-      | none => unmoved now painted r
-where
-  /-- No key moved the focus: the row the frame for these letters had in
-  focus; with no such frame, the first row. -/
-  unmoved (now : List Nat) (painted : Option Frame) (r : Rows) : Option Nat :=
-    match painted with
+
+/-- The row a key moved to, while it is among the rows. -/
+def movedTo (moved : Option Nat) (r : Rows) : Option Nat :=
+  match moved with
+  | some to => if to ∈ r.ids then some to else none
+  | none => none
+
+/-- The focus a frame draws on the rows for the word as it stands: the
+row a key moved to; else the row the last frame for this word showed,
+while it is among the rows; else the first row. -/
+def focus (now : Query) (moved : Option Nat) (last : Option Frame) (r : Rows) : Option Nat :=
+  match movedTo moved r with
+  | some to => some to
+  | none =>
+    match shownFocus now last with
+    | some (some id) => if id ∈ r.ids then some id else r.ids.head?
+    | some none => r.ids.head?
     | none => r.ids.head?
-    | some f =>
-      if f.letters ≠ now then r.ids.head?
-      else match f.focus with
-        | none => none
-        | some id => if id ∈ r.ids then some id else none
+
+/-- What Enter does. -/
+inductive Out where
+  /-- The row replaces the word. -/
+  | take (id : Nat)
+  /-- Enter is the prompt's: the draft is sent. -/
+  | send
+  /-- Nothing yet: the pick waits for the rows, and no key is read. -/
+  | wait
+  /-- Nothing: no row is taken and the draft is not sent. -/
+  | stay
+  deriving DecidableEq, Repr
+
+/-- A row is taken, unless it is what the word names already: then the
+word is named to its end and Enter sends. -/
+def pickOr (named : Option Nat) (id : Nat) : Out := if named = some id then .send else .take id
+
+/-- Typed ahead of the screen: no frame was drawn for the word as it
+stands. A source that has finished gives its first row, or with none
+there is no list and Enter sends. One that has not finished is waited
+for: its first row so far depends on the walk. -/
+def ahead (named : Option Nat) (r : Rows) : Out :=
+  if r.complete then
+    match r.ids.head? with
+    | some id => pickOr named id
+    | none => .send
+  else .wait
+
+/-- No key moved the focus. -/
+def unmoved (now : Query) (named : Option Nat) (painted : Option Frame) (r : Rows) : Out :=
+  match shownFocus now painted with
+  | none => ahead named r
+  | some none =>
+    if r.ids.isEmpty then (if r.complete then .send else .wait) else .stay
+  | some (some id) => if id ∈ r.ids then pickOr named id else .stay
+
+/-- What Enter does under a word whose list is open. `now`: the word as
+it stands. `named`: what it names already. `moved`: the row a key moved
+to since it changed. `painted`: the last frame when the key was pressed.
+`rows`: the rows there are. -/
+def enter (now : Query) (named moved : Option Nat) (painted : Option Frame) (rows : Option Rows) :
+    Out :=
+  match rows with
+  | none => .wait
+  | some r =>
+    if r.word ≠ now then .wait
+    else
+      match movedTo moved r with
+      | some to => pickOr named to
+      | none => unmoved now named painted r
 
 theorem head_mem (l : List Nat) (id : Nat) (h : l.head? = some id) : id ∈ l := by
   cases l with
@@ -1385,24 +1533,91 @@ theorem head_mem (l : List Nat) (id : Nat) (h : l.head? = some id) : id ∈ l :=
     simp only [List.head?_cons, Option.some.injEq] at h
     rw [← h]; exact List.mem_cons_self
 
-theorem unmoved_in_rows (now : List Nat) (painted : Option Frame) (r : Rows) (id : Nat)
-    (h : enter.unmoved now painted r = some id) : id ∈ r.ids := by
-  unfold enter.unmoved at h
+theorem movedTo_mem (moved : Option Nat) (r : Rows) (to : Nat) (h : movedTo moved r = some to) :
+    to ∈ r.ids ∧ moved = some to := by
+  unfold movedTo at h
   split at h
-  · exact head_mem _ _ h
   · split at h
-    · exact head_mem _ _ h
-    · split at h
-      · cases h
-      · split at h
-        · injection h with h; rw [← h]; assumption
-        · cases h
+    · injection h with h; rw [← h]; exact ⟨by assumption, rfl⟩
+    · cases h
+  · cases h
 
-/-- **Enter takes a row only from the rows for the letters as they
-are.** -/
-theorem enter_from_rows_for_now (now : List Nat) (moved : Option Nat) (painted : Option Frame)
-    (rows : Option Rows) (id : Nat) (h : enter now moved painted rows = some id) :
-    ∃ r, rows = some r ∧ r.letters = now ∧ id ∈ r.ids := by
+theorem pickOr_take (named : Option Nat) (id x : Nat) (h : pickOr named id = .take x) :
+    x = id ∧ named ≠ some id := by
+  unfold pickOr at h
+  split at h
+  · cases h
+  · injection h with h; exact ⟨h.symm, by assumption⟩
+
+theorem pickOr_send (named : Option Nat) (id : Nat) (h : pickOr named id = .send) : named = some id := by
+  unfold pickOr at h
+  split at h
+  · assumption
+  · cases h
+
+theorem ahead_take (named : Option Nat) (r : Rows) (x : Nat) (h : ahead named r = .take x) :
+    x ∈ r.ids ∧ named ≠ some x := by
+  unfold ahead at h
+  split at h
+  · split at h
+    · rename_i id hd
+      have e := pickOr_take named id x h
+      rw [e.1]; exact ⟨head_mem _ _ hd, e.2⟩
+    · cases h
+  · cases h
+
+theorem ahead_send (named : Option Nat) (r : Rows) (h : ahead named r = .send) :
+    (r.ids = [] ∧ r.complete = true) ∨ ∃ id, id ∈ r.ids ∧ named = some id := by
+  unfold ahead at h
+  split at h
+  · rename_i hc
+    split at h
+    · rename_i id hd
+      exact Or.inr ⟨id, head_mem _ _ hd, pickOr_send named id h⟩
+    · rename_i hd
+      refine Or.inl ⟨?_, hc⟩
+      cases hl : r.ids with
+      | nil => rfl
+      | cons a as => rw [hl] at hd; cases hd
+  · cases h
+
+theorem unmoved_take (now : Query) (named : Option Nat) (painted : Option Frame) (r : Rows) (x : Nat)
+    (h : unmoved now named painted r = .take x) : x ∈ r.ids ∧ named ≠ some x := by
+  unfold unmoved at h
+  split at h
+  · exact ahead_take named r x h
+  · split at h
+    · split at h <;> cases h
+    · cases h
+  · rename_i id _
+    split at h
+    · have e := pickOr_take named id x h
+      rw [e.1]; exact ⟨by assumption, e.2⟩
+    · cases h
+
+theorem unmoved_send (now : Query) (named : Option Nat) (painted : Option Frame) (r : Rows)
+    (h : unmoved now named painted r = .send) :
+    (r.ids = [] ∧ r.complete = true) ∨ ∃ id, id ∈ r.ids ∧ named = some id := by
+  unfold unmoved at h
+  split at h
+  · exact ahead_send named r h
+  · split at h
+    · rename_i he
+      split at h
+      · rename_i hc
+        exact Or.inl ⟨List.isEmpty_iff.mp he, hc⟩
+      · cases h
+    · cases h
+  · rename_i id _
+    split at h
+    · exact Or.inr ⟨id, by assumption, pickOr_send named id h⟩
+    · cases h
+
+/-- **Enter takes a row only from the rows for the word as it stands,**
+and never the row the word names already. -/
+theorem enter_takes_from_rows (now : Query) (named moved : Option Nat) (painted : Option Frame)
+    (rows : Option Rows) (id : Nat) (h : enter now named moved painted rows = .take id) :
+    ∃ r, rows = some r ∧ r.word = now ∧ id ∈ r.ids ∧ named ≠ some id := by
   unfold enter at h
   split at h
   · cases h
@@ -1412,56 +1627,138 @@ theorem enter_from_rows_for_now (now : List Nat) (moved : Option Nat) (painted :
     · rename_i e
       refine ⟨r, rfl, Classical.not_not.mp e, ?_⟩
       split at h
-      · split at h
-        · injection h with h; rw [← h]; assumption
-        · cases h
-      · exact unmoved_in_rows now painted r id h
+      · rename_i to hm
+        have e2 := pickOr_take named to id h
+        rw [e2.1]; exact ⟨(movedTo_mem moved r to hm).1, e2.2⟩
+      · exact unmoved_take now named painted r id h
 
-/-- **After a key moved the focus, Enter takes the row moved to, or
-nothing.** -/
-theorem enter_is_the_row_moved_to (now : List Nat) (to : Nat) (painted : Option Frame)
-    (rows : Option Rows) (id : Nat) (h : enter now (some to) painted rows = some id) : id = to := by
+/-- **Enter sends only when no list is open for the word, or the word
+is named to its end:** the rows for the word as it stands are there,
+and either the source has finished with none, or the word already names
+one of them. -/
+theorem enter_sends_only_when (now : Query) (named moved : Option Nat) (painted : Option Frame)
+    (rows : Option Rows) (h : enter now named moved painted rows = .send) :
+    ∃ r, rows = some r ∧ r.word = now ∧
+      ((r.ids = [] ∧ r.complete = true) ∨ ∃ id, id ∈ r.ids ∧ named = some id) := by
   unfold enter at h
   split at h
   · cases h
-  · split at h
+  · rename_i r
+    split at h
     · cases h
-    · simp only at h
+    · rename_i e
+      refine ⟨r, rfl, Classical.not_not.mp e, ?_⟩
       split at h
-      · injection h with h; exact h.symm
-      · cases h
+      · rename_i to hm
+        exact Or.inr ⟨to, (movedTo_mem moved r to hm).1, pickOr_send named to h⟩
+      · exact unmoved_send now named painted r h
 
-/-- **Where a frame was drawn for these letters and no key moved the
-focus, Enter takes the row that frame had in focus, or nothing.** Rows
-that came after the frame do not change what it takes. -/
-theorem enter_is_the_focus_shown (now : List Nat) (f : Frame) (rows : Option Rows) (id : Nat)
-    (same : f.letters = now) (h : enter now none (some f) rows = some id) : f.focus = some id := by
-  unfold enter at h
+/-- **A half-typed prompt is never sent because rows are late.** A word
+that names nothing is sent only when its source has finished and has no
+row for it. -/
+theorem half_typed_is_never_sent (now : Query) (moved : Option Nat) (painted : Option Frame)
+    (rows : Option Rows) (h : enter now none moved painted rows = .send) :
+    ∃ r, rows = some r ∧ r.word = now ∧ r.ids = [] ∧ r.complete = true := by
+  obtain ⟨r, e1, e2, e3⟩ := enter_sends_only_when now none moved painted rows h
+  cases e3 with
+  | inl e => exact ⟨r, e1, e2, e.1, e.2⟩
+  | inr e => obtain ⟨_, _, e⟩ := e; cases e
+
+/-- **After a key moved the focus, Enter is for the row moved to.** -/
+theorem enter_is_the_row_moved_to (now : Query) (named : Option Nat) (to : Nat)
+    (painted : Option Frame) (r : Rows) (mine : r.word = now) (there : to ∈ r.ids) :
+    enter now named (some to) painted (some r) = pickOr named to := by
+  simp [enter, movedTo, mine, there]
+
+/-- **Where a frame was drawn for the word as it stands and no key
+moved the focus, Enter is for the row that frame showed.** -/
+theorem enter_is_the_focus_shown (now : Query) (named : Option Nat) (f : Frame) (r : Rows) (id : Nat)
+    (same : f.word = now) (showed : f.focus = some id) (mine : r.word = now) (there : id ∈ r.ids) :
+    enter now named none (some f) (some r) = pickOr named id := by
+  simp [enter, movedTo, unmoved, shownFocus, mine, same, showed, there]
+
+/-- **Rows that arrive after the frame change nothing that Enter does:**
+whatever the rows, as long as the row shown is among them. -/
+theorem late_rows_change_nothing (now : Query) (named : Option Nat) (f : Frame) (r r' : Rows) (id : Nat)
+    (same : f.word = now) (showed : f.focus = some id) (mine : r.word = now) (mine' : r'.word = now)
+    (there : id ∈ r.ids) (there' : id ∈ r'.ids) :
+    enter now named none (some f) (some r) = enter now named none (some f) (some r') := by
+  rw [enter_is_the_focus_shown now named f r id same showed mine there,
+    enter_is_the_focus_shown now named f r' id same showed mine' there']
+
+/-- **A list that is drawn and shows no row to take is never sent
+past:** rows have come since, and Enter does nothing. -/
+theorem shown_none_stays (now : Query) (named : Option Nat) (f : Frame) (r : Rows)
+    (same : f.word = now) (showed : f.focus = none) (mine : r.word = now) (some_ : r.ids ≠ []) :
+    enter now named none (some f) (some r) = .stay := by
+  have e : r.ids.isEmpty = false := by
+    cases hl : r.ids with
+    | nil => exact absurd hl some_
+    | cons a as => rfl
+  simp [enter, movedTo, unmoved, shownFocus, mine, same, showed, e]
+
+/-- **With no rows for the word as it stands, Enter waits.** -/
+theorem enter_waits_for_rows (now : Query) (named moved : Option Nat) (painted : Option Frame) :
+    enter now named moved painted none = .wait := rfl
+
+theorem enter_waits_for_its_rows (now : Query) (named moved : Option Nat) (painted : Option Frame)
+    (r : Rows) (other : r.word ≠ now) : enter now named moved painted (some r) = .wait := by
+  simp [enter, other]
+
+/-- **Typed ahead of the screen with a source that has finished, Enter
+is for the first row:** the same keys take the same row, however fast
+they came. -/
+theorem typed_ahead_takes_first (now : Query) (named : Option Nat) (f : Frame) (r : Rows) (id : Nat)
+    (aheadOf : f.word ≠ now) (mine : r.word = now) (done : r.complete = true)
+    (first : r.ids.head? = some id) :
+    enter now named none (some f) (some r) = pickOr named id := by
+  simp [enter, movedTo, unmoved, shownFocus, ahead, mine, aheadOf, done, first]
+
+/-- **Typed ahead with a source that has not finished, Enter waits:**
+the first row so far is not what the same keys take the next time. -/
+theorem typed_ahead_waits_unfinished (now : Query) (named : Option Nat) (f : Frame) (r : Rows)
+    (aheadOf : f.word ≠ now) (mine : r.word = now) (going : r.complete = false) :
+    enter now named none (some f) (some r) = .wait := by
+  simp [enter, movedTo, unmoved, shownFocus, ahead, mine, aheadOf, going]
+
+/-- The focus is a row of the rows. -/
+theorem focus_in_rows (now : Query) (moved : Option Nat) (last : Option Frame) (r : Rows) (id : Nat)
+    (h : focus now moved last r = some id) : id ∈ r.ids := by
+  unfold focus at h
   split at h
-  · cases h
+  · rename_i to hm
+    injection h with h; rw [← h]; exact (movedTo_mem moved r to hm).1
   · split at h
-    · cases h
-    · simp only [enter.unmoved] at h
-      split at h
-      · rename_i ne; exact absurd same ne
-      · split at h
-        · cases h
-        · rename_i x hf
-          split at h
-          · injection h with h; rw [hf, h]
-          · cases h
+    · split at h
+      · injection h with h; rw [← h]; assumption
+      · exact head_mem _ _ h
+    · exact head_mem _ _ h
+    · exact head_mem _ _ h
 
-/-- **With no rows for the letters as they are, Enter takes nothing.** -/
-theorem enter_waits_for_rows (now : List Nat) (moved : Option Nat) (painted : Option Frame) :
-    enter now moved painted none = none := rfl
+/-- **The focus once shown is held:** a row that arrives later, also a
+better one, goes in without moving it. -/
+theorem focus_held (now : Query) (f : Frame) (r : Rows) (id : Nat)
+    (same : f.word = now) (showed : f.focus = some id) (there : id ∈ r.ids) :
+    focus now none (some f) r = some id := by
+  simp [focus, movedTo, shownFocus, same, showed, there]
 
-/-- **Typed ahead of the frame, Enter takes the first row for the
-letters as they are:** the same keys take the same row. -/
-theorem typed_ahead_takes_first (now : List Nat) (f : Frame) (r : Rows)
-    (ahead : f.letters ≠ now) (mine : r.letters = now) :
-    enter now none (some f) (some r) = r.ids.head? := by
-  unfold enter enter.unmoved
-  simp [mine, ahead]
+/-- **A key moves the focus.** -/
+theorem focus_follows_a_move (now : Query) (to : Nat) (last : Option Frame) (r : Rows)
+    (there : to ∈ r.ids) : focus now (some to) last r = some to := by
+  simp [focus, movedTo, there]
+
+/-- **A word that was changed starts the focus anew at the first row.** -/
+theorem focus_starts_first (now : Query) (f : Frame) (r : Rows) (other : f.word ≠ now) :
+    focus now none (some f) r = r.ids.head? := by
+  simp [focus, movedTo, shownFocus, other]
+
+/-- **What the next frame draws in focus is what Enter is for,** when
+no key comes between: the screen and the key agree. -/
+theorem enter_is_the_focus_drawn (now : Query) (named moved : Option Nat) (last : Option Frame)
+    (r : Rows) (id : Nat) (mine : r.word = now) (drawn : focus now moved last r = some id) :
+    enter now named none (some ⟨now, some id⟩) (some r) = pickOr named id := by
+  exact enter_is_the_focus_shown now named ⟨now, some id⟩ r id rfl rfl mine
+    (focus_in_rows now moved last r id drawn)
 
 /-! ## Instances -/
 
@@ -1495,7 +1792,7 @@ def skill (s : Span) : Option Nat :=
   if s == ⟨.slash, 4, 7⟩ then some 70 else if s == ⟨.slash, 17, 19⟩ then some 71
   else if s == ⟨.slash, 0, 2⟩ then some 72 else none
 
-def facts : Facts := ⟨draft, [], [], [], skill⟩
+def facts : Facts := ⟨draft, [], [], skill⟩
 
 example : acts facts (spans draft) = [⟨⟨.slash, 4, 7⟩, 70⟩, ⟨⟨.slash, 17, 19⟩, 71⟩] := by decide
 example : marks (acts facts (spans draft)) = [⟨.slash, 4, 7⟩, ⟨.slash, 17, 19⟩] := by decide
@@ -1516,8 +1813,18 @@ example : acts { facts with held := [((9, 12), 5)] } (spans draft)
 -- A pick stands though its bytes came back by a paste; a word by letters does not.
 example : acts { facts with held := [((9, 12), 5)], inert := [(0, 19)] } (spans draft)
     = [⟨⟨.mention, 9, 12⟩, 5⟩] := by decide
--- Esc closed the first word's list: it does not act.
-example : acts { facts with shut := [(4, 7)] } (spans draft) = [⟨⟨.slash, 17, 19⟩, 71⟩] := by decide
+-- A picked path with a blank and a bracket in it is one word, and acts: `@docs/my file (v2).md`,
+-- four of its bytes shown. Typed, the same bytes are two words and a bracket.
+example : spans [.letter, .blank, .atsign, .held, .held, .held, .held, .blank, .letter]
+    = [⟨.mention, 2, 7⟩] := by decide
+example : spans [.letter, .blank, .atsign, .letter, .blank, .opens, .letter, .blank, .letter]
+    = [⟨.mention, 2, 4⟩] := by decide
+example : acts ⟨[.letter, .blank, .atsign, .held, .held, .held, .held, .blank, .letter], [], [((2, 7), 5)], skill⟩
+    (spans [.letter, .blank, .atsign, .held, .held, .held, .held, .blank, .letter])
+    = [⟨⟨.mention, 2, 7⟩, 5⟩] := by decide
+-- A letter typed straight after the pick makes the word longer than the pick: it is no pick then.
+example : acts ⟨[.atsign, .held, .held, .letter], [], [((0, 3), 5)], skill⟩
+    (spans [.atsign, .held, .held, .letter]) = [] := by decide
 -- `/re/x`: the word `/re` does not end as a word.
 example : spans [.slash, .letter, .slash, .letter] = [⟨.slash, 0, 2⟩] := by decide
 example : acts { facts with ks := [.slash, .letter, .slash, .letter] } [⟨.slash, 0, 2⟩] = [] := by decide
@@ -1525,15 +1832,19 @@ example : acts { facts with ks := [.slash, .letter, .closes] } [⟨.slash, 0, 2�
     = [⟨⟨.slash, 0, 2⟩, 72⟩] := by decide
 example : acts { facts with ks := [.slash, .letter] } [⟨.slash, 0, 2⟩] = [⟨⟨.slash, 0, 2⟩, 72⟩] := by decide
 
-example : listed (spans draft) 6 [] [] = some ⟨.slash, 4, 7⟩ := by decide
-example : listed (spans draft) 7 [] [] = some ⟨.slash, 4, 7⟩ := by decide
-example : listed (spans draft) 4 [] [] = none := by decide
-example : listed (spans draft) 8 [] [] = none := by decide
+example : listed (spans draft) 6 [] none = some ⟨.slash, 4, 7⟩ := by decide
+example : listed (spans draft) 7 [] none = some ⟨.slash, 4, 7⟩ := by decide
+example : listed (spans draft) 4 [] none = none := by decide
+example : listed (spans draft) 8 [] none = none := by decide
 -- Part of it pasted: it still lists. All of it pasted: it does not.
-example : listed (spans draft) 6 [(5, 7)] [] = some ⟨.slash, 4, 7⟩ := by decide
-example : listed (spans draft) 6 [(4, 7)] [] = none := by decide
-example : listed (spans draft) 6 [] [(4, 7)] = none := by decide
-example : listed (spans draft) 13 [] [(4, 7)] = some ⟨.mention, 12, 14⟩ := by decide
+example : listed (spans draft) 6 [(5, 7)] none = some ⟨.slash, 4, 7⟩ := by decide
+example : listed (spans draft) 6 [(4, 7)] none = none := by decide
+-- Esc closed the list of `/re`: no list while the word stands so. It still acts.
+example : listed (spans draft) 6 [] (some (4, 7)) = none := by decide
+example : acts facts (spans draft) = [⟨⟨.slash, 4, 7⟩, 70⟩, ⟨⟨.slash, 17, 19⟩, 71⟩] := by decide
+example : listed (spans draft) 13 [] (some (4, 7)) = some ⟨.mention, 12, 14⟩ := by decide
+-- `/rev`, Esc, then a letter: the word is another, and its list opens again.
+example : listed (spans [.slash, .letter, .letter, .letter]) 4 [] (some (0, 3)) = some ⟨.slash, 0, 4⟩ := by decide
 
 example : pick [1, 2, 3, 4, 5, 6] ⟨.mention, 2, 4⟩ [9, 9, 9] = [1, 2, 9, 9, 9, 5, 6] := by decide
 example : pick [1, 2, 3, 4] ⟨.mention, 0, 4⟩ [] = [] := by decide
@@ -1566,21 +1877,30 @@ def cFolder : Cand := ⟨5, [4, 9], [5, 7], 4⟩
 def cOther : Cand := ⟨6, [1, 9], [7, 7], 5⟩
 def cPathRun : Cand := ⟨7, [4, 5, 9], [7], 6⟩
 def tree : List Cand := [cOther, cPathRun, cFolder, cSplit, cDomain, cMainly, cMain]
-def files : Source := ⟨.inOrder, 0, true⟩
-def skills : Source := ⟨.runs, 0, true⟩
+/-- A file under a folder `ma/`, and a file under `x/ma/`: the letters
+`ma` begin the first path and stand inside the second, which is the
+shorter and the earlier of the two. -/
+def cStart : Cand := ⟨9, [4, 5, 9, 9], [7], 9⟩
+def cInside : Cand := ⟨8, [1, 4, 5], [7], 0⟩
+def files : Source := ⟨.inOrder, true⟩
+def skills : Source := ⟨.runs, true⟩
 /-- The commands: a run only, and their own order in every class. -/
-def commands : Source := ⟨.runs, 0, false⟩
+def commands : Source := ⟨.runs, false⟩
 
 example : cls .inOrder [4, 5] cMain = some .exact := by decide
 example : cls .inOrder [4, 5] cMainly = some .first := by decide
 example : cls .inOrder [4, 5] cDomain = some .nameRun := by decide
-example : cls .inOrder [4, 5] cPathRun = some .pathRun := by decide
+example : cls .inOrder [4, 5] cPathRun = some .pathFirst := by decide
+example : cls .inOrder [4, 5] cInside = some .pathRun := by decide
+-- A match at the path's start stands before one inside it, though that one is shorter and earlier.
+example : (shown files 8 [4, 5] [cInside, cStart]).map (·.id) = [9, 8] := by decide
 example : cls .inOrder [4, 5] cSplit = some .nameOrder := by decide
 example : cls .inOrder [4, 5] cFolder = some .pathOrder := by decide
 example : cls .inOrder [4, 5] cOther = none := by decide
 example : cls .runs [4, 5] cSplit = none := by decide
 example : cls .runs [4, 5] cFolder = none := by decide
-example : cls .runs [4, 5] cPathRun = some .pathRun := by decide
+example : cls .runs [4, 5] cPathRun = some .pathFirst := by decide
+example : cls .runs [4, 5] cInside = some .pathRun := by decide
 example : cls .inOrder [] cOther = some .first := by decide
 example : (shown files 8 [4, 5] tree).map (·.id) = [1, 2, 3, 7, 4, 5] := by decide
 example : (shown files 8 [4, 5] tree.reverse).map (·.id) = [1, 2, 3, 7, 4, 5] := by decide
@@ -1597,33 +1917,55 @@ example : (shown skills 8 [4] [⟨1, [], [4, 5, 6, 7], 0⟩, ⟨2, [], [4, 5], 1
 example : (shown commands 8 [4, 5] [⟨1, [], [4, 5, 6, 7], 0⟩, ⟨2, [], [4, 5], 1⟩]).map (·.id) = [2, 1] := by decide
 example : all skills [4, 5] tree = 4 := by decide
 example : (shown files 8 [4, 5, 6] tree).map (·.id) = [2] := by decide
--- A source that tells exact and first apart from a run no further: the shorter path first.
-example : (shown ⟨.inOrder, 2, true⟩ 8 [4, 5] [cMainly, cMain, cDomain]).map (·.id) = [1, 2, 3] := by decide
-example : (shown ⟨.inOrder, 2, true⟩ 8 [4, 5, 6] [⟨8, [], [7, 4, 5, 6], 0⟩, ⟨9, [1, 9], [4, 5, 6], 1⟩]).map (·.id)
-    = [8, 9] := by decide
 example : (shown files 8 [4, 5, 6] [⟨8, [], [7, 4, 5, 6], 0⟩, ⟨9, [1, 9], [4, 5, 6], 1⟩]).map (·.id)
     = [9, 8] := by decide
--- With no letters the source's own order stands among paths of one length.
+-- With no letters the source's own order stands alone, whatever the lengths.
 example : (shown files 3 [] [⟨1, [], [7], 2⟩, ⟨2, [], [8], 0⟩, ⟨3, [], [9], 1⟩]).map (·.id) = [2, 3, 1] := by decide
+example : (shown skills 3 [] [⟨1, [], [7, 7, 7], 0⟩, ⟨2, [], [8], 1⟩]).map (·.id) = [1, 2] := by decide
+example : (shown skills 3 [7] [⟨1, [], [7, 7, 7], 0⟩, ⟨2, [], [7, 8], 1⟩]).map (·.id) = [2, 1] := by decide
 
-def rowsNow : Rows := ⟨[4, 5], [1, 2, 3]⟩
-example : enter [4, 5] none (some ⟨[4, 5], some 2⟩) (some rowsNow) = some 2 := by decide
--- Rows that came after the frame put another row first: Enter still takes the row shown.
-example : enter [4, 5] none (some ⟨[4, 5], some 2⟩) (some ⟨[4, 5], [9, 1, 2, 3]⟩) = some 2 := by decide
--- The frame showed no row: Enter takes none, though rows have come.
-example : enter [4, 5] none (some ⟨[4, 5], none⟩) (some rowsNow) = none := by decide
+/-- `/re` at byte 4, changed twice. -/
+def q : Query := ⟨.slash, 4, [4, 5], 2⟩
+def rowsNow : Rows := ⟨q, [1, 2, 3], true⟩
+example : enter q none none (some ⟨q, some 2⟩) (some rowsNow) = .take 2 := by decide
+-- Rows that came after the frame put another row first: Enter still takes the row shown,
+-- and the next frame still shows it.
+example : enter q none none (some ⟨q, some 2⟩) (some ⟨q, [9, 1, 2, 3], false⟩) = .take 2 := by decide
+example : focus q none (some ⟨q, some 2⟩) ⟨q, [9, 1, 2, 3], false⟩ = some 2 := by decide
+-- The frame showed no row and rows have come: nothing, and the draft is not sent.
+example : enter q none none (some ⟨q, none⟩) (some rowsNow) = .stay := by decide
 -- The row shown is gone.
-example : enter [4, 5] none (some ⟨[4, 5], some 7⟩) (some rowsNow) = none := by decide
--- The frame is for other letters: typed ahead, the first row for these.
-example : enter [4, 5] none (some ⟨[4], some 3⟩) (some rowsNow) = some 1 := by decide
-example : enter [4, 5] none none (some rowsNow) = some 1 := by decide
--- The rows are for other letters, or not there.
-example : enter [4, 5] none (some ⟨[4], some 3⟩) (some ⟨[4], [3, 1]⟩) = none := by decide
-example : enter [4, 5] none (some ⟨[4, 5], some 2⟩) none = none := by decide
--- A key moved the focus: that row, whatever a frame showed, and none when it is gone.
-example : enter [4, 5] (some 3) (some ⟨[4, 5], some 2⟩) (some rowsNow) = some 3 := by decide
-example : enter [4, 5] (some 3) none (some rowsNow) = some 3 := by decide
-example : enter [4, 5] (some 7) (some ⟨[4, 5], some 2⟩) (some rowsNow) = none := by decide
-example : enter [4, 5] (some 3) (some ⟨[4], some 3⟩) (some ⟨[4], [3, 1]⟩) = none := by decide
+example : enter q none none (some ⟨q, some 7⟩) (some rowsNow) = .stay := by decide
+example : focus q none (some ⟨q, some 7⟩) rowsNow = some 1 := by decide
+-- The frame is for the word as it was: typed ahead. A finished source gives its first row;
+-- one that has not finished is waited for.
+example : enter q none none (some ⟨{ q with change := 1 }, some 3⟩) (some rowsNow) = .take 1 := by decide
+example : enter q none none none (some rowsNow) = .take 1 := by decide
+example : enter q none none none (some ⟨q, [1, 2, 3], false⟩) = .wait := by decide
+-- The same letters under another trigger, or typed again after a change, are another word.
+example : enter q none none (some ⟨{ q with trigger := .mention }, some 3⟩) (some rowsNow) = .take 1 := by decide
+example : enter q none none (some ⟨q, some 3⟩) (some ⟨{ q with change := 3 }, [1, 2, 3], true⟩) = .wait := by decide
+-- The rows are for another word, or not there.
+example : enter q none none (some ⟨q, some 2⟩) none = .wait := by decide
+-- No row for the word: a source that has finished has no list, and Enter sends; one that
+-- has not is waited for, whatever the frame showed.
+example : enter q none none (some ⟨q, none⟩) (some ⟨q, [], true⟩) = .send := by decide
+example : enter q none none (some ⟨q, none⟩) (some ⟨q, [], false⟩) = .wait := by decide
+example : enter q none none none (some ⟨q, [], true⟩) = .send := by decide
+example : enter q none none none (some ⟨q, [], false⟩) = .wait := by decide
+-- The word names the row Enter is for: it is named to its end, and Enter sends.
+example : enter q (some 2) none (some ⟨q, some 2⟩) (some rowsNow) = .send := by decide
+example : enter q (some 1) none none (some rowsNow) = .send := by decide
+-- It names a row, and the focus is on another: that one is taken.
+example : enter q (some 1) none (some ⟨q, some 2⟩) (some rowsNow) = .take 2 := by decide
+example : enter q (some 1) (some 3) (some ⟨q, some 1⟩) (some rowsNow) = .take 3 := by decide
+-- A key moved the focus: that row, whatever a frame showed; when it is gone, what the frame showed.
+example : enter q none (some 3) (some ⟨q, some 2⟩) (some rowsNow) = .take 3 := by decide
+example : enter q none (some 3) none (some rowsNow) = .take 3 := by decide
+example : enter q none (some 7) (some ⟨q, some 2⟩) (some rowsNow) = .take 2 := by decide
+example : focus q (some 3) (some ⟨q, some 2⟩) rowsNow = some 3 := by decide
+example : focus q (some 7) (some ⟨q, some 2⟩) rowsNow = some 2 := by decide
+example : focus q none none rowsNow = some 1 := by decide
+example : focus q none (some ⟨q, none⟩) ⟨q, [], false⟩ = none := by decide
 
 end Calculus.Words

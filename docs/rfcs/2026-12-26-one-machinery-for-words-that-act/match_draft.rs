@@ -146,6 +146,7 @@ enum Class {
     Exact,
     First,
     NameRun,
+    PathFirst,
     PathRun,
     NameOrder,
     PathOrder,
@@ -165,6 +166,8 @@ fn class(hay: &[u8], name: usize, needle: &[u8], runs: bool) -> Option<Class> {
         Class::First
     } else if run_at(tail, needle).is_some() {
         Class::NameRun
+    } else if here(hay, 0, needle) {
+        Class::PathFirst
     } else if run_at(hay, needle).is_some() {
         Class::PathRun
     } else if in_order(tail, needle) {
@@ -184,11 +187,11 @@ fn marks(hay: &[u8], name: usize, needle: &[u8], class: Class, out: &mut Vec<(us
     }
     let from = match class {
         Class::Exact | Class::First | Class::NameRun | Class::NameOrder => name,
-        Class::PathRun | Class::PathOrder => 0,
+        Class::PathFirst | Class::PathRun | Class::PathOrder => 0,
     };
     let text = &hay[from..];
     match class {
-        Class::Exact | Class::First | Class::NameRun | Class::PathRun => {
+        Class::Exact | Class::First | Class::NameRun | Class::PathFirst | Class::PathRun => {
             if let Some(at) = run_at(text, needle) {
                 out.push((from + at, from + at + needle.len()));
             }
@@ -287,7 +290,9 @@ fn key(store: &Store, held: &mut Held, letters: &[u8], runs: bool) -> usize {
         if let Some(class) = class(hay, name, letters, runs) {
             held.live[kept] = index;
             kept += 1;
-            held.keys.push((class as u64) << 56 | (hay.len() as u64) << 32 | index as u64);
+            // With no letters the source's own order stands alone.
+            let length = if letters.is_empty() { 0 } else { hay.len() as u64 };
+            held.keys.push((class as u64) << 56 | length << 32 | index as u64);
         }
     }
     held.live.truncate(kept);
@@ -495,6 +500,12 @@ fn small() -> Result<(), String> {
                 }
                 if runs && found > Class::PathRun {
                     return fail("a run only");
+                }
+                if found == Class::PathFirst && !plain::pre(needle, hay) {
+                    return fail("the path's start");
+                }
+                if found == Class::PathRun && plain::pre(needle, hay) {
+                    return fail("inside, and at the start");
                 }
                 // The marks: in order, apart, on whole characters, and
                 // what they hold is the needle.
