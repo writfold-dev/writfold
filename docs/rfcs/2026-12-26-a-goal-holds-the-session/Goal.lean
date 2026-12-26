@@ -107,7 +107,8 @@ inductive Event where
   | finish (reached : Bool)
   /-- A prompt was sent. -/
   | prompt
-  /-- The claim's box was answered: yes, it is reached, or no, go on. -/
+  /-- The claim's box was answered: yes, it is reached, or no (go on; a
+  typed line is a no, whatever it says). -/
   | answer (yes : Bool)
   /-- A turn ended; its root has this many requests left. -/
   | settle (rootLeft : Nat)
@@ -427,7 +428,7 @@ theorem words_never_reached (g : Goal) (hw : g.check = none) (w : Who) (ev : Eve
   simp [hw] at hsome
 
 /-- An open goal ends by word only by the operator: `/goal done`,
-`/goal end`, or yes on the claim's box. -/
+`/goal drop`, or yes on the claim's box. -/
 theorem word_ends_by_operator (g : Goal) (w : Who) (ev : Event) (k : How)
     (hk : k ≠ .reached) (h : step (.open g) w ev = .ended k) : w = .operator := by
   cases ev with

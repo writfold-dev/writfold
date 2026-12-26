@@ -20,7 +20,11 @@ Accepted under the owner's standing approval, for
 [#460](https://github.com/writfold-dev/writfold/issues/460). Design only:
 the laws and the model beside this file check alone and are called by
 nothing. Every question has a default here, so nothing waits for an
-answer.
+answer. What it looks like is drawn in
+`docs/design/goal.md`
+([#1609](https://github.com/writfold-dev/writfold/pull/1609)); the words
+an operator reads are that page's, and they are the ones used here.
+Where a picture and this text differ in what happens, this text holds.
 
 ## Summary
 
@@ -45,9 +49,10 @@ A **goal** is that end, held by the session:
   never the other way. It grants nothing, approves nothing and reads no
   mode.
 - **The model's claim reaches nothing.** The model may say that the end
-  is reached, and why. That puts one box before the operator (yes, it is
-  reached; no, go on, with a line to type) and the session is `asking`.
-  Only the operator's yes ends the goal. Claims are counted: no row of
+  is reached, and why. That puts one box before the operator (`Yes, it is
+  reached`; `No, go on`; `No, because` with a line to type) and the
+  session is `asking`. The box opens on No, so Enter alone never ends a
+  goal. Only the operator's yes ends it. Claims are counted: no row of
   them without the operator between.
 - **One allowance of model requests for the whole goal.** Every turn under
   it draws on the same number, whoever started the turn. Only the
@@ -68,9 +73,10 @@ no tool and no second stop rule.
 
 **The smallest first step, for v0.6.0-dev.91.7** (step 0 below): a goal
 in words or with a command, held at the stop site, with the claim's box.
-It changes no kernel, no law and nothing of the engine: it was sketched
-in code and its tests pass (Evidence). It does not yet share one
-allowance across turns, and nothing wakes.
+It changes no kernel and no law: it was sketched in code and its tests
+pass (Evidence). Of the engine's crate it needs one field of one data
+type (the question's kind, so that the claim's box opens on No). It does
+not yet share one allowance across turns, and nothing wakes.
 
 ## Motivation
 
@@ -116,18 +122,24 @@ session only, by the operator's word.
 The box, before anything is opened:
 
 ```
-Goal
-  end       these three changes are merged
-  reached   when you say so: the model can only ask you
-  bound     300 model requests, for every turn until it is reached
-  It changes nothing that is asked or refused.
-
-  Enter  approve      r  another number      Esc  no goal
+╭─   goal
+│
+│  Hold this session to a goal?
+│
+│  goal       these three changes are merged
+│  reached    when you say so: the agent can only ask you
+│  bound      300 model requests in all, however many turns it takes
+│
+│  What the agent may do does not change.
+│
+╰─ esc no goal      enter approve and start   r another number
 ```
 
-For a command the second line is `reached   when this exits 0 as the
-agent's last call: make check`, and for a gate `reached   when gate:unit
-passes after now`.
+For a command the second line is `reached    when this exits 0 as the
+agent's last call`, with the command whole on a line of its own, and for
+a gate `reached    when gate:unit passes after now`. While a turn runs
+the key reads `enter approve`. After `r` a number is typed; Enter takes
+it and Esc goes back to the one before.
 
 - **Words.** Nothing can be run, so nothing but the operator's word
   reaches it: `/goal done`, or yes on the claim's box.
@@ -145,9 +157,14 @@ passes after now`.
 - Approving it with no turn running starts a turn, as a prompt does.
   Approving it while a turn runs holds that turn from then on.
 
-Other words: `/goal` (show), `/goal more N` (add requests; with no turn
-running this starts one), `/goal done` (the operator says that it is
-reached), `/goal end` (dropped).
+Other words: `/goal` (show: what stands, in the words of the box, and
+every way to end or extend it; it costs no request and the agent does
+not see it), `/goal more N` (add requests; with no turn running this
+starts one; wherever it is offered it is offered as `/goal more 100`, a
+line that can be typed as it stands), `/goal done` (the operator says
+that it is reached), `/goal drop` (dropped: what runs now goes on as a
+plain turn). A second `/goal WORDS` while one is open opens nothing and
+names `/goal done` and `/goal drop`.
 
 Only these entrances open or change a goal, and each is the operator's:
 the prompt line of an attended session, and later the operator's own
@@ -170,24 +187,59 @@ you lack something only the operator has, ask
 
 The note is data to the model. Nothing it answers changes the goal.
 
+**What the operator sees of a refused end is not a refusal.** Nothing
+went wrong and there is nothing for them to do, so it is one quiet row of
+the harness and a second that says why, with the note under `ctrl+o`:
+
+```
+◆ Goal still open: the agent goes on · early end 2 of 8
+  ⎿ it ended its turn and did not ask you whether the goal is reached
+```
+
+For a goal with a command the second row names what is missing: `make
+check has not been run since the goal was set`, `make check ended with
+exit 2 · #41`, or `make check passed in #44, but #45 came after it: it
+has to be the last call`. `early end N of M` counts the ends that were
+sent on; the turn stands at the end after the M-th. A refusal of the
+project's own stop rules keeps its red sign and its `next:` as today,
+with one more row: `the goal is open too: …`.
+
 ### The model's honest ways out
 
 | The model | What happens | The word |
 |---|---|---|
 | Goes on with the work | The turn continues | `working` |
-| Says that the end is reached: `ask` with `"goal": true` and the reason as the question | One box, written by the host: the reason, `yes, it is reached` (ends the goal), `no, go on` with a line to type. The model's own options are not shown | `asking` |
+| Says that the end is reached: `ask` with `"goal": true` and the reason as the question | One box, written by the host: the goal, the reason marked as the agent's words, `Yes, it is reached`, `No, go on`, `No, because` with a line to type. The model's own options are not shown | `asking` |
 | Waits for an outside job with a marked task (#989) and ends its turn | The goal owes nothing while the task runs; its end wakes the agent | `waiting` |
 | Lacks something only the operator has: a plain `ask` | The question, as today | `asking` |
-| Ends its turn anyway, as often as the stop's bound allows | The turn ends `Unsettled` with the goal open; the model's last answer is on the screen | `held: ended early` |
+| Ends its turn anyway, as often as the stop's bound allows | The turn ends `Unsettled` with the goal open; the model's last answer is on the screen | `held`, `ended early, 8 times` |
 
 ### A claim
 
 - A claim is the main agent's `ask` call with `"goal": true`. It is an
   `ask` to the authority, judged as any `ask`. No tool is added.
-- The box is the host's: two options with fixed words, and the typed
-  line. What the operator picks says what it does.
-- **Yes** ends the goal as `said`, by the operator. **No**, a typed line
-  and a dismissal are the answer the model gets, and the turn goes on.
+- The box is the host's, in the place and with the keys of every
+  question:
+
+  ```
+  Is the goal reached?
+
+  goal       these three changes are merged
+  why        "all three are merged and the checks pass."   the agent's words
+
+    1  Yes, it is reached    the goal ends
+  ❯ 2  No, go on             the work continues
+    3  No, because           type what is missing
+  ```
+
+- **It opens on No. Enter alone never ends a goal**: a yes needs a key
+  that names it or a move to its row. Other questions open on their
+  first answer, which is here the one that ends the goal.
+- **Yes** ends the goal as `said`, by the operator. **No** and a typed
+  line are the answer the model gets, and the turn goes on. The typed
+  row begins with No, so nothing typed there is a yes: whatever the
+  words, a typed answer is a no. Esc on the box gives no answer: the
+  goal stays and the turn goes on.
 - **The claim itself changes nothing but `asking`.** It is never
   evidence: a goal with a check is still reached only by its check, and
   a goal in words only by the operator.
@@ -234,7 +286,7 @@ who is asked), and the model's own `run` already has one.
 | What happens | What the goal does |
 |---|---|
 | The main agent ends its turn; the goal is not reached; no marked task runs; no claim or question is open | The stop is refused: the turn continues, the refusal counted by the turn's `blocked` as for any blocking stop rule |
-| The same, and the stop's bound is spent | The turn ends `Unsettled`, as today. The session is `held: ended early` |
+| The same, and the stop's bound is spent | The turn ends `Unsettled`, as today, with the closing row `Ended with the goal open … · a prompt goes on`. The session is `held`, `ended early, 8 times` |
 | The main agent ends its turn; a marked task of its own runs, or a question that does not hold the turn is open ([#1299](https://github.com/writfold-dev/writfold/issues/1299)) | The goal owes nothing: the turn settles; `waiting` or `asking` |
 | The stop site's own rules refuse or ask | Unchanged. The goal never turns that into a pass. The refusal names the goal as one more part that no earlier turn ended owing, so it is not carried (#916) and the turn goes on |
 | The check passed (a gate's receipt after the approval; the command's exit 0 as the last call) | The goal ends `reached` at that stop; the turn settles if the site's rules pass |
@@ -265,9 +317,12 @@ Each request is written to the journal, synced, before it leaves, with
 what the goal has left after it. After a crash the count errs only
 toward spent: a request that was written and never sent is counted.
 
-At zero the turn ends with the notice of #1581 (`out of requests`, not an
-answer), nothing is started, and the session is `held: allowance`. A
-spent allowance does not end the goal: `/goal more N` takes it up.
+At zero the turn ends with the closing row of #1581 (`ended: out of
+requests (300) · /goal more 100 goes on`, not an answer), nothing is
+started, and the session is `held`, `out of requests`. A spent allowance
+does not end the goal: `/goal more N` takes it up. A prompt alone does
+not, since no request is made at zero, so the words `a prompt goes on`
+of a plain turn are not said there.
 
 ### What starts a turn
 
@@ -292,34 +347,44 @@ turns the host started. Refused stops in one turn are bounded by
 
 ### What the operator sees
 
-The five words of #950, with the goal on the status line beside them:
+While a goal is open it has **a row of its own over the three rows of
+the status line** (the page's variant A): the word `goal`, the goal's
+words, and what is left of its requests in the column where the plan and
+the context have theirs, with the same meter and thresholds. The row is
+there only while a goal is open, and no other row moves. The word of
+#950 stands in the third row, where the waiting page has it, with the
+reason beside `held`:
 
 ```
-working · goal: these three are merged · 212 of 300 left
-asking · goal: these three are merged · the agent says it is reached
-waiting · goal: these three are merged · 212 left · task 3: gh run watch
-held: allowance · goal: these three are merged · 0 of 300 left · /goal more N
-held: ended early · goal: these three are merged · 240 left
-held: stopped · goal: these three are merged · 240 left
+  goal  these three changes are merged                    requests   212 left  ▰▰▰▰▰▰▰▱▱▱
+  ~/src/project            auto   asks beyond the work tree   weekly    38% left
+  fix/build  2 changed     model  medium                      context   74% left
+  esc interrupt   shift+tab mode        working
 ```
 
-| Reason | When |
-|---|---|
-| `allowance` | The goal has no request left |
-| `ended early` | The stop's bound was spent with the goal open |
-| `stopped` | The operator stopped the last turn |
-| `failed` | The last request failed for good (`Calculus.Retry`): a provider's limit, a refused sign-in |
-| `declined` | The prompt site refused the turn |
-| `withheld` | A result could not be recorded |
-| `resumed` | The session was opened again and nothing has run since |
-| `unwoken` | What was waited for is over and no wake followed (waking is off, or nobody is there) |
+The goal's words end in `…` before the column of what is left. Below 60
+columns, or with fewer than 14 rows, the row is not shown: the word
+stands in the place for news and `/goal` says the rest. The terminal's
+title says whose move it is and no more (#1589); the goal's words are
+not in it.
+
+| Reason (kernel) | Shown beside `held` | When |
+|---|---|---|
+| `allowance` | `out of requests` | The goal has no request left |
+| `endedEarly` | `ended early, 8 times` | The stop's bound was spent with the goal open; the number is the bound |
+| `stopped` | `stopped by you` | The operator stopped the last turn |
+| `failed` | `a request failed` | The last request failed for good (`Calculus.Retry`): a provider's limit, a refused sign-in |
+| `declined` | `prompt refused` | The prompt site refused the turn |
+| `withheld` | `a result was not recorded` | A result could not be recorded |
+| `resumed` | `opened again` | The session was opened again and nothing has run since |
+| `unwoken` | `nothing wakes it` | What was waited for is over and no wake followed (waking is off, or nobody is there) |
 
 **The reason to stand is always said.** With a goal open the word is
 never `idle`: a claim or a question is `asking`, a task whose end starts
 a turn is `waiting`, and everything else is `held` with one of the eight
 reasons, which cover every way a turn ends. A session that turns `held`
-or `asking` rings and names itself as #1589 says. The list of sessions
-shows the same word for a session that is not running.
+or `asking` rings once and names itself as #1589 says. The list of
+sessions shows the same word for a session that is not running.
 
 ### How it ends
 
@@ -327,7 +392,24 @@ shows the same word for a session that is not running.
 |---|---|---|
 | `reached` | The host, at a stop, on the check: Core's fact for a gate with receipts after the approval, or the command's exit 0 as the last call. Never for a goal in words | The line names the receipt or the call. Nothing is started by the host until the operator's next prompt |
 | `said` | The operator: `/goal done`, or yes on the claim's box | The same |
-| `dropped` | The operator: `/goal end` | The same |
+| `dropped` | The operator: `/goal drop` | The same |
+
+The goal's row leaves the status line, and two rows of the harness close
+it in the transcript. The first says what, the second by whom or by
+which call, and how many requests it took:
+
+```
+◆ Goal reached: these three changes are merged
+  ⎿ you said so · 188 of 300 model requests
+◆ Goal reached: the build is fixed
+  ⎿ make check passed as the last call · #57 · 96 of 300 model requests
+◆ Goal dropped: these three changes are merged
+  ⎿ by you · 61 of 300 model requests
+```
+
+The operator reads `Goal reached` for both a check that passed and their
+own yes; the second row tells them apart, and the journal keeps `reached`
+and `said` as two ends.
 
 A running turn goes on as a plain turn when the operator ends the goal
 in the middle of it. A marked task that still runs is the session's and
@@ -340,12 +422,12 @@ nothing before it.
 |---|---|
 | **A side question** | It is a prompt. The model answers it; at the turn's end the stop site owes the goal, the turn continues, and the next request is about the goal again. It spends from the goal's allowance, and it gives the model its claims back |
 | **A woken task** | The wake's turn draws on the goal's allowance, is not started at zero, while a claim is unanswered or after the goal's end, and acts under the answers the operator gave (the task amendment, part 6). A wake and the operator's prompt in one moment: the prompt wins, and the task's end is told with it (`spec/HarnessTask.tla`) |
-| **The operator's stop (Esc)** | The turn ends `Interrupted`; a claim's box is closed unanswered. Nothing is started by the host after it (`no_wake_after_stop`). The goal stays open and `held: stopped`; the next prompt takes it up, `/goal end` drops it |
+| **The operator's stop (Esc)** | The turn ends `Interrupted`; a claim's box is closed unanswered. Nothing is started by the host after it (`no_wake_after_stop`). The goal stays open and `held`, `stopped by you`; the next prompt takes it up, `/goal drop` drops it |
 | **A cut of the context** | A goal makes turns long. [#1588](https://github.com/writfold-dev/writfold/issues/1588) cuts inside a turn; its summary is a request and is charged. The goal is not in the context: it is the session's state, and its note is a required row, put back after any cut |
-| **A resume** | Starts nothing (`held: resumed`). The goal, its allowance and its approval time are read from the journal. Tasks and an unanswered claim do not outlive the process |
+| **A resume** | Starts nothing (`held`, `opened again`). The goal, its allowance and its approval time are read from the journal. Tasks and an unanswered claim do not outlive the process |
 | **A change of mode** | The goal holds no mode and no answer. Every call of every turn is decided by the authority under the mode as it stands then. A turn the host starts can do what the same turn could do if the operator had started it, and nothing else; what must be asked waits as `asking` |
 | **An uncertain call** | A call cut off by a stop or a crash is told as uncertain with the next prompt, as today. No turn is started to look at it and nothing is tried again by the host. An uncertain run of the goal's command is not a pass |
-| **A request that fails** | The retry kernel decides. A failure for good ends the turn; nothing is started after a failed turn; the session is `held: failed` |
+| **A request that fails** | The retry kernel decides. A failure for good ends the turn; nothing is started after a failed turn; the session is `held`, `a request failed` |
 | **A child** | Never sees a goal, cannot set one and cannot claim. Its requests are the root's |
 | **Claude Code's hooks** | Nothing changes. A goal is the native harness's; under the hooks the recipe of [#1590](https://github.com/writfold-dev/writfold/issues/1590) is the way |
 | **No goal** | Requests, the journal and every decision are byte-equal to today's |
@@ -356,7 +438,7 @@ nothing before it.
 |---|---|---|
 | Refuse an end | The stop site (`core_policy::stop`, `guard::stop_told`), `Verdict::deny` released as a note | One requirement of the session, read after the rules' answer |
 | Bound the refusals | `native::turn::step(turn, input, limit)`, `stop_bounded` | The `limit` is the goal's number while one is open |
-| Put the claim before the operator | The `ask` tool, its box and its proved shape (`native::asked`) | One argument, `"goal": true`; the options are then the host's |
+| Put the claim before the operator | The `ask` tool, its box and its proved shape (`native::asked`); a question's kind, as the folder question has one (`Question::grant`, #956) | One argument, `"goal": true`; the options are then the host's, and the question says that it is a claim, so the box opens on No |
 | Say that the end is reached, by a command | `run`, its decision and its record at the post-tool site | The host compares the command line and reads the exit |
 | Say that the end is reached, by a gate | Gates, `kb gate run`, receipts; `gate:<id>`, `gates.met` | The consult names a moment: only receipts filed after it count |
 | Bound the work | `native::budget` (`root`, `spend`, reserve and refund) | The root's fuel is the goal's remainder, and it is kept at the turn's end |
@@ -472,7 +554,10 @@ words.
   message, an instruction file and mail open nothing; a model's own
   `ask` whose first option is picked ends nothing.
 - **The claim's box.** Its options are the host's fixed words, and the
-  yes is read from the operator's pick, not from a text.
+  yes is read from the operator's pick, not from a text. It opens on No:
+  a test sends Enter alone to a new claim's box and the goal is open
+  after it; a second test sends a typed line that reads `yes` and the
+  goal is open after it.
 - **The command's witness.** The same line, the session's folder, exit 0,
   the last call: a test for each (another line that passes; a call
   after it; a failure; an uncertain end).
@@ -505,7 +590,7 @@ check; a question that is not a claim.
    its turn. It costs one request for each wait and each wait ends at the
    task's limit, so it is bounded and seen (`waiting`, with the command),
    and it is not work.
-4. **The reason is the last turn's.** `held: failed` after a provider's
+4. **The reason is the last turn's.** `held`, `a request failed` after a provider's
    limit says that the request failed, not when the limit is lifted.
    Nothing is tried again by the host; the operator's prompt does.
 5. **Requests are the unit.** Tokens and price are not bounded by a goal.
@@ -539,7 +624,15 @@ check; a question that is not a claim.
 - **A bound for each turn and a count of continuations.** Two numbers
   and two ends to explain; #460 asks for one.
 - **Esc ends the goal.** Then a correction typed after a stop would need
-  the goal stated again. Esc stops the turn; `/goal end` ends the goal.
+  the goal stated again. Esc stops the turn; `/goal drop` ends the goal.
+- **`/goal end`.** The goal is itself called the end, so it reads as
+  "the end is reached", which is `/goal done`. `drop` is the word
+  `/work drop` has.
+- **A box of its own for the claim, with two answers.** Shorter, but no
+  single key answers it, and it is one more kind of box. The claim uses
+  the box of every question (the page's variant A).
+- **No row for the goal** (the page's variant B). It saves a row and
+  loses which goal it is.
 
 ## Steps
 
@@ -547,7 +640,7 @@ check; a question that is not a claim.
 
 | Step | What | Depends on | Release |
 |---|---|---|---|
-| 0. **The smallest first step**, [#1600](https://github.com/writfold-dev/writfold/issues/1600) | `/goal WORDS`, `/goal [WORDS] until "CMD"`, `/goal`, `/goal done`, `/goal end` in an attended session: the box, the goal's requirement at `core_policy::stop`, the claim (`ask` with `"goal": true`) and its box, the command's witness at the post-tool site, the goal's note with each prompt, its line in the journal, the status line, a notice and the bell when a turn ends with it open. Today's stop bound and the turn's own allowance (#1581); no wake; claims not counted (each needs the operator's answer) | #1581 and #1589 for the notice and the bell | v0.6.0-dev.91.7; no kernel, law or engine change, so no proof run |
+| 0. **The smallest first step**, [#1600](https://github.com/writfold-dev/writfold/issues/1600) | `/goal WORDS`, `/goal [WORDS] until "CMD"`, `/goal`, `/goal done`, `/goal drop` in an attended session: the box, the goal's requirement at `core_policy::stop`, the quiet row of an early end, the claim (`ask` with `"goal": true`) and its box that opens on No, the command's witness at the post-tool site, the goal's note with each prompt, its line in the journal, the goal's row over the status line, the closing rows, a closing row and the bell when a turn ends with it open. Today's stop bound and the turn's own allowance (#1581); no wake; claims not counted (each needs the operator's answer) | #1581 and #1589 for the closing row and the bell | v0.6.0-dev.91.7; no kernel and no law changes, so no proof run |
 | 1. Laws, [#1601](https://github.com/writfold-dev/writfold/issues/1601) | `native/goal.rs`, `proofs/Calculus/Goal.lean`, `spec/HarnessGoal.tla`, the mutants; called by nothing | | the proof run of v0.6.0-dev.91.8 |
 | 2. One allowance, [#1602](https://github.com/writfold-dev/writfold/issues/1602) | `step`, `fuel` and `stops` in the engine: the allowance, the charge written before the request, `/goal more`, `[goal] stops`, counted claims, the resume | 1, #1581 | v0.6.0-dev.92 |
 | 3. A gate as the check, [#1603](https://github.com/writfold-dev/writfold/issues/1603) | `/goal gate:<id>`, `/goal gates`: the stop consult takes a moment; `fresh` | 1 | v0.6.0-dev.92 |
@@ -558,11 +651,32 @@ The acceptance scripts of #460 are the tests of steps 2 to 4: the check
 fails twice and passes; a check that never passes ends `held` at the
 bound; a side question in the middle; byte-equal with no goal.
 
+### What step 0 shows
+
+It has no allowance of its own and no word for the state, so (the page's
+frame "What the first step shows"):
+
+- The box's third row is `bound      a turn goes on past 2 early ends,
+  then it stands and tells you`, and there is no `r`.
+- The goal's row has the word and the goal's words and no number. The
+  third row keeps all its keys: no `working`, `asking` or `held` there
+  before step 4.
+- The row of an early end counts `of 2`. The rows that close a goal
+  carry no count of requests.
+- A turn that ends with the goal open closes with `Ended with the goal
+  open … · a prompt goes on` and one bell. A turn that ends at its own
+  allowance closes with the row of #1581, and a prompt goes on there
+  too, since each turn has its own allowance.
+
+Nothing moves when the later steps fill those places.
+
 ### What the builder of step 0 must read
 
 The sketch is
 [`step0-sketch.patch`](2026-12-26-a-goal-holds-the-session/step0-sketch.patch)
-(not for merging: it has no box, no journal line and no status line).
+(not for merging: it has no box, no journal line and no status line, and
+it predates the words of the design page: it reads `/goal end` and its
+options are in lower case).
 
 - `apps/writfold-agent/src/core_policy.rs`: `stop` (the goal is read
   after Core's answer, for agent 0 only) and `post` (the command's
@@ -576,6 +690,12 @@ The sketch is
   `crates/writfold-harness/src/question.rs` (`Question`, `result`): the
   sketch reads the pick from the result's last line; read it from the
   engine's event instead.
+- `Question::grant` and where the view reads it
+  (`crates/writfold-harness-view/src/decide/keys.rs`, `draft.rs`,
+  `tabs.rs`): the folder question opens on No by it. The claim needs the
+  same: the question's kind as a field with its encoding, set only by
+  `decode` for `"goal": true`. The sketch has no such field and knows a
+  claim by its options; with the field, the policy reads it.
 - `apps/writfold-agent/src/core_policy/prompt_site.rs`: the note as a
   required row; an ended goal is cleared by the operator's prompt only,
   not by a typed message into a turn.
@@ -608,7 +728,8 @@ drafts:
 - The sketch of step 0, in a worktree and taken out again: `cargo check
   -p writfold-agent` and five tests (`cargo test -p writfold-agent --bin
   writfold-agent goal`) pass with no file of `writfold-core` or
-  `writfold-harness` changed. The tests: a goal in words refuses the
+  `writfold-harness` changed. (The box that opens on No was decided
+  after the sketch; it needs the one field of `Question` named above.) The tests: a goal in words refuses the
   main agent's stop and not a child's; a model's own `ask` with a first
   pick ends nothing; no on the claim's box keeps the goal and yes ends
   it; a command's exit 0 reaches the goal only as the last call and only
@@ -631,6 +752,15 @@ Under the standing approval, with the defaults of the draft:
 6. **A spent allowance does not end the goal**: it is `held`. (The
    same.)
 7. **A claim with the operator away waits**, in every mode.
+8. **Shown** as in `docs/design/goal.md`: a row of its own for the goal
+   (variant A); the claim in the box of every question, opening on No
+   (variant A); `/goal drop`; `300 model requests in all, however many
+   turns it takes`; an early end as a quiet row, not a red refusal; the
+   reasons of `held` in the page's words.
+9. **Small things the page assumes**, taken over: the number after `r`
+   is taken with Enter and Esc goes back; the row of an early end counts
+   them and names what is missing; the row that closes a goal says how
+   many requests it took; `/goal more` is offered as `/goal more 100`.
 
 ## Decision log
 
@@ -644,3 +774,9 @@ Under the standing approval, with the defaults of the draft:
   for v0.6.0-dev.91.7.
 - 2026-12-26: accepted under the owner's standing approval; the defaults
   under "Decided" stand.
+- 2026-12-26: the words and places of the mocks (`docs/design/goal.md`,
+  #1609) taken over: `/goal drop`, the goal's row, the claim's box
+  opening on No, the quiet row of an early end. No law changed. Opening
+  on No needs the question's kind as one field of `Question` in the
+  engine's crate, so "nothing of the engine" became "no kernel and no
+  law".
