@@ -108,7 +108,6 @@ against = [
   { from = "session", to = "child_models", sites = 1 },
   { from = "site_event", to = "core_policy", sites = 2 },
   { from = "standings", to = "provider", sites = 1 },
-  { from = "tools", to = "look", sites = 1 },
   { from = "work", to = "tools", sites = 1 },
 ]
 

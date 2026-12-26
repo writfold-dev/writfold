@@ -7,6 +7,7 @@
 //! is one query; a quote left open is refused, never guessed at.
 mod claimed;
 mod note;
+pub(crate) mod reads;
 mod undeclared;
 mod words;
 
@@ -148,7 +149,7 @@ impl Kb {
     /// Core's rows and its exit code.
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
         let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX), false)?;
-        if !crate::look::reads(&request.verb) {
+        if !reads::reads(&request.verb) {
             return Err(format!(
                 "/kb only reads: run `writfold kb {line}` in a shell"
             ));

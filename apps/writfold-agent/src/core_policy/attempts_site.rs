@@ -20,18 +20,6 @@ pub(crate) struct Kept {
     pub(crate) shown: Vec<View>,
 }
 
-/// Whether a `kb` line's verb writes, in the words the tool would run: a
-/// quoted verb is the verb. A line that does not split runs nothing.
-pub(crate) fn kb_changes(line: &str) -> bool {
-    let words = crate::tools::kb::words(line).unwrap_or_default();
-    let mut words = words.iter().map(String::as_str);
-    match (words.next(), words.next()) {
-        (Some("gate" | "plan"), Some("status" | "next")) => false,
-        (Some("gate" | "plan" | "checkpoint"), _) => true,
-        _ => false,
-    }
-}
-
 /// Whether a call changes something: the calls attempts gate.
 fn changes(call: &Call) -> bool {
     match call.kind {
@@ -43,7 +31,7 @@ fn changes(call: &Call) -> bool {
         | Kind::Spawn
         | Kind::Deliver
         | Kind::Web => true,
-        Kind::Kb => kb_changes(&call.subject),
+        Kind::Kb => crate::tools::kb::reads::kb_changes(&call.subject),
         Kind::Read | Kind::Skill | Kind::Mail | Kind::Ask | Kind::Report => false,
     }
 }
