@@ -2,7 +2,7 @@
 //! does, or says which it got (#1112).
 use super::*;
 use std::os::unix::fs::{PermissionsExt, symlink};
-use writfold_runtime::contain::{Folders, Spec, Tools};
+use writfold_runtime::contain::{Folders, Spec, Tools, available};
 use writfold_runtime::git::host::sandboxed;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -74,6 +74,9 @@ fn ran(at: &Machine, links: Vec<(PathBuf, PathBuf)>, line: &str) -> std::io::Res
 
 #[test]
 fn a_name_gets_the_version_the_operators_shell_gets_also_from_a_program() -> TestResult {
+    if !available() {
+        return Ok(());
+    }
     let at = machine("same")?;
     // By name, by a program that starts it by name, and by its whole path.
     let near = at.near.join("node");
@@ -148,6 +151,9 @@ fn starts(
 /// it: the link is left out and the command still starts.
 #[test]
 fn a_bind_below_a_link_costs_the_link_and_not_the_command() -> TestResult {
+    if !available() {
+        return Ok(());
+    }
     let at = machine("below")?;
     std::fs::create_dir_all(at.home.join("gen24/work/.writfold"))?;
     let links = [(at.home.join("current"), at.home.join("gen24"))];
@@ -175,6 +181,9 @@ fn a_bind_below_a_link_costs_the_link_and_not_the_command() -> TestResult {
 /// Links that changed between reading and starting.
 #[test]
 fn a_link_that_changed_costs_at_most_the_link() -> TestResult {
+    if !available() {
+        return Ok(());
+    }
     let at = machine("race")?;
     let current = at.home.join("current");
     let links = folder_links(&at.bound, &at.bound, &at.home);
@@ -266,6 +275,9 @@ fn a_kept_look_follows_a_link_that_moved_and_a_program_that_was_added() -> TestR
 /// file, under the link's name (#1112, #1002).
 #[test]
 fn a_librarys_link_beside_its_file_is_bound_under_its_own_name() -> TestResult {
+    if !available() {
+        return Ok(());
+    }
     let at = machine("library")?;
     let lib = at.home.join("gen24/lib");
     std::fs::create_dir_all(&lib)?;
@@ -302,6 +314,9 @@ fn a_librarys_link_beside_its_file_is_bound_under_its_own_name() -> TestResult {
 /// library's names. One that leads to another file is not bound through.
 #[test]
 fn a_link_to_a_file_with_no_librarys_name_is_not_bound_through() -> TestResult {
+    if !available() {
+        return Ok(());
+    }
     let at = machine("not-a-library")?;
     let lib = at.home.join("gen24/lib");
     std::fs::create_dir_all(&lib)?;
