@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="630" viewBox="0 0 1019 630" role="img" aria-label="It looks at what it has drawn, on a light terminal with the light table">
+<title>It looks at what it has drawn, on a light terminal with the light table</title>
+<rect width="1019" height="630" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<rect x="12.0" y="18" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 491.0h983" stroke="#D8D3C7"/>
+<path d="M18 535.0h983" stroke="#D8D3C7"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Draw the flow of a retry as a diagram and make sure that it can be read.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#378349">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Run</tspan><tspan x="60.0" fill="#1D2320">(dot -Tpng docs/retry.dot -o target/retry.png)</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#77736B">exit 0 · #11</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#378349">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Read</tspan><tspan x="68.4" fill="#1D2320">(target/retry.png)</tspan></text>
+<path d="M38.2 152v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#77736B">picture · PNG 960×540 · 48 KB · sha256:b81e07f2c95a · #12</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> The label “budget spent” runs over the edge of its box, and two arrows cross. I widen the box and turn the order.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#378349">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Edit</tspan><tspan x="68.4" fill="#1D2320">(docs/retry.dot)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#77736B">edited · L14-L19 · #13</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#378349">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Run</tspan><tspan x="60.0" fill="#1D2320">(dot -Tpng docs/retry.dot -o target/retry.png)</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#77736B">exit 0 · #14</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#378349">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Read</tspan><tspan x="68.4" fill="#1D2320">(target/retry.png)</tspan></text>
+<path d="M38.2 394v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#77736B">picture · PNG 1080×540 · 51 KB · sha256:5c02d9ae7714 · #15</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> Now every label is inside its box and no arrow crosses another.</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> █</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  feat/settings-page</tspan><tspan x="186.0" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#77736B"> rewind</tspan><tspan x="152.4" fill="#1D2320">   shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="295.2" fill="#1D2320">   ctrl+o</tspan><tspan x="370.8" fill="#77736B"> output</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

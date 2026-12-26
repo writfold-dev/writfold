@@ -1,0 +1,33 @@
+# A goal: the session holds to what you said
+Proposed, not built. In reading order, from the command to the closing row. Of the two variants in 2 and in 5, A is recommended. All texts and figures are examples.
+
+## You state it, and approve one box
+In words, or with a command whose exit decides. Enter approves, because you typed it yourself. At the right, what the first step already shows.
+@ set until step0
+@ set80 set60
+
+## It works, and the line says for what
+A has a row for the goal while it is open, over the three rows of today. B has no row and does not say which goal.
+@ line lineb
+@ line80 line60 lineb80 lineb60
+
+## A question in between, an early end, and a wait
+It answers, then goes on. One quiet row says why the turn did not end. While an outside job runs nothing is spent.
+@ side early waits
+
+## It stands and says why, and what stands when you ask
+Held needs you and names the reason. /goal alone says what is open and how to end it.
+@ spent held show
+
+## It thinks that it is reached: only you can say so
+A is the box of every question and opens on No. B has two answers, with the line to type on the No.
+@ claim claimb
+@ claim80 claim60 claimb80 claimb60
+
+## Your answer, and the end
+After a yes, or when the command passed, the row of the goal is gone and the rest stands where it stood.
+@ answered reached
+
+## On a light terminal
+The same places; each tone from the light table.
+@ line:paper claim:paper reached:paper

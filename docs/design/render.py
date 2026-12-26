@@ -36,6 +36,7 @@ PAPER = {'dim': '#77736B', 'f': '#A39E94', 'ac': '#C2512C', 'am': '#A66421', 'ok
          'warn': '#986D17', 'ho': '#5369E9', 'code': '#327E8B', 'h1': '#E3C3A4', 'h2': '#CF9C6C', 'h3': '#BA7C40'}
 FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328', 'leaf': '#262420', 'leafsel': '#3B3832'}
 # Tabs of the operator's box: a fill behind words, not behind a row, as (background, text, bold).
+DARK = dict(PAL)  # a tone on a row's fill is the dark one on every ground (palette.md, "A light terminal")
 TAB = {
     'here': ('#D97757', '#1A1917', True), 'wait': ('#3B3832', '#E8E4DA', False),
     'yes': ('#1E3B28', '#C9EFD2', False), 'no': ('#4B2328', '#FFD3D4', False),
@@ -323,8 +324,9 @@ def rows(lines, width=WIDTH):
 
 # --- marked-up row to coloured runs ------------------------------------------------------------
 class Runs(HTMLParser):
-    def __init__(self, base):
+    def __init__(self, base, tones=None):
         super().__init__(convert_charrefs=True)
+        self.tones = tones or PAL
         self.base, self.stack, self.runs = base, [], []
         self.heavy = PAL['on' if base == 'on' else 'hi']
 
@@ -340,7 +342,7 @@ class Runs(HTMLParser):
         slant = any(t == 'em' for t, _ in self.stack)
         if cls.startswith('meter:'):
             lit = -(-int(cls[6:]) * 8 // 100)
-            self.runs += [('▰' * lit, PAL['am'], False), ('▱' * (8 - lit), PAL['f'], False)]
+            self.runs += [('▰' * lit, self.tones['am'], False), ('▱' * (8 - lit), self.tones['f'], False)]
             return
         if cls == 'rev':
             self.runs.append((data, PAL['bg'], bold, PAL['fg']))
@@ -349,7 +351,7 @@ class Runs(HTMLParser):
             ground, ink, heavy = TAB[cls]
             self.runs.append((data, ink, heavy, ground))
             return
-        color = PAL.get(cls) or (self.heavy if bold else PAL.get(self.base, PAL['fg']))
+        color = self.tones.get(cls) or (self.heavy if bold else PAL.get(self.base, PAL['fg']))
         self.runs.append((data, color, 'slant' if slant else bold))
 
 
@@ -381,7 +383,7 @@ def svg(lines, width=WIDTH, title=''):
         if base in FILL and base not in ('leaf', 'leafsel'):
             inset = 4 * CW if base in ('add', 'del') else 0
             back.append(f'<rect x="{PAD + inset - (0 if inset else 6):.1f}" y="{top}" width="{width * CW - inset + (0 if inset else 12):.1f}" height="{LH}" rx="{0 if inset else 4}" fill="{FILL[base]}"/>')
-        parser = Runs('on' if base in ('u', 'sel', 'leafsel') else base if base in PAL else 'fg')
+        parser = Runs('on' if base in ('u', 'sel', 'leafsel') else base if base in PAL else 'fg', DARK if base in FILL else None)
         parser.feed(markup)
         x = PAD + (4 * CW if base in ('add', 'del') else 0)
         spans, col = [], 0
@@ -572,7 +574,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline', 'pastes', 'waiting') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline', 'pastes', 'waiting', 'goal', 'pictures') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 

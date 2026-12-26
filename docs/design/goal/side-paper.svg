@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="476" viewBox="0 0 1019 476" role="img" aria-label="A question in between, on a light terminal with the light table">
+<title>A question in between, on a light terminal with the light table</title>
+<rect width="1019" height="476" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<rect x="12.0" y="18" width="994.8" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 315.0h983" stroke="#D8D3C7"/>
+<path d="M18 359.0h983" stroke="#D8D3C7"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Which of them touches the docs?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> PR 43 only: it changes docs/retry.md and one row of the table in docs/limits.md.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="26.4" fill="#1D2320"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#77736B"> · early end 1 of 8</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#77736B">it ended its turn and did not ask you whether the goal is reached</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> Back to PR 43: the rebase is pushed. Its checks run again.</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#A66421">●</tspan><tspan x="34.8" fill="#1D2320" font-weight="700">Run</tspan><tspan x="60.0" fill="#1D2320">(gh pr checks 43 --watch)</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#C2512C">✶ Working…</tspan><tspan x="110.4" fill="#77736B">(9m 05s · ↓ 12.6k tokens)</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#C2512C">❯</tspan><tspan x="26.4" fill="#1D2320"> █</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#77736B">goal</tspan><tspan x="68.4" fill="#1D2320">  merge all four pull requests                                                </tspan><tspan x="723.6" fill="#77736B">requests </tspan><tspan x="799.2" fill="#1D2320">  205</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#77736B">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="379.2" fill="#378349">auto</tspan><tspan x="454.8" fill="#77736B">asks beyond the work tree</tspan><tspan x="723.6" fill="#77736B">weekly   </tspan><tspan x="799.2" fill="#1D2320">  38%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰</tspan><tspan x="942.0" fill="#A39E94">▱▱▱▱▱▱</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  chore/open-prs</tspan><tspan x="152.4" fill="#77736B">  2 changed</tspan><tspan x="379.2" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#1D2320">  medium                    </tspan><tspan x="723.6" fill="#77736B">context  </tspan><tspan x="799.2" fill="#1D2320">  74%</tspan><tspan x="841.2" fill="#77736B"> left</tspan><tspan x="908.4" fill="#A66421">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#A39E94">▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc</tspan><tspan x="60.0" fill="#77736B"> interrupt</tspan><tspan x="144.0" fill="#1D2320">    shift+tab</tspan><tspan x="253.2" fill="#77736B"> mode</tspan><tspan x="379.2" fill="#A66421">working</tspan><tspan x="723.6" fill="#77736B">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

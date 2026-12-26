@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="520" viewBox="0 0 1019 520" role="img" aria-label="An early end, refused, on a light terminal with the light table">
+<title>An early end, refused, on a light terminal with the light table</title>
+<rect width="1019" height="520" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M169 29.0H1001" stroke="#D8D3C7"/>
+<path d="M18 161.0h17M732 161.0H1001" stroke="#D8D3C7"/>
+<path d="M18 381.0h17M833 381.0H1001" stroke="#D8D3C7"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">a goal in words</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#C2512C">●</tspan><tspan x="26.4" fill="#1D2320"> Three of the four are merged. PR 44 waits for a review.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="26.4" fill="#1D2320"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#77736B"> · early end 2 of 8</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#77736B">it ended its turn and did not ask you whether the goal is reached</tspan></text>
+<text x="43.2" y="165" fill="#77736B" font-style="italic">a goal with a command: it was not run, it did not pass, or something came after it</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="26.4" fill="#1D2320"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#77736B"> · early end 1 of 8</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#77736B">make check has not been run since the goal was set</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="26.4" fill="#1D2320"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#77736B"> · early end 2 of 8</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#77736B">make check ended with exit 2 · #41</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#5369E9">◆</tspan><tspan x="26.4" fill="#1D2320"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#77736B"> · early end 3 of 8</tspan></text>
+<path d="M38.2 328v11h5.0" fill="none" stroke="#A39E94" stroke-width="1.3"/>
+<text y="341" xml:space="preserve"><tspan x="51.6" fill="#77736B">make check passed in #44, but #45 came after it: it has to be the last call</tspan></text>
+<text x="43.2" y="385" fill="#77736B" font-style="italic">a rule of the project refuses too: its refusal stays as it is today, with one row for the goal</text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#D3233F">✗ refused at stop</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 8 times, then ends with</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  this owed</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#77736B">the goal is open too: merge all four pull requests</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#986D17">next: writfold kb gate run unit</tspan></text>
+</g>
+</svg>
