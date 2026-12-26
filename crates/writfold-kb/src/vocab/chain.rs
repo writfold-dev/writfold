@@ -9,6 +9,16 @@ use super::names::Found;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Up, is_a};
 
+/// What [`Vocabulary::lifecycle_of`] found.
+pub enum Taken<'a> {
+    /// The lifecycle's name and the namespace of the kind that wrote it.
+    Named(&'a str, &'a str),
+    /// No kind of a whole chain names one.
+    Nowhere,
+    /// The chain is cut and the part that read names none.
+    Untold,
+}
+
 impl Vocabulary {
     /// One [`Up`] per kind file, in the order of `kinds.files`. An
     /// `is_a` resolves in the namespace of the file that wrote it.
@@ -49,13 +59,18 @@ impl Vocabulary {
     }
 
     /// The lifecycle kind `at` takes: the nearest in its chain that
-    /// names one, as its name and the namespace of the kind that wrote it.
-    pub fn lifecycle_of(&self, at: usize) -> Option<(&str, &str)> {
-        let (chain, _) = self.chain(at);
-        chain.into_iter().find_map(|i| {
+    /// names one. A chain that does not read to a root and names none may
+    /// name one where it was cut (#1659).
+    pub fn lifecycle_of(&self, at: usize) -> Taken<'_> {
+        let (chain, whole) = self.chain(at);
+        let named = chain.into_iter().find_map(|i| {
             let file = self.kinds.files.get(i)?;
             let kind = file.value.as_ref().ok()?;
-            Some((kind.lifecycle.as_deref()?, file.ns.as_str()))
+            Some(Taken::Named(kind.lifecycle.as_deref()?, file.ns.as_str()))
+        });
+        named.unwrap_or(match whole {
+            true => Taken::Nowhere,
+            false => Taken::Untold,
         })
     }
 }
