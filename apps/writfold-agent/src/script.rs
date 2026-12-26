@@ -9,7 +9,8 @@
 //! ```
 //!
 //! Each entry of `turns` is one model response, in order; a response the
-//! script does not have ends the turn. `children` scripts spawned agents by
+//! script does not have ends the turn. A turn written `"hold"` is the last: the
+//! request it stands for is never answered. `children` scripts spawned agents by
 //! their number. A step `{"usage": {"input": 9, "cached": 0, "output": 1}}`
 //! says what the response cost.
 use serde_json::Value;
@@ -83,12 +84,20 @@ pub fn parse(text: &str) -> Result<Script, String> {
         .ok_or("script: no \"prompt\"")?
         .to_owned();
     let mut batches = Vec::new();
+    let mut hold = false;
     for turn in value["turns"].as_array().ok_or("script: no \"turns\"")? {
+        if turn == "hold" {
+            hold = true;
+            break;
+        }
         let steps = turn.as_array().ok_or("script: a turn is a list of steps")?;
         batches.push(steps.iter().map(step).collect::<Result<Vec<_>, _>>()?);
     }
     let mut model = ScriptedModel::default();
     model.script(AgentId::MAIN, batches);
+    if hold {
+        model.hold(AgentId::MAIN);
+    }
     // `children` scripts the agents the engine numbers from 1, in the order
     // they are spawned: `{"1": [turns…], "2": [turns…]}` (#526).
     if let Some(children) = value["children"].as_object() {

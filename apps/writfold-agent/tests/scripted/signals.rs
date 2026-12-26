@@ -275,23 +275,20 @@ fn an_end_that_cannot_finish_leaves_after_its_limit_and_at_once_at_a_second_sign
         let (_dir, kb, run) = world(&format!("signal-{name}"))?;
         std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
         std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
-        // A read of a pipe nobody writes to never returns, and no stop
-        // reaches it: the turn cannot end in order.
-        let made = writfold_runtime::testdir::command("mkfifo")
-            .arg(kb.join("pipe"))
-            .status()?;
-        assert!(made.success());
-        let script = r#"{"prompt": "Read the pipe.",
- "turns": [[{"call": {"tool": "read", "kind": "read", "subject": "pipe"}}], ["done"]]}"#;
+        // A request nobody answers never returns, and no stop reaches it:
+        // the turn cannot end in order.
+        let script = r#"{"prompt": "Read the config.",
+ "turns": [[{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}], "hold"]}"#;
         put(&script_of(&kb), script)?;
         let mut child = started(&kb, &run, "s-sig", &[])?;
         let journal = journal_of(&kb, "s-sig");
         let reading = || {
             std::fs::read_to_string(&journal)
-                .is_ok_and(|text| text.contains("\"subject\":\"pipe\""))
+                .is_ok_and(|text| text.contains("\"subject\":\"src/config.rs\""))
         };
         assert!(until(reading, 60), "{name}: the read never began");
-        std::thread::sleep(Duration::from_millis(300));
+        // The call is answered at once; the next request is the one held.
+        std::thread::sleep(Duration::from_millis(500));
         signal(&child, "TERM")?;
         if let Some((again, after)) = second {
             std::thread::sleep(Duration::from_millis(after));

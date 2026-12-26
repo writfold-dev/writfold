@@ -27,6 +27,10 @@ Every gate runs once more after the update: a gate now records what kind of file
 
 **In the harness**
 
+- **fix: `read` and `commit` end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). `read`, `edit` and `search` take a regular file only, and `commit` shows a link as the path it holds.
+
+- **Before this release, a link to a device or a pipe in the tree could make Git wait or read without end** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)).
+
 - **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.
 - **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.
 - **An agent's `kb` calls run your checkers in the sandbox** ([#1280](https://github.com/writfold-dev/writfold/issues/1280), [in the harness](checkers.md#in-the-harness)), except in `open`. A checker that needs the network declares `network = "allowed"` in its kind and runs where the network is held; else the answer comes from the stored verdicts and names it. An earlier binary refuses a KB with this key: update everywhere before a kind uses `network = "allowed"`. What a checker says in the sandbox is shown and not stored: your own `writfold kb stale` stores the verdicts. A checker that needs credentials or files from your home folder is not answered fresh by an agent outside `open`.
