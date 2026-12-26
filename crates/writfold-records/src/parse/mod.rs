@@ -3,7 +3,7 @@
 //! unknown vocabulary are kept, never rejected.
 pub mod cite;
 mod document;
-pub(crate) mod json;
+pub mod json;
 pub mod mention;
 pub mod vref;
 

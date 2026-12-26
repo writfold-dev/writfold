@@ -64,7 +64,7 @@ against = [
   { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
-records = ["layout", "model", "parse", "cursor", "time", "shell", "files", "hex"]
+records = ["cursor", "time", "shell", "files", "hex"]
 index = [
   "index", "workspace", "error", "session", "published", "tmpdir", "draft",
 ]
@@ -170,6 +170,10 @@ against = []
 
 [crate.writfold-runtime]
 order = ["contain", "fs", "own_home", "process", "git", "testdir", "crate"]
+against = []
+
+[crate.writfold-records]
+order = ["layout", "model", "parse", "crate"]
 against = []
 
 [crate.writfold-sources]

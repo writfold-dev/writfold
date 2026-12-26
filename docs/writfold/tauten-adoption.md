@@ -312,6 +312,7 @@ would abort instead of wrapping); correcting this page does not make it.
 | `writfold-core` | `kernel` | Already `#![no_std]` + `alloc`, no dependencies, no IO, no floats, no trait objects; its decisions are extracted by Charon/Aeneas and proved in Lean. It meets the kernel's structural rules (K003 no_std, T003 no dependencies) as it stands. |
 | `writfold-domain` | `core` | No ambient IO. Since 21 November 2026 (#54) plain Rust with no dependencies: the checked values the runtime, the KB and the sources codec pass between them; the Verus-annotated code was removed. |
 | `writfold-sources` | `core` | Pure byte-preserving parsers/codecs; no ambient IO. (Its Splicery adapter and the `tuft` crate were removed on 21 November 2026.) |
+| `writfold-records` | `edge` | What one file's bytes mean, with no IO: the paths' kinds, the facts and the decoders moved out of `writfold-kb` as they were (#104). It takes tier `core` when the findings of that tier in it are fixed (#104, second part). |
 | `writfold-runtime` | `edge` | Runs Git and child processes (`std::process::Command`, rustix `fs`/`process`), reads the clock. It is the adapter layer. |
 | `writfold-kb` | `edge` | Does direct file IO (`std::fs`, SQLite) and Git through `writfold-runtime`. Run as `core` in the dry run it produced over a thousand ambient-authority findings. |
 | `writfold-app` | `edge` | The verb front end over `writfold-kb`. |

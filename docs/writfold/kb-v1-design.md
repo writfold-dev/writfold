@@ -45,7 +45,7 @@ All IDs are compared byte-exactly.
 
 Reserved top-level names, never treated as projects: `inventory`, `runs`, `proposals`, `tools`, `ktlo`, `investigations`, `signatures`, `runbooks`, `queries`.
 
-> **As built (December 2026).** The table is the historical record. The code now classifies fifteen kinds (`crates/writfold-kb/src/layout.rs`: also checkpoint, log and doc), keeps a run's `state` in `manifest.json` and its sidecar `writfold-run.json`, indexes a relationship under `rel:<stem>`, and keys a project's state as `phase`. What each kind is, how it is kept and what it may name is in [`entities.md`](entities.md), with a glossary of the words that name more than one thing.
+> **As built (December 2026).** The table is the historical record. The code now classifies fifteen kinds (`crates/writfold-records/src/layout.rs`: also checkpoint, log and doc), keeps a run's `state` in `manifest.json` and its sidecar `writfold-run.json`, indexes a relationship under `rel:<stem>`, and keys a project's state as `phase`. What each kind is, how it is kept and what it may name is in [`entities.md`](entities.md), with a glossary of the words that name more than one thing.
 
 ### 1.3 Markdown dialect
 
