@@ -436,22 +436,32 @@ pub fn interactive(
     let record = at.record();
     let kept = record.clone();
     let replayed = tape.replaying();
-    let make =
-        move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone(), record.clone());
-    play::play(at, &make, limit, (choice, ids), (source, kept, replayed))
+    let reported = Reported::default();
+    let heard = reported.clone();
+    let make = move |choice: ModelChoice| {
+        let made = (tape.clone(), made_from.clone(), heard.clone());
+        maker(choice, made, record.clone())
+    };
+    play::play(
+        at,
+        &make,
+        limit,
+        (choice, ids),
+        (source, kept, replayed, reported),
+    )
 }
 
 /// How a session's thread makes its model.
 fn maker(
     choice: ModelChoice,
-    tape: crate::provider::Tape,
-    source: crate::auth::Source,
+    (tape, source, reported): (crate::provider::Tape, crate::auth::Source, Reported),
     record: crate::usage::Record,
 ) -> Make {
     Box::new(move |sink| {
         let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
         model.set_live(sink);
         model.set_record(record);
+        model.set_reported(reported);
         let cancel = model.canceller();
         Ok((
             Box::new(model) as Box<dyn writfold_harness::port::Model>,
@@ -460,6 +470,7 @@ fn maker(
     })
 }
 
+use crate::providers::reported::Reported;
 mod hear;
 mod looks;
 mod models;

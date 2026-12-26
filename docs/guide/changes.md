@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.6
+
+- **The status line always names the effort** ([#1573](https://github.com/writfold-dev/writfold/issues/1573)). With none set it shows the model's own: `(medium)` where the provider has said which level that is, else `default`. `/effort` marks that level and `/status` says where it is from ([the model](harness.md#the-model)). Before, nothing stood there.
+
 ## v0.6.0-dev.91.5
 
 Long pastes fold, `/mode` shows what is asked, `flow` and `auto` ask less, and there is a light theme. **This release also closes gaps in the sandbox. Update if commands run in it on a repository with submodules or with other repositories inside.**
