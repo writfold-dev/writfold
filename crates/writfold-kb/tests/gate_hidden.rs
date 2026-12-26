@@ -171,6 +171,10 @@ fn a_hidden_path_outside_the_scope_or_not_changed_says_nothing() -> TestResult {
     assert!(!all.hides(&["a.txt"]) && !all.hides(&["c.txt"]));
     assert_eq!(all.uncovered(&subject, &["a.txt"]), Vec::<String>::new());
     assert_eq!(all.uncovered(&subject, &["b.txt"]).len(), 1);
+    // A look for one gate's scope does not look at the others' paths.
+    let wanted = |path: &str| path == "a.txt";
+    let narrow = writfold_kb::gate::subject::snapshot(&tool.admit()?, &subject, &wanted)?;
+    assert_eq!(narrow.dirty(), [], "b.txt is not looked at");
     // Many are named by three and a count.
     for name in ["d.txt", "e.txt"] {
         std::fs::write(w.code.join(name), "as committed\n")?;
@@ -207,6 +211,16 @@ fn a_hidden_change_on_top_of_a_staged_one_is_unknown_too() -> TestResult {
     let said = run(&w, NOW + 60)?;
     assert_eq!(state(&w)?, "unknown", "{said}");
     assert!(said.contains("a.txt is hidden from git status"), "{said}");
+    // Deleted behind the mark, it is deleted: only a path left alone
+    // (`skip-worktree`) with no file is as the index holds it.
+    std::fs::remove_file(w.code.join("a.txt"))?;
+    let said = run(&w, NOW + 120)?;
+    assert_eq!(state(&w)?, "unknown", "{said}");
+    let hidden = scope_of_newest(&w)?;
+    git(&w.code, &["update-index", "--no-assume-unchanged", "a.txt"])?;
+    assert_eq!(git(&w.code, &["status", "--porcelain"])?, "MD a.txt");
+    satisfied(&w, NOW + 180)?;
+    assert_eq!(scope_of_newest(&w)?, hidden, "the same tree, shown");
     Ok(())
 }
 
@@ -350,6 +364,10 @@ fn where_git_does_not_trust_the_file_system_a_hidden_files_index_mode_counts() -
     satisfied(&w, NOW)?;
     let hide = ["update-index", "--assume-unchanged", "a.txt", "b.txt", "l"];
     git(&w.code, &hide)?;
+    // Marked and as committed, a link too: nothing to say.
+    let said = run(&w, NOW + 30)?;
+    assert_eq!(state(&w)?, "satisfied", "{said}");
+    assert!(!said.contains("hidden"), "{said}");
     // A drive with no executable bit shows every file with it, or
     // without: what the index holds stands either way.
     git(&w.code, &["config", "core.fileMode", "false"])?;
@@ -380,54 +398,64 @@ fn a_path_taken_out_of_the_index_and_left_in_the_tree_counts_once() -> TestResul
     Ok(())
 }
 
-/// What the snapshot holds as HEAD's tree against `git ls-tree -r HEAD`,
-/// and for `absent`, paths HEAD does not have.
-fn tree_is_heads(w: &World, absent: &[&str], state: &str) -> TestResult {
-    let tool = writfold_kb::workspace::GitTool::locate()?;
-    let executable = tool.admit()?;
-    let subject = writfold_kb::gate::subject::Subject {
-        top: w.code.clone(),
-        git_dir: w.code.join(".git"),
-        name: "demo-service".into(),
-    };
-    // Nothing is looked at: only the tree is asked for.
-    let snapshot = writfold_kb::gate::subject::snapshot(&executable, &subject, &|_| false)?;
-    let listed = git(&w.code, &["ls-tree", "-r", "HEAD"])?;
-    assert!(listed.lines().count() > 3, "{state}: {listed}");
-    for line in listed.lines() {
-        let (meta, path) = line.split_once('\t').ok_or("ls-tree line")?;
-        let id = meta.rsplit(' ').next();
-        assert_eq!(snapshot.committed(path), id, "{state}: {path}");
-    }
-    for path in absent {
-        assert_eq!(snapshot.committed(path), None, "{state}: {path}");
+/// The state a walk of the index found (#1562): a path marked to be added
+/// is in the index and not in HEAD, Git's comparison of the two leaves it
+/// out, and a mark keeps its file out of the status too.
+#[test]
+fn a_file_marked_to_be_added_and_hidden_is_in_the_digest_as_an_untracked_one_is() -> TestResult {
+    for (mark, text) in [
+        ("--skip-worktree", ""),
+        ("--assume-unchanged", ""),
+        ("--skip-worktree", "some text\n"),
+    ] {
+        let w = files("**")?;
+        std::fs::write(w.code.join("new.txt"), text)?;
+        satisfied(&w, NOW)?;
+        let untracked = scope_of_newest(&w)?;
+        git(&w.code, &["add", "-N", "new.txt"])?;
+        git(&w.code, &["update-index", mark, "new.txt"])?;
+        let told = git(&w.code, &["status", "--porcelain"])?;
+        assert_eq!(told, "", "{mark}: the status shows nothing");
+        assert_eq!(state(&w)?, "satisfied", "{mark} {text:?}: the same files");
+        // No status and no commit shows the file: a run says so.
+        let said = run(&w, NOW + 60)?;
+        assert_eq!(state(&w)?, "unknown", "{mark} {text:?}: {said}");
+        assert!(said.contains("new.txt is hidden from git status"), "{said}");
+        assert_eq!(scope_of_newest(&w)?, untracked, "{mark} {text:?}");
+        // Without the file there is nothing to say.
+        std::fs::remove_file(w.code.join("new.txt"))?;
+        let gone = if mark == "--skip-worktree" {
+            "satisfied"
+        } else {
+            "unknown"
+        };
+        let said = run(&w, NOW + 120)?;
+        assert_eq!(state(&w)?, gone, "{mark} {text:?}, no file: {said}");
+        assert_ne!(
+            scope_of_newest(&w)?,
+            untracked,
+            "{mark} {text:?}: the file is gone"
+        );
     }
     Ok(())
 }
 
+/// A commit records a path sparse checkout left out as the index holds
+/// it, so that is what it is before the commit too.
 #[test]
-fn the_tree_held_is_heads_whatever_the_index_holds() -> TestResult {
+fn a_file_left_out_with_a_staged_change_is_as_the_index_holds_it() -> TestResult {
     let w = files("**")?;
-    tree_is_heads(&w, &["new.txt"], "clean")?;
-    // Staged: a change, a deletion, a new file; and a file to be added.
-    std::fs::write(w.code.join("a.txt"), "staged\n")?;
-    std::fs::write(w.code.join("new.txt"), "new\n")?;
-    std::fs::write(w.code.join("later.txt"), "later\n")?;
-    git(&w.code, &["add", "a.txt", "new.txt"])?;
-    git(&w.code, &["rm", "-q", "b.txt"])?;
-    git(&w.code, &["add", "-N", "later.txt"])?;
-    git(&w.code, &["rm", "-q", "--cached", "c.txt"])?;
-    tree_is_heads(&w, &["new.txt", "later.txt"], "staged")?;
-    git(&w.code, &["reset", "-q", "--hard"])?;
-    // A merge that stopped: the index holds stages for a.txt.
-    git(&w.code, &["checkout", "-q", "-b", "theirs"])?;
-    std::fs::write(w.code.join("a.txt"), "theirs\n")?;
-    std::fs::write(w.code.join("theirs.txt"), "theirs\n")?;
-    commit_all(&w.code, "theirs")?;
-    git(&w.code, &["checkout", "-q", "-"])?;
-    std::fs::write(w.code.join("a.txt"), "ours\n")?;
-    commit_all(&w.code, "ours")?;
-    assert!(git(&w.code, &["merge", "-q", "theirs"]).is_err());
-    tree_is_heads(&w, &["theirs.txt"], "merging")?;
+    std::fs::write(w.code.join("a.txt"), "the second text\n")?;
+    commit_all(&w.code, "a second text")?;
+    git(&w.code, &["update-index", "--skip-worktree", "a.txt"])?;
+    std::fs::remove_file(w.code.join("a.txt"))?;
+    satisfied(&w, NOW)?;
+    // HEAD moves back under the index: the path is listed as staged.
+    git(&w.code, &["reset", "-q", "--soft", "HEAD~1"])?;
+    let told = git(&w.code, &["status", "--porcelain"])?;
+    assert_eq!(told, "M  a.txt", "listed for what is staged");
+    assert_eq!(state(&w)?, "satisfied", "the same tree before the commit");
+    git(&w.code, &["commit", "-q", "-m", "again"])?;
+    assert_eq!(state(&w)?, "satisfied", "and after it");
     Ok(())
 }

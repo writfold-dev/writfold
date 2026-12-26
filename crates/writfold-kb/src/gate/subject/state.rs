@@ -1,18 +1,19 @@
 //! The subject as its work tree stands, from one look: `status` for HEAD
-//! and the paths that differ from it, the index for everything else, and
-//! one `hash-object` over the regular files that differ.
+//! and the paths that differ from it, `ls-tree` for HEAD's tree, the index
+//! for the paths Git was told not to look at, and one `hash-object` over
+//! the regular files that differ.
 //!
-//! The tree HEAD has is not asked for: a path `status` does not list is in
-//! HEAD as it is in the index, and a listed one carries HEAD's mode and
-//! object in its entry. Only while a merge is not settled, when an entry
-//! carries the merge's stages and not HEAD, is `ls-tree` asked.
+//! `update-index --assume-unchanged` and `--skip-worktree` keep a tracked
+//! path out of `status`, whatever its file holds; the index names such
+//! paths (`ls-files -v`). One in scope is looked at here as a dirty path
+//! is, and counts with its file's own kind and bytes when they are not
+//! what the status shows them to be. A path sparse checkout left out
+//! (left alone, and no file) is as the index holds it.
 //!
-//! The index also names the paths Git was told not to look at
-//! (`update-index --assume-unchanged`, `--skip-worktree`), which `status`
-//! never lists. One in scope is looked at here as a dirty path is, and
-//! counts with its file's own kind and bytes when they differ from what is
-//! committed. A path sparse checkout left out (left alone, and no file) is
-//! as committed.
+//! The index is read for the marks only. It cannot stand for HEAD's tree:
+//! a path marked to be added (`add -N`) is in the index and not in HEAD,
+//! Git's comparison of the two leaves it out by design, and a mark keeps
+//! the file's own entry out of the status as well (#1562).
 use super::look::{Look, Seen};
 use super::{Kind, Snapshot, Subject};
 use crate::error::{KbError, Result};
@@ -20,18 +21,36 @@ use crate::workspace::{CANCELLED, budgets};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
-    GateEntry, GitExecutable, IndexEntry, KbDirty, KbStatus, gate_hash_paths, gate_index,
-    gate_ls_tree,
+    GitExecutable, IndexEntry, KbDirty, KbStatus, gate_hash_paths, gate_index, gate_ls_tree,
 };
+
+/// A path Git was told not to look at, and what the status shows its file
+/// to be: the index's entry, and for a path the status does not list also
+/// HEAD's (`None` within: HEAD has no such path).
+struct Marked<'a> {
+    entry: &'a IndexEntry,
+    head: Option<Option<(Kind, String)>>,
+}
+
+impl Marked<'_> {
+    /// Whether a file of `kind` with object `id` is what the status shows.
+    fn shows(&self, kind: Kind, id: &str) -> bool {
+        let held = (Kind::of(self.entry.mode), self.entry.id.as_str());
+        let as_head = |head: &Option<(Kind, String)>| {
+            head.as_ref().map(|(kind, id)| (*kind, id.as_str())) == Some((kind, id))
+        };
+        (kind, id) == held && self.head.as_ref().is_none_or(as_head)
+    }
+}
 
 /// What the look found to differ from HEAD's tree.
 struct Found<'a> {
     dirty: Vec<(String, Option<String>)>,
     kinds: BTreeMap<String, Kind>,
     hidden: Vec<(String, &'static str)>,
-    /// The regular files still to hash, each with its kind; a hidden one
-    /// with its index entry.
-    files: Vec<(String, Kind, Option<&'a IndexEntry>)>,
+    /// The regular files still to hash, each with its kind; a marked one
+    /// with what the status shows of it.
+    files: Vec<(String, Kind, Option<Marked<'a>>)>,
 }
 
 impl<'a> Found<'a> {
@@ -46,31 +65,38 @@ impl<'a> Found<'a> {
     }
 
     /// A path the status lists, as the look saw it.
-    fn listed(&mut self, entry: &KbDirty, seen: Seen) {
+    fn listed(&mut self, entry: &KbDirty, seen: Seen, marked: Option<&IndexEntry>) {
         let path = entry.path.clone();
-        match seen {
-            Seen::Gone => self.is(path, Kind::File, None),
-            Seen::Other => self.is(path, Kind::File, Some(OTHER.to_owned())),
+        match (seen, marked) {
+            // Left out, as sparse checkout leaves a file out: the path is
+            // as the index holds it, which is what a commit would record.
+            (Seen::Gone, Some(held)) if held.skipped => {
+                self.is(path, Kind::of(held.mode), Some(held.id.clone()));
+            }
+            (Seen::Gone, _) => self.is(path, Kind::File, None),
+            (Seen::Other, _) => self.is(path, Kind::File, Some(OTHER.to_owned())),
             // Git names a repository it does not track as a folder
             // (`lib/`), and would add it as the path without the stroke.
-            Seen::Object(Kind::Submodule, id) => {
+            (Seen::Object(Kind::Submodule, id), _) => {
                 let path = path.trim_end_matches('/').to_owned();
                 self.is(path, Kind::Submodule, Some(id));
             }
-            Seen::Object(kind, id) => self.is(path, kind, Some(id)),
-            Seen::Bytes(kind) => self.files.push((path, kind, None)),
+            (Seen::Object(kind, id), _) => self.is(path, kind, Some(id)),
+            (Seen::Bytes(kind), _) => self.files.push((path, kind, None)),
         }
     }
 
     /// A path Git was told not to look at, as the look saw it: nothing
-    /// when it is as the index holds it.
-    fn unseen(&mut self, entry: &'a IndexEntry, seen: Seen) {
-        let held = (Kind::of(entry.mode), entry.id.as_str());
+    /// when it is what the status shows it to be.
+    fn unseen(&mut self, marked: Marked<'a>, seen: Seen) {
+        let entry = marked.entry;
         let (kind, id) = match seen {
             // Left out, as sparse checkout leaves a file out.
             Seen::Gone if entry.skipped => return,
-            Seen::Object(kind, id) if (kind, id.as_str()) == held => return,
-            Seen::Bytes(kind) => return self.files.push((entry.path.clone(), kind, Some(entry))),
+            Seen::Object(kind, id) if marked.shows(kind, &id) => return,
+            Seen::Bytes(kind) => {
+                return self.files.push((entry.path.clone(), kind, Some(marked)));
+            }
             Seen::Gone => (Kind::File, None),
             Seen::Other => (Kind::File, Some(OTHER.to_owned())),
             Seen::Object(kind, id) => (kind, Some(id)),
@@ -79,8 +105,8 @@ impl<'a> Found<'a> {
         self.is(entry.path.clone(), kind, id);
     }
 
-    /// Hash the regular files in one Git start; a hidden one whose kind
-    /// and bytes are as the index holds them is nothing.
+    /// Hash the regular files in one Git start; a marked one whose kind
+    /// and bytes are what the status shows is nothing.
     fn hash(&mut self, git: &GitExecutable<'_>, subject: &Subject) -> Result<()> {
         let files = std::mem::take(&mut self.files);
         let paths: Vec<String> = files.iter().map(|(path, _, _)| path.clone()).collect();
@@ -93,17 +119,17 @@ impl<'a> Found<'a> {
             budgets()?,
             &CANCELLED,
         )?;
-        for ((path, kind, hidden), id) in files.into_iter().zip(ids) {
-            if let Some(entry) = hidden {
-                if (kind, id.as_str()) == (Kind::of(entry.mode), entry.id.as_str()) {
+        for ((path, kind, marked), id) in files.into_iter().zip(ids) {
+            if let Some(marked) = marked {
+                if marked.shows(kind, &id) {
                     continue;
                 }
-                self.hidden.push((path.clone(), marks_off(entry)));
+                self.hidden.push((path.clone(), marks_off(marked.entry)));
             }
             self.is(path, kind, Some(id));
         }
         // A path taken out of the index and left in the tree is listed
-        // twice.
+        // twice, and a marked one that is listed is looked at twice.
         self.dirty.sort();
         self.dirty.dedup();
         Ok(())
@@ -119,21 +145,6 @@ fn marks_off(entry: &IndexEntry) -> &'static str {
     }
 }
 
-/// HEAD's tree from the index and the status of one look: the index's
-/// entry for a path the status does not list, HEAD's own for one it does.
-fn head_tree(index: &[IndexEntry], dirty: &[KbDirty], listed: &BTreeSet<&str>) -> Vec<GateEntry> {
-    let same = (index.iter())
-        .filter(|e| !listed.contains(e.path.as_str()))
-        .map(|e| (e.path.clone(), e.id.clone(), e.mode));
-    let differ = dirty.iter().filter_map(|d| {
-        let (mode, id) = d.head.as_ref()?;
-        Some((d.path.clone(), id.clone(), *mode))
-    });
-    same.chain(differ)
-        .map(|(path, id, mode)| GateEntry { path, id, mode })
-        .collect()
-}
-
 /// The snapshot of `subject` whose status is `status`. Only paths `wanted`
 /// accepts are looked at.
 pub(super) fn read(
@@ -145,16 +156,33 @@ pub(super) fn read(
     let commit = status
         .head
         .ok_or_else(|| KbError::Refused(format!("{} has no commit yet", subject.top.display())))?;
+    let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
+    let (tree, kinds) = super::entries(listed);
     let index = gate_index(git, subject.reads(), budgets()?, &CANCELLED)?;
-    let listed: BTreeSet<&str> = (status.dirty.iter())
-        .map(|d| d.path.trim_end_matches('/'))
+    let marked: BTreeMap<&str, &IndexEntry> = (index.iter())
+        .filter(|e| (e.assumed || e.skipped) && e.stage == 0 && wanted(&e.path))
+        .map(|e| (e.path.as_str(), e))
         .collect();
-    let settled = !status.unmerged && index.iter().all(|e| e.stage == 0);
-    let tree = match settled {
-        true => head_tree(&index, &status.dirty, &listed),
-        false => gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?,
+    let shown: BTreeSet<&str> = (status.dirty.iter())
+        .filter(|_| !marked.is_empty())
+        .map(|d| d.path.as_str())
+        .collect();
+    // What HEAD holds of a marked path the status does not list, read
+    // before the look takes the kinds of the dirty paths away.
+    let objects: BTreeMap<&str, &str> = (tree.iter())
+        .filter(|_| !marked.is_empty())
+        .map(|(path, id)| (path.as_str(), id.as_str()))
+        .collect();
+    let at_head = |path: &str| {
+        let id = (*objects.get(path)?).to_owned();
+        Some((kinds.get(path).copied().unwrap_or(Kind::File), id))
     };
-    let (tree, kinds) = super::entries(tree);
+    let unseen: Vec<Marked<'_>> = (marked.values())
+        .map(|entry| Marked {
+            entry,
+            head: (!shown.contains(entry.path.as_str())).then(|| at_head(&entry.path)),
+        })
+        .collect();
     let mut found = Found {
         dirty: Vec::new(),
         kinds,
@@ -163,13 +191,12 @@ pub(super) fn read(
     };
     let mut look = Look::new(git, subject, commit.as_str());
     for entry in status.dirty.iter().filter(|d| wanted(&d.path)) {
-        found.listed(entry, look.at(entry)?);
+        let held = marked.get(entry.path.as_str()).copied();
+        found.listed(entry, look.at(entry)?, held);
     }
-    let marked = |e: &&IndexEntry| (e.assumed || e.skipped) && e.stage == 0;
-    // Also one the status lists for what is staged: its file is not
-    // looked at by Git either.
-    for entry in index.iter().filter(marked).filter(|e| wanted(&e.path)) {
-        found.unseen(entry, look.hidden(entry)?);
+    for one in unseen {
+        let seen = look.hidden(one.entry)?;
+        found.unseen(one, seen);
     }
     found.hash(git, subject)?;
     Ok(Snapshot {

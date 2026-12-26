@@ -41,25 +41,6 @@ u UU N... 100644 100644 100644 160000 aa bb cc sub dir\0\
     let seen: Vec<_> = (status.dirty.iter())
         .map(|d| (d.path.as_str(), d.mode))
         .collect();
-    // What HEAD holds: `mH` and `hH`; none where HEAD has no such path,
-    // and none for a path that is not merged, which the status marks.
-    let heads: Vec<_> = (status.dirty.iter())
-        .map(|d| d.head.as_ref().map(|(mode, id)| (*mode, id.as_str())))
-        .collect();
-    assert_eq!(
-        heads,
-        [
-            Some((0o100_644, "aa")),
-            Some((0o100_644, "aa")),
-            None,
-            Some((0o100_644, "aa")),
-            None
-        ]
-    );
-    assert!(status.unmerged);
-    let added = parse_status(b"1 A. N... 000000 100644 100644 00 bb new\0? other\0")?;
-    assert_eq!(added.dirty[0].head, None);
-    assert!(!added.unmerged);
     assert_eq!(
         seen,
         [

@@ -14,8 +14,9 @@ A row above its budget fails, and so does a row the budget does not name or
 a budget row that was not measured. `--write` records the new budget from
 what was measured: the processes as they are, the pages with 2% (and at least
 2 pages) above, since a value stored in the index may take a byte more on
-another day. Commit that change with the reason for it. Nothing in the binary
-is changed or asked to report on itself.
+another day. Commit that change with the reason for it; a row whose processes
+rise gets a line under `reasons` in the budget file, which `--write` keeps.
+Nothing in the binary is changed or asked to report on itself.
 """
 from __future__ import annotations
 
