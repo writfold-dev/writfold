@@ -52,11 +52,11 @@ kind service is workload "A deployed process with an API" {
 
 -- 2. A lifecycle: a change that needs a gate, one only recorded, an end state, a path that must not exist
 lifecycle service {
-  planned    -> active
-  active     -> deprecated
+  planned -> active
+  active -> deprecated
   deprecated -> active
-  deprecated -> retired    needs gate decommission
-  active     -> retired    on record
+  deprecated -> retired needs gate decommission
+  active -> retired on record
   final retired
   never retired -> active
   all reach final
@@ -267,11 +267,11 @@ The language:
 
 ```text
 lifecycle service {
-  planned    -> active
-  active     -> deprecated
+  planned -> active
+  active -> deprecated
   deprecated -> active
-  deprecated -> retired    needs gate decommission
-  active     -> retired    on record
+  deprecated -> retired needs gate decommission
+  active -> retired on record
   final retired
   never retired -> active
   all reach final
