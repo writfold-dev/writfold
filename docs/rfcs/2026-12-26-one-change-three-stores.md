@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-26-one-change-three-stores"
 title: "One change over three stores: files, refs and records under one law"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1737"
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
 blocked_on:
   - "2026-12-26-harness-calculus"
-  - "owner: accepted together with the other studies of 26 December 2026, then placed in milestones"
 ---
 
 # RFC: One change over three stores
@@ -444,3 +443,9 @@ For the owner; a default is taken for each.
   store owes a record whole and a plan as a prefix, in the same words as
   the RFC of many writers; a later commit of what stands is recording,
   not finishing. A change that carries a rule has its laws in the draft.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: one law for files, refs and records, with a model of a stop in
+  the middle; its first step (#1736) ships on today's kernels. First
+  release: v0.6.0-dev.92.1; the order is in
+  `docs/writfold/release-plan.md`.
