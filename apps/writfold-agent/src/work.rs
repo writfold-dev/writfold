@@ -98,6 +98,19 @@ pub fn reserved(path: &Path, tree: &Path, kb: &Path) -> bool {
     path.ancestors().any(kept) || (kb != tree && path.starts_with(kb))
 }
 
+/// Whether `path`, a canonical one, lies in what Core and the host write as
+/// evidence: `runs/` of the KB, wherever the KB lies.
+pub fn evidence(path: &Path, kb: &Path) -> bool {
+    path.starts_with(kb.join("runs"))
+}
+
+/// What a file tool is told when asked to change [`evidence`].
+pub fn evidence_refusal(subject: &str) -> String {
+    format!(
+        "refused: {subject} is a run's record (statements, receipts, plan, attempts), which only Core and the host write. next: record it with the `kb` tool (`gate attest`, `gate waive`, `gate cover`, `plan skip`, `checkpoint`); if the file itself must change, ask the operator"
+    )
+}
+
 /// Where a session is, for what is found about a folder.
 #[derive(Clone, Copy)]
 pub struct Session<'a> {

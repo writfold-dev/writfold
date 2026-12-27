@@ -37,7 +37,7 @@
 //!   without a delivery guard.
 use crate::draft;
 use crate::index::wait::Whole;
-use crate::workspace::{GitTool, Workspace, discover};
+use crate::workspace::{GitTool, Workspace, discover_hooked};
 use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -154,7 +154,7 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         .get("cwd")
         .and_then(Value::as_str)
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let mut ws = match discover(env.kb.as_deref(), &cwd) {
+    let mut ws = match discover_hooked(env.kb.as_deref(), &cwd) {
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };

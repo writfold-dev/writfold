@@ -59,6 +59,18 @@
     "brief, a new work tree": {
       "processes": 4,
       "pages": 474
+    },
+    "record decision": {
+      "processes": 4,
+      "pages": 848
+    },
+    "propose decision": {
+      "processes": 1,
+      "pages": 98
+    },
+    "deliver prepare": {
+      "processes": 4,
+      "pages": 823
     }
   }
 }

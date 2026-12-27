@@ -68,13 +68,11 @@ impl Normal {
     }
 
     /// A reference written in namespace `from`, looked up among `known`
-    /// (every file's qualified name) of which `read` parsed.
-    fn resolve(
-        &mut self,
-        (from, name): (&str, &str),
-        (known, read): (&[String], &[String]),
-    ) -> usize {
-        let found = super::names::find(known.iter().map(String::as_str), from, name);
+    /// (every file's qualified name) of which `read` parsed; `unlisted`
+    /// are the namespaces that could not be listed.
+    fn resolve(&mut self, (from, name): (&str, &str), (known, read, unlisted): Known<'_>) -> usize {
+        let names = known.iter().map(String::as_str);
+        let found = super::names::find(names, unlisted, (from, name));
         match found {
             Found::One(at) => {
                 let qname = known.get(at).map_or(name, String::as_str).to_owned();
@@ -85,6 +83,12 @@ impl Normal {
                 id
             }
             Found::Missing => self.failed_ref((from, name), Failed::Missing),
+            // Not known either way: kept as a declaration that did not read.
+            Found::Unlisted => {
+                let id = self.failed_ref((from, name), Failed::Missing);
+                self.unread.insert(id);
+                id
+            }
             Found::Many(at) => {
                 let all = at.iter().filter_map(|i| known.get(*i).cloned()).collect();
                 self.failed_ref((from, name), Failed::Many(all))
@@ -142,10 +146,15 @@ fn field(n: &mut Normal, f: &FieldDecl) -> ontology::Field {
 /// The interned vocabulary of `input`; `whole` as the caller read it.
 pub fn normal(input: &Input<'_>, whole: bool) -> Normal {
     let mut n = Normal::new(whole);
-    let kinds = (&input.names.kinds[..], &read_names(&input.kinds)[..]);
+    let kinds = (
+        &input.names.kinds[..],
+        &read_names(&input.kinds)[..],
+        &input.names.unlisted_kinds[..],
+    );
     let lives = (
         &input.names.lifecycles[..],
         &read_names(&input.lifecycles)[..],
+        &input.names.unlisted_lifecycles[..],
     );
     for e in &input.kinds {
         n.id(&e.qname);
@@ -171,7 +180,9 @@ pub fn normal(input: &Input<'_>, whole: bool) -> Normal {
     n
 }
 
-type Known<'k> = (&'k [String], &'k [String]);
+/// Every file's qualified name, those that parsed, and the namespaces that
+/// could not be listed.
+type Known<'k> = (&'k [String], &'k [String], &'k [String]);
 
 fn kind(
     n: &mut Normal,

@@ -364,6 +364,8 @@ mod held_end;
 mod instructions;
 #[path = "scripted/irregular.rs"]
 mod irregular;
+#[path = "scripted/kb_writes.rs"]
+mod kb_writes;
 #[path = "scripted/modes.rs"]
 mod modes;
 #[path = "scripted/profiles.rs"]

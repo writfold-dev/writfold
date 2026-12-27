@@ -7,11 +7,11 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   context    41.2k of 1.05M · 4%               Dec
-  main       18 requests · 212.4k in     Mon     ■
+  main       18 answered · 212.4k in     Mon     ■
                                                  ■
   By model                               Wed
   gpt-6.3-astra            195.8M   92%
@@ -30,7 +30,7 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -53,11 +53,11 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   context    41.2k of 1.05M - 4%               Dec
-  main       18 requests - 212.4k in     Mon     #
+  main       18 answered - 212.4k in     Mon     #
                                                  #
   By model                               Wed
   gpt-6.3-astra            195.8M   92%
@@ -76,7 +76,7 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -92,7 +92,7 @@
     see
     https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M…
 
   Activity        2 weeks to 22 Dec 2026
         Dec

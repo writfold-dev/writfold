@@ -227,6 +227,7 @@ impl Engine {
             | Event::AuthChanged { .. }
             | Event::Model(_)
             | Event::Counted { .. }
+            | Event::Starting { .. }
             | Event::Resumed => {}
         }
     }

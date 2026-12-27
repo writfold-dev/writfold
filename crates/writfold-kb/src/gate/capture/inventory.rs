@@ -7,6 +7,7 @@ use crate::declared;
 use std::fs;
 use std::path::Path;
 use writfold_core::exit_capture::Candidate;
+use writfold_runtime::gitconfig::{self, Line};
 
 pub(crate) struct Inventory {
     pub(super) keys: Vec<String>,
@@ -93,7 +94,7 @@ fn remote_urls(git_dir: &Path) -> Option<Vec<String>> {
         Ok(_) if regular(&link) => git_dir.join(crate::files::text(link).ok()?.trim()),
         _ => return None,
     };
-    let path = common.join("config");
+    let path = gitconfig::file(&common);
     regular(&path).then_some(())?;
     literal_urls(&crate::files::text(path).ok()?)
 }
@@ -103,49 +104,52 @@ fn remote_urls(git_dir: &Path) -> Option<Vec<String>> {
 fn literal_urls(config: &str) -> Option<Vec<String>> {
     let mut count = 0;
     let mut remote = false;
-    for line in config.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with(['#', ';']) {
-            continue;
-        }
+    for written in gitconfig::written(config) {
+        let line = match written {
+            Line::Header { line, .. } | Line::Assignment { line, .. } => line,
+        };
         if line.ends_with('\\') {
             return None;
         }
-        if let Some(header) = line.strip_prefix('[') {
-            let header = header.strip_suffix(']')?.trim();
-            let section = header.split([' ', '\t', '.']).next()?.to_ascii_lowercase();
-            if matches!(section.as_str(), "include" | "includeif" | "url") {
-                return None;
-            }
-            remote = section == "remote";
-            if remote {
-                let name = header
-                    .strip_prefix("remote")?
-                    .trim()
-                    .strip_prefix('"')?
-                    .strip_suffix('"')?;
-                if name.is_empty() || name.contains(['"', '\\']) {
+        match written {
+            Line::Header { inner, .. } => {
+                let header = inner?.trim();
+                let section = header.split([' ', '\t', '.']).next()?.to_ascii_lowercase();
+                if matches!(section.as_str(), "include" | "includeif" | "url") {
                     return None;
                 }
+                remote = section == "remote";
+                if remote {
+                    let name = header
+                        .get(section.len()..)?
+                        .trim()
+                        .strip_prefix('"')?
+                        .strip_suffix('"')?;
+                    if name.is_empty() || name.contains(['"', '\\']) {
+                        return None;
+                    }
+                }
             }
-            continue;
-        }
-        let (key, value) = line.split_once('=').unwrap_or((line, ""));
-        if key.trim().eq_ignore_ascii_case("worktreeconfig") {
-            return None;
-        }
-        if key.trim().eq_ignore_ascii_case("url") {
-            let raw = value.trim();
-            let url = raw
-                .strip_prefix('"')
-                .and_then(|s| s.strip_suffix('"'))
-                .unwrap_or(raw);
-            if !remote || url.is_empty() || url.contains(['"', '\\', '#', ';']) {
-                return None;
+            Line::Assignment { key, value, .. } => {
+                if key.trim().eq_ignore_ascii_case("worktreeconfig") {
+                    return None;
+                }
+                if key.trim().eq_ignore_ascii_case("url") {
+                    let raw = value.unwrap_or_default().trim();
+                    let url = raw
+                        .strip_prefix('"')
+                        .and_then(|s| s.strip_suffix('"'))
+                        .unwrap_or(raw);
+                    if !remote || url.is_empty() || url.contains(['"', '\\', '#', ';']) {
+                        return None;
+                    }
+                    count += 1;
+                }
             }
-            count += 1;
         }
     }
-    let urls: Vec<_> = crate::stale::target::remotes(config)
+    let urls: Vec<_> = gitconfig::read(config)
+        .remotes()
         .into_iter()
         .filter_map(|(_, url)| url)
         .collect();

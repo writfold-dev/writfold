@@ -2,7 +2,7 @@
 
 > **Status:** built in v0.3.0-dev.1; kind declarations (`.writfold/sources/`) built in v0.5.0-dev.1; check receipts (`.writfold/checks/`) and the investigation template of `record investigation` built in v0.5.0-dev.9. Vocabulary definitions (`.writfold/vocabulary/`) built in v0.6.0-dev.42 ([vocabulary](vocabulary.md)). The lookup tiers `normalized`, `prefix` and `heading`, suggestions on an empty answer, the guard log and marks built in v0.6.0-dev.1.
 
-A knowledge base (KB) is a directory holding `inventory/assets/`, normally a Git repository. Writfold finds it from `--kb DIR`, then `$WRITFOLD_KB`, then the nearest such directory above the working directory. Outside Git, reads still work and writes are refused.
+A knowledge base (KB) is a directory holding `inventory/assets/`, normally a Git repository. Writfold finds it, for the command line, a hook and the harness alike, from `--kb DIR`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb` (`kb = "path"` in the setting, relative to the Git top-level of the working directory, absolute, or starting with `~/`). The first that is there is used; one that is named (by `--kb`, the variable or the setting) and is no KB is refused, and no later one is tried. A command that falls back to `~/kb` says so on standard error. A hook or a guard does not fall back to `~/kb` ([hooks](hooks.md)): to have its rules everywhere, set `WRITFOLD_KB`. A command that a harness session runs has `$WRITFOLD_KB` set to the session's KB. Outside Git, reads still work and writes are refused.
 
 ## The tree
 
@@ -243,6 +243,8 @@ Every answer ends with one line:
 | `index` | `fresh`, `refreshed:N`, `rebuilt`, `behind:N`, or `at` for an answer as of a commit |
 | `answer=unknown reason=…` | the KB has no answer; that is not evidence about the world |
 | `tracker` | `found`, `none` or `unknown`: whether the commits behind the record (`status`) or the KB's history (`uses <reference>`) name a tracker item; [below](#tracker-items-from-commit-trailers) |
+
+**What a command waits for at the index, at most.** A read waits up to ten seconds behind another process's commit. A command that wants to refresh the index waits half a second for its write lock and then answers from the stored index, `index=behind:N`. A verb that writes opens the index twice and spends one half second on the two ([#1662](https://github.com/writfold-dev/writfold/issues/1662)); when the index cannot show what it wrote, a note names each file written. A guard's hook has [one time for all its waits](hooks.md).
 
 An answer that holds rows back also says so in words, last among its notes ([#943](https://github.com/writfold-dev/writfold/issues/943)):
 

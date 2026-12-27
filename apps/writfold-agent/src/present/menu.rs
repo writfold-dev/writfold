@@ -275,10 +275,7 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         let step = self.menu_key(key, scene);
-        let step = self.answered_here(step, screen, size);
-        // After it: a screen it opened has the keys by now.
-        self.shared.menu_done();
-        step
+        self.answered_here(step, screen, size)
     }
 
     /// `/help` and `/usage` are answered here. Every other step is the

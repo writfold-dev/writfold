@@ -238,6 +238,7 @@ fn a_press_on_a_row_chooses_it() -> io::Result<()> {
         column: 8,
         row: 4,
         at: std::time::Instant::now(),
+        from: std::time::Instant::now(),
     })?;
     session.paint()?;
     assert_eq!(session.input(Input::Login(Key::Esc))?, Step::Continue);

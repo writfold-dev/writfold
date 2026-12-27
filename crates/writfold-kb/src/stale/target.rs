@@ -12,7 +12,9 @@ use crate::error::Result;
 use std::path::Path;
 use writfold_core::target::{Choice, Names, Pinned, Remote, Tip, Why, choose_in};
 use writfold_domain::GitObjectId;
+use writfold_records::repo_url;
 use writfold_runtime::git::GitExecutable;
+use writfold_runtime::gitconfig;
 
 /// The chosen target, or why there is none.
 #[derive(Clone, Debug)]
@@ -48,44 +50,21 @@ struct Seen {
     tip: Option<(String, GitObjectId)>,
 }
 
-/// `host/path` in lower case without a scheme, user, port or trailing
-/// `.git` or `/`: equal for the forms of one repository.
-pub fn normalize(url: &str) -> Option<String> {
-    let url = url.trim();
-    let rest = match url.split_once("://") {
-        Some((_, rest)) => rest.to_owned(),
-        None => match url.split_once(':') {
-            // The scp form `user@host:org/name`.
-            Some((host, path)) if !host.contains('/') && !path.starts_with('/') => {
-                format!("{host}/{path}")
-            }
-            _ => return url.starts_with('/').then(|| url.to_owned()),
-        },
-    };
-    let rest = rest.rsplit_once('@').map_or(rest.as_str(), |(_, r)| r);
-    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    let host = host.split(':').next().unwrap_or(host).to_ascii_lowercase();
-    let path = path.trim_end_matches('/');
-    let path = path
-        .strip_suffix(".git")
-        .unwrap_or(path)
-        .trim_end_matches('/');
-    (!path.is_empty()).then(|| format!("{host}/{}", path.to_ascii_lowercase()))
-}
-
 /// How a remote's URL names the cited repository.
 pub fn names(url: Option<&str>, asked: &Asked<'_>, only: bool) -> Names {
-    let Some(remote) = url.and_then(normalize) else {
+    let Some(remote) = url.and_then(repo_url::key) else {
         return Names::Unread;
     };
     // A declared repository is its declared URL or a mirror, and nothing else.
     if let Some(d) = asked.declared {
-        let at = d.urls().filter_map(normalize).any(|u| u == remote);
+        let at = d.urls().filter_map(repo_url::key).any(|u| u == remote);
         return if at { Names::Url } else { Names::Other };
     }
-    if asked.url.and_then(normalize).as_deref() == Some(remote.as_str()) {
+    if asked.url.and_then(repo_url::key).as_deref() == Some(remote.as_str()) {
         return Names::Url;
     }
+    // A name is matched without case, a local path's too.
+    let remote = remote.to_ascii_lowercase();
     let repo = asked.repo.trim_matches('/').to_ascii_lowercase();
     if repo.contains('/') {
         if remote.ends_with(&format!("/{repo}")) {
@@ -104,36 +83,7 @@ pub fn names(url: Option<&str>, asked: &Asked<'_>, only: bool) -> Names {
 
 /// The remotes and their URLs in a Git config file, in order.
 pub fn remotes(config: &str) -> Vec<(String, Option<String>)> {
-    let mut out: Vec<(String, Option<String>)> = Vec::new();
-    let mut current: Option<usize> = None;
-    for line in config.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with(['#', ';']) {
-            continue;
-        }
-        if let Some(header) = line.strip_prefix('[') {
-            let header = header.trim_end_matches(']').trim();
-            current = header
-                .strip_prefix("remote")
-                .map(|r| r.trim().trim_matches('"').to_owned())
-                .filter(|name| !name.is_empty())
-                .map(|name| match out.iter().position(|(n, _)| *n == name) {
-                    Some(i) => i,
-                    None => {
-                        out.push((name, None));
-                        out.len() - 1
-                    }
-                });
-            continue;
-        }
-        let (key, value) = line.split_once('=').unwrap_or((line, ""));
-        if let (Some(i), true) = (current, key.trim().eq_ignore_ascii_case("url"))
-            && let Some(entry) = out.get_mut(i)
-            && entry.1.is_none()
-        {
-            entry.1 = Some(value.trim().trim_matches('"').to_owned());
-        }
-    }
-    out
+    gitconfig::read(config).remotes()
 }
 
 /// The branch a remote-tracking `HEAD` symref points at, from its loose
@@ -183,7 +133,7 @@ fn tracked(git_dir: &Path, remote: &str) -> bool {
 /// fetched, has no remotes here: its own `HEAD` is the only state it holds,
 /// as before #179.
 fn fetched(git_dir: &Path) -> (Vec<(String, Option<String>)>, Option<String>) {
-    let config = crate::files::text(common_dir(git_dir).join("config")).unwrap_or_default();
+    let config = crate::files::text(gitconfig::file(&common_dir(git_dir))).unwrap_or_default();
     let mut all = remotes(&config);
     if !all.iter().any(|(name, _)| tracked(git_dir, name)) {
         all.clear();
@@ -293,7 +243,7 @@ fn described(remotes: &[Seen]) -> String {
 /// The URL of the remote a map `ref=` names (`refs/remotes/R/…` or
 /// `R/…`), if it names one.
 fn pinned_url(git_dir: &Path, spec: &str) -> Option<String> {
-    let config = crate::files::text(common_dir(git_dir).join("config")).ok()?;
+    let config = crate::files::text(gitconfig::file(&common_dir(git_dir))).ok()?;
     let rest = spec.strip_prefix("refs/remotes/").unwrap_or(spec);
     let remote = rest.split('/').next()?;
     remotes(&config)
@@ -396,33 +346,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_forms_of_one_repository_normalise_equal() {
-        let forms = [
-            "https://github.com/org/service.git",
-            "https://user@GitHub.com/org/service/",
-            "ssh://git@github.com:22/org/service.git",
-            "git@github.com:org/service.git",
-            "git@github.com:org/service",
-        ];
-        for f in forms {
-            assert_eq!(
-                normalize(f).as_deref(),
-                Some("github.com/org/service"),
-                "{f}"
-            );
-        }
-        assert_ne!(normalize("git@github.com:me/service"), normalize(forms[0]));
-        assert_ne!(
-            normalize("git@github.com:org/service-two"),
-            normalize(forms[0])
-        );
-        assert_eq!(
-            normalize("/srv/git/service.git").as_deref(),
-            Some("/srv/git/service.git")
-        );
-    }
-
-    #[test]
     fn a_remote_names_the_cited_repository_or_another() {
         let asked = |repo| Asked {
             repo,
@@ -450,6 +373,20 @@ mod tests {
             ..asked("org/service")
         };
         assert_eq!(names(fork, &by_url, false), Names::Url);
+    }
+
+    #[test]
+    fn a_remote_git_reads_is_read_in_every_form() {
+        let url = "https://example.org/a/b.git";
+        for config in [
+            format!("[Remote \"origin\"]\n\turl = {url}\n"),
+            format!("[remote \"origin\"]\n\turl = {url} # mirror\n"),
+            format!("[remote \"origin\"] url = {url}\n"),
+            format!("[REMOTE \"origin\"]\n\tURL = \"{url}\"\n"),
+        ] {
+            let got = remotes(&config);
+            assert_eq!(got, [("origin".into(), Some(url.into()))], "{config}");
+        }
     }
 
     #[test]

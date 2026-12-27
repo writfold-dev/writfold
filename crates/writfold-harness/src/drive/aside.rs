@@ -48,13 +48,21 @@ impl Driver {
                 // Asked before the last look at the rows: none is missed.
                 let over = working.is_finished();
                 while let Ok(event) = printed.try_recv() {
-                    self.apart(told(event, tools), engine, journal.as_deref_mut(), aside);
+                    self.apart(
+                        told(event, tools),
+                        (engine, journal.as_deref_mut(), tools),
+                        aside,
+                    );
                 }
                 if over {
                     break;
                 }
                 if let Some(event) = (aside.heard)(BEAT) {
-                    self.apart(told(event, tools), engine, journal.as_deref_mut(), aside);
+                    self.apart(
+                        told(event, tools),
+                        (engine, journal.as_deref_mut(), tools),
+                        aside,
+                    );
                 }
             }
             match working.join() {
@@ -65,18 +73,18 @@ impl Driver {
     }
 
     /// Apply one event now. A command that is more than something to show
-    /// waits for the work to end.
+    /// waits for the work to end; what a view tells the host is told now.
     fn apart(
         &mut self,
         event: Event,
-        engine: &mut Engine,
-        journal: Option<&mut (dyn Journal + '_)>,
+        (engine, journal, tools): (&mut Engine, Option<&mut (dyn Journal + '_)>, &dyn Tools),
         aside: &mut Aside<'_>,
     ) {
         let mut shown = Vec::new();
         self.note(&event, journal, &mut shown);
         for command in engine.step(event) {
             if let Command::Show(view) = command {
+                super::hosted(&view, tools);
                 shown.push(view);
             } else {
                 self.held.push(command);

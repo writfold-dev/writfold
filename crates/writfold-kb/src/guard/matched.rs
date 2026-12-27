@@ -278,7 +278,7 @@ pub fn hits<'r, 'c>(loaded: &'r Loaded, call: &'c Call<'_>, event: Event) -> Vec
             Dir::Unresolved(_) => None,
         };
         let expands = call.expands.get(k).map(Vec::as_slice).unwrap_or_default();
-        for rule in loaded.at_event(dir, event).filter(|r| r.names(&inv.words)) {
+        for rule in loaded.at_event(dir, event).filter(|r| r.names(inv)) {
             if let Some(doubt) = super::rule_words::judged(rule, inv, expands) {
                 hits.push((inv.dir.clone(), rule, Some(inv), doubt));
             }

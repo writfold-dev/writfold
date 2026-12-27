@@ -213,7 +213,6 @@ fn every_kind() -> Vec<Event> {
         configured(),
         Event::Mode(writfold_harness::event::Mode::Confirm),
         Event::Mode(writfold_harness::event::Mode::Auto),
-        Event::Revoke { approval: 1 },
         // The mode only: no key, token or account (RFC harness-login).
         Event::AuthChanged {
             mode: writfold_harness::event::AuthMode::ApiKey,
@@ -230,6 +229,7 @@ fn every_kind() -> Vec<Event> {
     ]
     .into_iter()
     .chain(answers())
+    .chain(built::approvals())
     .chain(session_events())
     .collect()
 }

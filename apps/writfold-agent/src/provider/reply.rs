@@ -14,8 +14,10 @@ impl OpenAi {
             }
             match tools::decode(&one.name, &one.arguments) {
                 Ok(mut wire) => {
-                    // The model that reports is the host's to say.
-                    if wire.kind == writfold_harness::tool::Kind::Report {
+                    // The model that reports, and the one a `kb` statement is
+                    // by (#1714), are the host's to say.
+                    use writfold_harness::tool::Kind;
+                    if matches!(wire.kind, Kind::Report | Kind::Kb) {
                         wire.args = tools::signed(&wire.args, self.named(agent).0);
                     }
                     taken.push((one, wire));

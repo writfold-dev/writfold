@@ -9,10 +9,7 @@ use crate::error::{KbError, Result};
 use crate::gate;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets, find_repo};
-use crate::write::{
-    atomic,
-    run::{self, Checkpoint, NewRun},
-};
+use crate::write::run::{self, Checkpoint, NewRun};
 use checkout::{Checkout, Scratch};
 use std::fs;
 use std::io::ErrorKind;
@@ -38,7 +35,7 @@ fn project(r: &Receive, dir: &Path) -> Result<String> {
     let name = r
         .project
         .as_deref()
-        .unwrap_or_else(|| base.strip_suffix(".git").unwrap_or(base));
+        .unwrap_or_else(|| writfold_records::repo_url::without_git(base));
     if matches!(name, "" | "." | ".." | ".git")
         || name.contains(['/', '\\'])
         || name.trim() != name
@@ -154,7 +151,7 @@ fn open_run(
     let id = plan
         .current
         .ok_or_else(|| std::io::Error::other("checkpoint planner returned no run"))?;
-    atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
+    ws.apply(&state, &plan.ops, request.probe)?;
     crate::workspace::seat::make_current(&state, &ws.seat, &id)?;
     Ok(id)
 }
