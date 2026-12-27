@@ -31,6 +31,9 @@ def claims : List Name := [
   ``Calculus.ReadTool.read_exact,
   ``Calculus.ReadTool.revision_no_tree,
   ``Calculus.ReadTool.same_tree,
+  ``Calculus.SearchTool.search_exact,
+  ``Calculus.SearchTool.page_complete,
+  ``Calculus.SearchTool.no_view,
   -- Terms, machines and interleaved runs (#1735)
   ``Calculus.Term.apart_indep,
   ``Calculus.Term.apart_symm,

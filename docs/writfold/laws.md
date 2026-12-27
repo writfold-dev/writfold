@@ -1379,6 +1379,46 @@ same_tree (file : String) (cover : Cover.Cover) (recorded whole : Bool) : sawTre
 - No Rust link: The address performer and its records are separate work (#1743).
 - Caught by: `read-whole-unearned`
 
+## A search as one look at a page
+
+From `proofs/Calculus/SearchTool.lean`.
+
+### `Calculus.SearchTool.search_exact`
+
+A search returns precisely the observation of the requested page. In particular it cannot silently follow a cursor or retry a refusal.
+
+```lean
+search_exact {Other Answer W : Type} {m : Model (Look.sig Request Other Answer Shown) W} {g call fallback w ds r v} (h : Drives m g (next call) fallback 2 [] w ds r v) : ∃ ran, ds = [⟨.inl call, r, ran, w⟩]
+```
+
+- Scope: One look carries the query, root, offset and limit and returns its observation; no file traversal is proved.
+- No Rust link: The tool and driver refinement is separate work (#1744).
+- Caught by: `search-loses-offset`
+
+### `Calculus.SearchTool.page_complete`
+
+A complete page accounts for all four reasons to skip and for the cut, not just the matches that fit.
+
+```lean
+page_complete (p : Page) : coverage p = .sound ↔ (p.skipped.tooLarge = 0 ∧ p.skipped.notText = 0 ∧ p.skipped.unreadable = 0 ∧ p.skipped.ignored = 0 ∧ p.cut = 0)
+```
+
+- Scope: The returned counts determine completeness; this does not verify that the performer counted every skipped file.
+- No Rust link: The new page definition has no Rust link (#1744).
+- Caught by: `search-page-hides-cut`
+
+### `Calculus.SearchTool.no_view`
+
+Even a recorded complete page cannot substitute for a file read.
+
+```lean
+no_view (r : Shown) (recorded whole : Bool) : saw recorded whole r = false
+```
+
+- Scope: A page or refusal gives no file view; this does not implement the host’s record keeping.
+- No Rust link: The new page definition has no Rust link (#1744).
+- Caught by: `search-page-gives-view`
+
 ## Words, decisions and admission
 
 From `proofs/Calculus/Word.lean`.
