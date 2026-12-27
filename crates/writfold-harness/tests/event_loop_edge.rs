@@ -56,6 +56,10 @@ impl Model for Stuck {
         }))
     }
 
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        std::thread::spawn(job);
+    }
+
     fn withdraw(&mut self, agent: AgentId) {
         for (of, stop) in &self.stops {
             if *of == agent {
@@ -226,6 +230,10 @@ struct Slow {
 }
 
 impl Model for Slow {
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        std::thread::spawn(job);
+    }
+
     fn next(&mut self, _: AgentId, _: &[Released]) -> Vec<ModelStep> {
         self.answer.take().unwrap_or_default()
     }

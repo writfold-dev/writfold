@@ -91,6 +91,13 @@ pub trait Model: Send {
         Flight::Here(self.next(agent, released))
     }
 
+    /// Perform what a [`Flight::Away`] holds, on a thread the adapter has
+    /// for it: the driver starts none. By default here and now, one request
+    /// after the other.
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        job();
+    }
+
     /// The turn that asked for `agent`'s request in flight has ended: end
     /// it if it can be ended. Its answer is not landed.
     fn withdraw(&mut self, _agent: AgentId) {}

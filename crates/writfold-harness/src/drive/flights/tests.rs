@@ -34,6 +34,10 @@ impl Model for Gates {
         }))
     }
 
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        std::thread::spawn(job);
+    }
+
     fn withdraw(&mut self, agent: AgentId) {
         self.withdrawn.push(agent.0);
     }

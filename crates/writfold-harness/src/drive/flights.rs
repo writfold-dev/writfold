@@ -202,7 +202,12 @@ impl Flights {
         })
     }
 
-    fn send(&mut self, agent: AgentId, flight: Flight, wake: Option<Wake>) {
+    fn send(
+        &mut self,
+        (agent, flight): (AgentId, Flight),
+        model: &mut dyn Model,
+        wake: Option<Wake>,
+    ) {
         self.next = self.next.saturating_add(1);
         let ticket = self.next;
         let withdrawn = false;
@@ -213,13 +218,13 @@ impl Flights {
             }
             Flight::Away(perform) => {
                 let post = self.post(wake);
-                std::thread::spawn(move || {
+                model.perform(Box::new(move || {
                     let landed = catch_unwind(AssertUnwindSafe(perform)).unwrap_or_else(|_| {
                         let why = "the request failed".to_owned();
                         Landed::Steps(vec![ModelStep::Failed(why)])
                     });
                     post.send(Came::Landed(ticket, landed));
-                });
+                }));
             }
         }
     }
@@ -243,7 +248,7 @@ impl Driver {
             };
             if beside && next.refused {
                 self.flights.waiting.insert(at, next);
-                at += 1;
+                at = at.saturating_add(1);
                 continue;
             }
             let bytes = (next.bytes.take())
@@ -253,7 +258,7 @@ impl Driver {
                 Some(_) if beside => {
                     (next.bytes, next.refused) = (Some(bytes), true);
                     self.flights.waiting.insert(at, next);
-                    at += 1;
+                    at = at.saturating_add(1);
                 }
                 Some(reason) => {
                     ports.model.forget(next.agent);
@@ -263,7 +268,8 @@ impl Driver {
                 }
                 None => {
                     let flight = ports.model.start(next.agent, &next.released);
-                    self.flights.send(next.agent, flight, wake.clone());
+                    let sent = (next.agent, flight);
+                    self.flights.send(sent, ports.model, wake.clone());
                     did = true;
                 }
             }

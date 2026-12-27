@@ -1,5 +1,10 @@
-//! The engine's time, as the live worker reads it.
+//! What the live worker gives the driver of its own: the engine's time and
+//! what wakes its wait.
+use std::sync::Arc;
 use std::time::Instant;
+
+/// What wakes the worker's wait for the driver.
+pub(super) type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// The engine's time: it goes on from the last time of the journal, so that
 /// a wait asked for after a resume is as long as it says (#1828).

@@ -405,6 +405,12 @@ impl Model for OpenAi {
         self.finish(agent, got.map_or_else(lost, |got| *got))
     }
 
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        // It outlives the step that sent it: it is counted until it ends,
+        // and a stop ends it.
+        std::thread::spawn(job);
+    }
+
     fn withdraw(&mut self, agent: AgentId) {
         self.cancels.withdraw(agent);
     }

@@ -3,7 +3,6 @@
 use super::Msg;
 use crate::cancels::Cancels;
 use std::collections::VecDeque;
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 use writfold_harness::{
@@ -157,10 +156,9 @@ pub(super) struct Ear<'a> {
     /// The session's goal: in a turn, what the operator says of it holds at
     /// once (#1600).
     pub goal: &'a super::goal::Held,
-    /// Puts [`Msg::Wake`] in `from`, for what the driver's threads send.
-    pub wake: &'a Arc<dyn Fn() + Send + Sync>,
-    /// The engine's clock (#1828).
-    pub clock: super::Clock,
+    /// The engine's clock (#1828), and what puts [`Msg::Wake`] in `from`
+    /// for what the driver's threads send.
+    pub pulse: &'a (super::Clock, super::Wake),
 }
 
 impl Ear<'_> {
@@ -176,7 +174,7 @@ impl Ear<'_> {
         let mut stops = Vec::new();
         let Waiting { later, named } = &mut *self.waiting;
         let (goal, seen) = (self.goal, self.seen);
-        let clock = self.clock;
+        let clock = self.pulse.0;
         let mut next = |due: Option<u64>| {
             // The worker holds a sender of its own, so this does not end.
             let msg = match due {
@@ -201,7 +199,7 @@ impl Ear<'_> {
         let mut aside = Aside {
             heard: &mut next,
             show: &mut show,
-            wake: self.wake.clone(),
+            wake: self.pulse.1.clone(),
             now: &mut now,
         };
         let shown = driver.pump_beside(engine, ports, Some(&mut aside));

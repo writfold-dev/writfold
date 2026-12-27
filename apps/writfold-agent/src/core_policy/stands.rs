@@ -1,11 +1,11 @@
 //! The pin, the time and where the session stands, for its journal (#849).
-use super::CorePolicy;
+use super::{CorePolicy, refusal};
 use writfold_core::{
     guard::Decision,
     native::policy::judge,
     site::{Basis, Posture},
 };
-use writfold_harness::site::Verdict;
+use writfold_harness::{id::AgentId, site::Verdict};
 
 impl CorePolicy {
     /// The pin as it is now; a refusal naming the change when it moved.
@@ -19,6 +19,22 @@ impl CorePolicy {
             &format!("the policy pinned at session start no longer holds: {why}; dispatch stops"),
             "a person reviews the policy change, then starts a new session to pin it",
         ))
+    }
+
+    /// What the stop rules find unmet of `agent` now, as the stop site
+    /// would say it (its next step), read only: no block is spent, no draft
+    /// written. None when it cannot be read.
+    pub(super) fn owed(&self, agent: AgentId) -> Option<Option<String>> {
+        self.pinned().ok()?;
+        let id = format!("agent-{}", agent.0);
+        let child = (agent.0 != 0).then(|| {
+            let kind = self.children.get(&agent.0).map_or("", String::as_str);
+            (id.as_str(), kind)
+        });
+        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child);
+        Some(unmet.map(|reason| {
+            refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
+        }))
     }
 
     pub(crate) fn now(&self) -> i64 {

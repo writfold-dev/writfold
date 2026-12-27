@@ -403,18 +403,10 @@ impl Policy for CorePolicy {
     /// What the stop rules find unmet now, as the stop site would say it
     /// (its next step), read only: no block is spent, no draft written.
     fn owes(&mut self, agent: AgentId) -> Option<Option<String>> {
-        self.pinned().ok()?;
-        let id = format!("agent-{}", agent.0);
-        let child = (agent.0 != 0).then(|| {
-            let kind = self.children.get(&agent.0).map_or("", String::as_str);
-            (id.as_str(), kind)
-        });
-        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child);
-        Some(unmet.map(|reason| {
-            refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
-        }))
+        self.owed(agent)
     }
 
+    // In `open` the policy says what holds (#1542).
     fn mode(&mut self, shown: &writfold_harness::event::ModeShown) {
         self.attempts.open = shown.mode == writfold_harness::event::Mode::Open;
     }

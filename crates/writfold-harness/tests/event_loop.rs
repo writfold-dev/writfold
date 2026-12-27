@@ -70,6 +70,10 @@ impl Model for Gated {
         }
     }
 
+    fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
+        std::thread::spawn(job);
+    }
+
     fn start(&mut self, agent: AgentId, _: &[Released]) -> Flight {
         let number = self.asked.entry(agent).or_default();
         *number += 1;

@@ -57,13 +57,10 @@ pub enum Msg {
 
 mod clock;
 mod goal;
-use clock::Clock;
+use clock::{Clock, Wake};
 pub use goal::Op as GoalOp;
 use hear::{Ear, Waiting, main_ended};
 use report::Facts;
-
-/// What wakes the worker's wait for the driver.
-type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// How the worker makes its model, inside its own thread, and the flag
 /// that stops a request in flight.
@@ -184,8 +181,7 @@ fn work(
             return Ok(None);
         }
     };
-    let opened = open(&at, &mut *model);
-    let (mut policy, set, mut driver, mut engine, mut file, first) = match opened {
+    let (mut policy, set, mut driver, mut engine, mut file, first) = match open(&at, &mut *model) {
         Ok(opened) => opened,
         Err(why) => {
             let _ = ready.send(Err(why.to_string()));
@@ -200,8 +196,7 @@ fn work(
     let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
     (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
-    // After the replay, which set the engine's time.
-    let clock = Clock::from(engine.now_ms());
+    let pulse = (Clock::from(engine.now_ms()), wake);
     let (mut ended, mut closing, mut waiting) = (None, false, Waiting::default());
     loop {
         while let Ok(msg) = from.try_recv() {
@@ -209,7 +204,6 @@ fn work(
         }
         loads::load_named(&mut policy, &mut waiting.named, &mut driver);
         held.outlived(&engine, &mut driver);
-        // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
@@ -223,8 +217,7 @@ fn work(
             cancel: &cancel,
             waiting: &mut waiting,
             goal: &held,
-            wake: &wake,
-            clock,
+            pulse: &pulse,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
@@ -251,7 +244,7 @@ fn work(
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => driver.beat(clock.now(), &engine),
+            Next::Tick => driver.beat(pulse.0.now(), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
