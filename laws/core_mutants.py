@@ -60,6 +60,14 @@ class CoreMutant:
 CALCULUS = PROOFS / "Calculus"
 
 CORE_MUTANTS = (
+    CoreMutant("look-asks-twice", "ReadTool.lean", "  | x :: _ => .done x", "  | _ :: _ => .ask (.inl q)",
+               ("Calculus.Look.bound", "Calculus.Look.one_line")),
+    CoreMutant("read-forgets-range", "ReadTool.lean", ":= Look.next call", ":= Look.next { call with lines := none }",
+               ("Calculus.ReadTool.read_exact",)),
+    CoreMutant("read-revision-as-tree", "ReadTool.lean", "  | _ => false", "  | _ => Cover.saw cover recorded whole",
+               ("Calculus.ReadTool.revision_no_tree",)),
+    CoreMutant("read-whole-unearned", "ReadTool.lean", "&& Cover.saw cover recorded whole", "&& recorded",
+               ("Calculus.ReadTool.same_tree",)),
     # Terms and the driver (#1735). Named ground instances are required failures too.
     CoreMutant("term-runs-unjudged", "Term.lean",
                "  | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →",

@@ -1315,6 +1315,70 @@ case_pool_step : Pool toy (fun (_ : Bool) _ => true) (fun _ _ => False) (fun i =
 
 - Caught by: `term-pool-line-out-of-scope`
 
+## A direct read as one look
+
+From `proofs/Calculus/ReadTool.lean`.
+
+### `Calculus.Look.bound`
+
+The unfolded request stays within the singleton bound, independently of what the judge or performer answers.
+
+```lean
+bound (q : Q) (fallback : Shown) : Within (σ := sig Q Other Answer Shown) (· = .inl q) (unfold (next q) fallback 2 [])
+```
+
+- Scope: The two-step unfolding stays within the requested look, not an arbitrary next function.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `look-asks-twice`
+
+### `Calculus.Look.one_line`
+
+Both paths through the driver have one line. Its observation is the result; the answer and final world need not be reconstructible from it.
+
+```lean
+one_line {m : Model (sig Q Other Answer Shown) W} {g q fallback w ds r v} (h : Drives m g (next q) fallback 2 [] w ds r v) : ∃ ran, ds = [⟨.inl q, r, ran, w⟩]
+```
+
+- Scope: A completed drive, including refusal, returns the only line’s observation, not its private answer.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `look-asks-twice`
+
+### `Calculus.ReadTool.read_exact`
+
+Every drive of `read` has exactly the requested address and selectors, including on refusal. No second look or other operation occurs.
+
+```lean
+read_exact {Other Answer Shown W : Type} {m : Model (Look.sig Request Other Answer Shown) W} {g call fallback w ds r v} (h : Drives m g (next call) fallback 2 [] w ds r v) : ∃ ran, ds = [⟨.inl call, r, ran, w⟩]
+```
+
+- Scope: The only line names the resolved address and selectors; address parsing and IO are outside the theorem.
+- No Rust link: A definition only; the host work is #1743 and #1744.
+- Caught by: `read-forgets-range`
+
+### `Calculus.ReadTool.revision_no_tree`
+
+A look at a revision, even with whole coverage of that path, gives no work-tree view. This says nothing about the host's address parser.
+
+```lean
+revision_no_tree (rev file path : String) (cover : Cover.Cover) (recorded whole : Bool) : sawTree path cover recorded whole (.revision rev file) = false
+```
+
+- Scope: A revision is never a work-tree witness, even if its bytes would match; this does not check Git.
+- No Rust link: The address performer and its records are separate work (#1743).
+- Caught by: `read-revision-as-tree`
+
+### `Calculus.ReadTool.same_tree`
+
+The matching tree file gets precisely its recorded coverage.
+
+```lean
+same_tree (file : String) (cover : Cover.Cover) (recorded whole : Bool) : sawTree file cover recorded whole (.tree file) = Cover.saw cover recorded whole
+```
+
+- Scope: For the same path the existing coverage test decides credit, assuming the supplied record and coverage.
+- No Rust link: The address performer and its records are separate work (#1743).
+- Caught by: `read-whole-unearned`
+
 ## Words, decisions and admission
 
 From `proofs/Calculus/Word.lean`.

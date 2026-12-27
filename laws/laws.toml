@@ -5540,6 +5540,32 @@ why = "the main agent's stop under a rule without agents is judged as an unscope
 theorem = "Calculus.StopScope.unscoped_stop_unchanged"
 why = "a stop rule without scope keys is judged at every stop as it was: the unchanged side of stop scope, not a key's default"
 
+# A look and the direct read (#1734, #1743).
+[[out]]
+law = "Calculus.Look.bound"
+scope = "The two-step unfolding stays within the requested look, not an arbitrary next function."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Look.one_line"
+scope = "A completed drive, including refusal, returns the only line’s observation, not its private answer."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.ReadTool.read_exact"
+scope = "The only line names the resolved address and selectors; address parsing and IO are outside the theorem."
+why = "A definition only; the host work is #1743 and #1744."
+
+[[out]]
+law = "Calculus.ReadTool.revision_no_tree"
+scope = "A revision is never a work-tree witness, even if its bytes would match; this does not check Git."
+why = "The address performer and its records are separate work (#1743)."
+
+[[out]]
+law = "Calculus.ReadTool.same_tree"
+scope = "For the same path the existing coverage test decides credit, assuming the supplied record and coverage."
+why = "The address performer and its records are separate work (#1743)."
+
 # Harness terms (#1735): statements about the model, not the Rust driver.
 
 [[out]]

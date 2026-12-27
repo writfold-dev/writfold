@@ -25,6 +25,12 @@ set_option maxRecDepth 100000 in
 (`mutants.py` refuses to run when one is missing here), and the headline
 statements of each kernel (docs/writfold/aeneas.md). -/
 def claims : List Name := [
+  -- A direct read as a look (#1734, #1743)
+  ``Calculus.Look.bound,
+  ``Calculus.Look.one_line,
+  ``Calculus.ReadTool.read_exact,
+  ``Calculus.ReadTool.revision_no_tree,
+  ``Calculus.ReadTool.same_tree,
   -- Terms, machines and interleaved runs (#1735)
   ``Calculus.Term.apart_indep,
   ``Calculus.Term.apart_symm,

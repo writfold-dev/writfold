@@ -33,6 +33,7 @@ NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)")
 
 SECTIONS = {
     "Term.lean": "The harness calculus: terms, tools and runs beside others",
+    "ReadTool.lean": "A direct read as one look",
     "Word.lean": "Words, decisions and admission",
     "Account.lean": "The accounted universe (law U)",
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
