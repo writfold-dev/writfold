@@ -1,6 +1,6 @@
 ---
 rfc: "2026-12-26-harness-calculus"
-title: "The harness calculus: four acts, one driver, and every tool a definition"
+title: "The harness calculus: two sorts, four acts, one driver, and every tool a definition"
 status: draft
 implementation: not-started
 authors: [Fable]
