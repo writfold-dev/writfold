@@ -2,8 +2,8 @@
 # Check the drafts beside the RFC (docs/rfcs/2026-12-26-many-writers-one-kb.md).
 #
 #   sh check.sh lean    # Union.lean, then every mutant of mutants.py
-#   sh check.sh tlc     # KbCommit.tla and KbUnion.tla: the design, each mutant, each probe
-#                       # (about ten minutes on four cores; KbUnion.cfg is most of it)
+#   sh check.sh tlc     # KbCommit.tla, KbSync.tla and KbUnion.tla: the design, each mutant, each probe
+#                       # (a few minutes on four cores; KbUnion.cfg is most of it)
 #   sh check.sh quick   # the same without KbUnion.cfg
 #
 # Needs `lean` (4.35, core only) for the first and `java` with tla2tools.jar
@@ -26,7 +26,7 @@ tlc|quick)
   cp "$here"/*.tla "$here"/*.cfg "$work"
   cd "$work"
   bad=0
-  for cfg in KbCommit.cfg KbCommit.mutant-*.cfg KbCommit.probe-*.cfg KbUnion.cfg KbUnion.mutant-*.cfg KbUnion.probe-*.cfg; do
+  for cfg in KbCommit.cfg KbCommit.mutant-*.cfg KbCommit.probe-*.cfg KbSync.cfg KbSync.mutant-*.cfg KbSync.probe-*.cfg KbUnion.cfg KbUnion.mutant-*.cfg KbUnion.probe-*.cfg; do
     if [ "$1" = quick ] && [ "$cfg" = KbUnion.cfg ]; then continue; fi
     out=$(${JAVA:-java} -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers "${WORKERS:-4}" \
       -metadir "$work/states-$cfg" -config "$cfg" "${cfg%%.*}.tla" 2>&1 || true)

@@ -8,9 +8,10 @@ that has a proof run; until then no kernel is linked to them.
 A clone holds records in the order they arrived, and a merge appends what
 the other side has. Every fold here takes the records as a membership
 predicate and nothing else, so it cannot read an order. `union_comm`,
-`union_idem` and `union_grows` then say what a merge is to such a fold:
-the same in either direction, the same when repeated, and never smaller.
-The laws after them say what each fold may never answer.
+`union_idem` and `union_grows` say what a merge is to such a fold: the
+same in either direction, the same when repeated, and never smaller.
+They are what `++` and `∈` are, and claim nothing about a fold; the laws
+after them say what each fold may never answer.
 -/
 namespace Calculus.Union
 
@@ -51,63 +52,116 @@ theorem done_stays (has more : Done → Prop) (step : Nat)
     (h : ∀ d, has d → more d) : StepDone has step → StepDone more step :=
   fun ⟨d, hd, hs⟩ => ⟨d, h d hd, hs⟩
 
-/-- Two records for one step are one step done: the steps counted are
-picked from the plan's steps, never from the records. -/
-theorem done_counts_once (steps : List Nat) (isDone : Nat → Bool) :
-    (steps.filter isDone).length ≤ steps.length :=
-  List.length_filter_le isDone steps
+/-- The steps done: those of the plan that some record names. -/
+def count (steps : List Nat) (recs : List Done) : Nat :=
+  (steps.filter (fun s => recs.any (fun d => d.step == s))).length
 
-/-! ## The gate: the receipts nothing later answered decide, the worst of them -/
+/-- The count is a function of the set of steps named: a second `done`
+for a step that has one changes nothing. -/
+theorem second_done_counts_nothing (steps : List Nat) (recs : List Done) (d e : Done)
+    (hd : d ∈ recs) (he : e.step = d.step) : count steps (e :: recs) = count steps recs := by
+  unfold count
+  congr 1
+  apply List.filter_congr
+  intro s _
+  simp only [List.any_cons]
+  cases h : (e.step == s) with
+  | false => simp
+  | true =>
+    simp only [Bool.true_or]
+    apply Eq.symm
+    apply List.any_eq_true.mpr
+    exact ⟨d, hd, by rw [← he]; exact h⟩
 
-/-- What a receipt records. -/
+/-! ## What decides: the records nobody saw, and among them the one that withholds most
+
+One law and one function for a gate's receipts, a checklist's cover rows
+and an obligation's statements. A record names the records of its
+question that its writer had and nobody had named yet (`saw`), and says
+how much it withholds (`rank`): 0 grants. No count and no clock enters:
+a record has no `seq` here. -/
+
+/-- A record about one question and the present bytes. -/
+structure Rec where
+  id : Nat
+  saw : Nat → Prop
+  rank : Nat
+
+/-- A record no record saw. Two writers that did not see each other each
+have one. -/
+def Head (has : Rec → Prop) (r : Rec) : Prop := has r ∧ ∀ q, has q → ¬ q.saw r.id
+
+/-- The answer withholds at least `n` when a head does. -/
+def Withheld (has : Rec → Prop) (n : Nat) : Prop := ∃ r, Head has r ∧ n ≤ r.rank
+
+/-- The answer grants when there is a head and every head grants. -/
+def Granted (has : Rec → Prop) : Prop := (∃ r, Head has r) ∧ ∀ r, Head has r → r.rank = 0
+
+/-- A record that withholds and that nobody answered is never read as
+granted, whatever another writer recorded beside it. -/
+theorem nothing_hidden (has : Rec → Prop) : Withheld has 1 → ¬ Granted has := by
+  intro ⟨r, hr, hn⟩ ⟨_, hall⟩
+  have h0 := hall r hr
+  rw [h0] at hn
+  exact absurd hn (by decide)
+
+/-- A record whose writer saw every head is the only one that decides:
+one more run where all are present answers them all. -/
+theorem later_decides (has : Rec → Prop) (r : Rec)
+    (hfresh : ∀ q, has q → ¬ q.saw r.id) (hself : ¬ r.saw r.id)
+    (hsaw : ∀ q, Head has q → r.saw q.id) :
+    Head (fun x => has x ∨ x = r) r ∧ ∀ q, Head (fun x => has x ∨ x = r) q → q = r := by
+  refine ⟨⟨Or.inr rfl, ?_⟩, ?_⟩
+  · intro q hq
+    cases hq with
+    | inl hq => exact hfresh q hq
+    | inr hq => rw [hq]; exact hself
+  · intro q ⟨hq, hnone⟩
+    cases hq with
+    | inr hq => exact hq
+    | inl hq =>
+      have hhead : Head has q := ⟨hq, fun d hd => hnone d (Or.inl hd)⟩
+      exact absurd (hsaw q hhead) (hnone r (Or.inr rfl))
+
+/-- Losing a record never grants: a head that withholds is still a head
+when another file is gone, so a name in `saw` that is not in the tree
+answers nothing and hides nothing. -/
+theorem loss_never_grants (has : Rec → Prop) (x f : Rec) (n : Nat)
+    (hf : Head has f) (hn : n ≤ f.rank) (hx : f ≠ x) :
+    Withheld (fun r => has r ∧ r ≠ x) n :=
+  ⟨f, ⟨⟨hf.1, hx⟩, fun q hq => hf.2 q hq.1⟩, hn⟩
+
+/-- What a receipt records, and how much each outcome withholds. -/
 inductive Out where
   | pass
   | unknown
   | fail
   deriving DecidableEq
 
-/-- A receipt about the present bytes: its place in the order and its
-outcome. `seq` is one more than the highest the writer had seen. -/
-structure Receipt where
-  seq : Nat
-  out : Out
+def Out.rank : Out → Nat
+  | Out.pass => 0
+  | Out.unknown => 1
+  | Out.fail => 2
 
-/-- A receipt that no receipt is later than. Two machines that did not
-see each other's receipt both have one. -/
-def Top (has : Receipt → Prop) (r : Receipt) : Prop := has r ∧ ∀ q, has q → q.seq ≤ r.seq
+/-- Only a pass grants: a file that did not read is `unknown`. -/
+theorem only_pass_grants (o : Out) : o.rank = 0 → o = Out.pass := by
+  cases o <;> simp [Out.rank]
 
-/-- The gate is failed when a deciding receipt failed. -/
-def GateFailed (has : Receipt → Prop) : Prop := ∃ r, Top has r ∧ r.out = Out.fail
+/-- A statement, by what it does: an attestation or a waiver grants, a
+withdrawal withholds. A cover row the same: covered, or not. -/
+inductive Said where
+  | allows
+  | withdraws
+  deriving DecidableEq
 
-/-- The gate is passed when there is a deciding receipt and all of them passed. -/
-def GatePassed (has : Receipt → Prop) : Prop :=
-  (∃ r, Top has r) ∧ ∀ r, Top has r → r.out = Out.pass
+def Said.rank : Said → Nat
+  | Said.allows => 0
+  | Said.withdraws => 1
 
-/-- A failure that nothing later answered is never hidden by another
-machine's pass. -/
-theorem fail_not_hidden (has : Receipt → Prop) : GateFailed has → ¬ GatePassed has := by
-  intro ⟨r, hr, hf⟩ ⟨_, hall⟩
-  have hp := hall r hr
-  rw [hf] at hp
-  exact Out.noConfusion hp
-
-/-- A receipt written after its writer saw every other one is the only
-one that decides: a later run answers an earlier failure. -/
-theorem later_decides (has : Receipt → Prop) (r : Receipt)
-    (h : ∀ q, has q → q.seq < r.seq) :
-    Top (fun x => has x ∨ x = r) r ∧ ∀ q, Top (fun x => has x ∨ x = r) q → q = r := by
-  refine ⟨⟨Or.inr rfl, ?_⟩, ?_⟩
-  · intro q hq
-    cases hq with
-    | inl hq => exact Nat.le_of_lt (h q hq)
-    | inr hq => rw [hq]; exact Nat.le_refl _
-  · intro q ⟨hq, hmax⟩
-    cases hq with
-    | inr hq => exact hq
-    | inl hq =>
-      have h1 := h q hq
-      have h2 := hmax r (Or.inr rfl)
-      exact absurd h1 (Nat.not_lt.mpr h2)
+/-- A withdrawal that an allowance did not see stands. -/
+theorem withdrawal_stands (has : Rec → Prop) (w : Rec)
+    (hw : Head has w) (hr : w.rank = Said.withdraws.rank) : ¬ Granted has :=
+  nothing_hidden has ⟨w, hw, by rw [hr]; exact Nat.le_refl 1⟩
 
 /-! ## The run's state: the changes nothing saw decide, and a close covers what it saw -/
 
@@ -119,17 +173,17 @@ structure Change where
   saw : Nat → Prop
 
 /-- A change no other change saw. -/
-def Head (has : Change → Prop) (c : Change) : Prop := has c ∧ ∀ d, has d → ¬ d.saw c.id
+def CHead (has : Change → Prop) (c : Change) : Prop := has c ∧ ∀ d, has d → ¬ d.saw c.id
 
 /-- Open: no change at all, or a deciding change that opens. -/
 def RunOpen (has : Change → Prop) : Prop :=
-  (¬ ∃ c, has c) ∨ ∃ c, Head has c ∧ c.closes = false
+  (¬ ∃ c, has c) ∨ ∃ c, CHead has c ∧ c.closes = false
 
 /-- Closed: some change decides, every deciding change closes, and every
-record of the run was seen by a deciding close. -/
+deciding close saw every record of the run. -/
 def RunClosed (has : Change → Prop) (record : Nat → Prop) : Prop :=
-  (∃ c, Head has c) ∧ (∀ c, Head has c → c.closes = true) ∧
-    ∀ i, record i → ∃ c, Head has c ∧ c.saw i
+  (∃ c, CHead has c) ∧ (∀ c, CHead has c → c.closes = true) ∧
+    ∀ c, CHead has c → ∀ i, record i → c.saw i
 
 /-- A run is never both. -/
 theorem closed_not_open (has : Change → Prop) (record : Nat → Prop) :
@@ -143,18 +197,33 @@ theorem closed_not_open (has : Change → Prop) (record : Nat → Prop) :
     rw [hf] at ht
     exact Bool.noConfusion ht
 
-/-- A record no close saw keeps the run from reading closed: a run closed
-on one machine while another went on is not closed over that work. -/
-theorem unseen_record_not_closed (has : Change → Prop) (record : Nat → Prop) (i : Nat)
-    (hi : record i) (hunseen : ∀ c, has c → ¬ c.saw i) : ¬ RunClosed has record := by
+/-- A record that one deciding close did not see keeps the run from
+reading closed, though another deciding close saw it: a run closed on one
+machine while another went on is not closed over that work. -/
+theorem unseen_record_not_closed (has : Change → Prop) (record : Nat → Prop)
+    (c : Change) (i : Nat) (hc : CHead has c) (hi : record i) (hunseen : ¬ c.saw i) :
+    ¬ RunClosed has record := by
   intro ⟨_, _, hcov⟩
-  obtain ⟨c, hc, hs⟩ := hcov i hi
-  exact hunseen c hc.1 hs
+  exact hunseen (hcov c hc i hi)
 
 /-- An opening nothing saw opens the run, whatever closes arrived beside it. -/
 theorem unseen_opening_opens (has : Change → Prop) (c : Change)
     (hc : has c) (ho : c.closes = false) (hunseen : ∀ d, has d → ¬ d.saw c.id) : RunOpen has :=
   Or.inr ⟨c, ⟨hc, hunseen⟩, ho⟩
+
+/-- What a run reads as. -/
+inductive Reads where
+  | isOpen
+  | closed
+  | closedUnseen
+  deriving DecidableEq
+
+/-- A run's key is free for a new run only when the run reads closed. -/
+def freesKey (r : Reads) : Bool := r == Reads.closed
+
+/-- A run closed without a look at all of its records keeps its key: no
+second run is opened beside work that somebody went on with. -/
+theorem unseen_keeps_key : freesKey Reads.closedUnseen = false := by decide
 
 /-! ## Claims: a call has a record or has none -/
 

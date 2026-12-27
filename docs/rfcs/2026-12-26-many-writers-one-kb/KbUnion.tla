@@ -24,21 +24,20 @@ Machines. Each has a clone: its files in the order they arrived. A machine
 writes (the commit is part of the write: spec/KbCommit.tla), pulls (the
 union with the remote's files, refused when one name carries different
 bytes on the two sides, as Git's add/add conflict) and pushes (only when it
-holds everything the remote has). After PushBound writes that are not on
-the remote a machine pushes before it writes again: that stands for "a
-push after a checkpoint, a plan event and a close, and after 60 seconds".
-A machine may vanish at any step: its clone is gone, and what was only
-there is lost.
+holds everything the remote has). No write waits for a push: when a push
+happens is the model KbSync.tla. A machine may vanish at any step: its
+clone is gone, and what was only there is lost and counted as lost.
 
 The folds, each a function of the set of files and never of their order:
   steps    a step is done when some `done` names it; it counts once
-  state    a change names the changes it saw; the changes no other change
+  state    a change names the records it saw; the changes no other change
            saw decide (the heads): open when one of them is an opening,
-           else closed, and `closed-unseen` when a record exists that no
-           deciding close saw
-  gate     the receipts with the highest `seq` decide, and among them the
-           worst outcome (`seq` is one more than the highest seen, so two
-           machines that did not see each other tie)
+           else closed, and `closed-unseen` unless every deciding close
+           saw every record of the run
+  gate     a receipt names the receipts it saw; the receipts no other
+           receipt saw decide (the heads), and among them the worst
+           outcome. `seq` (one more than the highest seen) is carried and
+           decides nothing
   records  a call has a record or has none
 
 Mutants (one deviation each; see the .cfg files):
@@ -46,23 +45,28 @@ Mutants (one deviation each; see the .cfg files):
   CountDoneFiles     steps done are counted as `done` files
   LastStateWins      the run's state is the last change that arrived
   LastReceiptWins    the gate is the last receipt that arrived
-  NameBreaksTie      among receipts that tie on `seq` the greater name
-                     decides (today: the order is (seq, name))
+  NameBreaksTie      the receipt with the highest `seq` decides, and among
+                     those that tie the greater name (today: the order is
+                     (seq, name))
+  WorstOfTopSeq      the receipts with the highest `seq` decide, the worst
+                     of them (the first draft of this design)
   CloseIgnoresLater  a closed run is closed whatever arrived after
+  SomeCloseCovers    a run is closed when the deciding closes saw every
+                     record between them (the first draft)
   OursOnConflict     entries are one rewritten file; a pull that meets
                      entries on both sides keeps its own, and its push
                      replaces the remote's (today's `checkpoint.md` in the
                      hands of a hurried agent)
-  NoPushBound        nothing makes a machine push
   RecordByAcceptor   the record of a call is named by who accepted it
 
 Not modelled: the plan's splices and the order of steps beyond "first open
 step" (RunGraph), a gate's subject moving (one version of the bytes), the
-write protocol and the commit (KbWrite, KbCommit), a remote that cannot be
-reached (the same as NoPushBound for as long as it lasts), statements and
-waivers (ordered as receipts are).
+write protocol and the commit (KbWrite, KbCommit), when a machine pushes
+and a remote that cannot be reached (KbSync), a third outcome `unknown`
+(ranked between the two in Union.lean), statements and cover rows (decided
+as receipts are).
 ***************************************************************************)
-CONSTANTS MaxWrites, PushBound, MaxVanish, Curators, Mutant
+CONSTANTS MaxWrites, MaxVanish, Curators, Mutant
 
 Machines == {"m1", "m2"}
 Nodes == {1, 2}
@@ -73,13 +77,12 @@ VARIABLES
   files,     \* machine -> its files, in the order they arrived
   origin,    \* the remote's files, in the order they arrived
   wr,        \* machine -> records it has written so far
-  unsynced,  \* machine -> writes since its last push
   vanished, maxLost,
   written,   \* every record ever written
   lost,      \* records that were on a vanished machine only
   over       \* machine -> the remote's entries its last pull set aside (OursOnConflict)
 
-vars == <<files, origin, wr, unsynced, vanished, maxLost, written, lost, over>>
+vars == <<files, origin, wr, vanished, maxLost, written, lost, over>>
 
 Range(F) == {F[i] : i \in 1..Len(F)}
 Id(e) == <<e.w, e.n>>
@@ -114,9 +117,12 @@ RunState(F) ==
      ELSE IF Mutant = "LastStateWins" THEN Last(F, "state").s
      ELSE IF \E h \in Heads(S) : h.s = "open" THEN "open"
      ELSE IF Mutant = "CloseIgnoresLater" THEN "closed"
-     ELSE IF \A e \in RunRecs(S) : Id(e) \in Seen(S) THEN "closed"
+     ELSE IF Mutant = "SomeCloseCovers" /\ \A e \in RunRecs(S) : Id(e) \in Seen(S) THEN "closed"
+     ELSE IF \A h \in Heads(S) : \A e \in RunRecs(S) : Id(e) \in h.seen THEN "closed"
      ELSE "closed-unseen"
 
+\* The receipts no receipt saw. A receipt names the heads its writer had.
+RHeads(S) == {r \in Of(S, "receipt") : ~\E q \in Of(S, "receipt") : Id(r) \in q.seen}
 Top(S) == {r \in Of(S, "receipt") : \A q \in Of(S, "receipt") : q.seq <= r.seq}
 Greater(a, b) == (a.w = "m2" /\ b.w = "m1") \/ (a.w = b.w /\ a.n > b.n)
 Gate(F) ==
@@ -125,7 +131,9 @@ Gate(F) ==
      ELSE IF Mutant = "LastReceiptWins" THEN Last(F, "receipt").s
      ELSE IF Mutant = "NameBreaksTie"
        THEN (CHOOSE r \in Top(S) : \A q \in Top(S) \ {r} : Greater(r, q)).s
-     ELSE IF \E r \in Top(S) : r.s = "fail" THEN "fail" ELSE "pass"
+     ELSE IF Mutant = "WorstOfTopSeq"
+       THEN (IF \E r \in Top(S) : r.s = "fail" THEN "fail" ELSE "pass")
+     ELSE IF \E r \in RHeads(S) : r.s = "fail" THEN "fail" ELSE "pass"
 
 RecordsOf(S, c) == {e \in Of(S, "record") : e.s = c}
 
@@ -138,18 +146,15 @@ Standing(F) ==
 \* ---- the machines -------------------------------------------------------
 Init ==
   /\ files = [m \in Machines |-> <<>>] /\ origin = <<>>
-  /\ wr = [m \in Machines |-> 0] /\ unsynced = [m \in Machines |-> 0]
+  /\ wr = [m \in Machines |-> 0]
   /\ vanished = 0 /\ maxLost = 0 /\ written = {} /\ lost = {}
   /\ over = [m \in Machines |-> {}]
 
-MayWrite(m) ==
-  /\ wr[m] < MaxWrites
-  /\ Mutant = "NoPushBound" \/ unsynced[m] < PushBound
+MayWrite(m) == wr[m] < MaxWrites
 
 Put(m, e) ==
   /\ files' = [files EXCEPT ![m] = Append(@, e)]
   /\ wr' = [wr EXCEPT ![m] = @ + 1]
-  /\ unsynced' = [unsynced EXCEPT ![m] = @ + 1]
   /\ written' = written \cup {e}
   /\ UNCHANGED <<origin, vanished, maxLost, lost, over>>
 
@@ -172,7 +177,7 @@ WReceipt(m, o) ==
   /\ MayWrite(m) /\ Open(m)
   /\ LET rs == Of(S(m), "receipt")
          seq == IF rs = {} THEN 1 ELSE 1 + (CHOOSE q \in {r.seq : r \in rs} : \A p \in {r.seq : r \in rs} : p <= q)
-     IN Put(m, New(m, "receipt", o, {}, seq))
+     IN Put(m, New(m, "receipt", o, IdsOf(RHeads(S(m))), seq))
 
 WAct(m, c) == MayWrite(m) /\ Put(m, New(m, "act", c, {}, 0))
 
@@ -194,14 +199,13 @@ Pull(m) ==
      IN /\ theirs /= {}
         /\ files' = [files EXCEPT ![m] = @ \o SelectSeq(origin, LAMBDA e : e \notin S(m) /\ e \notin aside)]
         /\ over' = [over EXCEPT ![m] = @ \cup aside]
-  /\ UNCHANGED <<origin, wr, unsynced, vanished, maxLost, written, lost>>
+  /\ UNCHANGED <<origin, wr, vanished, maxLost, written, lost>>
 
 Push(m) ==
   /\ Range(origin) \ over[m] \subseteq S(m)
   /\ S(m) \ Range(origin) /= {} \/ over[m] \cap Range(origin) /= {}
   /\ origin' = SelectSeq(origin, LAMBDA e : e \notin over[m])
                  \o SelectSeq(files[m], LAMBDA e : e \notin Range(origin))
-  /\ unsynced' = [unsynced EXCEPT ![m] = 0]
   /\ over' = [over EXCEPT ![m] = {}]
   /\ UNCHANGED <<files, wr, vanished, maxLost, written, lost>>
 
@@ -211,7 +215,6 @@ Vanish(m) ==
      IN /\ lost' = lost \cup gone
         /\ maxLost' = IF Cardinality(gone) > maxLost THEN Cardinality(gone) ELSE maxLost
   /\ files' = [files EXCEPT ![m] = <<>>]
-  /\ unsynced' = [unsynced EXCEPT ![m] = 0]
   /\ over' = [over EXCEPT ![m] = {}]
   /\ vanished' = vanished + 1
   /\ UNCHANGED <<origin, wr, written>>
@@ -237,32 +240,35 @@ TypeOK ==
 \* same files say the same, however the files arrived.
 OrderFree == \A F, G \in All : Range(F) = Range(G) => Standing(F) = Standing(G)
 
-\* Nothing counts twice.
+\* Nothing counts twice. (For steps this checks the fold's definition
+\* against the mutant CountDoneFiles; the law, that the count is a function
+\* of the set of steps named, is `count_of_steps` in Union.lean.)
 StepCountsOnce == \A F \in All : DoneCount(Range(F)) <= Cardinality(Nodes)
 RecordOnce == \A F \in All : \A c \in Calls : Cardinality(RecordsOf(Range(F), c)) <= 1
 
 \* No pull is ever refused: no name carries different bytes in two places.
 NeverBlocked == \A F, G \in All : ~Clash(Range(F), Range(G))
 
-\* A failure about the present bytes that nothing later answered is not hidden.
+\* A failure about the present bytes that no receipt saw is not hidden.
 FailNotHidden ==
-  \A F \in All : (\E r \in Top(Range(F)) : r.s = "fail") => Gate(F) /= "pass"
+  \A F \in All : (\E r \in RHeads(Range(F)) : r.s = "fail") => Gate(F) /= "pass"
 
-\* A run reads as closed only when a deciding close saw every record.
+\* A run reads as closed only when every deciding close saw every record.
 CloseCovers ==
   \A F \in All :
-    RunState(F) = "closed" => \A e \in RunRecs(Range(F)) : Id(e) \in Seen(Range(F))
+    RunState(F) = "closed" =>
+      \A h \in Heads(Range(F)) : \A e \in RunRecs(Range(F)) : Id(e) \in h.seen
 
 \* Nothing recorded is lost: a record is on the remote, on a machine, or
 \* was on a machine that vanished before its push.
 Accounted == written \subseteq Range(origin) \cup UNION {S(m) : m \in Machines} \cup lost
-\* And a vanished machine takes at most PushBound records with it.
-LossBounded == maxLost <= PushBound
+\* What a vanished machine takes is what it wrote since its last push:
+\* how long that is, is KbSync's subject, not this model's.
 OriginOnlyGrows == [][Range(origin) \subseteq Range(origin')]_vars
 
 Safety ==
   /\ OrderFree /\ StepCountsOnce /\ RecordOnce /\ NeverBlocked
-  /\ FailNotHidden /\ CloseCovers /\ Accounted /\ LossBounded
+  /\ FailNotHidden /\ CloseCovers /\ Accounted
 
 \* Probes.
 \* A run that reads `closed-unseen` is reachable: closed on one machine

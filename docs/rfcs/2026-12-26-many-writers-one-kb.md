@@ -41,13 +41,16 @@ This RFC decides five things and declines four.
 2. **A run's records are files written once, and every fold reads a set.**
    Checkpoint entries and changes of a run's state become create-only
    files. A `done` and a `skip` get a name of their own and the step counts
-   once. Receipts that tie on `seq` are decided by the worst outcome. A
-   close covers what it saw.
+   once. A receipt, a cover row and a statement name what their writer had
+   seen, and what nobody saw decides (#1818: today's count gives a wrong
+   answer on one machine). A close covers what it saw.
 3. **A run's records are never a gate's subject.** A gate whose scope
    covers the KB's `runs/` is stale by its own receipt today.
 4. **`kb sync`, and a push by itself where the KB allows it.** Fetch, merge,
-   push, never forced, never a rebase. With the allowance a vanished
-   machine takes at most the last 60 seconds of writes.
+   push, never forced, never a rebase. With the operator's word for this
+   remote a vanished machine takes what it wrote since its last push
+   ended, seconds when the remote answers, and a person is told when it
+   does not. A write that holds a secret is refused before it is written.
 5. **The proposals queue is tracked by default in such a KB**, a claim is
    settled by a record of its own, and one writer curates.
 
@@ -203,7 +206,9 @@ each of which can stop:
 
 1. **Build.** The commit object, from the branch's tip, the plan's paths
    and the bytes the verb wrote (one `git fast-import`, onto a local ref
-   `refs/writfold/pending/<id>`).
+   `refs/writfold/pending/<id>`, the note's own id: after a stop the
+   planned commit has a name, and whether it stands is read from the
+   branch's ancestry).
 2. **Index.** The shared index gets the plan's entries.
 3. **Ref.** One ref transaction moves the branch from that tip to the
    commit and removes the pending ref. If the branch moved meanwhile,
@@ -279,34 +284,97 @@ splices and snapshots, taken to the records two machines can both write.
 | a run's state | rewritten in `writfold-run.json` | `runs/<run>/state/<UTC>-<6 hex>.json` (`writfold-run-state/1`), create-only: `to` (closed or open), the note, who, what it closed over, `saw` (the names of the run's files its writer had) |
 | the sidecar | rewritten; holds the work tree's path | written once with the run; no path of a machine (the binding of a run to a work tree is local, beside the pointers) |
 | a `done`, a `skip` | `plan/done-<step>.json`, one name per step | `plan/done-<step>~<8 hex of its bytes>.json`; a step is done when some valid `done` names it and counts once |
-| a gate receipt | `seq` one more than the highest in this tree; the order is (seq, name) | the same file; among the receipts with the highest `seq` the worst outcome decides |
+| a gate receipt, a cover row, a statement | `seq` one more than the highest in this tree; the order is (seq, name) and the newest about the present bytes decides | the same file with `saw`: the names of the records of its question, about the same bytes, that its writer had and no other had named. The records nobody saw decide, and among them the one that withholds most |
+| an entry, an act of proposing | belongs to the step whose window its place in a count falls in | names the step that was current for its writer; a step's window is the records that name it |
+
+**What decides, in one rule.** A count says how many records a writer
+had seen and not which. Today's order rests on one (`seq`), and it gives a
+wrong answer on one machine: a work tree fails a gate, a second work tree
+on the same commit fails it and then passes it, and after a merge the
+first reads the gate satisfied, because the pass carries `seq` 2 and its
+own failure `seq` 1 (#1818, run with the released binary). The first
+draft of this section (the worst among the receipts with the highest
+`seq`) has the same fault. So a record names what its writer had seen:
+
+- A receipt, a cover row and a statement carry `saw`, the heads their
+  writer had: the records of the same question about the same bytes that
+  no other such record named.
+- Among the records about the present bytes the heads decide, those that
+  no record names, and among the heads the one that withholds most: a
+  failure before an unknown before a pass; an item not covered before one
+  covered; a withdrawal before an attestation or a waiver. One function in
+  the kernel (`deciding`) and one law (`nothing_hidden`) for all three.
+- `seq` and the clock in a file's name are for display. They decide
+  nothing.
+- A record written before the field existed saw nothing it can name. So
+  in an existing KB every old record about the present bytes is a head,
+  and an answer changes only where two old records about the same bytes
+  disagree. One more run, which names them all, heals it. The field is
+  written one release before the kernel reads it.
+- A head whose file does not read decides as unknown. A name in `saw`
+  that is not in the tree answers nothing and hides nothing (law
+  `loss_never_grants`); `kb lint` reports it.
+- In one clone nothing changes: each record names the one before it.
 
 What a user sees:
 
 - `kb resume`, `timeline` and `brief` show the entries of `checkpoint.md`
   first (runs made before this change keep theirs, and their citations
-  keep pointing at it) and then the entry files in the order of their
-  names. Nothing else changes in their output.
+  keep pointing at it) and then the entry files. An entry names the
+  entries its writer had (`saw`), and the listing follows that: an entry
+  after the ones it saw. Two entries that did not see each other are
+  shown beside each other and said to be (`2 machines, neither saw the
+  other`), in the order of their names; no clock decides which was first.
 - `plan status` on a step two machines closed:
   `step work#1/check [done] 2 records` with both under it. A step is
-  `!stale` when every record of it is.
+  `!stale` when every record of it is. The steps done are counted as
+  steps, never as files (law `second_done_counts_nothing`).
+- A step is done by the record of a writer that had its gates met. After a
+  merge a gate of that step can read failed, by a receipt that this `done`
+  did not see. The step stays done and is flagged
+  `!failed:unit (a receipt this done did not see)`, it counts in
+  `failed=`, and the plan is not `complete` while one is: the same as a
+  done step whose gate went stale reads today.
+- A step that one machine closed and another skipped: the `done` stands,
+  since its writer had the gates met, and the skip is shown under it as
+  set aside by a writer that had not seen the `done`. Never an error: on a
+  revised route this pair stops every reader today
+  (`ambiguous order or conflicting closes`).
+- A step's window is the records that name the step, so a second `done`
+  of the step before does not move where the next one begins, and a count
+  taken on one machine is never compared with a count taken on another.
+  Where a step asks whether the KB changed, each `done` of the step before
+  recorded the KB's digest, and the answer is yes when the present digest
+  differs from every one of them.
 - A run closed on one machine while another went on reads
   `[closed] !unseen:2` with the two records named, in `runs`, `resume` and
-  `brief`. `status RUN --set closed` again closes over them; `--set open`
-  opens it. A run that one machine closed and another, not having seen the
-  close, reopened or never closed reads `open`.
-- A gate that failed on one machine and passed on the other for the same
+  `brief`. A run reads `closed` only when every deciding close saw every
+  record of the run, entries, plan events, receipts, statements, covers,
+  observations, deliveries and invocations alike. Where two closes decide,
+  the run carries the worse of their words (`incomplete` before
+  `complete`). `status RUN --set closed` again closes over them; `--set
+  open` opens it. A run that one machine closed and another, not having
+  seen the close, reopened or never closed reads `open`.
+- A run that reads `closed` with records unseen keeps its key: a verb that
+  would open a new run for the same key is refused and names the run (law
+  `unseen_keeps_key`).
+- A gate that failed in one place and passed in the other for the same
   bytes, neither having seen the other's receipt, reads `failed` with both
-  receipts named, until one more run on a machine that has both.
-- A pull between two machines that hold one run does not stop on any file
-  of the run.
+  receipts named, until one more run where both are present.
+- A pull between two machines that hold one run does not stop on an
+  entry, a `done`, a `skip`, a change of state, a receipt, a statement, a
+  cover row or a claim. It can still stop on a round of `plan again`, a
+  splice, a premise adoption and a revision of the route: these are named
+  by a count or made against one cut of the plan, two machines that make
+  the same one disagree, and Git says so.
 
 Not changed here: status changes of tickets, decisions and investigations,
 and an asset's fields, stay rewrites of an authored file. Two writers that
 set one ticket to two different words disagree, and Git says so. The
-rounds of `plan again`, premise adoptions and splices are named by a count
-today and follow the same rule in an issue of their own, each with its own
-model (`spec/Loop.tla` rests on the name for its bound).
+rounds of `plan again`, premise adoptions, splices and revisions follow in
+an issue of their own, each with its own model (`spec/Loop.tla` rests on
+the name for its bound; a revision is a compare-and-swap on the plan's
+cut, and `spec/RunGraph.tla` is where two machines that revise belong).
 
 ### 3. A run's records are never a gate's subject
 
@@ -328,57 +396,124 @@ sync complete: pulled 4 commits, pushed 7 to origin/main @<git dir>
 It fetches the branch's upstream, merges it when it has commits this clone
 lacks (a merge, never a rebase: marks and `--at COMMIT` name commits),
 looks at what the push would publish, and pushes, never forced. It runs
-under a lock of its own; a second sync that finds it held does nothing.
-The merge runs under the KB write lock, so no verb is in the middle of a
-plan. It stops, and says where, on a conflict (the merge is aborted,
-nothing is resolved for anybody), on a file with uncommitted changes that
-the merge would touch, and on a rejected push after three tries.
+under a lock of its own. The merge runs under the KB write lock, so no
+verb is in the middle of a plan. Every fetch and push runs under a hard
+bound that ends the process (30 seconds; a connection that hangs is the
+common failure, and Git's own time-outs do not cover every transport). It
+stops, and says where, on a conflict (the merge is aborted, nothing is
+resolved for anybody), on a file with uncommitted changes that the merge
+would touch, on a bound, and on a rejected push after three tries in one
+sync; the next sync tries again.
 
-With `push = "after-write"` a sync is started by itself: after a
-checkpoint, a plan event and a change of a run's state; by the stop,
-session-end and pre-compact hooks; and by any other write once the last
-good push is older than 60 seconds. "Started" is one child process that
-ends after one sync; the verb or hook does not wait for it. Whatever the
-last sync left is in one local file and is the last line of every verb
-until it is gone:
+**A sync that was not asked for changes no rule.** `kb sync` typed by a
+person merges whatever the remote has and says what it brought:
+`pulled 4 commits; policy changed: .writfold/gates/unit.toml`. A sync
+that started by itself does not merge a commit that changes
+`.writfold/` (gates, plans, policy, the vocabulary, `kb.toml`): it stops
+with `sync=stopped:policy 2 commits change .writfold/; next: writfold kb
+sync`, and goes on pushing nothing until a person has run it. A session
+does not find its gates changed under it by a process nobody started.
+
+**Who allows a push.** `push = "after-write"` in the tracked file is what
+the KB wishes. It arrives by a pull, so by itself it allows nothing: a
+clone pushes by itself only after its operator said so once, for this
+remote, on this machine (`writfold kb sync --allow-push`, an act of
+`operator` and `typed` in the table of
+[who said it](https://github.com/writfold-dev/writfold/issues/1713), never
+a model's). The word is kept in the user's configuration under the
+remote's URL, so a new clone of the same remote by the same person needs
+no second word, and a clone of another remote, or the same file pulled by
+somebody else, pushes nothing. Without it every verb says
+`sync=off: this KB asks for a push after each write; allow it with
+writfold kb sync --allow-push`.
+
+**When a sync starts by itself.** With the wish and the word, every write
+verb marks a sync as owed (a file under the Git directory) and then takes
+the sync lock if it is free and leaves one child behind. A verb that finds
+the lock held has marked and does nothing more. No verb waits. The child,
+in a session of its own so that it does not end with the caller's process
+group:
+
+1. waits for the end of a short window after the last write (5 seconds),
+   so that a burst is one push and the last write before a pause is pushed
+   without a further trigger;
+2. takes the mark away, reads the branch's tip, syncs;
+3. looks again: if a sync is owed, or the tip is not the one it pushed, it
+   goes round;
+4. releases the lock, and then looks once more, since a writer that found
+   the lock held a moment ago has marked and gone.
+
+A sync that fails sets the mark again and writes why, since when and how
+often into one local file. The stop, session-end and pre-compact hooks and
+every later write start a child again while a sync is owed. Where a
+sandbox ends every process of a tool call, the child cannot stay: the mark
+does, the next verb or hook starts another, and the stop hook syncs in the
+foreground inside its own bound.
+
+**That the person sees it.** The local file is the last line of every
+verb:
 
 ```text
-# coverage=complete ... sync=behind:3 oldest=4m
+# coverage=complete ... sync=owed:3 oldest=40s
+# coverage=complete ... sync=failed:timeout since=12m tries=4 unpushed=9 next: writfold kb sync
 # coverage=complete ... sync=stopped:conflict runs/<run>/... next: writfold kb sync
 # coverage=complete ... sync=held:secret ktlo/2026/abc-1.md:14 next: writfold kb sync --publish 3f2a91c
 ```
 
+A model reads that line; a person does not. So the harness shows the same
+state in its status line (`kb: 9 not pushed, remote unreachable 12 min`),
+and under hooks the stop and session-start answers carry it as the
+message a client shows its user (`systemMessage`), once when a sync has
+failed for longer than a minute and once when it is well again, not at
+every call.
+
+**Secrets are stopped before the commit.** What is in history is hard to
+take out, and a push follows a commit within seconds. So where a KB
+commits its own writes, a write verb reads the bytes it is about to
+publish and is refused, with nothing written, on: a value this machine
+holds as a secret (the environment's secret values and the sign-in files,
+compared exactly), a private key block, and a token by a strict prefix
+(the table in `report/secret.rs`). Not on a key's name or a long run of
+letters: the finder the reports use for redaction has both, and they hit
+Writfold's own files (a statement's `session`, a digest). The refusal
+names file and line and says what kind, never the value. An operator may
+let one write through (`--allow-secret-shape`, `operator` and `typed`;
+from a model or unwitnessed it sets nothing aside). A commit made by hand
+is read by the same finder when a sync would publish it; a hit holds the
+push, not the commit (`sync=held:secret`), and `kb sync --publish COMMIT`
+is the operator's word for that commit. The delivery rules do not apply: a
+KB's own remote is not a delivery.
+
 **What may go out by itself.** Everything a write verb committed, and
 nothing else: a commit made by hand is pushed too, since it is on the
-branch, but Writfold stages nothing a person wrote. Before a push the
-lines the new commits add are read by the secret finder the reports use
-(`report/secret.rs`: a value this machine knows, a key block, a token by
-its shape). A hit holds the push, not the commit, and names file and line;
-`kb sync --publish COMMIT` is the operator's word for that commit. The
-delivery rules do not apply: a KB's own remote is not a delivery.
+branch, but Writfold stages nothing a person wrote.
 
 **Drafts.** A hook's draft holds a session's words and stays where it is.
 At a stop, a session end and before a compaction the hook files, in the
 session's run, one entry of facts Writfold has itself: the session, the
 step, each gate's standing, the subject's commit, and that a draft of so
-many characters is kept on this machine. No word of the model. A KB may
-say `drafts = "tracked"`; then the draft's text is the entry.
+many characters is kept on this machine. No word of the model.
 
 **Lost at most**, when a machine disappears without warning:
 
 | | lost at most |
 |---|---|
 | today | everything since the last commit and push made by hand |
-| `commit = "each-write"`, `push = "never"` | every commit not pushed; counted in `brief` and by `kb.published` |
-| `push = "after-write"`, the remote reachable | the writes of the last 60 seconds that are neither a checkpoint, a plan event nor a change of state, and a push in flight; nothing when the machine was idle |
-| the same, the remote not reachable | as `never`, for as long as it lasts, and every verb says so |
+| `commit = "each-write"`, no push allowed | every commit not pushed; counted in `brief` and by `kb.published` |
+| a push allowed, the remote answers | what was written since the last push ended: the window (5 seconds) and one sync; nothing when the machine was idle that long |
+| the same, the remote does not answer, or a sync is stopped or held | everything since the last push that succeeded, for as long as it lasts; every verb, the status line and the hooks say so from the first minute |
+| the same, in a sandbox that ends the child | what was written since the last verb or hook that could finish a sync; the stop hook is the last of them |
 
 A machine that comes back with commits it never pushed syncs like any
-other: its records are files of their own, so the merge is a union.
+other: its records are files of their own, so the merge is a union. A
+conflict in a record that is still a rewrite (a ticket's status set to two
+words) stops every sync of that clone, the run's entries included, until a
+person settles it; that is the price of one branch, and the line above
+says it.
 
-**No daemon.** A sync is started by a write verb or by a hook, and there
-is no promise when neither runs: then nothing was written either. A verb
-pays one process start for it and no wait.
+**No daemon.** A sync is started by a write verb or by a hook, and the
+child ends when nothing is owed. A verb pays one process start for it and
+no wait.
 
 ### 5. Claims
 
@@ -467,20 +602,36 @@ leave a plan).
 The planned `spec/KbUnion.tla`, drafted as
 [`KbUnion.tla`](2026-12-26-many-writers-one-kb/KbUnion.tla): two machines on
 one run and one KB with a remote, a
-curator, and a machine that vanishes at any step: two records each, a
-push after at most two, one vanish. 1,199,081 distinct states, no error.
+curator, and a machine that vanishes at any step: two records each, one
+vanish. 1,204,841 distinct states, no error.
 Three records each has not been run to its end.
 
 | Property | Says |
 |---|---|
 | `OrderFree` | two places that hold the same files give the same standing, however the files arrived |
-| `StepCountsOnce`, `RecordOnce` | a step and a call count once |
+| `StepCountsOnce`, `RecordOnce` | a step and a call count once (for steps a check of the fold's definition against its mutant; the law is in Lean) |
 | `NeverBlocked` | no name carries different bytes in two places: no pull is refused |
-| `FailNotHidden` | a failure about the present bytes that nothing later answered is not read as a pass |
-| `CloseCovers` | a run reads closed only when a deciding close saw every record of the run |
+| `FailNotHidden` | a failure about the present bytes that no receipt saw is not read as a pass |
+| `CloseCovers` | a run reads closed only when every deciding close saw every record of the run |
 | `Accounted` | a record is on the remote, on a machine, or was on a machine that vanished before its push |
-| `LossBounded` | a vanished machine takes at most the push bound |
 | `OriginOnlyGrows` | the remote never loses a record |
+
+No write waits for a push in this model, so it has no bound on what a
+vanished machine takes; the first draft had one that held only because
+the model stopped a writer, which the design does not do. When a push
+happens is the planned `spec/KbSync.tla`, drafted as
+[`KbSync.tla`](2026-12-26-many-writers-one-kb/KbSync.tla): one clone and
+its remote, three writes, the mark, the lock, the child and its two
+looks, a remote that goes away and comes back. 975 distinct states, no
+error. `OwedOrPushed`: at rest (no writer between its two steps, no
+child) the remote has every commit, or a sync is owed and the person has
+been told. Six mutants each fail it: the child does not look after it
+released the lock; a write that finds the lock held marks nothing; a
+write shortly after a push neither marks nor starts a child (a debounce);
+the mark is cleared after the tip is read and the tip is not looked at; a
+failed push tells nobody; a failed push leaves no mark. Not modelled:
+time (the window, the bound that ends a connection) and a sandbox that
+ends the child.
 
 Its mutants are today's behaviours and the proposals that were declined:
 
@@ -490,10 +641,11 @@ Its mutants are today's behaviours and the proposals that were declined:
 | `CountDoneFiles` | unique names for `done` with today's fold | `StepCountsOnce` |
 | `LastStateWins` | the last change of state to arrive decides | `OrderFree` |
 | `LastReceiptWins` | the last receipt to arrive decides | `OrderFree` |
-| `NameBreaksTie` | today: the receipt order (seq, name) on a tie | `FailNotHidden` |
+| `NameBreaksTie` | today: the highest `seq` decides, the name on a tie | `FailNotHidden` |
+| `WorstOfTopSeq` | the first draft: the worst among the highest `seq` | `FailNotHidden` |
 | `CloseIgnoresLater` | today: a closed run is closed whatever arrived | `CloseCovers` |
+| `SomeCloseCovers` | the first draft: the deciding closes saw every record between them | `CloseCovers` |
 | `OursOnConflict` | today: entries in one rewritten file, a conflict settled by keeping one side | `OriginOnlyGrows` |
-| `NoPushBound` | nothing makes a machine push | `LossBounded` |
 | `RecordByAcceptor` | a call's record named by who accepted it | `RecordOnce` |
 
 Probes, each reachable: a run that reads `closed-unseen`; a step done on
@@ -502,13 +654,19 @@ on two machines, which is one name with two contents and a refused pull
 (so: one curator at a time, and Git says it when there were two).
 
 **Laws** (`Union.lean` beside this file, plain Lean, checked with Lean
-4.35; it becomes `proofs/Calculus/Union.lean`): `union_comm`, `union_idem`,
-`union_grows` for any fold that reads membership; `done_stays`,
-`done_counts_once`; `fail_not_hidden`, `later_decides` (a receipt written
-after its writer saw every other one is the only one that decides);
-`closed_not_open`, `unseen_record_not_closed`, `unseen_opening_opens`;
-`recorded_stays`. Three mutants of the definitions each break a theorem
-(`check.sh lean`).
+4.35; it becomes `proofs/Calculus/Union.lean`). One record type for a
+receipt, a cover row and a statement: a name, what it saw, and how much it
+withholds. `nothing_hidden` (a head that withholds is never read as
+granted), `later_decides` (a record whose writer saw every head is the
+only head), `loss_never_grants` (a file that is gone never turns an answer
+that withholds into one that grants), `only_pass_grants`,
+`withdrawal_stands`; `done_stays`, `second_done_counts_nothing` (the count
+is a function of the set of steps named); `closed_not_open`,
+`unseen_record_not_closed` (one deciding close that did not see a record
+is enough), `unseen_opening_opens`, `unseen_keeps_key`; `recorded_stays`.
+`union_comm`, `union_idem` and `union_grows` say what a merge is and claim
+nothing about a fold. Eight mutants of the definitions each break the
+theorem they name (`check.sh lean`). No record has a `seq` in this file.
 
 **Kernels**, each written with its theorems before it is wired:
 
@@ -516,13 +674,16 @@ after its writer saw every other one is the only one that decides);
   names. Changes `plan::current`'s input, not its rule. Theorems:
   `done_counts_once`, `done_stays`; the existing ones restated over the
   set of steps.
-- `writfold_core::order`: `newest` becomes `deciding` (the receipts of the
-  highest `seq`) with `worst` over them. `newest_is_max` is replaced by
-  `fail_not_hidden` and `later_decides`; `order_total`, `order_seq_first`
-  and `order_clock_free` stay. Statements take the same order.
+- `writfold_core::order`: `newest` becomes `deciding` (the records no
+  record names) with the head that withholds most over them, and
+  `gate::state` takes the heads among the current receipts where it takes
+  the newest today. `newest_is_max` is replaced by `nothing_hidden`,
+  `later_decides` and `loss_never_grants`; `order_total`,
+  `order_seq_first` and `order_clock_free` stay as laws of the listing's
+  order. Cover rows and statements call the same function.
 - `writfold_core::runs`: `state_of(changes, records) -> Open | Closed |
-  ClosedUnseen(n)`. Theorems: the three of the state fold. `runs::keyed`
-  counts a `ClosedUnseen` run as closed.
+  ClosedUnseen(n)`. Theorems: the four of the state fold. `runs::keyed`
+  does not count a `ClosedUnseen` run as closed: its key is taken.
 - `writfold_core::gate::scope`: a path under the KB's `runs/` is outside
   the universe of a subject that is a checkout of the KB. One theorem
   (`run_records_never_subject`) and one mutant.
@@ -551,7 +712,7 @@ after its writer saw every other one is the only one that decides);
   sort `run` is written once. `docs/writfold/entities.md` is generated
   from them.
 - [Order statements without a clock](2026-11-20-statement-order-without-clock.md):
-  amended by the tie rule.
+  amended: the order is for listing, and what a record saw decides.
 
 **Tested and unproved:** the Git commands, the marker files, the signing
 bound, the child process of a sync, the secret finder over a diff, the
@@ -649,11 +810,13 @@ What the steps of this RFC cost against it:
 
 | Step | Cost | Could it be faster than today |
 |---|---|---|
-| the commit of a write | 2 Git starts a write, under the write lock | by itself slower by those two; with the status asked differently (below) a write does less than today |
+| the commit of a write | 3 Git starts a write, under the write lock, none of which walks the tree | by itself slower by those three; with the status asked differently (below) a write does less than today |
 | checkpoint entries as files | one file more for each entry after the first; the same bytes | the same; an entry no longer rewrites a growing file |
 | changes of state as files | one small file a close | the same |
 | `done` with a name of its own | none | the same |
-| the tie rule, the scope | none | the same |
+| what decides (`saw`), the scope | a list of names in a record; none | the same |
+| the check for secrets | the plan's bytes read once, no process | the same |
+| runs under a month's folder | none | a commit at 10,000 runs writes 36 KiB where it writes 296 |
 | a sync | one process start a trigger, no wait; a fetch, a merge and a push in the child | not on a hot path |
 | claims shown by `find` | reads the queue's folder | bounded by the queue |
 
@@ -684,7 +847,14 @@ What the counts say:
   changed no count (a checkpoint at 19,984 files: 13,965 opens with it,
   13,820 without). The change is in how Writfold asks: folders, and then
   the inside of a folder Git names. A status of tracked files only is 33
-  opens and 80 ms.
+  opens and 80 ms. The cache has to be made, and nothing Writfold starts
+  today makes it: on a repository of 10,000 runs a status that may not
+  write the index, which is how a verb asks, opened 30,109 files with the
+  cache switched on and again the second time; after one status that may
+  write the index, 47; after `update-index --add` of a new path, 69. So
+  the switch is set in the clone's own configuration where the KB commits
+  its writes, and one status that may write the index runs under the KB
+  write lock when the cache is missing; the commit's index step keeps it.
 - **Closed runs out of the work tree** (a sparse checkout that leaves
   them in Git): `git status` 52 opens and 26 ms, `brief` 93 and 58 ms
   (from 15,733 and 238), `find` 52 and 65 ms (from 9,441 and 203), a
@@ -701,14 +871,18 @@ What the counts say:
   every ten seconds each make 60 commits and about 4 MiB a minute until
   something packs them, and Writfold's Git starts switch Git's own
   maintenance off. So the sync's child runs `git maintenance run --auto`
-  after its push, and `kb sync` does when called. Folders by month under
-  `runs/` would shrink that listing; not proposed, since every citation of
-  a run's file would move.
-- **The commit of a write is two Git starts more under the write lock**:
-  41 ms at 3,034 files, 165 ms at 49,984. That is slower than today by
-  itself, and less than one of the four walks a checkpoint already pays.
-  The acceptance of #1724 holds it at two starts; the step that changes
-  how Writfold asks for status gives back more than it takes.
+  after its push, and `kb sync` does when called. At 10,000 runs the
+  listing is 540,000 bytes and a commit 296 KiB on disk. New runs under a
+  month's folder (`runs/<YYYY-MM>/<run>/`, the month being the one in the
+  run's ID) make it 36 KiB: the `runs/` listing has 24 lines. Runs that
+  exist stay where they are, so no citation moves (#1825).
+- **The commit of a write is three Git starts more under the write
+  lock**, none of which reads the work tree: 71 ms at 49,980 files as a
+  shell script, against 668 ms for Git's partial commit, which stats
+  every tracked file. That is slower than today by itself, and less than
+  one of the four walks a checkpoint already pays. The acceptance of
+  #1724 holds it at three starts; the step that changes how Writfold asks
+  for status gives back more than it takes.
 
 Budgets belong in each issue's acceptance and are held by the counting
 gate (`scripts/kb_counts.py`), which today has no row for a write verb.
@@ -850,12 +1024,15 @@ tracker is #1732.
 | 3 | the counting gate sees write verbs and folders; Git's walk asked differently | #1781 | M, four small changes | no kernel | performance releases, the gate's rows first; before or beside step 4 |
 | 4 | a checkpoint entry is a file of its own | #1774 | M | the sort of `checkpoint` in the laws | rider of v0.6.0-dev.91.8 |
 | 4 | a run's records are never a gate's subject | #1773 | S | one law | rider of v0.6.0-dev.91.8 |
-| 4 | receipts that tie are decided by the worst outcome | #1777 | S | the order kernel's rule | rider of v0.6.0-dev.91.8 |
+| 4 | a wrong answer: a failure reads as passed after a merge; a record names what its writer saw (replaces #1777) | #1818 | M | the order kernel's rule and `gate::state` | beside the kernel change of v0.6.0-dev.91.8; the field written one release earlier |
+| 4 | a `plan set` that was cut reads as a whole plan | #1812 | S | the plan fold | beside the kernel change of v0.6.0-dev.91.8 |
+| 2 | a write that holds a secret is refused before it is written | #1824 | S | no kernel | with #1724 or the release after it, before anything pushes |
+| 4 | new runs under a month's folder | #1825 | S | no kernel | with #1774, so that a run's layout changes once |
 | 5 | a `done` with a name of its own, a step counts once | #1775 | M | `RunGraph.tla`, the plan kernel's input | v0.6.0-dev.91.8 if it fits, else the next proof run |
 | 5 | a run's state as a fold, no machine's path in the sidecar | #1776 | M | a new fold in `writfold_core::runs` | as #1775 |
 | 6 | `kb migrate` | #1783 | S | step 4 | with the first changed record form |
 | 7 | `kb sync` | #1778 | M | #1724, #1774 | after the proof run |
-| 8 | a push by itself, the bound, the fact entry at a stop | #1779 | M | #1778, the owner's word | after #1778 |
+| 8 | a push by itself, the child and its two looks, the fact entry at a stop | #1779 | M | #1778, #1824, the planned `KbSync.tla`, the owner's word | after #1778 |
 | 9 | the tracked queue, settled records, one curator | #1780 | M | the author's fact (#1713, #1714) | after those |
 | | `kb commit` for a KB inside a code repository | #1784 | S | #1724, the owner's word | when wanted |
 | | closed runs out of the work tree, a study | #1782 | S | #1781 | when the file counts ask for it |
@@ -879,21 +1056,30 @@ Owner questions, each with the default this draft assumes.
 
 1. A push by itself: `push = "never"` unless the KB says otherwise, and
    `kb init` never writes `after-write`. Default: yes.
-2. Signing: follow the Git configuration, and give the commit up when
-   signing does not answer within the bound; `sign = false` for KBs whose
-   commits may be unsigned. Default: yes.
-3. A run closed on one machine while another went on reads
-   `[closed] !unseen:<n>` and counts as closed for a run's key. Default:
-   yes. The other choice is to read it as open.
-4. A gate that failed and passed on two machines for the same bytes reads
-   failed until it is run once more. Default: yes.
-5. A secret found in what a push would publish holds the push. Default:
-   yes, with the reports' finder as it is.
-6. The draft's words stay on the machine and a fact entry travels.
+2. The operator's word for a push is kept for a remote in the user's
+   configuration, not in each clone, so that a machine which is made anew
+   every week asks once for as long as that configuration travels, and
+   again when it does not. Default: yes. The other choice is a word for
+   each clone, which is safer and is one command on every new machine.
+3. Signing: the KB's commits are not signed unless `sign = true`, and
+   `commit.gpgsign` is not followed. Default: yes.
+4. A run closed on one machine while another went on reads
+   `[closed] !unseen:<n>` and keeps its key. Default: yes. The other
+   choice is to read it as open.
+5. A gate that failed and passed in two places for the same bytes reads
+   failed until it is run once more, and in an existing KB two old
+   receipts about the same bytes that disagree read by the worse of them
+   until one more run. Default: yes.
+6. A write that holds a secret is refused before it is written, by a
+   strict finder; a commit made by hand that holds one holds the push.
    Default: yes.
-7. A KB inside a code repository gets sections 2, 3 and 5 and no commit by
+7. The draft's words stay on the machine and a fact entry travels; there
+   is no setting that tracks a draft's text. Default: yes.
+8. A KB inside a code repository gets sections 2, 3 and 5 and no commit by
    itself. Default: yes. A `kb commit` verb that commits exactly what
    Writfold wrote, called by a person or an agent, could follow.
+9. A sync that started by itself stops at a commit that changes
+   `.writfold/` and waits for `kb sync` typed by a person. Default: yes.
 
 Open with other studies: the `vcs` primitive of the harness's verbs (one
 mechanism with Core's commit and sync); the canonical records' format
@@ -904,3 +1090,13 @@ touch one file on different days).
 
 - 2026-12-26: drafted from the measurements and models named above. Left a
   draft: the owner accepts the studies of this round together.
+- 2026-12-27: revised after two reviews that ran Git and the released
+  binary against the draft. The commit is built without the shared index
+  and a part of a cut plan is committed as a part (section 1); what a
+  record saw decides, not a count (section 2, #1818); a close must have
+  seen every record, and a run closed unseen keeps its key; no write
+  waits for a push, and the push's child is a model of its own (section
+  4); the operator's word for a push is local; secrets are stopped before
+  the commit (#1824); new runs go under a month's folder (#1825). Taken
+  back: the tie rule (#1777), the bound of 60 seconds, `drafts =
+  "tracked"`, signing by the Git configuration.
