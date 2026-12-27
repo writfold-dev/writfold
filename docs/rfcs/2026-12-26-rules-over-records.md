@@ -98,9 +98,10 @@ rule public-through-gateway "A public service reaches a restricted store only th
 }
 ```
 
-A word in quotes is a value; a bare word is a variable, a kind or a
-relation. `s.depends-on` is the records `s` links to, `^` is "over one hop
-or more", `&` is "and also of this kind". The whole language is on
+A word in quotes is a value; a bare word is a name: a variable, a kind, a
+relation, or a field after a `.`. `s.depends-on` is the records `s` links
+to, `^` is "over one hop or more", `&` is "and also of this kind". The
+whole language is on
 [one page](2026-12-26-a-surface-for-the-vocabulary/reference.md).
 
 ## The same eight cases in four notations
@@ -972,7 +973,12 @@ With the reader above, the doubt is what the name allows:
 | A folder | "none" and "no path" over that family | every `yes`; the other families |
 
 The second row is wider than the first draft said ("one record"): a record
-file can hold links and can claim an alias. A KB whose links name IDs loses
+file can hold links and can claim an alias. It can be narrowed again, and
+the law for names (#1789) is the place: a record that read and does not
+claim a name can never be what that name stands for, so an aliased end is
+in doubt only towards the records that claim it and those unread (an idea
+from the second outside reading; parked there, since `al` here is any
+function of the records). A KB whose links name IDs loses
 little; one that names its ends by aliases loses every such end while any
 record file is unread, and `vocab check` says so in one line. With it, the
 case above answers 3,668 again, `coverage=partial`, and names the one file.
@@ -1317,6 +1323,11 @@ fetched.
   The owner ruled that rules are written in the vocabulary language; the
   TOML rule shape is not built. Several parents are taken at the owner's
   wish.
+- 2026-12-27: A second outside reading of the revised drafts. Taken here:
+  `Settled` said only that no record file is unread, and left "every
+  listing whole" to what counts as a completion; it is now stated of what
+  the reader has. Parked: an alias narrowed by what a read record claims
+  (#1789); rules judged at the write (the surface RFC's question 4).
 - 2026-12-27: Ruled after the referee's second reading: every family of
   records gets its ID from its path, and a file that says another is a
   named defect that claims nothing; the files read are of one state or
