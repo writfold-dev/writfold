@@ -40,13 +40,7 @@ impl Present {
         let listed = rows.len();
         self.surface.set_menu(rows);
         self.shared.set_rows(!roster.is_empty());
-        let was = self.picker.mode;
-        if self.picker.settle(&roster) {
-            self.shared.close();
-            self.surface.take_mail();
-            self.crossed(was, screen)?;
-        }
-        self.tell_lists();
+        self.settle_lists(&roster, screen)?;
         if self.pager.is_some() {
             return self.paint_pager(now_ms, screen, scene, size);
         }
@@ -119,6 +113,23 @@ impl Present {
     fn goal_rows(&self, scene: &Scene, room: Room, height: usize) -> usize {
         let rowed = scene.goal().is_some() || self.stepped().is_some();
         status::goal_rows(rowed, room, height)
+    }
+
+    /// The picker on the agents there are now: a list it closes gives the
+    /// prompt back.
+    fn settle_lists<W: Write>(
+        &mut self,
+        roster: &[AgentId],
+        screen: &mut Inline<W>,
+    ) -> io::Result<()> {
+        let was = self.picker.mode;
+        if self.picker.settle(roster) {
+            self.shared.close();
+            self.surface.take_mail();
+            self.crossed(was, screen)?;
+        }
+        self.tell_lists();
+        Ok(())
     }
 
     /// Who the prompt is addressed to: the root, or the child a line of

@@ -40,7 +40,6 @@ against = [
   { from = "plan", to = "guard", sites = 2 },
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
-  { from = "proposal", to = "runs", sites = 1 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
   { from = "stale", to = "gate", sites = 5 },
