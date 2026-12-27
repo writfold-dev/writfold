@@ -66,8 +66,12 @@ At start the session asks the terminal whether it tells keys apart (the
 keyboard protocol's query). Where it answers, the session asks for keys
 to be told apart and gives that back on every exit path. `shift+enter`
 is then a new line; `alt+enter` and `ctrl+j` stay. Where it does not
-answer, nothing changes. The hint names `shift+enter` only where it
-works:
+answer, nothing changes. The query is sent together with one that every
+terminal answers, and the answers are read in that order: so a late
+answer over a slow link is never taken for keys, and a terminal that
+does not know the first is known by the second. While the terminal is
+lent to an editor the request is given back, and made again after. The
+hint names `shift+enter` only where it works:
 
 ```text
 80 columns, a terminal that answers
@@ -142,7 +146,8 @@ Where the terminal is known to have links, a path that the host itself
 resolved (a call's subject, a receipt's source, a citation it checked)
 is written as a link. Nothing from a model's words becomes a link: a
 link's target is not shown, so it is not the model's to choose (#1315).
-A row looks as it does today; a copy takes the text alone.
+A row looks as it does today; a copy takes the text alone. A row that
+the painter cuts inside a link closes the link at the cut.
 
 ## What is not taken
 
@@ -181,7 +186,8 @@ None of these is decision logic of the product. Tested:
   [`Place.lean`](2026-12-27-a-place-in-the-transcript/Place.lean)
   (`locate_sums`, `place_survives_the_width`). A property test: every
   occurrence in the text is found once, at every width.
-- 4: a test that a model's text which looks like a link writes no link.
+- 4: a test that a model's text which looks like a link writes no link,
+  and one that a row cut inside a link leaves no link open.
 
 ## Compatibility and reversibility
 
@@ -233,3 +239,6 @@ Each with the default that is taken if nobody decides otherwise.
 
 - 2026-12-27: drafted after an outside read of the terminal interface.
   Taken: four. Not taken: opening a call in place, context in a diff.
+- 2026-12-27: the first round of an outside review. Taken: the keyboard
+  query is paired with one that is always answered and is given back
+  while the terminal is lent; a link is closed where a row is cut.
