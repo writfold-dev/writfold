@@ -45,6 +45,7 @@ impl Present {
             self.surface.take_mail();
             self.crossed(was, screen)?;
         }
+        self.tell_lists();
         if self.pager.is_some() {
             return self.paint_pager(now_ms, screen, scene, size);
         }

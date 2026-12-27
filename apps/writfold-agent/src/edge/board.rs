@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use writfold_harness_view::{
     keyboard::{Front, Goes, Keyboard, Press},
     picker::{Mode, Picker},
+    slash::Key as Slash,
 };
 
 /// The longest that keys dropped under a box keep a screen's keys from being
@@ -154,10 +155,10 @@ impl Shared {
         self.board(|keys, _| keys.keys())
     }
 
-    /// The loop opened a list or closed one: the reader hears of it before
-    /// its next event ([`Reader::follow`]).
-    pub(super) fn listed(&self, open: bool) {
-        self.board(|keys, now| keys.listed(open, now));
+    /// Whether the loop has a list open. The reader says what it knows itself
+    /// ([`Reader::tell_prompt`]), and neither writes over the other.
+    pub fn lists(&self, open: bool) {
+        self.board(|keys, now| keys.lists(open, now));
     }
 
     /// Whether `ctrl+g` gave the box the keyboard.
@@ -181,8 +182,8 @@ impl Shared {
     }
 }
 
-/// The time a key was pressed is not known, only when it was read. One that
-/// lay ready when the reader came back was pressed since it last looked.
+/// When the reader last found nothing to read. The time a key was pressed is
+/// not known, but it was no earlier than that, however late it is read.
 #[derive(Debug)]
 pub(super) struct Looked(Instant);
 
@@ -194,15 +195,43 @@ impl Default for Looked {
 }
 
 impl Looked {
+    /// Nothing lay ready at `at`.
+    pub fn nothing(&mut self, at: Instant) {
+        self.0 = at;
+    }
+
     /// The earliest a key read at `at` can have been pressed.
-    fn from(&self, at: Instant, ready: bool) -> Instant {
-        if ready { self.0.min(at) } else { at }
+    pub fn from(&self, at: Instant) -> Instant {
+        self.0.min(at)
     }
 }
 
-/// Whether a key lies ready to be read.
-pub(super) fn ready() -> bool {
-    crossterm::event::poll(Duration::ZERO).unwrap_or(false)
+/// How long the reader waits in one turn, and while a box may take the key.
+const TURN: Duration = Duration::from_millis(100);
+const NEAR: Duration = Duration::from_millis(20);
+
+impl Shared {
+    /// The terminal's next event. The reader waits in short turns: it knows
+    /// then since when an event can have been there, and an editor can have
+    /// the terminal while a report's box is open.
+    pub(super) fn next_event(&self, looked: &mut Looked) -> std::io::Result<Event> {
+        use crossterm::event::{poll, read};
+        loop {
+            if self.waits() == Some(true) {
+                std::thread::sleep(Duration::from_millis(10));
+                continue;
+            }
+            let at = Instant::now();
+            if poll(Duration::ZERO)? {
+                return read();
+            }
+            looked.nothing(at);
+            let near = self.soon() || self.holder().is_some();
+            if poll(if near { NEAR } else { TURN })? {
+                return read();
+            }
+        }
+    }
 }
 
 impl Reader {
@@ -254,8 +283,7 @@ impl Reader {
             }
             _ => return None,
         };
-        let from = self.looked.from(at, self.ready);
-        self.looked = Looked(at);
+        let from = self.looked.from(at);
         let (toggles, over) = (ctrl(&key, 'g'), self.covered(&key));
         let from = self.shared.board_at(from, |_, now| now);
         let goes = self.shared.board_at(at, |keys, to| {
@@ -275,6 +303,7 @@ impl Reader {
                 Some(say.into_iter().collect())
             }
             Goes::Taken | Goes::Given => Some(vec![Input::Keyboard]),
+            Goes::Late => Some(vec![Input::File(super::at::Said::Late)]),
             // The whole request, in the pager.
             Goes::Box(_) if ctrl(&key, 'o') => {
                 self.paging = true;
@@ -314,9 +343,20 @@ pub(super) fn stamped(inputs: Vec<Input>, shared: &Shared) -> Vec<Input> {
 pub(crate) fn waited(input: &Input) -> bool {
     match input {
         Input::Click { .. } | Input::Pick(_) | Input::Rewind(_) => true,
+        // These can write the prompt.
+        Input::Menu(key) => writes(key),
         Input::Login(_) | Input::Entered(_) | Input::Release | Input::Unpick => true,
         _ => asks(input),
     }
+}
+
+/// Whether a key of the command list may write the prompt or run a command.
+fn writes(key: &Slash) -> bool {
+    use writfold_harness_view::list::Key;
+    matches!(
+        key,
+        Slash::Tab | Slash::Lower | Slash::Higher | Slash::List(Key::Enter)
+    )
 }
 
 /// Whether this input answers a box or may ask for one.

@@ -57,9 +57,8 @@ pub struct Reader {
     listing: at::Listing,
     /// The skills the draft names (#1669).
     naming: skills::Naming,
-    /// When the last key was read, and whether this one lay ready by then.
+    /// When nothing was there to read.
     looked: board::Looked,
-    ready: bool,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -301,20 +300,27 @@ impl Reader {
 
     /// What one terminal event means: the inputs, and the file list's word
     /// when it changed.
+    #[cfg(test)]
     pub fn read(&mut self, event: Key) -> Vec<Input> {
         self.read_at(event, Instant::now())
     }
 
-    /// [`Reader::read`], for an event read at `at`.
+    /// [`Reader::read`] at `at`, of an event that was not there before.
+    #[cfg(test)]
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
+        self.looked.nothing(at);
+        self.take(event, at)
+    }
+
+    /// An event read at `at`. It was there no earlier than the reader last
+    /// found nothing to read.
+    fn take(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
         let removed = self.draft.take_removed();
         out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
         self.tell_prompt();
-        if out.iter().any(board::waited) {
-            self.shared.ask_menu();
-        }
+        self.shared.ask_menu(&out);
         out
     }
 
@@ -360,6 +366,7 @@ impl Reader {
                     column: mouse.column,
                     row: mouse.row,
                     at,
+                    from: self.looked.from(at),
                 }]
             }
             Key::Mouse(mouse) => self.mouse(mouse),
@@ -374,12 +381,13 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
-            at::answer(&mut state)
+            let inputs = at::answer(&mut state);
+            shared.ask_menu(&inputs);
+            inputs
         } else {
             let event = early.next();
-            state.ready = event.is_some() || board::ready();
-            match event.map_or_else(|| shared.next_event(), Ok) {
-                Ok(event) => board::stamped(state.read(event), &shared),
+            match event.map_or_else(|| shared.next_event(&mut state.looked), Ok) {
+                Ok(event) => board::stamped(state.take(event, Instant::now()), &shared),
                 Err(_) => return,
             }
         };

@@ -159,11 +159,20 @@ impl Present {
         front.is_some() && self.shared.holder() == front
     }
 
-    /// Whether a list or an opened agent has the keys, and not the box by
-    /// `ctrl+g`.
+    /// The agent list, an opened agent or the prompts to rewind to are open.
+    fn lists(&self) -> bool {
+        self.picker.mode != Mode::Off || self.rewind.is_some()
+    }
+
+    /// The keyboard hears from here, and only from here, what the loop has
+    /// open.
+    pub(super) fn tell_lists(&self) {
+        self.shared.lists(self.lists());
+    }
+
+    /// Whether what is open has the keys, and not the box by `ctrl+g`.
     fn listed(&self) -> bool {
-        let list = self.picker.mode == Mode::List || self.rewind.is_some();
-        self.picker.mode == Mode::Open || (list && !self.shared.given())
+        self.lists() && (self.picker.mode == Mode::Open || !self.shared.given())
     }
 
     /// A key for `to`, the box that had the keyboard when it was pressed. It
@@ -325,7 +334,7 @@ impl Present {
         }
     }
 
-    /// A press on one of the box's rows, read at `at`: it focuses, and a
+    /// A press on one of the box's rows, made no earlier than `at`: it focuses, and a
     /// second press confirms. None when the press is not on one. A box that
     /// waits takes none.
     pub(super) fn click_choice<W: Write>(

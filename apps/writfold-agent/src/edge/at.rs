@@ -43,6 +43,8 @@ pub enum Said {
     Lost,
     /// Enter was pressed for a box that is gone, over a draft.
     Doubled,
+    /// `ctrl+g` was pressed when the box may not have been there.
+    Late,
     /// A ninth path was asked for.
     Full,
     /// A paste of so many bytes did not fit in the prompt.

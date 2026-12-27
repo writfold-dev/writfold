@@ -51,8 +51,9 @@ pub enum Outcome {
     ),
     Screen(crate::edge::ScreenKey),
     Mode,
-    /// A press: its column and row, and when the input thread read it.
-    Click((u16, u16, Instant)),
+    /// A press: its column and row, when the input thread read it, and the
+    /// earliest it can have been made.
+    Click((u16, u16), (Instant, Instant)),
     Scroll(crate::full::Move),
     Drag {
         column: u16,
@@ -165,7 +166,12 @@ impl Surface {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
-            Input::Click { column, row, at } => Outcome::Click((column, row, at)),
+            Input::Click {
+                column,
+                row,
+                at,
+                from,
+            } => Outcome::Click((column, row), (at, from)),
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,

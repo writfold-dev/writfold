@@ -45,9 +45,11 @@ impl At {
     }
 
     fn press(&mut self, event: Key, ms: u64, ready: bool) -> Vec<Input> {
-        self.reader.ready = ready;
-        self.reader
-            .read_at(event, self.base + Duration::from_millis(ms))
+        let at = self.base + Duration::from_millis(ms);
+        if ready {
+            return self.reader.take(event, at);
+        }
+        self.reader.read_at(event, at)
     }
 }
 
@@ -100,6 +102,7 @@ fn a_ctrl_g_from_before_the_box_does_not_give_it_the_keyboard() {
     let mut inputs = at.press(ctrl_key('g'), 2_000, true);
     inputs.extend(at.reads(KeyCode::Enter, 2_001, true));
     assert_eq!(to(&inputs), None, "{inputs:?}");
+    assert!(inputs.contains(&Input::File(at::Said::Late)), "it is said");
     // The Enter was pressed for a box: it does not send a draft either.
     assert!(!inputs.iter().any(|input| matches!(input, Input::Submit(_))));
     // Pressed while the box stands, it does.
@@ -165,4 +168,94 @@ fn a_slow_frame_does_not_make_its_own_box_unseen() {
     shared.stands(Some(A), None);
     assert!(!shared.clock(4_000), "no other frame is asked for");
     assert!(shared.soon(), "its second runs");
+}
+
+/// The loop turned all the time and the reader did not: a key it finds then
+/// is no newer than its own last turn.
+#[test]
+fn a_key_the_reader_was_too_late_for_is_not_new() {
+    for (last, goes) in [(300, None), (1_200, Some(A))] {
+        let mut at = at();
+        at.draws(A, 100);
+        let nothing = at.base + Duration::from_millis(last);
+        at.reader.looked.nothing(nothing);
+        at.turns(1_750);
+        let read = at.press(key(KeyCode::Enter), 1_800, true);
+        assert_eq!(to(&read), goes, "nothing to read at {last}");
+    }
+}
+
+/// A list closes on both sides in two steps, and a key is read between them,
+/// in whichever order they come. It was pressed for the list, and so was one
+/// right after: neither is the box's.
+#[test]
+fn a_key_between_the_two_steps_of_a_closing_list_is_not_the_boxs() {
+    use writfold_harness_view::picker::Mode;
+    let ways: [(&str, fn(&Shared), fn(&Shared)); 4] = [
+        ("it empties", |s| s.moved(Mode::List), Shared::close),
+        (
+            "a press on the root",
+            |s| s.moved(Mode::List),
+            |s| s.moved(Mode::Off),
+        ),
+        (
+            "an agent, its press on the root",
+            |s| s.moved(Mode::Open),
+            |s| s.moved(Mode::Off),
+        ),
+        (
+            "the prompts",
+            |s| s.set_rewinding(true),
+            |s| s.set_rewinding(false),
+        ),
+    ];
+    for (name, opens, closes) in ways {
+        for word_first in [false, true] {
+            let mut at = at();
+            let shared = at.reader.shared.clone();
+            at.draws(A, 100);
+            opens(&shared);
+            shared.lists(true);
+            // The last key of the list, long enough ago.
+            at.reads(KeyCode::Down, 200, false);
+            let word = |shared: &Shared| shared.lists(false);
+            // The word is stamped with the time of the real clock.
+            shared.rebase(5_950, Instant::now());
+            at.base = Instant::now() - Duration::from_millis(5_950);
+            if word_first {
+                word(&shared);
+            } else {
+                closes(&shared);
+            }
+            let between = at.press(key(KeyCode::Enter), 6_000, false);
+            assert_eq!(to(&between), None, "{name}, word first: {word_first}");
+            if word_first {
+                closes(&shared);
+            } else {
+                word(&shared);
+            }
+            let after = at.press(key(KeyCode::Enter), 6_050, false);
+            assert_eq!(to(&after), None, "{name}, word first: {word_first}");
+            // A second later the box has it.
+            at.turns(7_900);
+            let later = at.press(key(KeyCode::Enter), 7_950, false);
+            assert_eq!(to(&later), Some(A), "{name}, word first: {word_first}");
+        }
+    }
+}
+
+/// The wait for one input ran out, and the next is sent: the loop's word on
+/// the first does not pass for its word on the second.
+#[test]
+fn each_input_that_is_waited_for_has_its_own_answer() {
+    let shared = Shared::default();
+    shared.ask_menu(&[Input::Rewind(Rewind::Open)]);
+    shared.ask_menu(&[Input::Release, Input::Copy]);
+    assert!(shared.menu_out());
+    shared.menu_done();
+    assert!(shared.menu_out(), "the second is with the loop");
+    shared.menu_done();
+    assert!(!shared.menu_out());
+    shared.ask_menu(&[Input::Copy]);
+    assert!(!shared.menu_out(), "nothing waits for this one");
 }

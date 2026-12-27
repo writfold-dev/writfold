@@ -59,6 +59,8 @@ pub enum Goes {
     Taken,
     /// `ctrl+g` gave it back to the prompt.
     Given,
+    /// Nowhere: a `ctrl+g` that may be older than the box in front.
+    Late,
     /// Nowhere: an Enter that was pressed for a box that is gone.
     Dropped,
 }
@@ -91,9 +93,11 @@ pub struct Keyboard {
     /// The last key went to a box, or was dropped after one: an Enter before
     /// this time is no key for the prompt.
     boxed: u64,
-    /// The prompt holds something; a list is open.
+    /// The prompt holds something. A list is open, by the prompt's side and
+    /// by the session's: each says only its own.
     text: bool,
     list: bool,
+    opened: bool,
 }
 
 impl Keyboard {
@@ -161,9 +165,14 @@ impl Keyboard {
         })
     }
 
+    /// Whether a list is open, by either side's word.
+    fn listing(&self) -> bool {
+        self.list || self.opened
+    }
+
     fn has(&self, now: u64) -> bool {
         self.front.is_some_and(|front| {
-            let empty = !front.waits && !self.text && !self.list;
+            let empty = !front.waits && !self.text && !self.listing();
             front.held || (empty && self.quiet(now))
         })
     }
@@ -181,7 +190,7 @@ impl Keyboard {
     /// Whether the box takes the keyboard by itself if no key comes: its row
     /// then changes with nothing else to ask for a frame.
     pub fn soon(&self, now: u64) -> bool {
-        let could = |front: Standing| !front.waits && !self.text && !self.list;
+        let could = |front: Standing| !front.waits && !self.text && !self.listing();
         !self.hidden && self.front.is_some_and(could) && !self.has(now)
     }
 
@@ -203,7 +212,7 @@ impl Keyboard {
                 // nobody's.
                 self.count(press.to);
                 self.boxed = press.to.saturating_add(ASKED_MS);
-                return Goes::Prompt;
+                return Goes::Late;
             }
             if press.toggles {
                 (front.held, front.waits) = (!holds, true);
@@ -234,13 +243,13 @@ impl Keyboard {
         }
     }
 
-    /// A list took the keys, or gave them back, with no key of its own. The
-    /// box then waits as after a key: one pressed for the list is not its.
-    pub fn listed(&mut self, open: bool, now: u64) {
-        if self.list && !open {
+    /// The session's own word: a list is open, or none is. When one closes the
+    /// box waits as after a key: one pressed for the list is not its.
+    pub fn lists(&mut self, open: bool, now: u64) {
+        if self.opened && !open {
             self.typed = self.typed.max(Some(now));
         }
-        self.list = open;
+        self.opened = open;
     }
 
     /// Whether `ctrl+g` gave the box in front the keyboard.

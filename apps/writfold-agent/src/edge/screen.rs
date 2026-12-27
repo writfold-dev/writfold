@@ -88,6 +88,7 @@ impl Reader {
                     column: mouse.column,
                     row: mouse.row,
                     at,
+                    from: self.looked.from(at),
                 }],
                 MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) => {
                     self.mouse(mouse)

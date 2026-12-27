@@ -8,7 +8,7 @@
 //! nothing is left to show.
 use super::Page;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use writfold_harness_view::decide;
 use writfold_harness_view::picker::Key;
 use writfold_harness_view::picker::Mode;
@@ -47,9 +47,10 @@ pub struct Shared {
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
     rewinding: AtomicBool,
-    /// A key of the command list is with the loop, which may answer it by
-    /// writing the prompt (#1500).
-    pub(super) menu: AtomicBool,
+    /// The inputs the reader waits for ([`super::board::waited`]): how many it
+    /// has sent, and how many the loop has done (#1500, #1769).
+    pub(super) asked: AtomicU64,
+    pub(super) done: AtomicU64,
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
@@ -93,24 +94,6 @@ impl Shared {
         let lent = self.lent.load(Ordering::SeqCst);
         self.parked.store(lent, Ordering::SeqCst);
         (lent || self.editable.load(Ordering::SeqCst)).then_some(lent)
-    }
-
-    /// The terminal's next event. While a report's box is open it waits in
-    /// short turns, so that an editor can have the terminal.
-    pub(super) fn next_event(&self) -> std::io::Result<crossterm::event::Event> {
-        use crossterm::event::{poll, read};
-        use std::time::Duration;
-        loop {
-            match self.waits() {
-                None => return read(),
-                Some(true) => std::thread::sleep(Duration::from_millis(10)),
-                Some(false) => {
-                    if poll(Duration::from_millis(50))? {
-                        return read();
-                    }
-                }
-            }
-        }
     }
 
     /// Take the terminal from the reader; false when it did not let go.
@@ -181,7 +164,6 @@ impl Shared {
     /// The rewind list has the keys, or not.
     pub fn set_rewinding(&self, open: bool) {
         self.rewinding.store(open, Ordering::Relaxed);
-        self.listed(open);
     }
 
     /// Drop what is typed until the box takes keys.
@@ -256,7 +238,6 @@ impl Shared {
     /// The picker closed on its own.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
-        self.listed(false);
     }
 
     /// A click moved the picker to `mode`: the reader follows it.
@@ -267,7 +248,6 @@ impl Shared {
             Mode::Open => 3,
         };
         self.moved.store(code, Ordering::Relaxed);
-        self.listed(mode != Mode::Off);
     }
 
     /// The mode a click moved the picker to since this was last asked.
