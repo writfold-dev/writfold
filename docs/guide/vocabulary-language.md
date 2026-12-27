@@ -107,7 +107,9 @@ be at each end. `any` is any kind; `a -> b, c -> d` allows only those pairs. A
 
 **`-- …`** is a comment. The printer uses one to say that a file did not read
 (`-- not read:`) or that something in your TOML has no form here yet
-(`-- not in the language yet:`). Nothing is left out in silence.
+(`-- not in the language yet:`). Nothing is left out in silence: a file that did not read
+is named at the top, and when two files declare one name (`x.toml` and `x.toml.toml`) both
+are printed, under a line that names the two.
 
 **Unusual names** (a leading digit, a `.`, a word such as `in`) stand in backticks:
 `` `2fa` ``. In a text the escapes are `\"`, `\\`, `\n`, `\t` and `\u{…}`.

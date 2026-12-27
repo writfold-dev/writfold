@@ -160,6 +160,7 @@ impl Verb {
             | Verb::PolicyUse
             | Verb::PolicyPaths { .. }
             | Verb::Vocab { .. }
+            | Verb::VocabFmt
             | Verb::VocabSince { .. } => row(Hold::Reads),
             Verb::Stale {
                 offline: false,
@@ -230,6 +231,7 @@ impl Verb {
             | Verb::HandoffReceive(_)
             | Verb::Catalog(_)
             | Verb::Vocab { .. }
+            | Verb::VocabFmt
             | Verb::VocabSince { .. } => None,
         }
     }

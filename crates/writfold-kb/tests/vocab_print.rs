@@ -329,3 +329,49 @@ fn the_printers_words_are_the_tables() -> TestResult {
     }
     Ok(())
 }
+
+/// `x.toml.toml` declares `x` as `x.toml` does: both are on the page, in
+/// path order, under a line that names the two.
+#[test]
+fn a_name_two_files_declare_is_printed_twice_and_said() -> TestResult {
+    let kind = |d: &str| {
+        format!("schema = \"writfold-asset-kind/1\"\nkind = \"box\"\ndescription = \"{d}\"\n")
+    };
+    let life = |s: &str| {
+        format!(
+            "schema = \"writfold-lifecycle/1\"\nlifecycle = \"run\"\nstates = [\"{s}\", \"end\"]\nedges = [\"{s} -> end\"]\n"
+        )
+    };
+    let relation = |d: &str| {
+        format!(
+            "schema = \"writfold-relation/1\"\nrelation = \"depends-on\"\ndescription = \"{d}\"\n"
+        )
+    };
+    let files = Files::from([
+        ("kinds/box.toml".into(), kind("one")),
+        ("kinds/box.toml.toml".into(), kind("two")),
+        ("lifecycles/run.toml".into(), life("first")),
+        ("lifecycles/run.toml.toml".into(), life("second")),
+        ("relations/depends-on.toml".into(), relation("one")),
+        ("relations/depends-on.toml.toml".into(), relation("two")),
+    ]);
+    let page = print::page(&loaded(&files)?);
+    for name in ["kinds/box", "lifecycles/run", "relations/depends-on"] {
+        let line = format!(
+            "-- declared twice, both below: .writfold/vocabulary/{name}.toml \
+             and .writfold/vocabulary/{name}.toml.toml\n"
+        );
+        assert!(page.contains(&line), "{line}{page}");
+    }
+    for (first, second) in [
+        ("kind box \"one\"", "kind box \"two\""),
+        ("starts first", "starts second"),
+        ("any -> any \"one\"", "any -> any \"two\""),
+    ] {
+        let (a, b) = (page.find(first), page.find(second));
+        assert!(a.is_some() && a < b, "{first}, {second}: {page}");
+    }
+    let built_in = page.split("-- Built in").nth(1).ok_or("no built-in line")?;
+    assert!(!built_in.contains("depends-on"), "{page}");
+    Ok(())
+}

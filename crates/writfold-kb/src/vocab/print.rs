@@ -4,7 +4,7 @@
 //! order in the TOML files. What the TOML says and the language cannot
 //! is a comment, and so is every file that did not read. It reads and
 //! writes nothing, and no decision is made here. Tested IO.
-use super::load::{Parsed, Vocabulary};
+use super::load::{Group, Parsed, Vocabulary};
 use super::normal::qualified;
 use super::print_field::{Above, Refs};
 use super::print_words::{clean, name, set, text};
@@ -16,28 +16,58 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The reference page of the language, what `kb vocab help` prints.
 pub const REFERENCE: &str = include_str!("../../../../docs/guide/vocabulary-language.md");
 
+/// The files that read, by name and then by path: two files can declare
+/// one name (`x.toml` and `x.toml.toml`), and both are printed.
+fn declared<T>(group: &Group<T>) -> Vec<(usize, &Parsed<T>, &T)> {
+    let mut out: Vec<_> = (group.files.iter().enumerate())
+        .filter_map(|(at, f)| Some((at, f, f.value.as_ref().ok()?)))
+        .collect();
+    out.sort_by_cached_key(|(_, f, _)| (f.qname(), f.shown.clone()));
+    out
+}
+
+/// A line for each pair of files that declare one name.
+fn twice<T>(group: &Group<T>) -> impl Iterator<Item = String> {
+    let all = declared(group);
+    let pairs: Vec<String> = (all.windows(2))
+        .filter_map(|pair| match pair {
+            [(_, a, _), (_, b, _)] if a.qname() == b.qname() => Some(format!(
+                "-- declared twice, both below: {} and {}",
+                clean(&a.shown),
+                clean(&b.shown)
+            )),
+            _ => None,
+        })
+        .collect();
+    pairs.into_iter()
+}
+
 /// The kinds that read, a parent before its subkinds, each with its
 /// place among the files.
 fn tree(v: &Vocabulary) -> Vec<usize> {
     let files = &v.kinds.files;
-    let read: BTreeMap<String, usize> = (files.iter().enumerate())
-        .filter(|(_, f)| f.value.is_ok())
-        .map(|(at, f)| (f.qname(), at))
-        .collect();
+    let order: Vec<usize> = (declared(&v.kinds).iter()).map(|(at, _, _)| *at).collect();
+    // A parent's name means the first file that declares it.
+    let mut named: BTreeMap<String, usize> = BTreeMap::new();
+    for &at in &order {
+        if let Some(file) = files.get(at) {
+            named.entry(file.qname()).or_insert(at);
+        }
+    }
     let parent = |at: usize| {
         let file = files.get(at)?;
         let p = file.value.as_ref().ok()?.is_a.as_ref()?;
-        read.get(&qualified(&v.kinds, &file.ns, &p.value)).copied()
+        named.get(&qualified(&v.kinds, &file.ns, &p.value)).copied()
     };
     let mut below: BTreeMap<Option<usize>, Vec<usize>> = BTreeMap::new();
-    for &at in read.values() {
+    for &at in &order {
         below.entry(parent(at)).or_default().push(at);
     }
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     // The roots first; then what only a loop of `is_a` reaches.
     let roots = below.get(&None).into_iter().flatten().copied();
-    for root in roots.chain(read.values().copied()) {
+    for root in roots.chain(order.iter().copied()) {
         let mut stack = vec![root];
         while let Some(at) = stack.pop() {
             if !seen.insert(at) {
@@ -146,7 +176,9 @@ fn unread(v: &Vocabulary) -> Option<String> {
 /// The built-in relation types no file declares, on lines under 100
 /// columns.
 fn built_in(v: &Vocabulary) -> Option<String> {
-    let left = LINK_TYPES.iter().filter(|t| v.relations.get(t).is_none());
+    // Declared, even twice or in a file that did not read, is not built in.
+    let files = &v.relations.files;
+    let left = (LINK_TYPES.iter()).filter(|t| files.iter().all(|f| f.qname() != **t));
     let left: Vec<&str> = left.copied().collect();
     let mut out = "-- Built in, each from any record to any:".to_owned();
     let mut width = out.len();
@@ -167,6 +199,11 @@ fn built_in(v: &Vocabulary) -> Option<String> {
 /// The page: the same bytes for the same declarations.
 pub fn page(v: &Vocabulary) -> String {
     let mut blocks: Vec<String> = unread(v).into_iter().collect();
+    let same: Vec<String> = twice(&v.kinds)
+        .chain(twice(&v.lifecycles))
+        .chain(twice(&v.relations))
+        .collect();
+    blocks.extend((!same.is_empty()).then(|| same.join("\n")));
     for at in tree(v) {
         let Some(file) = v.kinds.files.get(at) else {
             continue;
@@ -180,23 +217,11 @@ pub fn page(v: &Vocabulary) -> String {
             &above(v, at),
         ));
     }
-    let lives = v
-        .lifecycles
-        .files
-        .iter()
-        .filter_map(|f| Some((f.qname(), f.value.as_ref().ok()?)));
-    let lives: BTreeMap<String, _> = lives.collect();
-    blocks.extend(
-        lives
-            .iter()
-            .map(|(n, l)| super::print_life::lifecycle(n, l)),
-    );
-    let relations = v.relations.files.iter();
-    let relations: BTreeMap<String, _> = relations.map(|f| (f.qname(), f)).collect();
-    for file in relations.values() {
-        if let Ok(r) = &file.value {
-            blocks.push(relation(v, file, r));
-        }
+    for (_, file, life) in declared(&v.lifecycles) {
+        blocks.push(super::print_life::lifecycle(&file.qname(), life));
+    }
+    for (_, file, r) in declared(&v.relations) {
+        blocks.push(relation(v, file, r));
     }
     blocks.extend(built_in(v));
     let mut out = blocks.join("\n\n");
