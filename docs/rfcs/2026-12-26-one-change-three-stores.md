@@ -5,7 +5,7 @@ status: draft
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1737"
 milestone: null
 supersedes: []
@@ -35,7 +35,8 @@ three stores a session writes, and what a model and a person see of it.
    change of records. This RFC adds nothing to that design but its law.
 4. **One kernel**, `change::admit`, and one statement of what each store's
    writer owes when it is cut off: refs and records the whole, files a
-   prefix that the host finishes or names.
+   prefix. After the host stopped in the middle, the next start writes
+   nothing: it says what stands, and finishing is a new change.
 5. **Undo.** A change that kept its preimage is undone by a change.
 
 Nothing here is a transaction over files, and the text never says so.
@@ -80,8 +81,8 @@ What must stand, for each:
 | `create` | the file is absent | as today |
 | `write` | the file is absent, or the agent holds a **current view of the whole file**: it read it whole or wrote it | every byte of the file is replaced, and the call names none of them |
 | `delete` | a current view of the whole file | the same |
-| `move` | the target is absent; a view of the source, if held, is current | no byte changes |
-| `changes` | each of the above, for its file; no file twice | |
+| `move` | the target is absent; the source is as the host finds it at the decision, and a view of it, if held, is current | no byte changes. The host takes the source's digest at the decision, writes it in the journal's line and compares it at the rename |
+| `changes` | each of the above, for its file; **no file twice, and a move names two**: its source and its target | a move onto a file another entry writes, or a write of a move's source, is refused whole |
 
 The decision is made once for the whole call, before any write. A refusal
 names the first file whose preimage did not stand and why, in #1584's
@@ -105,24 +106,42 @@ changed 4 files
 
 **When it is cut off.** Files have no commit of several at once. The host
 writes them in the order named, each by rename where its preimage still
-stands. If another program wrote one in the meantime, or the host stopped,
-the result says so and names what stands:
+stands. If a file is found not as it was decided on, the change ends
+there, whatever the file holds, and the result names what holds the new
+value:
 
 ```text
-changed 2 of 4 files, then stopped: src/c.rs is neither as you saw it nor as you asked
-  written: src/a.rs, src/b.rs      not written: src/c.rs, src/d.rs
-next: read src/c.rs
+changed 2 of 4 files, then stopped: src/c.rs is not as you saw it
+  hold the new text: src/a.rs, src/b.rs      not changed: src/c.rs, src/d.rs
+next: read src/c.rs, then ask for the two that are left
 ```
 
-After a stop of the host, the next start goes over the open change: a
-file found new is done, one found old is written, one found neither ends
-it. The session's first row says what it did. A change of one file is
-whole, as an edit is today.
+**When the host itself stopped in the middle**, the next start writes
+nothing. It reads the journal's open line, which holds the digests of
+each file before and after and no bytes, looks at the files, and says in
+the session's first row what stands:
+
+```text
+a change of 4 files was cut off when this session stopped
+  hold the new text: src/a.rs, src/b.rs      as before: src/c.rs, src/d.rs
+nothing was finished: ask for the rest if it is still wanted
+```
+
+It finishes nothing, because nobody judged the rest in the state the
+session wakes in: another branch may be checked out, the mode may be
+stricter, a no may have been said, days may have passed. Finishing is a
+new call, judged as any other, and it costs one call. The result says
+"holds the new text" and never "was written by this change": the bytes
+do not say who wrote them. A change of one file is whole, as an edit is
+today.
 
 ### Undo
 
-Every change keeps the preimage of each file it wrote, in the session's
-store, for the session. `/undo` by the person, and `edit {"undo": N}` by a
+Every change keeps the preimage of each file it wrote for the session: a
+hard link to the old file, made before the rename, which is one call and
+no copy on one file system (a copy where a link cannot be made). The kept
+files stay on this machine, ignored files among them, and travel with no
+run. `/undo` by the person, and `edit {"undo": N}` by a
 model for a call of its own, is a change whose preimages are the values
 the call left and whose values are those it found. So an undo is refused
 for a file somebody wrote since, and says which.
@@ -150,14 +169,35 @@ Pushing is `emit` and is not touched here.
 
 The writer is Git, started by the host with hooks and filters inert
 (the one Git start, [#1440](https://github.com/writfold-dev/writfold/issues/1440),
-[#1674](https://github.com/writfold-dev/writfold/issues/1674)). A ref
-moves by Git's ref transaction, whole. Where a checked-out branch moves,
-its files move too; that part is Git's own and owes what Git owes.
+[#1674](https://github.com/writfold-dev/writfold/issues/1674)).
+
+What is owed differs by what moves, and the text keeps them apart:
+
+- **A ref alone** (a commit on a branch from named paths, a branch that
+  is not checked out moved forward) moves by Git's ref transaction,
+  whole. The ref's move and the journal's closing line are two steps.
+  After a stop between them the next start reads the tip: the change
+  stands when the planned commit is the tip or an ancestor of the tip
+  (somebody committed on top). A reflog may be off or expired and is not
+  read. A commit that was made and then reset away cannot be told from
+  one never made, and the result says "does not stand", not "was
+  refused".
+- **A checked-out branch** (a fast-forward or a merge where the session
+  stands) is one Git operation over a ref, the index and files. It owes
+  neither the whole nor a compared prefix: Git checks once, writes
+  files, then moves the ref, and a stop leaves files moved under the old
+  ref. It is refused beforehand when a changed file is in the way, and
+  after a stop the look names the files that differ from the tip. This
+  is the case [#1313](https://github.com/writfold-dev/writfold/issues/1313)
+  is about.
 
 The KB's own commits
 ([#1724](https://github.com/writfold-dev/writfold/issues/1724)) are the
 same change in the KB's repository: a tip moved to a commit of exactly
-the paths the verb wrote.
+the paths the verb wrote. Its draft publishes the files first and moves
+the ref after, so the ref is never ahead of the files; the ref's move is
+whole, and the plan it carries may be a part of what was planned, which
+its commit then says.
 
 ### Records
 
@@ -167,7 +207,15 @@ A model's write to the memory is designed in
 calculus it is a change of records: a create over absence (a record, a
 proposal, a checkpoint line), or a move of a state along its table
 (`Calculus.Life`), whole under Core's lock. Its author is the caller.
-Nothing more is decided here.
+
+One thing is said here because the calculus needs it. A record write
+that allots something (an ordinal, an id, the next line of the ledger, a
+plan's position) cannot name its value in the call: the value is taken
+under Core's lock. Such a change carries a rule from a closed list
+("append this line", "the next ordinal"), and Core's writer applies it
+under the lock. The same holds of a splice, which is applied to the bytes
+as they are at the write. So `change_determined` is about the world and
+the call, not about values in the call.
 
 ## Proof obligations
 
@@ -178,28 +226,34 @@ Nothing more is decided here.
 - `Standing` of one cell, as its store's reader found it: `Absent`,
   `Stands(view)`, `Moved`, `Unknown`.
 - `Want` of one write: `Absent`, `View { whole }`, `Named` (the bytes
-  removed are in the call), `Any` (a move's source with no view).
+  removed are in the call), `Found(digest)` (a move's source: what the
+  host found at the decision, kept in the journal's line).
+- `Rule` of one write: put these bytes, splice, delete, move to, append.
+  The value is the rule applied to what stands, by the proved function
+  for it.
 - `admit(held, writes) -> Admitted | Refused { at, why }`: every cell
-  held; every standing meets its want; no cell twice. The first that
-  fails is named.
-- `mend(writes, found) -> Done | Write(n) | Torn { stands }`: after a
-  stop, from what stands in each cell.
+  held; every standing meets its want; no cell twice, a move's two among
+  them. The first that fails is named.
+- `stands(writes, found) -> All | Some { hold } | None`: after a stop,
+  from what each cell holds. It returns no write.
 
 ### Theorems
 
 In `proofs/Calculus/Change.lean`, from the draft of the calculus
-([Term.lean](2026-12-26-harness-calculus/Term.lean), section 3), linked
-from `proofs/Writfold/Conform/Change.lean`.
+([Term.lean](2026-12-26-harness-calculus/Term.lean), sections 3 and 8),
+linked from `proofs/Writfold/Conform/Change.lean`.
 
-| Law | Statement | Planted mistake |
-|---|---|---|
-| `change_cas`, `change_exact`, `change_frame`, `change_sound`, `change_determined` | as in the calculus | no preimage; not held; a cell twice; the old value written |
-| `prefix_admitted` | every prefix of an admitted change is admitted | |
-| `whole_needs_whole_view` | a `write` over a file or a `delete` is admitted only with a current view of the whole file | a partial view admits; no view admits |
-| `unknown_never_admits` | a cell whose standing could not be taken is refused, whatever is wanted | unknown read as absent |
-| `mend_is_a_prefix`, `mend_never_over` | what a mend writes continues the prefix; it writes no cell that holds neither value | a mend that writes over another program's file |
-| `torn_names_what_stands` | a torn result names exactly the cells found new | the cells believed written |
-| `undo_is_a_change` | an undo is admitted exactly when each cell holds what the call left | an undo over a later write |
+| Law | Statement | Planted mistake | In the draft |
+|---|---|---|---|
+| `change_cas`, `change_exact`, `change_frame`, `change_sound`, `change_determined` | as in the calculus | no preimage; not held; a cell twice; the old value written | yes |
+| `prefix_admitted` | every prefix of an admitted change is admitted | | yes |
+| `move_two_cells` | a move found the bytes at its source and nothing at its target, and the two are not one cell; a move and a write of its source in one call are refused | a move read as its target alone | yes |
+| `whole_needs_whole_view` | a `write` over a file or a `delete` is admitted only with a current view of the whole file | a partial view admits | yes |
+| `observed_never_whole` | a digest shown after a command is no view of the whole file | a digest read as a whole view | yes |
+| `unknown_never_admits` | a cell whose standing could not be taken is refused, whatever is wanted | unknown read as absent | to write |
+| `stands_writes_nothing` | what the next start does with an open line is a function to a report: it yields no write | a finish at the next start | modelled: `FinishForward` |
+| `stands_names_what_holds` | the report names exactly the cells that hold the new value; of a ref, those whose tip is the planned commit or has it as an ancestor | the cells believed written; the tip alone | modelled: `NoLook`, `Redecide`, `TipOnly` |
+| `undo_is_a_change` | an undo is admitted exactly when each cell holds what the call left | an undo over a later write | to write |
 
 Bridges, so that present laws follow and their kernels can go:
 
@@ -213,7 +267,11 @@ Bridges, so that present laws follow and their kernels can go:
 ### Model
 
 [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) becomes
-`spec/HarnessChange.tla` with its seven configurations. It does not model
+`spec/HarnessChange.tla` with its eleven configurations: a file tree and
+a ref transaction with another program writing (its own value, the very
+value the change would write, a commit on top) and one stop; seven
+planted mistakes; two probes (a file tree is no transaction; a look says
+what stands and not what happened). It does not model
 the window between comparing a file and renaming over it;
 `spec/HarnessEdit.tla` keeps that (`WindowLoss`), and the work tree still
 must have one writer besides commands in their box.
@@ -223,8 +281,9 @@ must have one writer besides commands in their box.
 The file writer (temporary file, sync, compare, rename; a delete; a move
 by rename), with real files and a writer beside it; the journal's line
 before the first write and its reading after a stop; Git's ref
-transaction and that no hook or filter runs; the store of preimages and
-its bound.
+transaction, its ancestry check and that no hook or filter runs; what Git
+leaves when a merge of a checked-out branch is cut off; the kept
+preimages and their bound.
 
 ## Design
 
@@ -234,10 +293,12 @@ its bound.
 - `apps/writfold-agent/src/tools/commit*`, `adopt.rs`: `merge`; `adopt`
   is read as `merge` from a child.
 - The journal gains one line kind: a change that names more than one
-  cell, written before its first write and closed after its last.
-- Preimages are kept under the session's folder, at most 64 MiB a
-  session; beyond that the oldest go, and an undo of one that went says
-  so.
+  cell, written before its first write and closed after its last. It
+  holds each cell's digest before and after and no bytes, so no file
+  content enters a journal that travels between machines.
+- Preimages are kept under the session's folder as hard links, at most
+  64 MiB a session of what had to be copied; beyond that the oldest go,
+  and an undo of one that went says so.
 
 ## Performance
 
@@ -245,8 +306,8 @@ Counted work, with a test for each row.
 
 | Path | Today | With this |
 |---|---|---|
-| One file changed | read, digest, temporary file, sync, digest, rename | the same, and one copy kept for undo |
-| n files changed | n calls, or one command | one call: n times the above, one journal line before, one after |
+| One file changed | read, digest, temporary file, sync, digest, rename | the same, and one hard link kept for undo |
+| n files changed | n calls, or one command | one call: n times the above, one journal line of digests before, one after |
 | Delete or move | a sandbox start, a shell, two walks of the tree | one unlink or rename, one digest |
 | A ref moved forward | a free run and a box | one Git start |
 
@@ -269,8 +330,13 @@ refuses, so a revert removes the kernel too.
   It costs a tree for each edit. Kept for what needs it: a child, and a
   term that runs a command ([terms before a guest](2026-12-26-terms-before-a-guest.md)).
 - **Stop at the first file and roll the earlier ones back.** A roll-back
-  is itself a write that can be cut off. Finishing forward from a journal
-  line is simpler and says the same thing.
+  is itself a write that can be cut off, and after a stop nobody judged
+  it either.
+- **Finish forward at the next start, from the journal's line.** The
+  first draft had it. It writes under a judgment made in another state
+  of the world: the permit may be gone. The model shows it
+  (`FinishForward`). Going forward stays inside one living host, where
+  it is one judged operation still running.
 - **A tool per Git verb.** Rejected on 24 December and again here.
 - **Leave delete and move to the shell.** That is today, and the shell's
   writes carry no record.
@@ -280,15 +346,18 @@ refuses, so a revert removes the kernel too.
 - The drafts check (`sh check.sh lean`, `sh check.sh tlc` in the folder
   of the calculus).
 - Accepted when a scripted session deletes, moves and rewrites files
-  with `edit` alone; when a stop planted between two writes of one call
-  is mended at the next start and said; when an undo of that call
-  restores the bytes and an undo over a later write is refused; and when
-  the counted-work tests hold.
+  with `edit` alone; when a move onto a file that another entry of the
+  same call writes is refused whole; when after a stop planted between
+  two writes of one call the next start writes nothing and names the
+  files that hold the new text; when an undo of a call restores the bytes
+  and an undo over a later write is refused; and when the counted-work
+  tests hold.
 
 ## Rollout
 
 1. The forms `write`, `delete`, `move` and `changes`, with
-   `whole_needs_whole_view` and the mend: they change what is admitted,
+   `whole_needs_whole_view`, `move_two_cells` and the report after a
+   stop: they change what is admitted,
    so their laws ride a proof run. Dev.91.8 as a rider behind #1584 if
    ready, else the next one
    ([#1736](https://github.com/writfold-dev/writfold/issues/1736)).
@@ -310,9 +379,21 @@ For the owner; a default is taken for each.
    only the fast-forward. Default: offered, refused on any conflict.
 3. Undo by a model of its own call. Default: yes; it is a change like any
    other and is judged as one.
-4. Preimages are kept for the session and at most 64 MiB. Default: so.
+4. Preimages are kept for the session, as hard links, and at most 64 MiB
+   of copies. Default: so.
+5. After the host stopped in the middle of a change, the next start
+   writes nothing and says what stands. Default: so. The looser choice
+   finishes what the journal holds.
 
 ## Decision log
 
 - 2026-12-26: drafted beside the harness calculus. A draft until the
   owner accepts it with the other studies of the day.
+- 2026-12-27: revised after two reviews. A move is two cells, and its
+  source's digest is taken at the decision and kept in the journal's
+  line. A cut-off change is not finished at the next start. A ref's
+  commit and the journal's close are two steps, and what stands is read
+  from the tip and its ancestry. A checked-out branch has its own row.
+  The journal's line holds digests and no bytes; undo keeps a hard link.
+  A change may carry a rule that the performer applies under the store's
+  lock.
