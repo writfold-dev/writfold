@@ -15,7 +15,9 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
-        self.shared.clock(now_ms);
+        if self.shared.clock(now_ms) {
+            self.clock.mark(Cause::Stream);
+        }
         self.follow_size(screen, size);
         self.hear_record();
         self.hear_plan(scene.settled());
@@ -44,6 +46,7 @@ impl Present {
             self.surface.take_mail();
             self.crossed(was, screen)?;
         }
+        self.tell_lists();
         if self.pager.is_some() {
             return self.paint_pager(now_ms, screen, scene, size);
         }

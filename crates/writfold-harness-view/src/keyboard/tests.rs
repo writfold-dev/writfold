@@ -23,9 +23,11 @@ enum Did {
     /// The box the last Enter asked for is drawn, with the keys as they
     /// were counted at that Enter.
     Asks,
+    /// The program stood still, and then drew the same box again.
+    Pause,
 }
 
-const ALL: [Did; 8] = [
+const ALL: [Did; 9] = [
     Did::Letter,
     Did::Empties,
     Did::Moves,
@@ -34,6 +36,7 @@ const ALL: [Did; 8] = [
     Did::Paste,
     Did::Comes,
     Did::Asks,
+    Did::Pause,
 ];
 /// Both sides of the second, and of the shorter wait.
 const WAITS: [u64; 4] = [1, ASKED_MS, QUIET_MS - 1, QUIET_MS];
@@ -76,6 +79,12 @@ impl World {
                 let asked = (did == Did::Asks).then_some(self.commanded);
                 self.board.shows(front, asked, at);
             }
+            Did::Pause => {
+                self.board.lapses();
+                if let Some(front) = self.board.front {
+                    self.board.shows(front.front, None, at);
+                }
+            }
             Did::Paste => {
                 self.board.puts(at);
                 self.text = true;
@@ -112,7 +121,7 @@ impl World {
 fn doubled(past: &[Step]) -> u64 {
     past.iter()
         .fold(0, |until, step| match (step.did, step.went) {
-            (Did::Comes | Did::Asks, _) => until,
+            (Did::Comes | Did::Asks | Did::Pause, _) => until,
             (_, Some(Goes::Box(_))) => step.at + QUIET_MS,
             (_, Some(Goes::Dropped)) => until.max(step.at + ASKED_MS),
             _ => 0,
@@ -154,6 +163,10 @@ fn ruled(past: &[Step], key: Step) -> Goes {
     }
     let since = past.get(shown + 1..).unwrap_or_default();
     let first = past[shown];
+    // Its first frame, or the one after the program last stood still.
+    let seen = (since.iter().rev())
+        .find(|step| step.did == Did::Pause)
+        .map_or(first.at, |step| step.at);
     // Who has it by a key of the operator's: the last of `ctrl+g` and paste.
     let said = (since.iter().rev()).find(|step| matches!(step.did, Did::Toggle | Did::Paste));
     let has = match said {
@@ -164,14 +177,14 @@ fn ruled(past: &[Step], key: Step) -> Goes {
             };
             let last = past.iter().rev().find(away).map(|step| step.at);
             let quiet = last.is_none_or(|at| key.at >= at + QUIET_MS);
-            let own = key.at >= first.at + QUIET_MS && quiet;
+            let own = key.at >= seen + QUIET_MS && quiet;
             // No key since the command, before the box or after it.
             let command = (past.iter().take(shown))
                 .rposition(|step| step.did == Did::Empties && to_prompt(step))
                 .map_or(0, |at| at + 1);
             let asked = first.did == Did::Asks
                 && !past.iter().skip(command).any(|step| away(&step))
-                && key.at >= first.at + ASKED_MS;
+                && key.at >= seen + ASKED_MS;
             !held_text && !list && (own || asked)
         }
     };
@@ -221,7 +234,14 @@ fn front(board: &mut Keyboard, change: impl FnOnce(&mut Standing)) {
 
 #[test]
 fn each_part_of_the_rule_broken_is_found() {
-    let plants: [(&str, Plant); 11] = [
+    let plants: [(&str, Plant); 12] = [
+        ("a pause of the program is not looked at", |board, was| {
+            let same = board.front.map(|f| f.front) == was.front.map(|f| f.front);
+            let shown = was.front.map(|front| front.shown);
+            front(board, |front| {
+                front.shown = shown.filter(|_| same).unwrap_or(front.shown);
+            });
+        }),
         ("the last key is forgotten", |board, _| board.typed = None),
         ("the first frame is forgotten", |board, _| {
             front(board, |front| front.shown = 0);
@@ -392,4 +412,29 @@ fn an_enter_pressed_for_the_box_sends_no_draft() {
     board.clears();
     assert_eq!(board.press(press(4_050)), Goes::Prompt);
     assert_eq!(board.press(enter(4_100)), Goes::Prompt);
+}
+
+/// `ctrl+g` that may have been pressed before the box was drawn gives it
+/// nothing, and the Enter after it reaches neither the box nor the prompt.
+#[test]
+fn a_ctrl_g_from_before_the_first_frame_gives_nothing() {
+    for (from, goes, then) in [
+        (4_999, Goes::Late, Goes::Dropped),
+        (5_000, Goes::Taken, Goes::Box(Front::default())),
+    ] {
+        let mut board = Keyboard::default();
+        board.shows(Front::default(), None, 5_000);
+        let given = Press {
+            from,
+            to: 5_100,
+            toggles: true,
+            ..Press::default()
+        };
+        assert_eq!(board.press(given), goes);
+        let enter = Press {
+            enter: true,
+            ..press(5_101)
+        };
+        assert_eq!(board.press(enter), then);
+    }
 }

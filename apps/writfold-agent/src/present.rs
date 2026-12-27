@@ -308,6 +308,7 @@ impl Present {
         }
         let waited = waited(&input);
         let step = self.taken(input, screen, scene, size);
+        self.tell_lists();
         if waited {
             self.shared.menu_done();
         }
@@ -395,7 +396,7 @@ impl Present {
                 self.page_closed(screen).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click(press) => self.click(press, screen, scene, size),
+            Outcome::Click(place, times) => self.click((place, times), screen, scene, size),
             Outcome::Page(key) => {
                 self.paged(key, scene, size);
                 Ok(Step::Continue)
@@ -461,5 +462,7 @@ mod tests {
         Ok(())
     }
 }
+#[cfg(test)]
+mod facts_tests;
 #[cfg(test)]
 mod load_tests;

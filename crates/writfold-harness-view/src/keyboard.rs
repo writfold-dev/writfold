@@ -59,6 +59,8 @@ pub enum Goes {
     Taken,
     /// `ctrl+g` gave it back to the prompt.
     Given,
+    /// Nowhere: a `ctrl+g` that may be older than the box in front.
+    Late,
     /// Nowhere: an Enter that was pressed for a box that is gone.
     Dropped,
 }
@@ -74,6 +76,9 @@ struct Standing {
     held: bool,
     /// Only `ctrl+g` gives it the keyboard.
     waits: bool,
+    /// The program stood still since its last frame: its second begins again
+    /// with the next one.
+    unseen: bool,
 }
 
 /// Who has the keyboard.
@@ -86,11 +91,14 @@ pub struct Keyboard {
     typed: Option<u64>,
     keys: u64,
     /// The last key went to a box, or was dropped after one: an Enter before
-    /// this time is no key for the prompt.
+    /// this time is no key for the prompt. A click that answers sets nothing:
+    /// the hand is on the mouse, so an Enter after it is meant.
     boxed: u64,
-    /// The prompt holds something; a list is open.
+    /// The prompt holds something. A list is open, by the prompt's side and
+    /// by the session's: each says only its own.
     text: bool,
     list: bool,
+    opened: bool,
 }
 
 impl Keyboard {
@@ -105,7 +113,11 @@ impl Keyboard {
                 asked,
                 held: false,
                 waits: self.text,
+                unseen: false,
             });
+        }
+        if let Some(front) = self.front.as_mut().filter(|front| front.unseen) {
+            (front.shown, front.unseen) = (now, false);
         }
     }
 
@@ -117,6 +129,19 @@ impl Keyboard {
     /// A screen covers the box.
     pub fn hides(&mut self) {
         self.hidden = true;
+    }
+
+    /// The program stood still for a while. A key read now may have been
+    /// pressed at any time of it, so that time is none the box was seen in.
+    pub fn lapses(&mut self) {
+        if let Some(front) = self.front.as_mut() {
+            front.unseen = true;
+        }
+    }
+
+    /// Whether the box waits for a frame since the program stood still.
+    pub fn unseen(&self) -> bool {
+        !self.hidden && self.front.is_some_and(|front| front.unseen)
     }
 
     /// How many keys did not go to a box.
@@ -137,13 +162,18 @@ impl Keyboard {
             let past = |at: u64, wait: u64| now >= at.saturating_add(wait);
             let asked = front.asked == Some(self.keys) && past(front.shown, ASKED_MS);
             let typed = self.typed.is_none_or(|at| past(at, QUIET_MS));
-            asked || (past(front.shown, QUIET_MS) && typed)
+            !front.unseen && (asked || (past(front.shown, QUIET_MS) && typed))
         })
+    }
+
+    /// Whether a list is open, by either side's word.
+    fn listing(&self) -> bool {
+        self.list || self.opened
     }
 
     fn has(&self, now: u64) -> bool {
         self.front.is_some_and(|front| {
-            let empty = !front.waits && !self.text && !self.list;
+            let empty = !front.waits && !self.text && !self.listing();
             front.held || (empty && self.quiet(now))
         })
     }
@@ -161,7 +191,7 @@ impl Keyboard {
     /// Whether the box takes the keyboard by itself if no key comes: its row
     /// then changes with nothing else to ask for a frame.
     pub fn soon(&self, now: u64) -> bool {
-        let could = |front: Standing| !front.waits && !self.text && !self.list;
+        let could = |front: Standing| !front.waits && !self.text && !self.listing();
         !self.hidden && self.front.is_some_and(could) && !self.has(now)
     }
 
@@ -177,6 +207,14 @@ impl Keyboard {
         let holds = self.holds(press.from);
         let shown = !self.hidden;
         if let Some(front) = self.front.as_mut().filter(|_| shown) {
+            let before = front.unseen || press.from < front.shown;
+            if press.toggles && !holds && before {
+                // It may have been for the box before: the Enter after it is
+                // nobody's.
+                self.count(press.to);
+                self.boxed = press.to.saturating_add(ASKED_MS);
+                return Goes::Late;
+            }
             if press.toggles {
                 (front.held, front.waits) = (!holds, true);
                 self.count(press.to);
@@ -204,6 +242,36 @@ impl Keyboard {
         if let Some(front) = self.front.as_mut() {
             front.waits |= text;
         }
+    }
+
+    /// The session's own word: a list is open, or none is. When one closes the
+    /// box waits as after a key: one pressed for the list is not its.
+    pub fn lists(&mut self, open: bool, now: u64) {
+        if self.opened && !open {
+            self.typed = self.typed.max(Some(now));
+        }
+        self.opened = open;
+    }
+
+    /// The box in front, whoever has the keyboard.
+    pub fn front(&self) -> Option<Front> {
+        self.front.map(|front| front.front)
+    }
+
+    /// Whether a box stands in front, seen or not, or one has just gone and an
+    /// Enter may still be meant for it: how old a key is matters then.
+    pub fn stands(&self, now: u64) -> bool {
+        self.front.is_some() || now < self.boxed
+    }
+
+    /// The session's last word on its lists.
+    pub fn opened(&self) -> bool {
+        self.opened
+    }
+
+    /// Whether `ctrl+g` gave the box in front the keyboard.
+    pub fn given(&self) -> bool {
+        self.front.is_some_and(|front| front.held)
     }
 
     /// Something was put in the prompt, by a paste or by the session: the

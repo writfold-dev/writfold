@@ -18,6 +18,9 @@ const STILL: &str = "the files are still being listed; try again in a moment";
 const DOUBLED: &str =
     "that enter was taken for the box that closed; press it again in a moment to send";
 
+/// What a `ctrl+g` says that gave the box nothing.
+const LATE: &str = "the box came as you pressed ctrl+g; press it again to answer";
+
 /// The paths, the names not looked up, the places of what is named, and the
 /// skills.
 type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
@@ -139,6 +142,7 @@ impl Present {
             }
             Said::Lost => self.note = Some("that file is gone; nothing was taken".to_owned()),
             Said::Doubled => self.note = Some(DOUBLED.to_owned()),
+            Said::Late => self.note = Some(LATE.to_owned()),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }

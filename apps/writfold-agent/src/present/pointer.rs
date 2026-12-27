@@ -72,7 +72,7 @@ impl Hand {
 fn ends(outcome: &Outcome) -> bool {
     !matches!(
         outcome,
-        Outcome::Click { .. }
+        Outcome::Click(..)
             | Outcome::Drag { .. }
             | Outcome::Release
             | Outcome::Copy
@@ -133,7 +133,7 @@ impl Present {
     /// and inline once what was written fills the screen.
     pub(super) fn click<W: Write>(
         &mut self,
-        (column, row, read): (u16, u16, Instant),
+        ((column, row), (read, from)): ((u16, u16), (Instant, Instant)),
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
@@ -157,7 +157,7 @@ impl Present {
         if self.usage.is_some() || self.modes.is_some() {
             return Ok(Step::Continue);
         }
-        if let Some(step) = self.click_choice((row, read), screen, scene) {
+        if let Some(step) = self.click_choice((row, from), screen, scene) {
             return Ok(step);
         }
         let hit = if self.pager.is_some() {
@@ -173,6 +173,8 @@ impl Present {
                 .and_then(|at| at.checked_sub(first))
                 .and_then(|at| self.hits.get(at).copied().flatten())
         };
+        // The output pager shows no agent row.
+        let hit = hit.filter(|_| self.pager.is_none() || self.opened().is_some());
         let Some(agent) = hit else {
             return Ok(Step::Continue);
         };

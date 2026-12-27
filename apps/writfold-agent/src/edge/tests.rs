@@ -27,7 +27,7 @@ fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
 #[test]
 fn a_full_queue_waits_and_loses_nothing() {
     let queue = Queue::new(2);
-    let (to, from) = (queue.clone(), Keys(queue, None));
+    let (to, from) = (queue.clone(), Keys(queue, None, Arc::default()));
     let writer = std::thread::spawn(move || {
         for n in 0..1_000 {
             let draft = Input::Draft {
@@ -57,7 +57,7 @@ fn a_full_queue_waits_and_loses_nothing() {
 
 #[test]
 fn nothing_due_and_nothing_typed_is_a_quiet_timeout() {
-    let from = Keys(Queue::new(1), None);
+    let from = Keys(Queue::new(1), None, Arc::default());
     assert_eq!(wait(&from, Some(Duration::from_millis(1))), None);
 }
 
@@ -335,6 +335,7 @@ mod keys;
 mod menu;
 mod recall;
 mod rewind;
+mod stamps;
 
 /// The count of a command is the reader's, as it read it: a key read before
 /// the loop comes to the command is one that followed it.

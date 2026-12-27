@@ -30,6 +30,14 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took. One box's yes is asked again as a whole when a part of it was taken back.
 - **fix: every call the model made is answered** ([#1820](https://github.com/writfold-dev/writfold/issues/1820)). A response with more than eight calls is still refused whole, and now each of its calls gets that refusal as its result, where the next request held calls with no result. A request held while the operator's words were judged keeps its results when it is interrupted then; before, they were dropped and the model was told the calls had given none.
 
+- **fix: Esc Esc and the keys after it no longer send the last prompt again** ([#1769](https://github.com/writfold-dev/writfold/issues/1769)). When the keys came in one burst, as over SSH, Up and Enter could reach the prompt before the list of prompts was open.
+
+- **fix: the prompt takes your letters when the last subagent ends as you press ↓ or ctrl+t** ([#1770](https://github.com/writfold-dev/writfold/issues/1770)). Before, they reached nothing until you pressed Esc.
+
+- **fix: the cursor stands after an emoji made of several characters** ([#1771](https://github.com/writfold-dev/writfold/issues/1771)), such as `👍🏽` or `⚠️`, in a terminal that draws it as one. In a terminal that draws its parts side by side the cursor is now off where it was right.
+
+- **When a decision box takes the keyboard by itself** ([the decision box](harness.md#the-decision-box)): its second starts again after the program stood still for more than half a second, after an agent list closed by itself or by a click, and it never runs while a list or an opened agent has the keys.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**

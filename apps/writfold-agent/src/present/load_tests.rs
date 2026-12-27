@@ -8,20 +8,20 @@ use crate::{
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use std::sync::Arc;
 
-const SIZE: Size = Size {
+pub(super) const SIZE: Size = Size {
     width: 100,
     height: 30,
 };
 
-struct Table {
-    shared: Arc<Shared>,
-    reader: Reader,
-    present: Present,
-    screen: Inline<Vec<u8>>,
-    scene: Scene,
+pub(super) struct Table {
+    pub shared: Arc<Shared>,
+    pub reader: Reader,
+    pub present: Present,
+    pub screen: Inline<Vec<u8>>,
+    pub scene: Scene,
 }
 
-fn table(typed: &str) -> io::Result<Table> {
+pub(super) fn table(typed: &str) -> io::Result<Table> {
     let shared: Arc<Shared> = Arc::default();
     let mut present = Present::new(Fields::default(), cells);
     present.shared = shared.clone();
@@ -40,13 +40,13 @@ fn table(typed: &str) -> io::Result<Table> {
 
 impl Table {
     /// The reader reads; the loop has taken nothing of it yet.
-    fn read(&mut self, code: KeyCode) -> Vec<Input> {
+    pub fn read(&mut self, code: KeyCode) -> Vec<Input> {
         let key = KeyEvent::new(code, KeyModifiers::NONE);
         self.reader.read(Event::Key(key))
     }
 
     /// The loop takes `inputs`, in order.
-    fn take(&mut self, inputs: Vec<Input>) -> io::Result<Vec<Step>> {
+    pub fn take(&mut self, inputs: Vec<Input>) -> io::Result<Vec<Step>> {
         let mut steps = Vec::new();
         for input in inputs {
             let step = self
@@ -57,9 +57,17 @@ impl Table {
         Ok(steps)
     }
 
-    fn key(&mut self, code: KeyCode) -> io::Result<Vec<Step>> {
+    pub fn key(&mut self, code: KeyCode) -> io::Result<Vec<Step>> {
         let inputs = self.read(code);
         self.take(inputs)
+    }
+
+    /// A frame at `now`, whatever else is due.
+    pub fn paint(&mut self, now: u64) -> io::Result<()> {
+        self.present.clock.mark(Cause::Input);
+        (self.present)
+            .paint(now, &mut self.screen, &self.scene, SIZE)
+            .map(|_| ())
     }
 }
 
@@ -133,5 +141,104 @@ fn a_paste_goes_after_what_the_loop_wrote() -> io::Result<()> {
     table.take(inputs)?;
     table.key(KeyCode::Char('!'))?;
     assert_eq!(table.present.surface.typed(), "taken back: PASTED!");
+    Ok(())
+}
+
+/// A turn that asked `text` and ended.
+fn turned(text: &str) -> io::Result<Table> {
+    use writfold_harness::{event::View, id::AgentId, turn::Ended};
+    let mut table = table(text)?;
+    table.key(KeyCode::Enter)?;
+    let agent = AgentId::MAIN;
+    let views = [
+        View::AgentAdded {
+            agent,
+            parent: None,
+            name: "main".into(),
+        },
+        View::Prompt {
+            agent,
+            text: text.into(),
+            places: Vec::new(),
+        },
+        View::TurnEnded {
+            agent,
+            how: Ended::Settled,
+        },
+    ];
+    for view in &views {
+        table.scene.apply(view);
+    }
+    table.paint(10)?;
+    Ok(table)
+}
+
+/// The input thread reads on while nothing it sent is waited for (#1769).
+fn burst(table: &mut Table, keys: &[KeyCode]) -> io::Result<Vec<Step>> {
+    let (mut inputs, mut steps) = (Vec::new(), Vec::new());
+    for code in keys {
+        if table.shared.menu_out() {
+            steps.extend(table.take(std::mem::take(&mut inputs))?);
+        }
+        inputs.extend(table.read(*code));
+    }
+    steps.extend(table.take(inputs)?);
+    Ok(steps)
+}
+
+#[test]
+fn a_burst_that_opens_the_prompts_to_rewind_to_sends_nothing() -> io::Result<()> {
+    let mut table = turned("delete the old branch")?;
+    let keys = [KeyCode::Esc, KeyCode::Esc, KeyCode::Up, KeyCode::Enter];
+    let mut steps = burst(&mut table, &keys)?;
+    // The list's Enter has put the text back before the next letter.
+    steps.extend(burst(&mut table, &[KeyCode::Char('!')])?);
+    steps.retain(|step| *step != Step::Continue);
+    assert_eq!(steps, [Step::Interrupt, Step::Rewind(0)]);
+    assert_eq!(table.present.surface.typed(), "delete the old branch!");
+    Ok(())
+}
+
+/// Down is read as the last child ends, and taken after its row is gone: the
+/// list is open on neither side, and the letters are the prompt's (#1770).
+#[test]
+fn a_down_as_the_last_child_ends_leaves_the_keys_to_the_prompt() -> io::Result<()> {
+    use writfold_harness::{event::View, id::AgentId, turn::Ended};
+    for enters in [KeyCode::Down, KeyCode::Char('t')] {
+        let mut table = turned("look")?;
+        let agent = AgentId(1);
+        table.scene.apply(&View::Prompt {
+            agent: AgentId::MAIN,
+            text: "look again".into(),
+            places: Vec::new(),
+        });
+        table.scene.apply(&View::AgentAdded {
+            agent,
+            parent: Some(AgentId::MAIN),
+            name: "child".into(),
+        });
+        table.scene.apply(&View::AgentStatus {
+            agent,
+            status: "reading".into(),
+        });
+        table.paint(20)?;
+        assert!(table.shared.rows());
+        let ctrl = match enters {
+            KeyCode::Char(_) => KeyModifiers::CONTROL,
+            _ => KeyModifiers::NONE,
+        };
+        let inputs = (table.reader).read(Event::Key(KeyEvent::new(enters, ctrl)));
+        assert!(table.shared.menu_out(), "the next key waits: {inputs:?}");
+        table.scene.apply(&View::TurnEnded {
+            agent: AgentId::MAIN,
+            how: Ended::Settled,
+        });
+        table.paint(30)?;
+        table.take(inputs)?;
+        for letter in "fix the tests".chars() {
+            table.key(KeyCode::Char(letter))?;
+        }
+        assert_eq!(table.present.surface.typed(), "fix the tests");
+    }
     Ok(())
 }

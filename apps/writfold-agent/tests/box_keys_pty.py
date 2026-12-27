@@ -12,6 +12,7 @@ no key over an empty prompt, or ctrl+g. Exits 1 on the first failure.
 import http.server
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -214,7 +215,7 @@ def raised(case, draft, name):
         tmux('send-keys', '-l', draft)
     time.sleep(1.4)
     GO.set()
-    until(lambda: case.box in screen(), 'the box')
+    until(lambda: case.box in screen() and waits(), 'the box, which says how to answer')
 
 
 def stands(case, what):
@@ -293,6 +294,74 @@ press('Enter')
 until(lambda: any('half a' in body for body in REQUESTS), 'a later Enter sends it')
 over()
 print('ok   an Enter pressed twice on a box sends no draft')
+
+# The reader of keys sleeps while no box stands, also once one was answered;
+# the session beside it goes on.
+def reads(session_pid):
+    for task in os.listdir(f'/proc/{session_pid}/task'):
+        with open(f'/proc/{session_pid}/task/{task}/status') as status:
+            rows = status.read().splitlines()
+        if rows[0].split()[1] == 'keys':
+            return sum(int(row.split()[1]) for row in rows if 'ctxt_switches' in row)
+    fail('no thread reads the keys')
+
+
+def agent():
+    return int(subprocess.check_output(['pgrep', '-n', '-f', f'^{AGENT} --kb {KB}'], text=True))
+
+
+def by_key(case):
+    press('Up')
+    time.sleep(0.4)
+    press('Enter')
+
+
+def by_click(case):
+    # The first click takes the row, the second says it.
+    for _ in range(2):
+        row = next(at for at, text in enumerate(screen().splitlines(), 1) if case.box in text)
+        tmux('send-keys', '-l', f'\x1b[<0;8;{row}M\x1b[<0;8;{row}m')
+        time.sleep(0.4)
+
+
+# A draft stands, the box over it is answered, and nothing is pressed for ten
+# seconds: the first key after that is an Enter, which is for the prompt.
+for answers, shown in ((by_key, 'inline'), (by_key, 'full'), (by_click, 'full')):
+    os.environ['WRITFOLD_SCREEN'] = shown
+    case = Permission()
+    raised(case, 'half a', f's-sleeps-{answers.__name__}-{shown}')
+    press('C-g')
+    until(lambda: not waits(), 'ctrl+g gives the box the keyboard')
+    time.sleep(0.4)
+    answers(case)
+    until(case.said_yes, f'the box is answered, {answers.__name__}, {shown}')
+    time.sleep(1.5)
+    before = reads(agent())
+    time.sleep(8.5)
+    woke = reads(agent()) - before
+    check(woke == 0, f'the reader of keys woke {woke} times in 8 s with no box')
+    check(not any('half a' in body for body in REQUESTS), 'the draft went by itself')
+    press('Enter')
+    until(lambda: any('half a' in body for body in REQUESTS), 'an Enter long after the answer sends')
+    over()
+os.environ['WRITFOLD_SCREEN'] = 'inline'
+print('ok   the reader of keys sleeps again once the box is answered, and its next Enter sends')
+
+# The program is stopped, a key is pressed, and it goes on: nobody saw the box
+# for its second, by whichever clock.
+for held in ('Enter', '1'):
+    case = Permission()
+    raised(case, '', 's-stopped')
+    pid = agent()
+    os.kill(pid, signal.SIGSTOP)
+    press(held)
+    time.sleep(3)
+    os.kill(pid, signal.SIGCONT)
+    time.sleep(0.3)
+    check(waits(), f'{held}: the box takes no key right after a pause')
+    stands(case, f'{held} pressed while the program stood still')
+    over()
+print('ok   a key pressed while the program stood still answers nothing')
 
 # Two boxes, one after the other: a yes pressed twice says one.
 put(SRC, OLD)
