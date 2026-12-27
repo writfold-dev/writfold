@@ -56,6 +56,19 @@ pub enum Past<'a> {
     Dropped,
 }
 
+/// A request on its way: what performs it, on a thread of its own, and what
+/// came of it. It holds nothing of the model, so several may be out while the
+/// session's thread goes on (#1837).
+pub type Flight = Box<dyn FnOnce() -> Landed + Send>;
+
+/// What a flight brought back, for [`Model::land`] to read.
+pub enum Landed {
+    /// The steps themselves: a model that answered as it was asked.
+    Steps(Vec<ModelStep>),
+    /// An answer off a wire, in the model's own form.
+    Wire(Box<dyn std::any::Any + Send>),
+}
+
 /// A model. It sees only what was released to it.
 pub trait Model: Send {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
@@ -68,6 +81,22 @@ pub trait Model: Send {
             .iter()
             .map(|(agent, released)| self.next(*agent, released))
             .collect()
+    }
+
+    /// Build `agent`'s request and hand back what sends it. The default asks
+    /// here and now, so its answers arrive in the order of the requests.
+    fn start(&mut self, agent: AgentId, released: &[Released]) -> Flight {
+        let steps = self.next(agent, released);
+        Box::new(move || Landed::Steps(steps))
+    }
+
+    /// Read what a flight of `agent` brought back into the conversation and
+    /// say its steps. Never called for a request a stop withdrew.
+    fn land(&mut self, _agent: AgentId, landed: Landed) -> Vec<ModelStep> {
+        match landed {
+            Landed::Steps(steps) => steps,
+            Landed::Wire(_) => vec![ModelStep::Failed("the answer could not be read".into())],
+        }
     }
 
     /// The row every agent's conversation starts with, before anything else

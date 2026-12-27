@@ -1,0 +1,286 @@
+//! Subagents do not wait for each other (#1837), by the order of what
+//! happened and not by a clock. Every wait here has an end, so that a driver
+//! that holds an answer fails these tests and does not hang them.
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Duration;
+use writfold_harness::{
+    claim::Claims,
+    drive::{Driver, Ports},
+    engine::Engine,
+    event::{Command, Event, Released, View},
+    id::AgentId,
+    mock::{MemoryJournal, MockPolicy},
+    port::{Flight, Landed, Model, ModelStep, Tools},
+    replay::replay,
+    tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
+    wants::{Act, Places, Wants},
+};
+
+const SLOW: AgentId = AgentId(1);
+const QUICK: AgentId = AgentId(2);
+/// How long a wait lasts before the test goes on to fail.
+const GIVE_UP: Duration = Duration::from_secs(3);
+
+/// What happened, in order, for every thread of a session.
+#[derive(Default)]
+struct Log {
+    seen: Mutex<Vec<String>>,
+    grew: Condvar,
+}
+
+impl Log {
+    fn say(&self, what: impl Into<String>) {
+        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.push(what.into());
+        self.grew.notify_all();
+    }
+
+    fn wait(&self, what: &str) {
+        let seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        let missing = |seen: &mut Vec<String>| !seen.iter().any(|row| row == what);
+        drop(self.grew.wait_timeout_while(seen, GIVE_UP, missing));
+    }
+
+    fn rows(&self) -> Vec<String> {
+        let seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.clone()
+    }
+
+    fn at(&self, what: &str) -> Option<usize> {
+        self.rows().iter().position(|row| row == what)
+    }
+}
+
+/// One answer: what it waits for, and what it then says.
+type Answer = (Option<&'static str>, Vec<ModelStep>);
+
+#[derive(Default)]
+struct Gated {
+    log: Arc<Log>,
+    scripts: BTreeMap<AgentId, VecDeque<Answer>>,
+    asked: BTreeMap<AgentId, usize>,
+}
+
+impl Model for Gated {
+    fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
+        let flight = self.start(agent, released);
+        self.land(agent, flight())
+    }
+
+    fn start(&mut self, agent: AgentId, _: &[Released]) -> Flight {
+        let number = self.asked.entry(agent).or_default();
+        *number += 1;
+        let name = format!("{}#{number}", agent.0);
+        let script = self.scripts.get_mut(&agent).and_then(VecDeque::pop_front);
+        let (after, steps) = script.unwrap_or((None, vec![ModelStep::Done]));
+        self.log.say(format!("sent {name}"));
+        let log = self.log.clone();
+        Box::new(move || {
+            if let Some(what) = after {
+                log.wait(what);
+            }
+            log.say(format!("answered {name}"));
+            Landed::Steps(steps)
+        })
+    }
+}
+
+/// A tool that logs its start and its end; `after` holds it in between.
+struct Logged {
+    name: &'static str,
+    kind: Kind,
+    after: Option<&'static str>,
+    log: Arc<Log>,
+}
+
+impl Tool for Logged {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn kind(&self) -> Kind {
+        self.kind
+    }
+
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
+        let act = match self.kind {
+            Kind::Shell => Act::Run,
+            _ => Act::Read,
+        };
+        Ok(Wants::one(act))
+    }
+
+    fn run(&self, call: &Call, _: &Claims<'_>, _: &mut dyn FnMut(&str)) -> Outcome {
+        self.log.say(format!("{} starts", self.name));
+        if let Some(what) = self.after {
+            self.log.wait(what);
+        }
+        self.log.say(format!("{} ends", self.name));
+        Outcome {
+            did: Vec::new(),
+            status: Status::Ok,
+            text: call.subject.clone(),
+            receipt: Receipt {
+                record: None,
+                source: None,
+                coverage: Coverage::Whole,
+                lines: None,
+            },
+        }
+    }
+}
+
+struct Two(Logged, Logged);
+
+impl Tools for Two {
+    fn find(&self, name: &str) -> Option<&dyn Tool> {
+        let both = [&self.0, &self.1];
+        let found = both.into_iter().find(|tool| tool.name == name);
+        found.map(|tool| tool as &dyn Tool)
+    }
+}
+
+fn call(tool: &str, kind: Kind, subject: &str, args: &str) -> ModelStep {
+    ModelStep::Call {
+        tool: tool.into(),
+        kind,
+        subject: subject.into(),
+        args: args.into(),
+    }
+}
+
+fn answered(mut steps: Vec<ModelStep>) -> Vec<ModelStep> {
+    steps.push(ModelStep::Done);
+    steps
+}
+
+/// The main agent starts the two children and then says nothing more.
+fn parent() -> VecDeque<Answer> {
+    let spawn = |name, args| call("spawn", Kind::Spawn, name, args);
+    let both = vec![
+        spawn("slow", r#"{"task":"a","write":true}"#),
+        spawn("quick", "b"),
+    ];
+    VecDeque::from([(None, answered(both))])
+}
+
+struct Ran {
+    log: Arc<Log>,
+    journal: MemoryJournal,
+    shown: Vec<View>,
+}
+
+/// One session to its end, with `run` held until `release`.
+fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>) -> Ran {
+    let log = Arc::new(Log::default());
+    let mut model = Gated {
+        log: log.clone(),
+        ..Gated::default()
+    };
+    model.scripts.insert(AgentId::MAIN, parent());
+    model.scripts.insert(SLOW, slow.into());
+    model.scripts.insert(QUICK, quick.into());
+    let tool = |name, kind, after| Logged {
+        name,
+        kind,
+        after,
+        log: log.clone(),
+    };
+    let tools = Two(
+        tool("run", Kind::Shell, release),
+        tool("read", Kind::Read, None),
+    );
+    let (mut engine, _) = Engine::new();
+    let mut policy = MockPolicy::default();
+    let mut journal = MemoryJournal::default();
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(&mut journal),
+    };
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    });
+    let shown = driver.settle(&mut engine, &mut ports, 1_000);
+    Ran {
+        log,
+        journal,
+        shown,
+    }
+}
+
+fn text(of: &str) -> Vec<ModelStep> {
+    answered(vec![ModelStep::Text(of.into())])
+}
+
+fn read(of: &str) -> Vec<ModelStep> {
+    answered(vec![call("read", Kind::Read, of, "")])
+}
+
+fn before(log: &Log, first: &str, then: &str) -> bool {
+    matches!((log.at(first), log.at(then)), (Some(a), Some(b)) if a < b)
+}
+
+#[test]
+fn a_quick_child_is_not_held_by_a_slow_siblings_answer() {
+    let ran = session(
+        None,
+        vec![(Some("sent 2#2"), text("slow is done"))],
+        vec![(None, read("a")), (None, text("quick is done"))],
+    );
+    let log = &ran.log;
+    assert!(before(log, "sent 2#2", "answered 1#1"), "{:?}", log.rows());
+}
+
+/// One child runs a command that ends when the other's next request is out.
+/// The other's first answer asks for more calls than a step holds, which is
+/// answered with no site and no tool.
+fn beside_a_command() -> Ran {
+    let command = answered(vec![call("run", Kind::Shell, "make", "")]);
+    let too_many: Vec<ModelStep> = (0..9)
+        .map(|at| call("read", Kind::Read, &at.to_string(), ""))
+        .collect();
+    session(
+        Some("sent 2#2"),
+        vec![(None, command), (None, text("built"))],
+        vec![
+            (Some("run starts"), answered(too_many)),
+            (None, read("b")),
+            (None, text("quick is done")),
+        ],
+    )
+}
+
+#[test]
+fn a_request_leaves_while_a_siblings_command_runs() {
+    let ran = beside_a_command();
+    let log = &ran.log;
+    assert!(before(log, "sent 2#2", "run ends"), "{:?}", log.rows());
+    assert!(before(log, "run ends", "read starts"), "{:?}", log.rows());
+    let reads = log
+        .rows()
+        .iter()
+        .filter(|row| *row == "read starts")
+        .count();
+    assert_eq!(reads, 1);
+}
+
+#[test]
+fn a_replay_of_that_journal_shows_the_same() {
+    let ran = beside_a_command();
+    let (_, commands) = replay(ran.journal.events.clone());
+    let replayed: Vec<&View> = (commands.iter())
+        .filter_map(|command| match command {
+            Command::Show(view) => Some(view),
+            _ => None,
+        })
+        .collect();
+    let shown: Vec<&View> = (ran.shown.iter())
+        .filter(|view| !matches!(view, View::Owes { .. }))
+        .collect();
+    assert!(replayed.ends_with(&shown), "{replayed:?}\n{shown:?}");
+}
