@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-27-reading-a-long-session"
 title: "Reading a long session: search in the pager, shift+enter, a message of several lines, links; and what is not taken"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1792"
-milestone: null
+milestone: "v0.6.0-dev.93"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -242,3 +242,8 @@ Each with the default that is taken if nobody decides otherwise.
 - 2026-12-27: the first round of an outside review. Taken: the keyboard
   query is paired with one that is always answered and is given back
   while the terminal is lent; a link is closed where a row is cut.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: small steps that each ship alone, and what is not taken is said.
+  First release: v0.6.0-dev.93; the order is in
+  `docs/writfold/release-plan.md`.
