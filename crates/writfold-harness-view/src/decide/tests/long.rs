@@ -72,6 +72,7 @@ fn the_last_page_is_looked_at_before_a_yes_counts() {
     let asks = [script(6)];
     let mut boxed = Box::new(&asks, false);
     boxed.laid(&asks, room(80));
+    boxed.arm(true);
     boxed.tick(0, true);
     boxed.tick(ARM_MS, false);
     assert_eq!(boxed.key(Key::PageDown, &asks), []);

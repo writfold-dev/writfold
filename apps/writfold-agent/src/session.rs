@@ -12,7 +12,7 @@ use std::sync::Arc;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Event, View},
     id::AgentId,
     port::Model,
     turn::Ended,
@@ -25,6 +25,7 @@ mod opened;
 mod tooling;
 pub mod usage;
 pub(crate) use opened::journaled;
+use opened::shown;
 pub(crate) use tooling::{resume_work, tool_set};
 
 /// Where a session runs.
@@ -295,8 +296,12 @@ fn one_prompt(
     let set = tool_set(at, &policy);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
-    let (mut engine, first, mut file) =
-        journaled(&policy, &at.session, &mut driver, (&mut *model, out, false))?;
+    let (mut engine, first, mut file) = journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (&mut *model, out, false),
+    )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
@@ -305,12 +310,7 @@ fn one_prompt(
     for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
         crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
-    let mut scene = Scene::default();
-    for command in first {
-        if let Command::Show(view) = command {
-            scene.apply(&view);
-        }
-    }
+    let mut scene = shown(first);
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);

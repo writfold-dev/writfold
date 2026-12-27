@@ -10,22 +10,18 @@
 //! A box that opened with one request replies at once. One that opened with
 //! several keeps each answer in its tab and replies from the Review tab.
 //!
-//! No key answers what was not read. A box takes keys from [`ARM_MS`] after
-//! its first frame and [`QUIET_MS`] after the last key typed into the
-//! prompt (#970); a tab that opens takes none until it was drawn, and one
-//! that opened by itself, or for the first time, until [`ARM_MS`] after
-//! that. A permission opens on **No**. A command is never cut: a long one
-//! scrolls, and Yes acts once its last row was shown.
+//! No key answers what was not read, and none answers before the box has the
+//! keyboard: when that is, [`crate::keyboard`] says, for this box and for
+//! every other (#970, #1608). A tab that opens takes none until it was drawn,
+//! and one that an arrow opens for the first time until [`ARM_MS`] after
+//! that. A permission opens on **No**. A command is never cut: a long
+//! one scrolls, and Yes acts once its last row was shown.
 //!
-//! A letter that is no key of an armed box is dropped, never sent to the
-//! prompt behind it: a word that holds `y` or `1` must not answer. The last
-//! row counts them and names `ctrl+g`, which gives the keyboard back to the
-//! prompt until the operator pauses again (#1504).
-//!
-//! An Enter that follows typed or pasted text answers nothing: the prompt
-//! held a draft when the box opened, got text under it, or a letter was
-//! dropped. An arrow, a key of the box or a click lifts that; Esc always
-//! works (#1608).
+//! A letter that is no key of the box is dropped, never sent to the prompt
+//! behind it: a word that holds `y` or `1` must not answer. The last row
+//! counts them and names `ctrl+g`, which gives the keyboard back to the
+//! prompt (#1504). An Enter that follows one answers nothing until an arrow
+//! or a key of the box says which answer is meant (#1608).
 use crate::scene::AskRow;
 use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 
@@ -47,11 +43,9 @@ pub use paint::Painted;
 pub use text::{command_lines, command_rows, escape};
 pub use whole::{command_seen, whole};
 
-/// How long after its first frame a box, or a tab, starts taking keys.
+/// How long after its frame a tab an arrow opened, or a last page, starts
+/// taking keys that answer.
 pub const ARM_MS: u64 = 300;
-/// How long the operator has not typed into the prompt before a box that
-/// opens takes the keyboard (#970).
-pub const QUIET_MS: u64 = 1_000;
 /// The fewest rows of a command that show at once; a taller screen shows more.
 pub const WINDOW: usize = 6;
 /// How many leading words a session answer covers to begin with.
@@ -95,8 +89,6 @@ pub enum Key {
     Longer,
     /// A press on a row: focus it, or confirm it if focused.
     Click(usize),
-    /// `ctrl+g`: the keyboard goes back to the prompt.
-    Back,
 }
 
 /// What the operator answered, naming the request it was made on.
@@ -149,16 +141,16 @@ pub struct Box {
     review_window: usize,
     review_end: bool,
     review_seen: bool,
-    began: Option<u64>,
-    typed_at: Option<u64>,
+    /// The box has the keyboard, and whether it ever had.
     armed: bool,
+    met: bool,
+    /// The questions that opened by themselves so far.
+    turn: u64,
     /// Letters dropped since the last key the box acted on.
     dropped: usize,
-    /// Text was typed or pasted and no key has chosen since: Enter does not
+    /// A letter was dropped and no key has chosen since: Enter does not
     /// answer (#1608).
     stray: bool,
-    /// The keyboard was given back: the quiet time starts at the next tick.
-    given_back: bool,
     drawn_at: Option<u64>,
     /// The open tab also waits [`ARM_MS`] after it is drawn.
     wait: bool,
@@ -187,14 +179,13 @@ impl Box {
             review_window: 0,
             review_end: false,
             review_seen: false,
-            began: None,
-            typed_at: None,
             armed: false,
+            met: false,
+            turn: 0,
             dropped: 0,
-            stray: held,
-            given_back: false,
+            stray: false,
             drawn_at: None,
-            wait: true,
+            wait: false,
             now: 0,
         }
     }
@@ -224,7 +215,6 @@ impl Box {
     pub fn tick(&mut self, now_ms: u64, drawn: bool) {
         self.now = now_ms;
         if drawn {
-            self.began.get_or_insert(now_ms);
             self.drawn_at.get_or_insert(now_ms);
             match self.open {
                 Tab::Review => self.review_seen = true,
@@ -236,28 +226,29 @@ impl Box {
                 }
             }
         }
-        if std::mem::take(&mut self.given_back) {
-            self.typed_at = self.typed_at.max(Some(now_ms));
+    }
+
+    /// Give the box the keyboard, or take it away.
+    pub fn arm(&mut self, armed: bool) {
+        if self.armed && !armed {
+            (self.dropped, self.stray) = (0, false);
         }
-        let shown = (self.began).is_some_and(|at| now_ms >= at.saturating_add(ARM_MS));
-        let quiet = (self.typed_at).is_none_or(|at| now_ms >= at.saturating_add(QUIET_MS));
-        self.armed = self.armed || (shown && quiet);
+        (self.armed, self.met) = (armed, self.met || armed);
     }
 
-    /// The prompt got text while the box stood: Enter does not answer until
-    /// a key says which answer is meant.
-    pub fn stray(&mut self) {
-        self.stray = true;
+    /// How many questions the box opened by itself: each is one to read
+    /// before a key answers it.
+    pub fn opened(&self) -> u64 {
+        self.turn
     }
 
-    /// A key went to the prompt: a box not yet armed waits longer.
-    pub fn typed_into_prompt(&mut self, now_ms: u64) {
-        if !self.armed {
-            self.typed_at = self.typed_at.max(Some(now_ms));
-        }
+    /// Whether the open tab was answered, and waits to be taken away.
+    pub fn answered(&self) -> bool {
+        let all = self.drafts.iter().all(|draft| draft.sent);
+        all || self.draft().is_some_and(|draft| draft.sent)
     }
 
-    /// Whether the box has the keyboard yet.
+    /// Whether the box has the keyboard.
     pub fn armed(&self) -> bool {
         self.armed
     }
@@ -271,9 +262,12 @@ impl Box {
     /// Open `tab`. `alone`: it opened by itself, not by the operator's key.
     fn move_to(&mut self, tab: Tab, alone: bool) {
         self.open = tab;
+        self.turn = self.turn.saturating_add(u64::from(alone));
         self.drawn_at = None;
-        self.wait = alone
-            || !match tab {
+        // One that opened by itself is a question of its own, which has to
+        // get the keyboard first.
+        self.wait = !alone
+            && !match tab {
                 Tab::Review => self.review_seen,
                 Tab::Request(_) => self.draft().is_some_and(|draft| draft.seen),
             };
@@ -359,7 +353,7 @@ impl Box {
             )
             .collect();
         // What arrives before the box takes a key opened it too.
-        if !self.armed {
+        if !self.met {
             self.keeping |= self.drafts.len() > 1;
             self.drafts.iter_mut().for_each(|draft| draft.new = false);
         }

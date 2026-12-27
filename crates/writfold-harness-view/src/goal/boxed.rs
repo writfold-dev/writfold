@@ -1,16 +1,15 @@
 //! The box `/goal` shows before anything is opened. The operator typed the
 //! command, so Enter approves; Esc leaves everything as it was. A paste goes
-//! to the prompt, and nothing typed there is an answer.
+//! to the prompt, and nothing typed there is an answer: when the box has the
+//! keyboard, [`crate::keyboard`] says.
 use super::Stated;
 use crate::{
     cells::{self, Room},
     decide::{Key, Painted},
+    keyboard,
     line::{Line, Tone},
 };
 
-/// How long after its first frame the box takes Enter: the Enter that sent
-/// the command is not the one that approves it.
-const ARM_MS: u64 = 300;
 /// The cells of a row's name.
 const NAME: usize = 11;
 
@@ -20,8 +19,6 @@ pub struct GoalBox {
     pub stated: Stated,
     /// A turn runs: approving starts none.
     pub running: bool,
-    shown: Option<u64>,
-    now: u64,
     /// Something was typed that is no answer: Enter does not approve until an
     /// arrow says the box is meant.
     typing: bool,
@@ -36,23 +33,11 @@ impl GoalBox {
         }
     }
 
-    /// The loop's clock at a frame of the box.
-    pub fn tick(&mut self, now_ms: u64) {
-        self.shown.get_or_insert(now_ms);
-        self.now = now_ms;
-    }
-
-    /// The loop's clock between frames: nothing redraws an idle box.
-    pub fn clock(&mut self, now_ms: u64) {
-        self.now = now_ms;
-    }
-
     /// Take one key: whether the operator approved, once they said.
     pub fn key(&mut self, key: &Key) -> Option<bool> {
-        let armed = (self.shown).is_some_and(|at| self.now >= at.saturating_add(ARM_MS));
         match key {
             Key::Esc => return Some(false),
-            Key::Enter if armed && !self.typing => return Some(true),
+            Key::Enter if !self.typing => return Some(true),
             Key::Up | Key::Down => self.typing = false,
             Key::Char(_) | Key::Backspace => self.typing = true,
             Key::Enter
@@ -67,7 +52,6 @@ impl GoalBox {
             | Key::Other
             | Key::Shorter
             | Key::Longer
-            | Key::Back
             | Key::PageUp
             | Key::PageDown
             | Key::Wheel(_) => {}
@@ -75,8 +59,8 @@ impl GoalBox {
         None
     }
 
-    /// The box in `room`.
-    pub fn paint(&self, room: Room) -> Painted {
+    /// The box in `room`. `holds`: it has the keyboard.
+    pub fn paint(&self, room: Room, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         let push = |out: &mut Painted, line: Line| out.lines.push(cells::fit_line(line, room));
@@ -118,6 +102,10 @@ impl GoalBox {
         ]);
         push(&mut out, keeps);
         blank(&mut out);
+        if !holds {
+            push(&mut out, keyboard::row(room));
+            return out;
+        }
         let enter = match self.running {
             true => " approve",
             false => " approve and start",
@@ -145,12 +133,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn enter_approves_a_box_that_was_seen_and_typed_words_do_not() {
+    fn enter_approves_and_typed_words_do_not() {
         let mut boxed = GoalBox::default();
-        assert_eq!(boxed.key(&Key::Enter), None, "not yet shown");
-        boxed.tick(1_000);
-        assert_eq!(boxed.key(&Key::Enter), None, "too soon");
-        boxed.tick(1_000 + ARM_MS);
         assert_eq!(boxed.key(&Key::Char('y')), None);
         assert_eq!(boxed.key(&Key::Enter), None, "typed words");
         assert_eq!(boxed.key(&Key::Up), None);

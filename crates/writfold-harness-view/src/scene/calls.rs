@@ -24,6 +24,9 @@ pub const RECONCILED: &str =
 pub const ABANDONED: &str =
     "# abandoned: the turn was interrupted while this call ran; its attempt was recorded as failed";
 
+/// The trailer of an uncertain call the operator cleared.
+pub const CLEARED: &str = "# cleared: the operator looked at what it may have changed";
+
 /// A call that ended without an outcome and may have changed something.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Unsure {
@@ -47,6 +50,9 @@ impl Scene {
         fresh.call = Some(call);
         fresh.answer = self.answers.take(call);
         self.push(fresh);
+        if matches!(tool, "kb" | "run") {
+            self.ran.insert(call);
+        }
         self.status(agent, self.at_work(agent), true);
     }
 
@@ -112,6 +118,9 @@ impl Scene {
                 earlier: false,
             });
         }
+        if self.ran.remove(&call) {
+            self.ends = self.ends.wrapping_add(1);
+        }
         if let Some(block) = self.call(call) {
             block.tail = crate::drawn::drawn(trailer);
             block.failed = status != Status::Ok || did.iter().any(|did| did.failed());
@@ -130,6 +139,12 @@ impl Scene {
                 self.status(agent, self.at_work(agent), true);
             }
         }
+    }
+
+    /// How many turns and `kb` and `run` calls have ended: what a read
+    /// of the run is owed after.
+    pub fn settled(&self) -> u64 {
+        self.ends
     }
 
     /// A refusal as the engine shows it.

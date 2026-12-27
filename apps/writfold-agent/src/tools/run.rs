@@ -403,6 +403,7 @@ impl Run {
             }
             own::notes(failed, (tree, written), text);
             repos::note(failed, tree, kept, text);
+            self.other_note(words, tree, text);
         }
         self.roots_note(open, text);
         self.lost_note(text);
@@ -430,6 +431,31 @@ impl Run {
         }
     }
 
+    /// A name a command starts that is not the file the operator's shell
+    /// starts (#1112): the program it named, and those a project's files
+    /// call for, which its own programs start by name.
+    fn other_note(&self, words: Option<&[String]>, tree: &std::path::Path, text: &mut String) {
+        let mut names = crate::roots::wanted(tree);
+        let named = words.and_then(<[String]>::first);
+        names.extend(named.map(String::as_str).filter(|name| !name.contains('/')));
+        names.sort_unstable();
+        names.dedup();
+        for (name, theirs, got) in self.roots.now().others(&names) {
+            // For a name the model gave, no path of the operator's is said.
+            let is = if named.is_some_and(|named| named == name) {
+                format!("another program of the name `{name}` stands on your PATH")
+            } else {
+                let (got, theirs) = (got.display(), theirs.display());
+                format!(
+                    "in a command `{name}` is {got}, not {theirs} as in your shell, which commands are not shown"
+                )
+            };
+            text.push_str(&format!(
+                "\nnote: {is}\nnext: tell the operator; the next start asks to show it\n"
+            ));
+        }
+    }
+
     /// What the tool roots did or did not do, when it matters. A command
     /// with no sandbox sees what a root would have shown, so roots nobody
     /// accepted are nothing to it (#1350).
@@ -439,6 +465,12 @@ impl Run {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
         } else if roots.waiting.is_some() && !free {
             text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
+        }
+        for (library, why) in roots.unshown_libraries().iter().filter(|_| !free) {
+            let library = library.display();
+            text.push_str(&format!(
+                "\ntool roots: {library} is not shown: {why}\nnext: tell the operator; the next start asks about what is loaded then\n"
+            ));
         }
     }
 }

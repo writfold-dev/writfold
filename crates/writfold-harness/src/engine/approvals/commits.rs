@@ -57,7 +57,7 @@ fn on(folder: Option<&str>, branch: &str) -> u64 {
 /// The site's verdict with another decision and its words.
 pub(super) fn said(of: &Verdict, decision: Decision, reason: &str, fix: &str) -> Verdict {
     let mut verdict = Verdict::deny(reason, fix);
-    verdict.decision = decision;
+    verdict.decision = decision.into();
     verdict.injected = of.injected.clone();
     if fix.is_empty() {
         verdict.fix = None;
@@ -147,7 +147,7 @@ impl Engine {
         // commit is `permit`'s, as for every call.
         match commit::admit(
             held,
-            verdict.decision,
+            verdict.decision.word(),
             Standing::Held,
             &plan.places,
             asked,

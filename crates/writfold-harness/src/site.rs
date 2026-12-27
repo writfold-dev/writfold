@@ -181,10 +181,59 @@ pub struct Parts {
     pub brought: Vec<Option<String>>,
 }
 
-/// One site's answer. The decision type is Core's: this crate adds none.
+/// Where a question to the operator comes from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Origin {
+    /// A rule written with `ask`: open lets it through and says so.
+    Written,
+    /// A refusal for something owed, put to the operator after the same
+    /// call was refused twice. Nothing owed is let through for it: in open,
+    /// where nobody is asked, it stays a refusal.
+    Owed,
+}
+
+/// What a site rules. The three words are Core's; a question also says
+/// where it comes from, so that no reader takes one kind for the other.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Ruling {
+    Pass,
+    Deny,
+    Ask(Origin),
+}
+
+impl Ruling {
+    /// Core's word for it.
+    pub fn word(self) -> Decision {
+        match self {
+            Ruling::Pass => Decision::Pass,
+            Ruling::Deny => Decision::Deny,
+            Ruling::Ask(_) => Decision::Ask,
+        }
+    }
+}
+
+/// A bare `Ask` is a rule's own: a refusal that was escalated has to be
+/// named as one.
+impl From<Decision> for Ruling {
+    fn from(word: Decision) -> Self {
+        match word {
+            Decision::Pass => Ruling::Pass,
+            Decision::Deny => Ruling::Deny,
+            Decision::Ask => Ruling::Ask(Origin::Written),
+        }
+    }
+}
+
+impl PartialEq<Decision> for Ruling {
+    fn eq(&self, word: &Decision) -> bool {
+        self.word() == *word
+    }
+}
+
+/// One site's answer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Verdict {
-    pub decision: Decision,
+    pub decision: Ruling,
     /// Why, in Core's words. Empty on a pass.
     pub reason: String,
     /// The one next step that would meet what is owed.
@@ -201,7 +250,7 @@ pub struct Verdict {
 impl Verdict {
     pub fn pass() -> Self {
         Verdict {
-            decision: Decision::Pass,
+            decision: Ruling::Pass,
             reason: String::new(),
             fix: None,
             injected: Vec::new(),
@@ -221,7 +270,7 @@ impl Verdict {
     /// A refusal that names what is owed and the step that meets it.
     pub fn deny(reason: &str, fix: &str) -> Self {
         Verdict {
-            decision: Decision::Deny,
+            decision: Ruling::Deny,
             reason: reason.to_owned(),
             fix: Some(fix.to_owned()),
             injected: Vec::new(),
@@ -233,7 +282,7 @@ impl Verdict {
     /// What an unanswered site gets: the posture is closed, so no pass.
     pub fn expired(site: Site) -> Self {
         Verdict {
-            decision: Decision::Deny,
+            decision: Ruling::Deny,
             reason: format!(
                 "the {} site did not answer before its deadline; an undecided site never passes",
                 site.name()

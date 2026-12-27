@@ -356,3 +356,20 @@ fn write(
         Err(error) => Err(error.into()),
     }
 }
+
+/// By how many files the index on `conn` is behind `now`; `None` when the
+/// two cannot be compared. For a reader that refreshes nothing.
+pub(super) fn behind_by(
+    conn: &Connection,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    old: &Stored,
+    now: &Snapshot,
+) -> Result<Option<usize>> {
+    if old.pin.digest == now.pin.digest {
+        return Ok(Some(0));
+    }
+    match to_read((repo, git), old, now, &BTreeSet::new())? {
+        Some(read) => Ok(Some(files::count(conn, ws, (&read.0, &read.1))?)),
+        None => Ok(None),
+    }
+}

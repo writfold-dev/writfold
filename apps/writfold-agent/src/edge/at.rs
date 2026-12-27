@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::list;
 use writfold_harness_view::paths::{self, Found, Picked, Typed, Word};
+use writfold_harness_view::words;
 
 /// What goes to the loop.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -33,6 +34,8 @@ pub enum Said {
         paths: Vec<String>,
         unlooked: Vec<String>,
         places: Vec<(usize, usize)>,
+        /// The skills to load, each once (#1669).
+        skills: Vec<String>,
     },
     /// A ninth path was asked for.
     Full,
@@ -50,6 +53,12 @@ pub enum Said {
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.
     Marks(Vec<(usize, usize)>),
+    /// Where the draft's command and its named skills are (#1669).
+    Acts(Vec<(usize, usize)>),
+    /// Enter or Tab on a skill that cannot be loaded, and why.
+    Off(String),
+    /// The list of skills under the word at the cursor.
+    Skills(Option<words::Listing>),
 }
 
 fn said(said: Said) -> Input {
@@ -147,7 +156,7 @@ pub(super) struct Listing {
 
 impl Reader {
     fn listed_word(&self) -> Option<Word> {
-        let command = self.draft.text().starts_with('/') && !self.draft.leads_as_prompt();
+        let command = self.draft.text().starts_with('/') && !self.prompts();
         self.draft.word().filter(|_| !command)
     }
 
@@ -169,6 +178,7 @@ impl Reader {
             self.listing.said.clone_from(&word);
             out.push(said(Said::Word(word)));
         }
+        self.say_skills(out);
     }
 
     /// A key the file list takes. A space is noted and left to the editor.
@@ -210,7 +220,9 @@ impl Reader {
         };
         let mut out = match path {
             // Typed to its end already: the key sends it.
-            Some(path) if enter && path == word.letters && self.draft.by_keys(&word) => {
+            Some(path)
+                if enter && words::sends(&word.letters, &path, self.draft.by_keys(&word)) =>
+            {
                 self.draft.typed(&word, Picked::taken(&path));
                 self.send()
             }
@@ -246,7 +258,7 @@ impl Reader {
         }
         // Decided here, where the blocks are: a prompt, or a line that may
         // be a command.
-        let prompt = self.draft.leads_as_prompt();
+        let prompt = self.prompts();
         let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         if prompt {
@@ -331,14 +343,21 @@ impl Reader {
         let paths = self.draft.paths();
         // The prompt is sent trimmed: the places are of what is sent.
         let cut = self.draft.sent().1;
-        let places = (self.draft.places().into_iter())
+        let acts = self.acts();
+        let skills = acts.ids();
+        let named = acts.named.into_iter().map(|one| one.span.range());
+        let mut places: Vec<(usize, usize)> =
+            (self.draft.places().into_iter()).chain(named).collect();
+        places.sort_unstable();
+        let places = (places.into_iter())
             .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
             .collect();
-        let some = !paths.is_empty() || !unlooked.is_empty();
+        let some = !paths.is_empty() || !unlooked.is_empty() || !skills.is_empty();
         some.then_some(said(Said::Brought {
             paths,
             unlooked,
             places,
+            skills,
         }))
     }
 }

@@ -1,11 +1,12 @@
 //! `/goal` on the loop's side (#1600): what it says of the goal as the rows
 //! have it, and the box that asks before one is opened. It takes the
-//! prompt's place while no request waits, and its keys are the box's.
+//! prompt's place while no request waits and it has the keyboard.
 use super::{Present, Step};
 use writfold_harness_view::{
     cells::Room,
     decide::Key,
     goal::{self, GoalBox, Stated, Typed},
+    line::Line,
     scene::Scene,
 };
 
@@ -35,6 +36,7 @@ impl Present {
             (Ok(Typed::Set(_)), Some(stated)) => goal::second(&stated),
             (Ok(Typed::Set(stated)), None) => {
                 self.goal_box = Some(GoalBox::new(stated, running));
+                self.ask.goal = self.ask.opened();
                 return Some(Asked::Shown);
             }
         };
@@ -44,8 +46,7 @@ impl Present {
 
     /// The box was answered: the goal to open, when it was approved.
     pub(crate) fn close_goal_box(&mut self, approved: bool) -> Option<Stated> {
-        self.surface.set_box(None);
-        self.shared.set_box(false, false);
+        self.no_box();
         self.shared.set_editable(false);
         let boxed = self.goal_box.take()?;
         approved.then_some(boxed.stated)
@@ -61,18 +62,10 @@ impl Present {
         answer.map_or(Step::Continue, Step::Goal)
     }
 
-    /// Put the box in the prompt's place. The rows it takes.
-    pub(super) fn paint_goal_box(&mut self, room: Room) -> usize {
-        let now = self.ask.now;
-        let Some(boxed) = self.goal_box.as_mut() else {
-            return 0;
-        };
-        boxed.tick(now);
-        let painted = boxed.paint(room);
-        let rows = painted.lines.len();
-        self.surface.set_box(Some(painted.lines));
-        self.shared.set_box(true, false);
+    /// The box's rows. `holds`: it has the keyboard.
+    pub(super) fn paint_goal_box(&mut self, room: Room, holds: bool) -> Option<Vec<Line>> {
+        let painted = self.goal_box.as_ref()?.paint(room, holds);
         self.shared.set_editable(true);
-        rows
+        Some(painted.lines)
     }
 }

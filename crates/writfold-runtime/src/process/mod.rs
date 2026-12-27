@@ -2,6 +2,7 @@
 mod error;
 mod runner;
 mod supervisor;
+mod watch;
 
 pub use error::{ProcessError, signal_name};
 pub use runner::{
@@ -9,6 +10,7 @@ pub use runner::{
 };
 pub(crate) use runner::{check_stop, run};
 pub use supervisor::ProcessSupervisor;
+pub use watch::Watcher;
 use writfold_domain::ByteCount;
 
 #[derive(Clone, Copy, Debug)]

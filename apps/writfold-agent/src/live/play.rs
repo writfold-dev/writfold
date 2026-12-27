@@ -33,9 +33,11 @@ use writfold_harness_view::{
     status::{Fields, News, Pay, Place},
 };
 
+mod asked;
 mod events;
 mod modes;
 mod starting;
+use asked::{heard, model, settle};
 
 pub(crate) use events::answer_event;
 use events::command_event;
@@ -165,12 +167,14 @@ impl Table<'_> {
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
+        present.shared.skills.tell(live.facts.declared.clone());
         let keys = edge::input_with(present.shared.clone(), recall);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
-            present.declared = live.facts.declared.clone();
+            present.shared.skills.tell(live.facts.declared.clone());
+            present.knows(&live.facts.declared, &live.facts.kb);
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -264,13 +268,7 @@ impl Table<'_> {
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
         loop {
-            while let Ok(views) = live.views.try_recv() {
-                for view in &views {
-                    scene.apply(present.heard_of(view));
-                }
-                busy = scene.working(AgentId::MAIN);
-                present.clock.mark(Cause::Stream);
-            }
+            busy = heard((&mut scene, present), live, busy);
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
@@ -312,6 +310,7 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+                Step::Slash(Command::Settle) => settle(present, (&scene, busy), live),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
@@ -333,26 +332,6 @@ impl Table<'_> {
             }
         }
     }
-}
-
-/// `/model ID`: taken for the next request, or why not.
-fn model(
-    choice: ModelChoice,
-    force: bool,
-    (present, scene): (&mut Present, &mut Scene),
-    live: &Live,
-) {
-    match present.refusal(&choice).filter(|_| !force) {
-        Some(why) => scene.note(&escape(&why)),
-        None => {
-            let event = model_event(choice);
-            if let Event::Model(sent) = &event {
-                scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
-            }
-            send(live, event);
-        }
-    }
-    present.clock.mark(Cause::Input);
 }
 
 /// The session `/new` or `/resume ID` opens, or why not now. It is looked at

@@ -109,8 +109,6 @@ struct State {
     /// its request.
     yes: Option<u64>,
     happened: Vec<Happened>,
-    /// Shown already, and still to be written.
-    unwritten: Vec<Happened>,
 }
 
 /// Why a turn's end is refused.
@@ -170,15 +168,6 @@ impl Shared {
     /// Keep what happened where no call of the worker's can take it now.
     pub fn keep(&self, happened: Happened) {
         self.state().happened.push(happened);
-    }
-
-    /// Keep what was shown at once, for the journal.
-    pub fn keep_unwritten(&self, happened: Happened) {
-        self.state().unwritten.push(happened);
-    }
-
-    pub fn unwritten(&self) -> Vec<Happened> {
-        std::mem::take(&mut self.state().unwritten)
     }
 
     /// What happened since this was last asked.

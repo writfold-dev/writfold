@@ -8,6 +8,56 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.3
+
+**In the harness**
+
+- **A skill is named anywhere in a prompt** ([#1669](https://github.com/writfold-dev/writfold/issues/1669)). `/` at the start of a word lists the declared skills, and a prompt that holds `/ID` of one loads it, as `/skills ID` does. The word of a command, a named skill and a picked path are coloured in the prompt if and only if they act. A prompt that names files or skills, typed into a running turn, now goes with that turn's next request; before, one with files waited for the turn's end.
+
+- **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
+
+- **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
+
+## v0.6.0-dev.91.7.2
+
+**In the harness**
+
+- **fix: a decision box takes no key that was meant for the prompt** ([the decision box](harness.md#the-decision-box)). **Update if you answer boxes, in `ask`, `confirm` or any other mode, or use `/goal`.** Every box follows one rule now: a request, a question, the goal's, the first start's, the one of open and a report's. It has the keyboard by itself only over a prompt that stayed empty for a second since the box was shown and since your last key. Until then your keys go to the prompt and its lists, which stay on the screen under the box.
+  - **What you can notice:** with a draft in the prompt a box waits for `ctrl+g` before it takes an answer, however long you pause, and its last row says `ctrl+g to answer`. `ctrl+g` again gives the keyboard back and leaves the draft as it was; the box then waits for `ctrl+g`. When several boxes come, each one waits its own second. A click on a box that waits does nothing.
+
+- **fix: in open, what is owed is no longer let through** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). A rule that denies for something owed (a read, a gate, a checkpoint) refused a call twice, and open then let the same call pass the third time. It now stays refused until what is owed is met. A rule written with `ask` passes in open as before.
+
+- **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
+
+- **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
+
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
+
+- **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
+
+- **After a resume that finds a gate call did file its receipt, the model is told** ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). Before, only you were told, and the model could run the gate again to find out. A journal that holds this is refused by an older binary.
+
+- **`/settle` answers whatever holds a session, and `/status clear` is gone** ([#1555](https://github.com/writfold-dev/writfold/issues/1555)). An open gate attempt has its box without waiting for a refused call, in every mode; an uncertain call has one that says which call and what clearing means. One box at a time, the oldest first. A cleared call gets a journal line of its own and stays cleared over a resume; a binary from before this line refuses a journal that holds it.
+
+- **fix: `npm` installed under your home, and a node that loads libraries from its own folder, run in commands** ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). The box names the parts of npm's own package, not the `lib` around it, which holds npm's `.npmrc` and stays hidden; where a node loads shared libraries from that `lib`, each library file is named. A command gets the program your shell gets: the sandbox has the folder links the shown programs go through, such as a tool manager's `current`, its `PATH` is in your order, and a result says so when a name got another file. The box writes each folder once. A yes to a library's link holds for the file it led to, and the box names a library it may not show, with the reason.
+
+- **The model is told that `read` and `search` take a folder the session shows** ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). Their descriptions say so now, so reading there needs no command ([harness](harness.md)).
+
+- **fix: the box of a claimed goal closes with its goal** ([#1664](https://github.com/writfold-dev/writfold/issues/1664)), and the turn goes on. **fix: what was shown of a goal holds after a kill** ([#1665](https://github.com/writfold-dev/writfold/issues/1665)): an approval or an end is on the disk before it is shown.
+
+**In core**
+
+- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
+
+- **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
+- **The laws' pages say which proved kernels are not called yet** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). `docs/writfold/laws.md` and the laws table of the assurance guide mark 29 linked kernels *proved, not yet run* and count the 47 laws that only they carry. No command answers differently.
+
+**In the KB**
+
+- **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
+  - **What you can notice:** if you have a gate whose command is `writfold kb find --where … --expect …` (a query gate) and a definition file under `.writfold/vocabulary/` did not read at some time, it may hold a pass it should not: the pass stays `satisfied` after the repair when the gate's scope does not cover that file, and while the file is still broken. You can see it: `writfold kb vocab check` names a file that does not read, and the gate's receipt in the run is older than your repair. Run the gate again: `writfold kb gate run NAME`.
+
 ## v0.6.0-dev.91.7.1
 
 Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).

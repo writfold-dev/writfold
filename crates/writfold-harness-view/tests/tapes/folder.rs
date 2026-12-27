@@ -37,7 +37,7 @@ pub(super) fn tape() -> Vec<Step> {
         question: Some(question),
         detail: Box::default(),
     }));
-    tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
+    tape.extend([Step::Frame(1_000), Step::Frame(2_000)]);
     tape
 }
 

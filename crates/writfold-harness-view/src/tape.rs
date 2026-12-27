@@ -10,6 +10,7 @@ use crate::cells::Room;
 use crate::{
     decide::{self, Reply},
     glyph,
+    keyboard::{Front, Keyboard, Press},
     line::{Fill, Line, Tone},
     live::Composer,
     openview,
@@ -30,8 +31,10 @@ pub enum Step {
     /// The first rows of a session (#913).
     Opened(crate::scene::Opening),
     /// A key of the decision box (#551), at the time the last
-    /// [`Step::Frame`] gave: a box not yet armed takes it not at all.
+    /// [`Step::Frame`] gave: a box that waits takes it not at all.
     Ask(decide::Key),
+    /// `ctrl+g`: the box takes the keyboard, or gives it back.
+    Toggle,
     /// A frame was painted at this time, in milliseconds.
     Frame(u64),
     /// The terminal shows no colour.
@@ -62,6 +65,9 @@ pub struct Session {
     pub picker: Picker,
     /// The decision box, while a request waits.
     pub boxed: Option<decide::Box>,
+    /// Who has the keyboard, and the last frame's time.
+    pub keys: Keyboard,
+    pub now: u64,
     /// The prompt holds a draft when a box opens.
     pub drafting: bool,
     /// No colour: a box brackets its open tab.
@@ -99,13 +105,29 @@ impl Session {
             }
             Step::Opened(with) => self.scene.opened(with),
             Step::NoColour => self.bare = true,
-            Step::Drafting => self.drafting = true,
+            Step::Drafting => {
+                self.drafting = true;
+                self.keys.prompt(true, false);
+            }
+            Step::Toggle => {
+                self.keys.press(Press {
+                    from: self.now,
+                    to: self.now,
+                    toggles: true,
+                    over: false,
+                });
+                self.arm();
+            }
             Step::Frame(ms) => {
                 self.scene.clock(*ms);
+                self.now = *ms;
                 self.open_box();
                 if let Some(boxed) = self.boxed.as_mut() {
                     boxed.tick(*ms, true);
+                    let turn = boxed.opened();
+                    self.keys.shows(Front { nth: 0, turn }, None, *ms);
                 }
+                self.arm();
                 self.lay();
             }
             Step::Ask(key) => {
@@ -113,6 +135,7 @@ impl Session {
                     self.replies
                         .extend(boxed.key(key.clone(), &self.scene.asks));
                 }
+                self.arm();
                 self.lay();
             }
             Step::Key(key) => {
@@ -122,6 +145,14 @@ impl Session {
         }
         let roster = self.roster();
         self.picker.settle(&roster);
+    }
+
+    /// The box has the keyboard while its question is the one that took it.
+    fn arm(&mut self) {
+        let holder = self.keys.holder(self.now);
+        if let Some(boxed) = self.boxed.as_mut() {
+            boxed.arm(holder.is_some_and(|front| front.turn == boxed.opened()));
+        }
     }
 
     /// An open box follows the queue.

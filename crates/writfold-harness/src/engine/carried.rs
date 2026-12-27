@@ -21,7 +21,7 @@ pub(super) fn stop_input(state: &mut Agent, wait: Consult, verdict: &mut Verdict
         .collect();
     state.brought = brought;
     if verdict.decision == Decision::Pass || !crate::turn::carried(&known) {
-        return Input::StopJudged(wait, verdict.decision);
+        return Input::StopJudged(wait, verdict.decision.word());
     }
     if let Some(parts) = verdict.parts.as_mut() {
         parts.carried = true;

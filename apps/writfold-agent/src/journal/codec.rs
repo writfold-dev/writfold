@@ -2,11 +2,11 @@
 //! (#470). Plain JSON, so a person can read a session after a crash; the
 //! encoding is parsing and printing only, tested by round trip.
 use serde_json::{Value, json};
-use writfold_core::guard::Decision;
+
 use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
-    site::Verdict,
+    site::{Origin, Ruling, Verdict},
     tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
 };
 
@@ -34,11 +34,13 @@ pub(super) fn kind_name(kind: Kind) -> &'static str {
         .map_or("unknown", |(_, name)| name)
 }
 
-fn decision_name(decision: Decision) -> &'static str {
-    match decision {
-        Decision::Pass => "pass",
-        Decision::Deny => "deny",
-        Decision::Ask => "ask",
+fn ruling_name(ruling: Ruling) -> &'static str {
+    match ruling {
+        Ruling::Pass => "pass",
+        Ruling::Deny => "deny",
+        Ruling::Ask(Origin::Written) => "ask",
+        // A resume judges the call as it was judged: open refuses this one.
+        Ruling::Ask(Origin::Owed) => "ask_owed",
     }
 }
 
@@ -85,7 +87,7 @@ fn verdict(verdict: &Verdict) -> Value {
                "deny": parts.deny, "times": parts.times, "carried": parts.carried,
  "brought": parts.brought})
     });
-    json!({"decision": decision_name(verdict.decision), "reason": verdict.reason,
+    json!({"decision": ruling_name(verdict.decision), "reason": verdict.reason,
            "fix": verdict.fix, "injected": injected, "record": verdict.record,
            "parts": parts})
 }
@@ -187,6 +189,18 @@ pub fn applied(event: &Event) -> Value {
     json!({"applied": body})
 }
 
+fn uncertain(count: &Count) -> Value {
+    match count {
+        Count::Carried => json!(false),
+        Count::Dismissed => json!(true),
+        Count::Filed {
+            call,
+            what,
+            receipt,
+        } => json!({"call": call.0, "what": what, "receipt": receipt}),
+    }
+}
+
 /// The events a host raises about a way out (#456), and what the session is
 /// set up with.
 fn hosted(event: &Event) -> Value {
@@ -195,9 +209,7 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
+        Event::Uncertain(count) => json!({"uncertain": uncertain(count)}),
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})

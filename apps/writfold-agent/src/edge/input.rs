@@ -70,8 +70,13 @@ pub enum Input {
     },
     /// What the file list and its names say (#1043).
     File(at::Said),
-    /// A key of the decision box, which has the keys while it is armed.
-    Box(writfold_harness_view::decide::Key),
+    /// A key of the box in front, which had the keyboard when it was pressed.
+    Box(
+        writfold_harness_view::keyboard::Front,
+        writfold_harness_view::decide::Key,
+    ),
+    /// `ctrl+g`: the keyboard went to the box, or back to the prompt.
+    Keyboard,
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
     /// A key of the rewind list (#454).
