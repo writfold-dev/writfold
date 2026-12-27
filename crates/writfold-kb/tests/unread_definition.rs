@@ -179,6 +179,30 @@ fn permissions_bind() -> TestResult<bool> {
     Ok(bound)
 }
 
+/// Do `run`, the test called `test`, bound by permissions. The unit gate runs
+/// as root, which reads any folder unless it gives that up: there the test is
+/// run again without the two capabilities.
+fn bound(test: &str, run: impl FnOnce() -> TestResult) -> TestResult {
+    const AGAIN: &str = "WRITFOLD_TEST_BOUND";
+    if permissions_bind()? {
+        return run();
+    }
+    if std::env::var_os(AGAIN).is_some() {
+        return Err("root reads every folder even without the capabilities".into());
+    }
+    let out = std::process::Command::new("setpriv")
+        .arg("--bounding-set=-dac_override,-dac_read_search")
+        .arg(std::env::current_exe()?)
+        .args([test, "--exact"])
+        .env(AGAIN, "1")
+        .output()?;
+    let said = String::from_utf8_lossy(&out.stdout);
+    match out.status.success() && said.contains("1 passed") {
+        true => Ok(()),
+        false => Err(format!("{said}{}", String::from_utf8_lossy(&out.stderr)).into()),
+    }
+}
+
 /// Two seeds whose KBs meet a namespace's shadow of the root.
 const GATE: [u64; 2] = [7, 9];
 
@@ -194,20 +218,30 @@ fn share(step: usize) -> (Vec<u64>, usize) {
 
 #[test]
 fn a_break_never_turns_a_verdict_into_the_other_one() -> TestResult {
-    assert!(permissions_bind()?, "run the tests as an ordinary user");
-    none_turns(share(1).0, Sets::Singly)
+    bound("a_break_never_turns_a_verdict_into_the_other_one", || {
+        none_turns(share(1).0, Sets::Singly)
+    })
 }
 
 #[test]
 fn nor_do_two_breaks_at_once() -> TestResult {
     let (seeds, step) = share(29);
-    none_turns(seeds, Sets::Pairs { step })
+    bound("nor_do_two_breaks_at_once", || {
+        none_turns(seeds, Sets::Pairs { step })
+    })
 }
 
 /// A namespace's folder that cannot be listed while the root declares the
 /// same name: the name is not the root's.
 #[test]
 fn an_unlisted_namespace_never_gives_way_to_the_root() -> TestResult {
+    bound(
+        "an_unlisted_namespace_never_gives_way_to_the_root",
+        unlisted_beside_the_root,
+    )
+}
+
+fn unlisted_beside_the_root() -> TestResult {
     let w = world(&[])?;
     let file = |dir: &str, name: &str| format!(".writfold/vocabulary/{dir}/{name}.toml");
     let life = |from: &str, to: &str| {
