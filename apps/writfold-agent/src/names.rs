@@ -91,7 +91,7 @@ impl Held {
             folder,
             paths: rows,
             all,
-            listing: self.walking && self.files.is_empty(),
+            listing: self.walking && (self.files.is_empty() || all == 0),
         };
         // A closed queue: the loop has gone.
         drop(
@@ -207,5 +207,36 @@ mod tests {
             ..Found::default()
         };
         assert_eq!(rows.recv(), Some(Input::File(Said::Rows(found))));
+    }
+
+    /// #1703: the names held have no such file, and the walk that runs may
+    /// find one.
+    #[test]
+    fn no_row_before_the_walk_ends_is_said_to_be_listing() {
+        let to = Queue::new(8);
+        let rows = to.clone();
+        let (back, _walked) = mpsc::channel();
+        let mut held = Held {
+            tree: PathBuf::from("/nowhere"),
+            to,
+            shared: Arc::default(),
+            back,
+            files: Arc::new(["a.rs".to_owned()].into()),
+            walking: true,
+            fresh: None,
+            letters: String::new(),
+        };
+        let mut said = |letters: &str| {
+            held.take(Ask::Rows {
+                letters: letters.to_owned(),
+                opened: false,
+            });
+            match rows.recv() {
+                Some(Input::File(Said::Rows(found))) => Some((found.all, found.listing)),
+                _ => None,
+            }
+        };
+        assert_eq!(said("a"), Some((1, false)));
+        assert_eq!(said("b"), Some((0, true)));
     }
 }

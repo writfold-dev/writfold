@@ -290,6 +290,7 @@ impl Present {
     /// is drawn again until it does: with no turn running nothing else asks
     /// for a frame (#956).
     pub(super) fn drawn(&mut self, scene: &Scene) {
+        self.files.list.drawn();
         let (front, asked) = self.ask.drawn.unzip();
         self.shared.stands(front, asked.flatten());
         // What was typed for a screen that gave way has ended (#1120).

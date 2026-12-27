@@ -9,6 +9,10 @@
 //! Once the prompt has held anything, or the keyboard was given back, only
 //! `ctrl+g` gives it to the box: a pause in typing never does.
 //!
+//! An Enter in the second after a key of a box, when the box is gone and no
+//! other key came between, is dropped: it was pressed for the box, and would
+//! send a draft that nobody finished.
+//!
 //! The law: a box is answered only by a key pressed after it had the
 //! keyboard. The next question of a queue is a box of its own ([`Front`]),
 //! so it never has the keyboard from the one before.
@@ -38,8 +42,9 @@ pub struct Press {
     /// The earliest it can have been pressed, and when it was read.
     pub from: u64,
     pub to: u64,
-    /// It is `ctrl+g`.
+    /// It is `ctrl+g`; it is Enter.
     pub toggles: bool,
+    pub enter: bool,
     /// A screen over the session has the keys: the pager, `/usage`.
     pub over: bool,
 }
@@ -54,6 +59,8 @@ pub enum Goes {
     Taken,
     /// `ctrl+g` gave it back to the prompt.
     Given,
+    /// Nowhere: an Enter that was pressed for a box that is gone.
+    Dropped,
 }
 
 /// The box in front, from its first frame.
@@ -78,6 +85,9 @@ pub struct Keyboard {
     /// The last key that did not go to a box, and how many there were.
     typed: Option<u64>,
     keys: u64,
+    /// The last key went to a box, or was dropped after one: an Enter before
+    /// this time is no key for the prompt.
+    boxed: u64,
     /// The prompt holds something; a list is open.
     text: bool,
     list: bool,
@@ -115,6 +125,7 @@ impl Keyboard {
     }
 
     fn count(&mut self, at: u64) {
+        self.boxed = 0;
         self.typed = self.typed.max(Some(at));
         self.keys = self.keys.saturating_add(1);
     }
@@ -172,10 +183,17 @@ impl Keyboard {
                 return if holds { Goes::Given } else { Goes::Taken };
             }
             if holds {
+                self.boxed = press.to.saturating_add(QUIET_MS);
                 return Goes::Box(front.front);
             }
         }
+        let until = self.boxed;
         self.count(press.to);
+        if press.enter && press.from < until {
+            // One held down stays dropped.
+            self.boxed = until.max(press.to.saturating_add(ASKED_MS));
+            return Goes::Dropped;
+        }
         Goes::Prompt
     }
 

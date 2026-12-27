@@ -8,6 +8,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+**In the harness**
+
+- **fix: a file found late under `@` takes no focus, and Enter during the first listing sends nothing** ([#1703](https://github.com/writfold-dev/writfold/issues/1703)). A row once in focus stays there until you move or type. While the files are still being listed and none holds your letters, Enter and Tab wait up to 200 ms and then only say so; before, Enter sent the half-typed prompt.
+
+- **fix: an Enter pressed twice on a decision box sends no draft** ([the decision box](harness.md#the-decision-box)). One in the second after your answer, with no other key between, is dropped.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**

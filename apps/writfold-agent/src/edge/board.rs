@@ -2,7 +2,7 @@
 //! crate decides). The loop says which box it drew and when; the reader asks
 //! at each key, for it alone knows the prompt and the last key as they are.
 use super::{Input, Reader, ctrl, pick::Shared};
-use crossterm::event::{Event, KeyEvent, KeyEventKind};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind};
 use std::time::{Duration, Instant};
 use writfold_harness_view::keyboard::{Front, Goes, Keyboard, Press};
 
@@ -185,11 +185,17 @@ impl Reader {
                 from,
                 to,
                 toggles,
+                enter: key.code == KeyCode::Enter && key.modifiers.is_empty(),
                 over,
             })
         });
         match goes {
             Goes::Prompt => None,
+            Goes::Dropped => {
+                let draft = !self.draft.text().is_empty();
+                let say = draft.then_some(Input::File(super::at::Said::Doubled));
+                Some(say.into_iter().collect())
+            }
             Goes::Taken | Goes::Given => Some(vec![Input::Keyboard]),
             // The whole request, in the pager.
             Goes::Box(_) if ctrl(&key, 'o') => {
@@ -210,6 +216,17 @@ impl Reader {
         let text = !self.draft.text().is_empty();
         self.shared.board(|keys, _| keys.prompt(text, list));
     }
+}
+
+/// These inputs, and before a command among them how many keys there were as
+/// it was read: the box it opens is asked for as long as none follows. The
+/// loop may come to it late, when more were read.
+pub(super) fn stamped(inputs: Vec<Input>, shared: &Shared) -> Vec<Input> {
+    let command = |input: &Input| waited(input) || matches!(input, Input::Menu(_));
+    let keys = inputs.iter().any(command).then(|| shared.counted());
+    (keys.map(Input::Commanded).into_iter())
+        .chain(inputs)
+        .collect()
 }
 
 /// Whether the reader waits for the loop after this input: it answers a box,

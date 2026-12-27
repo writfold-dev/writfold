@@ -394,7 +394,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
             let event = early.next();
             state.ready = event.is_some() || board::ready();
             match event.map_or_else(|| shared.next_event(), Ok) {
-                Ok(event) => state.read(event),
+                Ok(event) => board::stamped(state.read(event), &shared),
                 Err(_) => return,
             }
         };

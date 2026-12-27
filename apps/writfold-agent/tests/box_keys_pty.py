@@ -275,6 +275,25 @@ check(waits(), 'a pause took what ctrl+g gave back')
 over()
 print('ok   a pause in a sentence gives the box nothing, and ctrl+g goes both ways')
 
+# An answer over a draft, and Enter pressed twice: the draft is not sent.
+case = Permission()
+raised(case, 'half a', 's-doubled')
+press('C-g')
+until(lambda: not waits(), 'ctrl+g gives the box the keyboard')
+press('Up')
+time.sleep(0.4)
+press('Enter', 'Enter', gap=0.15)
+until(case.said_yes, 'the box is answered')
+time.sleep(1.4)
+rows = [row for row in screen().splitlines() if row.startswith('❯')]
+check(rows[-1].startswith('❯ half a'), 'the second Enter sent the draft')
+check(not any('half a' in body for body in REQUESTS), 'the draft went to the model')
+check('that enter was taken for the box' in screen(), 'nothing says where the Enter went')
+press('Enter')
+until(lambda: any('half a' in body for body in REQUESTS), 'a later Enter sends it')
+over()
+print('ok   an Enter pressed twice on a box sends no draft')
+
 # Two boxes, one after the other: a yes pressed twice says one.
 put(SRC, OLD)
 QUEUE[:] = [(calls(('read', {'path': 'src/config.rs'})), False),

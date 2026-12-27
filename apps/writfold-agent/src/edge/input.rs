@@ -77,6 +77,8 @@ pub enum Input {
     ),
     /// `ctrl+g`: the keyboard went to the box, or back to the prompt.
     Keyboard,
+    /// A command follows, read when this many keys had been counted.
+    Commanded(u64),
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
     /// A key of the rewind list (#454).

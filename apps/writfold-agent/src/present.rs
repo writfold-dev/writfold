@@ -302,10 +302,11 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
-        let waited = waited(&input);
-        if waited || matches!(input, Input::Menu(_)) {
-            self.ask.commanded(self.shared.counted());
+        if let Input::Commanded(keys) = input {
+            self.ask.commanded(keys);
+            return Ok(Step::Continue);
         }
+        let waited = waited(&input);
         let step = self.taken(input, screen, scene, size);
         if waited {
             self.shared.menu_done();
