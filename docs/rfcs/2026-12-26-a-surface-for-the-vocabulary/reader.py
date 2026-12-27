@@ -31,25 +31,28 @@ import sys
 from pathlib import Path
 
 NAME = r"[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*"
+# Not in a comment or a text: a line end, or a character an editor may show
+# as one or not at all. A carriage return counts only before a line feed.
+CTL = r"\x00-\x08\x0a-\x1f\x7f\x85\u2028\u2029"
 TOKEN = re.compile(rf"""
-    (?P<ws>[ \t\r\n]+)
-  | (?P<comment>(--|//)[^\n]*)
-  | (?P<text>"(?:[^"\\\n]|\\.)*")
-  | (?P<int>[0-9]+)
+    (?P<ws>(?:[ \t\n]|\r\n)+)
+  | (?P<comment>(--|//)[^{CTL}]*)
+  | (?P<text>"(?:[^"\\{CTL}]|\\[^{CTL}])*")
+  | (?P<int>-?[0-9]+)
   | (?P<name>{NAME}(?:/{NAME})*)
+  | (?P<quoted>`[A-Za-z0-9_./-]+`)
   | (?P<sym><=>|\|\||&&|->|\.\.|<=|=<|>=|=>|!=|[{{}}():,|.+&^~=<>!?])
 """, re.X)
 
 # One table of words. `formula` words stand between names in a rule and are
-# never a name; they are Alloy's own, with the ones Alloy reserves and this
-# language does not use yet. The others are words only where they stand.
+# never a bare name; they are Alloy's own. The others are words only where
+# they stand. A name the bare form cannot write stands in backticks.
 WORDS = {
-    "formula": ["all", "some", "no", "lone", "one", "and", "or", "not", "implies", "iff", "in",
-                "disj", "else", "let", "set", "sum", "none", "univ", "iden"],
+    "formula": ["all", "some", "no", "lone", "one", "and", "or", "not", "implies", "iff", "in", "disj"],
     "declaration": ["abstract", "kind", "extend", "is", "relation", "lifecycle", "rule"],
-    "inside": ["via", "list", "of", "acyclic", "source", "target", "per", "at", "most",
-               "final", "never", "through", "reach", "on", "record", "needs", "gate"],
-    "type": ["text", "int", "bool", "null"],
+    "inside": ["via", "list", "of", "acyclic", "source", "target", "per", "at", "most", "state",
+               "final", "never", "through", "reach", "from", "on", "record", "needs", "gate"],
+    "type": ["text", "int", "bool", "null", "any", "ref"],
     "value": ["true", "false"],
 }
 RESERVED = set(WORDS["formula"]) | set(WORDS["value"])
@@ -68,7 +71,7 @@ def lex(src: str):
         m = TOKEN.match(src, pos)
         if not m:
             raise Refused(f"line {src.count(chr(10), 0, pos) + 1}: no token starts with {src[pos]!r}")
-        out.append((m.lastgroup, m.group(), pos, m.end()))
+        out.append(("name" if m.lastgroup == "quoted" else m.lastgroup, m.group(), pos, m.end()))
         pos = m.end()
     return out
 
@@ -76,14 +79,34 @@ def lex(src: str):
 SYMS = ["<=>", "||", "&&", "->", "..", "<=", "=<", ">=", "=>", "!=",
         "{", "}", "(", ")", ":", ",", "|", ".", "+", "&", "^", "~", "=", "<", ">", "!", "?"]
 NAME_FULL = re.compile(rf"{NAME}(?:/{NAME})*\Z")
+QUOTED_FULL = re.compile(r"`[A-Za-z0-9_./-]+`\Z")
+
+
+def bare(s) -> bool:
+    """A name the bare form can write."""
+    return bool(NAME_FULL.match(s)) and s not in RESERVED
 
 
 def is_name(s) -> bool:
-    return isinstance(s, str) and bool(NAME_FULL.match(s)) and s not in RESERVED
+    return isinstance(s, str) and (bare(s) or bool(QUOTED_FULL.match(s)))
+
+
+def plain(s: str) -> str:
+    """A name without its backticks: what it names."""
+    return s[1:-1] if s.startswith("`") else s
+
+
+def kind_name(s) -> bool:
+    return is_name(s) and plain(s) not in WORDS["type"]
+
+
+def clean(text: str) -> bool:
+    """No line end and no character an editor may show as one."""
+    return all((ord(c) >= 32 or c == "\t") and c not in "\x7f\x85\u2028\u2029" for c in text)
 
 
 def is_text(s) -> bool:
-    if not (isinstance(s, str) and len(s) >= 2 and s[0] == '"' and s[-1] == '"') or "\n" in s:
+    if not (isinstance(s, str) and len(s) >= 2 and s[0] == '"' and s[-1] == '"') or not clean(s):
         return False
     i, inner = 0, s[1:-1]
     while i < len(inner):
@@ -94,7 +117,7 @@ def is_text(s) -> bool:
 
 
 def is_int(s) -> bool:
-    return isinstance(s, str) and s.isascii() and s.isdigit()
+    return isinstance(s, str) and s.isascii() and s[s.startswith("-"):].isdigit()
 
 
 def tiles(src: str, toks) -> None:
@@ -107,15 +130,16 @@ def tiles(src: str, toks) -> None:
         if a != pos or src[a:b] != text or a == b:
             raise Refused("the tokens do not cover the file")
         if kind == "ws":
-            good = not text.strip(" \t\r\n")
+            good = not text.replace("\r\n", "\n").strip(" \t\n")
         elif kind == "comment":
-            good = text[:2] in ("--", "//") and "\n" not in text and (b == len(src) or src[b] == "\n")
+            good = (text[:2] in ("--", "//") and clean(text)
+                    and (b == len(src) or src[b] == "\n" or src[b:b + 2] == "\r\n"))
         elif kind == "text":
             good = is_text(text)
         elif kind == "name":
             more = (src[b:b + 1] == "-" and re.match(r"[A-Za-z0-9_]", src[b + 1:b + 2] or " ")) or \
                    (src[b:b + 1] == "/" and re.match(r"[A-Za-z_]", src[b + 1:b + 2] or " "))
-            good = bool(NAME_FULL.match(text)) and not word and not more
+            good = (bool(NAME_FULL.match(text)) and not word and not more) or bool(QUOTED_FULL.match(text))
         elif kind == "int":
             good = is_int(text) and not word
         elif kind == "sym":
@@ -157,6 +181,12 @@ class Parser:
         self.i += 1
         return s
 
+    def kind_name(self):
+        n = self.name("a kind")
+        if plain(n) in WORDS["type"]:
+            raise Refused(f"token {self.i}: {n!r} is a type, so no kind can have the name")
+        return n
+
     def names(self, sep, what):
         out = [self.name(what)]
         while self.peek() == sep:
@@ -178,12 +208,12 @@ class Parser:
         if w in ("abstract", "kind"):
             head = [self.take()] if w == "abstract" else []
             head.append(self.take("kind"))
-            n = self.name("a kind")
+            n = self.kind_name()
             par = [self.take()] + self.names(",", "a kind") if self.peek() == "is" else []
             return ("kind", head, n, par, self.desc(), self.members())
         if w == "extend":
             self.take(); self.take("kind")
-            return ("extend", self.name("a kind"), self.members())
+            return ("extend", self.kind_name(), self.members())
         if w == "relation":
             self.take(); n = self.name("a relation"); self.take(":")
             pairs = [self.pair()]
@@ -233,11 +263,17 @@ class Parser:
         return out
 
     def alt(self):
-        if self.kind() == "text":
+        if self.kind() in ("text", "int"):
             return [self.take()]
         w = self.name("a type")
-        if w == "int" and self.kind() == "int":
-            return [w, self.take(), self.take(".."), self.take()]
+        if w == "int" and (self.peek() == ".." or (self.kind() == "int" and self.peek(1) == "..")):
+            out = [w] + ([self.take()] if self.kind() == "int" else []) + [self.take("..")]
+            if self.kind() == "int":
+                out.append(self.take())
+            elif len(out) == 2:
+                raise Refused(f"token {self.i + 1}: {self.peek()!r} where a whole number is expected "
+                              "(int 0..9, int 1.., int ..9)")
+            return out
         if w == "text" and self.peek() == "(":
             return [w, self.take(), self.name("a format"), self.take(")")]
         return [w]
@@ -274,9 +310,13 @@ class Parser:
                     self.name("a state"), self.take("->"), self.name("a state")]
         if w == "all" and nxt == "reach":
             return [self.take(), self.take(), self.take("final")]
+        if w == "reach" and nxt == "final":
+            return [self.take(), self.take(), self.take("from")] + self.names(",", "a state")
+        if w == "state" and nxt != "->":
+            return [self.take()] + self.names(",", "a state")
         if self.kind() != "name" or self.kind(2) != "name":
             raise Refused(f"token {self.i + 1}: {w!r} where a change (a -> b) or a mark "
-                          "(final, never, through, all reach final) is expected")
+                          "(state, final, never, through, all reach final, reach final from) is expected")
         out = [self.name("a state"), self.take("->"), self.name("a state")]
         if self.peek() == "on" and self.peek(1) == "record":
             out += [self.take(), self.take()]
@@ -338,8 +378,8 @@ class Parser:
         op = self.peek()
         if op == "in":
             self.take(); return ("in", [op], left, self.set())
-        if op == "not" and self.peek(1) == "in":
-            self.take(); self.take(); return ("in", ["not", "in"], left, self.set())
+        if op in ("not", "!") and self.peek(1) == "in":
+            return ("in", [self.take(), self.take()], left, self.set())
         if op in ("=", "!=", "<", "<=", "=<", ">", ">="):
             self.take(); return ("cmp", op, left, self.operand())
         raise Refused(f"token {self.i + 1}: {op!r} where in, =, !=, <, <=, > or >= is expected")
@@ -371,6 +411,8 @@ class Parser:
             n = self.name("a relation or a field")
             avoid = []
             if self.peek() == "not" and self.peek(1) == "through":
+                if pre[:1] != ["^"]:
+                    raise Refused(f"token {self.i + 1}: `not through` follows a path: .^{n} not through KIND")
                 avoid = [self.take(), self.take(), self.name("a kind")]
             left = ("step", left, pre, n, avoid)
         return left
@@ -412,7 +454,8 @@ def set_ok(t, rank=0) -> bool:
         return is_name(t[1]) or is_text(t[1])
     if t[0] == "step" and len(t) == 5:
         return (set_ok(t[1], 2) and t[2] in ([], ["^"], ["~"], ["^", "~"]) and is_name(t[3])
-                and (t[4] == [] or (t[4][:2] == ["not", "through"] and len(t[4]) == 3 and is_name(t[4][2]))))
+                and (t[4] == [] or (t[2][:1] == ["^"] and t[4][:2] == ["not", "through"]
+                                    and len(t[4]) == 3 and is_name(t[4][2]))))
     return False
 
 
@@ -445,15 +488,17 @@ def formula_ok(f) -> bool:
     if k == "count" and len(f) == 3:
         return f[1] in ("some", "no", "lone", "one") and set_ok(f[2])
     if k == "in" and len(f) == 4:
-        return f[1] in (["in"], ["not", "in"]) and operand_ok(f[2]) and set_ok(f[3])
+        return f[1] in (["in"], ["not", "in"], ["!", "in"]) and operand_ok(f[2]) and set_ok(f[3])
     if k == "cmp" and len(f) == 4:
         return f[1] in CMP and operand_ok(f[2]) and operand_ok(f[3])
     return False
 
 
 def alt_ok(xs) -> bool:
-    return (len(xs) == 1 and (is_text(xs[0]) or xs[0] in ("text", "bool", "int", "null") or is_name(xs[0]))) \
+    return (len(xs) == 1 and (is_text(xs[0]) or is_int(xs[0]) or is_name(xs[0]))) \
         or (len(xs) == 4 and xs[0] == "int" and is_int(xs[1]) and xs[2] == ".." and is_int(xs[3])) \
+        or (len(xs) == 3 and xs[0] == "int" and is_int(xs[1]) and xs[2] == "..") \
+        or (len(xs) == 3 and xs[0] == "int" and xs[1] == ".." and is_int(xs[2])) \
         or (len(xs) == 4 and xs[0] == "text" and xs[1] == "(" and is_name(xs[2]) and xs[3] == ")")
 
 
@@ -484,6 +529,10 @@ def line_ok(xs) -> bool:
                 and xs[4] == "->" and is_name(xs[5]))
     if xs == ["all", "reach", "final"]:
         return True
+    if xs[:3] == ["reach", "final", "from"]:
+        return listed(xs[3:], ",", is_name)
+    if xs[:1] == ["state"] and xs[1:2] != ["->"]:
+        return listed(xs[1:], ",", is_name)
     if not (len(xs) >= 3 and is_name(xs[0]) and xs[1] == "->" and is_name(xs[2])):
         return False
     rest = xs[3:]
@@ -502,12 +551,14 @@ def prop_ok(xs) -> bool:
 def decl_ok(d) -> bool:
     k = d[0]
     desc_ok = lambda x: x == [] or (len(x) == 1 and is_text(x[0]))
+    if any(isinstance(x, tuple) for x in d[1:]) and k != "rule":
+        return False
     if k == "kind" and len(d) == 6:
-        return (d[1] in (["kind"], ["abstract", "kind"]) and is_name(d[2]) and desc_ok(d[4])
+        return (d[1] in (["kind"], ["abstract", "kind"]) and kind_name(d[2]) and desc_ok(d[4])
                 and (d[3] == [] or (d[3][0] == "is" and listed(d[3][1:], ",", is_name)))
                 and all(member_ok(m) for m in d[5]))
     if k == "extend" and len(d) == 3:
-        return is_name(d[1]) and all(member_ok(m) for m in d[2])
+        return kind_name(d[1]) and all(member_ok(m) for m in d[2])
     if k == "relation" and len(d) == 5:
         return (is_name(d[1]) and len(d[2]) >= 1 and desc_ok(d[3])
                 and all(len(p) == 3 and p[0] == "pair" and listed(p[1], "|", is_name)
@@ -521,7 +572,9 @@ def decl_ok(d) -> bool:
 
 
 def shaped(tree) -> bool:
-    return tree[0] == "module" and all(decl_ok(d) for d in tree[1])
+    return (isinstance(tree, tuple) and len(tree) == 2 and tree[0] == "module"
+            and isinstance(tree[1], list)
+            and all(isinstance(d, tuple) and len(d) >= 2 and decl_ok(d) for d in tree[1]))
 
 
 def unparse(t) -> list[str]:
@@ -578,37 +631,46 @@ def unparse(t) -> list[str]:
 
 def meaning(t):
     """The tree with the author's spelling taken out: brackets dropped, a
-    symbol for its word, and one order for what is a set: declarations,
-    members, parents, the ends and properties of a relation, the lines of a
-    lifecycle. A formula keeps its order. Two files with one meaning are
-    one vocabulary."""
+    symbol for its word, a name without its backticks, and one order for
+    what is a set: declarations, members, parents, the ends and properties
+    of a relation, the lines of a lifecycle. A formula keeps its order.
+    Two files with one meaning are one vocabulary."""
     if isinstance(t, list):
         return [meaning(x) for x in t]
     if not isinstance(t, tuple):
-        return SAME.get(t, t)
+        return plain(SAME.get(t, t)) if isinstance(t, str) else t
     if t[0] == "paren":
         return meaning(t[1])
     if t[0] == "module":
         return ("module", sorted((meaning(d) for d in t[1]), key=repr))
     if t[0] == "kind":
-        parents = sorted(x for x in t[3] if x not in ("is", ","))
-        return ("kind", t[1], t[2], parents, t[4], sorted((meaning(m) for m in t[5]), key=repr))
+        parents = sorted(plain(x) for x in t[3][1::2])
+        return ("kind", t[1], plain(t[2]), parents, t[4], sorted((meaning(m) for m in t[5]), key=repr))
     if t[0] == "extend":
-        return ("extend", t[1], sorted((meaning(m) for m in t[2]), key=repr))
+        return ("extend", plain(t[1]), sorted((meaning(m) for m in t[2]), key=repr))
     if t[0] == "relation":
-        ends = sorted({(a, b) for p in t[2] for a in p[1][0::2] for b in p[2][0::2]})
-        return ("relation", t[1], ends, t[3], None if t[4] is None else sorted(t[4]))
+        ends = sorted({(plain(a), plain(b)) for p in t[2] for a in p[1][0::2] for b in p[2][0::2]})
+        return ("relation", plain(t[1]), ends, t[3],
+                None if t[4] is None else sorted([plain(x) for x in p] for p in t[4]))
     if t[0] == "lifecycle":
-        changes, final, marks = [], set(), []
+        changes, states, final, reach, marks = [], set(), set(), set(), []
         for line in t[2]:
-            if line[0] == "final" and line[1:2] != ["->"]:
-                final |= set(line[1::2])
-            elif (line[0] in ("never", "through") and line[1:2] != ["->"]) or line[:2] == ["all", "reach"]:
+            names = [plain(x) for x in line]
+            if line[0] in ("final", "state") and line[1:2] != ["->"]:
+                (final if line[0] == "final" else set()).update(names[1::2])
+                states |= set(names[1::2])
+            elif line[:3] == ["reach", "final", "from"]:
+                reach |= set(names[3::2]); states |= reach
+            elif line[:2] == ["all", "reach"]:
                 marks.append(line)
+            elif line[0] in ("never", "through") and line[1:2] != ["->"]:
+                marks.append([line[0]] + names[1:]); states |= {names[1], names[-3], names[-1]}
             else:
-                i = line.index("gate") + 1 if "gate" in line[3:] else len(line)
-                changes.append(line[:i] + sorted(x for x in line[i:] if x != ","))
-        return ("lifecycle", t[1], sorted(changes), sorted(final), sorted(marks))
+                i = line.index("gate", 3) + 1 if "gate" in line[3:] else len(line)
+                changes.append(names[:i] + sorted(x for x in names[i:] if x != ","))
+                states |= {names[0], names[2]}
+        return ("lifecycle", plain(t[1]), sorted(states), sorted(changes), sorted(final),
+                sorted(reach), sorted(marks))
     return tuple(meaning(x) for x in t)
 
 
@@ -640,6 +702,8 @@ def strip(t):
     if isinstance(t, list):
         return [strip(x) for x in t]
     if not isinstance(t, tuple):
+        if isinstance(t, str) and t.startswith("`") and bare(plain(t)):
+            return plain(t)
         return SAME.get(t, t)
     if t[0] == "paren":
         return strip(t[1])
@@ -815,6 +879,18 @@ TESTS = [
     ("disj belongs to its declaration, as in Alloy", 'rule r { all disj a, b: k, c: j | a != b and c in j }', True),
     ("a comment straight after a name", 'kind k { }//x\nkind j { }--y', True),
     ("a state named like a formula word", 'lifecycle l { some -> all }', False),
+    ("the same states in backticks, and odd names of today", 'lifecycle l { `some` -> `all`  `a.b` -> `c/d`  state `2fa`, `a--b` }', True),
+    ("a field of each sort", 'kind `2fa` { `1st`: int -5..  `in`?: 1 | 2 | 3  r: ref  u: any  n: int ..10 | null }', True),
+    ("a relation with any kind at an end", 'relation r: any -> service | any "between anything"', True),
+    ("states with no change, and some that must reach an end", 'lifecycle l { state a, b  a -> c  final c  reach final from a }', True),
+    ("Alloy's !in", 'rule r { all x: service | x !in gateway }', True),
+    ("a line feed after a carriage return", 'kind k { }\r\nkind j { } -- note\r\n', True),
+    ("a carriage return that hides a rule", 'kind k { } -- note\rrule r { no a: k | a = a }\n', False),
+    ("a line separator in a text", 'kind k "a\u2028kind j { }" { }', False),
+    ("a bound that is no number", 'kind k { x: int 0..max }', False),
+    ("an exception with no path", 'rule r { no s: service, v: s.env not through gateway | s = v }', False),
+    ("a kind named like a type", 'kind int { }', False),
+    ("subtraction", 'rule r { all a: k | a.x = 5-3 }', False),
     # spellings with one meaning
     ("Alloy's symbols", 'rule r { all a: k | !(a.x = 1 && a.y =< 2) => a.z != 3 }', True),
     ("spare brackets", 'rule r { all a: k | ((a.x = 1)) and (a.y = 2) }', True),
@@ -840,6 +916,12 @@ SAME_MEANING = [
     ('relation r: a | b -> c { acyclic  one target per source }',
      'relation r: b -> c, a -> c { one target per source  acyclic }', True),
     ('relation r: a -> b', 'relation r: b -> a', False),
+    ('kind is { a: text }  kind k is is { }', 'kind is { a: text }  kind k { }', False),
+    ('kind k is a, is { }', 'kind k is a { }', False),
+    ('kind `service` { `owner`: `team` }', 'kind service { owner: team }', True),
+    ('rule r { all x: service | x !in gateway }', 'rule r { all x: service | x not in gateway }', True),
+    ('lifecycle l { a -> b  state a, c }', 'lifecycle l { state c  a -> b }', True),
+    ('lifecycle l { a -> b }', 'lifecycle l { a -> b  state c }', False),
 ]
 
 
@@ -950,7 +1032,8 @@ def selftest() -> int:
         good = not shaped(("module", [d])) and read(" ".join(unparse(d))) != ("module", [d])
         bad += not good
         print(f"{'ok' if good else 'WRONG'}: not believed: {label}")
-    good = not is_text('"a" kind x { } "b"') and is_text('"a \\" b"') and not is_text('"a\\"')
+    good = (not is_text('"a" kind x { } "b"') and is_text('"a \\" b"') and not is_text('"a\\"')
+            and not shaped(("module", ())) and not shaped(("module", [], "x")) and shaped(("module", [])))
     bad += not good
     print(f"{'ok' if good else 'WRONG'}: not believed: a text that holds a declaration between two quotes")
     bad += generated()

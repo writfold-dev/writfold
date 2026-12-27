@@ -1,8 +1,7 @@
 # The vocabulary language on one page
 
-A vocabulary says what the records of a KB are and what must hold of them.
-It lives in `.writfold/vocabulary/*.vocab`; every file is read, in any
-order. `kb vocab fmt` writes the one form; `kb vocab check` judges the KB.
+What the records of a KB are and what must hold of them: every file
+`.writfold/vocabulary/*.vocab`. `kb vocab fmt` writes the one form.
 
 ```text
 abstract kind workload "Anything that runs" {   -- abstract: no record is a bare workload
@@ -43,11 +42,11 @@ rule same-env "A service and its database share an environment" {
 
 **Kinds.** `kind NAME is PARENT, PARENT "description" { fields }`. A field is
 `key: type`; `key?:` may be absent. Types: `text`, `int`, `int 1..9`, `bool`,
-`text(date)`, words in quotes joined by `|`, a kind (a reference to a
-record), `list of` any of these. `via RELATION` makes the reference a link.
-Fields of all parents apply; the same key in two parents must be declared
-alike; at most one lifecycle comes from the parents. `extend kind decision
-{ risk?: "low" | "high" }` adds a field to a built-in kind.
+`text(date)`, `any`, words in quotes joined by `|`, a kind (a reference to a
+record; `ref`: of any kind), `list of` any of these. `via RELATION` makes
+the reference a link. Fields of all parents apply; a key two parents state
+needs one statement that narrows the other, or the kind's own. At most one
+lifecycle. `extend kind decision { … }` adds fields to a built-in kind.
 
 **Rules** are Alloy's formulas. A rule holds, is violated (it names the
 records), or is unknown (it names the file that did not read).
@@ -66,15 +65,16 @@ records), or is unknown (it names the file that did not read).
 | `not`, `and`, `implies`, `iff`, `or` | binding in this order, tightest first; `( )` group formulas |
 
 A word in quotes is a value (`s.state = "retired"`) or, where a record
-stands, its ID (`x in "harbor-api".^depends-on`). A bare word is a variable,
-a kind or a relation. States are bare only inside `lifecycle { }`, where
-they are declared. `--` starts a comment. Names keep hyphens: no minus.
+stands, its ID (`x in "harbor-api".^depends-on`). A bare word is a name: a
+variable, a kind, a relation, or a field after a `.`; `true`, `false` and
+numbers are the only bare values. States are bare only in `lifecycle { }`.
+A name that is a word of a rule or starts with a digit stands in backticks:
+`` `in` ``. `--` or `//` starts a comment. There is no minus.
 
 **If you know Alloy:** quantifiers, connectives, precedence, `.`, `^`, `~`,
 `+`, `&`, `in`, `disj` are Alloy's; `&&`, `||`, `!`, `=>`, `<=>`, `=<` are
-read and printed as words. Not here: `sig` (`kind`), `extends` (`is`), `-`,
-`*`, `let`, `fun`, `pred`, block comments, brackets round a set, scopes and
-commands. Nothing is searched: a rule is judged on the records there are.
-
-**Every quantifier names its set.** Take a second variable from the first
+read, and `fmt` writes `and`, `or`, `not`, `implies`, `iff`, `<=`. Not here:
+`sig` (`kind`), `extends` (`is`), `-`, `*`, `let`, `fun`, `pred`, block
+comments, brackets round a set, scopes. Nothing is searched: a rule is
+judged on the records there are. Take a second variable from the first
 (`d: s.depends-on`): two kinds with no link between them make too many pairs.

@@ -40,7 +40,8 @@ it writes from its table of words.
   `?` is optional, `|` is "one of". Rules are Alloy's formulas, with Alloy's
   words, precedence and operators.
 - **A bare word is a name; a value is in quotes.** `a.state != "retired"`,
-  `a != b`.
+  `a != b`. Any name can be written: one the bare form cannot say stands
+  in backticks.
 - **Several parents**: `kind database is workload, audited`. A trait is an
   abstract kind, not a new word.
 - **Reading is forgiving and still checked.** Spare brackets, any order of
@@ -83,6 +84,7 @@ models know of Alloy carries over. Each difference has its reason.
 | Reflexive closure, `let`, `fun`, `pred`, comprehensions | yes | not yet | nothing found needs them; each is a form of the core and can come |
 | Brackets round a set | `(a.r + b.r).s` | brackets group formulas only | the reader looks three tokens ahead and never backtracks |
 | Comments | `--`, `//`, `/* */` | `--`, `//` | a block comment is how a declaration vanishes unseen |
+| Reserved words | some forty | the fourteen words of a formula | a vocabulary's own words (`set`, `none`, `sum`) stay free; any name can stand in backticks |
 | A path with an exception | `s.^(r - (G <: r))` | `s.^r not through G` | the Alloy form needs two operators nobody reads at first sight |
 | A value | an atom, by its name | text in quotes | a value may hold a space or a capital; a bare word is then always a name |
 | A record by its ID | a singleton signature | text where a record stands: `"harbor-api".^depends-on` | records are data, not declarations |
@@ -102,23 +104,32 @@ Decl      ::= "abstract"? "kind" Name ( "is" Name ( "," Name )* )? Text? "{" Mem
             | "lifecycle" Name "{" ( Change | Mark )* "}"
             | "rule" Name Text? "{" Formula "}"
 Member    ::= "lifecycle" Name
-            | Key "?"? ":" ( "list" "of" )? Alt ( "|" Alt )* ( "via" Name )?
-Alt       ::= Text | "text" ( "(" Name ")" )? | "bool" | "int" ( Int ".." Int )? | "null" | Name
-Pair      ::= Name ( "|" Name )* "->" Name ( "|" Name )*
+            | Name "?"? ":" ( "list" "of" )? Alt ( "|" Alt )* ( "via" Name )?
+Alt       ::= Text | Int | "text" ( "(" Name ")" )? | "bool" | "null" | "any" | "ref"
+            | "int" ( Int ".." Int | Int ".." | ".." Int )?
+            | Name                                      /* a record of that kind */
+Pair      ::= End "->" End
+End       ::= Name ( "|" Name )*                       /* "any": a record of any kind */
 RelProp   ::= "acyclic" | "lifecycle" Name
             | ( "one" | "some" | "at" "most" "one" )
               ( "source" "per" "target" | "target" "per" "source" )
-Change    ::= State "->" State ( "on" "record" )? ( "needs" "gate" Name ( "," Name )* )?
-Mark      ::= "final" State ( "," State )*
-            | "never" State "->" State
-            | "through" State ":" State "->" State
+Change    ::= Name "->" Name ( "on" "record" )? ( "needs" "gate" Name ( "," Name )* )?
+Mark      ::= "state" Name ( "," Name )*               /* a state no change names */
+            | "final" Name ( "," Name )*
+            | "never" Name "->" Name
+            | "through" Name ":" Name "->" Name
             | "all" "reach" "final"
+            | "reach" "final" "from" Name ( "," Name )*
 
-Formula   ::= Iff ( "or" Iff )*                        /* loosest */
-Iff       ::= Implies ( "iff" Implies )*
-Implies   ::= And ( "implies" Implies )?               /* to the right */
-And       ::= Neg ( "and" Neg )*
+Formula   ::= ( IffC "or" )* Iff                       /* loosest */
+Iff       ::= ( ImpC "iff" )* Imp
+Imp       ::= AndC "implies" Imp | And                 /* to the right */
+And       ::= ( NegC "and" )* Neg
 Neg       ::= "not" Neg | Quant | Atom
+IffC      ::= ImpC ( "iff" ImpC )*                     /* the same, closed: */
+ImpC      ::= AndC ( "implies" ImpC )?                 /* no quantifier that */
+AndC      ::= NegC ( "and" NegC )*                     /* is not in brackets */
+NegC      ::= "not" NegC | Atom
 Quant     ::= ( "all" | "some" | "no" | "lone" | "one" ) VarDecl ( "," VarDecl )* "|" Formula
 VarDecl   ::= "disj"? Name ( "," Name )* ":" Set
 Atom      ::= "(" Formula ")"
@@ -128,26 +139,48 @@ Atom      ::= "(" Formula ")"
 Operand   ::= Set | Int | "true" | "false"
 Set       ::= Inter ( "+" Inter )*
 Inter     ::= Join ( "&" Join )*
-Join      ::= ( Name | Text ) ( "." "^"? "~"? Name ( "not" "through" Name )? )*
+Join      ::= ( Name | Text ) ( "." Step )*
+Step      ::= "~"? Name | "^" "~"? Name ( "not" "through" Name )?
+
+Name      ::= Bare | "`" [A-Za-z0-9_./-]+ "`"
+Bare      ::= Word ( "/" Word )*                       /* and no word of a formula */
+Word      ::= [A-Za-z_] [A-Za-z0-9_]* ( "-" [A-Za-z0-9_]+ )*
+Int       ::= "-"? [0-9]+
+Text      ::= '"' ( [^"\] | "\" any )* '"'             /* on one line */
 ```
+
+A quantifier takes everything to its right, so it is the last operand of
+its formula unless it stands in brackets: the closed forms (`IffC` to
+`NegC`) say that in the grammar. In a formula each word may be written as
+Alloy's symbol, and is printed as the word: `&&` for `and`, `||` for `or`,
+`!` for `not` (also in `!in`), `=>` for `implies`, `<=>` for `iff`; `=<`
+is read for `<=`.
 
 Lexical rules:
 
-- A **name** is letters, digits and `_`, with single hyphens inside and
-  `/` between the parts of a namespaced name: `depends-on`,
+- A **bare name** is letters, digits and `_`, with single hyphens inside
+  and `/` between the parts of a namespaced name: `depends-on`,
   `latency_budget_ms`, `infra/queue`. So `a->b` is three tokens and
-  `a--b` is `a` and a comment.
+  `a--b` is `a` and a comment. **Any other name stands in backticks**:
+  one that starts with a digit, holds a `.` or two hyphens, or is a word
+  of a formula (`` `2fa` ``, `` `a.b` ``, `` `in` ``). Every name today's
+  vocabularies allow can be written; `fmt` adds the backticks and takes
+  away those that are not needed.
 - A **text** is in double quotes on one line. A **comment** is `--` or
-  `//` to the end of its line. There is nothing else that is dropped.
+  `//` to the end of its line. Nothing else is dropped.
+- **A line ends at a line feed**, alone or after a carriage return. A
+  carriage return alone, another control character, or one of the Unicode
+  line separators is refused wherever it stands, also in a comment and a
+  text: an editor may show a line break there where the reader sees none,
+  and a rule after it would be a comment to one and a rule to the other.
+- **A whole number** may have a sign. There is no minus: `5-3` is refused.
 - **Layout means nothing.** A declaration ends at its closing brace, or,
   for a relation without one, where the next declaration starts.
-- **Spellings that are read and printed otherwise**: `&&`, `||`, `!`,
-  `=>`, `<=>`, `=<`.
 - **Three tokens of lookahead, at four places**: `some x: S | F` against
-  `some S` (a name, then `:` or `,`, or `disj`); a field named `lifecycle`,
-  `via`, or a kind named `list` before a field named `of` (the next token
-  is `:` or `?`); a state named like a mark word (the next token is `->`).
-  `not through` stands only after a `^` step.
+  `some S` (a name, then `:` or `,`, or `disj`); a field named `lifecycle`
+  or `via`, or a kind named `list` before a field named `of` (the next
+  token is `:` or `?`); a state named like a mark word (the next token is
+  `->`).
 
 The five places an outside review found two readings in the first draft of
 this grammar, and what each is now (each is a test of the prototype reader):
@@ -160,14 +193,15 @@ this grammar, and what each is now (each is a test of the prototype reader):
 | A change and a "through" mark began alike | Every mark begins with its word: `through b: a -> c`. A state may still be named `final`: the second token decides (`final -> x` is a change) |
 | `list of a \| b`, and names that are also words | `list of` takes the whole list of alternatives; `null` is an alternative. Words are reserved as below |
 
-**Words.** The words that stand between names in a rule are never a name:
-`all`, `some`, `no`, `lone`, `one`, `disj`, `and`, `or`, `not`, `implies`,
-`iff`, `in`, `true`, `false`, and Alloy's `else`, `let`, `set`, `sum`,
-`none`, `univ`, `iden`, kept for the day they are wanted. Every other word
-(`kind`, `rule`, `final`, `source`, `gate`, …) is a word only where it
-stands, so a kind may be named `rule` or `record` and the one command that
-moves a TOML vocabulary never meets a name it cannot write. The four type
-words `text`, `int`, `bool`, `null` cannot be the name of a kind.
+**Words.** The words of a formula are never a bare name: `all`, `some`,
+`no`, `lone`, `one`, `disj`, `and`, `or`, `not`, `implies`, `iff`, `in`,
+`true`, `false`. Alloy reserves more (`let`, `set`, `sum`, `none`, …);
+they are not reserved here, because a vocabulary's own words matter more
+than words this language does not use, and if one is ever taken `fmt`
+puts the names that collide in backticks. Every other word (`kind`,
+`rule`, `final`, `source`, `gate`, …) is a word only where it stands, so
+a kind may be named `rule` or `is`. The six type words `text`, `int`,
+`bool`, `null`, `any`, `ref` cannot be the name of a kind.
 
 **Names in a rule.** After `:` and `in` stands a set: a variable, a kind,
 or a text that is a record's ID. After `.` stands a relation or a field of
@@ -179,6 +213,24 @@ field, so no reading depends on what is in scope
 **A field that is absent** equals nothing: `s.env = d.env` is false when
 either has no `env`, and `!=` is its negation. A record whose file did not
 read makes either `unknown`.
+
+**A rule is checked against the declarations before any record is read.**
+Every set and operand has a type (which kinds, or which values) and a
+count (one, or many), from the declarations. A relation or a field that
+the record before the `.` does not have is refused (`name.unknown`); so
+is a field asked of many records (`rule.many`); so is a value that the
+field's declaration does not allow:
+
+```text
+error[value.undeclared]: no state of a service is "retierd"
+ --> .writfold/vocabulary/harbor.vocab:52:74
+  = help: its states are "planned", "active", "deprecated", "retired"
+```
+
+Without this a misspelt value makes the atom false of every record, and a
+rule that begins with `no` then holds of every KB. An `&` of two kinds
+that share no record is a warning. The check is tested, not proved; it
+can only refuse.
 
 ### Three decisions the owner asked for
 
@@ -194,11 +246,18 @@ of its own. What must hold, each a law with a planted mistake:
 
 | Law | Statement | Planted mistake |
 |---|---|---|
-| `parents_any_order` | The normal form sorts the parents; no verdict depends on the order written | the first parent's field wins |
-| `field_once` | A key that reaches a kind twice from one declaration is one field. From two declarations it is a fault that names both (`error[field.conflict]`), unless one is on the other's line of descent and narrows it, as today | the two are merged in silence |
-| `one_lifecycle` | Among a kind and all its ancestors at most one lifecycle is named | the nearest wins |
+| `parents_any_order` | No verdict and no digest depends on the order the parents are written in. The normal form lists a kind's ancestors by distance, then by name, and names a lifecycle with every ancestor that states it | the first parent's field wins; ancestors in the order of a walk |
+| `field_meet` | Of the declarations of one key that reach a kind (its own, and those of its ancestors), one must narrow every other; that one is the field. A kind may state it itself to bring two parents together. If none does, it is a fault that names two that do not agree (`error[field.conflict]`) | the two are merged in silence; the nearest wins |
+| `one_lifecycle` | Among a kind and all its ancestors at most one lifecycle is named, by however many of them | the nearest wins |
 | `kinds_acyclic` | No kind is its own ancestor | a cycle that the walk's fuel hides |
-| `is_is_reach` | `x in K` is a path over `is`, in three values: `yes` by one path of declarations that read; `no` only when every kind file read and there is no path | "no path" told with a kind file unread |
+| `is_is_reach` | `x in K` is a path over `is`, in three values: `yes` by one path of declarations that read; `no` only when every file of the vocabulary read and there is no path | "no path" told with a vocabulary file unread |
+
+Three cases from an outside reading that the first wording left open, and
+what `field_meet` says of each: a parent that narrows a grandparent's
+field and a second parent that only inherits it give the narrower one,
+in either order; two parents with ranges `0..10` and `5..20` are a fault
+until the kind states `5..10` itself; two parents that name the same
+lifecycle are one lifecycle.
 
 The last is the closure of the rule core (`reachT`), so the kernel is
 `rule::reach` and the hiding law is the one already proved for a closure.
@@ -291,8 +350,8 @@ lines of Python, tests included. Its self-test:
 
 - reads the two example vocabularies, the reference page's example and
   the eight cases, and checks that each is in the one form;
-- has the five ambiguities among twenty-five texts that must be read or
-  refused, and eleven pairs with one or another meaning;
+- has the five ambiguities among thirty-seven texts that must be read or
+  refused, and seventeen pairs with one or another meaning;
 - on 3,000 generated formulas, with the brackets their shape needs and
   some it does not: the tree is a tree of the grammar, the reader gives
   exactly that tree back from its tokens, and the one form reads with the
@@ -473,6 +532,31 @@ digest, so each stays `fresh`. On a vocabulary already in the language
 `fmt --stdout` prints the model on one page and writes nothing. The
 release that reads `.vocab` reads no TOML vocabulary: it names the command.
 
+Every construct of today's grammar
+([the vocabulary grammar](../writfold/vocabulary-grammar.md)) has its
+form, checked against the accepted fixtures of that grammar:
+
+| Today | In the language |
+|---|---|
+| a name with a leading digit, a `.`, two hyphens, or a word of a formula | in backticks |
+| a subdirectory as a namespace | the same: a `.vocab` file in a subdirectory declares in that namespace, and a short name resolves as today |
+| `required = ["k"]` with no `[field.k]` | `k: any` |
+| `[field.k]` not in `required` | `k?: …` |
+| `type = "ref"` with no `to`; with `to` | `ref`; the kinds, with a bar between |
+| `minimum`, `maximum`, either alone, with a sign | `int -5..`, `int ..10`, `int 0..9` |
+| `enum` of strings; of integers | `"a" \| "b"`; `1 \| 2 \| 3` |
+| `format`; `nullable`; `items` | `text(date)`; `\| null`; `list of` |
+| a relation with no `from` or no `to`; `pairs` | `any` at that end; pairs with a comma between |
+| `each_from` | a count of `target per source` |
+| `states` that no edge names | `state a, b` |
+| `past` | `on record` |
+| `[needs]` with `gate:<id>` | `needs gate id` |
+| `never`, `through`, `reaches_final = ["*"]`, `reaches_final = ["a"]` | `never a -> b`, `through z: a -> b`, `all reach final`, `reach final from a` |
+
+One thing has no form, and the command stops and names it: a `[needs]`
+entry that is not `gate:<id>`. Today's reader takes any string there and
+no release ever acted on another.
+
 ## Compatibility and reversibility
 
 Nothing is owed to an older binary. Going back is `kb vocab fmt --toml`
@@ -523,10 +607,28 @@ For the owner, each with its default.
 3. **Does `fmt` sort declarations and members**, or keep the author's
    order? Default: it keeps it; the command that moves a vocabulary from
    TOML writes kinds, lifecycles, relations and rules, each by name.
+4. **Should a write be refused when it breaks a rule?** (An idea from the
+   outside reading: ten rules cost milliseconds in process.) Default: no.
+   A change of several writes passes through states that break a rule
+   ("every service has an owner" between the record and its link), so a
+   refusal at each write would need changes that are taken whole. The
+   write judges `acyclic` and the counts, as today; the rest is the gate.
 
 ## Decision log
 
 - 2026-12-26: Drafted as a candidate with an experiment to decide.
+- 2026-12-27: A second outside reading, asked to break the grammar and
+  the reader. Taken, each now a test of the prototype: a parent named
+  `is` vanished from the meaning; the grammar as written had two readings
+  of a quantifier before `or`, and lacked the symbols; `!in`; a bound that
+  is no number was called a bug of the reader; `not through` without a
+  path; a kind named like a type; a carriage return alone hid a rule from
+  the reader that an editor shows; names and seven constructs of today's
+  vocabularies had no form (backticks, signed and open ranges, integer
+  alternatives, `any`, `ref`, `state`, `reach final from`); the laws for
+  several parents left three cases open (`field_meet`). Taken as an idea:
+  a rule is checked against the declarations before any record is read.
+  Parked: rules judged at the write.
 - 2026-12-27: The owner ruled: the language is adopted for the vocabulary
   and its rules; the experiment is not run. An outside review found five
   ambiguities in the grammar and that refusing a file for a spare bracket

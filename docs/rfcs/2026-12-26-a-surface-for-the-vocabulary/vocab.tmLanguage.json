@@ -20,15 +20,15 @@
     },
     {
       "name": "keyword.operator.word.writfold-vocab",
-      "match": "\\b(all|and|disj|else|iden|iff|implies|in|let|lone|no|none|not|one|or|set|some|sum|univ)\\b(?![-/])"
+      "match": "\\b(all|and|disj|iff|implies|in|lone|no|not|one|or|some)\\b(?![-/])"
     },
     {
       "name": "keyword.other.writfold-vocab",
-      "match": "\\b(acyclic|at|final|gate|list|most|needs|never|of|on|per|reach|record|source|target|through|via)\\b(?![-/])"
+      "match": "\\b(acyclic|at|final|from|gate|list|most|needs|never|of|on|per|reach|record|source|state|target|through|via)\\b(?![-/])"
     },
     {
       "name": "support.type.writfold-vocab",
-      "match": "\\b(bool|int|null|text)\\b(?![-/])"
+      "match": "\\b(any|bool|int|null|ref|text)\\b(?![-/])"
     },
     {
       "name": "constant.language.writfold-vocab",

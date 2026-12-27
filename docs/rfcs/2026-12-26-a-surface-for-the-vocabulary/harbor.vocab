@@ -38,7 +38,9 @@ lifecycle service {
   all reach final
 }
 
-relation owned-by: workload -> team "Who answers for it"
+relation owned-by: workload -> team "Who answers for it" {
+  one target per source
+}
 
 relation depends-on: workload -> workload "What a workload needs to work" {
   acyclic
@@ -68,9 +70,9 @@ rule no-accepted-on-retired "No accepted decision references a retired asset" {
   no d: decision, a: d.references | d.state = "accepted" and a.state = "retired"
 }
 
-rule public-through-gateway "A public service reaches a restricted database only through a gateway" {
+rule public-through-gateway "A public service that is no gateway reaches a restricted database only through one" {
   no s: service, d: s.^depends-on not through gateway |
-    s.exposure = "public" and d in database and d.classification = "restricted"
+    s not in gateway and s.exposure = "public" and d in database and d.classification = "restricted"
 }
 
 rule one-name-per-env "No two services of one environment share a locator" {
