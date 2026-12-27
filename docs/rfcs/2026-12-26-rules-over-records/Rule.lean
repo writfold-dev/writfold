@@ -629,17 +629,20 @@ structure Files where
   linksWhole : Bool
   link : Nat → Nat → Nat → Slot Bool
 
-/-- The reader raises `settled` only when no record file is unread. -/
-def Settled (f : Files) : Prop := f.settled = true → ∀ n, f.slot n ≠ .unread
+/-- The reader raises `settled` only when every listing is whole and no
+record file is unread. Both are facts about what the reader has, and it
+can test them. -/
+def Settled (f : Files) : Prop :=
+  f.settled = true → (∀ d, f.whole d = true) ∧ ∀ n, f.slot n ≠ .unread
 
 /-- `g` is a KB that agrees with what was read in `f`: what read stays, an
 unread file may hold anything its name allows, a whole listing gains no
-name, and a settled KB gains no record. -/
+name, and where every listing is whole no file appears that was absent. -/
 structure Fills (f g : Files) : Prop where
   names : ∀ d, ∀ a ∈ f.names d, a ∈ g.names d
   whole : ∀ d, f.whole d = true → ∀ a ∈ g.names d, a ∈ f.names d
   read : ∀ n b, f.slot n = .read b → g.slot n = .read b
-  absent : f.settled = true → ∀ n, f.slot n = .absent → g.slot n = .absent
+  absent : (∀ d, f.whole d = true) → ∀ n, f.slot n = .absent → g.slot n = .absent
   links : ∀ l ∈ f.links, l ∈ g.links
   linksWhole : f.linksWhole = true → ∀ l ∈ g.links, l ∈ f.links
   linkRead : ∀ q s d l, f.link q s d = .read l → g.link q s d = .read l
@@ -744,8 +747,8 @@ theorem same_recs {f g : Files} (hS : Settled f) (hF : Fills f g) (hs : f.settle
     g.slot = f.slot := by
   funext n
   cases h : f.slot n with
-  | absent => exact hF.absent hs n h
-  | unread => exact absurd h (hS hs n)
+  | absent => exact hF.absent (hS hs).1 n h
+  | unread => exact absurd h ((hS hs).2 n)
   | read b => exact hF.read n b h
 
 theorem aliasT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) :
@@ -760,7 +763,7 @@ theorem resT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) :
   cases h : f.slot t with
   | absent =>
     by_cases hs : f.settled = true
-    · rw [hF.absent hs t h]; exact aliasT_le al hS hF t a
+    · rw [hF.absent (hS hs).1 t h]; exact aliasT_le al hS hF t a
     · have : aliasT al f t a = .unknown := by simp [aliasT, hs]
       rw [this]; exact unknown_le _
   | unread => exact unknown_le _
@@ -817,7 +820,7 @@ theorem fieldBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Na
   cases h : f.slot a with
   | absent =>
     by_cases hs : f.settled = true
-    · rw [hF.absent hs a h, hs]; dsimp only; decide
+    · rw [hF.absent (hS hs).1 a h, hs]; dsimp only; decide
     · have hs' : f.settled = false := by simpa using hs
       rw [hs']; exact unknown_le _
   | unread => exact unknown_le _
@@ -844,13 +847,13 @@ theorem fieldBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Na
         simp only [hb.1, ↓reduceIte] at hterm
         have := le_no (resT_le al hS hF r.2 b) hterm; rw [hb.2] at this; cases this
 
-theorem unT_le {f g : Files} (hF : Fills f g) (p n : Nat) :
+theorem unT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (p n : Nat) :
     unT f p n ≤ ofBool ((worldOf al g).un p n) := by
   unfold unT; simp only [worldOf]
   cases h : f.slot n with
   | absent =>
     by_cases hs : f.settled = true
-    · rw [hF.absent hs n h, hs]; dsimp only; decide
+    · rw [hF.absent (hS hs).1 n h, hs]; dsimp only; decide
     · have hs' : f.settled = false := by simpa using hs
       rw [hs']; exact unknown_le _
   | unread => exact unknown_le _
@@ -864,7 +867,7 @@ theorem interpret_completes {f g : Files} (hS : Settled f) (hF : Fills f g) :
     Completes (viewOf al f) (worldOf al g) where
   recs := hF.names
   whole := hF.whole
-  un := fun p n => unT_le al hF p n
+  un := fun p n => unT_le al hS hF p n
   bin := fun q a b => orT_le (fileBinT_le al hS hF q a b) (fieldBinT_le al hS hF q a b)
 
 /-- The whole chain: a told answer on the files as read holds of every KB
