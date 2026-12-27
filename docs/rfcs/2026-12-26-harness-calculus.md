@@ -5,7 +5,7 @@ status: draft
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1734"
 milestone: null
 supersedes: []
@@ -31,23 +31,28 @@ such a measure and a core that is proved against it.
    be defined from its operations without losing reach or knowledge.
 2. **A core calculus.** A term is a finite tree of requests for
    operations. One driver runs it. The laws are proved once, in Lean, for
-   every term over every signature of operations that meets two stated
+   every term over every signature of operations that meets stated
    conditions. A draft that checks is beside this file:
-   [Term.lean](2026-12-26-harness-calculus/Term.lean), 38 theorems, 13
-   planted mistakes, each refused.
-3. **Four acts, seven operations.** `look`, `change`, `start`, `emit`. The
-   operations are `look`, `change`, `exec`, `judge`, `spawn`, `ask` and
-   `emit`, and three verbs on what was started (`wait`, `stop`, `tell`).
-   Each has an observable that no composition of the others gives. The
-   reason for few operations is not fewer names: each needs one unproved
-   piece of IO, so the basis is the trusted surface.
+   [Term.lean](2026-12-26-harness-calculus/Term.lean). A dozen of its laws
+   carry the weight (the table under "Proof obligations"); 18 planted
+   mistakes are each refused.
+3. **Two sorts of thing and four acts.** A world has *cells*, which are
+   looked at and changed, and *workers*, which are started and told, and
+   then waited for or stopped. A store (files, refs, records) and a kind
+   of worker (a process in a box, a check, a child, the person, the
+   outside) are *rows*: each says what its performer owes. Today there are
+   seven performers. The number is no theorem. The reason to keep rows few
+   is that each is a piece of unproved IO, so the rows are the trusted
+   surface.
 4. **Every tool is a definition.** What a model sees, every `kb` verb and
-   every later convenience elaborates into operations. A tool needs a
-   definition and no law, and a gate refuses a tool without one. That is
-   the exact sense in which the core need not be opened again.
-5. **One driver that is the proved one.** Tools stop doing IO. They ask
-   for operations; the driver, which is `turn::step` extended, judges and
-   performs them. A proved kernel that nobody calls
+   every later convenience is a pure function from a call to the
+   operations it asks for. A tool needs a definition and no law, and a
+   gate refuses a tool without one. That is the exact sense in which the
+   core need not be opened again.
+5. **One driver that is the proved one.** Tools stop doing IO. The driver,
+   which is `turn::step`, judges and performs each operation, and the Lean
+   has the theorem that this machine runs the tool's term
+   (`drives_iff_runs`). A proved kernel that nobody calls
    ([#1692](https://github.com/writfold-dev/writfold/issues/1692)) cannot
    occur, because nothing else can act.
 
@@ -57,6 +62,10 @@ carry the parts that change what a person or a model sees:
 [the surface a model sees](2026-12-26-the-surface-a-model-sees.md) and
 [terms before a guest](2026-12-26-terms-before-a-guest.md) (scripts: not now, and what would
 change that).
+
+The first draft was read by two reviewers. What they found, and what
+changed, is under "Decision log"; every fault found has a planted mistake
+that now fails.
 
 ## Motivation
 
@@ -95,7 +104,7 @@ claim was checked against `origin/main` of 26 December 2026.
 | `edit` was used 0 of 93 times because it is incomplete and punishing | false as a cause | The [session-friction RFC](2026-12-24-session-friction.md) says the work lay beside the tree, where `edit` and `read` refused; no edit was tried. The cost of the read before an edit is real, was measured in another session, and is designed away in [#1584](https://github.com/writfold-dev/writfold/issues/1584) |
 | What a shell command touches cannot be decided, so a shell is unsound | partly | True of a free run. A contained run is bounded by its box whatever its text says; that is a premise here, not a refutation |
 | Five theorems, proved once at the handler | partly | Three exist under other names (below). Compare-and-swap for every change does not exist as one law. "Local changes are reversible" is false: nothing undoes an edit or a command |
-| Seven orthogonal primitives | false | `patch`, `vcs` and the `kb` writes are one act on three stores; "control" joins three operations with three different laws; the judge of a gate is hidden inside `kb` |
+| Seven orthogonal primitives | false | `patch`, `vcs` and the `kb` writes are one act on three stores; "control" joins three acts on workers with three different laws; the check behind a gate is hidden inside `kb`. No argument separates the seven, and none is possible: the count of rows is not a theorem |
 | A patch over several files is atomic | false | No file system commits several files at once. What can be promised is stated under "What a store owes" and modelled |
 | A `before` of three lines is its own witness | partly | The criterion is that it occurs once, not its length. Already [#1584](https://github.com/writfold-dev/writfold/issues/1584) |
 | A host tool for each Git verb, cherry-pick included | partly | Rejected on 24 December: each is a way to rewrite history with hooks off. A ref that moves forward is a change; rewriting is not offered |
@@ -132,41 +141,64 @@ another. The table under "Every published tool, in four acts" is that way.
 An agent's work touches a world of **cells**, each holding a value, and of
 **workers** that answer.
 
-| Sort | Cells | Who may write them |
+| Cells | What they are | Who may write them |
 |---|---|---|
 | Trees | a file at a path in the work tree, a work folder, a child's tree; absent is a value | the host, and a contained process inside its box |
 | Refs | a branch tip, a worktree's head, the objects behind them | the host only: `.git` is reserved |
-| Records | a KB record, a plan's position, a checkpoint, a receipt, a ledger line, an agent's inbox | the host only, through Core |
-| Outside | a remote ref, a pull request, a page, a service | nobody here: bytes are sent, and what stands there afterwards is not ours to compare |
-| Workers | a process, a child agent, the person | they answer; they are not written |
+| Records | a KB record, a plan's position, a checkpoint, a receipt, a ledger line | the host only, through Core |
+| The judge's own | statements, answers given, an allowance, a count of refusals | the driver only |
+
+| Workers | What they are | What is known of them |
+|---|---|---|
+| A process in a box | a command, a build, a test | it changes nothing outside its box; what it did inside is not known beforehand |
+| A process without a box | a command the person let out | nothing: it is the person's own shell |
+| A check | a declared checker over fixed bytes | as a process; its receipt is written by the host |
+| A child | another agent under a narrower authority | every operation of its own is judged |
+| The person | | answers once, to the question shown |
+| The outside | a page, a remote, a service | it is sent bytes and may answer; what stands there afterwards is not ours to compare |
 
 ### Terms and the driver
 
-A **term** is done, or asks for one operation and goes on with its answer:
+A **term** is done, or asks for one operation and goes on with what it is
+shown of the answer:
 
 ```text
-t ::= ret a | call o (fun a => t)
+t ::= ret r | call o (fun shown => t)
 ```
 
 A term is finite. The model's loop is a sequence of terms and stays
-outside: each response is one. A batch of calls, a tool's definition, a
-child's whole run and a script are terms too.
+outside: each response is one. A batch of calls, a tool's definition and a
+child's whole run are terms too.
 
 The **driver** runs a term in a scope `g` (a child's narrower authority,
 a bound a person approved). For each request it asks the one judge, in the
 world as it is then. A passed operation is performed and the world
-answers; a refused one changes nothing and is answered with the refusal.
-Every line is journaled.
+answers; a refused one is not performed, is answered with the refusal, and
+leaves only the judge's own note (a count of repeats). Every line is
+journaled.
 
 ```text
-g o   may w o   can o w a   k a runs from apply o a w        not (g o and may w o)   k (no o) runs from w
--------------------------------------------------------      ------------------------------------------------
-        call o k runs from w, journal: (o, a, ran)                  call o k runs from w, journal: (o, no, refused)
+g o   may w o   can o w a   k (shows a) runs from apply o a w      not (g o and may w o)   k (no o) runs from note o w
+--------------------------------------------------------------      --------------------------------------------------
+     call o k runs from w, journal: (o, shows a, ran)                  call o k runs from w, journal: (o, no, refused)
 ```
 
-The judge reads the world: answers given, rules, what was seen are state.
-What the world answers is not determined (a process, a page and a person
-answer as they please); everything else is.
+Three things in these rules matter later.
+
+- **The answer fixes the effect, and the client is shown part of it.** Of
+  a process the client learns its output and what the host observed, not
+  all it did. So the journal holds what was shown and cannot rebuild the
+  world: `resume_runs` gives the term that is left and says nothing of
+  the world, and two runs shown alike may end in two worlds (a ground
+  case is in the draft).
+- **The judge reads the world.** Answers given, rules, what was seen and
+  what was spent are cells. What the world answers is not determined (a
+  process, a page and a person answer as they please); everything else
+  is.
+- **The rules are atomic and alone.** Judge and performer act in one step
+  in one world, and nobody else writes between two lines. The machine
+  that runs has neither property. What bridges each gap is named below
+  ("Sound", "What a store owes") and is not a consequence of the Lean.
 
 ### Sound
 
@@ -174,13 +206,34 @@ Soundness is a property of the journal, and holds of every term, typed or
 not: **every operation that ran was passed by the scope and by the judge
 in the world it ran in** (`sound`). The driver is a reference monitor, and
 a monitor can enforce exactly the safety properties of its trace [8]. That
-tells in advance what this calculus can promise and what it cannot: where
-a value flows after a model has read it is not a property of one trace
-[9], and no harness enforces it.
+tells in advance what this calculus can promise and what it cannot.
 
-With what each performer owes (below), soundness of the journal becomes
-soundness of the world: **no cell changes that the permit does not hold**
-(`nothing_beyond`).
+In the Lean, `sound` holds by the shape of the rule: one rule judges and
+performs. In the machine a pass and a start are two moments. So `sound`
+reaches the machine only under two hypotheses, which the link theorem
+names and which are owed by code and checked by a model:
+
+1. **The verdict fed to a start is the judge's for the state it starts
+   in.** This is the stamp ("The judge and the state it read";
+   `JudgeStamp.tla`).
+2. **Nothing the performer reads moved between its own compare and its
+   act.** This is the view compared at the write, per store ("What a
+   store owes"; `ChangeCrash.tla`, `spec/HarnessEdit.tla`).
+
+With what each performer owes, soundness of the journal becomes soundness
+of the world: **no cell changes that the permit does not hold**, the
+judge's own books apart (`nothing_beyond`).
+
+Not in the Lean, and said so in its header: the judge's third word. The
+judge says hold, no or ask. `ask` is the driver putting a question to the
+person in front of the operation and judging again with the answer among
+the cells. The laws of a yes (what it covers, when it is void) are
+`Authority.lean`'s and `JudgeStamp.tla`'s. And a line has a third fate
+that the rules do not have: **not known**, when the host stopped after a
+start. The journal opens a line before a performer starts and closes it
+after; an open line is never replayed. For an operation that cannot be
+looked at afterwards (a message sent), the result after a stop is "may
+have been sent", and it is not sent again.
 
 ### Complete
 
@@ -190,29 +243,52 @@ elsewhere.
 
 A tool is **definable** over a signature when some term over it has the
 tool's effect on the world and learns what the tool learns: the tool's
-answer is a function of the term's journal. A signature is **complete for
-a world** when every tool over that world is definable. This is
-expressibility in Felleisen's sense [10] and simulation in Tripunitara and
-Li's [11], with knowledge added.
+answer is a function of what the term was shown. A signature is
+**complete for a world** when every tool over that world is definable.
+This is expressibility in Felleisen's sense [10] and simulation in
+Tripunitara and Li's [11], with knowledge added.
 
-It can be refuted. `cannot_tell`: take any relation between worlds that
-every operation keeps and under which the judge and the world answer
-alike. A term run in two related worlds is answered alike, line for line.
-So **a tool whose answer differs between two related worlds is definable
-by no term, however long**: the signature lacks an observation.
+What is proved of it:
 
-Three instances, the last of which this design nearly missed:
+- **A tool over finitely many cells is defined** (`tool_defined`): any
+  tool that reads a finite list of cells and, from their values and
+  nothing else, names writes that the permit admits, is the term "look at
+  each, then one change". It ends admitted, in the world with exactly
+  those writes. The store it is proved over is built in the draft
+  (`store`), which also shows that the conditions asked of a signature can
+  be met.
+- **Its limit.** That theorem is "when nobody writes between". Beside
+  another writer the change is refused and the term is run again, and a
+  retry without bound is no term. So "definable" is *up to a refusal by
+  somebody else's write*. A write whose value must be taken under the
+  store's own lock (the next ordinal, the next line of a ledger, a splice
+  into bytes as they then are) is not a value in the call: such a change
+  carries a rule from a closed list (a splice, a put, a delete, a move, an
+  append), and the performer applies it under the lock by calling the
+  proved function for it. A host that updates under a lock is stronger
+  than a term of look then change, and the calculus says so here.
+- **It can be refuted** (`cannot_tell`): take any relation between worlds
+  under which the judge says the same and whatever one world answers the
+  other can answer with something shown alike that keeps the relation. A
+  term run in two related worlds is shown alike, line for line. So **a
+  tool whose answer differs between two related worlds is definable by no
+  term, however long**: the signature lacks an observation.
 
-| A tool that knows | Worlds no term tells apart without | So the signature has |
-|---|---|---|
-| that nothing else matches (`search` with `coverage=complete`) | reading single cells: two trees that differ in a file never asked for | `look` at a set of cells, with its remainder |
-| which call changed a file | a process's word: a file changed by the command or by another program | `change`, which names its cells before it writes |
-| that nobody wrote the file since the agent saw it | digests alone: a file written by another agent with the same bytes, or changed and changed back | a **view**: the digest and the write generation. The preimage of a change is a view, not a hash ([#1584](https://github.com/writfold-dev/writfold/issues/1584) has this; "compare-and-swap on SHA-256" does not) |
+Three tools that know more than the terms of a smaller signature:
+
+| A tool that knows | What no term tells apart without it | So the signature has | Proved |
+|---|---|---|---|
+| that nobody wrote the file since the agent saw it | digests alone: a file with the same bytes written in between | a **view**: the digest and the write generation. The preimage of a change is a view, not a hash ([#1584](https://github.com/writfold-dev/writfold/issues/1584) has this; "compare-and-swap on SHA-256" does not) | yes, a ground case: `digest_cannot_tell_writer`, with a planted mistake |
+| which call changed a file | a process's word: a file changed by the command or by another program | `change`, which names its cells before it writes | as `opaque_is_no_change` |
+| that nothing else matches (`search` with `coverage=complete`) | single looks: a finite run asked for finitely many cells, so two trees that differ in a file never asked for are shown alike | `look` at a set of cells, with its remainder | **no**: it needs that lemma about finite runs, with the quantifiers the other way round from `cannot_tell`. Argued, not proved |
+
+The first was nearly missed by this design, and is why the measure has
+content: "compare the hash" sounds complete and is not.
 
 **The thesis.** That the world above is all an agent's work touches is not
 a theorem. It is a thesis, as Church's is, and its evidence is the table of
-every published tool below. A tool that cannot be defined names a sort of
-cell or a worker that is missing, never a missing verb.
+every published tool below. A tool that cannot be defined names a store or
+a kind of worker that has no row, never a missing verb.
 
 ### What a process breaks
 
@@ -230,8 +306,13 @@ say what follows, and the sandbox is their premise, not a footnote:
   and its word about a file is no witness
   (`run_never_credits`, `proofs/Calculus/Run.lean:450`).
 
-A free run has no box. The theorems do not speak of it, and the calculus
-says so: it is the operator's own shell
+These three are the premise applied, `change_complete` again, and the
+fact that a function has one value. They are kept because they are the
+sentences people get wrong about a shell.
+
+A process without a box has its own row and none of these laws. The
+journal holds it and the judge passed it; nothing is said of what it
+touched. It is the person's own shell
 (`uncontained_never_violates`, `Run.lean:319`).
 
 ## Proof obligations
@@ -239,30 +320,47 @@ says so: it is the operator's own shell
 ### The core, in `proofs/Calculus/Term.lean`
 
 The draft is [Term.lean](2026-12-26-harness-calculus/Term.lean): plain
-Lean, core only, checked with Lean 4.35. `sh check.sh lean` runs it and
-[mutants.py](2026-12-26-harness-calculus/mutants.py).
+Lean, core only, checked with Lean 4.35, no `sorry`. `sh check.sh lean`
+runs it and [mutants.py](2026-12-26-harness-calculus/mutants.py). It has
+58 theorems; many are lemmas and corollaries. The laws that carry the
+weight:
 
 | Law | Statement | Planted mistake that must break it |
 |---|---|---|
-| `progress` | Where the world always answers, every term runs to its end from every world. A refusal is an answer | |
-| `sound` | Every operation that ran was passed by the scope and the judge in the world it ran in, and its answer is one the world gave | the driver does not ask the judge; the scope is ignored |
-| `refused_says_no` | A refused operation is answered `no` and was not passed | |
-| `scope_narrows` | Under a scope within a scope, only what both pass runs | |
+| `sound` | Every operation that ran was passed by the scope and the judge in the world it ran in, and what was shown is of an answer the world gave | the driver does not ask the judge; the scope is ignored |
 | `runs_bind`, `bind_runs` | **No laundering.** A composition's run is a run of the first part, then of the second on its result, each judged alone; and nothing else is in its journal | |
-| `within_sound` | A term judged within a bound asks for nothing outside it, run or refused | the bound forgets the continuation |
-| `within_never_refused` | While scope and judge pass the whole bound, nothing in the term is refused or asked about again | |
-| `plan_exact`, `plan_within` | A term whose calls depend on no answer has an exact list, and its journal is that list | |
+| `within_sound`, `within_never_refused` | A term judged within a bound asks for nothing outside it; while scope and judge pass the whole bound, nothing in it is refused or asked about again | the bound forgets the continuation |
+| `plan_exact` | A term whose calls depend on nothing it is shown has an exact list, and its journal is that list | |
 | `costs_sound` | A run never asks for more than the term was judged to cost | the cost of a call is not taken off |
-| `resume_runs` | After any prefix of a journal, what is left is a term whose run is the rest: no operation twice, none skipped | a replay performs a refused call; a refused call changes the world |
-| `answers_determine` | Two runs answered alike end alike. Only the world's answers are free | |
-| `frame_runs`, `nothing_beyond` | A cell no operation declared as written is as it was; with a judge that passes only what is held, no unheld cell changes | a performer owes no frame |
-| `commute`, `can_commute`, `swap_ran` | Two operations of which neither writes what the other reads or writes give the same world and the same answers in either order | independence checked on one side only |
-| `change_cas`, `change_exact`, `change_frame`, `change_sound`, `change_determined` | A change found every preimage; every named cell holds its new value; no other cell moved; no unheld cell moved; the result is fixed before it is made | no preimage; not held; a cell named twice; the old value written |
-| `change_complete` | Every world that differs in finitely many held cells is one change away | |
-| `prefix_admitted` | Every prefix of an admitted change is an admitted change | |
-| `exec_sound`, `exec_is_some_change`, `opaque_is_no_change` | See "What a process breaks" | the box is no premise |
-| `cannot_tell` | See "Complete" | |
-| `expand_within`, `surface_sound` | **Elaboration keeps the judgement**, and a surface adds no law | |
+| `resume_runs`, `shown_determines` | After any prefix of a journal, what is left is a term whose run is the rest: no operation twice, none skipped. Two runs shown alike end with the same result; the world is not fixed by what was shown | |
+| `nothing_beyond` | With a judge that passes only what is held, no unheld cell changes, the judge's own books apart | a performer owes no frame; a refusal's note owes none; a refusal leaves no note |
+| `apart_indep`, `swap_ran`, `commute_all` | Two operations of which neither writes what the other reads or writes, **nor what the verdict on the other reads**, are independent: same world, same answers, same verdicts in either order. Any number of such leave the same world in every order | independence checked on one side only; **the verdict's reads left out** |
+| `change_cas`, `change_exact`, `change_frame`, `change_sound`, `change_determined`, `change_complete`, `prefix_admitted` | A change found every preimage; every named cell holds its new value; no other cell moved; no unheld cell moved; the result is fixed before it is made; every permitted world is one change away; every prefix of an admitted change is admitted | no preimage; not held; a cell named twice; the old value written |
+| `move_two_cells` | A move names its source and its target: it found the bytes at the one and nothing at the other, and they are not one cell. A move and a write of its source in one call name a cell twice | **a move read as its target alone** |
+| `cannot_tell`, `digest_cannot_tell_writer` | See "Complete" | **a look that shows the write generation** |
+| `tool_defined` | See "Complete" | |
+| `drives_iff_runs`, `one_op_row` | **The machine runs the term.** A tool is a function `next` of what it was shown so far; the machine that holds no term and asks `next` does exactly a run of the term `next` unfolds to. A tool of one operation stays within any bound that holds that operation | **what was shown is not fed to the tool** |
+| `observed_never_whole`, `whole_needs_whole_view` | A digest shown after a command renews a view for a splice that names its bytes, and is never a view of the whole file | **a digest read as a whole view** |
+| `surface_sound` | A surface adds no law | |
+
+Bold marks a mistake planted for a fault a reviewer found. Also in the
+file: `progress`, `scope_narrows`, `exec_sound` and its two companions,
+`some_term_iff_valid` (below) and a store of cells built to show that the
+conditions asked of a signature can be met.
+
+**Why not "the journal of some term".** The first draft's link theorem
+said that every sequence of outputs of the step machine is the journal of
+a run of some term. A reviewer proved that this says no more than that
+each line is valid where it stands (`some_term_iff_valid`: take the term
+that asks for the lines whatever it is shown). No law about a term's
+shape would reach the machine through it. `drives_iff_runs` names the
+term.
+
+Open, and in the file's header: grades as one ordered monoid (sets and
+numbers are proved, each by itself); the verbs on what was started;
+journals of more than two independent calls in any order (`commute_all`
+is about worlds); a step for somebody else's write between two lines; the
+third fate of a line.
 
 ### Proved already, under another name
 
@@ -276,7 +374,7 @@ kernels that the judge, the stores and the workers are built from.
 | An answer covers what was asked | `answer_is_exact` | `Authority.lean:1043` |
 | The judge's word does not depend on the order of statements | `word_ignores_order` | `Authority.lean:1927` |
 | A call runs only after a pass; a result is released only after its record; every call is answered | `dispatch_needs_pass`, `release_needs_record`, `every_call_answered` | `proofs/Calculus/Turn.lean:144`, `:369`, `:162` |
-| A batch: all or nothing admitted, bounded, released in call order | `batch_refused_whole`, `batch_bounded`, `release_in_call_order` | `proofs/Calculus/Batch.lean:306`, `:462`, `:510` |
+| A batch: one with too many calls is refused whole, never cut; results are released in call order | `batch_refused_whole`, `batch_bounded`, `release_in_call_order` | `proofs/Calculus/Batch.lean:306`, `:462`, `:510` |
 | A splice removes only the bytes it names | `chain_unique_exact`, `complement_unchanged_all`, `all_or_nothing` | `proofs/Calculus/Splice.lean:197`, `:307`, `:179` |
 | A create never overwrites | `create_needs_absent` | `Splice.lean:341` |
 | A commit holds only named paths, on a new or the same branch, and publishes nothing | `commit_within_tree`, `new_branch_only`, `commit_never_publishes` | `proofs/Calculus/Commit.lean:184`, `:192`, `:316` |
@@ -296,95 +394,135 @@ preimage stands and no other cell moves", for a file, a ref and a tree.
 Beside this file, checked with TLC by `sh check.sh tlc`, up to the bounds
 of each configuration and no further:
 
-| Model | Says | Planted mistakes, each violating the invariant named |
+| Model | Says | Planted mistakes, each violating what is named |
 |---|---|---|
-| [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) | A change of three cells with another program writing and the host stopping twice: the journal holds it before the first write; a cell is only ever old or new; what is written is a prefix; the result names what stands. A store with an atomic commit is whole at every moment; a file tree is not (the probe `Torn`) | `NoIntent` (`LoggedFirst`), `NoRecheck` (`NeverOver`), `InPlace` (`NoThird`), `NoMend` (`ToldTrue`) |
-| [JudgeStamp.tla](2026-12-26-harness-calculus/JudgeStamp.tla) | What the judge reads moves between the pass and the start: the performer starts only at the stamp the pass was given at, else the call is judged again. A no after the start ends nothing (the probe `Revoked`) | `NoCompare`, `SilentMove` (`StartedAsJudged`) |
+| [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) | A change of three cells with another program writing (its own value, the very value the change would write, or a commit on top) and the host stopping. The journal holds it before the first write; a cell is only ever old or new; what is written is a prefix. A store with an atomic commit is whole at every moment, and its commit and the journal's closing line are two steps with a stop between. **After a stop the next start writes nothing**: it looks, and says what the cells hold | `NoIntent` (`LoggedFirst`), `NoRecheck` (`NeverOver`), `InPlace` (`NoThird`), `NoLook`, **`Redecide`**, **`TipOnly`** (`ToldTrue`), **`FinishForward`** (`NeverLate`) |
+| [JudgeStamp.tla](2026-12-26-harness-calculus/JudgeStamp.tla) | What a verdict read moves between the pass and the start. The performer starts only if it is as it was, else the call is judged again and started in one step. A person's yes is void only when what they were shown moved. Siblings that never rest cannot hold a call for ever (a liveness property, with fairness) | `NoCompare`, `SilentMove` (`StartedAsJudged`), **`OneStamp`** (`NoSecondBox`), **`Requeue`** (`Starts`) |
 
-The first model corrected the design: after a stop the host knows of a
-cell only what stands there, so a torn result names the cells found new,
-not the cells it believes it wrote.
+Probes, each showing what is not promised: `Torn` (a file tree is no
+transaction), `Happened` (a look after a stop says what stands, not what
+happened: a commit made and reset away cannot be told from one never
+made), `Revoked` (a no after a start ends nothing).
+
+The models corrected the design three times. The first run of the first
+draft showed that after a stop the host knows of a cell only what it
+holds, so a result names the cells that hold the new value and never "the
+cells I wrote". The review showed that the first model moved a ref and
+closed the journal in one step; split, a moved tip was read as "refused"
+though the commit had been made (`Redecide`). And the first stamp was one
+counter for everything a judge could read, so a sibling's line in the
+ledger threw a person's yes away (`OneStamp`).
 
 ### Kernels, and what stays tested
 
 | Kernel | In | Becomes |
 |---|---|---|
-| The driver's step | `crates/writfold-core/src/native/turn.rs`, extended | a nested request of a tool enters as a call does; `sound`, `resume_runs` hold of it by a link theorem |
-| `change::admit` | `crates/writfold-core/src/native/change.rs`, new | held, view or preimage, no cell twice; the prefix; three instances |
-| The stamp | `crates/writfold-core/src/native/authority.rs` | a pass names the identity of the statements it was decided on |
-| What may run together | `crates/writfold-core/src/native/batch.rs` | `Apart` over declared cells |
+| The driver's step | `crates/writfold-core/src/native/turn.rs` | it asks a tool's `next`, judges, dispatches, feeds what was shown; linked by `drives_iff_runs` |
+| `change::admit` | `crates/writfold-core/src/native/change.rs`, new | held, view or preimage, no cell twice; the prefix; what stands after a stop; three stores |
+| The stamp | `crates/writfold-core/src/native/authority.rs` | a verdict names what it read, by kind |
+| What may run together | `crates/writfold-core/src/native/batch.rs` | independence over declared cells, the verdict's among them |
 
 Tested and not proved: each performer's frame (it writes only what it
 declared: the sandbox for a process, a table test and a property test for
-the others), the reading of a call into operations, the journal's bytes,
-Git's own behaviour. Referent, universe and site are those of the
+the others), that a performer's compare and its write are not parted by
+its own doing, each tool's `next` (it is plain Rust, pure and total; for
+safety it need not be trusted, see "Design"), the journal's bytes, Git's
+own behaviour. Referent, universe and site are those of the
 [one authority RFC](2026-12-24-one-authority.md): the operation's declared
 cells are its universe, and a cell the host cannot classify is judged at
 its strictest place.
 
 ## The basis
 
-### Four acts
+### Two sorts, four acts
 
-| Act | Operation | Cells or worker | Its law | Without it |
-|---|---|---|---|---|
-| look | `look` | any address: a file, a set of files, a revision, a record, a child's journal, a page | the answer carries its digest and its remainder; a gap stays a gap; a derived value is no witness | nothing is known: `cannot_tell` with "the trees agree on every cell asked for" |
-| change | `change` | cells the host owns: files, refs, records | compare, swap, frame, exact; the decision before the first write | a process can write files in its box, but names no cell beforehand (`opaque_is_no_change`), and reaches no reserved cell at all |
-| start | `exec` | a process in a box | sound under the box; adds no reach; witnesses nothing | no program of the project runs: no compiler, no test |
-| start | `judge` | a declared check over pinned bytes | the host writes the receipt; its issuer is never the model | a model can run the check and say it passed, and that is a model's word (`issuer_never_promoted`) |
-| start | `spawn` | a child agent | its statements are the parent's with narrowing appended; fuel is shared and given back once | a process is not a principal: its calls are not judged |
-| start | `ask` | the person | one answer, to the question named; nobody present never asks | nothing else reaches the person, who is the only one that widens |
-| emit | `emit` | outside | bytes that were fixed before the person was asked; once; never taken back | a command with the network can send, but what it sent is not known |
+| Sort | Act | Its law, for every row | Rows today (a performer each) |
+|---|---|---|---|
+| Cells | **look** | the answer carries its digest and its remainder; a gap stays a gap; a derived value is no witness | files; a revision; records; a child's journal |
+| Cells | **change** | compare, swap, frame, exact; the decision before the first write | files; refs; records |
+| Workers | **start** | judged before it starts; started once; its result released once | a process in a box (`exec`); a check (`judge`); a child (`spawn`) |
+| Workers | **tell** | the bytes are fixed before they are judged; told once | the person, who answers (`ask`); the outside, which may answer (`emit`, `web`); a child (`mail`) |
+| Workers | **wait**, **stop** | on what was started; a stop is bounded | arrive with tasks ([#989](https://github.com/writfold-dev/writfold/issues/989)) |
 
-`wait`, `stop` and `tell` are verbs on what `start` returned. They appear
-with work in the background
-([#989](https://github.com/writfold-dev/writfold/issues/989)), and are one
-lifecycle for a task, a child and a question: started once, ended once,
-told once.
+Seven performers do all of today's IO: `look`, `change`, `exec`, `judge`,
+`spawn`, `ask`, `emit`. A row is added when a store or a kind of worker
+has obligations of its own, and what a row adds is exactly that: what its
+performer owes. The laws of the acts do not change with it.
 
-Why `emit` is not a `change`: the other side offers no preimage to
-compare and nothing to restore. That is the one line between what can be
-undone and what cannot, and it is drawn by the store, not by the tool.
+What each worker row owes, beside the law of its act:
 
-Why seven and not the proposal's seven: `patch`, `vcs` and the `kb` writes
-are `change` over three stores, one law proved once. `control` was three
-operations with three laws. `judge` was hidden in `kb`. Counting the names
-is the game this RFC ends; what counts is that each row above has a
-separating observable, and that each operation costs one performer in the
-trusted base.
+| Row | Owes | Without the row |
+|---|---|---|
+| A process in a box | it changes no cell outside its box, for its whole run, children included (the sandbox: tested, not proved). It witnesses nothing | no program of the project runs |
+| A process without a box | nothing. The journal holds it; the person let it out | |
+| A check | as a process; and the host writes the receipt | see below |
+| A child | its statements are the parent's with narrowing appended; every operation of its own is judged; fuel is shared and given back once | a process is not a principal: its calls are not judged |
+| The person | one answer, to the question shown; nobody present never asks | nothing else widens |
+| The outside | the bytes are those shown before the yes; once; never taken back; after a stop "may have been sent" | a command with the network can send, but what it sent is not known |
+
+**Why `judge` is a performer and not a definition.** A check is "start a
+process, then write a record of what it found". With an author on every
+request ([who said it](https://github.com/writfold-dev/writfold/pull/1716))
+that is two operations, and a receipt written by a model counts for
+nothing ([#1714](https://github.com/writfold-dev/writfold/issues/1714)) by
+a law of the judge about authors. But a definition is untrusted, and the
+receipt's author must not be. The rule, once for all of its kind: **a
+performer may write the host's own records of what it did (the journal's
+line, a view, a ledger line, a receipt, where something was sent), and no
+tool may.**
+
+**Why the outside is told and not changed.** The other side offers no
+preimage to compare and nothing to restore. That is the one line between
+what can be undone and what cannot, and it is drawn by the row, not by the
+tool. A page fetched is the same row: it sends bytes the model chose (the
+address) and takes an answer. Whether a route may be repeated (a fetch) or
+not (a post) is what the operator declares of it.
+
+**Why not the proposal's seven.** `patch`, `vcs` and the `kb` writes are
+`change` on three rows, one law proved once. `control` was three acts.
+The check was hidden in `kb`. Counting names is the game this RFC ends.
 
 ### What a store owes
 
 `change` is one law. Its performers differ, and the law says what each
 owes, so that nobody reads "transaction" into files.
 
-| Store | Its performer owes | After a stop |
+| Store | Its performer owes | After the host stopped in the middle |
 |---|---|---|
-| Refs | **the whole**: every ref of the change moves or none (Git's ref transaction) | the journal's line and the ref say which |
-| Records | **the whole**, under Core's write lock (`spec/KbWrite.tla`) | as Core's writer does today |
-| Trees | **a prefix**: the decision first (every preimage stands), the change journaled before the first write, each file replaced by rename where its preimage still stands, in the order named | the host goes over the cells again: a cell found new is done, one found old is written, one found neither ends it; the result names the cells that stand new |
+| Refs | **the whole**: every ref of the change moves or none (Git's ref transaction). The commit and the journal's closing line are two steps | the change stands when the planned commit is the tip **or an ancestor of the tip** (another program committed on top). A reflog may be off or expired and is no evidence |
+| Records | **the whole**, under Core's write lock (`spec/KbWrite.tla`); a value taken under the lock is a rule in the call, not a value | as Core's writer does today |
+| Files | **a prefix**: the decision first (every preimage stands), the change journaled before the first write (digests, no bytes), each file replaced by rename where its preimage still stands, in the order named. A file found not as decided ends the change | each file holds the new value or it does not; the bytes say which, and never who wrote them |
+| A checked-out branch (a ref, the index and files, by one Git operation) | **neither**. Git checks once, writes files, then moves the ref. Refused beforehand if a changed file is in the way | files may be moved under the old ref; the look names them |
+
+**After a stop the next start writes nothing.** It reads the journal's
+open line, looks, and says what stands: "holds the new value" for a file,
+"stands" for a ref, never "written" and never "refused". Finishing is a
+new change, asked for and judged as any other, because nobody judged the
+rest in the state the host wakes in: another branch, a stricter mode, a
+no, days later. While the host lives it goes forward; that is one judged
+operation still running.
 
 `prefix_admitted` is why a prefix is acceptable: it is itself a change
 that the same permit admits and that a smaller call would have made. A
-change of one file is whole on every store, costs what an edit costs
-today, and writes no line beforehand.
+change of one file is whole on every store and costs what an edit costs
+today.
 
 ### What was asked: is anything missing?
 
 | Asked about | Answer |
 |---|---|
-| Time and waiting | `wait` on what was started, with an end. A timer is a process that sleeps; nothing new. That something *eventually* happens is not a safety property and stays in TLA+ |
+| Time and waiting | `wait` on what was started, with an end. A timer is a process that sleeps; nothing new. Time enters as an answer of the world, never read inside a step. That something *eventually* happens is not a safety property and stays in TLA+ |
 | Cancel | `stop`. A no that arrives after a start ends nothing by itself (`JudgeStamp`, the probe) |
-| Memory across a cut of the context | Cells of the records store (a checkpoint, a plan's position) and `look`. A cut changes no view ([#1584](https://github.com/writfold-dev/writfold/issues/1584)) |
+| Memory across a cut of the context | Cells of the records store (a checkpoint, a plan's position) and `look`. A cut changes no view ([#1584](https://github.com/writfold-dev/writfold/issues/1584)). A run resumed on **another machine** holds no view at all: its journal names worlds that are not there |
 | Asking a person | `ask` |
 | Pictures | A value that `look` returns, not an operation ([pictures as content](2026-12-26-pictures-as-content.md)) |
-| Secrets | **Not solved, and said so.** A secret is a cell whose value must not reach the model. The host can use one without showing it (a provider key, a route's server). A process that holds one can print it, and no trace property forbids that; only a box without the secret does |
-| Undo | A change that kept its preimage is undone by a change (compare-and-swap again, so an undo over somebody else's later write is refused). A process's writes are undone only if its box was a tree of its own. An emit is never undone |
+| Secrets | **Not solved, and said so.** A secret is a cell whose value must not reach the model. The host can use one without showing it (a provider key, a route's server). A process that holds one can print it; only a box without the secret prevents that |
+| Undo | A change that kept its preimage is undone by a change (compare-and-swap again, so an undo over somebody else's later write is refused). A process's writes are undone only if its box was a tree of its own. What was told is never undone |
 
 ## Every published tool, in four acts
 
-The test of the thesis. A row that cannot be filled is a gap, and the gap
-is named as a sort of cell or a worker.
+The test of the thesis. A tool that cannot be placed is a gap, and the gap
+is named as a store or a kind of worker with no row.
 
 ### Writfold today
 
@@ -392,21 +530,22 @@ is named as a sort of cell or a worker.
 |---|---|
 | `read` | `look` at a file, or at `agent:N` |
 | `search` | `look` at a set of files, with its remainder |
-| `web` | `look` at a page: an effect beyond the tree |
-| `skill` | `look` at a declared skill, with a ledger line |
+| `web` | `tell` the outside an address, and take its answer. A redirect to another origin is named and not followed |
+| `skill` | `look` at a declared skill; the ledger line is the performer's |
 | `edit` (`before`/`after`, `edits`, `create`) | `change` of one file: a splice, or a create over absence |
 | `commit` | `change` of a ref: the tip moves to a commit of the named paths |
 | `worktree` | `change` of refs (a new branch) and of a tree (a new folder) |
 | `adopt` | `change` of the parent's files, each preimage the base, each value the child's |
-| `run` | `exec` |
+| `run` | `exec`; with `outside: true`, a process without a box |
 | `kb` (13 reading verbs) | `look` at records |
-| `kb stale`, `kb check` | `look`, and an `exec` per checker where one is held |
-| `kb gate run`, `deliver` | `judge` |
+| `kb stale`, `kb check` | `look`, and `judge` for each held checker (Core starts them) |
+| `kb gate run` | `judge` |
+| `deliver` | `judge` of a candidate that exists. It prepares none: preparing is a `change` of records and is [#1713](https://github.com/writfold-dev/writfold/issues/1713)'s |
 | `kb plan`, `kb checkpoint` | `change` of records |
-| `publish` | `emit` |
-| `report` | `change` of a record on this machine; sending it is the person's `emit` |
+| `publish` | `emit`: `tell` the outside the candidate's bytes; where it went is the performer's record |
+| `report` | `change` of a record on this machine; sending it is the person's |
 | `spawn` | `spawn` |
-| `mail` | `tell` |
+| `mail` | `tell` a child or the parent |
 | `ask` | `ask` |
 
 Gaps this shows in today's surface, each closed by a definition and no
@@ -428,8 +567,8 @@ of the world; `hook` and `guard` are the judge itself and are never a tool.
 ### Others
 
 As far as published on 26 December 2026. "Definable" means: by a term over
-the seven operations, with what Writfold's stores and addresses are once
-the three RFCs beside this one are built.
+the four acts and today's rows, with what Writfold's stores and addresses
+are once the three RFCs beside this one are built.
 
 | Tool | Harness | Is | Definable |
 |---|---|---|---|
@@ -439,37 +578,43 @@ the three RFCs beside this one are built.
 | Write, write | Claude Code, opencode, pi | `change`: a whole file over a view or over absence | yes, with "put" |
 | `apply_patch`, `patch` | Codex, opencode | `change` of several files: add, update, move, delete | yes, as a prefix on a file tree: neither of them is a transaction either |
 | NotebookEdit | Claude Code | `change`: a splice of a JSON file | yes |
-| Bash, shell, bash | all four | `exec`, in whatever box the harness has | yes |
-| Bash in the background, Monitor, `write_stdin` | Claude Code, Codex | `exec` with `wait`, `stop`, `tell` | with tasks; **`tell` to a process is a gap** today |
+| Bash, shell, bash | all four | `exec`, in whatever box the harness has; with none, a process without a box | yes |
+| Bash in the background, Monitor, `write_stdin` | Claude Code, Codex | `exec` with `wait`, `stop`, `tell` | with tasks; **`tell` to a process has no row** today |
 | TaskStop | Claude Code | `stop` | with tasks |
 | Agent, subagent, Workflow | Claude Code, opencode | `spawn`, and a term of spawns | yes |
-| SendMessage, ListAgents | Claude Code | `tell`; `look` at the agents | yes within one session; **a second session is a gap**: another principal's world |
+| SendMessage, ListAgents | Claude Code | `tell`; `look` at the agents | yes within one session; **a second session has no row**: another principal's world |
 | AskUserQuestion, question | Claude Code, opencode | `ask` | yes |
 | EnterPlanMode, ExitPlanMode | Claude Code | a scope: the term runs under a bound that holds no change, then `ask` | yes, as a scope |
 | TodoWrite, TaskCreate and its kin, `update_plan` | Claude Code, Codex | `change` of records of the session | yes |
 | EnterWorktree, ExitWorktree, `worktree_*` | Claude Code, opencode | `change` of refs and a tree; removing one is a gap in the surface | yes |
-| WebFetch, webfetch | Claude Code, opencode | `look` at a page | yes |
-| WebSearch, websearch, `web_search` | Claude Code, opencode, Codex | `look` at a search service | **gap: a worker outside that answers a query**. Definable only where the operator names such a service |
-| MCP tools, resources and events | Claude Code, opencode, Codex | a call to an outside service with the model's own arguments, and its answer | **gap: an outside worker**. Writfold calls an MCP server only to publish a candidate's bytes |
-| LSP | Claude Code | `tell` and `wait` on a long-lived process | **gap**: needs `tell` |
+| WebFetch, webfetch | Claude Code, opencode | `tell` the outside an address, with an answer | yes |
+| WebSearch, websearch, `web_search` | Claude Code, opencode, Codex | `tell` the outside a query, with an answer | the row exists; the route does not. Definable where the operator names a search service |
+| MCP tools, resources and events | Claude Code, opencode, Codex | `tell` an outside service the model's own arguments, with an answer | the row exists; routes do not, but for publishing a candidate's bytes. A call that changes the other side is judged as sending, once |
+| LSP | Claude Code | `tell` and `wait` on a long-lived process | **no row**: `tell` to a process |
 | Skill, skill | Claude Code, opencode | `look` at a skill | yes |
 | `view_image`, `generate_image` | Codex, opencode | `look` returning a picture; a process that makes one | yes, with pictures as content |
-| browser, computer use | opencode, Claude Code | a device that is looked at and acted on | **gap: a device**. No box, no preimage; reachable only by a free run |
-| CronCreate, ScheduleWakeup, RemoteTrigger | Claude Code | a timer that starts a term later, here or in a cloud | here: `wait` and a wake ([#989](https://github.com/writfold-dev/writfold/issues/989)). **A cloud is a gap: another machine** |
+| browser, computer use | opencode, Claude Code | a device that is looked at and acted on | **no row: a device**. No box, no preimage; reachable only by a process without a box |
+| CronCreate, ScheduleWakeup, RemoteTrigger | Claude Code | a timer that starts a term later, here or in a cloud | here: `wait` and a wake ([#989](https://github.com/writfold-dev/writfold/issues/989)). **A cloud has no row, and is more than a row: another machine** |
 | PushNotification, SendUserFile, Artifact, CodeHost | Claude Code | `emit` | yes, through a route the operator named |
 | REPL, `execute` | Claude Code, opencode | a term written as a program | a term; see [terms before a guest](2026-12-26-terms-before-a-guest.md) |
 
-Read as a whole: nothing in four tool lists needs an eighth operation. The
-gaps are four sorts of world: **an outside worker that answers** (search,
-MCP), **a process that is spoken to** (LSP, a terminal), **a device**
-(browser, desktop), and **another machine or session**. Each is a new
-performer and a new row in a signature, not a change of the laws, with one
-exception stated under "Ten futures": a device has no box and no preimage,
-so neither `exec_sound` nor compare-and-swap speaks of it.
+Read as a whole: nothing in four tool lists needs a fifth act. What is
+missing are rows:
+
+- **`tell` to a process** (a language server, a terminal program). A row,
+  with tasks.
+- **Routes to the outside that answer** (a search service, an MCP
+  server). The row exists (`web`, `publish`); what is missing is the
+  operator naming the route, and for a call that changes the other side
+  the rule of sending: fixed bytes, once.
+- **A device** (a browser, a desktop). A row with almost no law: no box
+  and no preimage, so neither `exec_sound` nor compare-and-swap speaks of
+  it. The journal and the judge remain.
+- **Another machine or session.** Not a row: see "Ten futures".
 
 ## Design
 
-### Tools ask, the driver acts
+### A tool is a function, the driver acts
 
 Today a tool declares its effects, is handed what was held, and does its
 own IO (`crates/writfold-harness/src/tool.rs`, `Tool::run`). Its claims
@@ -478,78 +623,152 @@ otherwise.
 
 Decided here:
 
-- A tool is a state machine that yields requests for operations and is
-  fed their answers. It holds no file handle, starts no process and opens
-  no socket. `xtask quality` refuses a tool module that names `std::fs`,
+- **A tool is a pure, total function**
+  `next(call, state, shown so far) -> one operation | done(result)`.
+  It holds no file handle, starts no process and opens no socket.
+  `xtask quality` refuses a tool module that names `std::fs`,
   `std::process` or `std::net`, by the table of owners of the
   [one owner per concept RFC](2026-12-26-one-owner-per-concept.md).
-- Seven **performers** do the IO, one per operation, in one module each.
-  They are the trusted base, with the sandbox and Git.
-- The driver is the only caller of a performer. A request that a tool
-  yields enters `turn::step` as a call does: judged, performed, recorded,
-  released. This is the law the parked script RFC called
-  `script_call_is_call`, stated for every caller.
-- Because `sound` holds of every term, a tool's definition need not be
-  proved, or even trusted, for safety. Only what a person is shown before
-  a term runs depends on it, and that is checked as it runs: a request
-  outside what the tool declared is a fault and is refused, as
-  `Claims` does today.
+  `state` is what the engine already holds and journals: views, what a
+  child changed, kept preimages.
+- **For nearly every tool `shown so far` is empty**: the call is one
+  operation, and the result is a function of what that operation showed.
+  Then the tool's row *is* the operation, and "a tool cannot leave its
+  row" is true by construction and needs no check as it runs
+  (`one_op_row`).
+- **The term exists in Lean only.** It is the unfolding of `next`. The
+  machine holds what the tool was shown and asks `next` again; it stores
+  no function, so it is first-order Rust and passes the extraction, which
+  refuses a closure kept in a value and so refuses a term as data.
+  `drives_iff_runs` is the link at the level of the model: what this
+  machine does is exactly a run of the unfolded term.
+- **Performers do the IO**, one per row, in one module each. A performer
+  takes a token that only the step's dispatch makes, as `Permit` is made
+  today. The driver is the only caller.
+- Because `sound` holds of every term, a tool's `next` need not be proved
+  or trusted for safety. What depends on it is only whether the tool does
+  what its name says.
 
 So a proved kernel that nobody calls cannot occur for the calculus: the
 driver is the kernel, and there is no other way to act. Where a tool is
 moved, the old path is deleted in the same change.
 
-### What survives extraction
+This shape was proposed in review as a shortcut, and it is taken. It was
+then tried against every tool of today's and the proposed surface, to
+find the one that breaks it:
 
-The calculus is not extracted; kernels are. Aeneas takes first-order Rust:
-no closure stored in a value, no trait object, so a term as a data
-structure (a constructor that holds a function) does not pass, and a free
-monad in Rust would not either.
+| Tool | Operations | Does it break "one operation"? |
+|---|---|---|
+| `read`, `search` (one page a call; the cursor is in the call), `skill`, `kb` reads | one `look` | no |
+| `edit` in every form, `commit`, `worktree` make, undo | one `change` | no; the value is computed inside the performer (below) |
+| `merge` from a child, taking a command's own tree | one `change` whose cells come from `state`: what the child or the command changed is recorded when it ends | no |
+| `merge` of a branch | one `change`; Git finds the conflicts and refuses | no; Git is the performer |
+| `run`, `kb gate run`, `deliver`, `kb check`, `ask`, `mail`, `publish`, `web` | one `start` or one `tell` | no. `web` names a redirect to another origin and does not follow it. `kb check` starts a process per held checker inside Core's `judge` |
+| `spawn` with a tree of its own | a `change` (a branch and a folder that are absent), then `spawn` | **two, in a fixed order**: a list known before either runs. `next` asks for the second after the first was shown |
+| `run` with a tree of its own | `exec`; taking the result is a second call by the model | it would break it if taking were automatic: the cells written are known only when the command has ended. As two calls the second is judged with its exact cells, and a person sees the diff first |
 
-The shape that passes is the one `turn::step` has: a step machine from
-what happened to what the engine must do, over plain data. The term never
-exists in the kernel. It exists as the stream of requests a tool yields
-and the answers it is fed; the continuation is the tool's own state,
-outside the kernel. The link theorem says: every sequence of outputs of
-the step machine, for any stream of requests, is the journal of a run of
-some term in the sense of `Runs`. The laws then hold of the machine by
-that one theorem. It is the most expensive step of this RFC, and it rides
-a proof run.
+So nothing breaks it, and one tool needs two operations. `next` takes
+what was shown so far for that reason and for the next tool that needs
+it; such a tool declares a bound and is held to it as it runs
+(`within_sound`).
 
-What remains trusted, by name: the seven performers; the sandbox; Git;
-the engine's obedience to the step's output, held by a type (a performer
-takes a token that only the step's dispatch makes, as `Permit` is made
-today); the translation and Lean's kernel.
+**What "one operation" hides in a performer.** Work moved from a tool
+into trusted code is no gain. The rule: *a performer decides nothing*.
+Whatever is decided or computed is a proved pure function that the
+performer calls between two acts of IO, with data from the call.
+
+| Performer | IO it does | What it calls to decide or compute | Trusted beyond the IO |
+|---|---|---|---|
+| `look`, files | read bytes; walk a folder with what was skipped | digest; the accounting of what was seen and what is left (`Cover`, `Extent`, `Listing`) | |
+| `change`, files | read, write beside, sync, compare, rename; a hard link to the old file | `change::admit`; the rule of the call applied to the bytes (`splice::apply_all`) | |
+| `change`, refs | start Git with hooks and filters inert | `change::admit` for the tip | **Git**: building a commit from named paths, finding a merge's conflicts |
+| `change`, records | Core's writer under its lock | Core's own kernels | |
+| `exec` | start the sandbox; the inventory before and after | what changed, from two inventories | **the sandbox** |
+| `judge` | Core's gate run: the checker in a box | the receipt's binding (`KbWriteGated`) | Core's gate run, which has its own laws |
+| `spawn` | another driver | attenuation, the share of fuel | |
+| `ask`, `emit` | the box on the screen; a route's send | what is shown is what is sent (`Report`, `Route`) | the route's program |
+
+Each performer has a size budget in the table of owners, and a boundaries
+check that it calls only the kernels listed for it.
+
+### What remains trusted
+
+By name: the performers above, the sandbox, Git, a route's program; the
+engine's obedience to the step's output, held by the dispatch token; that
+a tool's `next` is the function the machine asks (one call site); the
+translation and Lean's kernel. And two hypotheses that models check and
+code owes: the stamp at a start, and a performer's own compare at its
+write.
+
+The link theorem that remains to be proved against the extracted step is
+that `turn::step`, fed a tool's `next`, refines `Drives`. With tools of
+one operation it is a step of the machine as it is today plus the feeding
+of one result, and not the simulation of a coroutine that the first draft
+called the costly part.
 
 ### The judge and the state it read
 
 The judge reads the world, and the world moves between a pass and a
-start: an answer is taken back, a policy file changes, another agent's
-statement arrives. A running call's acts are held against the permit it
-was given (`crates/writfold-harness/src/tool/claim.rs`); nothing compares
-that permit with the statements as they stand when an act starts.
+start: an answer is taken back, a policy file changes, a sibling spends
+from a shared allowance. Today the engine judges authority once more at
+the start (`Engine::at_start`, called from
+`crates/writfold-harness/src/drive.rs`) and fails the call if the answer
+changed; it does not ask Core's site again.
 
-- Everything the judge reads has one identity, the **stamp**: it changes
-  when a statement is added or ends, when a file that statements were
-  read from changes, when a requirement's standing is decided on another
-  snapshot. Core's site decision returns the identity of what it read.
-- A pass carries its stamp. A performer starts only while that stamp is
-  the present one. Otherwise the call goes back to the judge: judged
-  again, not refused.
+- **A verdict carries the identity of what it read**, not of everything a
+  verdict could read. A sibling's line in the ledger that this verdict
+  did not read moves nothing here.
+- **The performer starts only while what the verdict read is as it was.**
+  Otherwise the call is judged again, not refused.
+- **A person's yes is for what they were shown**: the call and the cells
+  it names as they stood. It is void only when that moved. A rule that
+  moved and still asks does not ask again.
+- **Judging again and starting are one step**, under the lock that guards
+  the engine's statements. So a sibling that keeps moving something this
+  verdict reads cannot hold the call for ever. The lock covers what the
+  engine holds; it holds no file still.
 - Promised is soundness at the start. A no after the start ends nothing;
   `stop` does.
 
-`JudgeStamp.tla` is this, with the two ways to get it wrong.
+What is compared, by kind of thing a verdict reads:
+
+| Kind | Compared at the start | Cost | Not covered |
+|---|---|---|---|
+| The engine's statements, answers, mode, allowance | a generation number per thing read | a few comparisons of numbers | |
+| A policy or settings file statements were read from | size, time and inode as taken when it was read; the digest if they differ | a `stat` per file the verdict read | a write that keeps all three |
+| Core's site decision (a requirement's standing, a record) | a generation that Core's writer bumps under its write lock, returned with the decision | one read of a small file | a hand edit of a KB file outside Core, until the next index |
+| What the person was shown | the views of the cells the call names | already taken by the performer's own compare | |
+
+A batch with a compare at each start is a prefix in start order: call 1
+runs, call 2 is judged again and may ask.
+
+`JudgeStamp.tla` is this, with four ways to get it wrong.
 
 ### What may run together
 
-`commute` needs what each call reads and writes to be known before either
-answers. That is what a call declares.
+Two calls may run in either order when their effects commute, each may
+be answered after the other as before it, and **neither moves the verdict
+on the other** (`Indep`, `swap_ran`). The first draft proved the diamond
+under a premise that no operation changes any verdict. Our judge reads a
+ledger, one-time answers and an allowance, so that premise was false of
+it: an edit of one file and a read of another are apart as files, and the
+edit can still unmeet a requirement the read's verdict depends on.
+
+Two sufficient cases:
+
+- **Apart** (`apart_indep`, proved): neither writes what the other reads
+  or writes, nor what the verdict on the other reads. Decided from what
+  each call declares, before either answers.
+- **Both only add to a set that the judge reads without regard to
+  order**: lines of the ledger, what was seen (`word_ignores_order`,
+  `Authority.lean:1927`). Argued, not yet proved as a case of `Indep`.
+  Fuel is neither: it is reserved at admission, as `Budget.lean` does, so
+  that no call's verdict reads what a sibling spends.
 
 | Together with | `look` | `change` | `exec`, tree read-only | `exec` that may write | `judge` | `spawn` | `ask`, `emit` |
 |---|---|---|---|---|---|---|---|
-| `look` | yes | if it reads none of the change's cells | yes | no | yes | yes | in order |
-| `change` | | if no cell is shared | if the command needs none of the cells: not known, so no | no | no | own tree: yes | in order |
+| `look` | yes | if it reads none of the change's cells, and no rule on the look reads what the change unmeets | yes | no | yes | yes | in order |
+| `change` | | if no cell is shared | not known what the command needs, so no | no | no | own tree: yes | in order |
 | `exec`, tree read-only | | | yes | no | yes | yes | in order |
 | `exec` that may write | | | | no | no | own tree: yes | in order |
 
@@ -558,8 +777,14 @@ anything in that tree. That is the price of opacity, and a reason to give
 a command a tree of its own. What is never reordered: `ask` and `emit`,
 which a person sees.
 
-`swap_ran` is proved for two calls. For a batch it must be extended by
-induction over adjacent swaps; that is open.
+"In either order" is not yet "at the same time". Operations take time,
+and the step from one to the other needs each performer to touch only its
+declared cells **for its whole run**: for a process that is its box held
+throughout, children included. It is a premise, stated with the frame.
+
+`commute_all` extends the diamond to any number of calls for the world.
+For journals each answer must also be one the world gives after the
+others, along the same induction; that is open.
 
 ### Core or harness
 
@@ -603,19 +828,21 @@ the laws. **T**: a true change.
 | Future | Verdict | Why |
 |---|---|---|
 | A second person (a reviewer who may approve) | C in the judge, none in the core | The core is parametric in `may`. `Authority.lean` names who may widen; its laws about "the operator" are restated for a set of persons |
-| A remote machine | C | Cells with another address, a performer that owes the same frame |
-| A clock | E | An observation the world answers. That something happens *in time* is liveness and is not the core's |
+| A clock | E | An answer of the world, sampled at the edge and never read inside a step. That something happens *in time* is liveness and is not the core's |
 | Answers by chance (a sampled model, a flaky test) | E for every law here | Every law holds for all answers. A law about expectation would be a true change |
 | Money | C | `Costs` over numbers that add; a price is a `cost` |
-| A store with other consistency (a database, a tracker) | C | `change` where the store compares, `emit` where it does not |
-| A process that is spoken to | C | `tell`; the laws of what was started |
+| A store with other consistency (a database, a tracker) | C | `change` where the store compares, `tell` where it does not |
+| A process that is spoken to | C | `tell` to a process; the laws of what was started |
 | Agents that speak to each other as peers | E for safety, T for protocol | Each message is judged. That a conversation ends or never deadlocks is what session types give [12]; not taken, and modelled per protocol in TLA+ as today |
 | Undo, speculation, "all of it or none" | E | A scope with a tree of its own, then one `change` against the base |
-| Where a value may flow (a page's text into a push; a secret into a result) | **T, and not promised** | Not a property of one trace [9]. A model that has read a value can write it anywhere. The calculus offers only a judge that reads history ("after a page was read, an emit asks") |
+| Where a value may flow, coarsely (after a page was read, sending asks) | **C and one theorem to prove** | A mark per agent that only rises: a class on each answer, a child's report carries the child's mark, a cut of the context does not lower it. "After this agent was shown something of class X, a `tell` to the outside asks" is a property of one trace and sound for any client, because the client is assumed to mix everything it was shown: `cannot_tell` up to the first such answer, `sound` after it |
+| Where a value may flow, finely (this result does not depend on that page) | **T, and not promised** | A term is a closure: the driver cannot see that a later operation does not depend on an answer, except where `Plan` holds. Not a property of one trace [9] |
+| Another machine (a remote runner, a session in a cloud, a run resumed elsewhere) | **T for two laws** | The outcome of a request is often not known (the third fate of a line). What a verdict read cannot be compared at a start on the other side, so soundness at the start becomes soundness within a lease. The other machine needs a performer and a judge of its own. The quiet form is already wanted: a run resumed on another machine holds no view |
 | A device with no preimage (a desktop) | **T for two laws** | No box and no compare. `sound` and the journal hold; `exec_sound` and compare-and-swap do not apply |
 
-Eight of eleven are rows. The two that are true changes are the two that
-no monitor can enforce, and the calculus says so instead of growing.
+Of twelve, eight are rows or nothing. The first draft had "another
+machine" as a row; a reviewer showed it is not. What is a true change is
+said, and the calculus does not grow to hide it.
 
 ### Closest work, and why the simplest suffices
 
@@ -659,10 +886,10 @@ syncs, Git starts, bytes into the model.
 
 | Path | Today | Budget | Where it gets cheaper |
 |---|---|---|---|
-| Judge one call | `effects()` once, `decide`, the site | the same, plus one comparison of two numbers at the start | |
-| A request that a tool yields | does not exist; a tool's inner step is unjudged | one `decide` over a list already built; no site consult for an operation the call's own judgment covered | |
-| `change` of one file | read, digest, temporary file, sync, digest again, rename | the same six; no journal line beforehand | |
-| `change` of n files | n calls: n requests to the model, or one command | one call: n times the above and one journal line | n - 1 requests |
+| Judge one call | `effects()` once, `decide`, the site; authority once more at the start | the same; at the start a comparison of a few numbers, a `stat` for each policy file the verdict read, one small read for Core's generation where the site was consulted | |
+| A tool's operation | the call is judged, the tool's own steps are held against its permit | one judgment for a tool of one operation: the call is the operation | |
+| `change` of one file | read, digest, temporary file, sync, digest again, rename | the same six, and one hard link where undo is kept; no journal line beforehand | |
+| `change` of n files | n calls: n requests to the model, or one command | one call: n times the above and two journal lines of digests, no bytes | n - 1 requests |
 | Delete, move, write whole | a command: a sandbox start, two tree walks, a shell | one `change` | a process start and two walks each |
 | A file at a revision | a command with `git show` | one Git start by the host | a sandbox start, a shell, two walks |
 | A ref moved forward | a free run, a box, a wait for the person | one ref transaction | the box, in the modes that hold it |
@@ -702,16 +929,19 @@ parent.
 
 ## Evidence and tests
 
-- `sh check.sh lean` in the proofs image: `Term.lean` checks; 13 of 13
-  mutants are refused, 11 of them at a ground instance too.
-- `sh check.sh tlc`: both models hold in their configurations (204 and 51
-  states; 57), six mutants violate the invariant they name, two probes
-  show what is not promised.
-- The table of published tools: no row needs an eighth operation; four
-  gaps, named.
+- `sh check.sh lean` in the proofs image: `Term.lean` checks (58
+  theorems, 21 ground cases, no `sorry`); 18 of 18 planted mistakes are
+  refused, 14 of them at a ground case too.
+- `sh check.sh tlc`: both models hold in their configurations (586 and
+  524 distinct states; 457, with a liveness property), nine planted
+  mistakes violate what they name, three probes show what is not
+  promised. Bounded checks.
+- The table of published tools: nothing needs a fifth act; the missing
+  rows are named.
 - Accepted when `Term.lean` is in `proofs/Calculus` with its mutants in
-  the gate, the first tool (`edit`) runs behind the driver with its old
-  path deleted, and the counted-work tests of the rows it touches hold.
+  the gate, the first tool (`edit`) is a function behind the driver with
+  its old path deleted, and the counted-work tests of the rows it touches
+  hold.
 
 ## Rollout
 
@@ -753,19 +983,25 @@ Steps, each useful alone:
 For the owner; a default is taken for each.
 
 1. **Is the core this small?** Default: yes. Terms, one driver, a
-   signature with two conditions. No handlers, no types on the client.
-2. **Seven operations, with `judge` and `emit` apart from `exec` and
-   `change`.** Default: yes; each has a law the other cannot have.
-3. **Tools lose their IO.** Default: yes, one tool at a time, starting
-   after dev.91.8. It is the costly part and the one that makes #1692
+   signature with stated conditions. No handlers, no types on the client.
+2. **Two sorts and four acts, with rows.** Default: yes. `judge` stays a
+   performer of its own: a receipt's author must not be a definition.
+3. **A tool is a pure function, and performers do the IO.** Default: yes,
+   one tool at a time, starting after dev.91.8. It makes #1692
    impossible.
-4. **`Term.lean` rides dev.91.8.** Default: yes if accepted before the
+4. **After a stop the next start writes nothing.** Default: yes. The
+   looser choice finishes forward what the journal holds; nobody judged
+   that in the state the host wakes in.
+5. **`Term.lean` rides dev.91.8.** Default: yes if accepted before the
    kernel freeze, else the next proof run.
-5. **The four gaps** (an outside worker, a process that is spoken to, a
-   device, another machine). Default: none is built now; `tell` comes
-   with tasks; an outside worker waits for a need.
-6. **The two things not promised** (where a value flows; a device).
-   Default: said plainly in the guide, and not worked around.
+6. **The missing rows** (`tell` to a process, routes that answer, a
+   device). Default: none is built now; `tell` comes with tasks; a route
+   waits for a need.
+7. **Coarse marks on what an agent was shown** (after a page, sending
+   asks). Default: not built now; it is a row and one theorem when it is.
+8. **What is not promised** (fine flow of values; a device; another
+   machine without a lease). Default: said plainly in the guide, and not
+   worked around.
 
 ## References
 
@@ -805,3 +1041,25 @@ documentation; for Codex, community references to its source.
   itself, and the judge reads the world. `ChangeCrash.tla` corrected the
   design of a torn result on its first run. A draft until the owner
   accepts it with the other studies of the day.
+- 2026-12-27: revised after two reviews of the first draft, one from
+  outside and one by a referee who ran the checks and added lemmas. What
+  was wrong and is now changed, each with a planted mistake that fails:
+  the first crash model moved a ref and closed the journal in one step,
+  and a look after a stop compared the tip alone (`Redecide`, `TipOnly`);
+  the diamond assumed no operation moves any verdict, which is false of a
+  judge that reads a ledger (`verdict-reads-ignored`; independence is now
+  semantic, with `Apart` one case); the stamp was one counter, so a
+  sibling could throw a person's yes away or hold a call for ever
+  (`OneStamp`, `Requeue`); a move was one cell (`move-one-cell`); a digest
+  from a command would have granted a whole view (`digest-is-whole`);
+  the answer fixed what the client learns, which is false of a process
+  (now `shows`); "the journal of some term" carried no law to the machine
+  (`some_term_iff_valid`; now `drives_iff_runs`, `answer-not-fed`).
+  Decided by the coordinator and taken: a cut-off change is not finished
+  at the next start (`FinishForward`). Taken from the outside review: a
+  tool is a pure function of the call. Taken from the referee: two sorts
+  with rows in place of seven operations, a ground case for
+  `cannot_tell`, a store that meets the conditions, the theorem that a
+  tool over finitely many cells is defined and its limit, "another
+  machine" as a true change, coarse marks as a row. Kept against the
+  referee: `judge` as a performer.

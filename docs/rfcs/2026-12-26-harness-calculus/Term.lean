@@ -7,29 +7,53 @@ A draft. It checks alone, with Lean's core and nothing else:
 which kernel each part becomes.
 
 What it is. An agent does its work by asking for operations. A *term* is
-a finite tree of such requests, each continued by a function of its
-answer. One *driver* runs a term: it asks one judge about each request,
-performs what passes, answers a refusal otherwise, and writes what
-happened. Everything a harness offers (a tool, a batch of calls, a child,
-a script) is a term, and the laws below are proved once for every term
-over every signature of operations that meets two stated conditions.
+a finite tree of such requests, each continued by a function of what it
+is shown of the answer. One *driver* runs a term: it asks one judge about
+each request, performs what passes, answers a refusal otherwise, and
+writes what happened. The laws below are proved once for every term over
+every signature of operations that meets the stated conditions.
 
 Sections:
 1. Terms and the driver: progress, soundness of the trace, composition
    (no laundering), the plan shown beforehand (a bound, or the exact
    list), fuel, replay and resume.
-2. A world of cells: the frame, and when two calls may run together.
+2. A world of cells: the frame, what a verdict reads, and when calls may
+   run together.
 3. `change`: compare-and-swap over any store, complete for what a permit
-   holds; what a store without an atomic commit owes (a prefix).
+   holds; what a store without an atomic commit owes (a prefix); a move
+   is two cells.
 4. What a process breaks, as a premise.
-5. Knowledge: when a tool is *not* definable.
+5. Knowledge: when a tool is *not* definable, with a ground case.
 6. Surface: a tool is a definition, and adds no law.
+7. A tool as a function of what it was shown (`next`), the machine that
+   drives it, and why "the journal of some term" says too little.
+8. Views: what a digest from a command renews.
+9. A store of cells with `look` and `change`: the conditions of section 2
+   can be met, and a tool that reads and writes finitely many cells is
+   defined by looks and one change.
 
-Open, and listed in the RFC: batches of more than two calls (the diamond
-is proved for two), the ordered monoid of grades in general (sets and
-fuel are proved, each by itself), handles (wait, stop, tell) and what
-interleaves there (TLA+), the refinement from the driver's step machine
-to `Runs`.
+What the Lean does not say, and the RFC does:
+- The judge and the performer act in one rule here, in one world. The
+  machine that runs has a state between a pass and a start; that the
+  verdict fed to it is the judge's for the state it starts in is the
+  stamp (JudgeStamp.tla), a hypothesis of the link theorem and not a
+  consequence of `sound`.
+- Nobody else writes between two lines of a run. `tool_defined` and the
+  laws of `change` are "when nobody writes between"; what holds beside
+  another writer is in ChangeCrash.tla.
+- The judge has two words here. Its third, ask, is the driver putting an
+  `ask` in front of the operation and judging again; the laws of a yes
+  are in Authority.lean and JudgeStamp.tla.
+- A line has run or was refused. The third fate, not known (the host
+  stopped after a start), is not here.
+
+Open: grades as an ordered monoid in general (sets and fuel are proved,
+each by itself); the verbs on what was started (wait, stop, tell) and
+what interleaves there; journals of independent calls in any order
+(`commute_all` is about worlds, `swap_ran` about two calls).
+
+`some_term_iff_valid` and `commute_all` are the referee's, from the review
+of the first draft.
 -/
 namespace Calculus.Term
 
@@ -38,55 +62,66 @@ namespace Calculus.Term
 /-- A signature: the operations a term may ask for, and what answers one. -/
 structure Sig where
   Op : Type
+  /-- What the world answers: all of it, the part nobody is shown too. -/
   Ans : Type
+  /-- What a client is shown of an answer. -/
+  Obs : Type
 
 /-- A term: it is done, or it asks for one operation and goes on with the
 answer. A term is finite; the model's loop is a sequence of terms. -/
 inductive Term (σ : Sig) where
-  | ret (a : σ.Ans)
-  | call (o : σ.Op) (k : σ.Ans → Term σ)
+  | ret (r : σ.Obs)
+  | call (o : σ.Op) (k : σ.Obs → Term σ)
 
 variable {σ : Sig} {W : Type}
 
 /-- One term, then another that reads its result. -/
-def Term.bind : Term σ → (σ.Ans → Term σ) → Term σ
+def Term.bind : Term σ → (σ.Obs → Term σ) → Term σ
   | .ret a, f => f a
   | .call o k, f => .call o (fun a => (k a).bind f)
 
 /-- What a harness supplies for a signature. `may` is the one judge, and
 it reads the world: answers given, rules, what was seen are state. `can`
 is what the world may answer (a process, a page, a person answer as they
-please); `apply` is the world after that answer; `no` answers a refusal. -/
+please); `apply` is the world after that answer. The answer fixes the
+effect, and `shows` is the part of it the client learns: of a process
+that is its output and what the host observed, not all it did. `no`
+answers a refusal, and `note` is what a refusal leaves in the judge's own
+books (a count of repeats). -/
 structure Model (σ : Sig) (W : Type) where
   may : W → σ.Op → Bool
   can : σ.Op → W → σ.Ans → Prop
   apply : σ.Op → σ.Ans → W → W
-  no : σ.Op → σ.Ans
+  shows : σ.Op → σ.Ans → σ.Obs
+  no : σ.Op → σ.Obs
+  note : σ.Op → W → W
 
-/-- One line of the journal: the operation, its answer, whether it ran,
-and the world it was judged and run in. -/
+/-- One line of the journal: the operation, what was shown of its answer,
+whether it ran, and the world it was judged and run in. The line holds
+what was shown and not the answer: a journal cannot rebuild the world. -/
 structure Did (σ : Sig) (W : Type) where
   op : σ.Op
-  ans : σ.Ans
+  shown : σ.Obs
   ran : Bool
   before : W
 
-/-- What a journal keeps of a line for a replay: the answer, and whether
-the operation ran. -/
-def Did.said (d : Did σ W) : σ.Ans × Bool := (d.ans, d.ran)
+/-- What a journal keeps of a line for a replay: what was shown, and
+whether the operation ran. -/
+def Did.said (d : Did σ W) : σ.Obs × Bool := (d.shown, d.ran)
 
 /-- The driver. `g` is the scope the term runs in: a child's narrower
 authority, the bound a person approved for a script. An operation runs
 only when the scope and the judge both pass it, in the world it runs in;
-a refused one changes nothing and is answered `no`. -/
+a refused one is not performed, is answered `no`, and leaves only the
+judge's note. -/
 inductive Runs (m : Model σ W) (g : σ.Op → Bool) :
-    Term σ → W → List (Did σ W) → σ.Ans → W → Prop
-  | ret (a : σ.Ans) (w : W) : Runs m g (.ret a) w [] a w
+    Term σ → W → List (Did σ W) → σ.Obs → W → Prop
+  | ret (a : σ.Obs) (w : W) : Runs m g (.ret a) w [] a w
   | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →
-      Runs m g (k a) (m.apply o a w) ds r w' →
-      Runs m g (.call o k) w (⟨o, a, true, w⟩ :: ds) r w'
+      Runs m g (k (m.shows o a)) (m.apply o a w) ds r w' →
+      Runs m g (.call o k) w (⟨o, m.shows o a, true, w⟩ :: ds) r w'
   | refused {o k w ds r w'} : (g o && m.may w o) = false →
-      Runs m g (k (m.no o)) w ds r w' →
+      Runs m g (k (m.no o)) (m.note o w) ds r w' →
       Runs m g (.call o k) w (⟨o, m.no o, false, w⟩ :: ds) r w'
 
 /-- **Progress.** Where the world always answers, every term runs to its
@@ -102,25 +137,26 @@ theorem progress (m : Model σ W) (g : σ.Op → Bool)
     intro w
     by_cases h : (g o && m.may w o) = true
     · have ⟨a, ha⟩ := live o w
-      have ⟨ds, r, w', hr⟩ := ih a (m.apply o a w)
+      have ⟨ds, r, w', hr⟩ := ih (m.shows o a) (m.apply o a w)
       have hh := Bool.and_eq_true_iff.mp h
       exact ⟨_, r, w', .ran hh.1 hh.2 ha hr⟩
-    · have ⟨ds, r, w', hr⟩ := ih (m.no o) w
+    · have ⟨ds, r, w', hr⟩ := ih (m.no o) (m.note o w)
       exact ⟨_, r, w', .refused (Bool.eq_false_iff.mpr h) hr⟩
 
 /-- **Soundness of the trace.** Whatever the term, every operation that
 ran was passed by the scope and by the judge in the world it ran in, and
-its answer is one the world gave. No typing of the term is assumed: the
-driver is a monitor. -/
+what was shown is of an answer the world gave. No typing of the term is
+assumed: the driver is a monitor. -/
 theorem sound {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') :
     ∀ d ∈ ds, d.ran = true →
-      g d.op = true ∧ m.may d.before d.op = true ∧ m.can d.op d.before d.ans := by
+      g d.op = true ∧ m.may d.before d.op = true ∧
+        ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a := by
   induction h with
   | ret => intro d hd; cases hd
   | ran hg hm hc _ ih =>
     intro d hd hr
     cases hd with
-    | head => exact ⟨hg, hm, hc⟩
+    | head => exact ⟨hg, hm, _, hc, rfl⟩
     | tail _ hd => exact ih d hd hr
   | refused _ _ ih =>
     intro d hd hr
@@ -131,7 +167,7 @@ theorem sound {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') :
 /-- A refused operation is answered `no`, and was in fact not passed. -/
 theorem refused_says_no {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') :
     ∀ d ∈ ds, d.ran = false →
-      d.ans = m.no d.op ∧ (g d.op && m.may d.before d.op) = false := by
+      d.shown = m.no d.op ∧ (g d.op && m.may d.before d.op) = false := by
   induction h with
   | ret => intro d hd; cases hd
   | ran _ _ _ _ ih =>
@@ -156,8 +192,8 @@ theorem scope_narrows {m : Model σ W} {g h : σ.Op → Bool} {t w ds r w'}
 /-- **No laundering, first half.** A composition's run is a run of its
 first part followed by a run of the second on the first's result, each
 judged alone, in the same scope, by the same judge. -/
-theorem runs_bind {m : Model σ W} {g : σ.Op → Bool} (f : σ.Ans → Term σ) :
-    ∀ (t : Term σ) (w : W) (ds : List (Did σ W)) (r : σ.Ans) (w' : W),
+theorem runs_bind {m : Model σ W} {g : σ.Op → Bool} (f : σ.Obs → Term σ) :
+    ∀ (t : Term σ) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W),
       Runs m g (t.bind f) w ds r w' →
       ∃ ds₁ a w₁ ds₂, Runs m g t w ds₁ a w₁ ∧ Runs m g (f a) w₁ ds₂ r w' ∧
         ds = ds₁ ++ ds₂ := by
@@ -179,7 +215,7 @@ theorem runs_bind {m : Model σ W} {g : σ.Op → Bool} (f : σ.Ans → Term σ)
 
 /-- **No laundering, second half.** Two runs compose to a run of the
 composition, with the two journals one after the other and nothing else. -/
-theorem bind_runs {m : Model σ W} {g : σ.Op → Bool} {f : σ.Ans → Term σ}
+theorem bind_runs {m : Model σ W} {g : σ.Op → Bool} {f : σ.Obs → Term σ}
     {t w ds₁ a w₁} (h₁ : Runs m g t w ds₁ a w₁) :
     ∀ {ds₂ r w'}, Runs m g (f a) w₁ ds₂ r w' → Runs m g (t.bind f) w (ds₁ ++ ds₂) r w' := by
   induction h₁ with
@@ -210,7 +246,7 @@ theorem within_mono {p q : σ.Op → Prop} (hpq : ∀ o, p o → q o) :
   | call o k ih => intro h; exact ⟨hpq o h.1, fun a => ih a (h.2 a)⟩
 
 /-- The judgement is kept by composition. -/
-theorem within_bind {p : σ.Op → Prop} {f : σ.Ans → Term σ} (hf : ∀ a, Within p (f a)) :
+theorem within_bind {p : σ.Op → Prop} {f : σ.Obs → Term σ} (hf : ∀ a, Within p (f a)) :
     ∀ t : Term σ, Within p t → Within p (t.bind f) := by
   intro t
   induction t with
@@ -261,7 +297,7 @@ theorem within_never_refused {m : Model σ W} {g} {p : σ.Op → Prop} {t w ds r
 not depend on any answer (several calls in one response; a script with no
 branch on a result). -/
 inductive Plan : Term σ → List σ.Op → Prop
-  | ret (a : σ.Ans) : Plan (.ret a) []
+  | ret (a : σ.Obs) : Plan (.ret a) []
   | call {o k os} : (∀ a, Plan (k a) os) → Plan (.call o k) (o :: os)
 
 /-- **The exact list is exact.** -/
@@ -322,27 +358,27 @@ theorem costs_sound {m : Model σ W} {g} {cost : σ.Op → Nat} {t w ds r w'}
 
 /-! ### Replay and resume -/
 
-/-- Read a journal against a term: the term that is left, and the world.
-It asks neither the judge nor the world: the journal says what was
-answered and whether it ran. -/
-def resume (m : Model σ W) : Term σ → W → List (σ.Ans × Bool) → Term σ × W
-  | t, w, [] => (t, w)
-  | .ret a, w, _ :: _ => (.ret a, w)
-  | .call o k, w, j :: js => resume m (k j.1) (if j.2 then m.apply o j.1 w else w) js
+/-- Read a journal against a term: the term that is left. It asks neither
+the judge nor the world, and it performs nothing: the journal says what
+was shown and whether it ran. -/
+def resume : Term σ → List (σ.Obs × Bool) → Term σ
+  | t, [] => t
+  | .ret a, _ :: _ => .ret a
+  | .call _ k, j :: js => resume (k j.1) js
 
-theorem resume_nil (m : Model σ W) (t : Term σ) (w : W) : resume m t w [] = (t, w) := by
+theorem resume_nil (t : Term σ) : resume t [] = t := by
   cases t <;> rfl
 
 /-- **Resume.** After any prefix of a run's journal, what is left is a
 term whose run is the rest of the journal and nothing more: no operation
-of the prefix is asked for a second time, and none is skipped. -/
+of the prefix is asked for a second time, and none is skipped. The world
+it goes on in is the world as it then is: a journal does not hold it. -/
 theorem resume_runs {m : Model σ W} {g : σ.Op → Bool} :
     ∀ (ds₁ : List (Did σ W)) {t w ds₂ r w'}, Runs m g t w (ds₁ ++ ds₂) r w' →
-      Runs m g (resume m t w (ds₁.map Did.said)).1 (resume m t w (ds₁.map Did.said)).2
-        ds₂ r w' := by
+      ∃ w₁, Runs m g (resume t (ds₁.map Did.said)) w₁ ds₂ r w' := by
   intro ds₁
   induction ds₁ with
-  | nil => intro t w ds₂ r w' h; simpa [resume_nil] using h
+  | nil => intro t w ds₂ r w' h; exact ⟨w, by simpa [resume_nil] using h⟩
   | cons d ds₁ ih =>
     intro t w ds₂ r w' h
     cases h with
@@ -354,20 +390,22 @@ theorem runs_nil {m : Model σ W} {g t w r w'} (h : Runs m g t w [] r w') :
     t = .ret r ∧ w' = w := by
   cases h; exact ⟨rfl, rfl⟩
 
-/-- **Determined by the answers.** Two runs of one term from one world
-that were answered alike end with the same result in the same world. What
-is not determined is only what the world answers. -/
-theorem answers_determine {m : Model σ W} {g : σ.Op → Bool} {t w ds ds' r r' w₁ w₂}
-    (h : Runs m g t w ds r w₁) (h' : Runs m g t w ds' r' w₂)
-    (same : ds.map Did.said = ds'.map Did.said) : r = r' ∧ w₁ = w₂ := by
-  have e := resume_runs (g := g) ds (ds₂ := []) (by simpa using h)
-  have e' := resume_runs (g := g) ds' (ds₂ := []) (by simpa using h')
+/-- **Determined by what was shown.** Two runs of one term that were shown
+alike end with the same result. The world is not determined by it: what
+an answer did beyond what it showed is not in the journal. -/
+theorem shown_determines {m : Model σ W} {g : σ.Op → Bool} {t w v ds ds' r r' w₁ w₂}
+    (h : Runs m g t w ds r w₁) (h' : Runs m g t v ds' r' w₂)
+    (same : ds.map Did.said = ds'.map Did.said) : r = r' := by
+  have ⟨_, e⟩ := resume_runs (m := m) (g := g) ds (t := t) (w := w) (ds₂ := []) (r := r)
+    (w' := w₁) (by simpa using h)
+  have ⟨_, e'⟩ := resume_runs (m := m) (g := g) ds' (t := t) (w := v) (ds₂ := []) (r := r')
+    (w' := w₂) (by simpa using h')
   rw [← same] at e'
-  have ⟨ht, hw⟩ := runs_nil e
-  have ⟨ht', hw'⟩ := runs_nil e'
+  have ht := (runs_nil e).1
+  have ht' := (runs_nil e').1
   rw [ht] at ht'
   cases ht'
-  exact ⟨rfl, hw.trans hw'.symm⟩
+  rfl
 
 /-! ## 2. A world of cells -/
 
@@ -375,51 +413,68 @@ theorem answers_determine {m : Model σ W} {g : σ.Op → Bool} {t w ds ds' r r'
 and may write, and the two conditions its performer owes. `frame`: it
 changes no cell it did not declare. `locally`: what it writes depends
 only on what it declared. For a process the declared cells are its box,
-and `frame` is the sandbox: a premise, tested and not proved. -/
+and `frame` is the sandbox: a premise, tested and not proved. What the
+judge reads is cells too: `asks` are the cells a verdict on the operation
+depends on (statements, a ledger, an allowance), and `marks` the cells a
+refusal of it may write. -/
 structure Cells (σ : Sig) (κ ν : Type) extends Model σ (κ → ν) where
   reads : σ.Op → κ → Prop
   writes : σ.Op → κ → Prop
+  asks : σ.Op → κ → Prop
+  marks : σ.Op → κ → Prop
   frame : ∀ o a w c, ¬ writes o c → apply o a w c = w c
   locally : ∀ o a w v, (∀ c, reads o c ∨ writes o c → w c = v c) →
     ∀ c, writes o c → apply o a w c = apply o a v c
   can_locally : ∀ o a w v, (∀ c, reads o c ∨ writes o c → w c = v c) →
     (can o w a ↔ can o v a)
+  may_locally : ∀ o w v, (∀ c, asks o c → w c = v c) → may w o = may v o
+  note_frame : ∀ o w c, ¬ marks o c → note o w c = w c
 
 variable {κ ν : Type}
 
-/-- **The frame.** A cell that no operation of the run declared as written
-is as it was. -/
+/-- **The frame.** A cell that no operation of the run declared as written,
+and no refusal as marked, is as it was. -/
 theorem frame_runs (M : Cells σ κ ν) {g t w ds r w'}
     (h : Runs M.toModel g t w ds r w') :
-    ∀ c, (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) → w' c = w c := by
+    ∀ c, (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) →
+      (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c := by
   induction h with
-  | ret => intro c _; rfl
+  | ret => intro c _ _; rfl
   | @ran o k w a ds r w' _ _ _ _ ih =>
-    intro c hc
+    intro c hc hn
     have h₁ := ih c (fun d hd => hc d (List.mem_cons_of_mem _ hd))
-    have h₂ := M.frame o a w c (hc ⟨o, a, true, w⟩ (List.mem_cons_self ..) rfl)
+      (fun d hd => hn d (List.mem_cons_of_mem _ hd))
+    have h₂ := M.frame o a w c (hc ⟨o, M.shows o a, true, w⟩ (List.mem_cons_self ..) rfl)
     exact h₁.trans h₂
-  | refused _ _ ih =>
-    intro c hc
-    exact ih c (fun d hd => hc d (List.mem_cons_of_mem _ hd))
+  | @refused o k w ds r w' _ _ ih =>
+    intro c hc hn
+    have h₁ := ih c (fun d hd => hc d (List.mem_cons_of_mem _ hd))
+      (fun d hd => hn d (List.mem_cons_of_mem _ hd))
+    have h₂ := M.note_frame o w c (hn ⟨o, M.no o, false, w⟩ (List.mem_cons_self ..) rfl)
+    exact h₁.trans h₂
 
 /-- **Nothing beyond the permit.** If the judge passes an operation only
 when every cell it may write is held, a run changes no cell that is not
-held, whatever the term. -/
+held, whatever the term; the judge's own books apart. -/
 theorem nothing_beyond (M : Cells σ κ ν) (held : κ → Prop)
     (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c)
     {g t w ds r w'} (h : Runs M.toModel g t w ds r w') :
-    ∀ c, ¬ held c → w' c = w c := by
-  intro c hc
+    ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → w' c = w c := by
+  intro c hc hm
   apply frame_runs M h c
-  intro d hd hran hw
-  exact hc (judged _ _ (sound h d hd hran).2.1 c hw)
+  · intro d hd hran hw
+    exact hc (judged _ _ (sound h d hd hran).2.1 c hw)
+  · intro d _ _
+    exact hm d.op
 
-/-- Two operations may run together: neither writes what the other reads
-or writes. It is decided from what they declare, before either answers. -/
+/-- Two operations are apart: neither writes what the other reads or
+writes, nor what the verdict on the other reads. It is decided from what
+they declare, before either answers. -/
 def Apart (M : Cells σ κ ν) (o₁ o₂ : σ.Op) : Prop :=
-  (∀ c, M.writes o₁ c → ¬ M.reads o₂ c ∧ ¬ M.writes o₂ c) ∧
-  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c)
+  (∀ c, M.writes o₁ c → ¬ M.reads o₂ c ∧ ¬ M.writes o₂ c ∧ ¬ M.asks o₂ c) ∧
+  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c ∧ ¬ M.asks o₁ c)
+
+theorem apart_symm (M : Cells σ κ ν) {a b : σ.Op} (h : Apart M a b) : Apart M b a := ⟨h.2, h.1⟩
 
 /-- An operation's answer and what it writes are the same before and after
 an operation apart from it. -/
@@ -432,17 +487,17 @@ theorem apart_unseen (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ 
   have := h.1 c hw
   cases hc with
   | inl hr => exact this.1 hr
-  | inr hw₂ => exact this.2 hw₂
+  | inr hw₂ => exact this.2.1 hw₂
 
 /-- **Independent calls commute.** The world after both is the same in
-either order: a batch of such calls may be run at the same time. -/
+either order. -/
 theorem commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂)
     (a₁ a₂ : σ.Ans) (w : κ → ν) :
     M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w) := by
-  have h' : Apart M o₂ o₁ := ⟨h.2, h.1⟩
+  have h' : Apart M o₂ o₁ := apart_symm M h
   funext c
   by_cases h₁ : M.writes o₁ c
-  · have n₂ : ¬ M.writes o₂ c := (h.1 c h₁).2
+  · have n₂ : ¬ M.writes o₂ c := (h.1 c h₁).2.1
     rw [M.frame o₂ a₂ _ c n₂]
     exact (M.locally o₁ a₁ _ w (apart_unseen M h' a₂ w) c h₁).symm
   · rw [M.frame o₁ a₁ _ c h₁]
@@ -456,27 +511,82 @@ theorem can_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o
     M.can o₂ (M.apply o₁ a₁ w) a₂ ↔ M.can o₂ w a₂ :=
   M.can_locally o₂ a₂ _ w (apart_unseen M h a₁ w)
 
-/-- **The diamond, for two calls that both run.** If no operation changes
-what the judge says of the other, two independent calls give the same
-result and the same world in either order. -/
+/-- And the verdict on each is the same after the other as before it. -/
+theorem may_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂)
+    (a₁ : σ.Ans) (w : κ → ν) : M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂ :=
+  M.may_locally o₂ _ w (fun c hc => M.frame o₁ a₁ w c (fun hw => (h.1 c hw).2.2 hc))
+
+/-- What running two calls in either order needs: the two effects commute,
+each may be answered after the other as before it, and neither moves the
+verdict on the other. `Apart` is one sufficient case, decided from
+declared cells. Another, not proved here: both only add to a set that the
+judge reads without regard to order (a ledger; `word_ignores_order` in
+Authority.lean). -/
+structure Indep (M : Cells σ κ ν) (o₁ o₂ : σ.Op) : Prop where
+  world : ∀ a₁ a₂ w, M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)
+  can₁ : ∀ a₁ a₂ w, M.can o₂ (M.apply o₁ a₁ w) a₂ ↔ M.can o₂ w a₂
+  can₂ : ∀ a₁ a₂ w, M.can o₁ (M.apply o₂ a₂ w) a₁ ↔ M.can o₁ w a₁
+  may₁ : ∀ a₁ w, M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂
+  may₂ : ∀ a₂ w, M.may (M.apply o₂ a₂ w) o₁ = M.may w o₁
+
+theorem apart_indep (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) : Indep M o₁ o₂ :=
+  have h' : Apart M o₂ o₁ := apart_symm M h
+  ⟨fun a₁ a₂ w => commute M h a₁ a₂ w, fun a₁ a₂ w => can_commute M h a₁ a₂ w,
+   fun a₁ a₂ w => can_commute M h' a₂ a₁ w, fun a₁ w => may_commute M h a₁ w,
+   fun a₂ w => may_commute M h' a₂ w⟩
+
+/-- **The diamond, for two calls that both run.** Two independent calls
+are shown the same and leave the same world in either order. Nothing is
+assumed of the judge beyond independence: a call that moves what the
+verdict on the other reads is not independent of it, and they run in the
+order written. -/
 theorem swap_ran (M : Cells σ κ ν) {g : σ.Op → Bool} {o₁ o₂ : σ.Op}
-    (h : Apart M o₁ o₂)
-    (steady : ∀ o a w o', M.may (M.apply o a w) o' = M.may w o')
-    {k : σ.Ans → σ.Ans → Term σ} {w a₁ a₂ ds r w'}
+    (h : Indep M o₁ o₂)
+    {k : σ.Obs → σ.Obs → Term σ} {w a₁ a₂ ds r w'}
     (h₁ : g o₁ = true ∧ M.may w o₁ = true ∧ M.can o₁ w a₁)
     (h₂ : g o₂ = true ∧ M.may w o₂ = true ∧ M.can o₂ w a₂)
-    (rest : Runs M.toModel g (k a₁ a₂) (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ds r w') :
+    (rest : Runs M.toModel g (k (M.shows o₁ a₁) (M.shows o₂ a₂))
+      (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ds r w') :
     Runs M.toModel g (.call o₁ fun x => .call o₂ fun y => k x y) w
-        (⟨o₁, a₁, true, w⟩ :: ⟨o₂, a₂, true, M.apply o₁ a₁ w⟩ :: ds) r w' ∧
+        (⟨o₁, M.shows o₁ a₁, true, w⟩ :: ⟨o₂, M.shows o₂ a₂, true, M.apply o₁ a₁ w⟩ :: ds) r w' ∧
     Runs M.toModel g (.call o₂ fun y => .call o₁ fun x => k x y) w
-        (⟨o₂, a₂, true, w⟩ :: ⟨o₁, a₁, true, M.apply o₂ a₂ w⟩ :: ds) r w' := by
-  have h' : Apart M o₂ o₁ := ⟨h.2, h.1⟩
+        (⟨o₂, M.shows o₂ a₂, true, w⟩ :: ⟨o₁, M.shows o₁ a₁, true, M.apply o₂ a₂ w⟩ :: ds) r w' := by
   constructor
   · exact .ran h₁.1 h₁.2.1 h₁.2.2
-      (.ran h₂.1 (by rw [steady]; exact h₂.2.1) ((can_commute M h a₁ a₂ w).mpr h₂.2.2) rest)
+      (.ran h₂.1 (by rw [h.may₁]; exact h₂.2.1) ((h.can₁ a₁ a₂ w).mpr h₂.2.2) rest)
   · exact .ran h₂.1 h₂.2.1 h₂.2.2
-      (.ran h₁.1 (by rw [steady]; exact h₁.2.1) ((can_commute M h' a₂ a₁ w).mpr h₁.2.2)
-        (by rw [← commute M h a₁ a₂ w]; exact rest))
+      (.ran h₁.1 (by rw [h.may₂]; exact h₁.2.1) ((h.can₂ a₁ a₂ w).mpr h₁.2.2)
+        (by rw [← h.world a₁ a₂ w]; exact rest))
+
+/-- Any number of answered operations, one after the other. -/
+def applyAll (M : Cells σ κ ν) : List (σ.Op × σ.Ans) → (κ → ν) → (κ → ν)
+  | [], w => w
+  | x :: xs, w => applyAll M xs (M.apply x.1 x.2 w)
+
+/-- **Any order, for the world.** Operations that are apart two by two
+leave the same world in every order. This is about worlds: for journals
+each answer must also be one the world may give after the others, and
+each verdict must stand (`Indep`). And it is about orders: that two
+performers may act at the same time needs each to touch only its declared
+cells for its whole run, which for a process is its box held throughout,
+children included. -/
+theorem commute_all (M : Cells σ κ ν) {xs ys : List (σ.Op × σ.Ans)} (p : xs.Perm ys) :
+    xs.Pairwise (fun x y => Apart M x.1 y.1) → ∀ w, applyAll M xs w = applyAll M ys w := by
+  induction p with
+  | nil => intro _ w; rfl
+  | cons x _ ih =>
+    intro h w
+    simp only [applyAll]
+    exact ih (List.pairwise_cons.mp h).2 _
+  | swap x y l =>
+    intro h w
+    simp only [applyAll]
+    have hyx : Apart M y.1 x.1 := (List.pairwise_cons.mp h).1 x (List.mem_cons_self ..)
+    rw [commute M hyx y.2 x.2 w]
+  | trans p₁ _ ih₁ ih₂ =>
+    intro h w
+    rw [ih₁ h w]
+    exact ih₂ ((p₁.pairwise_iff (fun hab => apart_symm M hab)).mp h) w
 
 /-! ## 3. `change`: compare-and-swap over any store -/
 
@@ -612,6 +722,39 @@ theorem prefix_admitted {held : κ → Prop} {w : κ → ν} {xs : List (Write �
       have ⟨z, hz, e⟩ := List.mem_map.mp hm
       exact e ▸ List.mem_map_of_mem (List.mem_of_mem_take hz)
 
+/-- The forms a tool reads into writes. A move names two cells: its source,
+which must hold the bytes the host found there at the decision (they are
+in the call, so the journal's line has them), and its target, which must
+be absent. -/
+inductive Form (κ ν : Type) where
+  | put (c : κ) (pre post : ν)
+  | move (src dst : κ) (bytes : ν)
+
+def Form.writes (absent : ν) : Form κ ν → List (Write κ ν)
+  | .put c pre post => [⟨c, pre, post⟩]
+  | .move src dst bytes => [⟨src, bytes, absent⟩, ⟨dst, absent, bytes⟩]
+
+/-- The writes of several forms, in order. -/
+def writesOf (absent : ν) : List (Form κ ν) → List (Write κ ν)
+  | [] => []
+  | f :: fs => f.writes absent ++ writesOf absent fs
+
+/-- **A move is two cells.** A move that happened found the bytes at its
+source and nothing at its target, and left nothing and the bytes; and the
+two are not one cell. -/
+theorem move_two_cells {held : κ → Prop} {w w' : κ → ν} {absent bytes : ν} {src dst : κ}
+    (h : Changes held w ((Form.move src dst bytes).writes absent) w') :
+    w src = bytes ∧ w dst = absent ∧ w' src = absent ∧ w' dst = bytes ∧ src ≠ dst := by
+  have m₁ : (⟨src, bytes, absent⟩ : Write κ ν) ∈ (Form.move src dst bytes).writes absent :=
+    List.mem_cons_self ..
+  have m₂ : (⟨dst, absent, bytes⟩ : Write κ ν) ∈ (Form.move src dst bytes).writes absent :=
+    List.mem_cons_of_mem _ (List.mem_cons_self ..)
+  refine ⟨change_cas h _ m₁, change_cas h _ m₂, change_exact h _ m₁, change_exact h _ m₂, ?_⟩
+  have hd := h.1.2
+  simp only [Form.writes, List.map, Distinct] at hd
+  intro e
+  exact hd.1 (by simp [e])
+
 /-! ## 4. What a process breaks -/
 
 /-- A process is any relation between worlds. The sandbox is this premise:
@@ -650,16 +793,19 @@ theorem opaque_is_no_change {held : κ → Prop} {run : (κ → ν) → (κ → 
 /-! ## 5. Knowledge: when a tool is not definable -/
 
 omit [DecidableEq κ] in
-/-- **What no term can tell.** Take any relation between worlds that every
-operation keeps, under which the judge says the same and the world may
-answer the same. Then a term run in two related worlds can be answered
-alike, line for line, and ends with the same result. So a tool whose
-answer differs between two related worlds is definable by no term over
-this signature, however long: the signature lacks an observation. -/
+/-- **What no term can tell.** Take any relation between worlds under
+which the judge says the same, and under which whatever one world answers
+the other can answer with something that is shown alike and keeps the
+relation; what is not shown may differ. Then a term run in two related
+worlds can be shown alike, line for line, and ends with the same result.
+So a tool whose answer differs between two related worlds is definable by
+no term over this signature, however long: the signature lacks an
+observation. -/
 theorem cannot_tell {m : Model σ W} {g : σ.Op → Bool} (R : W → W → Prop)
     (judge : ∀ w v o, R w v → m.may w o = m.may v o)
-    (answer : ∀ w v o a, R w v → m.can o w a → m.can o v a)
-    (keep : ∀ w v o a, R w v → R (m.apply o a w) (m.apply o a v))
+    (answer : ∀ w v o a, R w v → m.can o w a →
+      ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v))
+    (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v))
     {t w ds r w'} (h : Runs m g t w ds r w') :
     ∀ v, R w v → ∃ ds' v', Runs m g t v ds' r v' ∧
       ds'.map Did.said = ds.map Did.said ∧ R w' v' := by
@@ -667,14 +813,48 @@ theorem cannot_tell {m : Model σ W} {g : σ.Op → Bool} (R : W → W → Prop)
   | ret a w => intro v hv; exact ⟨[], v, .ret a v, rfl, hv⟩
   | @ran o k w a ds r w' hg hm hc _ ih =>
     intro v hv
-    have ⟨ds', v', hr, hs, hR⟩ := ih _ (keep w v o a hv)
-    refine ⟨_, v', .ran hg (by rw [← judge w v o hv]; exact hm) (answer w v o a hv hc) hr, ?_, hR⟩
-    simp [Did.said, hs]
+    have ⟨a', hc', hs', hR'⟩ := answer w v o a hv hc
+    have ⟨ds', v', hr, hs, hR⟩ := ih _ hR'
+    rw [← hs'] at hr
+    refine ⟨_, v', .ran hg (by rw [← judge w v o hv]; exact hm) hc' hr, ?_, hR⟩
+    simp [Did.said, hs, hs']
   | @refused o k w ds r w' hno _ ih =>
     intro v hv
-    have ⟨ds', v', hr, hs, hR⟩ := ih v hv
+    have ⟨ds', v', hr, hs, hR⟩ := ih _ (noted w v o hv)
     refine ⟨_, v', .refused (by rw [← judge w v o hv]; exact hno) hr, ?_, hR⟩
     simp [Did.said, hs]
+
+/-- A ground case. One file: its bytes and how often it was written. A
+look shows the bytes; a write puts bytes and counts one up. -/
+def bytesOnly : Model ⟨Option Nat, Nat, Nat⟩ (Nat × Nat) where
+  may := fun _ _ => true
+  can := fun _ w a => a = w.1
+  apply := fun o _ w => match o with
+    | none => w
+    | some b => (b, w.2 + 1)
+  shows := fun _ a => a
+  no := fun _ => 0
+  note := fun _ w => w
+
+/-- **A digest does not say who wrote.** Over looks that show bytes, no
+term tells a file from one with the same bytes that was written in
+between: whatever it does, it can be shown the same and ends the same. So
+"nobody wrote this since I saw it" is definable by no term over such
+looks. The preimage of a change must be a view: the bytes' digest and the
+write generation. -/
+theorem digest_cannot_tell_writer {g : Option Nat → Bool} {t : Term ⟨Option Nat, Nat, Nat⟩}
+    {b n ds r w'} (h : Runs bytesOnly g t (b, n) ds r w') (n' : Nat) :
+    ∃ ds' v', Runs bytesOnly g t (b, n') ds' r v' ∧ ds'.map Did.said = ds.map Did.said := by
+  have ⟨ds', v', hr, hs, _⟩ := cannot_tell (m := bytesOnly) (g := g) (fun w v => w.1 = v.1)
+    (fun _ _ _ _ => rfl)
+    (fun w v o a hR hc => ⟨a, by
+      show a = v.1
+      rw [← hR]; exact hc, rfl, by
+      cases o with
+      | none => exact hR
+      | some b => rfl⟩)
+    (fun _ _ _ hR => hR) h (b, n') rfl
+  exact ⟨ds', v', hr, hs⟩
 
 /-! ## 6. Surface: a tool is a definition -/
 
@@ -688,7 +868,7 @@ structure Surface (σ : Sig) where
 
 /-- A term over the surface is a term of the core. The surface has no
 driver and no meaning of its own. -/
-def expand (S : Surface σ) : Term ⟨S.Name, σ.Ans⟩ → Term σ
+def expand (S : Surface σ) : Term ⟨S.Name, σ.Ans, σ.Obs⟩ → Term σ
   | .ret a => .ret a
   | .call s k => (S.means s).bind (fun a => expand S (k a))
 
@@ -698,7 +878,7 @@ of tools expands to a term within what those tools declare. So the plan a
 person is shown in the words of tools is a true bound on the operations. -/
 theorem expand_within (S : Surface σ) (honest : ∀ s, Within (S.declares s) (S.means s))
     (q : S.Name → Prop) :
-    ∀ t : Term ⟨S.Name, σ.Ans⟩, Within (σ := ⟨S.Name, σ.Ans⟩) q t →
+    ∀ t : Term ⟨S.Name, σ.Ans, σ.Obs⟩, Within (σ := ⟨S.Name, σ.Ans, σ.Obs⟩) q t →
       Within (fun o => ∃ s, q s ∧ S.declares s o) (expand S t) := by
   intro t
   induction t with
@@ -715,9 +895,328 @@ that runs for them was passed by the scope and the judge in the world it
 ran in. It is `sound` and nothing else: a new tool needs a definition, and
 no theorem. -/
 theorem surface_sound (S : Surface σ) {m : Model σ W} {g}
-    {t : Term ⟨S.Name, σ.Ans⟩} {w ds r w'} (h : Runs m g (expand S t) w ds r w') :
+    {t : Term ⟨S.Name, σ.Ans, σ.Obs⟩} {w ds r w'} (h : Runs m g (expand S t) w ds r w') :
     ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true :=
   fun d hd hr => ⟨(sound h d hd hr).1, (sound h d hd hr).2.1⟩
+
+/-! ## 7. A tool as a function of what it was shown -/
+
+/-- What a tool says next: it is done, or it asks for one operation. -/
+inductive Step (σ : Sig) where
+  | done (r : σ.Obs)
+  | ask (o : σ.Op)
+
+def Step.term : Step σ → (σ.Obs → Term σ) → Term σ
+  | .done r, _ => .ret r
+  | .ask o, k => .call o k
+
+/-- A tool is a pure function `next` of what it was shown so far. Its term
+is the unfolding of that function, with fuel: the term exists here only,
+and what is written in Rust is `next`, which stores no function. Out of
+fuel it ends with `dflt`. -/
+def unfold (next : List σ.Obs → Step σ) (dflt : σ.Obs) : Nat → List σ.Obs → Term σ
+  | 0, _ => .ret dflt
+  | n + 1, seen => (next seen).term (fun x => unfold next dflt n (seen ++ [x]))
+
+/-- The machine that runs: it holds what the tool was shown so far, asks
+`next`, judges, performs, and feeds what was shown. No term is in it. -/
+inductive Drives (m : Model σ W) (g : σ.Op → Bool) (next : List σ.Obs → Step σ) (dflt : σ.Obs) :
+    Nat → List σ.Obs → W → List (Did σ W) → σ.Obs → W → Prop
+  | out (seen : List σ.Obs) (w : W) : Drives m g next dflt 0 seen w [] dflt w
+  | done {n seen w r} : next seen = .done r → Drives m g next dflt (n + 1) seen w [] r w
+  | ran {n seen w o a ds r w'} : next seen = .ask o →
+      g o = true → m.may w o = true → m.can o w a →
+      Drives m g next dflt n (seen ++ [m.shows o a]) (m.apply o a w) ds r w' →
+      Drives m g next dflt (n + 1) seen w (⟨o, m.shows o a, true, w⟩ :: ds) r w'
+  | refused {n seen w o ds r w'} : next seen = .ask o →
+      (g o && m.may w o) = false →
+      Drives m g next dflt n (seen ++ [m.no o]) (m.note o w) ds r w' →
+      Drives m g next dflt (n + 1) seen w (⟨o, m.no o, false, w⟩ :: ds) r w'
+
+theorem drives_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs}
+    {n seen w ds r w'} (h : Drives m g next dflt n seen w ds r w') :
+    Runs m g (unfold next dflt n seen) w ds r w' := by
+  induction h with
+  | out seen w => exact .ret _ _
+  | done hn =>
+    show Runs m g ((next _).term _) _ _ _ _
+    rw [hn]; exact .ret _ _
+  | ran hn hg hm hc _ ih =>
+    show Runs m g ((next _).term _) _ _ _ _
+    rw [hn]; exact .ran hg hm hc ih
+  | refused hn hno _ ih =>
+    show Runs m g ((next _).term _) _ _ _ _
+    rw [hn]; exact .refused hno ih
+
+theorem runs_drives {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} :
+    ∀ (n : Nat) (seen : List σ.Obs) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W),
+      Runs m g (unfold next dflt n seen) w ds r w' → Drives m g next dflt n seen w ds r w' := by
+  intro n
+  induction n with
+  | zero =>
+    intro seen w ds r w' h
+    have e : unfold next dflt 0 seen = .ret dflt := rfl
+    rw [e] at h
+    cases h
+    exact .out seen w
+  | succ n ih =>
+    intro seen w ds r w' h
+    have e : unfold next dflt (n + 1) seen
+        = (next seen).term (fun x => unfold next dflt n (seen ++ [x])) := rfl
+    rw [e] at h
+    cases hn : next seen with
+    | done r₀ =>
+      rw [hn] at h
+      simp only [Step.term] at h
+      cases h
+      exact .done hn
+    | ask o =>
+      rw [hn] at h
+      simp only [Step.term] at h
+      cases h with
+      | ran hg hm hc hrest => exact .ran hn hg hm hc (ih _ _ _ _ _ hrest)
+      | refused hno hrest => exact .refused hn hno (ih _ _ _ _ _ hrest)
+
+/-- **The machine runs the term.** What the machine does with a tool's
+`next` is exactly a run of the tool's term. So every law of section 1
+about a term's shape (the bound, the exact list, fuel, resume) holds of
+the machine, for the term that `next` unfolds to. -/
+theorem drives_iff_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ}
+    {dflt : σ.Obs} {n seen w ds r w'} :
+    Drives m g next dflt n seen w ds r w' ↔ Runs m g (unfold next dflt n seen) w ds r w' :=
+  ⟨drives_runs, runs_drives n seen w ds r w'⟩
+
+/-- **A tool of one operation cannot leave its row.** A tool that asks for
+one operation and is done with what it is shown stays within any bound
+that holds that operation: its row is the operation, and nothing is left
+to check as it runs. -/
+theorem one_op_row {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op}
+    (first : next [] = .ask o) (then_done : ∀ x, ∃ r, next [x] = .done r)
+    (p : σ.Op → Prop) (h : p o) : Within p (unfold next dflt 2 []) := by
+  show Within p ((next []).term _)
+  rw [first]
+  refine ⟨h, fun x => ?_⟩
+  show Within p ((next ([] ++ [x])).term _)
+  have ⟨r, hr⟩ := then_done x
+  rw [List.nil_append, hr]
+  trivial
+
+/-- A journal each of whose lines is valid where it stands. No term. -/
+inductive Valid (m : Model σ W) (g : σ.Op → Bool) : W → List (Did σ W) → W → Prop
+  | nil (w : W) : Valid m g w [] w
+  | ran {o a w ds w'} : g o = true → m.may w o = true → m.can o w a →
+      Valid m g (m.apply o a w) ds w' → Valid m g w (⟨o, m.shows o a, true, w⟩ :: ds) w'
+  | refused {o w ds w'} : (g o && m.may w o) = false →
+      Valid m g (m.note o w) ds w' → Valid m g w (⟨o, m.no o, false, w⟩ :: ds) w'
+
+/-- The term that asks for exactly the lines of a journal, whatever it is
+shown. -/
+def straight (r : σ.Obs) : List (Did σ W) → Term σ
+  | [] => .ret r
+  | d :: ds => .call d.op (fun _ => straight r ds)
+
+theorem valid_is_some_run {m : Model σ W} {g : σ.Op → Bool} (r : σ.Obs) {w ds w'}
+    (h : Valid m g w ds w') : Runs m g (straight r ds) w ds r w' := by
+  induction h with
+  | nil w => exact .ret r w
+  | ran hg hm hc _ ih => exact .ran hg hm hc ih
+  | refused hno _ ih => exact .refused hno ih
+
+theorem run_is_valid {m : Model σ W} {g : σ.Op → Bool} {t w ds r w'}
+    (h : Runs m g t w ds r w') : Valid m g w ds w' := by
+  induction h with
+  | ret a w => exact .nil w
+  | ran hg hm hc _ ih => exact .ran hg hm hc ih
+  | refused hno _ ih => exact .refused hno ih
+
+/-- **"The journal of some term" says only that each line is valid.** So
+a link theorem of that form carries no law about a term's shape to the
+machine. `drives_iff_runs` names the term. -/
+theorem some_term_iff_valid {m : Model σ W} {g : σ.Op → Bool} {w ds w'} (r : σ.Obs) :
+    (∃ t, Runs m g t w ds r w') ↔ Valid m g w ds w' :=
+  ⟨fun ⟨_, h⟩ => run_is_valid h, fun h => ⟨_, valid_is_some_run r h⟩⟩
+
+/-! ## 8. Views -/
+
+/-- What an agent holds of a file: nothing, a view that was lost (the file
+changed and it was not shown how), a view at a write generation that
+names no bytes (a digest it was shown), or the whole file at a
+generation. -/
+inductive Held where
+  | none
+  | lost
+  | named (gen : Nat)
+  | whole (gen : Nat)
+
+/-- What a command's observed write gives: the host shows a digest. -/
+def observed (gen : Nat) : Held := .named gen
+
+/-- A splice that names the bytes it removes: admitted with no view, or
+with a current one; never with a lost one. -/
+def admitsNamed : Held → Nat → Bool
+  | .none, _ => true
+  | .lost, _ => false
+  | .named g, now => g == now
+  | .whole g, now => g == now
+
+/-- A write of the whole file, or a delete: every byte goes and the call
+names none, so the agent must hold the whole file as it is now. -/
+def admitsWhole : Held → Nat → Bool
+  | .whole g, now => g == now
+  | _, _ => false
+
+/-- A digest from a command renews the view for a named splice. -/
+theorem observed_renews_named (gen : Nat) : admitsNamed (observed gen) gen = true := by
+  simp [observed, admitsNamed]
+
+/-- **And it grants no whole view.** The agent saw 64 characters, not what
+the command wrote. -/
+theorem observed_never_whole (gen now : Nat) : admitsWhole (observed gen) now = false := rfl
+
+theorem whole_needs_whole_view {h : Held} {now : Nat} (a : admitsWhole h now = true) :
+    h = .whole now := by
+  cases h with
+  | whole g => simp [admitsWhole] at a; rw [a]
+  | none => cases a
+  | lost => cases a
+  | named g => cases a
+
+/-! ## 9. A store of cells -/
+
+/-- Two operations over cells: look at one, or change several. A look
+answers the value. A change answers whether it was admitted, and is
+applied only then. -/
+abbrev StoreSig (κ ν : Type) : Sig := ⟨κ ⊕ List (Write κ ν), ν ⊕ Bool, ν ⊕ Bool⟩
+
+/-- A named cell gets its value from the writes, whatever stood there. -/
+theorem foldl_put_named (c : κ) :
+    ∀ (xs : List (Write κ ν)) (w v : κ → ν), (∃ x ∈ xs, x.cell = c) →
+      xs.foldl put w c = xs.foldl put v c := by
+  intro xs
+  induction xs with
+  | nil => intro w v ⟨x, hx, _⟩; cases hx
+  | cons y ys ih =>
+    intro w v h
+    simp only [List.foldl]
+    by_cases hys : ∃ x ∈ ys, x.cell = c
+    · exact ih _ _ hys
+    · have hn : ∀ x ∈ ys, x.cell ≠ c := fun x hx e => hys ⟨x, hx, e⟩
+      rw [foldl_put_other c ys _ hn, foldl_put_other c ys _ hn]
+      have ⟨x, hx, e⟩ := h
+      cases hx with
+      | head => simp [put, e]
+      | tail _ hx => exact absurd e (hn x hx)
+
+def storeApply : κ ⊕ List (Write κ ν) → ν ⊕ Bool → (κ → ν) → (κ → ν)
+  | .inr xs, .inr true, w => xs.foldl put w
+  | _, _, w => w
+
+def storeTouches : κ ⊕ List (Write κ ν) → κ → Prop
+  | .inl c', c => c = c'
+  | .inr xs, c => ∃ x ∈ xs, x.cell = c
+
+def storeWrites : κ ⊕ List (Write κ ν) → κ → Prop
+  | .inl _, _ => False
+  | .inr xs, c => ∃ x ∈ xs, x.cell = c
+
+def storeCan (held : κ → Prop) : κ ⊕ List (Write κ ν) → (κ → ν) → ν ⊕ Bool → Prop
+  | .inl c, w, a => a = .inl (w c)
+  | .inr xs, w, a => ∃ b, a = .inr b ∧ (b = true ↔ Admits held w xs)
+
+/-- **The conditions of section 2 can be met.** A store with `look` and
+`change`, whose `apply` is the change of section 3. -/
+def store (held : κ → Prop) : Cells (StoreSig κ ν) κ ν where
+  may := fun _ _ => true
+  can := storeCan held
+  apply := storeApply
+  shows := fun _ a => a
+  no := fun _ => .inr false
+  note := fun _ w => w
+  reads := storeTouches
+  writes := storeWrites
+  asks := fun _ _ => False
+  marks := fun _ _ => False
+  frame := by
+    intro o a w c h
+    match o, a with
+    | .inr xs, .inr true => exact foldl_put_other c xs w (fun x hx e => h ⟨x, hx, e⟩)
+    | .inl _, _ => rfl
+    | .inr _, .inl _ => rfl
+    | .inr _, .inr false => rfl
+  locally := by
+    intro o a w v h c hc
+    match o, a with
+    | .inr xs, .inr true => exact foldl_put_named c xs w v hc
+    | .inl _, _ => exact absurd hc (fun h => h)
+    | .inr _, .inl _ => exact h c (Or.inr hc)
+    | .inr _, .inr false => exact h c (Or.inr hc)
+  can_locally := by
+    intro o a w v h
+    match o with
+    | .inl c =>
+      show a = .inl (w c) ↔ a = .inl (v c)
+      rw [h c (Or.inl rfl)]
+    | .inr xs =>
+      have e : Admits held w xs ↔ Admits held v xs := by
+        constructor
+        · intro ad
+          exact ⟨fun x hx => ⟨(ad.1 x hx).1, (h x.cell (Or.inl ⟨x, hx, rfl⟩)) ▸ (ad.1 x hx).2⟩, ad.2⟩
+        · intro ad
+          exact ⟨fun x hx => ⟨(ad.1 x hx).1, (h x.cell (Or.inl ⟨x, hx, rfl⟩)).symm ▸ (ad.1 x hx).2⟩, ad.2⟩
+      show (∃ b, a = .inr b ∧ (b = true ↔ Admits held w xs)) ↔
+        (∃ b, a = .inr b ∧ (b = true ↔ Admits held v xs))
+      rw [e]
+  may_locally := fun _ _ _ _ => rfl
+  note_frame := fun _ _ _ _ => rfl
+
+omit [DecidableEq κ] in
+theorem store_change_can {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)}
+    (ad : Admits held w xs) : storeCan held (Sum.inr xs) w (Sum.inr true) :=
+  ⟨true, rfl, fun _ => ad, fun _ => rfl⟩
+
+/-- Look at each cell of a list, then go on with the values. -/
+def looks (dflt : ν) : List κ → (List ν → Term (StoreSig κ ν)) → Term (StoreSig κ ν)
+  | [], k => k []
+  | c :: cs, k => .call (.inl c) (fun a => looks dflt cs (fun vs =>
+      k ((match a with | .inl v => v | .inr _ => dflt) :: vs)))
+
+theorem looks_runs (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool}
+    (hg : ∀ o, g o = true) :
+    ∀ (cs : List κ) (k : List ν → Term (StoreSig κ ν)) (w : κ → ν) {ds r w'},
+      Runs (store held).toModel g (k (cs.map w)) w ds r w' →
+      ∃ ds₀, Runs (store held).toModel g (looks dflt cs k) w (ds₀ ++ ds) r w' := by
+  intro cs
+  induction cs with
+  | nil => intro k w ds r w' h; exact ⟨[], h⟩
+  | cons c cs ih =>
+    intro k w ds r w' h
+    have ⟨ds₀, h₀⟩ := ih (fun vs => k (w c :: vs)) w h
+    exact ⟨_ :: ds₀, Runs.ran (m := (store held).toModel) (a := .inl (w c)) (hg _) rfl rfl h₀⟩
+
+/-- **A tool over finitely many cells is defined.** Take any tool that
+reads the cells `cs` and, from their values and nothing else, names writes
+that the permit admits. The term "look at each, then one change" does what
+the tool does: it ends admitted, in the world with exactly those writes.
+When nobody writes between: beside another writer the change is refused
+and the term is run again, so "defined" is up to a refusal by somebody
+else's write. A write whose value must be taken under the store's own
+lock (the next ordinal, the next line) is therefore not a value in the
+call: such a change carries a rule from a closed list, and the performer
+applies it under the lock. -/
+theorem tool_defined (held : κ → Prop) (dflt : ν) (cs : List κ)
+    (f : List ν → List (Write κ ν)) (w : κ → ν) (ad : Admits held w (f (cs.map w))) :
+    ∃ ds, Runs (store held).toModel (fun _ => true)
+      (looks dflt cs (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret)) w ds
+      (Sum.inr true) ((f (cs.map w)).foldl put w) := by
+  have h : Runs (store held).toModel (fun _ => true)
+      (Term.call (σ := StoreSig κ ν) (Sum.inr (f (cs.map w))) Term.ret) w
+      [⟨Sum.inr (f (cs.map w)), Sum.inr true, true, w⟩] (Sum.inr true)
+      ((f (cs.map w)).foldl put w) :=
+    Runs.ran (m := (store held).toModel) (a := Sum.inr true) rfl rfl
+      (store_change_can ad) (.ret _ _)
+  have ⟨ds₀, h₀⟩ := looks_runs held dflt (fun _ => rfl) cs
+    (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret) w h
+  exact ⟨_, h₀⟩
 
 /-! ## Instances
 
@@ -726,8 +1225,8 @@ checks. -/
 
 /-- A world of numbers: the operation `true` is passed, `false` is not;
 the world answers its own value and then counts one up. -/
-def toy : Model ⟨Bool, Nat⟩ Nat :=
-  ⟨fun _ o => o, fun _ w a => a = w, fun _ _ w => w + 1, fun _ => 0⟩
+def toy : Model ⟨Bool, Nat, Nat⟩ Nat :=
+  ⟨fun _ o => o, fun _ w a => a = w, fun _ _ w => w + 1, fun _ a => a, fun _ => 0, fun _ w => w⟩
 
 example : Runs toy (fun _ => true) (.call true fun a => .call false fun b => .ret (a + b)) 5
     [⟨true, 5, true, 5⟩, ⟨false, 0, false, 6⟩] 5 6 :=
@@ -737,10 +1236,67 @@ example : ¬ Runs toy (fun _ => true) (.call false fun a => .ret a) 5 [⟨false,
   intro h; cases h with
   | ran _ hm _ _ => cases hm
 
-example : resume toy (.call true fun a => .call false fun b => .ret (a + b)) 5 [(5, true)]
-    = (.call false fun b => .ret (5 + b), 6) := rfl
+example : resume (.call true fun a => .call false fun b => .ret (a + b) : Term ⟨Bool, Nat, Nat⟩)
+    [(5, true)] = (.call false fun b => .ret (5 + b)) := rfl
 
-example : resume toy (.call false fun a => .ret a) 5 [(0, false)] = (.ret 0, 5) := rfl
+example : resume (.call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) [(0, false)] = .ret 0 := rfl
+
+/-- A process that shows nothing of what it did: two runs shown alike end
+in two worlds. What is shown does not fix the world. -/
+def hidden : Model ⟨Unit, Nat, Unit⟩ Nat :=
+  ⟨fun _ _ => true, fun _ _ _ => True, fun _ a _ => a, fun _ _ => (), fun _ => (), fun _ w => w⟩
+
+example : Runs hidden (fun _ => true) (.call () fun _ => .ret ()) 0 [⟨(), (), true, 0⟩] () 1 ∧
+    Runs hidden (fun _ => true) (.call () fun _ => .ret ()) 0 [⟨(), (), true, 0⟩] () 2 :=
+  ⟨Runs.ran (m := hidden) (a := (1 : Nat)) rfl rfl trivial (.ret _ _),
+   Runs.ran (m := hidden) (a := (2 : Nat)) rfl rfl trivial (.ret _ _)⟩
+
+/-- A judge that passes nothing and counts its refusals. -/
+def counting : Model ⟨Unit, Nat, Nat⟩ Nat :=
+  ⟨fun _ _ => false, fun _ _ _ => True, fun _ _ w => w, fun _ a => a, fun _ => 0, fun _ w => w + 1⟩
+
+example : Runs counting (fun _ => true) (.call () fun a => .ret a) 0 [⟨(), 0, false, 0⟩] 0 1 :=
+  .refused rfl (.ret _ _)
+
+/-- A tool of one operation, as a function, and the machine driving it. -/
+def once : List Nat → Step ⟨Bool, Nat, Nat⟩
+  | [] => .ask true
+  | x :: _ => .done x
+
+example : Drives toy (fun _ => true) once 0 2 [] 5 [⟨true, 5, true, 5⟩] 5 6 :=
+  .ran rfl rfl rfl rfl (.done rfl)
+
+example : ¬ Drives toy (fun _ => true) once 0 2 [] 5 [⟨true, 5, true, 5⟩] 7 6 := by
+  intro h
+  cases h with
+  | ran hn _ _ hc hrest =>
+    cases hn
+    cases hc
+    cases hrest with
+    | done hd => cases hd
+
+/-- A move over a file that is in the way is no change. -/
+example : ¬ ∃ w', Changes (fun _ => True) (fun _ : Bool => (3 : Nat))
+    ((Form.move true false 3).writes 0) w' := by
+  intro ⟨w', h⟩
+  have := (move_two_cells h).2.1
+  simp at this
+
+/-- A move and a write of its source in one call name a cell twice. -/
+example : ¬ ∃ w', Changes (fun _ => True) (fun c : Bool => if c then (3 : Nat) else 0)
+    (writesOf 0 [Form.move true false 3, Form.put true 3 4]) w' := by
+  intro ⟨w', h⟩
+  have := h.1.2
+  simp [writesOf, Form.writes, Distinct] at this
+
+example : admitsNamed (observed 4) 4 = true ∧ admitsWhole (observed 4) 4 = false ∧
+    admitsNamed .lost 4 = false ∧ admitsWhole (.whole 4) 4 = true := by decide
+
+/-- The file with the same bytes, written in between: a look is shown the
+same. With the generation shown it would not be. -/
+example : Runs bytesOnly (fun _ => true) (.call none fun a => .ret a) (7, 0) [⟨none, 7, true, (7, 0)⟩] 7 (7, 0) ∧
+    Runs bytesOnly (fun _ => true) (.call none fun a => .ret a) (7, 3) [⟨none, 7, true, (7, 3)⟩] 7 (7, 3) :=
+  ⟨.ran rfl rfl rfl (.ret _ _), .ran rfl rfl rfl (.ret _ _)⟩
 
 /-- A box of one cell: a process that leaves the other cell alone. -/
 example : Boxed (fun c : Bool => c = true) (fun (w w' : Bool → Nat) => w' false = w false) := by
@@ -749,18 +1305,18 @@ example : Boxed (fun c : Bool => c = true) (fun (w w' : Bool → Nat) => w' fals
   | false => exact h
   | true => exact absurd rfl hc
 
-example : Within (fun o => o = true) (.call true fun a => .ret a : Term ⟨Bool, Nat⟩) :=
+example : Within (fun o => o = true) (.call true fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) :=
   ⟨rfl, fun _ => trivial⟩
 
 example : ¬ Within (fun o => o = true)
-    (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat⟩) := by
+    (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) := by
   intro h; exact Bool.noConfusion (h.2 0).1
 
-example : Costs (fun _ => 1) (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat⟩) 2 :=
+example : Costs (fun _ => 1) (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) 2 :=
   ⟨by decide, fun _ => ⟨by decide, fun _ => trivial⟩⟩
 
 example : ¬ Costs (fun _ => 1)
-    (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat⟩) 1 := by
+    (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) 1 := by
   intro h; exact absurd (h.2 0).1 (by decide)
 
 example : Changes (fun _ => True) (fun _ : Bool => (0 : Nat)) [⟨true, 0, 7⟩]
