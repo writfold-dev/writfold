@@ -725,13 +725,25 @@ def is_full(record: str | None) -> bool:
 
 def releases_since_full(root: Path) -> int | None:
     """How many releases behind HEAD were recorded at ship level since the last
-    full record in HEAD's history; None when there is no full record."""
+    full record in HEAD's history, when kernel or proof inputs moved since that
+    full record; 0 when no kernel/proof input changed since the last full
+    record (#1890); None when there is no full record."""
+    import tauten_step
+
     def git(*args: str) -> str | None:
         done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
         return done.stdout if done.returncode == 0 else None
 
     for commit in (git("log", "--format=%H", "HEAD", "--", "proofs/claims.json") or "").split():
         if is_full(git("show", f"{commit}:proofs/claims.json")):
+            # If zero kernel/proof/mutant bytes changed since the last full
+            # record, re-running all 1,250+ mutants proves nothing new (#1890).
+            unchanged = subprocess.run(
+                ["git", "diff", "--quiet", commit, "HEAD", "--", *tauten_step.INPUTS],
+                cwd=root, capture_output=True, check=False,
+            ).returncode == 0
+            if unchanged:
+                return 0
             tags = (git("tag", "--list", "v*", "--contains", commit, "--merged", "HEAD") or "").split()
             return sum(not is_full(git("show", f"{tag}:proofs/claims.json")) for tag in tags)
     return None

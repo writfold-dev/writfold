@@ -529,9 +529,16 @@ class FullSet(unittest.TestCase):
                 self.assertEqual(full_run("true"), 0)
                 self.assertIsNone(owed())
                 self.assertIsNone(note())
+            # Ten ship releases with no kernel/proof change since the last full
+            # record do not force a redundant full mutant rerun (#1890).
             for number in range(3, 3 + cut_mod.FULL_EVERY):
                 self.assertIsNone(owed(), number)
                 self.release(root, "ship", number)
+            self.assertIsNone(owed())
+            # Once a proof/kernel input moves, the 10-release limit enforces `--full`.
+            (root / "proofs/moved.lean").write_text("-- changed\n")
+            git(root, "add", "-A")
+            git(root, "commit", "-q", "-m", "proof edit")
             self.assertIn("limit", owed())
             full_run("exit 1")  # an owed run does not lift the limit
             self.assertIn("limit", owed())
